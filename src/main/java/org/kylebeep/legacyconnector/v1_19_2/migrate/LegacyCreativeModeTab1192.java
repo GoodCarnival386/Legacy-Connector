@@ -22,6 +22,11 @@ import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantmentCategory;
 public abstract class LegacyCreativeModeTab1192 implements LegacyItemGroupExtensions {
     /** Forge grew the array for every new tab; reading {@code TABS.length} gives the tab count, as in 1.19.2. */
     public static LegacyCreativeModeTab1192[] TABS = new LegacyCreativeModeTab1192[12];
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            for (var tab : TABS) if (tab != null) tab.iconItemStack = ItemStack.EMPTY;
+        });
+    }
 
     public static final LegacyCreativeModeTab1192 TAB_BUILDING_BLOCKS = new Vanilla(0, "buildingBlocks", CreativeModeTabs.BUILDING_BLOCKS,
             () -> new ItemStack(Items.BRICKS)).setRecipeFolderName("building_blocks");

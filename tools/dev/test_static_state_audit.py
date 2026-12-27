@@ -100,5 +100,41 @@ class ThreadKeeps(unittest.TestCase):
         self.assertEqual("world-local", local(SET, "WorldLocal<Step>", "WorldLocal<>()"))
 
 
+class SingletonFields(unittest.TestCase):
+    def test_a_clear_is_not_an_explicit_lifetime_decision_for_an_instance(self):
+        row = ('made.Owner', 'level', 'World', 'level')
+        self.assertTrue(audit.needs_review((*row, 'cleared', 'Owner:7 | singleton-owned')))
+        self.assertFalse(audit.needs_review((*row, 'reviewed-fixed', 'Owner:7 | singleton-owned')))
+        self.assertTrue(audit.needs_review((*row, 'thread-keeps', '')))
+
+    def test_traverses_a_cross_file_root_and_nested_owner_but_not_locals(self):
+        root = """package made;
+import other.Controller;
+class Root {
+    static final Controller CLIENT = new Controller();
+}
+"""
+        controller = """package other;
+class Controller {
+    final State state = new State();
+    static class State {
+        private World level, previous;
+        void run() {
+            final World temporary = null;
+            /* final World commented = null; */
+        }
+    }
+}
+"""
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(audit, 'ROOT', tmp):
+            base = os.path.join(tmp, 'src', 'main', 'java')
+            texts = {os.path.join(base, 'made', 'Root.java'): root,
+                     os.path.join(base, 'other', 'Controller.java'): controller,
+                     os.path.join(base, 'made', 'Controller.java'): 'class Controller {\n World wrong;\n}'}
+            found = {(owner, name) for _, _, owner, _, _, name in audit.singleton_fields(texts)}
+        self.assertEqual({('other.Controller', 'state'), ('other.Controller.State', 'level'),
+                          ('other.Controller.State', 'previous')}, found)
+
+
 if __name__ == "__main__":
     unittest.main()

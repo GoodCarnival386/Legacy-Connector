@@ -27,6 +27,21 @@ public class TileEntityRendererDispatcher {
     public double entityX;
     public double entityY;
     public double entityZ;
+    private static final TileEntityRendererDispatcher DEFAULT = instance;
+
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            DEFAULT.mcc$clearFrame();
+            var current = instance;
+            if (current != null && current != DEFAULT) current.mcc$clearFrame();
+        });
+    }
+
+    private void mcc$clearFrame() {
+        world = null;
+        entity = null;
+        mcc$local_cameraHitResult = null;
+    }
 
     private TileEntityRendererDispatcher() {
         // the ones 1.12.2 made here, but for the moving piston's and the structure block's. The game draws its own tile entities and does not look here; a

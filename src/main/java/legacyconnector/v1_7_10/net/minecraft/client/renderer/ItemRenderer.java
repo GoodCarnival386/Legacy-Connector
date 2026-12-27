@@ -56,9 +56,7 @@ public class ItemRenderer {
     public void mcc$syncEquipped() {
         var player = Minecraft.getInstance().player;
         if (player == null) {
-            itemToRender = null;
-            equippedItemSlot = -1;
-            mcc$lastSyncedItem = null;
+            mcc$clearEquipped();
             return;
         }
         net.minecraft.world.item.ItemStack held = player.getMainHandItem();
@@ -73,6 +71,13 @@ public class ItemRenderer {
             prevEquippedProgress = hand.oMainHandHeight;
         }
         mcc$lastSyncedItem = itemToRender;
+    }
+
+    /** Drops both views of the previous held stack without asking the departing player for its hand. */
+    public void mcc$clearEquipped() {
+        itemToRender = null;
+        equippedItemSlot = -1;
+        mcc$lastSyncedItem = null;
     }
 
     /** Whether a mod explicitly replaced {@link #itemToRender} since the last {@link #mcc$syncEquipped()}. */

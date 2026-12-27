@@ -19,7 +19,8 @@ import org.slf4j.LoggerFactory;
  * {@code tools/dev/static_state_audit.py} (docs/wiki/Development.md, "State across world loads").</p>
  *
  * <p>The runnables run on the thread that fires the event (the server thread for a stop, the client thread for a logout): state kept in
- * {@link ThreadLocal}s of other threads must be invalidated with a generation counter, not by clearing the local.</p>
+ * {@link ThreadLocal}s of other threads must be released through a shared slot (see {@link WorldLocal}) or scoped to the original call.
+ * A generation counter alone does not release a strong reference held by an idle thread.</p>
  */
 public final class WorldStateReset {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/WorldState");

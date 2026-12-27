@@ -17,6 +17,15 @@ public class LootTableManager {
             .create();
 
     private static volatile LootTableManager instance;
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(LootTableManager::mcc$stopped);
+    }
+
+    private static synchronized void mcc$stopped() {
+        var stopped = instance;
+        instance = null;
+        if (stopped != null) stopped.reloadLootTables();
+    }
     private final java.io.File baseFolder;
     /** 1.12's cache of loaded tables; the game keeps its tables itself, so this stays a cache a mod may read (empty). */
     private final com.google.common.cache.LoadingCache<ResourceLocation, LootTable> registeredLootTables = com.google.common.cache.CacheBuilder.newBuilder()
@@ -33,14 +42,11 @@ public class LootTableManager {
 
     /** The manager of the running server (one for all worlds, as in 1.12), or null without a server. */
     public static LootTableManager mcc$of(net.minecraft.server.MinecraftServer server) {
-        if (server == null) return null;
-        LootTableManager m = instance;
-        if (m == null) instance = m = new LootTableManager(null);
-        return m;
+        return server == null ? null : mcc$loading();
     }
 
     /** The manager a table load hands its handlers: the world's first data packs load before there is a server. */
-    public static LootTableManager mcc$loading() {
+    public static synchronized LootTableManager mcc$loading() {
         LootTableManager m = instance;
         if (m == null) instance = m = new LootTableManager(null);
         return m;
@@ -61,5 +67,6 @@ public class LootTableManager {
 
     /** Loot tables reload with the server's data packs ({@code /reload}). */
     public void reloadLootTables() {
+        registeredLootTables.invalidateAll();
     }
 }

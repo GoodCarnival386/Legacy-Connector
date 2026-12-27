@@ -59,13 +59,14 @@ public final class GameCell1122 {
     private static final org.kylebeep.legacyconnector.core.WorldLocal<Last> LAST = new org.kylebeep.legacyconnector.core.WorldLocal<>(null, true);
 
     private static Item modern(ItemStack input) {
+        long generation = LAST.generation();
         Last last = LAST.get();
         if (last != null && last.stack() == input && last.item() == input.getItem() && last.meta() == input.mcc$rawDamage() && last.tag() == input.getTagCompound()) {
             return last.modern();
         }
         var stack = Stacks1122.toModern(input);
         Item modern = stack == null || stack.isEmpty() ? null : stack.getItem();
-        LAST.set(new Last(input, input.getItem(), input.mcc$rawDamage(), input.getTagCompound(), modern));
+        LAST.setIfCurrent(generation, new Last(input, input.getItem(), input.mcc$rawDamage(), input.getTagCompound(), modern));
         return modern;
     }
 }

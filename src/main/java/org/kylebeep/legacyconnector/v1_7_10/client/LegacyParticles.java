@@ -14,6 +14,7 @@ public final class LegacyParticles {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(LegacyParticles::onTick);
         NeoForge.EVENT_BUS.addListener(LegacyParticles::onRender);
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> effects().clearEffects(null));
     }
 
     private static EffectRenderer effects() {
