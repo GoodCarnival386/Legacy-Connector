@@ -310,16 +310,17 @@ public final class LegacyJarInspector {
             String folderRelease = folderLine == null ? null : org.kylebeep.legacyconnector.loader.transform.NeighbourNames.ofFolder(zip, folderName);
             // Minecraft 1.3.2 (obfuscation of its own, fingerprinted by its join table): asked before the 1.2.5 and 1.4.7 paths, which would take or reject such a jar
             String mc132Evidence = null;
-            if (folderLine == null && (refs17 > 0 || !modLoaderMods.isEmpty() || !found.isEmpty()) && refs112 == 0 && jar.coreModClass == null) {
+            boolean coreMod = jar.coreModClass != null && !jar.coreModClass.isBlank();
+            if (folderLine == null && (refs17 > 0 || !modLoaderMods.isEmpty() || !found.isEmpty()) && refs112 == 0) {
                 mc132Evidence = Mc132Jars.evidence(zip, jar, found, path, infoById, () -> NotchFingerprint.scores(zip));
             }
             if (mc132Evidence != null) {
-                String apiDist = found.isEmpty() ? Mc125Jars.apiDistribution(zip) : null;
+                String apiDist = found.isEmpty() && !coreMod ? Mc125Jars.apiDistribution(zip) : null;
                 if (apiDist != null) {
                     Mc125Jars.recordApiDistribution(path, apiDist + " for Minecraft 1.3.2");
                     return null;
                 }
-                if (found.isEmpty() && modLoaderMods.isEmpty()) return null;
+                if (found.isEmpty() && modLoaderMods.isEmpty() && !coreMod) return null;
                 if (!Mc132Jars.enabled()) {
                     Mc125Jars.record132(path, mc132Evidence);
                     return null;
@@ -452,7 +453,7 @@ public final class LegacyJarInspector {
                 String release = jar.neighbour == null ? "1.3.2" : jar.neighbour;
                 jar.versionEvidence = "Minecraft " + release + ", " + mc132Evidence + " (hosted as 1.4.7 after the " + release + " to 1.4.7 name rewrite)";
                 if (annotated) addModLoaderMods(jar, modLoaderMods, infoById);
-                return jar.mods.isEmpty() ? null : jar;
+                return jar.mods.isEmpty() && !coreMod ? null : jar;
             }
             if (mc125Evidence != null) {
                 // Minecraft 1.2.5 (opt-in): hosted as 1.4.7 once Notch125To147 has renamed it

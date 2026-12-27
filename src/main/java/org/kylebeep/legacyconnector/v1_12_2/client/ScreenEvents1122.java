@@ -155,15 +155,18 @@ public final class ScreenEvents1122 {
         legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$setEvent(-1, false);
     }
 
-    private static void onMousePressed(ScreenEvent.MouseButtonPressed.Pre e) {
+    static void onMousePressed(ScreenEvent.MouseButtonPressed.Pre e) {
         if (mouseInput(e.getScreen(), e.getMouseX(), e.getMouseY(), e.getButton(), true, 0, true)) {
             e.setCanceled(true);
             return;
         }
         pressed = null;
-        if (e.getButton() != 0 || e.getScreen() != mirroredScreen.get()) return;
-        for (Mirror m : shownMirrors) {
-            if (!m.widget.active || !m.widget.visible || !m.widget.isMouseOver(e.getMouseX(), e.getMouseY())) continue;
+        if (e.getButton() != 0 || legacyHost(e.getScreen())) return;
+        GuiScreen shown = org.kylebeep.legacyconnector.core.client.LegacyScreenView.existing(e.getScreen(), GuiScreen.class);
+        if (shown == null) return;
+        for (Object o : shown.mcc$gameButtons) {
+            if (!(o instanceof Mirror m) || !m.widget.active || !m.widget.visible || !m.widget.isMouseOver(e.getMouseX(), e.getMouseY())) continue;
+            if (!e.getScreen().children().contains(m.widget)) continue; // on a tab that is not the one shown
             // Forge announced the presses of the screen's own buttons too
             m.readPosition();
             GuiScreen view = legacyOf(e.getScreen());
@@ -275,7 +278,6 @@ public final class ScreenEvents1122 {
         boolean open = net.minecraft.client.Minecraft.getInstance().screen != null;
         if (screenOpen && !open && wants(GuiOpenEvent.class)) MinecraftForge.EVENT_BUS.post(new GuiOpenEvent(null));
         screenOpen = open;
-        if (!open && !shownMirrors.isEmpty()) shownMirrors = List.of();
     }
 
     /** A legacy screen being displayed: true if a handler cancelled it; {@code replace[0]} is the screen to show instead. */
@@ -320,12 +322,14 @@ public final class ScreenEvents1122 {
         for (GuiButton b : new ArrayList<>(adopted.mcc$buttons())) e.addListener(new ButtonWidget(adopted, b, true));
     }
 
-    /** The screen's own buttons as last shown to the handlers of the open screen, and the one being pressed. */
-    private static List<Mirror> shownMirrors = List.of();
-    private static java.lang.ref.WeakReference<Screen> mirroredScreen = new java.lang.ref.WeakReference<>(null);
+    /*
+     * What the init events showed of a screen stays with its stand-in (GuiScreen.mcc$gameButtons), never in one place for "the open screen": a screen can
+     * open another from its own init and then ends its init last (the world list without worlds opens world creation), and one that is shown
+     * again is not set up again, so no event tells (world creation after its game rules).
+     */
+
+    /** The screen's own button being pressed. */
     private static Mirror pressed;
-    /** The screen whose InitGuiEvent.Pre was posted before its own init. */
-    private static java.lang.ref.WeakReference<Screen> preDone = new java.lang.ref.WeakReference<>(null);
 
     /**
      * Forge posted InitGuiEvent.Pre before the screen set itself up. A screen with a recipe book reads whether the book is open then, so a
@@ -339,7 +343,7 @@ public final class ScreenEvents1122 {
         view.setGuiSize(screen.width, screen.height);
         view.mcc$buttons().clear();
         initPre(view);
-        preDone = new java.lang.ref.WeakReference<>(screen);
+        view.mcc$preInit = true;
     }
 
     /** Posts InitGuiEvent.Pre. Forge cleared the button list after it unless it was cancelled, so what a handler of both events adds is there once. */
@@ -371,7 +375,7 @@ public final class ScreenEvents1122 {
         if (screen.width - right < 120) e.setCompact(true);
     }
 
-    private static void onInit(ScreenEvent.Init.Post e) {
+    static void onInit(ScreenEvent.Init.Post e) {
         Screen screen = e.getScreen();
         if (legacyHost(screen)) return; // their InitGuiEvents are posted by GuiScreen.setWorldAndResolution
         GuiScreen adopted;
@@ -408,7 +412,10 @@ public final class ScreenEvents1122 {
 
     /** Before a frame of a game screen: the buttons a mod put in the list, or took out of it, since the init events (see {@code LegacyWidgets.follow}). */
     private static void followButtons(ScreenEvent.Render.Pre e) {
-        Screen screen = e.getScreen();
+        follow(e.getScreen());
+    }
+
+    static void follow(Screen screen) {
         if (legacyHost(screen)) return;
         GuiScreen view = org.kylebeep.legacyconnector.core.client.LegacyScreenView.existing(screen, GuiScreen.class);
         if (!(view instanceof Modern)) return;
@@ -417,10 +424,8 @@ public final class ScreenEvents1122 {
         }
         org.kylebeep.legacyconnector.client.LegacyWidgets.follow(screen, view, view.mcc$buttons(), o -> {
             if (!(o instanceof GuiButton b)) return null;
-            if (mirroredScreen.get() == screen) {
-                for (Mirror m : shownMirrors) {
-                    if (m.button == b) return null;
-                }
+            for (Object own : view.mcc$gameButtons) {
+                if (own instanceof Mirror m && m.button == b) return null;
             }
             return new ButtonWidget(view, b);
         });
@@ -436,7 +441,7 @@ public final class ScreenEvents1122 {
         List<GuiButton> buttons = view.mcc$buttons();
         buttons.clear();
         // as in 1.12 the list is empty for Pre (a listener of the base InitGuiEvent gets Pre and Post and would add its buttons twice); the screen's own buttons come after
-        if (preDone.get() == screen) preDone = new java.lang.ref.WeakReference<>(null);
+        if (view.mcc$preInit) view.mcc$preInit = false;
         else initPre(view);
         // the screen's own buttons, as GuiButtons, so handlers can find "Mods", place theirs beside it, move or remove vanilla ones
         List<Mirror> mirrors = new ArrayList<>();
@@ -456,8 +461,7 @@ public final class ScreenEvents1122 {
             m.syncBack(kept);
             if (kept && m.button.visible) taken.add(new int[] {m.button.x, m.button.y, m.button.width, m.button.height});
         }
-        shownMirrors = mirrors;
-        mirroredScreen = new java.lang.ref.WeakReference<>(screen);
+        view.mcc$gameButtons = mirrors;
         List<GuiButton> added = new ArrayList<>();
         for (GuiButton b : new ArrayList<>(buttons)) {
             if (mirrors.stream().anyMatch(m -> m.button == b)) continue;
