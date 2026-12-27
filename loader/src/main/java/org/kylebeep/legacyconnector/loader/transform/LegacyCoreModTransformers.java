@@ -305,6 +305,12 @@ public final class LegacyCoreModTransformers {
             Path runtimeClasses = runtimeJar != null ? runtimeJar
                     : LoaderFlags.RUNTIME_CLASSES.get() != null ? Path.of(LoaderFlags.RUNTIME_CLASSES.get()) : null;
             ClassLoader fml = runtimeClasses == null ? apiLoader : new ShimLoader(runtimeClasses, apiLoader, api);
+            if (fml instanceof ShimLoader shim) {
+                java.util.Set<Path> running = new java.util.LinkedHashSet<>();
+                for (LegacyJar j : coremods) running.add(j.path);
+                for (LegacyJar j : selfRegistered.keySet()) running.add(j.path);
+                shim.modJars = List.copyOf(running);
+            }
             List<URL> urls = new ArrayList<>();
             for (LegacyJar j : legacy) urls.add(j.path.toUri().toURL());
             // Only admit selected files in a game launch: stale libraries in the cache need not
@@ -1320,15 +1326,45 @@ public final class LegacyCoreModTransformers {
      * that a transformer which only looks the class up (frame computation, {@code Class.forName}) finds it. Null when no version's table has the name.
      */
     static byte[] notchStub(String internal) {
+        return notchStub(internal, false);
+    }
+
+    /** @param iface an interface of that name: the JVM refuses a class that implements what is served as a class (Immibis Core's inventory trait over {@code md}) */
+    static byte[] notchStub(String internal, boolean iface) {
         if (internal.indexOf('/') >= 0 || internal.isEmpty()) return null;
         for (String id : new String[] {"1.6.4", "1.5.2", "1.4.7"}) {
             if (org.kylebeep.legacyconnector.loader.mapping.NotchNames.get(id).mcpClass(internal) == null) continue;
             ClassWriter bare = new ClassWriter(0);
-            bare.visit(org.objectweb.asm.Opcodes.V17, org.objectweb.asm.Opcodes.ACC_PUBLIC, internal, null, "java/lang/Object", null);
+            bare.visit(org.objectweb.asm.Opcodes.V17, org.objectweb.asm.Opcodes.ACC_PUBLIC
+                    | (iface ? org.objectweb.asm.Opcodes.ACC_INTERFACE | org.objectweb.asm.Opcodes.ACC_ABSTRACT : 0), internal, null, "java/lang/Object", null);
             bare.visitEnd();
             return bare.toByteArray();
         }
         return null;
+    }
+
+    /**
+     * The names without a package that classes of the jars implement or extend as an interface. The same obfuscated name is a class in one release and an
+     * interface in the next, so the jars that use it say which it is.
+     */
+    static java.util.Set<String> implementedNames(java.util.Collection<Path> jars) {
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (Path jar : jars) {
+            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(jar.toFile())) {
+                for (var entries = zip.entries(); entries.hasMoreElements(); ) {
+                    var entry = entries.nextElement();
+                    if (!entry.getName().endsWith(".class")) continue;
+                    try (InputStream in = zip.getInputStream(entry)) {
+                        for (String name : new ClassReader(in.readAllBytes()).getInterfaces()) if (name.indexOf('/') < 0) names.add(name);
+                    } catch (RuntimeException unreadable) {
+                        // a broken class says nothing
+                    }
+                }
+            } catch (java.io.IOException e) {
+                LOG.debug("Legacy Connector: {} could not be read for the interfaces it uses: {}", jar.getFileName(), e.toString());
+            }
+        }
+        return names;
     }
 
 
@@ -1341,6 +1377,15 @@ public final class LegacyCoreModTransformers {
         private final List<String> prefixes;
         private final java.util.zip.ZipFile jar;
         private final Path dir;
+        /** The jars whose classes run here (for {@link #implementedNames}, read when the first obfuscated name is asked for). */
+        volatile List<Path> modJars = List.of();
+        private volatile java.util.Set<String> implemented;
+
+        private java.util.Set<String> implemented() {
+            java.util.Set<String> names = implemented;
+            if (names == null) implemented = names = implementedNames(modJars);
+            return names;
+        }
 
         /** @param runtime the runtime jar, or (development) its classes directory */
         ShimLoader(Path runtime, ClassLoader parent, LegacyVersion api) throws java.io.IOException {
@@ -1589,7 +1634,7 @@ public final class LegacyCoreModTransformers {
                     // A Minecraft class of the mod's own version (1.5.2 names such as net.minecraft.network.packet.Packet are not in the 1.7.10
                     // data): mod classes whose static initialisers install transformers (Immibis Core) only name it in signatures, and the verifier
                     // accepts any value for an interface type, so an empty interface lets them link.
-                    byte[] notch = LegacyCoreModTransformers.notchStub(internal);
+                    byte[] notch = LegacyCoreModTransformers.notchStub(internal, implemented().contains(internal));
                     if (notch != null) return defineClass(name, notch, 0, notch.length);
                     if (!internal.startsWith("net/minecraft/")) throw new ClassNotFoundException(name);
                     byte[] bytesOut = unknownMinecraftStub(internal);
