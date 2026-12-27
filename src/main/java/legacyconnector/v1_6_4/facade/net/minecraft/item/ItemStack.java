@@ -10,6 +10,7 @@ public final class ItemStack {
     public static int mcc$get$itemID(legacyconnector.v1_7_10.net.minecraft.item.ItemStack self) {
         var item = self.getItem();
         if (item == null && self.mcc$pendingBlock() != null) return Ids.blockId(self.mcc$pendingBlock()); // new ItemStack(block) of a block not registered yet
+        if (item == null && self.mcc$pendingId() != 0) return self.mcc$pendingId(); // new ItemStack(id) of a number nobody has yet
         return Ids.itemId(item);
     }
 

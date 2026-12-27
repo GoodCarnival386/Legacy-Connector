@@ -693,6 +693,21 @@ public final class Ids {
         }
     }
 
+    /** Asks again, whenever it is called, for the item of a number nobody has now: in the number space of the mod that asked first. */
+    public static java.util.function.Supplier<Item> later(int id) {
+        String version = versionOfCaller();
+        return () -> {
+            synchronized (Ids.class) {
+                String previous = enter(version, null);
+                try {
+                    return ownItem(id);
+                } finally {
+                    leave(previous);
+                }
+            }
+        };
+    }
+
     private static synchronized boolean taken(int id) {
         return reg().isTaken(IdRegistry.Kind.ITEM, id);
     }
