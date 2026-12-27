@@ -12,6 +12,9 @@ public abstract class EntityAITarget extends EntityAIBase {
     protected boolean shouldCheckSight;
     private final boolean nearbyOnly;
     private int unseenTicks;
+    /** Whether the target can be walked to: 0 not looked at yet, 1 yes, 2 no; looked at again when the delay is over. */
+    private int targetSearchStatus;
+    private int targetSearchDelay;
     /** The follow distance 1.5.2 tasks pass to their constructor (0 = use the follow range attribute). */
     protected float targetDistance;
 
@@ -47,7 +50,7 @@ public abstract class EntityAITarget extends EntityAIBase {
             if (taskOwner.getEntitySenses().canSee(target)) unseenTicks = 0;
             else if (++unseenTicks > 60) return false;
         }
-        return !(target instanceof EntityPlayer p && legacyconnector.v1_7_10.net.minecraft.entity.player.PlayerCapabilities.mcc$get$disableDamage(p.capabilities));
+        return !(target instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP p && p.mcc$player().isCreative());
     }
 
     protected double getTargetDistance() {
@@ -58,6 +61,8 @@ public abstract class EntityAITarget extends EntityAIBase {
 
     @Override
     public void startExecuting() {
+        targetSearchStatus = 0;
+        targetSearchDelay = 0;
         unseenTicks = 0;
     }
 
@@ -75,6 +80,23 @@ public abstract class EntityAITarget extends EntityAIBase {
         }
         if (target instanceof EntityPlayer p && !ignoreDisabledDamage && legacyconnector.v1_7_10.net.minecraft.entity.player.PlayerCapabilities.mcc$get$disableDamage(p.capabilities)) return false;
         if (!taskOwner.isWithinHomeDistance((int) Math.floor(target.mcc$x()), (int) Math.floor(target.mcc$y()), (int) Math.floor(target.mcc$z()))) return false;
-        return !shouldCheckSight || taskOwner.getEntitySenses().canSee(target);
+        if (shouldCheckSight && !taskOwner.getEntitySenses().canSee(target)) return false;
+        if (nearbyOnly) {
+            if (--targetSearchDelay <= 0) targetSearchStatus = 0;
+            if (targetSearchStatus == 0) targetSearchStatus = canEasilyReach(target) ? 1 : 2;
+            if (targetSearchStatus == 2) return false;
+        }
+        return true;
+    }
+
+    /** Whether the path to the target ends within a block and a half of it. */
+    private boolean canEasilyReach(EntityLivingBase target) {
+        targetSearchDelay = 10 + taskOwner.getRNG().nextInt(5);
+        var path = taskOwner.getNavigator().getPathToEntityLiving(target);
+        var end = path == null ? null : path.getFinalPathPoint();
+        if (end == null) return false;
+        int dx = end.xCoord - (int) Math.floor(target.mcc$x());
+        int dz = end.zCoord - (int) Math.floor(target.mcc$z());
+        return dx * dx + dz * dz <= 2.25D;
     }
 }

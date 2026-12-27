@@ -2737,10 +2737,23 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         return getClosestPlayer(entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), distance);
     }
 
+    /** The nearest player a creature may hunt: a sneaking one is noticed from 0.8 of the distance, an invisible one by the armour worn. */
     public EntityPlayer getClosestVulnerablePlayer(double x, double y, double z, double distance) {
         var at = org.kylebeep.legacyconnector.core.WorldPositions.project(mcc$levelObject(), x, y, z);
-        var p = lvl().getNearestPlayer(at.x, at.y, at.z, distance, true);
-        return p == null ? null : (EntityPlayer) EntityBridge.wrap(p);
+        net.minecraft.world.entity.player.Player best = null;
+        double nearest = -1.0D;
+        for (var p : lvl().players()) {
+            if (p.getAbilities().invulnerable || p.isSpectator() || !p.isAlive()) continue;
+            double away = p.distanceToSqr(at.x, at.y, at.z);
+            double range = distance;
+            if (p.isShiftKeyDown()) range = distance * 0.800000011920929D;
+            if (p.isInvisible()) range *= 0.7F * Math.max(p.getArmorCoverPercentage(), 0.1F);
+            if ((distance < 0.0D || away < range * range) && (nearest == -1.0D || away < nearest)) {
+                nearest = away;
+                best = p;
+            }
+        }
+        return best == null ? null : (EntityPlayer) EntityBridge.wrap(best);
     }
 
     public EntityPlayer getClosestVulnerablePlayerToEntity(Entity entity, double distance) {
