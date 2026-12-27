@@ -842,6 +842,43 @@ What is asserted:
 
 Not covered: music and sound playback (client only; a global hook that cancels or swallows sound events cannot be seen on a dedicated server), proxy login (Velocity modern forwarding needs a real proxy), client rendering (missing models, renderers, textures; see the screenshot tests).
 
+## Original against ours (pure members, values only)
+
+Many functions of the old game need no world and no registry: `MathHelper`, `BlockPos`, `Vec3`, NBT, texts, noise, `ResourceLocation`. The check
+"original against ours" calls each of them in the official client jar and in the shim with the same generated inputs (fixed seed, edge cases first) and
+lists every answer that differs: member, input, the original's answer, ours. Nothing of the jar's code is written or printed.
+
+```
+bash tools/dev/original-check/run.sh                # fetches both official jars from Mojang, compares 1.12.2 and 1.7.10, deletes the jars
+bash tools/dev/original-check/run.sh 1.7.10
+./gradlew originalCheck -PoriginalVersion=1.12.2 -PoriginalJar=/path/to/client.jar -PoriginalFilter=MathHelper    # a jar of your own, one class
+```
+
+On GitHub it is a step of the Check workflow, after the gate. The jars are checked by their SHA-1 and are in no cache and no artifact.
+
+**The last line is the result.**
+
+| Line | Exit code | Meaning |
+|---|---|---|
+| `original check 1.12.2: ok` | 0 | every compared member answers as the original, or differs in the way `known.tsv` says |
+| `original check 1.12.2: FAILED` | 1 | a difference nobody has explained (`DIFFERS`), or a line of `known.tsv` whose difference is gone (`GONE`: delete it) |
+| `original check 1.12.2: NOT RUN (...)` | 3 | nothing was compared: no jar, another SHA-1, or the check found no difference between two classes made to differ |
+
+The line before it counts what was compared **and what was not**. The full list is `build/devtools/original-check/<version>.tsv`: `ABSENT` (the shim has
+no such member), `NO_INPUT` (nobody makes such an argument yet), `ORIGINAL_FAILED` / `OURS_FAILED` (needs the running game), `TIMEOUT`. "Compared in part": an
+object in the answer shows something that cannot be read on both sides. "Only by their exceptions": no input got an answer from the original, so the
+member is as good as untested.
+
+**A difference** is a defect of the shim: fix it there from the values (never by copying the game's code) and put the value into a unit test
+(`OriginalValues1710Test`, `OriginalValues1122Test`). If it is meant to be, add a line to `tools/dev/original-check/known.tsv` (tab separated: version, member,
+a pattern that every difference of the member has to match, the reason). Keep the pattern narrow: it is what still finds a new difference in that member.
+
+**More classes:** add the name to `tools/dev/original-check/classes-<version>.txt`. If its members end as `NO_INPUT`, teach `Inputs` (in `src/originalCheck`) to make
+the type. Only pure members belong here; for whole blocks and items in a world see the vanilla oracle below.
+
+**A shim filled with original bodies:** `-PoriginalOurs=<folder or jar>` puts those classes in front of the built shim. A body that runs inside the shim is then
+compared with the same body in its own world.
+
 ## Vanilla oracle (1.7.10's own classes against the shim)
 
 `tools/dev/scan_vanilla_overrides.py` finds vanilla queries the shim does not override at all. It cannot see a method that exists

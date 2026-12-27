@@ -55,17 +55,17 @@ public class NoiseGeneratorSimplex {
         int g0 = perm[ii + perm[jj]] % 12, g1 = perm[ii + i1 + perm[jj + j1]] % 12, g2 = perm[ii + 1 + perm[jj + 1]] % 12;
         double n0 = 0.0D, n1 = 0.0D, n2 = 0.0D;
         double t0 = 0.5D - x0 * x0 - y0 * y0;
-        if (t0 >= 0.0D) {
+        if (!(t0 < 0.0D)) { // no number stays none
             t0 *= t0;
             n0 = t0 * t0 * dot(GRAD[g0], x0, y0);
         }
         double t1 = 0.5D - x1 * x1 - y1 * y1;
-        if (t1 >= 0.0D) {
+        if (!(t1 < 0.0D)) {
             t1 *= t1;
             n1 = t1 * t1 * dot(GRAD[g1], x1, y1);
         }
         double t2 = 0.5D - x2 * x2 - y2 * y2;
-        if (t2 >= 0.0D) {
+        if (!(t2 < 0.0D)) {
             t2 *= t2;
             n2 = t2 * t2 * dot(GRAD[g2], x2, y2);
         }
