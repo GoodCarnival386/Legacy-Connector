@@ -20,6 +20,13 @@ public class GameData {
         return BLOCK_ITEM;
     }
 
+    private static final java.util.Map<Block, Item> PLAIN_BLOCK_ITEM = new org.kylebeep.legacyconnector.v1_12_2.bridge.ManyKeysMap<>(BLOCK_ITEM);
+
+    /** The same association as the plain map 1.8 handed out, where two blocks may share one item. */
+    public static java.util.Map<Block, Item> mcc$plainBlockItemMap() {
+        return PLAIN_BLOCK_ITEM;
+    }
+
     /** {@code GameRegistry.register}'s implementation: the entry goes into the registry of its type (an unknown type is logged, not thrown). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <V extends IForgeRegistryEntry<V>> V register_impl(V value) {
