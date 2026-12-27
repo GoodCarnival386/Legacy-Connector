@@ -20,7 +20,7 @@ import net.minecraft.nbt.Tag;
  * immutable modern data components.
  */
 public abstract class NBTBase {
-    public static final String[] NBTTypes = {"END", "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BYTE[]", "STRING", "LIST", "COMPOUND", "INT[]"};
+    public static final String[] NBTTypes = {"END", "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BYTE[]", "STRING", "LIST", "COMPOUND", "INT[]", "LONG[]"};
 
     transient NBTBase mcc$parent;
     transient Runnable mcc$onChange;
@@ -74,7 +74,34 @@ public abstract class NBTBase {
 
     @Override
     public String toString() {
-        return mcc$modern().toString();
+        return text(mcc$modern());
+    }
+
+    /** 1.12.2's text form: strings always in double quotes, entries in the order the compound holds them (the modern form sorts them and chooses its quotes). */
+    private static String text(Tag tag) {
+        if (tag instanceof StringTag s) return NBTTagString.quoteAndEscape(s.getAsString());
+        if (tag instanceof CompoundTag c) {
+            StringBuilder out = new StringBuilder("{");
+            for (String key : c.getAllKeys()) {
+                if (out.length() > 1) out.append(',');
+                out.append(plainKey(key) ? key : NBTTagString.quoteAndEscape(key)).append(':').append(text(c.get(key)));
+            }
+            return out.append('}').toString();
+        }
+        if (tag instanceof ListTag l) {
+            StringBuilder out = new StringBuilder("[");
+            for (int i = 0; i < l.size(); i++) out.append(i == 0 ? "" : ",").append(text(l.get(i)));
+            return out.append(']').toString();
+        }
+        return tag.toString();
+    }
+
+    private static boolean plainKey(String key) {
+        for (int i = 0; i < key.length(); i++) {
+            char c = key.charAt(i);
+            if (!(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '.' || c == '_' || c == '+' || c == '-')) return false;
+        }
+        return !key.isEmpty();
     }
 
     @Override
@@ -84,7 +111,21 @@ public abstract class NBTBase {
 
     @Override
     public int hashCode() {
-        return mcc$modern().hashCode();
+        return hash(mcc$modern());
+    }
+
+    /** The hash of the old tags, which has the kind of the tag in it. */
+    private static int hash(Tag tag) {
+        int content = 0;
+        if (tag instanceof CompoundTag c) {
+            for (String key : c.getAllKeys()) content += key.hashCode() ^ hash(c.get(key));
+        } else if (tag instanceof ListTag l) {
+            content = 1;
+            for (int i = 0; i < l.size(); i++) content = 31 * content + hash(l.get(i));
+        } else {
+            content = tag.hashCode();
+        }
+        return tag.getId() ^ content;
     }
 
     public static NBTBase createNewByType(byte id) {
@@ -100,6 +141,7 @@ public abstract class NBTBase {
             case 9 -> new NBTTagList();
             case 10 -> new NBTTagCompound();
             case 11 -> new NBTTagIntArray(new int[0]);
+            case 12 -> new NBTTagLongArray(new long[0]);
             default -> null;
         };
     }
