@@ -2204,10 +2204,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     }
 
     /** The launch's own settings and tables that every translation depends on without asking: one text for both kinds of key, so that neither lacks one. */
-    private static String launchParts(org.kylebeep.legacyconnector.loader.transform.CrossVersionPackages crossVersion) {
+    static String launchParts(org.kylebeep.legacyconnector.loader.transform.CrossVersionPackages crossVersion) {
         return crossVersion.fingerprint() + "|fmlIds=" + new java.util.TreeMap<>(LegacyModDecl.fmlIds()) + "|" + SideBySide.current().fingerprint()
                 + "|fallbackLibs=" + org.kylebeep.legacyconnector.loader.transform.Mc1201Tables.fallbackRootsKey() + "|hostedRoots=" + LegacyVersion.hostedRootsKey()
-                + "|oldTextures=" + org.kylebeep.legacyconnector.loader.resource.OldGameTextures.enabled();
+                + "|oldTextures=" + org.kylebeep.legacyconnector.loader.resource.OldGameTextures.enabled()
+                // the files of an add-on are renamed by these pairs too, and it does not ask for them
+                + "|unitNamespaces=" + LoaderFlags.UNIT_NAMESPACES_1122.get("");
     }
 
     static Map<LegacyVersion, byte[]> modSetDigests(List<LegacyJar> legacy, List<LibraryBridges.Bridge> bridges,

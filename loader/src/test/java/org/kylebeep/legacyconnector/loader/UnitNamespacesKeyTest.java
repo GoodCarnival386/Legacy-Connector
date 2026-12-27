@@ -32,6 +32,7 @@ class UnitNamespacesKeyTest {
     void noPlan() {
         SideBySide.setCurrent(SideBySide.NONE);
         NativeLibraries1201.setIsolated(Set.of());
+        LoaderFlags.UNIT_NAMESPACES_1122.set("");
     }
 
     private LegacyJar jar(LegacyVersion version, String id) throws IOException {
@@ -74,5 +75,15 @@ class UnitNamespacesKeyTest {
         assertEquals("", UnitNamespaces1122.describe(all));
         assertEquals(oldKey, key(old, all), "without a pair the key is what it was");
         assertEquals(addonKey, key(addon, all));
+    }
+
+    /** A translation that is kept for other mod sets has these parts in its name: an add-on's files are renamed by the pairs, whatever the plan's text says. */
+    @Test
+    void thePairsAreInTheNameOfATranslationKeptPerJar() {
+        String without = LegacyModLocator.launchParts(CrossVersionPackages.NONE);
+        LoaderFlags.UNIT_NAMESPACES_1122.set("magic=magic_l1122");
+        assertNotEquals(without, LegacyModLocator.launchParts(CrossVersionPackages.NONE));
+        LoaderFlags.UNIT_NAMESPACES_1122.set("");
+        assertEquals(without, LegacyModLocator.launchParts(CrossVersionPackages.NONE));
     }
 }
