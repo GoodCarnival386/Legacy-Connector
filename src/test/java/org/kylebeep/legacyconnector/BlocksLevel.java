@@ -26,6 +26,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         var level = Allocated.of(BlocksLevel.class);
         level.blocks = new HashMap<>(blocks);
         level.entities = new java.util.ArrayList<>();
+        level.tiles = new HashMap<>(); // no constructor ran
         level.teams = new net.minecraft.server.ServerScoreboard(null);
         Allocated.set(level, net.minecraft.world.level.Level.class, "random", net.minecraft.util.RandomSource.create(0));
         Allocated.set(level, net.minecraft.world.level.Level.class, "worldBorder", new net.minecraft.world.level.border.WorldBorder());
@@ -37,6 +38,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         Allocated.set(level, net.minecraft.world.level.Level.class, "profiler",
                 (java.util.function.Supplier<net.minecraft.util.profiling.ProfilerFiller>) () -> net.minecraft.util.profiling.InactiveProfiler.INSTANCE);
         level.added = level.entities;
+        Allocated.set(level, net.minecraft.world.level.Level.class, "dimension", net.minecraft.world.level.Level.OVERWORLD);
         return level;
     }
 
@@ -235,9 +237,12 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     public void playSeededSound(net.minecraft.world.entity.player.Player except, net.minecraft.world.entity.Entity at, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
             net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {}
 
+    /** The players of the level; null: none. */
+    public java.util.List<net.minecraft.server.level.ServerPlayer> here;
+
     @Override
     public java.util.List<net.minecraft.server.level.ServerPlayer> players() {
-        return java.util.List.of();
+        return here == null ? java.util.List.of() : here;
     }
 
     @Override
@@ -256,7 +261,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     }
 
     /** The block entities of the blocks in the level, made when they are asked for; null for the ones of its chunks. */
-    public Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> tiles;
+    public Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> madeTiles;
 
     @Override
     public BlockState getBlockState(BlockPos pos) {
@@ -357,8 +362,11 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     public void playSound(net.minecraft.world.entity.player.Player except, double x, double y, double z, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
             net.minecraft.sounds.SoundSource source, float volume, float pitch) {}
 
-    /** Whether {@link #setBlock} writes, and asks the old and the new block in the order {@code LevelChunk.setBlockState} does; there are no block entities then. */
+    /** Whether {@link #setBlock} writes, and asks the old and the new block in the order {@code LevelChunk.setBlockState} does; the only block entities are {@link #tiles} then. */
     public boolean writes;
+
+    /** The block entities a test puts into a level that writes. */
+    public Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> tiles;
 
     private boolean writeAsAChunk(BlockPos pos, BlockState state) {
         BlockState old = getBlockState(pos);
@@ -373,9 +381,11 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
     @Override
     public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos) {
-        if (tiles == null) return writes ? null : super.getBlockEntity(pos);
-        BlockState state = getBlockState(pos);
-        return tiles.computeIfAbsent(pos.immutable(), p -> state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock b ? b.newBlockEntity(p, state) : null);
+        if (madeTiles != null) {
+            BlockState state = getBlockState(pos);
+            return madeTiles.computeIfAbsent(pos.immutable(), p -> state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock b ? b.newBlockEntity(p, state) : null);
+        }
+        return writes ? tiles == null ? null : tiles.get(pos) : super.getBlockEntity(pos);
     }
 
     /** Every chunk is there: an item frame tells the comparators beside it when it is turned. */

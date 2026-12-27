@@ -12,7 +12,9 @@ public class EntitySenses {
         this.entity = entity;
     }
 
+    /** Forgets what was seen this tick, so that the next question looks again. */
     public void clearSensingCache() {
+        if (entity.mcc$entity instanceof Mob m) m.getSensing().tick();
     }
 
     public boolean canSee(Entity target) {

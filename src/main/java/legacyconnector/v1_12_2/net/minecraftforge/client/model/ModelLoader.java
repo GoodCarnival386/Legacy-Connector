@@ -125,6 +125,20 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
         return STATE_MAPPERS.get(block);
     }
 
+    /**
+     * The model of each state of the block as the mapper names it. A mapper keeps the states of every block it was asked about and answers with all of
+     * them (StateMapperBase); 1.12 put them in one map by state, so a mapper that a mod shares between its blocks named each state once. Whoever reads the
+     * answer as this block's has to leave out the others'.
+     */
+    public static java.util.Map<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState, ModelResourceLocation> mcc$ownStateModels(
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.block.statemap.IStateMapper mapper, legacyconnector.v1_12_2.net.minecraft.block.Block block) {
+        java.util.Map<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState, ModelResourceLocation> own = new java.util.LinkedHashMap<>();
+        for (var e : mapper.putStateModelLocations(block).entrySet()) {
+            if (e.getKey() != null && e.getKey().getBlock() == block) own.put(e.getKey(), e.getValue());
+        }
+        return own;
+    }
+
     public static synchronized void setCustomMeshDefinition(Item item, ItemMeshDefinition meshDefinition) {
         MESH.put(item, meshDefinition);
     }

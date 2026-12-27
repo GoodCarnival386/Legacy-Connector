@@ -40,7 +40,7 @@ public abstract class EntityLiving extends EntityLivingBase {
         /** Whether a creature placed this way may spawn at the position (the mod's rule, or the vanilla one of the constant). */
         public boolean canSpawnAt(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
             if (spawnPredicate != null) return spawnPredicate.test(world, pos);
-            return org.kylebeep.legacyconnector.v1_12_2.bridge.WorldSynth1122.canCreatureTypeSpawnAtLocation(this, world, pos);
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.RuntimeApis1122.placementAllows(this, world, pos);
         }
 
         public boolean mcc$hasCustomRule() {

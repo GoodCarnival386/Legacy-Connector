@@ -7,10 +7,11 @@ import legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks;
 import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import legacyconnector.v1_7_10.net.minecraft.entity.item.EntityMinecart;
 import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
+import legacyconnector.v1_7_10.net.minecraft.util.Vec3;
 import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 
 /**
- * 1.7.10's minecart renderer: the cart model, tilted by its pitch and shaken by damage, with the block it carries drawn
+ * 1.7.10's minecart renderer: the cart model, lying along the rail and shaken by damage, with the block it carries drawn
  * inside at 3/4 size ({@link #func_147910_a}, which mods override to draw their own content).
  */
 public class RenderMinecart extends Render {
@@ -33,6 +34,26 @@ public class RenderMinecart extends Render {
         float jz = (((seed >> 24 & 7L) + 0.5F) / 8.0F - 0.5F) * 0.004F;
         GL11.glTranslatef(jx, jy, jz);
         float pitch = Entity.mcc$get$prevRotationPitch(cart) + (Entity.mcc$get$rotationPitch(cart) - Entity.mcc$get$prevRotationPitch(cart)) * partialTicks;
+        double atX = Entity.mcc$get$lastTickPosX(cart) + (Entity.mcc$get$posX(cart) - Entity.mcc$get$lastTickPosX(cart)) * partialTicks;
+        double atY = Entity.mcc$get$lastTickPosY(cart) + (Entity.mcc$get$posY(cart) - Entity.mcc$get$lastTickPosY(cart)) * partialTicks;
+        double atZ = Entity.mcc$get$lastTickPosZ(cart) + (Entity.mcc$get$posZ(cart) - Entity.mcc$get$lastTickPosZ(cart)) * partialTicks;
+        Vec3 on = cart.func_70489_a(atX, atY, atZ);
+        if (on != null) {
+            // on a rail it lies between the points a third of a block ahead and behind
+            Vec3 ahead = cart.func_70495_a(atX, atY, atZ, 0.30000001192092896D);
+            Vec3 behind = cart.func_70495_a(atX, atY, atZ, -0.30000001192092896D);
+            if (ahead == null) ahead = on;
+            if (behind == null) behind = on;
+            x += on.xCoord - atX;
+            y += (ahead.yCoord + behind.yCoord) / 2.0D - atY;
+            z += on.zCoord - atZ;
+            Vec3 way = behind.addVector(-ahead.xCoord, -ahead.yCoord, -ahead.zCoord);
+            if (way.lengthVector() != 0.0D) {
+                way = way.normalize();
+                yaw = (float) (Math.atan2(way.zCoord, way.xCoord) * 180.0D / Math.PI);
+                pitch = (float) (Math.atan(way.yCoord) * 73.0D);
+            }
+        }
         GL11.glTranslatef((float) x, (float) y, (float) z);
         GL11.glRotatef(180.0F - yaw, 0.0F, 1.0F, 0.0F);
         GL11.glRotatef(-pitch, 0.0F, 0.0F, 1.0F);

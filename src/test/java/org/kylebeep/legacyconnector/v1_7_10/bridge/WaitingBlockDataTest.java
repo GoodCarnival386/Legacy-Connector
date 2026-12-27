@@ -67,7 +67,7 @@ class WaitingBlockDataTest {
     private static ChunkInTheMaking land(int x, int z) throws Exception {
         var made = ChunkInTheMaking.of(Biomes.PLAINS);
         made.level.writable();
-        made.level.tiles = new HashMap<>();
+        made.level.madeTiles = new HashMap<>();
         made.done(x, z);
         return made;
     }

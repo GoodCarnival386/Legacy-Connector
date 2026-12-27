@@ -1172,7 +1172,11 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     protected final void mcc$reload(java.util.function.Consumer<net.minecraft.nbt.CompoundTag> change) {
         var saved = mcc$saved();
         change.accept(saved);
+        // a save names the shooter only: one the level does not hold (a machine's stand-in player) would be forgotten
+        var shooter = mcc$entity instanceof net.minecraft.world.entity.projectile.Projectile p ? p.cachedOwner : null;
         mcc$entity.load(saved);
+        if (shooter != null && mcc$entity instanceof net.minecraft.world.entity.projectile.Projectile p && p.cachedOwner == null
+                && shooter.getUUID().equals(p.ownerUUID)) p.cachedOwner = shooter;
     }
 
     /** Copies keys the modern save has under the same name into a mod's tag. */

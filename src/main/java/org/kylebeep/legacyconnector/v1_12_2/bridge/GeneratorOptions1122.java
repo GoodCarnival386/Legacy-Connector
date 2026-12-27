@@ -105,6 +105,11 @@ public final class GeneratorOptions1122 {
         }
     }
 
+    /** The options text kept in a save folder, "" when it has none. */
+    public static String saved(Path save) {
+        return readFile(save);
+    }
+
     private static String readFile(Path root) {
         try {
             Path file = root.resolve(FILE);

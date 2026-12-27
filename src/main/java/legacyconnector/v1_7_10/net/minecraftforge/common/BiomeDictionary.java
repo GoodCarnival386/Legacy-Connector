@@ -109,20 +109,39 @@ public class BiomeDictionary {
         registerAllBiomes();
     }
 
-    /** Forge's heuristic tagging from temperature, rainfall and decoration counts. */
+    /** Forge's guess from the biome's trees, temperature, rainfall, heights and top block. */
     public static void makeBestGuess(BiomeGenBase biome) {
         if (biome == null) return;
-        if (biome.theBiomeDecorator != null && biome.theBiomeDecorator.treesPerChunk >= 3) {
-            registerBiomeType(biome, biome.temperature >= 0.9F ? Type.JUNGLE : biome.temperature <= 0.25F ? Type.CONIFEROUS : Type.FOREST);
-        } else if (biome.heightVariation <= 0.3F && biome.heightVariation >= 0.0F) {
+        int trees = biome.theBiomeDecorator == null ? 0 : biome.theBiomeDecorator.treesPerChunk;
+        boolean humid = biome.isHighHumidity();
+        float heat = biome.temperature, rain = biome.rainfall, base = biome.rootHeight, variation = biome.heightVariation;
+        boolean flat = variation <= 0.3F && variation >= 0.0F;
+        if (trees >= 3) {
+            if (humid && heat >= 0.9F) {
+                registerBiomeType(biome, Type.JUNGLE);
+            } else if (!humid) {
+                registerBiomeType(biome, Type.FOREST);
+                if (heat <= 0.2F) registerBiomeType(biome, Type.CONIFEROUS);
+            }
+        } else if (flat && (!humid || base >= 0.0F)) {
             registerBiomeType(biome, Type.PLAINS);
         }
-        if (biome.rainfall > 0.85F) registerBiomeType(biome, Type.WET);
-        if (biome.rainfall < 0.15F) registerBiomeType(biome, Type.DRY);
-        if (biome.temperature > 0.85F) registerBiomeType(biome, Type.HOT);
-        if (biome.temperature < 0.15F) registerBiomeType(biome, Type.COLD);
-        if (biome.rootHeight > 1.0F) registerBiomeType(biome, Type.MOUNTAIN);
-        if (biome.rootHeight < 0.0F) registerBiomeType(biome, Type.OCEAN);
+        if (rain > 0.85F) registerBiomeType(biome, Type.WET);
+        if (rain < 0.15F) registerBiomeType(biome, Type.DRY);
+        if (heat > 0.85F) registerBiomeType(biome, Type.HOT);
+        if (heat < 0.15F) registerBiomeType(biome, Type.COLD);
+        if (trees > 0 && trees < 3) registerBiomeType(biome, Type.SPARSE);
+        else if (trees >= 10) registerBiomeType(biome, Type.DENSE);
+        if (humid && base < 0.0F && flat) registerBiomeType(biome, Type.SWAMP);
+        if (base <= -0.5F) registerBiomeType(biome, variation == 0.0F ? Type.RIVER : Type.OCEAN);
+        if (variation >= 0.4F && variation < 1.5F) registerBiomeType(biome, Type.HILLS);
+        if (variation >= 1.5F) registerBiomeType(biome, Type.MOUNTAIN);
+        if (biome.getEnableSnow()) registerBiomeType(biome, Type.SNOWY);
+        var sand = legacyconnector.v1_7_10.net.minecraft.init.Blocks.sand;
+        if (biome.topBlock != sand && heat >= 1.0F && rain < 0.2F) registerBiomeType(biome, Type.SAVANNA);
+        if (biome.topBlock == sand) registerBiomeType(biome, Type.SANDY);
+        else if (biome.topBlock == legacyconnector.v1_7_10.net.minecraft.init.Blocks.hardened_clay) registerBiomeType(biome, Type.MESA);
+        else if (biome.topBlock == legacyconnector.v1_7_10.net.minecraft.init.Blocks.mycelium) registerBiomeType(biome, Type.MUSHROOM);
         if (!isBiomeRegistered(biome)) registerBiomeType(biome);
     }
 

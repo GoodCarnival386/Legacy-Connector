@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import legacyconnector.v1_7_10.net.minecraft.client.gui.GuiHopper;
+import legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiBeacon;
 import legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiChest;
 import legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer;
 import legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiCrafting;
@@ -101,6 +103,7 @@ class GameWindows1710Test {
     @Test
     void theOthers() {
         assertInstanceOf(GuiCrafting.class, view(new Window(new CraftingMenu(1, new Inventory(null)), 166)));
-        view(new Window(new HopperMenu(5, new Inventory(null)), 133));
+        assertInstanceOf(GuiHopper.class, view(new Window(new HopperMenu(5, new Inventory(null)), 133)));
+        assertInstanceOf(GuiBeacon.class, view(new Window(new net.minecraft.world.inventory.BeaconMenu(6, new Inventory(null)), 219)));
     }
 }

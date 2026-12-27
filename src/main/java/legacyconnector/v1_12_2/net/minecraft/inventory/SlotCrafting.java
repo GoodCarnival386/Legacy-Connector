@@ -48,15 +48,24 @@ public class SlotCrafting extends Slot {
         amountCrafted = 0;
         if (inventory instanceof InventoryCraftResult result) {
             var recipe = result.getRecipeUsed();
-            if (recipe != null && !recipe.isDynamic()) result.setRecipeUsed(null);
+            if (recipe != null && !recipe.isDynamic()) {
+                player.unlockRecipes(java.util.List.of(recipe));
+                result.setRecipeUsed(null);
+            }
         }
     }
 
     @Override
     public ItemStack onTake(EntityPlayer thePlayer, ItemStack stack) {
         onCrafting(stack);
-        NonNullList<ItemStack> remaining = legacyconnector.v1_12_2.net.minecraft.item.crafting.CraftingManager.getRemainingItems(craftMatrix,
-                thePlayer.getEntityWorld());
+        // items that wear in the grid ask Forge who crafts
+        NonNullList<ItemStack> remaining;
+        legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.setCraftingPlayer(thePlayer);
+        try {
+            remaining = legacyconnector.v1_12_2.net.minecraft.item.crafting.CraftingManager.getRemainingItems(craftMatrix, thePlayer.getEntityWorld());
+        } finally {
+            legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.setCraftingPlayer(null);
+        }
         for (int i = 0; i < remaining.size(); ++i) {
             ItemStack itemstack = craftMatrix.getStackInSlot(i);
             ItemStack itemstack1 = remaining.get(i);

@@ -29,29 +29,13 @@ public final class WorldSynth1122 {
     }
 
     /**
-     * 1.12's spawn placement check: inside the world border; a mod placement type (EnumHelper.addSpawnPlacementType) asks its
-     * predicate; IN_WATER needs water here and below and no full block above; ON_GROUND (and the rest) a sturdy top below (not
-     * bedrock or barrier) and room for the body here and above.
+     * 1.12's spawn placement check: inside the world border, and what the placement type says ({@link RuntimeApis1122#placementAllows}).
      */
     public static boolean canCreatureTypeSpawnAtLocation(Object type, World world, BlockPos pos) {
         var level = world.mcc$access();
         if (level == null || pos == null) return false;
         try {
-            var p = pos.mcc$modern();
-            if (!level.getWorldBorder().isWithinBounds(p)) return false;
-            if (type instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.SpawnPlacementType t && t.mcc$hasCustomRule()) return t.canSpawnAt(world, pos);
-            if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(level, p.getX(), p.getZ())) return false; // air: neither water nor a floor
-            var state = level.getBlockState(p);
-            if ("IN_WATER".equals(enumName(type))) {
-                return state.getFluidState().is(net.minecraft.tags.FluidTags.WATER) && level.getFluidState(p.below()).is(net.minecraft.tags.FluidTags.WATER)
-                        && !level.getBlockState(p.above()).isRedstoneConductor(level, p.above());
-            }
-            var down = p.below();
-            var downState = level.getBlockState(down);
-            if (!downState.isFaceSturdy(level, down, net.minecraft.core.Direction.UP)) return false;
-            if (downState.is(net.minecraft.world.level.block.Blocks.BEDROCK) || downState.is(net.minecraft.world.level.block.Blocks.BARRIER)) return false;
-            return legacyconnector.v1_12_2.net.minecraft.world.WorldEntitySpawner.isValidEmptySpawnBlock(StatesBridge1122.toLegacy(state))
-                    && legacyconnector.v1_12_2.net.minecraft.world.WorldEntitySpawner.isValidEmptySpawnBlock(StatesBridge1122.toLegacy(level.getBlockState(p.above())));
+            return level.getWorldBorder().isWithinBounds(pos.mcc$modern()) && RuntimeApis1122.placementAllows(type, world, pos);
         } catch (Throwable t) {
             return false;
         }

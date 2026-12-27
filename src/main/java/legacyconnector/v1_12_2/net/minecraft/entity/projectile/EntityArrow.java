@@ -31,7 +31,10 @@ public class EntityArrow extends Entity implements IProjectile {
     private int inData;
     protected boolean inGround;
     protected int timeInGround;
-    public PickupStatus pickupStatus = PickupStatus.DISALLOWED;
+    /** Phantom: who may pick it up ({@link #mcc$get$pickupStatus}; of a view of a modern arrow, that arrow's own answer). */
+    @Deprecated
+    public PickupStatus pickupStatus;
+    private PickupStatus mcc$pickup = PickupStatus.DISALLOWED;
     public int arrowShake;
     /** Phantom: who shot it ({@link #mcc$get$shootingEntity}; of a view of a modern arrow, that arrow's owner). */
     @Deprecated
@@ -56,8 +59,8 @@ public class EntityArrow extends Entity implements IProjectile {
     public EntityArrow(World world, EntityLivingBase shooter) {
         this(world, shooter.mcc$x(), shooter.mcc$y() + shooter.getEyeHeight() - 0.10000000149011612D, shooter.mcc$z());
         mcc$shooter = shooter;
-        if (shooter instanceof EntityPlayer) pickupStatus = PickupStatus.ALLOWED;
         if (!mcc$hosted() && mcc$entity instanceof net.minecraft.world.entity.projectile.AbstractArrow a && shooter.mcc$entity != null) a.setOwner(shooter.mcc$entity);
+        if (shooter instanceof EntityPlayer) mcc$set$pickupStatus(this, PickupStatus.ALLOWED);
     }
 
     /** 1.8: made and shot along the shooter's look, {@code velocity} as the bow gives it (at most 2). */
@@ -86,6 +89,17 @@ public class EntityArrow extends Entity implements IProjectile {
 
     private net.minecraft.world.entity.projectile.AbstractArrow mcc$arrow() {
         return !mcc$hosted() && mcc$entity instanceof net.minecraft.world.entity.projectile.AbstractArrow a ? a : null;
+    }
+
+    public static PickupStatus mcc$get$pickupStatus(EntityArrow e) {
+        var a = e.mcc$arrow();
+        return a != null ? PickupStatus.getByOrdinal(a.pickup.ordinal()) : e.mcc$pickup;
+    }
+
+    public static void mcc$set$pickupStatus(EntityArrow e, PickupStatus v) {
+        e.mcc$pickup = v == null ? PickupStatus.DISALLOWED : v;
+        var a = e.mcc$arrow();
+        if (a != null) a.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.byOrdinal(e.mcc$pickup.ordinal());
     }
 
     public static Entity mcc$get$shootingEntity(EntityArrow e) {
@@ -308,7 +322,7 @@ public class EntityArrow extends Entity implements IProjectile {
                 ticksInAir = 0;
                 if (!self.level().isClientSide() && mcc$get$motionX(this) * mcc$get$motionX(this) + mcc$get$motionY(this) * mcc$get$motionY(this)
                         + mcc$get$motionZ(this) * mcc$get$motionZ(this) < 0.0010000000474974513D) {
-                    if (pickupStatus == PickupStatus.ALLOWED) entityDropItem(getArrowStack(), 0.1F);
+                    if (mcc$pickup == PickupStatus.ALLOWED) entityDropItem(getArrowStack(), 0.1F);
                     setDead();
                 }
             }
@@ -368,8 +382,8 @@ public class EntityArrow extends Entity implements IProjectile {
     @Override
     public void onCollideWithPlayer(EntityPlayer player) {
         if (mcc$entity == null || mcc$entity.level().isClientSide() || !inGround || arrowShake > 0) return;
-        boolean take = pickupStatus == PickupStatus.ALLOWED || pickupStatus == PickupStatus.CREATIVE_ONLY && player.isCreative();
-        if (pickupStatus == PickupStatus.ALLOWED && !player.addItemStackToInventory(getArrowStack())) take = false;
+        boolean take = mcc$pickup == PickupStatus.ALLOWED || mcc$pickup == PickupStatus.CREATIVE_ONLY && player.isCreative();
+        if (mcc$pickup == PickupStatus.ALLOWED && !player.addItemStackToInventory(getArrowStack())) take = false;
         if (take) {
             player.onItemPickup(this, 1);
             setDead();
@@ -470,7 +484,7 @@ public class EntityArrow extends Entity implements IProjectile {
         tag.setByte("inData", (byte) inData);
         tag.setByte("shake", (byte) arrowShake);
         tag.setByte("inGround", (byte) (inGround ? 1 : 0));
-        tag.setByte("pickup", (byte) pickupStatus.ordinal());
+        tag.setByte("pickup", (byte) mcc$pickup.ordinal());
         tag.setDouble("damage", damage);
         tag.setBoolean("crit", getIsCritical());
     }
@@ -490,14 +504,14 @@ public class EntityArrow extends Entity implements IProjectile {
         arrowShake = tag.getByte("shake") & 255;
         inGround = tag.getByte("inGround") == 1;
         if (tag.hasKey("damage", 99)) damage = tag.getDouble("damage");
-        if (tag.hasKey("pickup", 99)) pickupStatus = PickupStatus.getByOrdinal(tag.getByte("pickup"));
-        else if (tag.hasKey("player", 99)) pickupStatus = tag.getBoolean("player") ? PickupStatus.ALLOWED : PickupStatus.DISALLOWED;
+        if (tag.hasKey("pickup", 99)) mcc$pickup = PickupStatus.getByOrdinal(tag.getByte("pickup"));
+        else if (tag.hasKey("player", 99)) mcc$pickup = tag.getBoolean("player") ? PickupStatus.ALLOWED : PickupStatus.DISALLOWED;
         if (game != null) mcc$reload(saved -> {
             saved.putShort("life", (short) ticksInGround);
             saved.putByte("shake", (byte) arrowShake);
             saved.putBoolean("inGround", inGround);
             if (tag.hasKey("damage", 99)) saved.putDouble("damage", damage);
-            if (tag.hasKey("pickup", 99) || tag.hasKey("player", 99)) saved.putByte("pickup", (byte) pickupStatus.ordinal());
+            if (tag.hasKey("pickup", 99) || tag.hasKey("player", 99)) saved.putByte("pickup", (byte) mcc$pickup.ordinal());
             var in = inTile == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(inTile.getStateFromMeta(inData));
             if (in == null) saved.remove("inBlockState");
             else saved.put("inBlockState", net.minecraft.nbt.NbtUtils.writeBlockState(in));
