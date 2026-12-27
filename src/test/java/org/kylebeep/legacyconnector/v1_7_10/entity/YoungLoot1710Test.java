@@ -52,6 +52,21 @@ class YoungLoot1710Test {
         @Override public boolean isChild() { return true; }
     }
 
+    /** MineFactory Reloaded's breeder writes the number itself; the cow in the world has to be in love then (#766). */
+    @Test
+    void theLoveAModWritesIsTheVanillaAnimals() throws Exception {
+        var cow = Allocated.of(net.minecraft.world.entity.animal.Cow.class).reset();
+        var view = Allocated.of(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityCow.class).reset();
+        view.mcc$entity = cow;
+        EntityAnimal.mcc$set$inLove(view, 600);
+        org.junit.jupiter.api.Assertions.assertEquals(600, cow.getInLoveTime());
+        assertTrue(view.isInLove());
+        org.junit.jupiter.api.Assertions.assertEquals(600, EntityAnimal.mcc$get$inLove(view));
+        var own = HostedMob1710.of(Grown.class);
+        EntityAnimal.mcc$set$inLove(own, 7);
+        org.junit.jupiter.api.Assertions.assertEquals(7, EntityAnimal.mcc$get$inLove(own));
+    }
+
     @Test
     void theEntityDecides() throws Exception {
         assertTrue(HostedMob1710.host(HostedMob1710.of(Grown.class)).shouldDropLoot());
