@@ -106,9 +106,10 @@ class KeptArraysTest {
             corners[i * 3 + 1] = -i;
             corners[i * 3 + 2] = 2;
         }
+        ClientArrays.bind(ARRAYS, vertices);
         ClientArrays.data(ARRAYS, vertices, FloatBuffer.wrap(corners));
         assertArrayEquals(new float[] {0, -299, 2, 299, 0, 2}, ClientArrays.box(call()));
-        assertArrayEquals(new float[] {30, -89, 2, 89, -30, 2}, ClientArrays.box(ClientArrays.call(TRIANGLES, 30, 60, 0, 0, 0)));
+        assertArrayEquals(new float[] {30, -119, 2, 119, -30, 2}, ClientArrays.box(ClientArrays.call(TRIANGLES, 30, 90, 0, 0, 0)));
     }
 
     @Test
