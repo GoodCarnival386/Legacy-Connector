@@ -38,6 +38,27 @@ public final class LegacyMovingPiston1710 extends org.kylebeep.legacyconnector.c
         return legacy;
     }
 
+    static LegacyMovingPiston1710 read(BlockPos pos, BlockState state, net.minecraft.nbt.CompoundTag tag) {
+        var tile = TileEntityBridge.createAndLoad(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(tag));
+        return tile == null ? null : new LegacyMovingPiston1710(pos, state, tile);
+    }
+
+    @Override
+    protected String version() {
+        return "1.7.10";
+    }
+
+    @Override
+    protected net.minecraft.nbt.CompoundTag write() {
+        try {
+            var tag = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+            legacy.writeToNBT(tag);
+            return tag.mcc$modern();
+        } catch (RuntimeException | LinkageError failure) {
+            return LegacyCall.failed("TileEntity.writeToNBT", legacy, failure, null);
+        }
+    }
+
     /** One tick of the mod's tile entity, on both sides as in 1.7.10 (in place of the modern moving piston's tick). */
     @Override
     public void legacyTick(Level level) {

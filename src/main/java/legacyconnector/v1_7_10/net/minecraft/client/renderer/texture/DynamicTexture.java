@@ -34,9 +34,13 @@ public class DynamicTexture extends AbstractTexture {
     }
 
     /** The modern texture, created on first use (needs the render thread). */
-    public synchronized net.minecraft.client.renderer.texture.DynamicTexture mcc$modern() {
-        if (modern == null) modern = new Modern(new NativeImage(width, height, true));
-        return modern;
+    public synchronized Modern mcc$modern() {
+        if (modern == null) {
+            var made = new Modern(new NativeImage(width, height, true));
+            made.drawFrom(dynamicTextureData);
+            modern = made;
+        }
+        return (Modern) modern;
     }
 
     /**
@@ -53,26 +57,19 @@ public class DynamicTexture extends AbstractTexture {
     }
 
     public void updateDynamicTexture() {
-        NativeImage image = mcc$modern().getPixels();
-        if (image == null) return;
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                int argb = dynamicTextureData[y * width + x];
-                int abgr = argb & 0xFF00FF00 | (argb >> 16 & 255) | (argb & 255) << 16;
-                image.setPixelRGBA(x, y, abgr);
-            }
-        }
+        var texture = mcc$modern();
+        if (!texture.draw()) return;
         if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) {
-            mcc$modern().upload();
+            texture.show();
         } else if (!uploadQueued) {
             // made while mods load (LOTR's connected-texture icons in registerBlockIcons): no GL context on this thread, a native call
             // aborts the JVM (#370). The pixels are in the image already; the upload runs on the render thread, once per batch of updates.
             uploadQueued = true;
             com.mojang.blaze3d.systems.RenderSystem.recordRenderCall(() -> {
                 uploadQueued = false;
-                var m = modern;
-                if (m == null || m.getPixels() == null) return; // deleted meanwhile
-                m.upload();
+                var m = (Modern) modern;
+                if (m == null) return; // deleted meanwhile
+                m.show();
                 getGlTextureId();
             });
         }

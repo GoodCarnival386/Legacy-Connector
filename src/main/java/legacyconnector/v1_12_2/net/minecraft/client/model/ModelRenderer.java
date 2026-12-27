@@ -25,6 +25,8 @@ public class ModelRenderer {
     public float rotateAngleZ;
     private boolean compiled;
     private int displayList;
+    /** The scale of the first render call: 1.12.2 baked the boxes into the display list at that scale and reused it for every later call. */
+    private float compiledScale = 0.0625F;
     public boolean mirror;
     public boolean showModel = true;
     public boolean isHidden;
@@ -94,40 +96,89 @@ public class ModelRenderer {
     }
 
     public void render(float scale) {
-        // coremod hook site (no-op unless listed): first thing, as 1.12 (renderWithRotation draws through here, so it is one call there too); not while a
+        // coremod hook site (no-op unless listed): first thing, as 1.12 (and in renderWithRotation); not while a
         // display list records the call, which calls render again when it is played
         if (org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.MODEL_PART.listed() && !DisplayLists.recording()) org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.fire(org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.MODEL_PART, this);
         if (isHidden || !showModel) return;
         if (DisplayLists.recording() && DisplayLists.record(() -> render(scale))) return;
+        mcc$compile(scale);
         PoseStack pose = RenderContext.pose();
         if (pose == null) return;
         pose.pushPose();
         try {
             pose.translate(offsetX, offsetY, offsetZ);
             transform(pose, scale);
-            draw(pose, scale);
+            draw(pose, compiledScale);
             if (childModels != null) for (ModelRenderer child : childModels) child.render(scale);
         } finally {
             pose.popPose();
         }
     }
 
+    /**
+     * The boxes become a display list, at the scale of the first call for good. The part draws its boxes itself here; its list is only filled for those who
+     * call it: a kind of part of a mod's own, or a mod that asks for it (Forge mods reach this method and the two fields by reflection).
+     */
+    private void compileDisplayList(float scale) {
+        compiledScale = scale;
+        // the list goes on for good: a mod that makes its model anew for every frame must not keep them all through it
+        var self = new java.lang.ref.WeakReference<>(this);
+        displayList = DisplayLists.part(() -> {
+            PoseStack pose = RenderContext.pose();
+            ModelRenderer part = self.get();
+            if (pose != null && part != null) part.draw(pose, scale);
+        });
+        compiled = true;
+    }
+
+    private void mcc$compile(float scale) {
+        if (compiled) return;
+        if (getClass() != ModelRenderer.class) {
+            compileDisplayList(scale);
+            return;
+        }
+        compiledScale = scale;
+        displayList = DisplayLists.generate(1);
+        compiled = true;
+    }
+
+    /** The part alone, turned about Y, X and Z in this order; its offset and children are left out (the wolf's head and tail). */
     public void renderWithRotation(float scale) {
-        render(scale);
+        if (org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.MODEL_PART.listed() && !DisplayLists.recording()) org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.fire(org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.MODEL_PART, this);
+        if (isHidden || !showModel) return;
+        if (DisplayLists.recording() && DisplayLists.record(() -> renderWithRotation(scale))) return;
+        mcc$compile(scale);
+        PoseStack pose = RenderContext.pose();
+        if (pose == null) return;
+        pose.pushPose();
+        try {
+            if (!mcc$armorPose(pose, scale)) {
+                pose.translate(rotationPointX * scale, rotationPointY * scale, rotationPointZ * scale);
+                pose.mulPose(new Quaternionf().rotationYXZ(rotateAngleY, rotateAngleX, rotateAngleZ));
+            }
+            draw(pose, compiledScale);
+        } finally {
+            pose.popPose();
+        }
     }
 
     /** Applies this part's transform to the matrix stack without drawing (attaching other renders to a part). */
     public void postRender(float scale) {
         if (isHidden || !showModel) return;
         if (DisplayLists.recording() && DisplayLists.record(() -> postRender(scale))) return;
+        mcc$compile(scale);
         PoseStack pose = RenderContext.pose();
         if (pose != null) transform(pose, scale);
     }
 
+    /** A legacy armor part takes the pose of the wearer's modern model (LegacyArmorPose). */
+    private boolean mcc$armorPose(PoseStack pose, float scale) {
+        return org.kylebeep.legacyconnector.client.LegacyArmorPose.transform(this, pose, scale, rotationPointX,
+                org.kylebeep.legacyconnector.client.LegacyArmorPose.atOrigin(rotationPointX, rotationPointY, rotationPointZ, rotateAngleX, rotateAngleY, rotateAngleZ));
+    }
+
     private void transform(PoseStack pose, float scale) {
-        // a legacy armor part takes the pose of the wearer's modern model (LegacyArmorPose)
-        if (org.kylebeep.legacyconnector.client.LegacyArmorPose.transform(this, pose, scale, rotationPointX,
-                org.kylebeep.legacyconnector.client.LegacyArmorPose.atOrigin(rotationPointX, rotationPointY, rotationPointZ, rotateAngleX, rotateAngleY, rotateAngleZ))) return;
+        if (mcc$armorPose(pose, scale)) return;
         pose.translate(rotationPointX * scale, rotationPointY * scale, rotationPointZ * scale);
         if (rotateAngleX != 0 || rotateAngleY != 0 || rotateAngleZ != 0) pose.mulPose(new Quaternionf().rotationZYX(rotateAngleZ, rotateAngleY, rotateAngleX));
     }
