@@ -32,6 +32,9 @@ public final class ForgeEvents1122 {
     /** Set while a legacy mod's {@code Entity.changeDimension} runs: the travel then posts the legacy EntityTravelToDimensionEvent, as Forge 1.12 did. */
     public static final ThreadLocal<Boolean> LEGACY_TRAVEL = new ThreadLocal<>();
 
+    /** Set when a handler of {@code UseHoeEvent} answered ALLOW: the modern event only knows that nothing is left to do (read by {@code ItemHoe}). */
+    public static final ThreadLocal<Boolean> HOE_ALLOWED = new ThreadLocal<>();
+
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Events");
     private static final Map<Class<?>, Long> LAST_WARNING = new ConcurrentHashMap<>();
 
@@ -133,6 +136,7 @@ public final class ForgeEvents1122 {
             } else if (event.getResult() == Event.Result.ALLOW) {
                 // the handler tilled the block itself; the modern change is skipped, the hoe is worn as 1.12 did
                 e.setCanceled(true);
+                HOE_ALLOWED.set(true);
                 var context = e.getContext();
                 if (context.getPlayer() != null) context.getItemInHand().hurtAndBreak(1, context.getPlayer(),
                         net.minecraft.world.entity.LivingEntity.getSlotForHand(context.getHand()));

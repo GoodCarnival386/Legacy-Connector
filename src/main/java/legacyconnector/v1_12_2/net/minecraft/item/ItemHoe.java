@@ -15,7 +15,7 @@ public class ItemHoe extends Item {
         return toolMaterial.toString();
     }
 
-    /** Tilling where the player may build: what the modern game makes of the block (which asks the hoe handlers), set through {@link #setBlock}. */
+    /** Tilling where the player may build, not from below: the hoe handlers are asked, then what the modern game makes of the block is set through {@link #setBlock}. */
     @Override
     public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult onItemUse(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
             legacyconnector.v1_12_2.net.minecraft.world.World worldIn, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
@@ -30,8 +30,18 @@ public class ItemHoe extends Item {
         var mh = hand == legacyconnector.v1_12_2.net.minecraft.util.EnumHand.OFF_HAND ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
         var context = new net.minecraft.world.item.context.UseOnContext(level, p, mh, p.getItemInHand(mh), new net.minecraft.world.phys.BlockHitResult(
                 new net.minecraft.world.phys.Vec3(at.getX() + hitX, at.getY() + hitY, at.getZ() + hitZ), facing.mcc$modern(), at, false));
-        var tilled = level.getBlockState(at).getToolModifiedState(context, net.neoforged.neoforge.common.ItemAbilities.HOE_TILL, false);
-        if (tilled == null) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
+        // the handlers first, then the face, then the block (IBlockStateExtension.getToolModifiedState in two steps)
+        var state = level.getBlockState(at);
+        org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.HOE_ALLOWED.remove();
+        var tilled = net.neoforged.neoforge.event.EventHooks.onToolUse(state, context, net.neoforged.neoforge.common.ItemAbilities.HOE_TILL, false);
+        boolean allowed = org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.HOE_ALLOWED.get() != null;
+        org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.HOE_ALLOWED.remove();
+        if (tilled == null) return allowed ? legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS : legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL;
+        if (tilled == state) {
+            if (facing == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.DOWN) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
+            tilled = state.getBlock().getToolModifiedState(state, context, net.neoforged.neoforge.common.ItemAbilities.HOE_TILL, false);
+            if (tilled == null) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
+        }
         var legacy = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(tilled);
         setBlock(held, player, worldIn, pos, legacy);
         // what 1.12.2 has no word for (the properties of a modern mod's farmland) is put back, unless the hoe set something else
