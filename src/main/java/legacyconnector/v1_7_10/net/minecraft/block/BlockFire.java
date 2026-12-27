@@ -134,6 +134,15 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
         setFireInfo(Block.getBlockById(blockId), encouragement, flammability);
     }
 
+    /** Forge: puts the numbers of {@link #setFireInfo} into the arrays by block id again; they are kept by block here. */
+    public void rebuildFireInfo() {
+    }
+
+    /** The larger of {@code oldChance} and how readily the block at the position spreads fire (asked at its top). */
+    public int func_149846_a(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int oldChance) {
+        return getChanceToEncourageFire(world, x, y, z, oldChance, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.UP);
+    }
+
     /**
      * Phantom fields: 1.2.5 and 1.4.7 {@code chanceToEncourageFire} and {@code abilityToCatchFire}, the fire odds by block id (mods reach them by
      * field position or name). Reading builds the array from the odds the game uses now; writing an array sets the odds of every block whose

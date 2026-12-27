@@ -160,6 +160,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 LOG.debug("No vanilla icons for {}", slot, e);
             }
         }
+        if (client) legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.instance.updateIcons(blocks);
         // 1.7.10 fired TextureStitchEvent.Pre for a map after that map's registerIcons calls (mods such as BuildCraft register more
         // icons there, Botania's prismarine fills the array its registerBlockIcons made).
         postStitch(new legacyconnector.v1_7_10.net.minecraftforge.client.event.TextureStitchEvent.Pre(blocks));

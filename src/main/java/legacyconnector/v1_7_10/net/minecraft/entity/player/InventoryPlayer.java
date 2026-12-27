@@ -336,4 +336,18 @@ public class InventoryPlayer implements IInventory {
         ItemStack held = getCurrentItem();
         return held == null ? 1.0F : held.getStrVsBlock(block);
     }
+
+    /** Creative pick: the item goes to the selected slot, traded with the slot that has it, else as one new item. */
+    public void func_70439_a(Item item, int meta) {
+        if (item == null) return;
+        int selected = mcc$get$currentItem(this);
+        int slot = getInventorySlotContainItemAndDamage(item, meta);
+        if (slot == selected) return;
+        int size = 1;
+        if (slot >= 0) {
+            size = ItemStack.mcc$get$stackSize(getStackInSlot(slot));
+            setInventorySlotContents(slot, getStackInSlot(selected));
+        }
+        setInventorySlotContents(selected, new ItemStack(item, size, meta));
+    }
 }

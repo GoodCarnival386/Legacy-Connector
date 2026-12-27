@@ -127,6 +127,17 @@ public class RenderManager {
             java.util.Map.entry(legacyconnector.v1_7_10.net.minecraft.entity.item.EntityFireworkRocket.class,
                     () -> new RenderSnowball(legacyconnector.v1_7_10.net.minecraft.init.Items.fireworks)));
 
+    /** The block atlas asks every renderer for its icons, after the blocks' and before the items'. */
+    public void updateIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
+        for (Render render : entityRenderMap.values()) {
+            try {
+                render.updateIcons(register);
+            } catch (RuntimeException | LinkageError e) {
+                com.mojang.logging.LogUtils.getLogger().warn("updateIcons failed for {}", render, e);
+            }
+        }
+    }
+
     public FontRenderer getFontRenderer() {
         return fontRenderer;
     }
@@ -314,5 +325,11 @@ public class RenderManager {
     public void cacheActiveRenderInfo(World world, TextureManager textures, FontRenderer font, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase viewer,
             legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings settings, float partialTicks) {
         cacheActiveRenderInfo(world, textures, font, viewer, null, settings, partialTicks);
+    }
+
+    /** The square of the distance to the viewer. */
+    public double getDistanceToCamera(double x, double y, double z) {
+        double dx = x - viewerPosX, dy = y - viewerPosY, dz = z - viewerPosZ;
+        return dx * dx + dy * dy + dz * dz;
     }
 }

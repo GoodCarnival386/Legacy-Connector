@@ -2659,6 +2659,14 @@ public abstract class Entity implements ICommandSender {
         return list;
     }
 
+    /** The numbers as a tag list, for entities that save an angle or another set of floats. */
+    protected legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList newFloatNBTList(float... values) {
+        legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList list = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList();
+        for (float v : values) list.appendTag(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagFloat(v));
+        return list;
+    }
+
+
     /** The direction (0-3) the entity entered a portal from; portal blocks that set it through a teleporter read it back here. */
     protected int teleportDirection;
 
