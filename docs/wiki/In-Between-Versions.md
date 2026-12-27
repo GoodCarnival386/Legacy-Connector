@@ -66,7 +66,7 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.4.4 | 1.4.7, with a name table of its own | 8 of 8 | 43 of 44 | works like 1.4.7 (server test passed) |
 | | 1.4.2 | 1.4.7, with a name table of its own | 13 of 15 | 43 of 44 | works like 1.4.7 (server test passed) |
 | | 1.4, 1.4.1, 1.4.3 | 1.4.7 | too few mods to tell | 43 of 44 | taken |
-| **1.3** | 1.3.1 | 1.3.2, with a name table of its own | too few mods to tell | 28 of 32 | taken; most of its mods are client mods |
+| **1.3.x** | 1.3.1 | 1.3.2, with a name table of its own | too few mods to count | 28 of 32 | works like 1.3.2: the three mods we have (Elemental Creepers, Rei's Minimap, Timber) do their main job in a client test |
 | **1.2.x** | 1.2.4 | 1.2.5, with a name table of its own | 3 of 3 | 43 of 46 (1.2.5) | works like 1.2.5 (server test passed) |
 | | 1.2.3 | 1.2.5, with a name table of its own | 14 of 14 | 43 of 46 (1.2.5) | works like 1.2.5 (server test passed) |
 | | 1.2.1, 1.2.2 | 1.2.5 | no mod to measure | 43 of 46 (1.2.5) | a mod would be read as 1.2.5; the one jar found (also made for 1.2.3) replaces the game's own classes and is not taken |
