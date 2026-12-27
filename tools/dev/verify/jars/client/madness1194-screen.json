@@ -1,5 +1,0 @@
-{"suite": "madness1194-screen",
- "jars": [
-  {"line": ["1.19.4", "Madnesscubedbeta"], "file": "Madnesscubedbeta 5.4.0..jar", "project": "cuMCfrKh", "version": "b5k1gvNv", "size": 63900723, "sha1": "8cfc98d592228042c10b90fa38c5041ef46fa86c", "sha512": "c69da49db20bad1af6c563b786566388622f51b933febade85f322469fda17765b5bb43d52100466151d9083d5ff3ecd19ccee69082b9c06971eb02a00acdaa0", "url": "https://cdn.modrinth.com/data/cuMCfrKh/versions/b5k1gvNv/Madnesscubedbeta%205.4.0..jar"}
- ],
- "missing": []}
