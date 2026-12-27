@@ -150,7 +150,7 @@ public final class LegacyJarInspector {
      */
     static String overruledFolder(Path path, LegacyJar jar) {
         String folder = path.getParent() == null || path.getParent().getFileName() == null ? null : path.getParent().getFileName().toString();
-        if (folder == null || jar.version == null || !LegacyModLocator.VERSION_FOLDERS.contains(folder)) return null;
+        if (folder == null || jar.version == null || !VersionFolders.ALL.contains(folder)) return null;
         String release = jar.neighbour != null ? jar.neighbour : jar.sourceVersion != null ? jar.sourceVersion.id() : jar.version.id();
         if (lineOf(folder).equals(lineOf(release))) return null;
         return "It lies in mods/" + folder + "/, but it is a Minecraft " + release + " mod and is read as one: it belongs in mods/" + release + "/";
