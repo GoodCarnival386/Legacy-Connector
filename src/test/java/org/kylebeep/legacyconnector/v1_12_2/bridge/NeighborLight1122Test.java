@@ -126,7 +126,7 @@ class NeighborLight1122Test {
         for (boolean asks : new boolean[] {true, false}) {
             var world = new Lit(hosted(new Gauge(asks)));
             var cache = new legacyconnector.v1_12_2.net.minecraft.world.ChunkCache(world, at, at, 0);
-            assertEquals(2 << 20 | 3 << 4, cache.getCombinedLight(at, 3), "no chunk there: no block is read");
+            assertEquals(15 << 20 | 3 << 4, cache.getCombinedLight(at, 3), "no chunk there: the default light, and no block is read");
             world.loaded = true;
             assertEquals(asks ? 5 << 20 | 9 << 4 : 2 << 20 | 3 << 4, cache.getCombinedLight(at, 3));
         }
