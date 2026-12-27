@@ -49,7 +49,7 @@ One headless server run (2026-12-21, before the merge of master; `run-subtest/mo
 
 | Suite | archives | mods failed | blocks placed / fine | items |
 |---|---|---|---|---|
-| `mc132tech` (IC2, BuildCraft, Thermal Expansion, MineFactory Reloaded, Logistics Pipes, Forestry, Advanced Machines, Advanced Solar Panels, ComputerCraft, MiscPeripherals, the six Immibis mods) | 15 | @TECH@ |
+| `mc132tech` (IC2, BuildCraft, Thermal Expansion, MineFactory Reloaded, Logistics Pipes, Forestry, Advanced Machines, Advanced Solar Panels, ComputerCraft, MiscPeripherals, the six Immibis mods) | 15 | 0 | 200 / 195 | 1062 |
 | `mc132content` (Mystcraft, Factorization, EnderStorage, Dragon Mounts, Portal Gun, Craftable Creatures, Biomes O' Plenty, Elemental Creepers, CraftTweaker, ...) | 18 | 0 | 94 / 89 | 269 |
 
 The blocks that are not "fine" removed themselves (Mystcraft's unstable block, a portal, Factorization's light in the air, a beam, a disk drive without its tile). What stopped mods before, all of it the layer's:
@@ -59,7 +59,11 @@ The blocks that are not "fine" removed themselves (Mystcraft's unstable block, a
 - An override whose signature changed got the new letter with its old signature, which 1.4.7 may use for something else (an item's colour became its icon; Forestry's overlay items were no valid class). It keeps a name of its own now, and only the bridge has the new letter. This holds for 1.0 to 1.3.2.
 - A jar with a coremod was not asked whether it is 1.3.2 and was hosted as 1.6.4 (CodeChickenCore, EnderStorage).
 - `Block.updateMetadataOnPlaced` of 1.3 with the place of the click was never called.
+- `Thread.currentThread() instanceof ThreadMinecraftServer`, how IC2 asks whether it is on the server's side, was never true: its machines had no facing and opened no window. It is a question for the effective side now (1.3 to 1.6.4, `v1_6_4/bridge/ServerThreads`).
 - `Thread.target`, which Java 19 moved, is found by reflection (Logistics Pipes with ComputerCraft).
+
+The client scenario `ic2132-macerator` plays IC2 with BuildCraft: a generator burns coal, the cable carries the energy, the macerator turns iron ore into two dust, both windows open and take clicks, both
+machines face the player, and BuildCraft's oil flows on a floor.
 
 What does not load of the 43 archives on MCArchive has no mod in it: ModLoader, ModLoaderMP, GuiAPI, MOAPI, AudioMod, SinglePlayerCommands, TooManyItems, Forge's own files and libraries, or a jar mod that replaces game classes. Not Enough Items is bridged to JEI by policy.
 

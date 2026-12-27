@@ -1513,6 +1513,11 @@ layer serves each source:
   camera distance; loops out of range start silent and fade in.
   Identical one-shots of one client tick are one louder play, as they summed in 1.7.10; a play that was stopped in between is not merged into, so
   a mod that stops and restarts its sound within a tick is heard (on the click and again on the server's message, #705).
+- **OpenAL while mods load** (`compat/jdk/OpenAlCompat`, 1.0 to 1.12.2): mods load before the sound engine starts now, and one OpenAL call without a context breaks LWJGL 3's
+  OpenAL for the whole session, the game's own included (IndustrialCraft 2 of 1.0 and 1.1 counts the card's sources; the client never got into a world). The loader puts
+  `OpenAlCompat.ready()` before every call of a legacy mod to `AL10`, `AL11` and the extensions. Until the engine starts it opens a context on the real device, so the mod gets the true
+  answers; the context ends with the mod's `AL.destroy()` or when the engine starts (`SoundLibraryStartMixin`), and what the mod made in it ends with it. Without a sound device the call
+  throws `IllegalStateException` and breaks nothing. Beta 1.7.3 has a silent OpenAL of its own ([Beta](Legacy-b1.7.3.md)).
 
 ## Vanilla texture and model renames (1.12.2)
 

@@ -2,7 +2,7 @@
 
 Minecraft 1.1 and 1.0 mods, pulled forward by the maintainer on 2026-12-21. Status: **alpha, on by default** (`versions.minecraft11`, `versions.minecraft10`; folders `mods/1.1/` and
 `mods/1.0/`). Back to [Home](Home.md). Plan and API deltas: [estimate](Legacy-1.0-1.1-Estimate.md); corpus measurements: [corpus](Legacy-1.0-1.1-Corpus.md).
-Nothing here has been tried in a game client.
+The client scenarios `mods11-client` and `mods10-client` load the client builds together, look at their blocks and run IndustrialCraft 2's generator, cable and macerator.
 
 ## Route
 
@@ -78,6 +78,13 @@ themselves. Forestry 1.3.4.1 (1.1) ends its BuildCraft integration on a missing 
 - An ore handler was told of the layer's own vanilla entries; a handler of the time cuts the first letters off every name and stopped at "dye" (Forestry 1.1).
 - A block that refuses the plain tile factory and overrides Forge's `getBlockEntity(metadata)` is asked by metadata first (Immibis Core).
 
+- IndustrialCraft 2 calls OpenAL while mods load ([Bridges](Bridges.md), "OpenAL while mods load"): in a client the world never opened.
+- A class of the time without a partner in 1.4.7 keeps its letters and is read as another class. The block item with metadata is `ItemBlockWithMetadata` now (Dragon Mounts); a biome
+  manager made without a world type has the default one.
+
+Missing a library, not the layer: Railcraft 2.0.0 (1.0) needs `minecart.IMinecartHooks` of the Minecart Compatibility Layer, a jar mod that replaces three game classes; Portal Gun 1.0.0 needs
+`ACPage`, which only came with the Aether.
+
 Not hosted because the mod edits game classes: Aether, Single Player Commands, GuiAPI, Player API, Smart Moving, MOAPI, SAPI, Minecart Compatibility Layer, Somnia, TooManyItems, Colorful Spawning Sheep, Broken Generation,
 Powerful Axes and the small fix packs (cache, pincushion, skeleton, skin). Not tested because the archive on MCArchive is damaged: Railcraft 3.0.0 Core, ThaumCraft 1.2.3 and Inventory Tweaks 1.35.
 
@@ -100,4 +107,4 @@ Powerful Axes and the small fix packs (cache, pincushion, skeleton, skin). Not t
   table (`DimensionBase`, separate or bundled) are registered on the server and its portals go there and back (`transform/DimensionTables`, `PortalDimensions`). Its `Teleporter` classes run
   there (2026-12-22, unseen in a client), so the mod builds the portal at the other end; without one the player arrives at a safe spot at the same coordinates. On a remote server the portal does nothing but log that.
 - A copy of the sound manager a mod puts into `Minecraft.sndManager` is not used: the modern engine plays the sounds, music the copy adds is missing.
-- No client test: rendering, GUIs and key binds are unchecked.
+- Key binds are unchecked; rendering and GUIs are checked with the mods of the two client scenarios only.
