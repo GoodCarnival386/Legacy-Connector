@@ -36,6 +36,8 @@ repositories {
     mavenCentral {
         content {
             excludeGroup 'net.ornithemc'
+            excludeGroup 'de.oceanlabs.mcp'
+            excludeModule 'net.minecraftforge', 'forge'
             excludeModule 'net.fabricmc', 'intermediary'
             excludeModule 'babric', 'intermediary'
             excludeModule 'net.glasslauncher', 'biny'
@@ -1195,7 +1197,7 @@ def genBetaMappings = tasks.register('genBetaMappings', JavaExec) {
             f.absolutePath
         }
         [extract(configurations.betaIntermediary, 'intermediary.tiny'), extract(configurations.betaBiny, 'biny.tiny'),
-         betaMappingsDir.get().file('legacyconnector/mappings/b1.7.3/official-named.tsv').asFile.absolutePath]
+         betaMappingsDir.map { it.file('legacyconnector/mappings/b1.7.3/official-named.tsv') }.get().asFile.absolutePath]
     } as CommandLineArgumentProvider)
 }
 // Opt-in (nothing of it runs or is fetched in the default build): the 1.2.5 to 1.4.7 notch table and the list of what does not join

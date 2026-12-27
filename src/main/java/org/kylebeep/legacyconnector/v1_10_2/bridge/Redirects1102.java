@@ -68,6 +68,12 @@ public final class Redirects1102 {
         return noAir(((ItemStack) receiver).mcc$item());
     }
 
+    /** {@code stack.getEnchantmentTagList()}: null for a stack without a tag; since 1.11 it is an empty list. */
+    public static legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList getEnchantmentTagList(Object receiver) {
+        ItemStack stack = (ItemStack) receiver;
+        return stack.getTagCompound() == null ? null : stack.getEnchantmentTagList();
+    }
+
     /** The stack itself, or one of size 1 for a stack of size 0 that has an item. */
     private static ItemStack one(ItemStack stack) {
         if (!stack.isEmpty() || asked(stack) == null) return stack;

@@ -18,6 +18,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * <li>makes the array stores of that method calls of the facade's {@code mcc$store}, which stores (any array) and tells the block when the array is one of
  * these. A constructor of a block hands over the block too: it writes at the id it was given, and the block may have got another.</li>
  * </ul>
+ * {@code Block.blocksList} and {@code Item.itemsList} get the first half only: mods read them once per id, up to 32000 times in a row.
  * Which fields these are is the facade's business: those it has a {@code mcc$table$} method for.
  */
 final class NumberTables {
@@ -34,14 +35,14 @@ final class NumberTables {
             String facade = null;
             for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) {
                 if (!(i instanceof MethodInsnNode c) || c.getOpcode() != Opcodes.INVOKESTATIC || !c.name.startsWith("mcc$get$")
-                        || !c.desc.equals("()[I") && !c.desc.equals("()[Z")) continue;
+                        || !c.desc.startsWith("()[")) continue;
                 String table = TABLE_PREFIX + c.name.substring("mcc$get$".length()), desc = "(Ljava/lang/String;)" + c.desc.substring(2);
                 var host = h.find(c.owner);
                 if (host == null || !h.isShim(c.owner) || !host.hasMethod(table, desc)) continue;
                 m.instructions.insertBefore(c, new LdcInsnNode(h.version().id()));
                 c.name = table;
                 c.desc = desc;
-                facade = c.owner;
+                if (c.desc.endsWith("[I") || c.desc.endsWith("[Z")) facade = c.owner;
                 changed++;
             }
             if (facade != null) changed += stores(node, m, facade, h);

@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.vb1_7_3;
 
+import org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat;
 import org.kylebeep.legacyconnector.core.LegacyModRecord;
 import org.kylebeep.legacyconnector.core.LegacyMods;
 
@@ -7,7 +8,8 @@ import org.kylebeep.legacyconnector.core.LegacyMods;
  * {@code Class.forName} for Beta mods (rewritten by the loader's {@code BetaClassForName}). A name that resolves as given does. A bare Beta
  * name (no package: Beta mods shared the default package) is looked up in the calling mod's package, then in every loaded Beta mod's package
  * (an optional dependency check such as {@code Class.forName("mod_IC2")}), then in the layer's hand-written API shim
- * ({@code net.minecraft.src}: {@code ModLoader}, {@code forge.MinecraftForge}). A name found nowhere fails as it did.
+ * ({@code net.minecraft.src}: {@code ModLoader}, {@code forge.MinecraftForge}). A name found nowhere fails as it did, and so does
+ * that of another mod's class the loader only made up so that this mod's code for it links.
  */
 public final class ClassNamesB173 {
     private static final String SHIM = "legacyconnector.vb1_7_3.net.minecraft.src.";
@@ -20,7 +22,7 @@ public final class ClassNamesB173 {
 
     public static Class<?> forName(String name, boolean initialize, ClassLoader loader, Class<?> caller) throws ClassNotFoundException {
         try {
-            return Class.forName(name, initialize, loader);
+            return ReflectionCompat.inGame(name, Class.forName(name, initialize, loader));
         } catch (ClassNotFoundException missing) {
             if (name == null || name.isEmpty() || name.startsWith("java.") || name.startsWith("[")) throw missing;
             Class<?> found = null;
@@ -42,7 +44,7 @@ public final class ClassNamesB173 {
 
     private static Class<?> attempt(String name, boolean initialize, ClassLoader loader) {
         try {
-            return Class.forName(name, initialize, loader);
+            return ReflectionCompat.inGame(name, Class.forName(name, initialize, loader));
         } catch (ClassNotFoundException | LinkageError e) {
             return null;
         }

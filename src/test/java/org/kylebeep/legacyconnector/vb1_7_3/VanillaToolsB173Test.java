@@ -29,6 +29,17 @@ class VanillaToolsB173Test {
             assertSame(modern,StacksB173.toModern(stack).getItem());
         }
     }
+    /** Better Than Wolves reads the axe's list as the class's first field, puts a longer one there, and that into each axe. */
+    @Test void theListAModWritesIsWhatTheToolWorksOn() throws Exception {
+        var shared=ReflectionB173.field(AxeItem.class,0);shared.setAccessible(true);
+        var before=(Block[])shared.get(null);assertEquals(4,before.length);assertSame(Block.BLOCKS[5],before[0]);
+        var axe=(AxeItem)Item.ITEMS[258];var own=ToolItem.class.getDeclaredFields()[0];own.setAccessible(true);
+        assertSame(Block[].class,own.getType());assertSame(before,own.get(axe));
+        var stack=new ItemStack(axe);var clay=Block.BLOCKS[82];assertEquals(1F,axe.getMiningSpeedMultiplier(stack,clay));
+        var longer=java.util.Arrays.copyOf(before,5);longer[4]=clay;
+        try{own.set(axe,longer);assertEquals(ToolMaterial.IRON.getMiningSpeedMultiplier(),axe.getMiningSpeedMultiplier(stack,clay));}
+        finally{own.set(axe,before);}
+    }
     @Test void vanillaToolFamiliesRetainExactHarvestEligibilityAndTierDropPredicates(){
         var pick=assertInstanceOf(PickaxeItem.class,Item.ITEMS[278]);
         assertTrue(pick.canHarvest(Block.BLOCKS[1]),"Vanilla diamond pick qualifies through the actual shared Tool API");

@@ -42,6 +42,17 @@ class KeptStacks1102Test {
         assertTrue(Redirects1102.areItemStacksEqual(held, template));
     }
 
+    /** Mods asked the list for null to see whether a stack is enchanted; the shim's own callers keep 1.12.2's empty list. */
+    @Test
+    void aStackWithoutATagHasNoEnchantmentList() {
+        ItemStack plain = stick(1);
+        assertNull(Redirects1102.getEnchantmentTagList(plain));
+        assertEquals(0, plain.getEnchantmentTagList().tagCount());
+        plain.setTagCompound(new NBTTagCompound());
+        plain.getTagCompound().setInteger("a", 1);
+        assertEquals(0, Redirects1102.getEnchantmentTagList(plain).tagCount());
+    }
+
     /** 1.12.2 copies the fields as they are, whatever the size. */
     @Test
     void aUsedUpStackIsCopiedWithItsItem() {

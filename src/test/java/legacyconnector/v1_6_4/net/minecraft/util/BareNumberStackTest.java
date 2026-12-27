@@ -80,10 +80,51 @@ class BareNumberStackTest {
         assertNull(reader(true).apply(tag(6001)), "nobody has it");
     }
 
+    /** The recipes of a block made before the block itself: the stack has the number until then, and the item from then on. */
+    @Test
+    void aNumberNobodyHasYetBecomesTheItemThatTakesIt() {
+        ItemStack result = new ItemStack(6100, 4, 2);
+        assertNull(result.getItem());
+        assertEquals(6100, legacyconnector.v1_6_4.facade.net.minecraft.item.ItemStack.mcc$get$itemID(result));
+        assertEquals(4, ItemStack.mcc$get$stackSize(result));
+        assertEquals(2, result.getItemDamage());
+        ItemStack copy = result.copy();
+        ItemStack.mcc$set$stackSize(result, 5);
+        Item cell = ItemBridge.byId(280);
+        Ids.claimItem(cell, 6100 - 256);
+        assertSame(cell, result.getItem());
+        assertEquals(5, result.mcc$modern().getCount());
+        assertEquals(2, result.getItemDamage());
+        assertSame(cell, copy.getItem());
+        assertEquals(4, ItemStack.mcc$get$stackSize(copy));
+    }
+
+    @Test
+    void anotherItemPutIntoAWaitingStackStays() {
+        ItemStack stack = new ItemStack(6200, 1, 0);
+        Item paper = ItemBridge.byId(339), cell = ItemBridge.byId(280);
+        stack.setItem(paper);
+        Ids.claimItem(cell, 6200 - 256);
+        assertSame(paper, stack.getItem());
+        assertNull(new ItemStack(0, 1, 0).getItem());
+    }
+
     @Test
     void a1710ModsNumberIsStill1710s() throws Exception {
         Item cell = new Item();
         Ids.claimItem(cell, 264 - 256);
         assertSame(ItemBridge.byId(264), reader(false).apply(tag(264)).getItem());
+    }
+
+    /** Thaumcraft 3 gives magic to everything whose enchantment list is not null; a tag of another mod on the stack made it one (#721). */
+    @Test
+    void aTagWithoutEnchantmentsIsNoEnchantmentList() {
+        ItemStack stack = new ItemStack(ItemBridge.byId(280));
+        assertNull(legacyconnector.v1_6_4.facade.net.minecraft.item.ItemStack.mcc$legacy$getEnchantmentTagList(stack));
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setTag("other", new NBTTagCompound());
+        stack.setTagCompound(tag);
+        assertNull(legacyconnector.v1_6_4.facade.net.minecraft.item.ItemStack.mcc$legacy$getEnchantmentTagList(stack));
+        assertEquals(0, stack.getEnchantmentTagList().tagCount(), "1.7.10 answers an empty list");
     }
 }

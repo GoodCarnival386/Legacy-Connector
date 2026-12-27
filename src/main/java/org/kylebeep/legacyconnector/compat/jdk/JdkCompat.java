@@ -27,6 +27,13 @@ public final class JdkCompat {
         }
     }
 
+    /** Whether {@code loader} is one of the views {@link #asURLClassLoader} hands out: files added to it are only on its own class path. */
+    static boolean isView(URLClassLoader loader) {
+        synchronized (VIEWS) {
+            return VIEWS.containsValue(loader);
+        }
+    }
+
     /**
      * Arrays.asList(array).toArray() returned an array of the argument's type up to Java 8 (JDK-6260652, fixed in 9 to Object[]); old code casts it
      * ({@code (String[]) Arrays.asList(names).toArray()}).

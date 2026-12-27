@@ -259,6 +259,13 @@ public final class SideBySidePlanner {
             // only the libraries whose package the references name: a screen helper of one library says nothing about the others the mod depends on
             List<String> named = new ArrayList<>();
             for (String lib : libIds) if (un.stream().anyMatch(u -> packageNames(ownerOf(u), Set.of(lib)))) named.add(libNames.get(lib));
+            // the library is none the mod declares (an add-on names only the mod it extends, which brings the library): found by its package, not blamed on the others
+            if (named.isEmpty()) {
+                for (NativeLibraries1201.Library lib : NativeLibraries1201.table().values()) {
+                    String id = lib.modId().replace("_", "");
+                    if (modernIds.contains(lib.modId()) && un.stream().anyMatch(u -> packageNames(ownerOf(u), Set.of(id)))) named.add(lib.name());
+                }
+            }
             notes.merge(dep, "  note: references into the installed native build of " + String.join(", ", named.isEmpty() ? libs : named) + " do not link (e.g. " + un.iterator().next()
                     + "); installing the 1.20.1 copy of the library lets this mod load: in place of the 1.21.1 build, which is used when both are installed"
                     + " (only a library that is code only runs side by side next to it)\n", (a, b) -> a + b);

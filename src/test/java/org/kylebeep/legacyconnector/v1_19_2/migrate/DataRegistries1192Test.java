@@ -14,6 +14,7 @@ import net.minecraft.server.Bootstrap;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.FullySyncedRegistries1201;
 
 /** {@link DataRegistries1192}: a registry added in a mod's constructor reaches NeoForge's event. */
 class DataRegistries1192Test {
@@ -48,6 +49,8 @@ class DataRegistries1192Test {
             seen.add(((net.minecraft.resources.RegistryDataLoader.RegistryData<?>) data.invoke(entry)).key().location() + " " + (network.invoke(entry) != null));
         }
         assertEquals(List.of("test:synced true", "test:server false"), seen);
+        assertEquals(true, FullySyncedRegistries1201.sendInFull(key("synced")), "the client must not read the pack's files with the wire codec");
+        assertEquals(false, FullySyncedRegistries1201.sendInFull(key("server")));
         assertThrows(IllegalStateException.class, () -> DataRegistries1192.addRegistryCodec(DataRegistries1192.registryData(key("late"), Codec.STRING)));
     }
 

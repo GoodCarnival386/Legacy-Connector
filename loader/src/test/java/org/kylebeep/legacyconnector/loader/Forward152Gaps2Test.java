@@ -27,6 +27,18 @@ class Forward152Gaps2Test {
         }
     }
 
+    /** getCurrentArmor(0) is the boots, getEquipmentInSlot(0) the held item: a mod that asked for the boots got what the player held (#721). */
+    @Test
+    void theArmourIsCountedFromTheBoots() {
+        for (LegacyVersion v : List.of(LegacyVersion.V1_5_2, LegacyVersion.V1_4_7)) {
+            ForwardMembers t = ForwardMembers.forVersion(v);
+            String desc = "(I)Lnet/minecraft/item/ItemStack;";
+            assertEquals("getCurrentArmor", t.method("net/minecraft/entity/player/EntityPlayer", "getCurrentArmor", desc, null));
+            assertEquals("func_130225_q", t.method("net/minecraft/entity/EntityLiving", "getCurrentArmor", desc, null));
+            assertEquals("getEquipmentInSlot", t.method("net/minecraft/entity/player/EntityPlayer", "getCurrentItemOrArmor", desc, null));
+        }
+    }
+
     @Test
     void commandAndSoundCallsOf147AreRetargeted() {
         ForwardMembers t = ForwardMembers.forVersion(LegacyVersion.V1_4_7);
