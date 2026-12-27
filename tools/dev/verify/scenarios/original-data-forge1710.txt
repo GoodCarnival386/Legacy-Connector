@@ -5,6 +5,7 @@ mods: 1.7.10 CodeChickenCore-1.7.10-1.0.7.48-universal
 mods: 1.7.10 EnderStorage-1.7.10-1.4.7.37-universal
 mods: 1.7.10 ActuallyAdditions-1.7.10-r21
 # the original's chest takes its frequency only when it is read again, so the hopper filled the storage of frequency 0
+# the dropped item lies out of reach: 1.7.10 does not save its pickup delay, so a player beside it takes it, in the original too
 world: minecraft:flat
 original: forge1710data
 failures: all
