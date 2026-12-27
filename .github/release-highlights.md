@@ -136,3 +136,5 @@
 - **One broken mod for 1.12.2 or older no longer stops the others:** the part that fails is left out, and the log names the mod where it can.
 - **One page instead of dozens for the same upgrade (1.7.10 and older mods):** recipes that differ only by the upgraded item, such as ChromatiCraft's double jump for every pair of boots, share one page in EMI and JEI. Every recipe can still be crafted, and looking up one item shows its own recipe.
 - **Structures of MCreator mods (1.12.2) stand where the original puts them,** without a second one on the ground below, and buildings whose file names a block the mod dropped are complete (Exploration Expansion).
+- **Buttons work again on Create New World** with 1.12.2 mods that watch for opened screens, such as iChunUtil: labels no longer lie on top of each other, and Game Mode can be changed back from Hardcore.
+- **Chunk loaders in worlds of the original 1.7.10 and 1.12.2 keep running** after the world is opened with their mods.
