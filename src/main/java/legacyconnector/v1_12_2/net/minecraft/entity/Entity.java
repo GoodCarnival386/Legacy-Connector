@@ -1763,7 +1763,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public final void mcc$markDead() {
         mcc$local_isDead = true;
         var m = mcc$entity;
-        if (m == null || m instanceof net.minecraft.world.entity.player.Player) return;
+        if (m == null || m instanceof net.minecraft.world.entity.player.Player || m.isRemoved()) return;
         // 1.12 removes a dead entity at the end of the tick, so a mod may send its status event (setEntityState) AFTER setDead(); a modern
         // discard is immediate and drops such an event. A mod-defined projectile-like entity therefore leaves at the end of the tick.
         if (!(m instanceof net.minecraft.world.entity.LivingEntity) && !getClass().getName().startsWith("legacyconnector.")

@@ -511,7 +511,7 @@ public class StructureVillagePieces {
         public boolean addComponentParts(World worldIn, Random randomIn, StructureBoundingBox sbb) {
             var access = worldIn.mcc$access();
             if (access == null) return true;
-            var path = net.minecraft.world.level.block.Blocks.DIRT_PATH.defaultBlockState();
+            var path = mcc$modern(this.getBiomeSpecificBlockState(mcc$state(net.minecraft.world.level.block.Blocks.DIRT_PATH.defaultBlockState())));
             var planks = mcc$modern(this.getBiomeSpecificBlockState(mcc$state(net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState())));
             var gravel = mcc$modern(this.getBiomeSpecificBlockState(mcc$state(net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState())));
             var cobble = mcc$modern(this.getBiomeSpecificBlockState(mcc$state(net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState())));

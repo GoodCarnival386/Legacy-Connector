@@ -6,7 +6,7 @@ import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraftforge.items.IItemHandlerModifiable;
 
 /**
- * Forge's {@code EntityArmorInvWrapper} / {@code EntityHandsInvWrapper}: the equipment slots of one type of a living entity as an item
+ * What Forge's {@link EntityArmorInvWrapper} and {@link EntityHandsInvWrapper} share: the equipment slots of one type of a living entity as an item
  * handler (armour: boots first; hands: main hand, off hand). Forge 1.12.2 gave every living entity these through
  * {@code getCapability(ITEM_HANDLER_CAPABILITY, facing)}: up = hands, a side = armour, null = both.
  */

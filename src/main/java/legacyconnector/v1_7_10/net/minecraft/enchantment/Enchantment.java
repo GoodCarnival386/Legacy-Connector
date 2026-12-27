@@ -94,6 +94,11 @@ public class Enchantment {
             }
 
             @Override
+            public void func_151367_b(EntityLivingBase user, Entity attacker, int level) {
+                if (effectId == 7) EnchantmentThorns.mcc$answer(user, attacker, level);
+            }
+
+            @Override
             public boolean canApplyTogether(Enchantment other) {
                 if (other == null || other == this) return other != this;
                 int a = effectId, b = other.effectId;

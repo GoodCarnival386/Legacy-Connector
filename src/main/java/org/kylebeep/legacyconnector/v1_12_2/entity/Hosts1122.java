@@ -478,6 +478,27 @@ public final class Hosts1122 {
 
     private static final Map<Class<?>, Map<String, Boolean>> OVERRIDES = new ConcurrentHashMap<>();
 
+    /** The /kill command on something that is no living entity; false when there is no legacy entity or its code failed. */
+    static boolean killCommand(Entity legacy) {
+        if (legacy == null) return false;
+        try {
+            legacy.onKillCommand();
+            return true;
+        } catch (RuntimeException | LinkageError t) {
+            failed(legacy.getClass(), "onKillCommand", t);
+            return false;
+        }
+    }
+
+    /** {@code setDead()} of an entity the modern game removes; a failure does not stop the removal. */
+    static void setDead(Entity legacy) {
+        try {
+            legacy.setDead();
+        } catch (RuntimeException | LinkageError t) {
+            failed(legacy.getClass(), "setDead", t);
+        }
+    }
+
     /**
      * Whether a mod class (not the shim's own legacy classes) declares the method somewhere between itself and the shim: hosts only
      * hand a hook to the legacy object when a mod changed it, and keep the vanilla behaviour otherwise.
