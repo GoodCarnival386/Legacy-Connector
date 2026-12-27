@@ -250,6 +250,8 @@ public final class ReflectionCompat {
                     // the search goes on with the class the mod named
                 }
             }
+            java.lang.reflect.Method beta = betaMethod(owner, name, types);
+            if (beta != null) return beta;
             java.lang.reflect.Method near = shimNear(owner, name, true, types);
             if (near != null) return near;
             throw e;
@@ -442,13 +444,27 @@ public final class ReflectionCompat {
      * instance), through Beta's own field list.
      */
     private static Field betaField(Class<?> owner, String name) {
-        String type = owner.getName();
-        if (!type.startsWith("legacyconnector.vb1_7_3.") && !type.startsWith("legacyconnector_synth.vb1_7_3.")) return null;
+        if (!isBeta(owner)) return null;
         try {
             return org.kylebeep.legacyconnector.vb1_7_3.ReflectionB173.field(owner, name);
         } catch (NoSuchFieldException e) {
             return null;
         }
+    }
+
+    private static boolean isBeta(Class<?> owner) {
+        String type = owner.getName();
+        return type.startsWith("legacyconnector.vb1_7_3.") || type.startsWith("legacyconnector_synth.vb1_7_3.");
+    }
+
+    /** The same for a method ({@code GuiContainer.class.getDeclaredMethod("a", int.class, int.class)}, the slot under the mouse). */
+    private static java.lang.reflect.Method betaMethod(Class<?> owner, String name, Class<?>[] types) {
+        return isBeta(owner) ? org.kylebeep.legacyconnector.vb1_7_3.ReflectionB173.method(owner, name, types) : null;
+    }
+
+    /** {@code Field.getName()}: a Beta mod walks the fields of a game class for their obfuscated names. */
+    public static String getName(Field field) {
+        return isBeta(field.getDeclaringClass()) ? org.kylebeep.legacyconnector.vb1_7_3.ReflectionB173.name(field) : field.getName();
     }
 
     private static Field notchField(Class<?> owner, String name, boolean declared) {
@@ -716,6 +732,8 @@ public final class ReflectionCompat {
             if (forward != null) return forward;
             java.lang.reflect.Method facade = facadeMethod(owner, name, false, types);
             if (facade != null) return facade;
+            java.lang.reflect.Method beta = betaMethod(owner, name, types);
+            if (beta != null && java.lang.reflect.Modifier.isPublic(beta.getModifiers())) return beta;
             java.lang.reflect.Method near = shimNear(owner, name, false, types);
             if (near != null) return near;
             throw e;

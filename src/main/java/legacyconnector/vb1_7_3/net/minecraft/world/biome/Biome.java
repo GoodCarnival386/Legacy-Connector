@@ -63,7 +63,13 @@ public class Biome {
     protected Biome setGrassColor(int color){grassColor=color;return this;}
     protected Biome setFoliageColor(int color){foliageColor=color;return this;}
     public java.util.List<EntitySpawnGroup> getSpawnableEntities(legacyconnector.vb1_7_3.net.minecraft.entity.SpawnGroup group){return switch(group){case MONSTER->spawnableMonsters;case CREATURE->spawnablePassive;case WATER_CREATURE->spawnableWaterCreatures;};}
-    public legacyconnector.vb1_7_3.net.minecraft.world.gen.feature.Feature getRandomTreeFeature(java.util.Random random){return new legacyconnector.vb1_7_3.net.minecraft.world.gen.feature.TreeFeature();}
+    /** MCP {@code getRandomWorldGenForTrees}: rainforest, forest and taiga have trees of their own, every other biome a large oak now and then. */
+    public legacyconnector.vb1_7_3.net.minecraft.world.gen.feature.Feature getRandomTreeFeature(java.util.Random random){
+        if(modern!=null&&name.equals("Taiga"))return random.nextInt(3)==0?new legacyconnector.vb1_7_3.net.minecraft.world.gen.feature.PineTreeFeature():new legacyconnector.vb1_7_3.net.minecraft.world.gen.feature.SpruceTreeFeature();
+        if(modern!=null&&name.equals("Forest")&&random.nextInt(5)==0)return new legacyconnector.vb1_7_3.net.minecraft.world.gen.feature.BirchTreeFeature();
+        int large=modern!=null&&(name.equals("Forest")||name.equals("Rainforest"))?3:10;
+        return random.nextInt(large)==0?new legacyconnector.vb1_7_3.net.minecraft.world.gen.feature.LargeOakTreeFeature():new legacyconnector.vb1_7_3.net.minecraft.world.gen.feature.OakTreeFeature();
+    }
     protected Biome enableSnow(){snow=true;return this;}
     public boolean canSnow(){return snow;}
     /** Beta's {@code enableRain} flag (obf {@code w}): a mod clears it, through reflection, for a biome where it never rains. */

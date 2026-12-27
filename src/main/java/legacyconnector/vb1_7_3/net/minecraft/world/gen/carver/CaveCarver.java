@@ -1,6 +1,7 @@
 package legacyconnector.vb1_7_3.net.minecraft.world.gen.carver;
 
 import java.util.Random;
+import legacyconnector.vb1_7_3.net.minecraft.util.math.MathHelper;
 import legacyconnector.vb1_7_3.net.minecraft.world.World;
 
 /** Vanilla cave carver: worm tunnels and big chambers started from the chunks around the one being generated. */
@@ -51,12 +52,12 @@ public class CaveCarver extends Carver {
         int branchAt = random.nextInt(maxStep / 2) + maxStep / 4;
         int height = blocks.length / 256;
         for (boolean steep = random.nextInt(6) == 0; step < maxStep; step++) {
-            double radius = 1.5D + Math.sin(step * (float) Math.PI / maxStep) * width;
+            double radius = 1.5D + MathHelper.sin(step * (float) Math.PI / maxStep) * width;
             double radiusY = radius * scale;
-            float cosPitch = (float) Math.cos(pitch);
-            x += Math.cos(yaw) * cosPitch;
-            y += Math.sin(pitch);
-            z += Math.sin(yaw) * cosPitch;
+            float cosPitch = MathHelper.cos(pitch);
+            x += MathHelper.cos(yaw) * cosPitch;
+            y += MathHelper.sin(pitch);
+            z += MathHelper.sin(yaw) * cosPitch;
             pitch *= steep ? 0.92F : 0.7F;
             pitch += pitchDrift * 0.1F;
             yaw += yawDrift * 0.1F;
@@ -93,12 +94,12 @@ public class CaveCarver extends Carver {
                     for (int by = maxY - 1; by >= minY; by--) {
                         double ry = (by + 0.5D - y) / radiusY;
                         if (ry <= -0.7D || rx * rx + ry * ry + rz * rz >= 1.0D) continue;
-                        int i = (bx * 16 + bz) * height + by;
+                        int i = (bx * 16 + bz) * height + by + 1; // Beta hollows out the block above the one it measured
                         int b = blocks[i]&255;
                         if (b == 2) reachedGrass = true;
                         if (b == 1 || b == 3 || b == 2) {
                             if (by < 10) {
-                                blocks[i] = 11;
+                                blocks[i] = 10;
                             } else {
                                 blocks[i] = 0;
                                 if (reachedGrass && blocks[i - 1] == 3) blocks[i - 1] = 2;

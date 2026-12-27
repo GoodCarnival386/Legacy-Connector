@@ -253,11 +253,16 @@ public final class VanillaB173 {
         };
     }
 
+    private static final java.util.Set<String> PLANTS = java.util.Set.of("net.minecraft.block.TallPlantBlock", "net.minecraft.block.DeadBushBlock",
+            "net.minecraft.block.MushroomPlantBlock", "net.minecraft.block.CropBlock");
+
     /** An instance of the legacy class (the synthesized one when it exists), else of {@code minimum}, without running a constructor. */
     private static Object instantiate(String legacyType, Class<?> minimum) {
         String rel = legacyType;
         Object o = Synth.blank(SYNTH + rel);
         if (o == null) o = Synth.blank(SHIM + rel);
+        // plants whose own class nobody uses are still BlockFlower: generators and mods cast by that class
+        if (o == null && PLANTS.contains(rel)) o = Synth.blank(legacyconnector.vb1_7_3.net.minecraft.block.PlantBlock.class.getName());
         if (o == null || !minimum.isInstance(o)) o = Synth.blank(minimum.getName());
         return o;
     }
