@@ -565,6 +565,29 @@ final class LegacyMixinConfigs {
         return any;
     }
 
+    /**
+     * 1.7.10's rules of a world that a mod may replace as a whole ({@code @Overwrite}, Serene Seasons' snow in winter): the API class has them under these names
+     * and the modern game's weather asks it for them once they are replaced (runtime {@code v1_7_10/bridge/WorldRules1710}, which lists the same names).
+     */
+    private static final Map<String, java.util.Set<String>> WORLD_RULES = Map.of("net/minecraft/world/World", java.util.Set.of("canSnowAtBody(IIIZ)Z", "canBlockFreezeBody(IIIZ)Z", "canLightningStrikeAt(III)Z"));
+
+    /** A mixin that does nothing but replace {@link #WORLD_RULES}: other code it brings would run among the layer's own bodies, which are not the game's. */
+    private static boolean overwritesRulesOnly(ClassNode mixin, String target) {
+        java.util.Set<String> rules = java.util.Set.of();
+        for (var e : WORLD_RULES.entrySet()) if (target.endsWith("/" + e.getKey())) rules = e.getValue();
+        boolean any = false;
+        for (var m : mixin.methods) {
+            List<AnnotationNode> of = anns(m.visibleAnnotations, m.invisibleAnnotations);
+            if (hasAnnotation(of, OVERWRITE_DESC)) {
+                if (!rules.contains(m.name + m.desc)) return false;
+                any = true;
+            } else if (!hasAnnotation(of, SHADOW_DESC) && !m.name.equals("<init>")) {
+                return false;
+            }
+        }
+        return any && mixin.interfaces.isEmpty();
+    }
+
     private static boolean targetsLegacy(ClassNode mixin, Map<String, ClassNode> nodes, Hierarchy hierarchy, boolean shimTargets) {
         List<AnnotationNode> annotations = mixin.invisibleAnnotations;
         if (annotations == null) return false;
@@ -581,7 +604,8 @@ final class LegacyMixinConfigs {
                     // a mixin on a vanilla class the shim has (EntityWolf: Wolf Armor and Storage makes it implement its IArmoredWolf):
                     // the shim class is what the mod sees at run time, so the mixin applies there when its @Shadow/@Accessor members exist
                     // 1.7.10 jars: only pure accessor/invoker interfaces (they change no body; GTNHLib casts FML's EnumHolder to one)
-                    if ((shimTargets || accessorOnly(mixin)) && hierarchy.isShim(target) && shadowsExist(mixin, target, hierarchy)
+                    // and those that replace a whole rule the modern game asks the API class for
+                    if ((shimTargets || accessorOnly(mixin) || overwritesRulesOnly(mixin, target)) && hierarchy.isShim(target) && shadowsExist(mixin, target, hierarchy)
                             && injectorsResolve(mixin, target, hierarchy)) return true;
                 }
             }

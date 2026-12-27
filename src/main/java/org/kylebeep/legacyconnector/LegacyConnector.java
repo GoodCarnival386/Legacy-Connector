@@ -388,6 +388,7 @@ public final class LegacyConnector {
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.pack.ModernizedTextures.register();
         // the old GUI icon sheet (textures/gui/icons.png, split into sprites in 1.20.2) that legacy mods still bind
         if (FMLEnvironment.dist.isClient()) {
+            org.kylebeep.legacyconnector.core.client.ModGuiSheets.register();
             org.kylebeep.legacyconnector.core.client.LegacyGuiIcons.register();
             org.kylebeep.legacyconnector.core.client.LegacySplitSheets.register();
             org.kylebeep.legacyconnector.core.client.LegacySoundFileNames.register();

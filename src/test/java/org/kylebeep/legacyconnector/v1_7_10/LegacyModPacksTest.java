@@ -29,4 +29,39 @@ class LegacyModPacksTest {
         assertTrue(LegacyModPacks.serves(new IResourcePack[] {pack("heroes:a.json"), pack()}, file));
         assertFalse(LegacyModPacks.serves(new IResourcePack[] {pack("heroes:a.json"), pack("heroes:a.json")}, file));
     }
+
+    /** A content pack as it is shared: a zip with capitals in its file names, its own sounds.json and old language files. */
+    @Test
+    void aZipAModAddedIsServedByTheNamesTheGameAsksFor(@org.junit.jupiter.api.io.TempDir(cleanup = org.junit.jupiter.api.io.CleanupMode.NEVER) java.nio.file.Path dir) throws Exception {
+        var one = zip(dir.resolve("one.zip"), "assets/cars/textures/items/IconCar.png", "old", "assets/cars/lang/en_US.lang", "item.a.name=A",
+                "assets/cars/sounds.json", "{\"Horn\":{\"category\":\"player\",\"sounds\":[\"cars:Horn\"]}}");
+        var two = zip(dir.resolve("two.zip"), "assets/cars/textures/items/IconCar.png", "new", "assets/cars/lang/en_US.lang", "item.b.name=B",
+                "assets/cars/sounds.json", "{\"Brake\":{\"sounds\":[\"Brake\"]}}");
+        var packs = java.util.List.of(LegacyModPacks.files(one), LegacyModPacks.files(two));
+        assertEquals("new", read(packs, "textures/items/iconcar.png"));
+        assertEquals("{\"item.a.name\":\"A\",\"item.b.name\":\"B\"}", read(packs, "lang/en_us.json"));
+        assertEquals("{\"horn\":{\"sounds\":[\"cars:horn\"]},\"brake\":{\"sounds\":[\"cars:brake\"]}}", read(packs, "sounds.json"));
+        assertNull(LegacyModPacks.added(packs, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cars", "textures/items/other.png")));
+        var listed = new java.util.HashSet<String>();
+        packs.get(0).listResources(net.minecraft.server.packs.PackType.CLIENT_RESOURCES, "cars", "textures/items", (id, data) -> listed.add(id.toString()));
+        assertEquals(Set.of("cars:textures/items/iconcar.png"), listed);
+        assertNull(LegacyModPacks.files(zip(dir.resolve("three.zip"), "cars/car.txt", "x")));
+    }
+
+    private static String read(java.util.List<net.minecraft.server.packs.PackResources> packs, String path) throws Exception {
+        try (var in = LegacyModPacks.added(packs, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cars", path)).get()) {
+            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
+
+    private static java.io.File zip(java.nio.file.Path file, String... entries) throws Exception {
+        try (var out = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(file))) {
+            for (int i = 0; i < entries.length; i += 2) {
+                out.putNextEntry(new java.util.zip.ZipEntry(entries[i]));
+                out.write(entries[i + 1].getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                out.closeEntry();
+            }
+        }
+        return file.toFile();
+    }
 }
