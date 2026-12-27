@@ -49,6 +49,15 @@ class VanillaBlockStatesB173Test {
             assertEquals(DoorHingeSide.RIGHT,base.getValue(DoorBlock.HINGE));assertTrue(base.getValue(DoorBlock.POWERED));
         }
     }
+    @Test void railsHaveBetasShapesAndTheStateOfAStraightRailInBitEight(){
+        for(int meta=0;meta<10;meta++)assertEquals(meta,VanillaBlockStatesB173.legacyMeta(VanillaBlockStatesB173.modernState(66,meta,Blocks.RAIL.defaultBlockState())));
+        assertEquals(net.minecraft.world.level.block.state.properties.RailShape.SOUTH_EAST,
+                VanillaBlockStatesB173.modernState(66,6,Blocks.RAIL.defaultBlockState()).getValue(net.minecraft.world.level.block.RailBlock.SHAPE));
+        for(int id:new int[]{27,28})for(int meta:new int[]{0,1,2,3,4,5,8,9,10,11,12,13}){
+            var block=id==27?Blocks.POWERED_RAIL:Blocks.DETECTOR_RAIL;
+            assertEquals(meta,VanillaBlockStatesB173.legacyMeta(VanillaBlockStatesB173.modernState(id,meta,block.defaultBlockState())),id+":"+meta);
+        }
+    }
     @Test void whatFacesThePlacerKeepsItsMetadata(){
         java.util.Map<Integer,net.minecraft.world.level.block.Block> blocks=java.util.Map.of(86,Blocks.CARVED_PUMPKIN,91,Blocks.JACK_O_LANTERN,93,Blocks.REPEATER,96,Blocks.OAK_TRAPDOOR);
         blocks.forEach((id,block)->{

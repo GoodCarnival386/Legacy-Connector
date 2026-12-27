@@ -185,7 +185,8 @@ public class MinecraftForge {
     // ---- ore dictionary
 
     public static void registerOreHandler(IOreHandler handler) {
-        for (Map.Entry<String, List<ItemStack>> e : new ArrayList<>(OreDictionary.mcc$registrations().entrySet())) {
+        // a handler of the time cuts the first letters off a name to see what it is; the game's own "dye" did not exist to it
+        for (Map.Entry<String, List<ItemStack>> e : OreDictionary.mcc$modRegistrations().entrySet()) {
             for (ItemStack ore : new ArrayList<>(e.getValue())) handler.registerOre(e.getKey(), ore);
         }
         ForgeEvents.ore(handler);
@@ -406,14 +407,27 @@ public class MinecraftForge {
                 new legacyconnector.v1_7_10.cpw.mods.fml.common.network.IGuiHandler() {
                     @Override
                     public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
-                        return handler.getGuiElement(id, player, world, x, y, z);
+                        return serverGui(handler, id, player, world, x, y, z);
                     }
 
                     @Override
                     public Object getClientGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
-                        return handler.getGuiElement(id, player, world, x, y, z);
+                        return clientGui(handler, id, player, world, x, y, z);
                     }
                 });
+    }
+
+    static Object serverGui(IGuiHandler handler, int id, EntityPlayer player, World world, int x, int y, int z) {
+        Object element = handler.getGuiContainer(id, player, world, x, y, z);
+        if (element == null) element = handler.getGuiElement(id, player, world, x, y, z);
+        // a client build of 1.2.3 or 1.2.4 has only the screen, whose container is the server's in the single world of those versions
+        if (element == null && net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) element = handler.getGuiScreen(id, player, world, x, y, z);
+        return element;
+    }
+
+    static Object clientGui(IGuiHandler handler, int id, EntityPlayer player, World world, int x, int y, int z) {
+        Object element = handler.getGuiScreen(id, player, world, x, y, z);
+        return element != null ? element : handler.getGuiElement(id, player, world, x, y, z);
     }
 
     public static IGuiHandler getGuiHandler(BaseMod mod) {

@@ -11,3 +11,6 @@ forestry/api/apiculture/IFlowerProvider	forestry/api/genetics/IFlowerProvider
 forestry/api/genetics/IApiaristTracker	forestry/api/apiculture/IApiaristTracker
 # an older FML had Side in common (a mod built for 1.4.5 names it so, the same mod's 1.4.7 build names relauncher/Side)
 cpw/mods/fml/common/Side	cpw/mods/fml/relauncher/Side
+# Forge 4 (Minecraft 1.3): the hoe event was not among the player events yet, and a dimension's sky had a type of its own
+net/minecraftforge/event/entity/UseHoeEvent	net/minecraftforge/event/entity/player/UseHoeEvent
+net/minecraftforge/client/SkyProvider	net/minecraftforge/client/IRenderHandler
