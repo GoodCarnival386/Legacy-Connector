@@ -95,6 +95,11 @@ public class BlockDoor extends Block {
 
     public void toggleDoor(World worldIn, BlockPos pos, boolean open) {
         IBlockState iblockstate = worldIn.getBlockState(pos);
+        var other = mcc$newDoor(worldIn, iblockstate.getBlock(), pos);
+        if (other != null) {
+            org.kylebeep.legacyconnector.core.NewDoors.setOpen(worldIn.mcc$liveLevel(), pos.mcc$modern(), other, open);
+            return;
+        }
         if (iblockstate.getBlock() != this) return;
         BlockPos blockpos = iblockstate.getValue(HALF) == EnumDoorHalf.LOWER ? pos : pos.down();
         IBlockState iblockstate1 = pos == blockpos ? iblockstate : worldIn.getBlockState(blockpos);
@@ -161,13 +166,24 @@ public class BlockDoor extends Block {
         return EnumPushReaction.DESTROY;
     }
 
+    /** The state of a door 1.12.2 did not have (cherry, crimson, a modern mod's) that a hand opens, read as a plain {@code block}; null for any other block. */
+    public static net.minecraft.world.level.block.state.BlockState mcc$newDoor(IBlockAccess access, Block block, BlockPos pos) {
+        if (block == null || !(block.mcc$modern instanceof net.minecraft.world.level.block.DoorBlock) || block instanceof BlockDoor) return null;
+        World world = access instanceof World w ? w : access instanceof legacyconnector.v1_12_2.net.minecraft.world.ChunkCache c ? c.mcc$world() : null;
+        return world == null ? null : org.kylebeep.legacyconnector.core.NewDoors.at(world.mcc$liveLevel(), pos.mcc$modern(), 255);
+    }
+
+    private static int mcc$metadata(IBlockAccess world, BlockPos pos) {
+        IBlockState state = world.getBlockState(pos);
+        var other = mcc$newDoor(world, state.getBlock(), pos);
+        return other == null ? state.getBlock().getMetaFromState(state) : org.kylebeep.legacyconnector.core.NewDoors.metadata(other);
+    }
+
     /** The combined state bits of both halves at a position (lower bits 0-2 and 4: facing, open; upper: hinge, powered). */
     public static int combineMetadata(IBlockAccess worldIn, BlockPos pos) {
-        IBlockState iblockstate = worldIn.getBlockState(pos);
-        int i = iblockstate.getBlock().getMetaFromState(iblockstate);
+        int i = mcc$metadata(worldIn, pos);
         boolean upper = isTop(i);
-        IBlockState other = worldIn.getBlockState(upper ? pos.down() : pos.up());
-        int j = other.getBlock().getMetaFromState(other);
+        int j = mcc$metadata(worldIn, upper ? pos.down() : pos.up());
         int k = upper ? j : i;
         int l = upper ? i : j;
         boolean hingeRight = (l & 1) != 0;

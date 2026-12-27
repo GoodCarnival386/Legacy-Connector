@@ -12,6 +12,8 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
 public class EntityAIOcelotSit extends EntityAIBase {
     private final EntityOcelot field_151493_a;
     private final double field_151491_b;
+    /** Built by a 1.5.2 mod: the speed is the mob's own, not a multiplier of it. */
+    private boolean mcc$absolute;
     /** Ticks since it set out, ticks it was away from the place (sitting pays them back), and the most it stays. */
     private int field_151492_c;
     private int field_151489_d;
@@ -23,6 +25,7 @@ public class EntityAIOcelotSit extends EntityAIBase {
     /** 1.5.2 form: the owner is an EntityLiving, speeds are floats. */
     public EntityAIOcelotSit(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityOcelot o, float speed) {
         this(o, (double) speed);
+        this.mcc$absolute = true;
     }
 
     public EntityAIOcelotSit(EntityOcelot ocelot, double speed) {
@@ -72,7 +75,8 @@ public class EntityAIOcelotSit extends EntityAIBase {
     }
 
     private void walk() {
-        field_151493_a.getNavigator().tryMoveToXYZ(field_151487_f + 0.5D, field_151488_g + 1, field_151494_h + 0.5D, field_151491_b);
+        field_151493_a.getNavigator().tryMoveToXYZ(field_151487_f + 0.5D, field_151488_g + 1, field_151494_h + 0.5D,
+                mcc$pace(field_151493_a, field_151491_b, mcc$absolute));
     }
 
     /** Finds the closest place, with air above it. */

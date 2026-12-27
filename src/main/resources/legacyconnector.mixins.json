@@ -868,6 +868,7 @@
     "ClientPacketListenerHookModern1122Mixin",
     "ClientPacketListenerHook1710Mixin",
     "ClientPacketListenerLateRemovalMixin",
+    "ClientPacketListenerEntityStatesMixin",
     "LocalPlayerRespawnHook1710Mixin",
     "LocalPlayerArrivalMixin",
     "OwnBoatKeys1122Mixin",

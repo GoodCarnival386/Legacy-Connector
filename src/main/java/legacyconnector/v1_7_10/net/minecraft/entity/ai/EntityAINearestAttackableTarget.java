@@ -43,7 +43,8 @@ public class EntityAINearestAttackableTarget extends EntityAITarget {
         super(owner, checkSight, nearbyOnly);
         this.targetClass = targetClass;
         this.targetChance = chance;
-        this.targetEntitySelector = selector;
+        // what the field holds is the whole test, as a mod's own search with it expects
+        this.targetEntitySelector = e -> e instanceof EntityLivingBase living && (selector == null || selector.isEntityApplicable(e)) && isSuitableTarget(living, false);
         this.theNearestAttackableTargetSorter = new Sorter(owner);
         setMutexBits(1);
     }
@@ -58,7 +59,7 @@ public class EntityAINearestAttackableTarget extends EntityAITarget {
         Class<?> type = targetClass == null ? EntityLivingBase.class : targetClass;
         java.util.List<Object> found = new java.util.ArrayList<>(self.level().getEntitiesOfClass(LivingEntity.class, box, e -> e != self));
         org.kylebeep.legacyconnector.core.EntityViewSearch.keep(found, type, EntityBridge.wanted(type), EntityBridge.SEARCH, null,
-                e -> e instanceof EntityLivingBase living && selects(living) && isSuitableTarget(living, false));
+                e -> e instanceof EntityLivingBase living && selects(living));
         targetEntity = null;
         for (Object o : found) {
             if (targetEntity == null || theNearestAttackableTargetSorter.compare((Entity) o, targetEntity) < 0) targetEntity = (EntityLivingBase) o;

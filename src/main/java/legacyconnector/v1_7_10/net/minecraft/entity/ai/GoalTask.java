@@ -29,7 +29,7 @@ public abstract class GoalTask extends EntityAIBase {
 
     /** The navigator's speed for a task: the 1.7.10 multiplier as it is, or an {@code absolute} 1.5.2 speed in relation to the mob's own. */
     final double mcc$pace(double speed, boolean absolute) {
-        return absolute && owner != null && owner.mcc$entity instanceof PathfinderMob m ? mcc$multiplier(m, speed) : speed;
+        return mcc$pace(owner, speed, absolute);
     }
 
     /**
