@@ -45,7 +45,7 @@ public record ForwardStage(String source, String target, String dir, String help
     public static final ForwardStage B_1182 = new ForwardStage("1.18.2", "1.19.2", "1.18.2", "org/kylebeep/legacyconnector/v1_18_2/migrate/");
 
     /** Stage A2 (1.17.1 to 1.18.2): runs for the jars the inspector marks {@code LegacyVersion.V1_17_1} ({@code Mc1171Jars}), then stages B, C and D. */
-    public static final ForwardStage A2_1171 = new ForwardStage("1.17.1", "1.18.1", "1.17.1", "org/kylebeep/legacyconnector/v1_17_1/migrate/");
+    public static final ForwardStage A2_1171 = new ForwardStage("1.17.1", "1.18.2", "1.17.1", "org/kylebeep/legacyconnector/v1_17_1/migrate/");
 
     /**
      * Stage B0 (1.18 and 1.18.1 to 1.18.2): the jars {@code Mc1182Jars} marks as built before 1.18.2 ({@code LegacyJar.release}), then stages B, C

@@ -688,6 +688,14 @@ class Mc1201TablesAuditTest {
     }
 
     /**
+     * Stage B0's tables are written from stage A2's by {@code tools/gen_forward_1181.py}: a 1.18.1 jar does not run stage A2, and nobody keeps the
+     * copies by hand.
+     */
+    private static boolean generatedCopy(ForwardStage earlier, ForwardStage later) {
+        return earlier.dir().equals("1.17.1") && later.dir().equals("1.18.1");
+    }
+
+    /**
      * The in-place chain merges its stages (calls and fields: the earliest stage wins a key; bridges: every stage's are added), and every chain that
      * holds a stage holds every later one. A row the next stage with the same key repeats, or a bridge a later stage repeats, is a copy to keep in step
      * by hand: put a row in the newest stage whose source still has the shape (it then applies to that source and every older one);
@@ -704,6 +712,7 @@ class Mc1201TablesAuditTest {
             Mc1201Tables here = loaded.get(i);
             for (var e : here.calls.entrySet()) {
                 for (int j = i + 1; j < stages.size(); j++) {
+                    if (generatedCopy(stages.get(i), stages.get(j))) continue;
                     Object later = loaded.get(j).calls.get(e.getKey());
                     if (later == null) continue;
                     if (later.equals(e.getValue())) copies.add(stages.get(i).dir() + " mc-calls " + e.getKey() + " (also " + stages.get(j).dir() + ")");
@@ -712,6 +721,7 @@ class Mc1201TablesAuditTest {
             }
             for (var e : here.fields.entrySet()) {
                 for (int j = i + 1; j < stages.size(); j++) {
+                    if (generatedCopy(stages.get(i), stages.get(j))) continue;
                     Object later = loaded.get(j).fields.get(e.getKey());
                     if (later == null) continue;
                     if (later.equals(e.getValue())) copies.add(stages.get(i).dir() + " mc-fields " + e.getKey() + " (also " + stages.get(j).dir() + ")");
@@ -720,7 +730,7 @@ class Mc1201TablesAuditTest {
             }
             for (Mc1201Tables.Bridge b : here.bridges) {
                 for (int j = i + 1; j < stages.size(); j++) {
-                    if (loaded.get(j).bridges.contains(b)) {
+                    if (!generatedCopy(stages.get(i), stages.get(j)) && loaded.get(j).bridges.contains(b)) {
                         copies.add(stages.get(i).dir() + " mc-bridges " + b.owner() + "." + b.oldName() + b.oldDesc() + " (also " + stages.get(j).dir() + ")");
                         break;
                     }

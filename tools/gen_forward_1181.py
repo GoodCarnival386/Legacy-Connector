@@ -2,7 +2,7 @@
 """Tables of forward stage B0 (1.18.1 -> 1.18.2), loader/src/main/resources/legacyconnector/forward/1.18.1/.
 
 A 1.18.1 jar uses API that 1.18.2 removed or reshaped (tags as objects, above all). Most of it 1.17.1 had too, so the rows are those of
-forward/1.17.1 (1.17.1 -> 1.18.2) for what 1.18.2 does not have. A row of both stages is kept here alone.
+forward/1.17.1 (1.17.1 -> 1.18.2) for what 1.18.2 does not have.
 A call or field row only has to name something 1.18.2 lacks; a row that renames or bridges a mod's own methods also needs 1.18.1 to have declared
 the member, else a method the mod merely kept from 1.17 would start to be called.
 Rows of forward/1.18.1/*.hand.tsv are appended unchanged (curated, and Forge's, which Mojang's mappings do not list).
@@ -85,12 +85,11 @@ def main(old_path, new_path):
         "mc-overrides.tsv": lambda f: gone(f[0], f[1], f[2]),
     }
     for name, test in keep.items():
-        # a row both stages had lives here only (tools/dev/dedup_forward_tables.py), so the current table is a source too
-        hand = rows(os.path.join(OUT, name.replace(".tsv", ".hand.tsv")))
-        source = dict.fromkeys(rows(os.path.join(SOURCE, name)) + rows(os.path.join(OUT, name)))
-        out = [r for r in source if r not in hand and test(r.split("\t"))] + hand
+        out = [r for r in rows(os.path.join(SOURCE, name)) if test(r.split("\t"))]
+        total = len(rows(os.path.join(SOURCE, name)))
+        out += rows(os.path.join(OUT, name.replace(".tsv", ".hand.tsv")))
         write(name, out)
-        print("%s: %d rows" % (name, len(out)))
+        print("%s: %d of %d rows of 1.17.1" % (name, len(out), total))
     write("stand-in-supers.tsv", rows(os.path.join(SOURCE, "stand-in-supers.tsv")) + rows(os.path.join(OUT, "stand-in-supers.hand.tsv")))
     for name in ("forge-classes.tsv", "forge-members.tsv"):
         write(name, rows(os.path.join(OUT, name.replace(".tsv", ".hand.tsv"))))
