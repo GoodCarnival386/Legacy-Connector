@@ -30,21 +30,27 @@ wait 100
 js lcShot=function(){return lcT("net.minecraft.client.Screenshot").takeScreenshot(mc.getMainRenderTarget());}; lcRei=lcT("reifnsk.minimap.ReiMinimap"); lcEnable=lcRei.class.getDeclaredField("enable"); lcEnable.setAccessible(true); lcWas=lcEnable.getBoolean(lcRei.instance); lcWith=lcShot(); lcEnable.setBoolean(lcRei.instance,false); "enabled "+lcWas
 wait 10
 expect ^MAP drawn :: (function(){var now=lcShot(),w=now.getWidth(),h=now.getHeight(),best=0;[[0,0],[0.7,0],[0,0.6],[0.7,0.6]].forEach(function(c){var n=0;for(var x=Math.floor(w*c[0]);x<w*(c[0]+0.3);x++)for(var y=Math.floor(h*c[1]);y<h*(c[1]+0.4);y++)if(now.getPixelRGBA(x,y)!=lcWith.getPixelRGBA(x,y))n++;best=Math.max(best,n/(w*h*0.12));});now.close();lcEnable.setBoolean(lcRei.instance,true);return "MAP "+(best>0.05?"drawn ":"missing ")+best.toFixed(3);})()
-cmd /kill @e[type=!player]
+# taken away, not killed: a killed one may leave a ghost creeper, which blows up beside the player
+js lcOn(function(p){var all=[];server.overworld().getAllEntities().forEach(function(e){if(e!=p)all.push(e);});all.forEach(function(e){e.discard();});return "TAKEN "+all.length;})
 wait 30
 # a tree of six logs: the lowest one is taken with an iron axe
 cmd /fill 3 149 3 3 154 3 minecraft:oak_log
+cmd /gamerule doMobSpawning false
+cmd /effect give @s minecraft:resistance 120 4 true
 cmd /gamemode survival @s
 cmd /clear @s
 cmd /item replace entity @s hotbar.0 with minecraft:iron_axe
 slot 0
 wait 20
-expect ^LOGS 6 true 0$ :: lcOn(function(p){var L=server.overworld(),c=function(){var n=0;for(var y=149;y<155;y++)if(!L.getBlockState(new lcBP(3,y,3)).isAir())n++;return n;};var before=c(),b=p.gameMode.destroyBlock(new lcBP(3,149,3));return "LOGS "+before+" "+b+" "+c();})
+# felled once and then compared: "expect" asks again until it fits, which would take a second log
+js (function(){lcTree1=lcOn(function(p){var L=server.overworld(),c=function(){var n=0;for(var y=149;y<155;y++)if(!L.getBlockState(new lcBP(3,y,3)).isAir())n++;return n;};var before=c(),b=p.gameMode.destroyBlock(new lcBP(3,149,3));return "LOGS "+before+" "+b+" "+c();});log.info("TREE "+lcTree1);return lcTree1;})()
+expect ^LOGS 6 true 0$ :: lcTree1
 # without an axe only the log that was hit goes
 cmd /fill 3 149 3 3 154 3 minecraft:oak_log
 cmd /clear @s
 wait 20
-expect ^LOGS 6 true 5$ :: lcOn(function(p){var L=server.overworld(),c=function(){var n=0;for(var y=149;y<155;y++)if(!L.getBlockState(new lcBP(3,y,3)).isAir())n++;return n;};var before=c(),b=p.gameMode.destroyBlock(new lcBP(3,149,3));return "LOGS "+before+" "+b+" "+c();})
+js (function(){lcTree2=lcOn(function(p){var L=server.overworld(),c=function(){var n=0;for(var y=149;y<155;y++)if(!L.getBlockState(new lcBP(3,y,3)).isAir())n++;return n;};var before=c(),b=p.gameMode.destroyBlock(new lcBP(3,149,3));return "LOGS "+before+" "+b+" "+c();});log.info("TREE "+lcTree2);return lcTree2;})()
+expect ^LOGS 6 true 5$ :: lcTree2
 cmd /fill 3 149 3 3 154 3 minecraft:air
 # the creeper walks up to a player in survival mode and blows up: water where it stood
 cmd /effect give @s minecraft:resistance 60 4 true
