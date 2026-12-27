@@ -9,5 +9,6 @@ mods: . c2me-neoforge
 later: BloodMagic-1.18-1.20.1
 failures: all
 js (function(){var F=java.nio.file.Files,p=mc.gameDirectory.toPath().resolve('config/c2me.toml'),s=new java.lang.String(F.readAllBytes(p)),t=s.replaceAll('(gcFreeChunkSerializer\\s*=\\s*)\\S+','$1true');F.write(p,t.getBytes('UTF-8'));return t.replaceAll('(?s).*(gcFreeChunkSerializer[^\\n]*).*','$1');})()
+#
 steps: twoversions1122-world
 expect ^true$ :: Java.type('com.ishland.c2me.rewrites.chunk_serializer.ModuleEntryPoint').enabled

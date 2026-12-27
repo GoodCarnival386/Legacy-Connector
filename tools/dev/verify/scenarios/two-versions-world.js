@@ -113,6 +113,12 @@
             });
             return out.length + ' ' + out.sort().join(' ');
         },
+        /** The inventory as it is (in creative the game shows the creative tabs). */
+        show: function (mc) {
+            var i = mc.player.getInventory();
+            mc.setScreen(new (J('net.minecraft.client.gui.screens.inventory.ContainerScreen'))(J('net.minecraft.world.inventory.ChestMenu').oneRow(1, i), i, J('net.minecraft.network.chat.Component').literal('inventory')));
+            return 'open';
+        },
         data: function (server) {
             var out = [];
             Files.list(server.getWorldPath(ROOT).resolve('data').normalize()).forEach(function (p) { out.push(String(p.getFileName())); });

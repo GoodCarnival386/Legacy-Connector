@@ -1021,7 +1021,10 @@ def restart(cl, st, sc, jars, env, glog, shots):
     ans = cl.send("title", 120)  # the world is saved and closed when this answers
     if bad_control_answer(ans):
         return "answered: " + ans[:300]
-    cl.send("quit", 30)
+    try:
+        cl.send("quit", 30)
+    except (TimeoutError, RuntimeError):
+        pass  # gone before it could answer
     try:
         cl.proc.wait(timeout=90)
     except subprocess.TimeoutExpired:
