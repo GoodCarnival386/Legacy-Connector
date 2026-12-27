@@ -74,3 +74,5 @@ org/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144	func_208519_a	(Ljav
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction	func_186553_a	(Lnet/minecraft/world/item/ItemStack;Ljava/util/Random;Lnet/minecraft/world/level/storage/loot/LootContext;)Lnet/minecraft/world/item/ItemStack;	run	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/storage/loot/LootContext;)Lnet/minecraft/world/item/ItemStack;	0,org/kylebeep/legacyconnector/v1_13_2/migrate/Loot1132.random@1,1	-	-
 # a bow that says itself what it shoots
 net/minecraft/world/item/BowItem	func_185058_h_	(Lnet/minecraft/world/item/ItemStack;)Z	func_185058_h_	(Lnet/minecraft/world/item/ItemStack;)Z	-	mark:org/kylebeep/legacyconnector/v1_13_2/migrate/Items1132$Ammo	-
+# a loot condition was asked with a random of its own (1.14: a Predicate of the context)
+net/minecraft/world/level/storage/loot/predicates/LootItemCondition	func_186618_a	(Ljava/util/Random;Lnet/minecraft/world/level/storage/loot/LootContext;)Z	test	(Ljava/lang/Object;)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/Calls1132.random@0,org/kylebeep/legacyconnector/v1_13_2/migrate/Calls1132.context@0	-	-

@@ -2,3 +2,5 @@
 net/minecraft/world/entity/player/Player	canDestroy	(Lnet/minecraft/world/level/block/state/BlockState;)Z	hasCorrectToolForDrops
 net/minecraft/world/entity/Entity	doSprintParticleEffect	()V	spawnSprintParticle
 net/minecraft/world/level/Level	canMineBlockBody	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;)Z	mayInteract
+# the horse's saddle flag after an inventory change (updateContainerEquipment from 1.16)
+net/minecraft/world/entity/animal/horse/AbstractHorse	updateEquipment	()V	syncSaddleToClients

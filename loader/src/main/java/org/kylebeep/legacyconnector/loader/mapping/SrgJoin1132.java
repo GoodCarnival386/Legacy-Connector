@@ -204,6 +204,16 @@ public final class SrgJoin1132 {
         return new Tables(classes, members);
     }
 
+    /** The hand rows that pair nothing, because one of the two versions has no class of that name: a wrong package was ignored without a word. */
+    static List<String> deadRows(Tsrg a, Tsrg b, Map<String, String> hand) {
+        List<String> dead = new ArrayList<>();
+        hand.forEach((x, y) -> {
+            if (!a.classes.contains(x)) dead.add(x);
+            if (!b.classes.contains(y)) dead.add(x + " -> " + y);
+        });
+        return dead;
+    }
+
     static Map<String, String> rows(List<String> lines) {
         Map<String, String> out = new LinkedHashMap<>();
         for (String l : lines) {
@@ -220,6 +230,8 @@ public final class SrgJoin1132 {
         List<List<String>> in = new ArrayList<>();
         for (int i = 0; i < 6; i++) in.add(Files.readAllLines(Path.of(args[i]), StandardCharsets.UTF_8));
         Tsrg a = new Tsrg(in.get(0)), b = new Tsrg(in.get(1));
+        List<String> dead = deadRows(a, b, rows(in.get(4)));
+        if (!dead.isEmpty()) throw new IOException("class-pairs-hand.tsv names classes that are not there: " + dead);
         Tables t = join(a, b, rows(in.get(2)), rows(in.get(3)), rows(in.get(4)), rows(in.get(5)));
         // a changed input that pairs next to nothing must fail the build, not ship a table that names nothing
         if (t.classes().size() < 3000 || t.members().size() < 20000) throw new IOException("1.13.2 name join too small: " + t.classes().size() + " classes, " + t.members().size() + " members");

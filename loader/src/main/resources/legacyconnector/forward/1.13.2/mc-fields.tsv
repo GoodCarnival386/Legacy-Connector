@@ -229,3 +229,6 @@ net/minecraft/client/particle/Particle	field_190016_K	Lnet/minecraft/world/phys/
 net/minecraft/nbt/Tag	TAG_NAMES	[Ljava/lang/String;	-	none	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132.tagNames
 # sleeping that worked was a constant of its own (Sleep1132)
 net/minecraft/world/entity/player/Player$BedSleepingProblem	OK	Lnet/minecraft/world/entity/player/Player$BedSleepingProblem;	-	none	org/kylebeep/legacyconnector/v1_13_2/migrate/Sleep1132.ok
+# falling asleep went well: 1.14 answers that with no problem at all
+# earlier builds of Forge 25 spelled the tag of quartz gems wrong
+net/neoforged/neoforge/common/Tags$Items	GEMS_QUARRTZ	Lorg/kylebeep/legacyconnector/v1_17_1/migrate/Tag1171;	-	none	org/kylebeep/legacyconnector/v1_13_2/migrate/Calls1132.quartzGems

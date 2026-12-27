@@ -19,6 +19,12 @@ public final class Features1132 {
         return Worldgen1144.makeComposite(feature, config, placement, placementConfig);
     }
 
+    /** 1.13's {@code CompositeFlowerFeature}: a flower, which has no configuration, with its placement. */
+    public static ConfiguredFeature<?, ?> flower(org.kylebeep.legacyconnector.v1_14_4.migrate.FlowerFeature1144 flower, FeatureDecorator1171<?> placement,
+            DecoratorConfiguration1171 placementConfig) {
+        return composite(flower, NoneFeatureConfiguration.INSTANCE, placement, placementConfig);
+    }
+
     /** The feature of the configured feature the composite is now. */
     public static Feature<?> compositeFeature(Feature<?> feature, FeatureConfiguration config, FeatureDecorator1171<?> placement, DecoratorConfiguration1171 placementConfig) {
         return composite(feature, config, placement, placementConfig).feature();
