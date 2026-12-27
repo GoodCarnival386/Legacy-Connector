@@ -87,6 +87,27 @@ class CoremodPassRedirectsTest {
     }
 
     @Test
+    void theMethodsOfAClassAreListedInOneOrder() {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "example/ProxyWriter", null, "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "run", "(Ljava/lang/Class;)V", null, null);
+        mv.visitCode();
+        for (String name : List.of("getDeclaredMethods", "getMethods")) {
+            mv.visitVarInsn(Opcodes.ALOAD, 0);
+            mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Class", name, "()[Ljava/lang/reflect/Method;", false);
+            mv.visitInsn(Opcodes.POP);
+        }
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        assertEquals(List.of(
+                Opcodes.INVOKESTATIC + " org/kylebeep/legacyconnector/compat/jdk/MethodOrder.getDeclaredMethods(Ljava/lang/Class;)[Ljava/lang/reflect/Method;",
+                Opcodes.INVOKESTATIC + " org/kylebeep/legacyconnector/compat/jdk/MethodOrder.getMethods(Ljava/lang/Class;)[Ljava/lang/reflect/Method;"),
+                calls(LegacyCoreModTransformers.coremodPassRedirects(cw.toByteArray())));
+    }
+
+    @Test
     void theAgentInstallerIsLeftAlone() {
         byte[] installer = caller("shaded/net/bytebuddy/agent/Installer");
         assertEquals(calls(installer), calls(LegacyCoreModTransformers.coremodPassRedirects(installer)));

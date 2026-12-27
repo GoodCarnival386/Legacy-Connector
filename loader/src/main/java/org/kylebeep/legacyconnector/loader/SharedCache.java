@@ -56,7 +56,7 @@ final class SharedCache {
     /** The parts a usable entry must have; the others are optional. */
     static final List<String> REQUIRED = List.of("jar", "synth");
     /** Restore order: the part whose presence marks a local hit last. */
-    private static final List<String> RESTORE_ORDER = List.of("coremod-hooks", "coremod-structure", "coremod-swaps", "coremods", "links", "risk", "deps", "jar", "synth");
+    private static final List<String> RESTORE_ORDER = List.of("coremod-hooks", "coremod-structure", "coremod-swaps", "coremods", "links", "risk", "jar", "synth", "deps");
 
     /** Creates a hard link {@code link} to {@code existing}; replaceable so tests can force the copy fallback. */
     @FunctionalInterface
@@ -146,6 +146,8 @@ final class SharedCache {
                 if (!hash(file).equals(e.getValue()[2])) throw new IOException(e.getKey() + ": content hash differs from the manifest");
                 total += size;
             }
+            // what says the old files belong together goes first and comes back last: a start broken off in between must not find it beside the new jar
+            for (String name : List.of("deps", "synth")) if (targets.get(name) != null) Files.deleteIfExists(targets.get(name));
             for (String name : RESTORE_ORDER) {
                 Path target = targets.get(name);
                 if (target == null) continue;
