@@ -131,6 +131,16 @@ class OwnKinds1710Test {
         assertEquals(0, new OwnKinds1710.Chest(0).isProvidingWeakPower(room, 0, 64, 0, 4));
     }
 
+    /** BlockChest.canPlaceBlockAt looks at the chests beside it only: a mod asks it before it puts a chest where another block stands. */
+    @Test
+    void aChestMayTakeAnotherBlocksPlace() throws ReflectiveOperationException {
+        var room = room();
+        room.blocks.put(List.of(0, 64, 0), Blocks.stone);
+        assertTrue(Blocks.chest.canPlaceBlockAt(room, 0, 64, 0));
+        assertTrue(new OwnKinds1710.Chest(0).canPlaceBlockAt(room, 0, 64, 0));
+        assertFalse(Blocks.stone.canPlaceBlockAt(room, 0, 64, 0));
+    }
+
     @Test
     void chestsStandInPairsAndReachToEachOther() throws ReflectiveOperationException {
         var room = room();

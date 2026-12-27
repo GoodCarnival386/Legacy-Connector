@@ -13,6 +13,14 @@ class StructureFiles1122Test {
         assertEquals("data/forest/structure/tower.nbt", StructureFiles1122.modernPath("assets/Forest/structures/Tower.nbt"));
     }
 
+    /** They would replace the game's own templates, which 1.12.2 found before a mod's. */
+    @Test
+    void theGamesOwnNamespaceIsLeftAlone() {
+        assertNull(StructureFiles1122.modernPath("assets/minecraft/structures/igloo/igloo_top.nbt"));
+        assertNull(StructureFiles1122.modernPath("assets/Minecraft/structures/tower.nbt"));
+        assertEquals("data/minecraftia/structure/tower.nbt", StructureFiles1122.modernPath("assets/minecraftia/structures/tower.nbt"));
+    }
+
     @Test
     void otherFilesStayWhereTheyAre() {
         assertNull(StructureFiles1122.modernPath("assets/forest/structures/readme.txt"));

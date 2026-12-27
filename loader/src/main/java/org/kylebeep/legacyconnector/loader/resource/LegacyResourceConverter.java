@@ -206,7 +206,11 @@ public final class LegacyResourceConverter {
                 // no name is replaced in a text whose names were made valid ids
                 output.putIfAbsent(RAW_ROOT + modern, data);
             }
+            byte[] written = data;
             data = lowercaseResourceRefs(data);
+            // 1.7.10 and older read no models or block states: a jar that has them brought its own reader (JSON block models drawn by a library mod), which asks the
+            // atlas for the names of its game ("minecraft:blocks/cobblestone")
+            if (Boolean.TRUE.equals(before18) && !sameJson(written, data)) output.putIfAbsent(RAW_ROOT + modern, written);
             if (modern.contains("/models/")) {
                 data = qualifySelfParent(data, modern);
                 data = dropForgeModelLoader(data);
@@ -271,9 +275,20 @@ public final class LegacyResourceConverter {
         return TEMPLATE_NAME.matcher(new String(json, java.nio.charset.StandardCharsets.UTF_8)).find();
     }
 
+    /** Whether both texts say the same (a converted file is also laid out anew). */
+    private static boolean sameJson(byte[] a, byte[] b) {
+        if (java.util.Arrays.equals(a, b)) return true;
+        try {
+            return JsonParser.parseString(new String(a, StandardCharsets.UTF_8)).equals(JsonParser.parseString(new String(b, StandardCharsets.UTF_8)));
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     /**
      * Folder (in the translated jar) holding the original of JSON files the mod's own code reads in another form than the game: files from
-     * {@code models/} that are not models, templates; the path below it is the original one.
+     * {@code models/} that are not models, templates, every model and block state of a 1.7.10 or older jar whose names were changed for the game;
+     * the path below it is the original one.
      */
     public static final String RAW_ROOT = "legacyconnector_raw/";
 

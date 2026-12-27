@@ -57,6 +57,8 @@ public class EntityFallingBlock extends Entity {
         mcc$set$preventEntitySpawning(this, true);
         mcc$kindSize(0.98F, 0.98F);
         yOffset = mcc$get$height(this) / 2.0F;
+        // a mod's own class is hosted and follows its yOffset already
+        if (mcc$falling() != null) mcc$posYShift = yOffset;
         setPosition(x, y, z);
         setVelocity(0.0D, 0.0D, 0.0D);
         mcc$set$prevPosX(this, x);
@@ -65,16 +67,18 @@ public class EntityFallingBlock extends Entity {
         var falling = mcc$falling();
         if (falling != null) {
             ModernAccess.setFallingBlockState(falling, BlockBridge.toModern(block, meta));
-            falling.setStartPos(falling.blockPosition());
-            // 1.7.10's falling block took its block out of the world on its first tick; the modern one expects that done already
-            int bx = MathHelper.floor_double(x), by = MathHelper.floor_double(y), bz = MathHelper.floor_double(z);
-            if (world != null && !world.isRemote && block != null && world.getBlock(bx, by, bz) == block) world.setBlockToAir(bx, by, bz);
+            org.kylebeep.legacyconnector.core.FallingStart.landsByItsMiddle(falling);
+            falling.setStartPos(org.kylebeep.legacyconnector.core.FallingStart.place(falling, falling.blockPosition()));
+            // 1.7.10's falling block took its block out of the world on its first tick, or died when there was another one
+            org.kylebeep.legacyconnector.core.FallingStart.takesItsBlock(falling);
         }
     }
 
-    /** View of a modern falling block. */
+    /** View of a modern falling block. Its posY is the middle of its box as well: 1.7.10 made those in the world, on the client too, with the constructor above. */
     public EntityFallingBlock(FallingBlockEntity modern) {
         super(modern);
+        yOffset = 0.98F / 2.0F;
+        mcc$posYShift = yOffset;
     }
 
     private FallingBlockEntity mcc$falling() {
@@ -210,7 +214,7 @@ public class EntityFallingBlock extends Entity {
             } else if (mcc$local_shouldDropItem && !field_145808_f) {
                 entityDropItem(new ItemStack(block, 1, block.damageDropped(mcc$local_metadata)), 0.0F);
             }
-        } else if (mcc$local_fallTime > 100 && (y < 1 || y > 256) || mcc$local_fallTime > 600) {
+        } else if (mcc$local_fallTime > 100 && (y < world.mcc$buildBottom() + 1 || y > world.mcc$buildTop()) || mcc$local_fallTime > 600) {
             if (mcc$local_shouldDropItem) entityDropItem(new ItemStack(block, 1, block.damageDropped(mcc$local_metadata)), 0.0F);
             setDead();
         }

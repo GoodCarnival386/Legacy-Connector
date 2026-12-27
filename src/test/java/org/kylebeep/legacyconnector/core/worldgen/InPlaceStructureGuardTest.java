@@ -34,6 +34,8 @@ import org.kylebeep.legacyconnector.GenRegionForTests;
 /** What an old generator may do where a village stands: build on the open ground around the houses, and hear of it when its build is undone. */
 class InPlaceStructureGuardTest {
     private static final List<String> GONE = new ArrayList<>();
+    /** What stood in the place of each block that was told, with its tile entity. */
+    private static final List<String> SEEN = new ArrayList<>();
     private static Told told;
     private static Ore ore;
     private static Runnable onGone;
@@ -52,6 +54,7 @@ class InPlaceStructureGuardTest {
         @Override
         public void mcc$takenBack(WorldGenRegion region, BlockPos pos, BlockState state) {
             if (onGone != null) onGone.run();
+            SEEN.add((region.getBlockState(pos).is(this) ? "itself " : region.getBlockState(pos).isAir() ? "air " : "another ") + region.getChunk(pos).getBlockEntity(pos));
             GONE.add(pos.toShortString() + " " + (InPlaceStructureGuard.refusedTile(region, pos, s -> null) == null ? "placed" : "refused"));
         }
     }
@@ -125,6 +128,7 @@ class InPlaceStructureGuardTest {
     @BeforeEach
     void village() throws ReflectiveOperationException {
         GONE.clear();
+        SEEN.clear();
         onGone = null;
         region = GenRegionForTests.readable();
         for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) region.blocks.put(new BlockPos(x, 9, z), (x == 0 ? Blocks.COBBLESTONE : Blocks.GRAVEL).defaultBlockState());
@@ -218,6 +222,72 @@ class InPlaceStructureGuardTest {
         }));
         assertEquals(1, GONE.size());
         assertTrue(region.getBlockState(new BlockPos(10, 10, 3)).is(Blocks.STONE), "kept");
+    }
+
+    /** {@code Chunk.func_150807_a} and {@code setBlockState} put the new block down, called breakBlock, and then took the tile entity away. */
+    @Test
+    void aBlockIsToldOnceItsPlaceIsGivenBackAndStillHasItsTileEntity() {
+        region.withTiles();
+        BlockPos core = new BlockPos(10, 10, 3);
+        InPlaceStructureGuard.run(region, this, () -> InPlaceStructureGuard.generating(this, () -> {
+            place(10, 10, 3, told.defaultBlockState());
+            region.getChunk(core).setBlockEntity(new SignBlockEntity(core, Blocks.OAK_SIGN.defaultBlockState()) {
+                @Override public String toString() { return "its tile"; }
+            });
+            for (int y = 11; y < 40; y++) place(10, y, 3, Blocks.STONE.defaultBlockState());
+            for (int y = 10; y < 40; y++) place(0, y, 3, Blocks.STONE.defaultBlockState());
+        }));
+        assertEquals(List.of("air its tile"), SEEN);
+        assertNull(region.getChunk(core).getBlockEntity(core), "gone afterwards");
+        assertTrue(region.getBlockState(core).isAir());
+    }
+
+    /** A pyramid stands bare in its box: what is built on it was taken for a build on open land. */
+    @Test
+    void aPyramidIsNoOpenGroundAndTheBadlandsAre() throws ReflectiveOperationException {
+        var bind = net.minecraft.core.Holder.Reference.class.getDeclaredMethod("bindTags", java.util.Collection.class);
+        bind.setAccessible(true);
+        bind.invoke(Blocks.ORANGE_TERRACOTTA.builtInRegistryHolder(), List.of(net.minecraft.tags.BlockTags.TERRACOTTA));
+        for (boolean badlands : new boolean[] {false, true}) {
+            village(); // without what the round before built
+            region.blocks.put(new BlockPos(3, 9, 3), Blocks.SANDSTONE.defaultBlockState());
+            region.blocks.put(new BlockPos(4, 9, 3), Blocks.ORANGE_TERRACOTTA.defaultBlockState());
+            region.biome = biome(badlands);
+            InPlaceStructureGuard.run(region, this, () -> {
+                assertTrue(!place(3, 10, 3, Blocks.STONE.defaultBlockState()), "sandstone");
+                assertEquals(badlands, place(4, 10, 3, Blocks.STONE.defaultBlockState()), "terracotta");
+                assertTrue(place(5, 10, 3, Blocks.STONE.defaultBlockState()), "gravel");
+                // rock turned into something else is no question of open ground
+                assertTrue(place(3, 9, 3, Blocks.IRON_ORE.defaultBlockState()));
+            });
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome(boolean badlands) {
+        return (net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>) java.lang.reflect.Proxy.newProxyInstance(InPlaceStructureGuardTest.class.getClassLoader(),
+                new Class<?>[] {net.minecraft.core.Holder.class}, (self, m, args) -> badlands && args[0] == net.neoforged.neoforge.common.Tags.Biomes.IS_BADLANDS);
+    }
+
+    /** Walls the layer had held back are placed after the generator's last line: its run is over, and what it left in its fields stays. */
+    @Test
+    void whatTheLayerPlacesAfterTheRunStopsNothing() {
+        class Notes {
+            boolean built;
+        }
+        var notes = new Notes();
+        int[] settled = {0};
+        InPlaceStructureGuard.run(region, notes, () -> InPlaceStructureGuard.generating(notes, () -> {
+            notes.built = true;
+            InPlaceStructureGuard.settling(() -> {
+                for (int y = 10; y < 40; y++) place(10, y, 3, Blocks.STONE.defaultBlockState());
+                for (int y = 10; y < 40; y++) place(0, y, 3, Blocks.STONE.defaultBlockState());
+                settled[0]++;
+            });
+        }));
+        assertEquals(1, settled[0]);
+        assertTrue(notes.built);
+        assertTrue(region.getBlockState(new BlockPos(10, 10, 3)).isAir(), "undone all the same");
     }
 
     @Test

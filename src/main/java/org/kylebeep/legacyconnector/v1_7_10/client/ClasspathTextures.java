@@ -193,7 +193,7 @@ public final class ClasspathTextures {
             if (gameHas) return null;
             var game = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getResourceManager();
             if (game instanceof legacyconnector.v1_7_10.net.minecraft.client.resources.SimpleReloadableResourceManager s
-                    && s.domainResourceManagers.get(domain) instanceof legacyconnector.v1_7_10.net.minecraft.client.resources.FallbackResourceManager packs) {
+                    && s.mcc$added(domain) instanceof legacyconnector.v1_7_10.net.minecraft.client.resources.FallbackResourceManager packs) {
                 var found = packs.mcc$packWith(legacy);
                 if (found != null) return found;
             }
@@ -287,7 +287,7 @@ public final class ClasspathTextures {
         try {
             var game = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getResourceManager();
             if (!(game instanceof legacyconnector.v1_7_10.net.minecraft.client.resources.SimpleReloadableResourceManager s)) return null;
-            Object own = s.domainResourceManagers.get(domain);
+            Object own = s.mcc$added(domain);
             if (own == game || own instanceof legacyconnector.v1_7_10.net.minecraft.client.resources.FallbackResourceManager) return null;
             return own instanceof legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManager m ? m : null;
         } catch (RuntimeException | LinkageError e) {

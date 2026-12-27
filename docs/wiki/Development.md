@@ -582,9 +582,10 @@ owed checks of the notes, partly with other builds or mods than the note names: 
 This workflow and the client one build through `tools/dev/verify/ci_build.py`: a repository that answers 429 or 5xx, or not at all, is asked again
 after a pause (at most 4 tries); a compile error, a missing artifact and everything the suite or scenario itself finds are never retried.
 
-- **Jars** come from Modrinth at run time, each as the exact file pinned in `tools/dev/verify/jars/<suite>.json` (project, version id, SHA-512). They are
+- **Jars** come from Modrinth at run time, and from MCArchive (`b2.mcarchive.net`, its address names the SHA-256) when Modrinth does not have the file; no other
+  host is accepted. Each is the exact file pinned in `tools/dev/verify/jars/<suite>.json` (project, version id, size, SHA-512). They are
   never cached, uploaded or committed. Jars without that source are listed under `missing`: the suite then runs without them, the report names them, and
-  neither the baseline nor an owed check is applied (`NOT COMPARED`). A suite with less than half of its jars on Modrinth has no manifest and cannot be named.
+  neither the baseline nor an owed check is applied (`NOT COMPARED`). A suite with less than half of its jars there has no manifest and cannot be named.
 - **A wrong name** (unknown, without a manifest, or with one that no longer fits) is left out, here and in the client workflow: the others run, and the job
   "Names left out" says which and why and fails, so the run is not green.
 - **Verdict** (`tools/dev/verify/ci_suite.py`): besides the baseline comparison, a missing result, a timeout, an exit code other than 0, a crash report, or
@@ -610,8 +611,8 @@ after a pause (at most 4 tries); a compile error, a missing artifact and everyth
 - **Fabric mods**: suite lines `fabric-1.20.1 <jar>`, with Sinytra Connector and Forgified Fabric API as `lib` lines ([Fabric 1.20.1](Fabric-1.20.1.md), "More mods").
 - **Published** per job: `metrics.json`, `report.md`, and `log.txt` (the layer's lines, errors, first frames of each trace). A failed job also uploads the
   whole `latest.log` and game output, gzipped, as `suite-<name>-full-log` (kept 5 days).
-- **A new or changed suite**: `tools/dev/verify.sh --list <suite> > list.txt`, `python tools/dev/verify/suite_jars.py pin list.txt` (asks Modrinth by file
-  hash), then `suite_jars.py check` and `suite_jars.py table`. `check` also runs before every workflow run: a changed suite file needs a new manifest.
+- **A new or changed suite**: `tools/dev/verify.sh --list <suite> > list.txt`, `python tools/dev/verify/suite_jars.py pin list.txt` (asks Modrinth, then MCArchive,
+  by file hash; look into a jar first: classes and resources only), then `suite_jars.py check` and `suite_jars.py table`. `check` also runs before every workflow run: a changed suite file needs a new manifest.
 - The baselines were recorded on Windows: a difference seen only on the runners may be the platform's, so compare with a local run before calling it a defect.
 
 ### Client scenarios on GitHub's runners
@@ -621,6 +622,8 @@ for all pinned scenarios with a jar of it, or the groups `default`, `more`, `new
 of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's null device and `NOPERF=1`, five clients at a time. Groups are
 `tools/dev/verify/jars/client/<group>.txt`: `new` holds scenarios of fixes nobody has seen in a game; move one to `more` once it passed, or to `default` (about 130 runner minutes, 28 on the clock) when it covers something that list lacks. `attack` mines there too: a hidden test client counts as focused.
 
+- The original servers of the `original:` scenarios are installed first, with three tries per download, and kept in the Actions cache (key: Forge
+  versions and installer hashes; no mod, no world, never an artifact). "original server could not be downloaded" (result `NO-SERVER`) means nothing was tested.
 - Jars are pinned as for the suites, in `tools/dev/verify/jars/client/<scenario>.json` (`suite_jars.py pin-client <list>`; `ci_client.py --check [<scenario>]` tells offline
   whether they fit and can run there). Up to six scenarios with the same jars and world type share a job and a client, each in a new world (as in "One client per group").
 - Scenarios with `server:` or `script:` lines run there too (the server's EULA line is the one of the server smoke job); those with `data:` do not, their archives have

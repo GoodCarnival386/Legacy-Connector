@@ -48,4 +48,20 @@ class EnchantmentIds1122Test {
         assertEquals(number, StoredEnchantments1122.NAMES.legacy(net.minecraft.resources.ResourceLocation.parse("enchidstest:enchantment.as.smelting")));
         assertEquals("enchidstest:as_smelting", StoredEnchantments1122.NAMES.modern(number).toString());
     }
+
+    /** Every stack from the game asks for its enchantments: the answer is looked up, and one registered after the first question is in it. */
+    @Test
+    void anEnchantmentRegisteredLaterIsFoundToo() {
+        var names = StoredEnchantments1122.NAMES;
+        var later = net.minecraft.resources.ResourceLocation.parse("enchidstest:as_later");
+        assertEquals(-1, names.legacy(later));
+        assertEquals(Enchantment.getEnchantmentID(Enchantment.getEnchantmentByLocation("sweeping")),
+                names.legacy(net.minecraft.resources.ResourceLocation.withDefaultNamespace("sweeping_edge")));
+        Enchantment e = ench("enchantment.as.later", "as.later");
+        int number = Enchantment.getEnchantmentID(e);
+        assertEquals(number, names.legacy(later));
+        assertSame(names.modern(number), names.modern(number));
+        assertSame(e, Enchantments1122.byId(later));
+        assertEquals(-1, names.legacy(net.minecraft.resources.ResourceLocation.withDefaultNamespace("mending_of_tomorrow")));
+    }
 }

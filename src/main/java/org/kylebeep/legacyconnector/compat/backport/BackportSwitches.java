@@ -14,12 +14,14 @@ import org.kylebeep.legacyconnector.core.flags.Flags;
 /**
  * The switches of mods that load with their copies of Minecraft 1.21.1 content switched off ({@code mods.disableBackportCopies};
  * {@code compat/backport/switches.tsv}). The mod reads its config file as always and the file keeps the player's value; only the answer to the mod is the
- * table's. The loader names the mods ({@link Flags#BACKPORT_COPIES}): it compared their versions. No game class is touched here, a coremod asks early.
+ * table's. The loader names the mods ({@link Flags#BACKPORT_COPIES}) and the switches that must stay on because content of the mod's own hangs on them there.
+ * A switch the table does not know (a later version of the mod) is judged by its name: one named after something Minecraft 1.21.1 has is a copy.
+ * No game class is touched here, a coremod asks early.
  */
 public final class BackportSwitches {
-    private static final String STANDS = "stands";
+    private static final String STANDS = "stands", OWN = "own", IF = " if ";
 
-    /** One table row: {@code value} is what the mod is told, or {@link #STANDS}. */
+    /** One table row: {@code value} is what the mod is told, {@link #STANDS}, or {@link #OWN} (the file's value: a row whose condition is not met). */
     record Row(String mod, String file, String name, String value) {}
 
     /** The state for one value of {@link Flags#BACKPORT_COPIES}. */
@@ -27,8 +29,10 @@ public final class BackportSwitches {
         final String flag;
         /** mod id (lower case) to the switches the pack keeps on (lower case). */
         final Map<String, Set<String>> mods = new HashMap<>();
+        /** "mod/switch" (lower case) the loader found content of the mod's own on: its copies stand for the game's. */
+        final Set<String> standing = new HashSet<>();
         /** "mod/file/switch", lower case, to the row; without the kept ones. */
-        final Map<String, Row> rows = new HashMap<>();
+        final Map<String, Row> rows = new java.util.concurrent.ConcurrentHashMap<>();
         /** Switches of the table the player had turned off in the mod's file: what they add was never there. "mod/switch", lower case. */
         final Set<String> offBefore = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -37,13 +41,23 @@ public final class BackportSwitches {
             for (String entry : flag.split(";")) {
                 if (entry.isBlank()) continue;
                 int colon = entry.indexOf(':');
-                String keep = colon < 0 ? "" : lower(entry.substring(colon + 1));
-                mods.put(lower(colon < 0 ? entry : entry.substring(0, colon)).trim(), keep.isEmpty() ? Set.of() : new HashSet<>(List.of(keep.split(","))));
+                String mod = lower(colon < 0 ? entry : entry.substring(0, colon)).trim();
+                Set<String> keep = new HashSet<>();
+                for (String s : colon < 0 ? new String[0] : lower(entry.substring(colon + 1)).split(",")) {
+                    if (s.startsWith("+")) standing.add(mod + "/" + s.substring(1));
+                    else if (!s.isBlank()) keep.add(s);
+                }
+                mods.put(mod, keep);
             }
             if (mods.isEmpty()) return;
             for (Row r : table()) {
                 Set<String> keep = mods.get(r.mod());
-                if (keep != null && !keep.contains(lower(r.name()))) rows.put(r.mod() + "/" + lower(r.file()) + "/" + lower(r.name()), r);
+                if (keep == null || keep.contains(lower(r.name()))) continue;
+                String value = r.value();
+                int only = value.indexOf(IF);
+                if (only >= 0) value = standing.contains(r.mod() + "/" + lower(value.substring(only + IF.length()))) ? value.substring(0, only) : OWN;
+                else if (value.equals("false") && standing.contains(r.mod() + "/" + lower(r.name()))) value = STANDS;
+                rows.put(r.mod() + "/" + lower(r.file()) + "/" + lower(r.name()), value.equals(r.value()) ? r : new Row(r.mod(), r.file(), r.name(), value));
             }
         }
     }
@@ -79,6 +93,40 @@ public final class BackportSwitches {
         return out;
     }
 
+    /** The files whose switches each add a block, an item or a mob. */
+    private static final Set<String> CONTENT = Set.of("blocksitems.cfg", "entities.cfg");
+    private static volatile Set<String> names;
+
+    /** The names of the blocks, items and entities of Minecraft 1.21.1. */
+    static Set<String> names() {
+        Set<String> n = names;
+        if (n == null) {
+            n = new HashSet<>();
+            for (String[] c : lines("names.txt", 1)) n.add(c[0]);
+            names = n;
+        }
+        return n;
+    }
+
+    /**
+     * What Minecraft 1.21.1 has under the name of a switch ({@code enableGlowLichen}, {@code enableFoxes}, {@code enablePrecipice}: a music disc,
+     * {@code enableCherryBlocks}: a kind of wood), or null. Only for the files of blocks, items and mobs: in the others a name says too little.
+     */
+    static String copied(String file, String name) {
+        if (!CONTENT.contains(lower(file)) || !name.startsWith("enable") || name.length() == 6 || Character.isLowerCase(name.charAt(6))) return null;
+        String what = lower(name.substring(6).replaceAll("(?<=[a-z0-9])(?=[A-Z])", "_"));
+        List<String> tries = new ArrayList<>(List.of(what, "music_disc_" + what));
+        if (what.endsWith("ies")) tries.add(what.substring(0, what.length() - 3) + "y");
+        if (what.endsWith("es")) tries.add(what.substring(0, what.length() - 2));
+        if (what.endsWith("s")) tries.add(what.substring(0, what.length() - 1));
+        if (what.endsWith("_blocks")) {
+            String kind = what.substring(0, what.length() - "_blocks".length());
+            tries.addAll(List.of(kind, kind + "_planks", kind + "_block"));
+        }
+        for (String s : tries) if (names().contains(s)) return s;
+        return null;
+    }
+
     static List<String[]> lines(String name, int columns) {
         List<String[]> out = new ArrayList<>();
         try (java.io.InputStream in = BackportSwitches.class.getResourceAsStream("/legacyconnector/compat/backport/" + name)) {
@@ -102,10 +150,28 @@ public final class BackportSwitches {
         return a.rows.get(lower(file.getParentFile().getName()) + "/" + lower(file.getName()) + "/" + lower(name));
     }
 
+    /** The row for a switch no row names, by its name; null when it stays on. */
+    private static Row unknown(java.io.File file, String name) {
+        if (file == null || name == null || file.getParentFile() == null) return null;
+        Active a = active();
+        String mod = lower(file.getParentFile().getName());
+        Set<String> keep = a.mods.get(mod);
+        if (keep == null || keep.contains(lower(name))) return null;
+        String of = copied(file.getName(), name);
+        if (of == null) return null;
+        Row r = new Row(mod, file.getName(), name, "false");
+        if (a.rows.putIfAbsent(mod + "/" + lower(file.getName()) + "/" + lower(name), r) == null) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Backport").info("{}: {} is not in the list of its switches and named after minecraft:{}, so it is off"
+                    + " (add it to mods.disableBackportCopies to keep it)", mod, name, of);
+        }
+        return r;
+    }
+
     /** What a mod that asks for {@code name} of its config {@code file} is told; {@code value} is the file's. */
     public static boolean answer(java.io.File file, String name, boolean value) {
         Row r = row(file, name);
-        if (r == null) return value;
+        if (r == null) r = unknown(file, name);
+        if (r == null || r.value().equals(OWN)) return value;
         if (!value) active().offBefore.add(r.mod() + "/" + lower(r.name()));
         return r.value().equals(STANDS) ? value : Boolean.parseBoolean(r.value());
     }
@@ -159,6 +225,11 @@ public final class BackportSwitches {
         if (keep == null) return false;
         if (!keep.isEmpty()) for (String s : lower(switches).split(",")) if (keep.contains(s)) return false;
         return true;
+    }
+
+    /** Whether {@code name} was left on because content of the mod's own hangs on it, while its copies stand for the game's. */
+    static boolean standing(String mod, String name) {
+        return active().standing.contains(lower(mod) + "/" + lower(name));
     }
 
     /** Whether the player had one of {@code switches} turned off in the mod's own file, so that the mod never had the content. */

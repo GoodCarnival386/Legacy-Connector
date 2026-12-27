@@ -11,6 +11,33 @@ import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP;
 public final class VanillaPayloads1710 {
     private VanillaPayloads1710() {}
 
+    /**
+     * On the client: a mod with a trader of its own sends the trades when its window opens ({@code MC|TrList}, as the game did for villagers); without them
+     * the window shows trades the client made up itself, which the server does not know. True if the channel was that one.
+     */
+    static boolean handleClient(String channel, byte[] data) {
+        if (!channel.equals("MC|TrList")) return false;
+        try {
+            var buffer = new legacyconnector.v1_7_10.net.minecraft.network.PacketBuffer(io.netty.buffer.Unpooled.wrappedBuffer(data));
+            int window = buffer.readInt();
+            Client.trades(window, legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList.func_151390_b(buffer));
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/FmlChannels").debug("The trades of a trader could not be read: {}", e.toString());
+        }
+        return true;
+    }
+
+    /** Client classes, never loaded on a dedicated server. */
+    private static final class Client {
+        static void trades(int window, legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList trades) {
+            var minecraft = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+            var player = net.minecraft.client.Minecraft.getInstance().player;
+            if (player == null || player.containerMenu.containerId != window) return;
+            if (legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$currentScreen(minecraft) instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.GuiMerchant gui
+                    && gui.getMerchant() != null) gui.getMerchant().setRecipes(trades);
+        }
+    }
+
     public static void handleServer(String channel, byte[] data, EntityPlayerMP player) {
         if (player == null) return;
         net.minecraft.server.level.ServerPlayer sp = player.mcc$serverPlayer();

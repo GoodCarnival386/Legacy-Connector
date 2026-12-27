@@ -54,7 +54,7 @@ public final class EntityBridge {
         // only one that a mod knows has anything to take along
         org.kylebeep.legacyconnector.core.EntityLegacyData.keepTravelling((old, copy) -> {
             Entity view = existing(old);
-            if (view != null && wrap(copy) instanceof Entity arrived) arrived.mcc$copyPortal(view);
+            if (view != null && wrap(copy) instanceof Entity arrived) arrived.mcc$travelledFrom(view);
         });
         var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> saveExtended(e.getEntity()));

@@ -27,16 +27,20 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Jars built for the Minecraft release next to a supported one (1.4.5 is read as 1.4.7, 1.5.1 as 1.5.2, 1.6.1 and 1.6.2 as 1.6.4): the API is the same, the obfuscation is not, so a part of the
- * letters means other members. Such a jar is renamed from its own obfuscation to the supported release's ({@link NeighbourMappings}) and is an ordinary jar of that release
- * from there on. {@link #pick} takes a neighbour only when it explains the jar strictly better: it resolves references the supported release's names do not and loses none
- * that those resolve.
+ * Jars built for a Minecraft release next to a supported one (1.4 to 1.4.6 are read as 1.4.7, 1.5 and 1.5.1 as 1.5.2, 1.6.1 to 1.6.3 as 1.6.4): the API is nearly the same, the
+ * obfuscation is not, so letters mean other members. Such a jar is renamed from its own obfuscation to the supported release's ({@link NeighbourMappings}) and is an
+ * ordinary jar of that release from there on. Which release it is: the folder {@code mods/<release>/} says it ({@link #ofFolder}), else a declared version that names one release
+ * and fits the letters, else the letters alone ({@link #pick}); the supported release when nothing decides.
  * <p>Limits: the hierarchy is the jar's own (a class that extends a game class through a class of another jar keeps its own letters), and coremods see the jar's bytes unrenamed.
  */
 public final class NeighbourNames {
-    /** Supported release to the neighbours with a table. */
-    private static final Map<String, List<String>> NEIGHBOURS = Map.of("1.4.7", List.of("1.4.5"), "1.5.2", List.of("1.5.1"), "1.6.4", List.of("1.6.2", "1.6.1"));
-    private static final Map<String, NeighbourNames> TABLES = new HashMap<>();
+    /** Supported release to its neighbours, nearest first. */
+    private static final Map<String, List<String>> NEIGHBOURS = Map.of("1.4.7", List.of("1.4.6", "1.4.5", "1.4.4", "1.4.3", "1.4.2", "1.4.1", "1.4"), "1.5.2", List.of("1.5.1", "1.5"),
+            "1.6.4", List.of("1.6.3", "1.6.2", "1.6.1"));
+    /** Every neighbour: the folders under {@code mods/} for them. */
+    public static final List<String> FOLDERS = NEIGHBOURS.values().stream().flatMap(List::stream).sorted().toList();
+    /** Read while the jars are inspected and translated, not needed afterwards. */
+    private static final Map<String, java.lang.ref.SoftReference<NeighbourNames>> TABLES = new HashMap<>();
 
     private final String id;
     private final NotchNames base;
@@ -51,16 +55,23 @@ public final class NeighbourNames {
 
     /** The table of a neighbour, or null when this build carries none. */
     static synchronized NeighbourNames get(String neighbour, String baseId) {
-        NeighbourNames known = TABLES.get(neighbour);
+        var held = TABLES.get(neighbour);
+        NeighbourNames known = held == null ? null : held.get();
         if (known != null) return known;
         try (InputStream in = NeighbourNames.class.getClassLoader().getResourceAsStream(NeighbourMappings.resource(neighbour))) {
             if (in == null) return null;
             NeighbourNames n = parse(neighbour, baseId, new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
-            TABLES.put(neighbour, n);
+            TABLES.put(neighbour, new java.lang.ref.SoftReference<>(n));
             return n;
         } catch (IOException e) {
             throw new IllegalStateException("Corrupt " + NeighbourMappings.resource(neighbour), e);
         }
+    }
+
+    /** Whether this build has the names of {@code release}. */
+    public static boolean available(String release) {
+        String base = baseOf(release);
+        return base != null && get(release, base) != null;
     }
 
     static NeighbourNames parse(String neighbour, String baseId, BufferedReader in) throws IOException {
@@ -80,48 +91,203 @@ public final class NeighbourNames {
         return n;
     }
 
-    /** The neighbour whose names explain the jar better than those of the release it is read as, or null (also when the build has no table). */
-    public static String pick(ZipFile zip, String baseId) {
-        Map<String, String[]> supers = null;
-        Set<String[]> refs = null;
+    /** The supported release a neighbour is read as, or null when {@code release} is none. */
+    public static String baseOf(String release) {
+        for (var e : NEIGHBOURS.entrySet()) if (e.getValue().contains(release)) return e.getKey();
+        return null;
+    }
+
+    /**
+     * The neighbour {@code mods/<folder>/} stands for, or null when it is no such folder or the jar's letters are plainly another release's (nearly all of them resolve there and
+     * clearly fewer in the folder's). A jar without obfuscated names, or a build without the table, goes by the folder.
+     */
+    public static String ofFolder(ZipFile zip, String folder) {
+        String base = baseOf(folder);
+        if (base == null) return null;
+        NeighbourNames own = get(folder, base);
+        if (own == null) return folder;
+        Map<String, String[]> supers = new HashMap<>();
+        Set<String[]> refs = references(zip, supers);
+        double here = own.share(refs, supers);
+        if (here < 0) return folder;
+        for (String line : NEIGHBOURS.keySet()) if (plainlyElsewhere(here, lineShare(line, refs, supers))) return null;
+        return folder;
+    }
+
+    /**
+     * The line ({@code 1.4.7}, {@code 1.5.2}, {@code 1.6.4}) a version folder stands for, its supported release's or a neighbour's, or null when it is none or the jar's letters are plainly
+     * another line's. Which release of the line the jar is, is then a matter of {@link #ofFolder} and {@link #pick}.
+     */
+    public static String lineOfFolder(ZipFile zip, String folder) {
+        String line = NEIGHBOURS.containsKey(folder) ? folder : baseOf(folder);
+        if (line == null) return null;
+        Map<String, String[]> supers = new HashMap<>();
+        Set<String[]> refs = references(zip, supers);
+        double here = lineShare(line, refs, supers);
+        if (here < 0) return line;
+        for (String other : NEIGHBOURS.keySet()) if (!other.equals(line) && plainlyElsewhere(here, lineShare(other, refs, supers))) return null;
+        return line;
+    }
+
+    /** The highest share of the references a release of the line resolves, or -1 when they are too few. */
+    private static double lineShare(String line, Set<String[]> refs, Map<String, String[]> supers) {
+        double best = baseShare(NotchNames.get(line), refs, supers);
+        if (best < 0 || best >= FULL_SHARE) return best;
+        for (String neighbour : NEIGHBOURS.get(line)) {
+            NeighbourNames n = get(neighbour, line);
+            if (n != null) best = Math.max(best, n.share(refs, supers));
+        }
+        return best;
+    }
+
+    /** Whether a share says that the jar is not in its folder's names but in others: these explain (nearly) all of it, and the folder's clearly less. */
+    public static boolean plainlyElsewhere(double here, double there) {
+        return there >= FULL_SHARE && there > here + CLEAR_LEAD;
+    }
+
+    /** The highest share of the jar's references a neighbour of {@code baseId} resolves, or -1 (too few references, or no tables in this build). */
+    public static double bestShare(ZipFile zip, String baseId) {
+        Map<String, String[]> supers = new HashMap<>();
+        Set<String[]> refs = references(zip, supers);
+        double best = -1;
         for (String neighbour : NEIGHBOURS.getOrDefault(baseId, List.of())) {
             NeighbourNames n = get(neighbour, baseId);
-            if (n == null) continue;
-            if (refs == null) {
-                supers = new HashMap<>();
-                refs = references(zip, supers);
-            }
-            if (n.better(refs, supers)) return neighbour;
+            if (n != null) best = Math.max(best, n.share(refs, supers));
         }
-        return null;
+        return best;
+    }
+
+    /** A version of one of the three lines in a declaration; "1.4" alone usually means the whole line and is left out. */
+    private static final java.util.regex.Pattern RELEASE = java.util.regex.Pattern.compile("(?<![0-9.])1\\.[456]\\.[0-9](?![0-9])");
+
+    /** The one release the declarations name ({@code "[1.6.2]"}), or null when they name none or several. */
+    static String declared(java.util.Collection<String> declarations) {
+        Set<String> named = new HashSet<>();
+        for (String d : declarations) {
+            var m = RELEASE.matcher(d);
+            while (m.find()) named.add(m.group());
+        }
+        return named.size() == 1 ? named.iterator().next() : null;
+    }
+
+    /**
+     * The neighbour whose names the jar is written in, or null for the supported release (also when the build has no table).
+     * @param declarations what the jar says about its Minecraft version: decides between releases that explain the letters equally well, and for jars with few references
+     */
+    public static String pick(ZipFile zip, String baseId, java.util.Collection<String> declarations) {
+        List<String> neighbours = NEIGHBOURS.getOrDefault(baseId, List.of());
+        if (neighbours.isEmpty()) return null;
+        Map<String, String[]> supers = new HashMap<>();
+        Set<String[]> refs = references(zip, supers);
+        return pick(neighbours.stream().map(n -> get(n, baseId)).filter(java.util.Objects::nonNull).iterator(), refs, supers, declared(declarations));
+    }
+
+    static String pick(java.util.Iterator<NeighbourNames> tables, Set<String[]> refs, Map<String, String[]> supers, String declared) {
+        String best = null;
+        int most = 0;
+        while (tables.hasNext()) {
+            NeighbourNames n = tables.next();
+            Score s = n.score(refs, supers);
+            // a declaration needs only that the letters fit no worse; it says nothing when they are the same in both
+            if (n.id.equals(declared) && s.gained() > 0 && s.gained() >= s.lost() && s.share() >= MIN_SHARE) return n.id;
+            if (s.better() && s.resolved() > most && !n.contradicts(supers)) {
+                best = n.id;
+                most = s.resolved();
+            }
+        }
+        return best;
+    }
+
+    private static final double FULL_SHARE = 0.9;
+
+    /**
+     * Whether the jar cannot be of the line of {@code baseId}: under the names of each of its releases a class of the jar implements a game class that is none, or extends an
+     * interface (a 1.5.1 vehicle's {@code implements} names 1.4.7's {@code Entity$EnumEntitySize}). Says something about jars with too few references to count, too.
+     */
+    public static boolean ruledOut(ZipFile zip, String baseId) {
+        Map<String, String[]> supers = new HashMap<>();
+        references(zip, supers);
+        NotchNames base = NotchNames.get(baseId);
+        if (!contradicts(supers, base, java.util.function.UnaryOperator.identity())) return false;
+        for (String neighbour : NEIGHBOURS.getOrDefault(baseId, List.of())) {
+            NeighbourNames n = get(neighbour, baseId);
+            if (n != null && !n.contradicts(supers)) return false;
+        }
+        return true;
+    }
+
+    private boolean contradicts(Map<String, String[]> supers) {
+        return contradicts(supers, base, classes::get);
+    }
+
+    private static boolean contradicts(Map<String, String[]> supers, NotchNames base, java.util.function.UnaryOperator<String> toBase) {
+        for (String[] up : supers.values()) {
+            for (int i = 0; i < up.length; i++) { // the superclass, then the interfaces
+                if (up[i].indexOf('/') >= 0 || supers.containsKey(up[i])) continue;
+                String cls = toBase.apply(up[i]);
+                Boolean isInterface = cls == null ? null : base.isInterface(cls);
+                if (isInterface != null && isInterface != i > 0) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Share of the references to obfuscated classes the jar does not hold that resolve here; -1 when there are too few to say. */
+    double share(Set<String[]> refs, Map<String, String[]> supers) {
+        int all = 0, hits = 0;
+        for (String[] r : refs) {
+            if (!foreign(r, supers)) continue;
+            all++;
+            String to = find(r[0], r[1], r[2].startsWith("(") ? r[2] : "", supers);
+            // a member the supported release no longer has still is this release's
+            if (to != null) hits++;
+        }
+        return all < MIN_REFS ? -1 : (double) hits / all;
+    }
+
+    private static double baseShare(NotchNames base, Set<String[]> refs, Map<String, String[]> supers) {
+        int all = 0, hits = 0;
+        for (String[] r : refs) {
+            if (!foreign(r, supers)) continue;
+            all++;
+            if ((r[2].startsWith("(") ? base.method(r[0], r[1], r[2], supers) : base.field(r[0], r[1], supers)) != null) hits++;
+        }
+        return all < MIN_REFS ? -1 : (double) hits / all;
+    }
+
+    private static boolean foreign(String[] ref, Map<String, String[]> supers) {
+        return ref[0].indexOf('/') < 0 && !supers.containsKey(ref[0]) && !ref[1].startsWith("<");
     }
 
     /** Share of the references to the game's classes that must resolve in the neighbour: a jar of a third release matches a few by chance. */
     private static final double MIN_SHARE = 0.6;
     /** Fewer references to game classes say nothing (as in Mc125Jars): 10 of a 1.2.5 recipe mod fit 1.4.5 by chance. */
     private static final int MIN_REFS = 15;
+    private static final double CLEAR_LEAD = 0.15;
 
     /**
      * How a jar's references resolve: {@code gained} only in the neighbour, {@code lost} only in the supported release; {@code resolved} of the {@code game} references to game
-     * classes resolve in the neighbour. {@code otherKind} lists the fields the supported release has under that letter with a type the reference can never link to.
+     * classes resolve in the neighbour, {@code before} of them in the supported release. {@code otherKind} lists the fields the supported release has under that letter with a type the reference can never link to.
      */
-    record Score(int gained, int lost, int game, int resolved, List<String> otherKind) {
+    record Score(int gained, int lost, int game, int resolved, int before, List<String> otherKind) {
         double share() {
             return game == 0 ? 0 : (double) resolved / game;
         }
 
         boolean better() {
-            return gained > 0 && lost == 0 && game >= MIN_REFS && resolved >= MIN_SHARE * game;
+            if (gained == 0 || game < MIN_REFS || resolved < MIN_SHARE * game) return false;
+            // a release further away has members the supported one dropped, whose letters mean something else there: they count as lost, and do not matter beside a clear lead
+            return lost == 0 || resolved - before >= CLEAR_LEAD * game;
         }
     }
 
-    /** True when some reference resolves only in the neighbour, every one the supported release's names resolve is resolved in the neighbour too, and those are most of the jar's. */
+    /** {@link Score#better}. */
     boolean better(Set<String[]> refs, Map<String, String[]> supers) {
         return score(refs, supers).better();
     }
 
     Score score(Set<String[]> refs, Map<String, String[]> supers) {
-        int gained = 0, lost = 0, game = 0, resolved = 0;
+        int gained = 0, lost = 0, game = 0, resolved = 0, before = 0;
         List<String> otherKind = new ArrayList<>();
         for (String[] r : refs) {
             boolean method = r[2].startsWith("(");
@@ -137,9 +303,10 @@ public final class NeighbourNames {
             if (supers.containsKey(r[0]) || r[0].indexOf('/') >= 0 && !classes.containsKey(r[0])) continue; // the mod's own and the API's classes
             game++;
             if (there) resolved++;
+            if (here != null) before++;
         }
         otherKind.sort(null);
-        return new Score(gained, lost, game, resolved, otherKind);
+        return new Score(gained, lost, game, resolved, before, otherKind);
     }
 
     /**

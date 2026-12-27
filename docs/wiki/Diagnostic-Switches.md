@@ -266,7 +266,7 @@ How they behave:
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
-| `legacyconnector.backportCopies` | string | empty | both | Set by the loader: legacy mods whose copies of Minecraft 1.21.1 content are switched off, as id or id:kept,switches, separated by semicolons (mods.disableBackportCopies). |
+| `legacyconnector.backportCopies` | string | empty | both | Set by the loader: legacy mods whose copies of Minecraft 1.21.1 content are switched off, as id or id:kept,+standing (switches the pack keeps; with a plus those whose copies only stand for the game's), separated by semicolons (mods.disableBackportCopies). |
 | `legacyconnector.bridgedMods` | string | empty | both | Set by the loader: legacy libraries replaced by a modern mod (they count as loaded), as family:id when the bridge is for one version family. |
 | `legacyconnector.coremodHooks` | string | `unset` | both | Set by the loader: files that list the coremod hook sites. |
 | `legacyconnector.coremodMixinRequests` | path | `unset` | both | Set by the loader: current-run original coremod mixin requests. |

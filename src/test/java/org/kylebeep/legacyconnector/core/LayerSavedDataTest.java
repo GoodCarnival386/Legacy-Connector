@@ -134,6 +134,7 @@ class LayerSavedDataTest {
         seasons.putInt("day", 5);
         data.put("data", seasons);
         file.put("data", data);
+        file.putInt("DataVersion", 3955);
         NbtIo.writeCompressed(file, dir.resolve("seasons.dat"));
         var s = storage();
         assertEquals(5, old(s).day);
@@ -142,6 +143,53 @@ class LayerSavedDataTest {
         assertNull(later(storage()), "the first owner is remembered");
         assertEquals(5, old(storage()).day);
         assertNotNull(NbtIo.readCompressed(dir.resolve("seasons.dat"), net.minecraft.nbt.NbtAccounter.unlimitedHeap()).getCompound("data").get("data"), "where it always was");
+    }
+
+    /** As the games up to 1.12.2 wrote it: the mod's fields directly under {@code data}, no {@code DataVersion}. */
+    private void originalFile(String name, int day) throws Exception {
+        CompoundTag file = new CompoundTag(), fields = new CompoundTag();
+        fields.putInt("day", day);
+        file.put("data", fields);
+        NbtIo.writeCompressed(file, dir.resolve(name + ".dat"));
+    }
+
+    @Test
+    void theOriginalGamesFileIsReadAndKeptByTheNextSave() throws Exception {
+        LayerSavedData.installed = v -> true;
+        originalFile("seasons", 77);
+        var s = storage();
+        assertEquals(77, later(s).day);
+        save(s);
+        assertEquals(77, later(storage()).day, "written back in this layer's format");
+        assertNull(old(storage()), "the version that read it owns it");
+        originalFile("seasons", 5);
+        assertEquals(5, old(storage()).day);
+    }
+
+    @Test
+    void anOriginalFileAModCannotReadIsCopiedBeforeItIsReplaced() throws Exception {
+        originalFile("seasons", 7);
+        byte[] before = java.nio.file.Files.readAllBytes(dir.resolve("seasons.dat"));
+        var s = storage();
+        var maps = new legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage(s);
+        assertNull(maps.loadData(Unreadable.class, "seasons"));
+        Old fresh = new Old("seasons");
+        fresh.markDirty();
+        maps.setData("seasons", fresh);
+        save(s);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(before, java.nio.file.Files.readAllBytes(dir.resolve("seasons.dat.damaged-1")));
+    }
+
+    @Test
+    void theOriginalGamesCountersGoOn() throws Exception {
+        CompoundTag counts = new CompoundTag();
+        counts.putShort("backpack", (short) 4);
+        try (var out = new java.io.DataOutputStream(java.nio.file.Files.newOutputStream(dir.resolve("idcounts.dat")))) {
+            NbtIo.write(counts, out);
+        }
+        assertEquals(5, new legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage(storage()).getUniqueDataId("backpack"));
+        assertEquals(0, new legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage(storage()).getUniqueDataId("other"));
+        assertEquals(5, new legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage(storage()).getUniqueDataId("backpack"));
     }
 
     @Test
@@ -186,6 +234,7 @@ class LayerSavedDataTest {
         data.putString("legacyconnector_layer", "1.12.2");
         data.put("legacyconnector_layers", layers);
         file.put("data", data);
+        file.putInt("DataVersion", 3955);
         Path path = dir.resolve("seasons.dat");
         NbtIo.writeCompressed(file, path);
 

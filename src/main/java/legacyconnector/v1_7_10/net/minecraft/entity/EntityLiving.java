@@ -337,7 +337,7 @@ public abstract class EntityLiving extends EntityLivingBase {
     /** The difficulty where the entity is placed: of the region being generated, or of its level. */
     protected final boolean mcc$peaceful() {
         if (mcc$entity == null) return false;
-        var level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
+        var level = mcc$around();
         return level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL;
     }
 
@@ -345,7 +345,7 @@ public abstract class EntityLiving extends EntityLivingBase {
     protected final boolean mcc$freeSpot() {
         Mob m = mcc$mob();
         if (m == null) return true;
-        var region = mcc$worldOverride;
+        var region = mcc$region();
         if (region != null) {
             // During chunk generation the real level must not be read (its chunks are the ones being generated, so
             // a blocking getChunk deadlocks the worldgen pool): scan the generation region's blocks instead.

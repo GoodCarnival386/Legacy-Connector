@@ -35,10 +35,73 @@ class NoiseSettings1165Test {
         return JsonParser.parseString(new String(b, StandardCharsets.UTF_8)).getAsJsonObject();
     }
 
+    /** The terrain function of a converted router: under 1.21's interpolation, a two hundredth of it, squeezed as 1.16 did. */
+    private static JsonObject land(JsonObject router) {
+        JsonObject squeeze = router.getAsJsonObject("final_density");
+        assertEquals("minecraft:squeeze", squeeze.get("type").getAsString());
+        JsonObject mul = squeeze.getAsJsonObject("argument");
+        assertEquals(0.005, mul.getAsJsonObject("argument2").get("argument").getAsDouble());
+        JsonObject interpolated = mul.getAsJsonObject("argument1");
+        assertEquals("minecraft:interpolated", interpolated.get("type").getAsString());
+        JsonObject land = interpolated.getAsJsonObject("argument");
+        assertEquals("legacyconnector:noise_terrain_1165", land.get("type").getAsString());
+        return land;
+    }
+
+    private static JsonObject land(Map<String, byte[]> out, String path) {
+        return land(json(out.get(path)).getAsJsonObject("noise_router"));
+    }
+
+    private static final String OTHER = "data/m/worldgen/noise_settings/other.json";
+
+    /** Issue 790: the noise's scales, slides and the generator's seed reach the terrain as the file has them. */
+    @Test
+    void theFilesNoiseAndSeedReachTheTerrain() {
+        Map<String, byte[]> m = jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}");
+        String dimension = new String(m.get("data/m/dimension/other.json"), StandardCharsets.UTF_8);
+        m.put("data/m/dimension/other.json", dimension.replace("\"seed\":0", "\"seed\":2499632119333105140").getBytes(StandardCharsets.UTF_8));
+        JsonObject land = land(NoiseSettings1165.applyAll(m, new DataConverter1201.Stats()), OTHER);
+        assertEquals(2499632119333105140L, land.get("seed").getAsLong());
+        JsonObject noise = json(SETTINGS.getBytes(StandardCharsets.UTF_8)).getAsJsonObject("noise");
+        for (String k : new String[] {"sampling", "top_slide", "bottom_slide", "density_factor", "density_offset", "height", "size_horizontal",
+                "size_vertical"}) {
+            assertEquals(noise.get(k), land.get(k), k);
+        }
+        assertEquals(0, land.get("min_y").getAsInt());
+        assertFalse(land.has("gradient_cells"));
+    }
+
+    /** 1.17's settings: their lowest cell and a gradient of always 32 cells; 1.16 did not read a min_y a file carried. */
+    @Test
+    void the117GradientIsKept() {
+        Map<String, byte[]> m = jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}");
+        String low = SETTINGS.replace("\"height\":128", "\"height\":128,\"min_y\":-64");
+        m.put(OTHER, low.getBytes(StandardCharsets.UTF_8));
+        assertEquals(0, land(NoiseSettings1165.applyAll(m, new DataConverter1201.Stats()), OTHER).get("min_y").getAsInt());
+        m.put(OTHER, low.replace("{\"sea_level\"", "{\"aquifers_enabled\":false,\"sea_level\"").getBytes(StandardCharsets.UTF_8));
+        JsonObject land = land(NoiseSettings1165.applyAll(m, new DataConverter1201.Stats()), OTHER);
+        assertEquals(-64, land.get("min_y").getAsInt());
+        assertEquals(32, land.get("gradient_cells").getAsInt());
+    }
+
+    /** Two dimensions on one settings file with their own seeds each keep their own land; with the same seed and biomes they share the file. */
+    @Test
+    void aSecondDimensionOnTheSameSettingsKeepsItsOwnSeed() {
+        Map<String, byte[]> m = jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}");
+        String dimension = new String(m.get("data/m/dimension/other.json"), StandardCharsets.UTF_8);
+        m.put("data/m/dimension/same.json", dimension.getBytes(StandardCharsets.UTF_8));
+        m.put("data/m/dimension/second.json", dimension.replace("\"seed\":0", "\"seed\":5").getBytes(StandardCharsets.UTF_8));
+        Map<String, byte[]> out = NoiseSettings1165.applyAll(m, new DataConverter1201.Stats());
+        assertEquals("m:other", json(out.get("data/m/dimension/same.json")).getAsJsonObject("generator").get("settings").getAsString());
+        assertEquals("m:legacy_1165/second", json(out.get("data/m/dimension/second.json")).getAsJsonObject("generator").get("settings").getAsString());
+        assertEquals(0, land(out, OTHER).get("seed").getAsLong());
+        assertEquals(5, land(out, "data/m/worldgen/noise_settings/legacy_1165/second.json").get("seed").getAsLong());
+    }
+
     @Test
     void multiNoiseDimensionGetsClimateNoisesAndPerColumnTerrain() {
         DataConverter1201.Stats stats = new DataConverter1201.Stats();
-        Map<String, byte[]> out = NoiseSettings1165.applyAll(jar("{\"type\":\"minecraft:multi_noise\",\"seed\":0,"
+        Map<String, byte[]> out = NoiseSettings1165.applyAll(jar("{\"type\":\"minecraft:multi_noise\",\"seed\":77,"
                 + "\"altitude_noise\":{\"firstOctave\":-7,\"amplitudes\":[1.0,1.0]},\"biomes\":["
                 + "{\"biome\":\"m:sandy\",\"parameters\":{\"altitude\":0.0,\"weirdness\":0.1,\"offset\":0.0,\"temperature\":0.1,\"humidity\":-0.1}},"
                 + "{\"biome\":\"m:hell\",\"parameters\":{\"altitude\":-0.5,\"weirdness\":0.0,\"offset\":0.0,\"temperature\":-0.1,\"humidity\":-0.7}}]}"),
@@ -47,16 +110,24 @@ class NoiseSettings1165Test {
         assertEquals(1, stats.counts.get("noise_settings_biome_terrain"));
         String settings = new String(out.get("data/m/worldgen/noise_settings/other.json"), StandardCharsets.UTF_8);
         assertFalse(NoiseSettings1165.isOld(JsonParser.parseString(settings).getAsJsonObject()));
-        assertTrue(settings.contains("legacyconnector:terrain_1165"), settings);
-        assertTrue(settings.contains("\"noise\":\"m:legacy_1165/other/temperature\""), settings);
+        // 1.16's own column code on the file's values, finding the biomes by the source's climate noises: the seed of the source plus 0 to 3
+        JsonObject router = JsonParser.parseString(settings).getAsJsonObject().getAsJsonObject("noise_router");
+        JsonObject terrain = land(router).getAsJsonObject("terrain");
+        assertEquals("multi_noise", terrain.get("source").getAsString());
+        assertEquals(4, terrain.getAsJsonArray("climate").size());
+        String[] fields = {"temperature", "vegetation", "continents", "ridges"};
+        for (int i = 0; i < 4; i++) {
+            JsonObject climate = router.getAsJsonObject(fields[i]).getAsJsonObject("argument");
+            assertEquals("legacyconnector:climate_noise_1165", climate.get("type").getAsString());
+            assertEquals(77, climate.get("seed").getAsLong());
+            assertEquals(i, climate.get("add").getAsInt());
+            assertEquals(-7, climate.getAsJsonObject("noise").get("firstOctave").getAsInt());
+        }
         // sand over sandstone for the sandy biome; the hell biome keeps 1.16's nether pattern (soul sand and gravel layers)
         assertTrue(settings.contains("\"biome_is\":[\"m:sandy\"]"), settings);
         assertTrue(settings.contains("minecraft:sandstone"), settings);
         assertTrue(settings.contains("\"biome_is\":[\"m:hell\"]"), settings);
         assertTrue(settings.contains("minecraft:soul_sand_layer"), settings);
-        for (String k : new String[] {"temperature", "humidity", "altitude", "weirdness"}) {
-            assertTrue(out.containsKey("data/m/worldgen/noise/legacy_1165/other/" + k + ".json"), k);
-        }
         JsonObject source = json(out.get("data/m/dimension/other.json")).getAsJsonObject("generator").getAsJsonObject("biome_source");
         JsonObject first = source.getAsJsonArray("biomes").get(0).getAsJsonObject().getAsJsonObject("parameters");
         assertEquals(0.1, first.get("temperature").getAsDouble(), 1e-6);
@@ -65,15 +136,12 @@ class NoiseSettings1165Test {
     }
 
     @Test
-    void fixedDimensionUsesItsBiomesHeightAsConstants() {
+    void fixedDimensionUsesItsBiomesHeight() {
         DataConverter1201.Stats stats = new DataConverter1201.Stats();
         Map<String, byte[]> out = NoiseSettings1165.applyAll(jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}"), stats);
-        String settings = new String(out.get("data/m/worldgen/noise_settings/other.json"), StandardCharsets.UTF_8);
-        assertFalse(settings.contains("terrain_1165"), settings);
-        // 96 / (0.3 * 0.9 + 0.1) and (0.45 * 0.5 - 0.125) * 0.265625, as 1.16 computed them for one biome
-        assertTrue(settings.contains(String.valueOf(96.0 / (0.3F * 0.9F + 0.1F))), settings);
-        assertTrue(settings.contains(String.valueOf((0.45F * 0.5F - 0.125F) * 0.265625)), settings);
-        assertTrue(settings.contains("minecraft:quarter_negative"), settings);
+        JsonObject biome = land(out, OTHER).getAsJsonObject("terrain").getAsJsonArray("biomes").get(0).getAsJsonObject();
+        assertEquals(0.45F, biome.get("depth").getAsFloat());
+        assertEquals(0.3F, biome.get("scale").getAsFloat());
         assertNull(stats.counts.get("noise_settings_biome_terrain"));
     }
 
@@ -242,12 +310,14 @@ class NoiseSettings1165Test {
         DataConverter1201.Stats stats = new DataConverter1201.Stats();
         String settings = new String(NoiseSettings1165.applyAll(m, stats).get("data/m/worldgen/noise_settings/other.json"), StandardCharsets.UTF_8);
         assertTrue(settings.contains("\"biome\":\"m:from_code\""), settings);
-        assertTrue(settings.contains("legacyconnector:terrain_1165"), settings);
         assertTrue(settings.contains("\"biomes\":[{\"biome\":\"m:from_code\"}]"), settings);   // no depth or scale: read at run time
         assertEquals(1, stats.counts.get("noise_settings_biome_terrain_from_code"));
         // and its surface from the builder its code gave it
         assertTrue(settings.contains("legacyconnector:surface_builder_1165"), settings);
         assertFalse(settings.contains("\"builder\""), settings);
+        // the builder's columns come with their bedrock, which 1.16 put down after the surface: before the bedrock rule
+        assertTrue(settings.contains("\"bedrock\":{\"floor\":0}"), settings);
+        assertTrue(settings.indexOf("legacyconnector:surface_builder_1165") < settings.indexOf("minecraft:bedrock_floor"), settings);
     }
 
     @Test
@@ -260,19 +330,16 @@ class NoiseSettings1165Test {
         assertTrue(stats.counts.isEmpty());
     }
 
-    /** Loss row 51: 1.16's random density offset enters the gradient, times the density factor, through the layer's function. */
+    /** Loss row 51: 1.16's random density offset enters the gradient, through the terrain function. */
     @Test
     void randomDensityOffsetIsCarried() {
         Map<String, byte[]> m = jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}");
+        assertFalse(land(NoiseSettings1165.applyAll(m, new DataConverter1201.Stats()), OTHER).has("random_density_offset"));
         String with = SETTINGS.replace("\"density_factor\":1.0", "\"density_factor\":0.5,\"random_density_offset\":true,\"simplex_surface_noise\":true");
-        m.put("data/m/worldgen/noise_settings/other.json", with.getBytes(StandardCharsets.UTF_8));
-        String settings = new String(NoiseSettings1165.applyAll(m, new DataConverter1201.Stats()).get("data/m/worldgen/noise_settings/other.json"),
-                StandardCharsets.UTF_8);
-        assertTrue(settings.contains("\"type\":\"legacyconnector:random_density_1165\",\"cell_width\":4}"), settings);
-        assertTrue(settings.contains("\"cell_width\":4}},\"argument2\":{\"type\":\"minecraft:constant\",\"argument\":0.5}"),
-                "times the density factor: " + settings);
-        String without = new String(NoiseSettings1165.applyAll(jar("{\"type\":\"minecraft:fixed\",\"biome\":\"m:sandy\"}"),
-                new DataConverter1201.Stats()).get("data/m/worldgen/noise_settings/other.json"), StandardCharsets.UTF_8);
-        assertFalse(without.contains("random_density_1165"), without);
+        m.put(OTHER, with.getBytes(StandardCharsets.UTF_8));
+        JsonObject land = land(NoiseSettings1165.applyAll(m, new DataConverter1201.Stats()), OTHER);
+        assertTrue(land.get("random_density_offset").getAsBoolean());
+        assertTrue(land.get("simplex_surface_noise").getAsBoolean());
+        assertEquals(0.5, land.get("density_factor").getAsDouble());
     }
 }

@@ -2,7 +2,7 @@ events.listen('recipes', function (event) {
   event.remove({ output: 'minecraft:stick' })
   event.replaceInput({ id: 'minecraft:piston' }, '#forge:cobblestone', 'minecraft:obsidian')
   event.shaped(item.of('kubejs:lc_gear', 2), ['II', 'GG'], { I: '#forge:ingots/iron', G: 'minecraft:gold_ingot' }).id('kubejs:lc/gear')
-  event.shapeless(Item.of('minecraft:diamond_sword').nbt({ Damage: 5, Enchantments: [{ id: 'minecraft:sharpness', lvl: 2 }] }), ['kubejs:lc_gear', 'minecraft:stick']).id('kubejs:lc/sword')
+  event.shapeless(Item.of('minecraft:diamond_sword').withNBT({ Damage: 5, Enchantments: [{ id: 'minecraft:sharpness', lvl: 2 }] }), ['kubejs:lc_gear', 'minecraft:stick']).id('kubejs:lc/sword')
   event.smithing('minecraft:netherite_ingot', 'minecraft:iron_ingot', 'kubejs:lc_gear').id('kubejs:lc/smith')
   event.recipes.minecraft.smelting({ ingredient: { tag: 'forge:gems/diamond' }, result: 'minecraft:coal', experience: 0.5, cookingtime: 90 }).id('kubejs:lc/custom')
 })

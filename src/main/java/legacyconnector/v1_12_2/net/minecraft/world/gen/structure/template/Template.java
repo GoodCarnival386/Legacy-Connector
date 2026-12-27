@@ -484,13 +484,13 @@ public class Template {
             IBlockState state = idx >= 0 && idx < legacyStates.size() ? legacyStates.get(idx) : null;
             NBTTagCompound nbt = b.hasKey("nbt") ? b.getCompoundTag("nbt") : null;
             BlockInfo info = new BlockInfo(pos, state, nbt);
-            String name = idx >= 0 && idx < palette.tagCount() ? palette.getCompoundTagAt(idx).getString("Name") : "";
+            String name = idx >= 0 && idx < palette.tagCount() ? mcc$lower(palette.getCompoundTagAt(idx).getString("Name")) : "";
             if (modernStates != null && idx >= 0 && idx < modernStates.size() && (name.startsWith("minecraft:") || name.indexOf(':') < 0)) {
                 info.mcc$modern = modernStates.get(idx);
             }
-            if (state == null && info.mcc$modern == null) continue;
+            // a name no block has is air (NBTUtil.readBlockState asks the registry, whose default is air), and air is placed like any block
+            if (state == null && info.mcc$modern == null) info.mcc$modern = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
             if (state == null) info.blockState = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(info.mcc$modern);
-            if (info.blockState == null && info.mcc$modern == null) continue;
             blocks.add(info);
         }
         mergeDoorHalves();
@@ -556,12 +556,24 @@ public class Template {
         return state;
     }
 
-    /** The palette upgraded by the modern data fixer (1.12.2 is data version 1343), or null when that fails. */
+    /** 1.12.2's ResourceLocation wrote every name in small letters; the modern one refuses others. */
+    private static String mcc$lower(String name) {
+        return name.toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** The palette upgraded by the modern data fixer (1.12.2 is data version 1343), or null when that fails; a name that cannot be one is air. */
     private static List<net.minecraft.world.level.block.state.BlockState> modernPalette(NBTTagCompound compound, int count) {
         try {
-            net.minecraft.nbt.CompoundTag tag = compound.mcc$modern().copy();
-            if (!tag.contains("DataVersion")) tag.putInt("DataVersion", 1343);
-            int version = tag.getInt("DataVersion");
+            // the palette alone: the blocks of a big structure need no upgrade here
+            var tag = new net.minecraft.nbt.CompoundTag();
+            var names = compound.mcc$modern().getList("palette", 10).copy();
+            for (int i = 0; i < names.size(); i++) {
+                var entry = names.getCompound(i);
+                if (entry.contains("Name", 8)) entry.putString("Name", mcc$lower(entry.getString("Name")));
+            }
+            tag.put("palette", names);
+            int version = compound.mcc$modern().contains("DataVersion") ? compound.mcc$modern().getInt("DataVersion") : 1343;
+            tag.putInt("DataVersion", version);
             var fixed = org.kylebeep.legacyconnector.core.flatten.FixerGuard.run("a structure of 1.12.2",
                     () -> net.minecraft.util.datafix.DataFixTypes.STRUCTURE.updateToCurrentVersion(net.minecraft.util.datafix.DataFixers.getDataFixer(), tag, version), () -> null);
             if (fixed == null) return null;
@@ -569,7 +581,11 @@ public class Template {
             if (list.size() != count) return null;
             List<net.minecraft.world.level.block.state.BlockState> out = new ArrayList<>();
             var blocks = net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup();
-            for (int i = 0; i < list.size(); i++) out.add(leaves(net.minecraft.nbt.NbtUtils.readBlockState(blocks, list.getCompound(i)), list.getCompound(i)));
+            for (int i = 0; i < list.size(); i++) {
+                var entry = list.getCompound(i);
+                boolean name = net.minecraft.resources.ResourceLocation.tryParse(entry.getString("Name")) != null;
+                out.add(name ? leaves(net.minecraft.nbt.NbtUtils.readBlockState(blocks, entry), entry) : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            }
             return out;
         } catch (RuntimeException e) {
             return null;

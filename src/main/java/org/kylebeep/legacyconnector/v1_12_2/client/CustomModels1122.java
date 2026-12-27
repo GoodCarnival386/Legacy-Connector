@@ -293,11 +293,48 @@ public final class CustomModels1122 {
         return model != null && OF_BLOCKSTATE.get(location) == model;
     }
 
+    /**
+     * The models of one bake: the same file with the same textures, data and transform is baked once for all states that name it. Forge baked it again for
+     * each state; a block with many states then holds each of its weighted models once per state (100 MB in a large pack). A model that kept something per
+     * instance would carry it from one state to the next.
+     */
+    static final class SharedBakes {
+        private record Look(String ns, String path, com.google.gson.JsonObject source) {}
+
+        private final Map<Look, java.util.Optional<IBakedModel>> looks = new java.util.HashMap<>();
+        private final Map<IBakedModel, Integer> numbers = new java.util.IdentityHashMap<>();
+        private final Map<java.util.List<Integer>, BakedModel> modern = new java.util.HashMap<>();
+
+        /** The baked model of a file under a variant's settings, or null; the variant's weight is no part of the model. */
+        IBakedModel look(String ns, String path, com.google.gson.JsonObject source, java.util.function.Supplier<IBakedModel> bake) {
+            com.google.gson.JsonObject settings = source;
+            if (source.has("weight")) {
+                settings = source.deepCopy();
+                settings.remove("weight");
+            }
+            Look key = new Look(ns, path, settings);
+            var known = looks.get(key);
+            if (known == null) looks.put(key, known = java.util.Optional.ofNullable(bake.get())); // baking may ask for further models
+            return known.orElse(null);
+        }
+
+        /** The game's model of a state: one for all states with the same alternatives. */
+        BakedModel modern(java.util.List<Weighted> alternatives, java.util.function.Supplier<BakedModel> make) {
+            java.util.List<Integer> key = new java.util.ArrayList<>();
+            for (Weighted a : alternatives) {
+                key.add(-a.weight());
+                for (IBakedModel look : a.looks()) key.add(numbers.computeIfAbsent(look, k -> numbers.size()));
+            }
+            return modern.computeIfAbsent(key, k -> make.get());
+        }
+    }
+
     /** Bakes the loader models of the block variants no json describes, as the models of their metadata states. */
     private static void bakeVariants(Map<net.minecraft.client.resources.model.ModelResourceLocation, BakedModel> models) {
         var subs = org.kylebeep.legacyconnector.v1_12_2.Assets1122.loaderSubs();
         // the weighted alternatives of one state together: its position picks the one that is drawn
         record Of(net.minecraft.resources.ResourceLocation block, int meta, Object state) {}
+        SharedBakes bakes = new SharedBakes();
         var groups = new java.util.LinkedHashMap<Of, java.util.List<org.kylebeep.legacyconnector.v1_12_2.Assets1122.LoaderVariant>>();
         for (var v : org.kylebeep.legacyconnector.v1_12_2.Assets1122.loaderVariants()) {
             groups.computeIfAbsent(new Of(v.block(), v.meta(), v.state()), k -> new java.util.ArrayList<>()).add(v);
@@ -309,8 +346,10 @@ public final class CustomModels1122 {
                         org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block block)) continue;
                 java.util.List<Weighted> alternatives = new java.util.ArrayList<>();
                 for (var alternative : group) {
-                    IModel model = loadVariant(alternative);
-                    IBakedModel base = model == null ? null : bakeVariantModel(model, alternative.source());
+                    IBakedModel base = bakes.look(alternative.ns(), alternative.path(), alternative.source(), () -> {
+                        IModel model = loadVariant(alternative);
+                        return model == null ? null : bakeVariantModel(model, alternative.source());
+                    });
                     if (base == null) continue;
                     // Forge's variant loader drew the variant's submodels with it (each with its own rotation and custom data)
                     java.util.List<IBakedModel> shared = new java.util.ArrayList<>();
@@ -318,8 +357,10 @@ public final class CustomModels1122 {
                     for (var sub : subs) {
                         if (!sub.block().equals(variant.block()) || sub.meta() != variant.meta() || !java.util.Objects.equals(sub.state(), variant.state())) continue;
                         if (sub.alternative() >= 0 && sub.alternative() != alternative.alternative()) continue;
-                        IModel subModel = loadLoaderModel(sub.ns(), sub.path(), sub.source());
-                        IBakedModel subBaked = subModel == null ? null : bakeVariantModel(subModel, sub.source());
+                        IBakedModel subBaked = bakes.look(sub.ns(), sub.path(), sub.source(), () -> {
+                            IModel subModel = loadLoaderModel(sub.ns(), sub.path(), sub.source());
+                            return subModel == null ? null : bakeVariantModel(subModel, sub.source());
+                        });
                         if (subBaked == null) continue;
                         if (sub.alternative() < 0) shared.add(subBaked);
                         else choices.computeIfAbsent(sub.choice(), k -> new java.util.ArrayList<>()).add(subBaked);
@@ -339,7 +380,7 @@ public final class CustomModels1122 {
                     // a state beyond the block's metadata (a connection): its own model, chosen by the actual state (ActualStateModels1122)
                     var location = Models1122.stateLocations().get(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.canonical(variant.state()));
                     if (location != null) {
-                        BakedModel ofLocation = Models1122.modern(baked);
+                        BakedModel ofLocation = bakes.modern(alternatives, () -> Models1122.modern(baked));
                         models.put(location, ofLocation);
                         STATE_MODELS.add(location);
                         OF_BLOCKSTATE.put(location, ofLocation);
@@ -347,7 +388,7 @@ public final class CustomModels1122 {
                     continue;
                 }
                 var state = org.kylebeep.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.canonical(block.stateForMeta(variant.meta()));
-                BakedModel modern = Models1122.modern(baked);
+                BakedModel modern = bakes.modern(alternatives, () -> Models1122.modern(baked));
                 var ofState = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
                 models.put(ofState, modern);
                 OF_BLOCKSTATE.put(ofState, modern);
