@@ -186,6 +186,12 @@ public final class RenderContext {
         int provoking = 3;
         /** The provoking corner's colour while a quad is emitted with flat shading. */
         long flatColor;
+        /**
+         * The draw being emitted set a normal per face or vertex: GL lit each corner by its own normal and blended the light over the primitive
+         * (GL_SMOOTH), or lit all of it as its provoking corner (GL_FLAT). One normal for all corners showed every triangle of a round model
+         * as a facet of its own.
+         */
+        boolean cornerNormals;
         int alphaFunc = 516; // Vanilla Minecraft enables GL_GREATER, 0.1 during client startup.
         float alphaRef = 0.1f;
         boolean blend;
@@ -2578,10 +2584,34 @@ public final class RenderContext {
         PoseStack.Pose last = p.last();
         boolean entity = entityFormat(s);
         int overlay = overlay(s, s.frames.peek());
+        if (entity && s.cornerNormals) {
+            double[] lit = !s.flat ? null : s.provoking == 0 ? v0 : s.provoking == 1 ? v1 : s.provoking == 2 ? v2 : v3;
+            emitOwnNormal(s, buffer, last, overlay, v0, lit, nx, ny, nz);
+            emitOwnNormal(s, buffer, last, overlay, v1, lit, nx, ny, nz);
+            emitOwnNormal(s, buffer, last, overlay, v2, lit, nx, ny, nz);
+            emitOwnNormal(s, buffer, last, overlay, v3, lit, nx, ny, nz);
+            return;
+        }
         emitCorner(s, buffer, last, entity, overlay, v0, nx, ny, nz);
         emitCorner(s, buffer, last, entity, overlay, v1, nx, ny, nz);
         emitCorner(s, buffer, last, entity, overlay, v2, nx, ny, nz);
         emitCorner(s, buffer, last, entity, overlay, v3, nx, ny, nz);
+    }
+
+    /** A corner lit by the normal of {@code lit} (null: its own), or by the quad's where that corner has none. */
+    private static void emitOwnNormal(State s, VertexConsumer buffer, PoseStack.Pose last, int overlay, double[] corner, double[] lit, float nx, float ny,
+            float nz) {
+        double[] from = lit == null ? corner : lit;
+        int p = from.length > 9 ? (int) from[9] : 0;
+        if ((p & 0x1000000) != 0) {
+            float x = (byte) p, y = (byte) (p >> 8), z = (byte) (p >> 16);
+            float length = (float) Math.sqrt(x * x + y * y + z * z);
+            if (length > 0.0F) {
+                emitCorner(s, buffer, last, true, overlay, corner, x / length, y / length, z / length);
+                return;
+            }
+        }
+        emitCorner(s, buffer, last, true, overlay, corner, nx, ny, nz);
     }
 
     private static volatile Boolean any147;
