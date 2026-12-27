@@ -312,10 +312,11 @@ public class ForgeEventFactory {
 
     private static net.neoforged.neoforge.common.util.BlockSnapshot mcc$modernSnapshot(legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot snapshot) {
         if (snapshot == null) return null;
-        if (snapshot.mcc$modern != null) return snapshot.mcc$modern;
         var world = snapshot.getWorld();
-        var level = world == null ? null : world.mcc$level();
-        return level == null ? null : net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, pos(snapshot.getPos()), snapshot.getFlag());
+        // EventHooks reads neighbouring blocks through the snapshot's level. Never give it the live level from a generation region.
+        if (world == null || !(world.mcc$access() instanceof net.minecraft.world.level.Level level)) return null;
+        if (snapshot.mcc$modern != null) return snapshot.mcc$modern;
+        return net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, pos(snapshot.getPos()), snapshot.getFlag());
     }
 
     /** Posts a placement no modern event can stand for (no live level while a chunk generates) to the 1.12.2 handlers alone. */

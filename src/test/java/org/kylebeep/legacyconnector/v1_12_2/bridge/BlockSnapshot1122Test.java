@@ -166,10 +166,15 @@ class BlockSnapshot1122Test {
         }
     }
 
-    /** A world without a live level, as while a chunk generates: the 1.12.2 handlers hear of it all the same. */
+    /** With only a generation accessor, the legacy handlers hear the event without touching the live level. */
     @Test
-    void aPlacementWithoutAModernFormIsPosted() throws ReflectiveOperationException {
-        var land = new legacyconnector.v1_12_2.net.minecraft.world.World((net.minecraft.world.level.LevelAccessor) null) {
+    void aPlacementInAGenerationRegionIsPostedWithoutAccessingTheLiveLevel() {
+        var land = new legacyconnector.v1_12_2.net.minecraft.world.World(EmptyBlocks.level()) {
+            @Override
+            public net.minecraft.world.level.Level mcc$level() {
+                throw new AssertionError("placement hooks must not reach the live level during generation");
+            }
+
             @Override
             public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState getBlockState(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
                 return legacyconnector.v1_12_2.net.minecraft.init.Blocks.STONE.getDefaultState();
