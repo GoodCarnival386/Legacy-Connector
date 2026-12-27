@@ -134,6 +134,14 @@ public final class WorldTypeEditors {
         });
     }
 
+    /** The type of this name that makes the overworld with this kind of generator (two mods may have a type of the same name), or null. */
+    static ResourceLocation typeNamed(String name, Class<?> generator, Map<ResourceLocation, Type> types, Function<ResourceLocation, Class<?>> generatorOf) {
+        for (Map.Entry<ResourceLocation, Type> type : types.entrySet()) {
+            if (name.equals(type.getValue().name()) && generatorOf.apply(type.getKey()) == generator) return type.getKey();
+        }
+        return null;
+    }
+
     /**
      * "Re-Create" of a world of a mod's type. Up to 1.12.2 the new world started with the old one's type ({@code recreateFromExistingWorld} copies its
      * index), so its settings could be opened; 1.21.1 knows only the flat and the debug world again and calls every other one "Custom", which has none.
@@ -146,14 +154,11 @@ public final class WorldTypeEditors {
             var presets = state.getSettings().worldgenLoadContext().registryOrThrow(Registries.WORLD_PRESET);
             for (Version version : VERSIONS) {
                 if (version.settings() == null) continue; // 1.16 called it "Custom" too
-                for (Map.Entry<ResourceLocation, Type> type : typesOf(version).entrySet()) {
-                    if (!name.equals(type.getValue().name())) continue;
-                    var preset = presets.getHolder(ResourceKey.create(Registries.WORLD_PRESET, type.getKey())).orElse(null);
-                    // two versions' mods may have a type of the same name
-                    if (preset == null || preset.value().createWorldDimensions().overworld().getClass() != old.getClass()) continue;
-                    state.setWorldType(new WorldCreationUiState.WorldTypeEntry(preset));
-                    return;
-                }
+                ResourceLocation id = typeNamed(name, old.getClass(), typesOf(version), key -> presets
+                        .getOptional(ResourceKey.create(Registries.WORLD_PRESET, key)).map(p -> p.createWorldDimensions().overworld().getClass()).orElse(null));
+                if (id == null) continue;
+                state.setWorldType(new WorldCreationUiState.WorldTypeEntry(presets.getHolderOrThrow(ResourceKey.create(Registries.WORLD_PRESET, id))));
+                return;
             }
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("The world type of the world to make anew could not be told", e);

@@ -34,6 +34,19 @@ class WorldTypeEditorsTest {
     }
 
     @Test
+    void aWorldMadeAnewFindsItsTypeByNameAndGenerator() {
+        var broken = ResourceLocation.fromNamespaceAndPath("aaa", "islands");
+        var other = ResourceLocation.fromNamespaceAndPath("newermod", "islands");
+        var own = ResourceLocation.fromNamespaceAndPath("somemod", "islands");
+        Map<ResourceLocation, WorldTypeEditors.Type> types = new java.util.LinkedHashMap<>();
+        for (var id : List.of(broken, other, own)) types.put(id, new WorldTypeEditors.Type("islands", null, null));
+        Map<ResourceLocation, Class<?>> generators = Map.of(other, String.class, own, Integer.class);
+        assertEquals(own, WorldTypeEditors.typeNamed("islands", Integer.class, types, generators::get));
+        assertEquals(other, WorldTypeEditors.typeNamed("islands", String.class, types, generators::get));
+        org.junit.jupiter.api.Assertions.assertNull(WorldTypeEditors.typeNamed("default", Integer.class, types, generators::get));
+    }
+
+    @Test
     void theSettingsOfTheChosenTypesVersionCount() {
         assertEquals("new", WorldTypeEditors.chosen("new", List.of("old"), "old"), "changed after the world was made anew");
         assertEquals("", WorldTypeEditors.chosen("", List.of("old"), "old"), "emptied: what all started with does not come back");
