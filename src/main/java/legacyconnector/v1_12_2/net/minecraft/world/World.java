@@ -3027,15 +3027,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** The modern sound of a legacy one: a vanilla event, or a mod sound by its name (the client resolves it from sounds.json). */
     private static net.minecraft.sounds.SoundEvent modernSound(SoundEvent sound) {
-        if (sound == null) return null;
-        if (sound.mcc$modern != null) return sound.mcc$modern;
-        var vanilla = org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.vanillaSound(sound.getSoundName());
-        if (vanilla != null) return sound.mcc$modern = vanilla;
-        var name = sound.getSoundName() != null ? sound.getSoundName() : sound.getRegistryName();
-        if (name == null) return null;
-        sound.mcc$modern = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
-                org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(name.getNamespace()), name.getPath()));
-        return sound.mcc$modern;
+        return sound == null ? null : sound.mcc$event();
     }
 
     private static net.minecraft.sounds.SoundSource source(SoundCategory category) {
