@@ -115,4 +115,16 @@ class BareNumberStackTest {
         Ids.claimItem(cell, 264 - 256);
         assertSame(ItemBridge.byId(264), reader(false).apply(tag(264)).getItem());
     }
+
+    /** Thaumcraft 3 gives magic to everything whose enchantment list is not null; a tag of another mod on the stack made it one (#721). */
+    @Test
+    void aTagWithoutEnchantmentsIsNoEnchantmentList() {
+        ItemStack stack = new ItemStack(ItemBridge.byId(280));
+        assertNull(legacyconnector.v1_6_4.facade.net.minecraft.item.ItemStack.mcc$legacy$getEnchantmentTagList(stack));
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setTag("other", new NBTTagCompound());
+        stack.setTagCompound(tag);
+        assertNull(legacyconnector.v1_6_4.facade.net.minecraft.item.ItemStack.mcc$legacy$getEnchantmentTagList(stack));
+        assertEquals(0, stack.getEnchantmentTagList().tagCount(), "1.7.10 answers an empty list");
+    }
 }

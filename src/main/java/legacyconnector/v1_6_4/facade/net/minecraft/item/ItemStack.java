@@ -18,6 +18,12 @@ public final class ItemStack {
         self.setItem(Ids.item(id));
     }
 
+    /** Up to 1.6.4 the {@code ench} tag itself: null for a stack without enchantments, whatever else its tag holds. 1.7 answered an empty list there. */
+    public static legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList mcc$legacy$getEnchantmentTagList(legacyconnector.v1_7_10.net.minecraft.item.ItemStack self) {
+        var tag = self.getTagCompound();
+        return tag == null || !tag.hasKey("ench", 9) ? null : self.getEnchantmentTagList();
+    }
+
     /**
      * 1.2.5 to 1.4.7 {@code interactWith(entity)}: a right click on a mob with the stack; true when the item did something. No player took part. The vanilla items
      * that act on mobs (saddle, dye, shears) are the modern ones and need one, so on the server Forge's fake player holds the stack.
