@@ -73,6 +73,14 @@ class CornerLight1122Test {
     }
 
     @Test
+    void aFaceInsideTheCubeIsLitByItsPlace() {
+        assertFalse(CornerLight1122.setBack(face(Direction.UP, UP)));
+        assertTrue(CornerLight1122.setBack(face(Direction.UP, new float[][] {{0, 0.6F, 0}, {0, 0.6F, 1}, {1, 0.6F, 1}, {1, 0.6F, 0}})));
+        assertFalse(CornerLight1122.setBack(face(Direction.WEST, new float[][] {{0, 1, 0}, {0, 0, 0}, {0, 0, 1}, {0, 1, 1}})));
+        assertTrue(CornerLight1122.setBack(face(Direction.WEST, new float[][] {{0.3F, 1, 0}, {0.3F, 0, 0}, {0.3F, 0, 1}, {0.3F, 1, 1}})));
+    }
+
+    @Test
     void aFaceWithoutAreaIsLeftAlone() {
         assertTrue(CornerLight1122.cornersInOrder(face(Direction.UP, new float[4][3])));
         assertFalse(CornerLight1122.slanted(face(Direction.UP, new float[4][3])));

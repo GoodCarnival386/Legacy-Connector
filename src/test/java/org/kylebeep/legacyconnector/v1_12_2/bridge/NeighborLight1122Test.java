@@ -86,6 +86,52 @@ class NeighborLight1122Test {
         assertEquals(9 << 20 | 8 << 4, NeighborLight1122.packed(under, 0, AT, true));
     }
 
+    /** A world with one block state everywhere and light beside {@link #AT}: 5 from the sky below, 9 from blocks in the west, 2 of both in the place itself. */
+    private static final class Lit extends legacyconnector.v1_12_2.net.minecraft.world.World {
+        final BlockState state;
+        boolean loaded;
+
+        Lit(BlockState state) {
+            super(org.kylebeep.legacyconnector.EmptyBlocks.level());
+            this.state = state;
+        }
+
+        @Override
+        public boolean isBlockLoaded(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+            return loaded;
+        }
+
+        @Override
+        public boolean isOutsideBuildHeight(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+            return false;
+        }
+
+        @Override
+        public BlockState mcc$state(BlockPos p) {
+            if (!loaded) throw new AssertionError("reads a block of a chunk that is not loaded");
+            return state;
+        }
+
+        @Override
+        public int getLightFor(legacyconnector.v1_12_2.net.minecraft.world.EnumSkyBlock type, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+            BlockPos p = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
+            boolean sky = type == legacyconnector.v1_12_2.net.minecraft.world.EnumSkyBlock.SKY;
+            return p.equals(AT) ? 2 : sky && p.equals(AT.below()) ? 5 : !sky && p.equals(AT.west()) ? 9 : 0;
+        }
+    }
+
+    @Test
+    void theChunkCacheAModsRendererReadsAsksAllSix() {
+        var at = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(AT.getX(), AT.getY(), AT.getZ());
+        for (boolean asks : new boolean[] {true, false}) {
+            var world = new Lit(hosted(new Gauge(asks)));
+            var cache = new legacyconnector.v1_12_2.net.minecraft.world.ChunkCache(world, at, at, 0);
+            assertEquals(2 << 20 | 3 << 4, cache.getCombinedLight(at, 3), "no chunk there: no block is read");
+            world.loaded = true;
+            assertEquals(asks ? 5 << 20 | 9 << 4 : 2 << 20 | 3 << 4, cache.getCombinedLight(at, 3));
+        }
+    }
+
     @Test
     void otherBlocksKeepTheGamesLight() {
         assertFalse(NeighborLight1122.asks(hosted(new Gauge(false))));

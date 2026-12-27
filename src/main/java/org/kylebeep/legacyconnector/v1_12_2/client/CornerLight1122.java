@@ -27,8 +27,8 @@ import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block;
  * Forge drew block models with its own light pipeline by default up to 1.14.4 ({@code forgeLightPipelineEnabled}; from 1.15 on it is off): every corner
  * of a face is lit and shaded by its own place and normal. The game's way, made for faces of a cube, gives a slanted face one shade and the light of the side
  * it leans to, and it hands the light of the four corners out by their order in the face, which only a baked box keeps: the triangles of a barrel's side had
- * dark diagonals. The faces that differ are drawn by NeoForge's version of that pipeline, for the blocks of those mods only; an upright rectangle with its
- * corners in the game's order looks the same either way and stays with the game.
+ * dark diagonals. The faces that differ are drawn by NeoForge's version of that pipeline, for the blocks of those mods only; a rectangle on the side of the
+ * cube with its corners in the game's order looks the same either way and stays with the game.
  */
 public final class CornerLight1122 {
     private static final ThreadLocal<QuadLighter> SMOOTH = ThreadLocal.withInitial(() -> new SmoothQuadLighter(Minecraft.getInstance().getBlockColors()));
@@ -89,7 +89,15 @@ public final class CornerLight1122 {
     }
 
     private static boolean differs(BakedQuad quad, boolean smooth) {
-        return slanted(quad) || smooth && quad.hasAmbientOcclusion() && !cornersInOrder(quad);
+        return slanted(quad) || smooth && quad.hasAmbientOcclusion() && (setBack(quad) || !cornersInOrder(quad));
+    }
+
+    /** Whether a straight face lies inside the cube (the sides of a pipe): Forge took its light between the two places it lies between, the game takes one. */
+    static boolean setBack(BakedQuad quad) {
+        int[] v = quad.getVertices();
+        if (v.length < INTS * 4) return false;
+        Direction side = quad.getDirection();
+        return Math.abs(at(v, 0, side.getAxis().ordinal()) - (side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 0)) > SAME_PLACE;
     }
 
     /** Whether the corners are those of a rectangle in the order the game bakes them in ({@link FaceInfo}); a triangle or a face of a mod's own model is not. */
