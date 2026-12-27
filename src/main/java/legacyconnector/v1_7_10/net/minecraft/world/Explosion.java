@@ -86,4 +86,8 @@ public class Explosion {
         }
         return exploder instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase living ? living : null;
     }
+
+    /** The rays per side of the cube an explosion is made with. */
+    private int field_77289_h = 16;
+    private java.util.Random explosionRNG = new java.util.Random();
 }

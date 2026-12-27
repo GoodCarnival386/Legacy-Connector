@@ -260,4 +260,71 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
     @Override
     public void onResourceManagerReload(legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManager manager) {
     }
+
+    /** Phantom: the game. */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.client.Minecraft mc;
+
+    public static legacyconnector.v1_7_10.net.minecraft.client.Minecraft mcc$get$mc(EntityRenderer e) {
+        return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+    }
+
+    /** Phantom: the entity under the crosshair. */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.entity.Entity pointedEntity;
+
+    public static legacyconnector.v1_7_10.net.minecraft.entity.Entity mcc$get$pointedEntity(EntityRenderer e) {
+        return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$pointedEntity(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft());
+    }
+
+    private static float mcc$fogChannel(int i) {
+        float[] c = com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor();
+        return c == null || c.length <= i ? 0.0F : c[i];
+    }
+
+    /** Phantom: the colour of the fog of the last frame. */
+    @Deprecated
+    public float fogColorRed;
+
+    public static float mcc$get$fogColorRed(EntityRenderer e) {
+        return mcc$fogChannel(0);
+    }
+
+    /** Phantom: the colour of the fog of the last frame. */
+    @Deprecated
+    public float fogColorGreen;
+
+    public static float mcc$get$fogColorGreen(EntityRenderer e) {
+        return mcc$fogChannel(1);
+    }
+
+    /** Phantom: the colour of the fog of the last frame. */
+    @Deprecated
+    public float fogColorBlue;
+
+    public static float mcc$get$fogColorBlue(EntityRenderer e) {
+        return mcc$fogChannel(2);
+    }
+
+    private legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture mcc$lightmapTexture;
+
+    /** Phantom: a lightmap of its own, all bright: the modern game draws with one of its own that is not in an array. */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture lightmapTexture;
+
+    public static legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture mcc$get$lightmapTexture(EntityRenderer e) {
+        if (e.mcc$lightmapTexture == null) {
+            e.mcc$lightmapTexture = new legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture(16, 16);
+            java.util.Arrays.fill(e.mcc$lightmapTexture.getTextureData(), 0xFFFFFFFF);
+        }
+        return e.mcc$lightmapTexture;
+    }
+
+    public static void mcc$set$lightmapTexture(EntityRenderer e, legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture v) {
+        e.mcc$lightmapTexture = v;
+    }
+
+    private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation locationRainPng = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/environment/rain.png");
+    private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation locationSnowPng = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/environment/snow.png");
+    private java.util.Random random = new java.util.Random();
 }

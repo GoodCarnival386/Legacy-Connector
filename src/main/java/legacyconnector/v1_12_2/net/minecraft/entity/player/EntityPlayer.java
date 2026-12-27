@@ -842,8 +842,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
     @Deprecated
     public int sleepTimer;
     /** Client render offsets while sleeping (only legacy renderers read them). */
+    /** Phantom: where a sleeping player is drawn, seen from the bed's pillow ({@link #mcc$get$renderOffsetX}, {@link #mcc$get$renderOffsetZ}). */
+    @Deprecated
     public float renderOffsetX;
     public float renderOffsetY;
+    @Deprecated
     public float renderOffsetZ;
     private legacyconnector.v1_12_2.net.minecraft.inventory.InventoryEnderChest mcc$enderChest;
 
@@ -1035,8 +1038,8 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public void setRenderOffsetForSleep(EnumFacing facing) {
-        renderOffsetX = -1.8F * facing.getXOffset();
-        renderOffsetZ = -1.8F * facing.getZOffset();
+        mcc$local_renderOffsetX = -1.8F * facing.getXOffset();
+        mcc$local_renderOffsetZ = -1.8F * facing.getZOffset();
     }
 
     /**
@@ -1512,5 +1515,33 @@ public abstract class EntityPlayer extends EntityLivingBase {
     public boolean sendCommandFeedback() {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         return server != null && server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_SENDCOMMANDFEEDBACK);
+    }
+
+    /** How far a sleeping player's model moves along the bed, from the pillow to the feet; 0 awake. */
+    private static float mcc$bedOffset(EntityPlayer e, boolean alongX) {
+        var m = e.mcc$entity instanceof Player p && p.isSleeping() ? p.getBedOrientation() : null;
+        return m == null ? 0.0F : -1.8F * (alongX ? m.getStepX() : m.getStepZ());
+    }
+
+    private float mcc$local_renderOffsetX;
+
+    public static float mcc$get$renderOffsetX(EntityPlayer e) {
+        float bed = mcc$bedOffset(e, true);
+        return bed != 0.0F ? bed : e.mcc$local_renderOffsetX;
+    }
+
+    public static void mcc$set$renderOffsetX(EntityPlayer e, float v) {
+        e.mcc$local_renderOffsetX = v;
+    }
+
+    private float mcc$local_renderOffsetZ;
+
+    public static float mcc$get$renderOffsetZ(EntityPlayer e) {
+        float bed = mcc$bedOffset(e, false);
+        return bed != 0.0F ? bed : e.mcc$local_renderOffsetZ;
+    }
+
+    public static void mcc$set$renderOffsetZ(EntityPlayer e, float v) {
+        e.mcc$local_renderOffsetZ = v;
     }
 }
