@@ -32,6 +32,18 @@ class WorldTypeEditors1165Test {
         net.minecraft.server.Bootstrap.bootStrap();
     }
 
+    /** The component's methods as a 1.16.5 mod calls them after the renames; the fields of the same names are static calls beside them. */
+    @Test
+    void theComponentHasThePublicMethodsOf116() throws Exception {
+        Class<?> c = WorldGenSettingsComponent1165.class;
+        for (var m : List.of(c.getMethod("registryHolder"), c.getMethod("updateSettings", net.minecraft.world.level.levelgen.WorldGenSettings.class),
+                c.getMethod("isDebug"), c.getMethod("makeSettings", boolean.class))) {
+            assertEquals(false, java.lang.reflect.Modifier.isStatic(m.getModifiers()), m.toString());
+        }
+        assertSame(RegistryAccess.class, c.getMethod("registryHolder").getReturnType());
+        assertSame(net.minecraft.world.level.levelgen.WorldGenSettings.class, c.getMethod("makeSettings", boolean.class).getReturnType());
+    }
+
     @Test
     void theScreenSeesTheTypesOwnGeneratorMadeWithTheSeed() {
         var vanilla = net.minecraft.data.registries.VanillaRegistries.createLookup();
