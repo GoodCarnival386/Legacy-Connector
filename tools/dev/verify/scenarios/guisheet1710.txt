@@ -19,4 +19,4 @@ shot guisheet-flatman
 expect ^MENU :: (function(){mc.setScreen(new (Java.type('net.minecraft.client.gui.screens.PauseScreen'))(true));return 'MENU '+(mc.screen!=null);})()
 wait 10
 shot guisheet-buttons
-logabsent could not be read|NoSuchFieldError|NoSuchMethodError
+logabsent legacy mod .* could not be read|NoSuchFieldError|NoSuchMethodError

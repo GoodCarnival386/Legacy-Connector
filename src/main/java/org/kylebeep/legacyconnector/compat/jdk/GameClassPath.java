@@ -65,7 +65,7 @@ public final class GameClassPath {
     static final String NOT_TRANSLATED = "its classes were not translated at launch and are missing; restart the game if the file is new";
 
     /** What was added so far, by address. */
-    static Map<String, String> addedFiles() {
+    public static Map<String, String> addedFiles() {
         return Map.copyOf(ADDED);
     }
 
