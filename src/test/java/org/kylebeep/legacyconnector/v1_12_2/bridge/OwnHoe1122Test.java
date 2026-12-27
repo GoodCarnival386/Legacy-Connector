@@ -96,7 +96,7 @@ class OwnHoe1122Test {
         }
 
         @Override
-        protected void setBlock(ItemStack stack, EntityPlayer player, World world, BlockPos pos, IBlockState state) {
+        public void setBlock(ItemStack stack, EntityPlayer player, World world, BlockPos pos, IBlockState state) {
             set.add(state);
         }
     }
