@@ -27,8 +27,12 @@ class CornerNormals1710Test {
 
     private static final float[] X = {1, 0, 0}, Y = {0, 1, 0}, Z = {0, 0, 1};
 
-    /** The normals written for a draw of one primitive whose vertices have these normals; {@code kept}: from a display list called a second time. */
     private static List<float[]> written(int mode, int shadeModel, boolean kept, float[]... normals) {
+        return written(mode, () -> RenderContext.setShadeModel(shadeModel), kept, normals);
+    }
+
+    /** The normals written for a draw of one primitive whose vertices have these normals; {@code kept}: from a display list called a second time. */
+    private static List<float[]> written(int mode, Runnable before, boolean kept, float[]... normals) {
         List<float[]> out = new ArrayList<>();
         VertexConsumer recorder = (VertexConsumer) java.lang.reflect.Proxy.newProxyInstance(VertexConsumer.class.getClassLoader(), new Class<?>[] {VertexConsumer.class},
                 (proxy, method, args) -> {
@@ -42,7 +46,7 @@ class CornerNormals1710Test {
         try {
             RenderContext.bindTexture(ResourceLocation.withDefaultNamespace("textures/block/stone.png"));
             RenderContext.setLighting(true);
-            RenderContext.setShadeModel(shadeModel);
+            before.run();
             LegacyVertices v = new LegacyVertices();
             v.begin(mode);
             double[][] at = {{0, 0, -3}, {1, 0, -3}, {1, 1, -3}, {0, 1, -3}};
@@ -59,7 +63,6 @@ class CornerNormals1710Test {
                 v.end();
             }
         } finally {
-            RenderContext.setShadeModel(0x1D01);
             RenderContext.end();
         }
         return out;
@@ -84,6 +87,45 @@ class CornerNormals1710Test {
             assertNormals(written(LegacyVertices.GL_TRIANGLES, 0x1D00, kept, X, Y, Z), Z, Z, Z, Z);
             assertNormals(written(LegacyVertices.GL_QUADS, 0x1D00, kept, X, X, X, Y), Y, Y, Y, Y);
         }
+    }
+
+    /** The original game had GL flat when it called a mod's renderer (RenderHelper.enableStandardItemLighting), and again after each such call. */
+    @Test
+    void lightIsOnlyBlendedForWhoAsks() {
+        for (boolean kept : new boolean[] {false, true}) {
+            assertNormals(written(LegacyVertices.GL_TRIANGLES, () -> {}, kept, X, Y, Z), Z, Z, Z, Z);
+            assertNormals(written(LegacyVertices.GL_TRIANGLES, () -> {
+                RenderContext.setShadeModel(0x1D01);
+                RenderContext.standardLights(false);
+            }, kept, X, Y, Z), Z, Z, Z, Z);
+        }
+        written(LegacyVertices.GL_TRIANGLES, 0x1D01, false, X, Y, Z); // the next renderer starts flat again
+        assertNormals(written(LegacyVertices.GL_TRIANGLES, () -> {}, false, X, Y, Z), Z, Z, Z, Z);
+    }
+
+    @Test
+    void pushedAttributesBringTheShadeModelBack() {
+        assertNormals(written(LegacyVertices.GL_TRIANGLES, () -> {
+            RenderContext.setShadeModel(0x1D01);
+            RenderContext.pushAttrib(0x40); // GL_LIGHTING_BIT
+            RenderContext.setShadeModel(0x1D00);
+            RenderContext.popAttrib();
+        }, false, X, Y, Z), X, Y, Z, Z);
+        assertNormals(written(LegacyVertices.GL_TRIANGLES, () -> {
+            RenderContext.pushAttrib(0x40);
+            RenderContext.setShadeModel(0x1D01);
+            RenderContext.popAttrib();
+        }, false, X, Y, Z), Z, Z, Z, Z);
+    }
+
+    /** The vertex that gives the light under flat shading: the last of a strip's or fan's triangle, the first of a polygon, the last of a strip's quad. */
+    @Test
+    void flatShadingTakesTheProvokingVertexOfEachKind() {
+        float[][] polygon = {X, Y, Z, Y};
+        for (float[] n : written(LegacyVertices.GL_POLYGON, 0x1D00, false, polygon)) assertArrayEquals(X, n, 0.01F);
+        assertNormals(written(LegacyVertices.GL_TRIANGLE_STRIP, 0x1D00, false, X, Y, Z, X), Z, Z, Z, Z, X, X, X, X);
+        assertNormals(written(LegacyVertices.GL_TRIANGLE_FAN, 0x1D00, false, X, Y, Z, X), Z, Z, Z, Z, X, X, X, X);
+        for (float[] n : written(LegacyVertices.GL_QUAD_STRIP, 0x1D00, false, X, X, X, Y)) assertArrayEquals(Y, n, 0.01F);
     }
 
     @Test
