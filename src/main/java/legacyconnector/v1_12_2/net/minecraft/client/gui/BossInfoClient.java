@@ -7,6 +7,9 @@ import legacyconnector.v1_12_2.net.minecraft.world.BossInfo;
 public class BossInfoClient extends BossInfo {
     private static final java.util.Map<net.minecraft.world.BossEvent, BossInfoClient> VIEWS = new java.util.WeakHashMap<>();
     private final net.minecraft.world.BossEvent modern;
+    /** The name last asked for and what it was made of. */
+    private net.minecraft.network.chat.Component shown;
+    private ITextComponent name;
 
     private BossInfoClient(net.minecraft.world.BossEvent modern) {
         super(modern.getId(), null, Color.values()[modern.getColor().ordinal()], Overlay.values()[modern.getOverlay().ordinal()]);
@@ -23,8 +26,12 @@ public class BossInfoClient extends BossInfo {
 
     @Override
     public ITextComponent getName() {
-        return new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(
-                org.kylebeep.legacyconnector.v1_12_2.client.ClientGui1122.legacyText(modern.getName()));
+        // with its parts, so a mod reads the translation key; kept until the game's bar has another name
+        if (shown != modern.getName()) {
+            shown = modern.getName();
+            name = org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.legacy(shown);
+        }
+        return name;
     }
 
     @Override
