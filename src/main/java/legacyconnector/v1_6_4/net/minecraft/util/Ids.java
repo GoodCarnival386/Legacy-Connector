@@ -32,6 +32,8 @@ public final class Ids {
         final List<Integer> pendingItemBlocks = new ArrayList<>();
         /** What the layer gave a number to, not a mod: blocks and items of the modern game and of other mods. */
         final java.util.Set<Object> chosen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        /** Blocks and items whose number a mod took for its own, to what has it now. */
+        final java.util.Map<Object, Object> displaced = new java.util.IdentityHashMap<>();
         /** The numbers {@link #chosen} had while no world was open. */
         java.util.Map<Object, Integer> start;
         /** What the open world says of them, null while there is none. */
@@ -330,6 +332,7 @@ public final class Ids {
         s.blocks = old.blocks.clone();
         s.items = old.items.clone();
         s.pendingItemBlocks.addAll(old.pendingItemBlocks);
+        s.displaced.putAll(old.displaced);
         s.start = started(version);
         s.earlier = old.earlier;
         for (Object o : old.chosen) drop(s, o);
@@ -431,6 +434,7 @@ public final class Ids {
     private static synchronized int choose(Block block, int wanted) {
         IdRegistry r = reg();
         int id = r.blockId(block);
+        if (id < 0) id = displacedId(block); // a world saved by an earlier build has a number of its own for it
         if (id >= 0) return id;
         claimEarlier(IdRegistry.Kind.BLOCK, block, -1, null);
         id = claimBlockInternal(block, r.isFreeId(IdRegistry.Kind.BLOCK, wanted) ? wanted : -1);
@@ -441,6 +445,7 @@ public final class Ids {
     private static synchronized int choose(Item item, int wanted) {
         IdRegistry r = reg();
         int id = r.itemId(item);
+        if (id < 0) id = displacedId(item);
         if (id >= 0) return id;
         claimEarlier(IdRegistry.Kind.ITEM, item, -1, null);
         // a world of an earlier build may give a block's number to another of its items; without one an item is never sent there (NumbersIdEra.first)
@@ -587,11 +592,26 @@ public final class Ids {
         };
     }
 
+    /**
+     * The number something had before a mod put its own there, else -1. {@code blockID} and {@code itemID} were fields the constructor set: a mod that
+     * replaced the logs still compared the world's number with {@code Block.wood.blockID}. Asked when the tables no longer have the object.
+     */
+    private static int displacedId(Object o) {
+        // a replacement can have been replaced in turn; never longer than the map, should two have taken each other's place
+        for (int i = current.displaced.size(); i > 0 && o != null; i--) {
+            o = current.displaced.get(o);
+            int id = o == null ? -1 : registry.idOf(o instanceof Block ? IdRegistry.Kind.BLOCK : IdRegistry.Kind.ITEM, o);
+            if (id >= 0) return id;
+        }
+        return -1;
+    }
+
     /** Id of a block (0 for null and air); a block nobody claimed gets the next free one. */
     public static int blockId(Block block) {
         if (block == null) return 0;
         synchronized (Ids.class) {
             int id = reg().blockId(block);
+            if (id < 0) id = displacedId(block);
             if (id >= 0) return id;
         }
         return choose(block, wanted(block));
@@ -688,6 +708,7 @@ public final class Ids {
             BlockTables.claimed(currentVersion, id, block, cleared == null);
             pendingItemBlocks.add(id);
             if (id == requested && cleared instanceof Block original && original != block) {
+                current.displaced.put(original, block);
                 org.kylebeep.legacyconnector.v1_6_4.bridge.BlockSwaps164.replaced(original, block);
             }
         }
@@ -715,7 +736,10 @@ public final class Ids {
             registry.claimBlock(stored, id, ownerLabel(stored));
             BlockTables.claimed(currentVersion, id, stored, held == null);
             pendingItemBlocks.add(id);
-            if (held instanceof Block original && original != stored) org.kylebeep.legacyconnector.v1_6_4.bridge.BlockSwaps164.replaced(original, stored);
+            if (held instanceof Block original && original != stored) {
+                current.displaced.put(original, stored);
+                org.kylebeep.legacyconnector.v1_6_4.bridge.BlockSwaps164.replaced(original, stored);
+            }
             moved++;
         }
         return moved;
@@ -786,6 +810,9 @@ public final class Ids {
         if (item == null) return 0;
         synchronized (Ids.class) {
             int id = reg().itemId(item);
+            if (id < 0) id = displacedId(item);
+            // the item of a replaced block had the block's number
+            if (id < 0 && item instanceof ItemBlock ib && ib.mcc$block() != null && registry.blockId(ib.mcc$block()) < 0) id = displacedId(ib.mcc$block());
             if (id >= 0) return id;
         }
         Integer own = ofWorld(item);
@@ -822,13 +849,14 @@ public final class Ids {
     }
 
     private static int claimItemInternal(Item item, int requested) {
-        Object cleared = null;
+        Object cleared = null, before = null;
         if (requested > 0 && requested < items.length && items[requested] == null) {
             // a mod that cleared a vanilla item's entry and takes its id replaces that item (recipes follow, see VanillaReplacements); another
             // mod's item it replaces runs it from then on (ItemSwaps164), an ItemBlock included (a mod's own in place of the one its block got)
             boolean vanilla = "minecraft".equals(registry.ownerOf(IdRegistry.Kind.ITEM, requested));
             Object held = registry.get(IdRegistry.Kind.ITEM, requested);
             if (registry.release(IdRegistry.Kind.ITEM, requested)) {
+                before = held;
                 if (vanilla && requested >= 256 && held instanceof Item replaced) org.kylebeep.legacyconnector.v1_6_4.bridge.VanillaReplacements.note(replaced, item);
                 else if (!vanilla) cleared = held;
             }
@@ -846,6 +874,7 @@ public final class Ids {
                 && registry.claimBlockItem(requested, item) ? requested : registry.claimItem(item, requested, owner);
         if (holder != null && id >= 0 && id != requested) noteConflict("item", requested, id, item, owner, holder);
         if (id >= 0) items[id] = item;
+        if (id >= 0 && id == requested && before != null && before != item) current.displaced.put(before, item);
         if (id >= 0 && id == requested && cleared instanceof Item original && original != item && original.mcc$vanilla == null) {
             org.kylebeep.legacyconnector.v1_6_4.bridge.ItemSwaps164.replaced(original, item);
         }
@@ -872,6 +901,7 @@ public final class Ids {
             boolean ok = id < blocks.length && stored instanceof ItemBlock ? registry.claimBlockItem(id, stored)
                     : registry.isFreeId(IdRegistry.Kind.ITEM, id) && registry.claimItem(stored, id, ownerLabel(stored)) == id;
             if (!ok) continue;
+            if (held != null && held != stored) current.displaced.put(held, stored);
             if (held instanceof Item original && original != stored && original.mcc$vanilla == null) {
                 org.kylebeep.legacyconnector.v1_6_4.bridge.ItemSwaps164.replaced(original, stored);
             }

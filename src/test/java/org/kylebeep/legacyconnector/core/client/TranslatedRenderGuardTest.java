@@ -86,10 +86,24 @@ class TranslatedRenderGuardTest {
         PoseStack pose = new PoseStack();
         pose.pushPose();
         PoseStack.Pose top = pose.last();
+        int depth = TranslatedRenderGuard.depth(pose);
         pose.pushPose();
         pose.pushPose();
-        assertEquals(2, TranslatedRenderGuard.balance(pose, top, "test:leaky_entity"));
+        assertEquals(2, TranslatedRenderGuard.balance(pose, depth, "test:leaky_entity"));
         assertSame(top, pose.last());
-        assertEquals(0, TranslatedRenderGuard.balance(pose, top, "test:leaky_entity"));
+        assertEquals(0, TranslatedRenderGuard.balance(pose, depth, "test:leaky_entity"));
+    }
+
+    /** A renderer that replaces its caller's entry (pop, then push, to reset the transform) is balanced: nothing is popped after it. */
+    @Test
+    void aReplacedEntryIsNotTakenForALeak() {
+        PoseStack pose = new PoseStack();
+        pose.pushPose();
+        int depth = TranslatedRenderGuard.depth(pose);
+        TranslatedRenderGuard.render(new Object(), pose, () -> {
+            pose.popPose();
+            pose.pushPose();
+        }, type -> true);
+        assertEquals(depth, TranslatedRenderGuard.depth(pose));
     }
 }

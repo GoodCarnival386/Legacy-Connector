@@ -29,6 +29,15 @@ public final class ModelBakeryCompat {
     /** The bakery with the block state files it was made with (its mixin). */
     public interface BlockStateFiles {
         Map<ResourceLocation, java.util.List<net.minecraft.client.resources.model.BlockStateModelLoader.LoadedJson>> legacyconnector$blockStateResources();
+
+        /** The models are in use: the files (tens of megabytes in a large pack) need not stay. */
+        void legacyconnector$letGoOfBlockStateFiles();
+    }
+
+    /** The block state files of the current resources, read as the model manager reads them. */
+    public static Map<ResourceLocation, java.util.List<net.minecraft.client.resources.model.BlockStateModelLoader.LoadedJson>> readBlockStateFiles() {
+        return org.kylebeep.legacyconnector.mixin.ModelManagerBlockStatesAccess.legacyconnector$loadBlockStates(
+                net.minecraft.client.Minecraft.getInstance().getResourceManager(), Runnable::run).join();
     }
 
     /**

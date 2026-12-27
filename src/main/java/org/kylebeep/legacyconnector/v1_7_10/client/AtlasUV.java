@@ -83,6 +83,12 @@ public final class AtlasUV {
         return new Slot(gen, spriteId, uv);
     }
 
+    /** Whether the stitched atlas has no sprite of this id and shows its missing texture for it; false while there is no atlas to ask. */
+    public static boolean isMissing(String spriteId) {
+        float[] uv = of(spriteId), missing = of("minecraft:missingno");
+        return uv != null && missing != null && uv[0] == missing[0] && uv[2] == missing[2];
+    }
+
     public static float[] of(String spriteId) {
         if (spriteId == null) return null;
         // the atlas as stitched: the model manager refuses (with an exception per call) until the first reload has finished, and
