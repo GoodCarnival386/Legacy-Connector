@@ -37,6 +37,16 @@ public final class ClientArrays {
         long offset;
         ByteBuffer client; // pointer into client memory (a Buffer passed in directly) instead of a VBO
         int buffer; // the VBO it was set against
+
+        void set(Pointer from) {
+            enabled = from.enabled;
+            size = from.size;
+            type = from.type;
+            stride = from.stride;
+            offset = from.offset;
+            client = from.client;
+            buffer = from.buffer;
+        }
     }
 
     private ClientArrays() {}
@@ -293,6 +303,90 @@ public final class ClientArrays {
         p.offset = 0;
         p.client = copy(data);
         p.buffer = 0;
+    }
+
+    /**
+     * {@code glInterleavedArrays}: all arrays of one vertex layout in one call. The layout's arrays go on, the others off; {@code stride} 0 means the vertices
+     * lie one after another. The texture's coordinates belong to the unit {@link #clientUnit} selects.
+     */
+    public static void interleaved(int format, int stride, long offset) {
+        interleaved(format, stride, offset, null);
+    }
+
+    public static void interleaved(int format, int stride, Buffer data) {
+        interleaved(format, stride, 0, copy(data));
+    }
+
+    private static void interleaved(int format, int stride, long offset, ByteBuffer client) {
+        // floats of the texture coordinates, the colour (-4: four bytes), the normal and the position, in this order; the format's name says them
+        int[] layout = switch (format) {
+            case org.lwjgl.opengl.GL11.GL_V2F -> new int[] {0, 0, 0, 2};
+            case org.lwjgl.opengl.GL11.GL_V3F -> new int[] {0, 0, 0, 3};
+            case org.lwjgl.opengl.GL11.GL_C4UB_V2F -> new int[] {0, -4, 0, 2};
+            case org.lwjgl.opengl.GL11.GL_C4UB_V3F -> new int[] {0, -4, 0, 3};
+            case org.lwjgl.opengl.GL11.GL_C3F_V3F -> new int[] {0, 3, 0, 3};
+            case org.lwjgl.opengl.GL11.GL_N3F_V3F -> new int[] {0, 0, 3, 3};
+            case org.lwjgl.opengl.GL11.GL_C4F_N3F_V3F -> new int[] {0, 4, 3, 3};
+            case org.lwjgl.opengl.GL11.GL_T2F_V3F -> new int[] {2, 0, 0, 3};
+            case org.lwjgl.opengl.GL11.GL_T4F_V4F -> new int[] {4, 0, 0, 4};
+            case org.lwjgl.opengl.GL11.GL_T2F_C4UB_V3F -> new int[] {2, -4, 0, 3};
+            case org.lwjgl.opengl.GL11.GL_T2F_C3F_V3F -> new int[] {2, 3, 0, 3};
+            case org.lwjgl.opengl.GL11.GL_T2F_N3F_V3F -> new int[] {2, 0, 3, 3};
+            case org.lwjgl.opengl.GL11.GL_T2F_C4F_N3F_V3F -> new int[] {2, 4, 3, 3};
+            case org.lwjgl.opengl.GL11.GL_T4F_C4F_N3F_V4F -> new int[] {4, 4, 3, 4};
+            default -> null;
+        };
+        if (layout == null) return;
+        int[] arrays = {TEXTURE_COORD_ARRAY, COLOR_ARRAY, NORMAL_ARRAY, VERTEX_ARRAY};
+        int size = 0;
+        for (int n : layout) size += n < 0 ? -n : n * 4;
+        long at = offset;
+        for (int i = 0; i < arrays.length; i++) {
+            int n = layout[i];
+            enable(arrays[i], n != 0);
+            if (n == 0) continue;
+            setPointer(arrays[i], Math.abs(n), n < 0 ? GL_UNSIGNED_BYTE : GL_FLOAT, stride != 0 ? stride : size, at);
+            Pointer p = selected(arrays[i]);
+            if (p != null && client != null) {
+                p.client = client;
+                p.buffer = 0;
+            }
+            at += n < 0 ? -n : n * 4;
+        }
+    }
+
+    /** The arrays, the bound buffers and the selected unit, as {@code glPushClientAttrib} saved them; null for a push without that part. */
+    private record Saved(Pointer[] pointers, int array, int elements, int unit) {}
+
+    private static final java.util.ArrayDeque<java.util.Optional<Saved>> SAVED = new java.util.ArrayDeque<>();
+    private static final int CLIENT_VERTEX_ARRAY_BIT = 2, MAX_SAVED = 16;
+
+    /** {@code glPushClientAttrib}, the part of the vertex arrays (GL_CLIENT_VERTEX_ARRAY_BIT). */
+    public static void push(int mask) {
+        if (SAVED.size() >= MAX_SAVED) return;
+        if ((mask & CLIENT_VERTEX_ARRAY_BIT) == 0) {
+            SAVED.push(java.util.Optional.empty());
+            return;
+        }
+        Pointer[] now = {VERTEX, NORMAL, TEXCOORD, COLOR, LIGHT}, kept = new Pointer[now.length];
+        for (int i = 0; i < now.length; i++) (kept[i] = new Pointer()).set(now[i]);
+        SAVED.push(java.util.Optional.of(new Saved(kept, boundArray, boundElements, clientUnit)));
+    }
+
+    /** {@code glPopClientAttrib}. */
+    public static void pop() {
+        Saved s = SAVED.isEmpty() ? null : SAVED.pop().orElse(null);
+        if (s == null) return;
+        Pointer[] now = {VERTEX, NORMAL, TEXCOORD, COLOR, LIGHT};
+        for (int i = 0; i < now.length; i++) now[i].set(s.pointers[i]);
+        boundArray = alive(s.array);
+        boundElements = alive(s.elements);
+        clientUnit = s.unit;
+    }
+
+    /** A buffer deleted since is bound nowhere. */
+    private static int alive(int id) {
+        return isEmulated(id) && !exists(id) ? 0 : id;
     }
 
     private static float read(Pointer p, ByteBuffer src, int index, int component) {
