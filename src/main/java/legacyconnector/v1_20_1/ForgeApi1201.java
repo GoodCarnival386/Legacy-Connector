@@ -1190,13 +1190,10 @@ public final class ForgeApi1201 {
         if (net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS.equals(key)) value = org.kylebeep.legacyconnector.v1_18_2.loot.Loot1182.registryValue(value);
         if (!(value instanceof com.mojang.serialization.Codec<?> codec) || !mapCodecRegistry(key)) return value;
         if (codec instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> wrapped) return wrapped.codec();
-        // one map codec per legacy codec, so the same codec registered twice is the same entry (see alreadyRegistered)
-        synchronized (MAP_CODECS) {
-            return MAP_CODECS.computeIfAbsent(codec, c -> com.mojang.serialization.MapCodec.assumeMapUnsafe((com.mojang.serialization.Codec<?>) c));
-        }
+        // one map codec per legacy codec: the same codec registered twice is the same entry (see alreadyRegistered), and an object's own codec() leads back
+        // to it. With two of them a world whose generator is the mod's own was saved without its settings and did not open again
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.EntityCompat.toMapCodec(codec);
     }
-
-    private static final java.util.Map<Object, Object> MAP_CODECS = new java.util.IdentityHashMap<>();
 
     /**
      * Forge's registries only warned when a mod registered the same object twice under one name (a {@code DeferredRegister} entry and a
