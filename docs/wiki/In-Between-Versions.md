@@ -11,6 +11,8 @@ This page says what happens with mods made for the other releases of a line, suc
   test in the game: a mod that fits can still have faults.
 - **Server test** means that a small set of mods made only for the releases in between also starts on a dedicated server and registers its content.
   So far this has been done for 1.12.x: 10 mods, none failed, 294 blocks, 1083 items and 11 creatures. For 1.15.x, eight mods loaded and all 2045 blocks passed the check. For 1.20, eight mods loaded and all 495 blocks passed the check.
+  For 1.14.2 and 1.14.3, eleven mods loaded and all 1110 blocks passed the check (suite `between114`); blocks and creatures of five of them draw in a
+  client (scenario `between114-blocks`).
   For 1.19, ten mods made only for 1.19, 1.19.1, 1.19.3 and 1.19.4 loaded and none failed (suite `mc119`); 17 candle cake blocks of one of them are
   placeholders, because 1.21.1 takes only a candle as the candle of a cake.
   For 1.6 and older, one set per line: 1.6.1 and 1.6.2 with 14 mods (681 items, 88 blocks), 1.5 and 1.5.1 with 11 mods (164 items, 24 blocks), 1.4.4 to 1.4.6
@@ -40,10 +42,10 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.16 | 1.16.5 | 40 of 46 | 36 of 37 | takes the same step as 1.16.1 |
 | **1.15.x** | 1.15 | 1.15.2 | 29 of 31 | 37 of 41 | works like 1.15.2 (server test passed) |
 | | 1.15.1 | 1.15.2 | 45 of 51 | 37 of 41 | works like 1.15.2 |
-| **1.14** | 1.14.3 | 1.14.4 | 22 of 32 | 30 of 43 | like 1.14.4, which itself still misses a lot |
-| | 1.14.2 | 1.14.4 | 17 of 32 | 30 of 43 | behind 1.14.4: some names were changed in 1.14.4 |
-| | 1.14, 1.14.1 | 1.14.4 | too few mods to tell | 30 of 43 | taken |
-| **1.13** | 1.13, 1.13.1 | 1.13.2 | 0 of 4 | 23 of 41 | does not work yet; 1.13.2 itself still misses a lot |
+| **1.14** | 1.14.3 | 1.14.4 | 31 of 32 | 37 of 43 | works like 1.14.4 (server and client test passed) |
+| | 1.14.2 | 1.14.4 | 30 of 32 | 37 of 43 | works like 1.14.4 (server and client test passed) |
+| | 1.14, 1.14.1 | 1.14.4 | Forge released no builds for these | 37 of 43 | nothing missing |
+| **1.13** | 1.13, 1.13.1 | 1.13.2 | Forge released no builds for these | 28 of 41 | nothing missing |
 | **1.11.x** | 1.11 | 1.11.2 | 29 of 30 | 49 of 54 | works like 1.11.2 |
 | | 1.11.1 | 1.11.2 | 3 of 3 | 49 of 54 | works like 1.11.2 |
 | **1.10.x** | 1.10 | 1.10.2 | 26 of 26 | 48 of 54 | works like 1.10.2 |
@@ -84,6 +86,9 @@ The figure for 1.2.5 is that of its larger archive corpus ([Legacy 1.2.5 corpus]
   with it (0.6.12) does not have. MiscPeripherals 1.3b1 needs ComputerCraft and CCTurtle, which were not in the set; nothing else is missing.
 - **1.4.6:** ChickenChunks 1.3.1.2 and EnderStorage 1.4.1.5 both use `PacketCustom.sendToPlayer`, which the CodeChickenCore build measured with them
   (0.8.1.3) does not have.
+
+Forge's file list has builds for 1.13.2, 1.14.2, 1.14.3 and 1.14.4, and none for 1.13, 1.13.1, 1.14 and 1.14.1. A jar that names one of these four was
+built against a neighbouring release or is not a Forge mod.
 
 Minecraft 1.20.2 and later releases before 1.21.1 are not covered.
 
