@@ -359,6 +359,34 @@ class Numbers1122Test {
         assertSame(b, Item.getItemById(items.get("numbers1122:k")));
     }
 
+    /** The numbers of such a world go by the order the entries joined in, and a mod that walks the registry while it loads lets items join. */
+    @Test
+    void aWalkOfTheRegistryIsInTheOrderTheNumbersOfEarlierBuildsHave() {
+        assertNotNull(Items.DIAMOND);
+        for (Registries1122.Reg<?> registry : List.of(Registries1122.BLOCKS, Registries1122.ITEMS)) {
+            registry.mcc$forgetEarlier();
+            List<String> walked = new ArrayList<>();
+            for (var name : registry.getKeys()) walked.add(name.toString());
+            walked.retainAll(registry.mcc$earlier().keySet()); // but for second names, which have no number
+            assertEquals(new ArrayList<>(registry.mcc$earlier().keySet()), walked);
+        }
+    }
+
+    /** What the layer itself lets in for an answer has no number there, until a mod asks for it: then the next one, as it had. */
+    @Test
+    void anItemOnlyTheLayerAskedForMovesNoNumber() {
+        assertNotNull(Items.DIAMOND);
+        var name = new ResourceLocation("minecraft", "bookshelf");
+        Registries1122.ITEMS.remove(name);
+        Registries1122.gamesItem("bookshelf");
+        item("n");
+        assertFalse(Registries1122.ITEMS.mcc$earlier().containsKey("minecraft:bookshelf"));
+        Registries1122.ITEMS.mcc$forgetEarlier();
+        assertSame(Registries1122.gamesItem("bookshelf"), Registries1122.ITEMS.getValue(name));
+        var numbers = Registries1122.ITEMS.mcc$earlier();
+        assertEquals(numbers.get("numbers1122:n") + 1, numbers.get("minecraft:bookshelf"));
+    }
+
     /** Every number leads back to what has it, in such a world too. */
     @Test
     void modernOnesHaveNumbersInAWorldOfAnEarlierBuild() {

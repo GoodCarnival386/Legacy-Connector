@@ -418,8 +418,8 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         /** The game's own tiers name their material here, a mod's tier has none (null). */
         public Item getRepairItem() {
             return switch (name()) {
-                case "WOOD" -> getItemFromBlock(legacyconnector.v1_12_2.net.minecraft.init.Blocks.PLANKS);
-                case "STONE" -> getItemFromBlock(legacyconnector.v1_12_2.net.minecraft.init.Blocks.COBBLESTONE);
+                case "WOOD" -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.gamesItem("planks");
+                case "STONE" -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.gamesItem("cobblestone");
                 case "IRON" -> legacyconnector.v1_12_2.net.minecraft.init.Items.IRON_INGOT;
                 case "DIAMOND" -> legacyconnector.v1_12_2.net.minecraft.init.Items.DIAMOND;
                 case "GOLD" -> legacyconnector.v1_12_2.net.minecraft.init.Items.GOLD_INGOT;
