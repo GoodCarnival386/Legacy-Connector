@@ -58,7 +58,7 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.6.3 | 1.6.4 | no mods made only for it found | 41 of 42 | taken |
 | **1.5.x** | 1.5.1 | 1.5.2, with a name table of its own | 19 of 19 | 41 of 44 | works like 1.5.2 (server test passed) |
 | | 1.5 | 1.5.2, with a name table of its own | 13 of 13 | 41 of 44 | works like 1.5.2 (server test passed) |
-| **1.4** | 1.4.6 | 1.4.7, with a name table of its own | 6 of 8 | 43 of 44 | works like 1.4.7 (server test passed) |
+| **1.4.x** | 1.4.6 | 1.4.7, with a name table of its own | 6 of 8 | 43 of 44 | works like 1.4.7 (server test passed) |
 | | 1.4.5 | 1.4.7, with a name table of its own | 18 of 19 | 43 of 44 | works like 1.4.7 (server test passed) |
 | | 1.4.4 | 1.4.7, with a name table of its own | 8 of 8 | 43 of 44 | works like 1.4.7 (server test passed) |
 | | 1.4.2 | 1.4.7, with a name table of its own | 13 of 15 | 43 of 44 | works like 1.4.7 |
