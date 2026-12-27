@@ -79,6 +79,22 @@ class BrokenOffStartTest {
         assertTrue(TranslationDeps.sameSet(LegacyModLocator.depsFile(out), B));
     }
 
+    @Test void aNewReportDoesNotChangeTheSharedEntry() throws Exception {
+        Path src = translatedFor(B);
+        for (String part : new String[] {"links", "risk"}) Files.writeString(LegacyModLocator.sharedParts(src).get(part), "shared");
+        SharedCache shared = new SharedCache(dir.resolve("shared"));
+        assertTrue(shared.publish("k", LegacyModLocator.sharedParts(src)));
+        Map<String, Path> mine = LegacyModLocator.sharedParts(Files.createDirectories(dir.resolve("mine")).resolve("mod.jar"));
+        assertTrue(shared.fetch("k", mine));
+
+        LegacyModLocator.forget(mine.get("jar"));
+        for (String part : new String[] {"links", "risk"}) Files.writeString(mine.get(part), "of the new translation");
+
+        Map<String, Path> other = LegacyModLocator.sharedParts(Files.createDirectories(dir.resolve("other")).resolve("mod.jar"));
+        assertTrue(shared.fetch("k", other), "the entry is as it was published");
+        assertEquals("shared", Files.readString(other.get("links")));
+    }
+
     @Test void theListsOfABrokenOffStartAreNotThoseOfTheSet() throws Exception {
         CoremodLists first = new CoremodLists(dir), second = new CoremodLists(dir);
         assertFalse(first.current("1.7.10"), "no set known yet");
