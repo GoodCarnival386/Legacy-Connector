@@ -18,6 +18,11 @@ key 256
 wait 10
 cmd /gamemode creative
 cmd /clear @s
+# the shown blocks go again: one of them is wet cement, which would flow over the mill's place
+cmd /fill -12 149 -12 12 156 16 minecraft:air
+wait 20
+cmd /fill -12 149 -12 12 156 16 minecraft:air
+cmd /kill @e[type=!player]
 cmd /fill -6 148 -10 4 148 -2 minecraft:stone
 cmd /tp @s 0.5 149 -3.5 180 35
 js lcOn(function(l,p){l.setBlock(lcPos(0,149,-6),lcState("FCBlockMillStone"),3);l.setBlock(lcPos(1,149,-6),lcState("FCBlockHandCrank"),3);var t=lcWorld(l).getBlockEntity(0,149,-6);return "MILL "+t;})
@@ -41,3 +46,6 @@ useat 1 149 -6
 wait 60
 shot milled
 expect within 60 ^FLOUR [1-9][0-9]*$ :: lcOn(function(l,p){var n=0,all=[];l.getAllEntities().forEach(function(e){if(e.getClass().getSimpleName().indexOf("ItemEntity")>=0&&e.distanceToSqr(0.5,149,-5.5)<64){var s=e.getItem();all.push(s.getHoverName().getString());if(/flour/i.test(s.getHoverName().getString()))n+=s.getCount();}});return n>0?"FLOUR "+n:"no flour, items: "+all.join(",")+" mill "+l.getBlockState(lcPos(0,149,-6))+" crank "+l.getBlockState(lcPos(1,149,-6));})
+# the cement asks its neighbours for their material (a block over the game's own rail class had none)
+logabsent updateTick of .*Cement.* failed
+logabsent Beta block renderer failed for .*Cement

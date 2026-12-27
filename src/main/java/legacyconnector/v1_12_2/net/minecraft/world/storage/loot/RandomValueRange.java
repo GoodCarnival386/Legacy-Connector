@@ -59,7 +59,7 @@ public class RandomValueRange {
     }
 
     public int generateInt(Random rand) {
-        int lo = (int) Math.floor(min), hi = (int) Math.floor(max);
+        int lo = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(min), hi = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(max);
         return lo >= hi ? lo : rand.nextInt(hi - lo + 1) + lo;
     }
 

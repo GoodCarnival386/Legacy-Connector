@@ -133,4 +133,45 @@ public class NetHandlerPlayClient implements legacyconnector.v1_7_10.net.minecra
             return modern.channel();
         }
     }
+
+    /** Phantom: the game. */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.client.Minecraft gameController;
+
+    public static legacyconnector.v1_7_10.net.minecraft.client.Minecraft mcc$get$gameController(NetHandlerPlayClient e) {
+        return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+    }
+
+    /** Phantom: the client world. */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.client.multiplayer.WorldClient clientWorldController;
+
+    public static legacyconnector.v1_7_10.net.minecraft.client.multiplayer.WorldClient mcc$get$clientWorldController(NetHandlerPlayClient e) {
+        return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$theWorld(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft());
+    }
+
+    /** Phantom: the connection to the server. */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.network.NetworkManager netManager;
+
+    public static legacyconnector.v1_7_10.net.minecraft.network.NetworkManager mcc$get$netManager(NetHandlerPlayClient e) {
+        return org.kylebeep.legacyconnector.v1_7_10.client.ClientNetwork1710.manager();
+    }
+
+    /** Phantom: whether the player has its place in the world. */
+    @Deprecated
+    public boolean doneLoadingTerrain;
+
+    public static boolean mcc$get$doneLoadingTerrain(NetHandlerPlayClient e) {
+        return net.minecraft.client.Minecraft.getInstance().player != null;
+    }
+
+    /** Phantom: the integrated server's limit; other servers no longer tell theirs (20, 1.7.10's default). */
+    @Deprecated
+    public int currentServerMaxPlayers;
+
+    public static int mcc$get$currentServerMaxPlayers(NetHandlerPlayClient e) {
+        var server = net.minecraft.client.Minecraft.getInstance().getSingleplayerServer();
+        return server != null ? server.getMaxPlayers() : 20;
+    }
 }

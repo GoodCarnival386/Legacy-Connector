@@ -707,6 +707,12 @@ class Mc1201TablesAuditTest {
         List<Mc1201Tables> loaded = new ArrayList<>();
         // a stage that shares another's tables (1.19.3, 1.19.4: stage C's) is judged by the rows of its own folder
         for (ForwardStage s : stages) loaded.add(Mc1201Tables.load(new ForwardStage(s.source(), s.target(), s.dir(), s.helperPackage(), null)));
+        // a side entry (1.16.1: no stage leads into it) is passed by its own jars only, so its copy of an earlier stage's row is needed there as well
+        boolean[] side = new boolean[stages.size()];
+        for (int j = 1; j < stages.size(); j++) {
+            String source = stages.get(j).source();
+            side[j] = !source.startsWith("fabric-") && stages.stream().noneMatch(s -> s.target().equals(source));
+        }
         List<String> copies = new ArrayList<>();
         for (int i = 0; i < stages.size(); i++) {
             Mc1201Tables here = loaded.get(i);
@@ -714,7 +720,7 @@ class Mc1201TablesAuditTest {
                 for (int j = i + 1; j < stages.size(); j++) {
                     if (generatedCopy(stages.get(i), stages.get(j))) continue;
                     Object later = loaded.get(j).calls.get(e.getKey());
-                    if (later == null) continue;
+                    if (later == null || side[j]) continue;
                     if (later.equals(e.getValue())) copies.add(stages.get(i).dir() + " mc-calls " + e.getKey() + " (also " + stages.get(j).dir() + ")");
                     break;
                 }
@@ -723,14 +729,14 @@ class Mc1201TablesAuditTest {
                 for (int j = i + 1; j < stages.size(); j++) {
                     if (generatedCopy(stages.get(i), stages.get(j))) continue;
                     Object later = loaded.get(j).fields.get(e.getKey());
-                    if (later == null) continue;
+                    if (later == null || side[j]) continue;
                     if (later.equals(e.getValue())) copies.add(stages.get(i).dir() + " mc-fields " + e.getKey() + " (also " + stages.get(j).dir() + ")");
                     break;
                 }
             }
             for (Mc1201Tables.Bridge b : here.bridges) {
                 for (int j = i + 1; j < stages.size(); j++) {
-                    if (!generatedCopy(stages.get(i), stages.get(j)) && loaded.get(j).bridges.contains(b)) {
+                    if (!side[j] && !generatedCopy(stages.get(i), stages.get(j)) && loaded.get(j).bridges.contains(b)) {
                         copies.add(stages.get(i).dir() + " mc-bridges " + b.owner() + "." + b.oldName() + b.oldDesc() + " (also " + stages.get(j).dir() + ")");
                         break;
                     }

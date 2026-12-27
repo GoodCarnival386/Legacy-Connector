@@ -90,7 +90,7 @@ public final class SpawnRulesB173 {
     /** ModLoader wrote into the biomes' lists; a mod that reads a standard biome's list finds the entry there (weight -1: gone). */
     static void show(Class<?> type,int weight,SpawnGroup group,Biome[] biomes){
         for(Biome biome:biomes==null?Biome.mcc$standardBiomes():Arrays.asList(biomes)){
-            var list=biome.mcc$modernBiome()==null?null:biome.getSpawnableEntities(group);if(list==null)continue;
+            var list=biome.mcc$ofGame()?biome.getSpawnableEntities(group):null;if(list==null)continue;
             var there=list.stream().filter(spawn->spawn!=null&&spawn.clazz==type).findFirst();
             if(weight<0)list.removeIf(spawn->spawn!=null&&spawn.clazz==type);
             else if(there.isPresent())there.get().amount=weight;
@@ -102,7 +102,8 @@ public final class SpawnRulesB173 {
     public static List<Entry> changes(){return RULES.changes();}
     public static void prepareCustomBiomes(){
         for(var biome:Biome.mcc$standardBiomes())RULES.adopt(biome);
-        RULES.adopt(Biome.HELL);RULES.adopt(Biome.SKY);
+        RULES.adopt(Biome.HELL);
+        // the sky's lists go into the native biome of the dimension that has it, like a mod biome's
         RULES.capture(org.kylebeep.legacyconnector.vb1_7_3.dimension.DimensionRegistrationsB173.customBiomes());REVISION.incrementAndGet();
     }
     static List<String> biomeIds(Biome biome){return org.kylebeep.legacyconnector.vb1_7_3.dimension.DimensionRegistrationsB173.biomeIds(biome);}

@@ -1,0 +1,2 @@
+# A 1.19.4 widget draws itself in renderWidget(PoseStack, ...). Columns as in forward/1.19.2/mc-bridges.tsv.
+net/minecraft/client/gui/components/AbstractWidget	renderWidget	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	renderWidget	(Lnet/minecraft/client/gui/GuiGraphics;IIF)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Gui1192.pose@0,1,2,3	-	-

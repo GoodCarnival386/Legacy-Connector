@@ -28,21 +28,41 @@ public final class CloudMesh1122 {
         }
     }
 
+    /**
+     * Where the camera is among the clouds: the cloud texel it is in and how far into it ({@code partX}, {@code partZ}, in texels of twelve blocks), and
+     * whether the undersides and the tops can be seen.
+     */
+    public record Place(int texelX, int texelZ, float partX, float partZ, boolean undersides, boolean tops) {
+        public static Place of(double x, double z, double drift, float height) {
+            double atX = (x + drift * 0.03F) / 12.0, atZ = z / 12.0 + 0.33F;
+            atX -= Math.floor(atX / 2048.0) * 2048.0;
+            atZ -= Math.floor(atZ / 2048.0) * 2048.0;
+            return new Place((int) Math.floor(atX), (int) Math.floor(atZ), (float) (atX - Math.floor(atX)), (float) (atZ - Math.floor(atZ)), height > -5.0F, height <= 5.0F);
+        }
+    }
+
     /** In units of twelve blocks along x and z. */
     public static void fancy(Corners out, double x, double z, double drift, float height, float r, float g, float b) {
-        double atX = (x + drift * 0.03F) / 12.0, atZ = z / 12.0 + 0.33F;
-        atX -= Math.floor(atX / 2048.0) * 2048.0;
-        atZ -= Math.floor(atZ / 2048.0) * 2048.0;
-        Cell c = new Cell(out, (float) Math.floor(atX) * TEXEL, (float) Math.floor(atZ) * TEXEL, (float) (atX - Math.floor(atX)), (float) (atZ - Math.floor(atZ)));
+        Place at = Place.of(x, z, drift, height);
+        fancy(out, at, at.partX, height, at.partZ, r, g, b);
+    }
+
+    /** The clouds of a place with their undersides at 0 and the texel's corner at 0, 0: the same for as long as the camera stays in the texel. */
+    public static void still(Corners out, Place at, float r, float g, float b) {
+        fancy(out, at, 0.0F, 0.0F, 0.0F, r, g, b);
+    }
+
+    private static void fancy(Corners out, Place at, float partX, float height, float partZ, float r, float g, float b) {
+        Cell c = new Cell(out, at.texelX * TEXEL, at.texelZ * TEXEL, partX, partZ);
         float top = height + 4.0F;
         for (int i = -3; i <= 4; i++) {
             for (int k = -3; k <= 4; k++) {
                 float cx = i * 8, cz = k * 8;
-                if (height > -5.0F) {
+                if (at.undersides) {
                     c.colour(r * 0.7F, g * 0.7F, b * 0.7F);
                     c.flat(cx, cz, height);
                 }
-                if (height <= 5.0F) {
+                if (at.tops) {
                     c.colour(r, g, b);
                     c.flat(cx, cz, top - IN);
                 }

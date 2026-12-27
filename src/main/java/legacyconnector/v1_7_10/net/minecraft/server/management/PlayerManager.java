@@ -150,4 +150,19 @@ public class PlayerManager {
 
     public void removePlayer(EntityPlayerMP player) {
     }
+
+    private int mcc$viewRadius = -1;
+
+    /** Phantom: how many chunks around a player are sent; kept when a mod writes it, the server's setting stays. */
+    @Deprecated
+    public int playerViewRadius;
+
+    public static int mcc$get$playerViewRadius(PlayerManager e) {
+        if (e.mcc$viewRadius >= 0) return e.mcc$viewRadius;
+        return e.level == null ? 0 : e.level.getServer().getPlayerList().getViewDistance();
+    }
+
+    public static void mcc$set$playerViewRadius(PlayerManager e, int v) {
+        e.mcc$viewRadius = v;
+    }
 }

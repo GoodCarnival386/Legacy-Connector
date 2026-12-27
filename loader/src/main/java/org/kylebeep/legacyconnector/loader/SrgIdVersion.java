@@ -134,6 +134,58 @@ final class SrgIdVersion {
         return null;
     }
 
+    /** Forge 44's and 45's releases, hosted through stages of their own ({@code LegacyJar.release}). */
+    private static final String[] LATER = {"1.19.3", "1.19.4"};
+
+    private static final Pattern LATER_NAME = Pattern.compile("(?<![0-9.])1\\.19\\.([34])(?![0-9])");
+    /** A file name that names a release the stages of 1.19.3 and 1.19.4 are not for, beside one they are. */
+    private static final Pattern OTHER_NAME = Pattern.compile("(?<![0-9.])1\\.(?:19\\.[0-2]|2[01])(?![0-9])");
+
+    /**
+     * "1.19.3" or "1.19.4" for a jar the detectors read as {@code chosen} (1.19.2 or 1.20.1) though it was built for one of those two: a range that
+     * holds more releases than that ({@code [1.19.3,)}, {@code [1.19,)}) says nothing about the names in the classes. Null to keep {@code chosen}.
+     */
+    static String laterRelease(ZipFile zip, Path path, LegacyVersion chosen, String mc, int forgeMajor) throws IOException {
+        if (chosen != LegacyVersion.V1_19_2 && chosen != LegacyVersion.V1_20_1 || !Mc1192Jars.enabled()) return null;
+        Set<String> ids = new TreeSet<>();
+        if (ids(zip, ids)) return null;
+        String file = path == null || path.getFileName() == null ? "" : path.getFileName().toString();
+        Matcher m = LATER_NAME.matcher(file);
+        String named = m.find() && !OTHER_NAME.matcher(file).find() ? "1.19." + m.group(1) : null;
+        Path parent = path == null ? null : path.toAbsolutePath().getParent();
+        String folder = parent == null || parent.getFileName() == null ? null : parent.getFileName().toString();
+        boolean laterApi = chosen == LegacyVersion.V1_19_2 && Mc1192Jars.usesApiOf1193(zip);
+        return pick(ids, chosen, mc, forgeMajor, named, folder, laterApi, SrgMojangTable::ids);
+    }
+
+    /** {@link #laterRelease} on what was read from the jar; {@code tables}: the SRG ids of a release. */
+    static String pick(Set<String> ids, LegacyVersion chosen, String mc, int forgeMajor, String named, String folder, boolean laterApi,
+            java.util.function.Function<String, Set<String>> tables) {
+        // without a single id there is nothing a release would read differently
+        if (forgeMajor > 45 || ids.isEmpty()) return null;
+        boolean wide = mc == null || mc.isBlank() || mc.strip().equals("*") || mc.contains("${");
+        // the file name before the folder, as above; then the older of the two
+        List<String> order = new ArrayList<>();
+        if (named != null) order.add(named);
+        if (folder != null && List.of(LATER).contains(folder)) order.add(folder);
+        order.addAll(List.of(LATER));
+        for (String r : order) {
+            if (forgeMajor == 45 && r.equals("1.19.3")) continue;
+            if (!wide && !LegacyJarInspector.rangeContains(mc, new int[] {1, 19, r.charAt(r.length() - 1) - '0'}) && !mc.strip().equals(r)) continue;
+            Set<String> table = tables.apply(r);
+            if (!table.containsAll(ids)) continue;
+            if (r.equals(named) || r.equals(folder)) return r;
+            if (laterApi) return r;
+            // read as 1.20.1 and naming members 1.20.1 does not have: it was not compiled against 1.20.1
+            if (chosen == LegacyVersion.V1_20_1) {
+                Set<String> newest = tables.apply(LegacyVersion.V1_20_1.id());
+                long lacked = ids.stream().filter(id -> !newest.contains(id)).count();
+                if (lacked >= 2 || lacked == 1 && ids.size() >= Mc1182Jars.SOLE_ID_CONTEXT) return r;
+            }
+        }
+        return null;
+    }
+
     /** Those of {@code fit} the classes allow by the detectors' markers: API a version removed or added. All of them when the markers contradict each other. */
     private static List<LegacyVersion> byClasses(ZipFile zip, List<LegacyVersion> fit) throws IOException {
         int oldest = 0, newest = 4;   // 0: 1.17.1, 1: 1.18.2, 2: 1.19.2, 3: 1.20.1

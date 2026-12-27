@@ -523,6 +523,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Mc1171Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1165Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1152Jars.configure(LibraryBridges.readConfig(modsDir));
+            Mc1161Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1144Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1132Jars.configure(LibraryBridges.readConfig(modsDir));
             org.kylebeep.legacyconnector.loader.fabric.FabricSource.upgradeConfig(modsDir.resolveSibling("config").resolve("legacyconnector.properties"));
@@ -765,6 +766,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 LOG.warn("Legacy Connector: {}", line);
                 leftOutNotes.add(line);
             }
+            ContentPackClasses.merge(legacy, gameDir);
             // a native mod that backs a legacy mod's API with another mod stays out when the pack holds the real legacy mod
             LegacyApiProviders.standDown(legacy, nativeModArchives, context::addLocated);
             // a provider that takes classes from the user's own copy of the legacy mod (mods/<version>/api/): merged below, once translated
@@ -1811,6 +1813,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LOG.warn("Legacy Connector: {}", need.message().replace("{0}", list));
             if ("CLIENT".equals(side())) pipeline.addIssue(ModLoadingIssue.warning(need.message(), list));
         });
+        org.kylebeep.legacyconnector.loader.compat.LibraryNotices1122.find(modsDir, modern, jars).forEach((message, names) -> {
+            String list = String.join(", ", names);
+            LOG.warn("Legacy Connector: {}", message.replace("{0}", list));
+            if ("CLIENT".equals(side())) pipeline.addIssue(ModLoadingIssue.warning(message, list));
+        });
     }
 
     /**
@@ -1993,6 +2000,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         for (LegacyJar j : allLegacy) {
             legacyPaths.add(j.path.toAbsolutePath().normalize());
             legacyPaths.add(j.existing().toAbsolutePath().normalize());
+            if (j.sourceDir != null) legacyPaths.add(j.sourceDir.toAbsolutePath().normalize()); // the player's file behind a jar made from it
         }
         for (LegacyJar jar : jars) {
             try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(jar.existing().toFile())) {

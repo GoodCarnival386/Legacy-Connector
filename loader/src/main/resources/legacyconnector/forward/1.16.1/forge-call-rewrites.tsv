@@ -1,0 +1,5 @@
+# 1.16.1 -> 1.16.5 (forward stage A01). Written by tools/gen_forward_1161.py from forward/1.15.2/ (the rows for what 1.16.2 and later changed);
+# rows below the line "# --- hand" are kept.
+net/neoforged/neoforge/event/level/ChunkDataEvent.getData()Lnet/minecraft/nbt/CompoundTag;	org/kylebeep/legacyconnector/core/ChunkLevelTag.dataTo1152
+net/neoforged/neoforge/event/level/ChunkDataEvent$Load.getData()Lnet/minecraft/nbt/CompoundTag;	org/kylebeep/legacyconnector/core/ChunkLevelTag.dataTo1152
+net/neoforged/neoforge/event/level/ChunkDataEvent$Save.getData()Lnet/minecraft/nbt/CompoundTag;	org/kylebeep/legacyconnector/core/ChunkLevelTag.dataTo1152

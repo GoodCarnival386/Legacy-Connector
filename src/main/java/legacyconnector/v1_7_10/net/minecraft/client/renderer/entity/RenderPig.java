@@ -6,9 +6,9 @@ import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
 
 /** Pig renderer (also the base of mod pigs). */
 public class RenderPig extends RenderLiving {
-    private static final ResourceLocation PIG = new ResourceLocation("textures/entity/pig/pig.png");
+    private static final ResourceLocation pigTextures = new ResourceLocation("textures/entity/pig/pig.png");
 
-    private static final ResourceLocation SADDLE = new ResourceLocation("textures/entity/pig/pig_saddle.png");
+    private static final ResourceLocation saddledPigTextures = new ResourceLocation("textures/entity/pig/pig_saddle.png");
 
     public RenderPig(ModelBase model, ModelBase saddle, float shadowSize) {
         super(model, shadowSize);
@@ -17,18 +17,18 @@ public class RenderPig extends RenderLiving {
 
     /** 1.7.10's typed overload, the one a mod's subclass overrides to give its mob its own skin. */
     protected ResourceLocation getEntityTexture(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityPig pig) {
-        return PIG;
+        return pigTextures;
     }
 
     @Override
     protected ResourceLocation getEntityTexture(Entity entity) {
-        return entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityPig pig ? getEntityTexture(pig) : PIG;
+        return entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityPig pig ? getEntityTexture(pig) : pigTextures;
     }
 
     /** The saddle, over the pig that wears one. */
     protected int shouldRenderPass(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityPig pig, int pass, float partialTicks) {
         if (pass != 0 || !pig.getSaddled()) return -1;
-        bindTexture(SADDLE);
+        bindTexture(saddledPigTextures);
         return 1;
     }
 

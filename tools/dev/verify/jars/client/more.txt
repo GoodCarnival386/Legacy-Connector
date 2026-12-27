@@ -47,3 +47,9 @@ nether-portal-1710
 texture-names-1710
 tanks1710-fluid
 novacraft1710-world
+mekanism1710-enrichment
+falling-builder1710
+sereneseasons1710-winter
+contentpack1710
+guisheet1710
+legends1710-thrusters

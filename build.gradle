@@ -772,11 +772,10 @@ def registerGap = { String taskName, String mcVersion, String srgTask, String sr
     dependsOn ':loader:genSrgMojang1192', ':loader:genSrgIdentityChanges1192', ':loader:genSrgMojang1193', ':loader:genSrgIdentityChanges1193',
             ':loader:genSrgMojang1194', ':loader:genSrgIdentityChanges1194', ':loader:genSrgMojang1182', ':loader:genSrgIdentityChanges1182', ':loader:genSrgMojang1181', ':loader:genSrgIdentityChanges1181',
             ':loader:genSrgMojang1171', ':loader:genSrgIdentityChanges1171', ':loader:genSrgMojang1165', ':loader:genSrgIdentityChanges1165',
-            ':loader:genSrgMojang1152', ':loader:genSrgIdentityChanges1152', ':loader:genSrgMojang1144', ':loader:genSrgIdentityChanges1144', ':loader:genSrgMojang1132'
+            ':loader:genSrgMojang1161', ':loader:genSrgIdentityChanges1161', ':loader:genSrgMojang1152', ':loader:genSrgIdentityChanges1152', ':loader:genSrgMojang1144', ':loader:genSrgIdentityChanges1144', ':loader:genSrgMojang1132'
     classpath += files(project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1192'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1193'),
             project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1194'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1182'),
-            project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1181'),
-            project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1171'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1165'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1152'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1144'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1132'))
+            project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1181'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1171'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1165'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1161'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1152'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1144'), project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1132'))
     systemProperty 'gap.mc', mcVersion
     if (project.findProperty('gap.source')) systemProperty 'gap.source', project.findProperty('gap.source').toString() // offline chain experiment: 1.19.2 jars run stage C then D
     if (project.findProperty('gap.srgOverlay')) systemProperty 'gap.srgOverlay', project.findProperty('gap.srgOverlay').toString() // EXPERIMENTAL 1.19.2: second SRG table whose names win (ids still present in 1.20.1)
@@ -835,6 +834,8 @@ registerGap('gap1171', '1.17.1', ':loader:genSrgMojang1171', 'generated/srg-moja
 // forward stages A1, A2, B and C. A raw run (no translation) also needs
 // -Pgap.extraRenames=<loader/build/generated/srg-mojang-1165/legacyconnector/mappings/1.16.5/mc-classes.tsv> (MCP class names -> Mojang names)
 registerGap('gap1165', '1.16.5', ':loader:genSrgMojang1165', 'generated/srg-mojang-1165/legacyconnector/mappings/1.16.5/srg-mojang.tsv')
+// 1.16.1: like gap1165, with forward stage A01 first (the jars are recognised as 1.16.1 per jar)
+registerGap('gap1161', '1.16.1', ':loader:genSrgMojang1161', 'generated/srg-mojang-1161/legacyconnector/mappings/1.16.1/srg-mojang.tsv')
 // 1.15.2 (docs/wiki/Legacy-1.15.2.md): like gap1165, with forward stage A0 first (the jars are recognised as 1.15.2 per jar)
 registerGap('gap1152', '1.15.2', ':loader:genSrgMojang1152', 'generated/srg-mojang-1152/legacyconnector/mappings/1.15.2/srg-mojang.tsv')
 
@@ -1483,6 +1484,33 @@ dependencies {
     loaderTools "com.electronwill.night-config:core:3.8.3"
     // SplitPackageResolver orders library versions with Maven's ComparableVersion (FML provides it in the game): the gap probes run it too
     loaderTools "org.apache.maven:maven-artifact:3.8.5"
+}
+
+// The check "original against ours" (docs/wiki/Development.md): calls the old game's pure members in Mojang's own jar and in the shim. In no jar of ours.
+sourceSets {
+    originalCheck {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath + configurations.loaderTools
+        runtimeClasspath = output + sourceSets.main.output + configurations.loaderTools + sourceSets.main.compileClasspath + sourceSets.main.runtimeClasspath +
+                files(layout.buildDirectory.file("moddev/artifacts/neoforge-${neo_version}-client-extra-aka-minecraft-resources.jar"))
+    }
+}
+// Original against ours: ./gradlew originalCheck -PoriginalVersion=1.12.2 -PoriginalJar=/path/to/the/official/client.jar [-PoriginalFilter=MathHelper]
+// (tools/dev/original-check/run.sh fetches the jars and runs both versions)
+tasks.register('originalCheck', JavaExec) {
+    dependsOn tasks.named('classes')
+    // -PoriginalOurs=<folder or jar>: shim classes that stand in front of the built ones (a shim the loader has filled with original bodies)
+    classpath = (project.findProperty('originalOurs') ? files(project.findProperty('originalOurs')) : files()) + sourceSets.originalCheck.runtimeClasspath
+    mainClass = 'org.kylebeep.legacyconnector.originalcheck.OriginalCheck'
+    maxHeapSize = '1g'
+    systemProperty 'org.apache.logging.log4j.level', 'OFF'
+    argumentProviders.add({
+        def version = (project.findProperty('originalVersion') ?: '1.12.2').toString()
+        def report = layout.buildDirectory.file("devtools/original-check/${version}.tsv").get().asFile
+        report.parentFile.mkdirs()
+        def at = file('tools/dev/original-check')
+        [version, project.findProperty('originalJar').toString(), "${at}/classes-${version}.txt".toString(), "${at}/known.tsv".toString(), report.absolutePath] +
+                (project.findProperty('originalFilter') ? [project.findProperty('originalFilter').toString()] : [])
+    } as CommandLineArgumentProvider)
 }
 
 // The process runner build steps use (Gradle 9 removed Project.exec / Project.javaexec).

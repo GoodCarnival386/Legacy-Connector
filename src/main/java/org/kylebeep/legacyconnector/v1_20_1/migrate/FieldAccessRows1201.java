@@ -30,6 +30,7 @@ public final class FieldAccessRows1201 {
             new String[] {"1.14.4", "org.kylebeep.legacyconnector.v1_14_4.migrate."},
             new String[] {"1.15.2", "org.kylebeep.legacyconnector.v1_15_2.migrate."},
             new String[] {"fabric-1.16.5", "org.kylebeep.legacyconnector.fabric.v1_16_5."},
+            new String[] {"1.16.1", "org.kylebeep.legacyconnector.v1_16_1.migrate."},
             new String[] {"1.16.5", "org.kylebeep.legacyconnector.v1_16_5.migrate."},
             new String[] {"1.17.1", "org.kylebeep.legacyconnector.v1_17_1.migrate."},
             new String[] {"1.18.1", "org.kylebeep.legacyconnector.v1_18_1.migrate."},
@@ -205,8 +206,10 @@ public final class FieldAccessRows1201 {
 
     /** The stage whose source version {@code version} is (by minor version: 1.16.x is the first stage); 0 when it is none of them. */
     static int stageOf(String version) {
+        for (int i = 0; i < STAGES.size(); i++) if (version.equals(STAGES.get(i)[0])) return i;
         for (int i = 0; i < STAGES.size(); i++) {
             String dir = STAGES.get(i)[0];
+            if (dir.equals("1.16.1")) continue; // its own version only: another 1.16 release is 1.16.5's
             String minor = dir.substring(0, dir.lastIndexOf('.'));
             if (version.equals(minor) || version.startsWith(minor + ".")) return i;
         }

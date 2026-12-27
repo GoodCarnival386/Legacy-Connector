@@ -20,8 +20,7 @@ public enum EnumDifficulty {
     }
 
     public static EnumDifficulty getDifficultyEnum(int id) {
-        for (EnumDifficulty d : values()) if (d.difficultyId == id) return d;
-        return NORMAL;
+        return values()[Math.floorMod(id, values().length)]; // numbers go round, as in 1.7.10
     }
 
     public String getDifficultyResourceKey() {

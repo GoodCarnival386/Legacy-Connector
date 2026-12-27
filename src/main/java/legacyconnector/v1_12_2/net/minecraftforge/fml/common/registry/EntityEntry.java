@@ -63,11 +63,15 @@ public class EntityEntry extends IForgeRegistryEntry.Impl<EntityEntry> {
     }
 
     public legacyconnector.v1_12_2.net.minecraft.entity.EntityList.EntityEggInfo getEgg() {
+        // the game's own entries got theirs in EntityList.init
+        if (egg == null && (mcc$concreteVanillaClass || mcc$standInClass) && getRegistryName() != null) {
+            return legacyconnector.v1_12_2.net.minecraft.entity.EntityList.ENTITY_EGGS.get(getRegistryName());
+        }
         return egg;
     }
 
     public boolean hasEgg() {
-        return egg != null;
+        return getEgg() != null;
     }
 
     public Entity newInstance(World world) {

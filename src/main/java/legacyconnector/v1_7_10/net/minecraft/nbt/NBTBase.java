@@ -34,7 +34,7 @@ public abstract class NBTBase {
     public abstract Tag mcc$modern();
 
     protected String getString() {
-        return mcc$modern().getAsString();
+        return toString();
     }
 
     /**
@@ -46,7 +46,7 @@ public abstract class NBTBase {
         return mcc$text(mcc$modern());
     }
 
-    private static String mcc$text(Tag tag) {
+    static String mcc$text(Tag tag) {
         if (tag instanceof CompoundTag compound) {
             StringBuilder out = new StringBuilder("{");
             for (String key : compound.getAllKeys()) {
@@ -77,7 +77,22 @@ public abstract class NBTBase {
 
     @Override
     public int hashCode() {
-        return mcc$modern().hashCode();
+        return mcc$hash(mcc$modern());
+    }
+
+    /** 1.7.10's: the kind of a tag is a part of it. */
+    private static int mcc$hash(Tag tag) {
+        int content;
+        if (tag instanceof CompoundTag compound) {
+            content = 0;
+            for (String key : compound.getAllKeys()) content += key.hashCode() ^ mcc$hash(compound.get(key));
+        } else if (tag instanceof ListTag list) {
+            content = 1;
+            for (Tag element : list) content = 31 * content + mcc$hash(element);
+        } else {
+            content = tag.hashCode();
+        }
+        return content ^ tag.getId();
     }
 
     public static NBTBase createNewByType(byte id) {

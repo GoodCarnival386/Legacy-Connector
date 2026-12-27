@@ -65,6 +65,7 @@ configurations {
     mcpconfig1181
     mcpconfig1171
     mcpconfig1165
+    mcpconfig1161
     mcpconfig1152
     mcpconfig1144
     mcpconfig1132
@@ -185,6 +186,8 @@ dependencies {
     mcpconfig1171 "de.oceanlabs.mcp:mcp_config:1.17.1-20210706.113038@zip"
     // Forge 1.16.5 mods (forward stage A1, docs/wiki/Legacy-1.16.5.md): tsrg1 with MCP class names and func_/field_ ids; its table goes under the newer ones
     mcpconfig1165 "de.oceanlabs.mcp:mcp_config:1.16.5-20210115.111550@zip"
+    // Forge 1.16.1 mods (forward stage A01): tsrg1 as 1.16.5's; the ids of the jar with the names Mojang had then
+    mcpconfig1161 "de.oceanlabs.mcp:mcp_config:1.16.1-20200625.160719@zip"
     // Forge 1.15.2 mods (forward stage A0, docs/wiki/Legacy-1.15.2.md): tsrg1 as 1.16.5's; names the jar to Mojang's 1.15.2 names before stage A0
     mcpconfig1152 "de.oceanlabs.mcp:mcp_config:1.15.2-20200515.085601@zip"
     // Forge 1.14.4 mods (forward stage Z0, docs/wiki/Legacy-1.14.4.md): tsrg1 as 1.15.2's; names the jar to Mojang's 1.14.4 names before stage Z0
@@ -590,7 +593,7 @@ def srgMojangTables = { String ver, String shortVer, org.gradle.api.artifacts.Co
             def sha1 = mappingFileSha(mojangFile.get().asFile, 'SHA-1')
             if (!sha1.equalsIgnoreCase(mojangSha1)) throw new GradleException("Mojang ${ver} client mappings SHA-1 mismatch: expected ${mojangSha1}, got ${sha1}")
             def header = joined.get().asFile.withReader('UTF-8') { it.readLine() }
-            if (header == null || !(header.startsWith('tsrg2 ') || ((ver == '1.16.5' || ver == '1.15.2' || ver == '1.14.4') && header.split(' ').length == 2))) throw new GradleException('MCPConfig joined.tsrg does not have the expected TSRG2 header.')
+            if (header == null || !(header.startsWith('tsrg2 ') || ((ver == '1.16.5' || ver == '1.16.1' || ver == '1.15.2' || ver == '1.14.4') && header.split(' ').length == 2))) throw new GradleException('MCPConfig joined.tsrg does not have the expected TSRG2 header.')
             println "Mojang ${ver} client mapping SHA-1 verified: ${sha1}"
         }
     }
@@ -617,7 +620,7 @@ def srgMojangTables = { String ver, String shortVer, org.gradle.api.artifacts.Co
     }
     // the ids MCPConfig handed to another member in 1.20.1: they keep this version's name (SrgMojangTable.loadChain, SrgIdentityChanges)
     // 1.16.5's func_/field_ ids never occur in a later table (1.17 renumbered every id as m_/f_), so none can have been handed to another member: an empty list
-    if (ver == '1.16.5' || ver == '1.15.2' || ver == '1.14.4') {
+    if (ver == '1.16.5' || ver == '1.16.1' || ver == '1.15.2' || ver == '1.14.4') {
         def emptyList = outDir.map { it.file("legacyconnector/mappings/${ver}/srg-identity-changes.tsv") }
         def none = tasks.register("genSrgIdentityChanges${shortVer}") {
             outputs.file(emptyList)
@@ -713,6 +716,15 @@ tasks.named('jar') {
     from(srgMojangDir1165) { include 'legacyconnector/mappings/1.16.5/srg-mojang.tsv', 'legacyconnector/mappings/1.16.5/mc-classes.tsv', 'legacyconnector/mappings/1.16.5/srg-identity-changes.tsv' }
 }
 sourceSets.main.runtimeClasspath += files(srgMojangDir1165).builtBy(gen1165, 'genSrgIdentityChanges1165')
+// 1.16.1 (forward stage A01; Forge 32): built and packed like 1.16.5
+def gen1161 = srgMojangTables('1.16.1', '1161', configurations.mcpconfig1161,
+        'https://piston-data.mojang.com/v1/objects/ddf517a4f6750f4c15189de4e03246ae1f916cf5/client.txt', 'ddf517a4f6750f4c15189de4e03246ae1f916cf5')
+def srgMojangDir1161 = layout.buildDirectory.dir('generated/srg-mojang-1161')
+tasks.named('jar') {
+    dependsOn gen1161, 'genSrgIdentityChanges1161'
+    from(srgMojangDir1161) { include 'legacyconnector/mappings/1.16.1/srg-mojang.tsv', 'legacyconnector/mappings/1.16.1/mc-classes.tsv', 'legacyconnector/mappings/1.16.1/srg-identity-changes.tsv' }
+}
+sourceSets.main.runtimeClasspath += files(srgMojangDir1161).builtBy(gen1161, 'genSrgIdentityChanges1161')
 // 1.15.2 (forward stage A0; Forge 31): built and packed like 1.16.5 (tsrg1, MCP class names; Mcp1165Names.get("1.15.2") renames a 1.15.2 jar to Mojang's 1.15.2 names).
 // The ids are not compared with a later table: the jar's own table wins over 1.16.5's in SrgMojangTable.loadChain.
 def gen1152 = srgMojangTables('1.15.2', '1152', configurations.mcpconfig1152,
@@ -1399,8 +1411,8 @@ test {
     useJUnitPlatform()
     // test classes run in 2 JVMs (each class stays in one; capped by --max-workers): a one-file gate's tests took 61 s instead of 119 s. -PtestForks=N
     maxParallelForks = (project.findProperty('testForks') ?: '2').toString() as int
-    dependsOn genBetaMappings, recordSrgMojangProvenance1201, auditIntermediaryBridge1201To1211, auditSrgObfuscatedBridge1201, auditSrgIntermediaryBridge1201To1211, gen1192, 'genSrgIdentityChanges1192', gen1193, 'genSrgIdentityChanges1193', gen1194, 'genSrgIdentityChanges1194', gen1182, 'genSrgIdentityChanges1182', gen1181, 'genSrgIdentityChanges1181', gen1171, 'genSrgIdentityChanges1171', gen1165, 'genSrgIdentityChanges1165', gen1152, 'genSrgIdentityChanges1152', gen1144, 'genSrgIdentityChanges1144', gen1132
-    classpath += files(betaMappingsDir, srgMojangDir, srgMojangDir1192, srgMojangDir1193, srgMojangDir1194, srgMojangDir1182, srgMojangDir1181, srgMojangDir1171, srgMojangDir1165, srgMojangDir1152, srgMojangDir1144, srgMojangDir1132)
+    dependsOn genBetaMappings, recordSrgMojangProvenance1201, auditIntermediaryBridge1201To1211, auditSrgObfuscatedBridge1201, auditSrgIntermediaryBridge1201To1211, gen1192, 'genSrgIdentityChanges1192', gen1193, 'genSrgIdentityChanges1193', gen1194, 'genSrgIdentityChanges1194', gen1182, 'genSrgIdentityChanges1182', gen1181, 'genSrgIdentityChanges1181', gen1171, 'genSrgIdentityChanges1171', gen1165, 'genSrgIdentityChanges1165', gen1161, 'genSrgIdentityChanges1161', gen1152, 'genSrgIdentityChanges1152', gen1144, 'genSrgIdentityChanges1144', gen1132
+    classpath += files(betaMappingsDir, srgMojangDir, srgMojangDir1192, srgMojangDir1193, srgMojangDir1194, srgMojangDir1182, srgMojangDir1181, srgMojangDir1171, srgMojangDir1165, srgMojangDir1161, srgMojangDir1152, srgMojangDir1144, srgMojangDir1132)
     // -PtestTables (tools/dev/gate.sh): the name tables of 1.0 to 1.6.3 on the test classpath only. -Pmappings125 also packs them into the loader jar.
     if (project.hasProperty('testTables')) {
         dependsOn 'genMappings125'

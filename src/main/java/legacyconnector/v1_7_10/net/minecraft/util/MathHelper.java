@@ -83,7 +83,9 @@ public class MathHelper {
     }
 
     public static double abs_max(double a, double b) {
-        return Math.max(Math.abs(a), Math.abs(b));
+        a = Math.abs(a);
+        b = Math.abs(b);
+        return a > b ? a : b; // as the original with a value that is no number
     }
 
     public static int bucketInt(int v, int bucket) {
@@ -147,7 +149,8 @@ public class MathHelper {
     }
 
     public static double parseDoubleWithDefaultAndMax(String s, double def, double max) {
-        return Math.max(max, parseDoubleWithDefault(s, def));
+        double v = parseDoubleWithDefault(s, def);
+        return v < max ? max : v;
     }
 
     public static int roundUpToPowerOfTwo(int v) {
@@ -164,8 +167,9 @@ public class MathHelper {
         return v != 0 && (v & v - 1) == 0;
     }
 
+    /** Rounded down; -1 for zero and for negative numbers but the smallest. */
     public static int calculateLogBaseTwo(int v) {
-        return 31 - Integer.numberOfLeadingZeros(roundUpToPowerOfTwo(v));
+        return v < 0 && v != Integer.MIN_VALUE ? -1 : 31 - Integer.numberOfLeadingZeros(v);
     }
 
     public static int func_154354_b(int a, int b) {

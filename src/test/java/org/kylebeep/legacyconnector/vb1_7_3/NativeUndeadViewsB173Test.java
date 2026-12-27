@@ -46,4 +46,18 @@ class NativeUndeadViewsB173Test {
         assertEquals("/mob/zombie.png",zombie.mcc$texture());assertEquals(.5F,zombie.mcc$movementSpeed());
         assertEquals("/mob/skeleton.png",skeleton.mcc$texture());assertEquals("/mob/pigzombie.png",pig.mcc$texture());assertTrue(pig.mcc$fireImmune());
     }
+    @Test void theGamesSpidersPigsChickensAndEnemiesHaveTheirBetaKind()throws Exception {
+        var monster=legacyconnector.vb1_7_3.net.minecraft.entity.Monster.class;
+        assertEquals(SpiderEntity.class,view(nativeEntity(net.minecraft.world.entity.monster.Spider.class)).getClass());
+        assertEquals(legacyconnector.vb1_7_3.net.minecraft.entity.passive.PigEntity.class,view(nativeEntity(net.minecraft.world.entity.animal.Pig.class)).getClass());
+        assertEquals(legacyconnector.vb1_7_3.net.minecraft.entity.passive.ChickenEntity.class,view(nativeEntity(net.minecraft.world.entity.animal.Chicken.class)).getClass());
+        var phantom=view(nativeEntity(net.minecraft.world.entity.monster.Phantom.class));
+        assertInstanceOf(monster,phantom);assertInstanceOf(legacyconnector.vb1_7_3.net.minecraft.entity.FlyingEntity.class,phantom);
+        var hoglin=view(nativeEntity(net.minecraft.world.entity.monster.hoglin.Hoglin.class));
+        assertInstanceOf(monster,hoglin);assertInstanceOf(legacyconnector.vb1_7_3.net.minecraft.entity.passive.AnimalEntity.class,hoglin);
+        var cube=view(nativeEntity(net.minecraft.world.entity.monster.MagmaCube.class));
+        assertInstanceOf(monster,cube);assertFalse(cube instanceof SlimeEntity);
+        assertInstanceOf(legacyconnector.vb1_7_3.net.minecraft.entity.WaterCreatureEntity.class,view(nativeEntity(net.minecraft.world.entity.animal.Cod.class)));
+        assertFalse(monster.isInstance(view(nativeEntity(net.minecraft.world.entity.animal.goat.Goat.class))));
+    }
 }

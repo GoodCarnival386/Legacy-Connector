@@ -6,6 +6,7 @@ public class MinecraftDummyContainer extends DummyModContainer {
 
     public MinecraftDummyContainer(String actualMCVersion) {
         super(mcc$metadata(actualMCVersion));
+        mcc$source = org.kylebeep.legacyconnector.core.ForgeContainers.source("minecraft");
         staticRange = legacyconnector.v1_12_2.net.minecraftforge.fml.common.versioning.VersionParser.parseRange("[" + actualMCVersion + "]");
     }
 

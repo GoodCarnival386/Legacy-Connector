@@ -141,7 +141,8 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
         }
     }
 
-    boolean blockAgrees(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction side) {
+    /** Whether the mod's block lets itself be placed there (its canPlaceBlockOnSide, which asks canPlaceBlockAt). */
+    public boolean blockAgrees(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction side) {
         if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBlock ib) || ib.getBlock() == null) return true;
         try {
             return ib.getBlock().canPlaceBlockOnSide(ItemCallbacks1122.world(level), legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos),

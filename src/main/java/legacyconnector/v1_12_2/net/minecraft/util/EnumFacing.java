@@ -141,7 +141,7 @@ public enum EnumFacing implements IStringSerializable {
     }
 
     public static EnumFacing fromAngle(double angle) {
-        return byHorizontalIndex((int) Math.floor(angle / 90.0D + 0.5D) & 3);
+        return byHorizontalIndex(legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(angle / 90.0D + 0.5D) & 3);
     }
 
     public float getHorizontalAngle() {

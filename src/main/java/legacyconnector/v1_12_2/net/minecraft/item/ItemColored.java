@@ -27,7 +27,7 @@ public class ItemColored extends ItemBlock {
     @Override
     protected String defaultKey(ItemStack stack) {
         String base = super.defaultKey(stack);
-        if (subtypeNames == null) return base;
+        if (subtypeNames == null || mcc$gamesKey(stack) != null) return base;
         int meta = stack.mcc$rawDamage();
         return meta >= 0 && meta < subtypeNames.length ? base + "." + subtypeNames[meta] : base;
     }

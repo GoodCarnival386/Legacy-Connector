@@ -11,9 +11,13 @@ This page says what happens with mods made for the other releases of a line, suc
   test in the game: a mod that fits can still have faults.
 - **Server test** means that a small set of mods made only for the releases in between also starts on a dedicated server and registers its content.
   So far this has been done for 1.12.x: 10 mods, none failed, 294 blocks, 1083 items and 11 creatures. For 1.15.x, eight mods loaded and all 2045 blocks passed the check. For 1.20, eight mods loaded and all 495 blocks passed the check.
+  For 1.14.2 and 1.14.3, eleven mods loaded and all 1110 blocks passed the check (suite `between114`); blocks and creatures of five of them draw in a
+  client (scenario `between114-blocks`).
+  For 1.19, ten mods made only for 1.19, 1.19.1, 1.19.3 and 1.19.4 loaded and none failed (suite `mc119`); 17 candle cake blocks of one of them are
+  placeholders, because 1.21.1 takes only a candle as the candle of a cake.
   For 1.6 and older, one set per line: 1.6.1 and 1.6.2 with 14 mods (681 items, 88 blocks), 1.5 and 1.5.1 with 11 mods (164 items, 24 blocks), 1.4.4 to 1.4.6
-  (501 items, 70 blocks), 1.2.3 and 1.2.4 with 9 mods (173 items, 27 blocks); no mod failed.
-  The sets for 1.2.3 to 1.6.2 are the suites `between12`, `between14`, `between15` and `between16` in `tools/dev/verify/suites/`.
+  (501 items, 70 blocks), 1.4.2 with 6 mods (312 items, 51 blocks), 1.2.3 and 1.2.4 with 9 mods (173 items, 27 blocks); no mod failed.
+  The sets for 1.2.3 to 1.6.2 are the suites `between12`, `between14`, `between142`, `between15` and `between16` in `tools/dev/verify/suites/`.
 - The samples are up to about 60 of the most downloaded Forge builds on Modrinth that do **not** also name the supported release.
 - A line gets an **x** (1.12.x) when mods for all its releases fit about as well as those for the supported one.
 
@@ -24,24 +28,24 @@ This page says what happens with mods made for the other releases of a line, suc
 | **1.12.x** | 1.12 | 1.12.2 | 58 of 59 | 52 of 53 | works like 1.12.2 (server test passed) |
 | | 1.12.1 | 1.12.2 | 34 of 35 | 52 of 53 | works like 1.12.2 |
 | **1.20** | 1.20 | 1.20.1 | 47 of 48 | 27 of 29 | works like 1.20.1 (server test passed) |
-| **1.19** | 1.19 | 1.19.2 | 38 of 47 | 27 of 28 | a bit behind 1.19.2, fixes in work |
-| | 1.19.1 | 1.19.2 | 51 of 56 | 27 of 28 | nearly like 1.19.2 |
-| | 1.19.3 | refused, or 1.20.1 when the mod allows it | 11 of 35 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
-| | 1.19.4 | refused, or 1.20.1 when the mod allows it | 13 of 58 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
+| **1.19.x** | 1.19 | 1.19.2 | 40 of 47 | 27 of 28 | a bit behind 1.19.2 (server test passed) |
+| | 1.19.1 | 1.19.2 | 53 of 56 | 27 of 28 | nearly like 1.19.2 (server test passed) |
+| | 1.19.3 | the 1.19.2 pipeline, after a stage of its own | 34 of 37 | 27 of 28 | nearly like 1.19.2 (server test passed) |
+| | 1.19.4 | the 1.19.2 pipeline, after a stage of its own | 55 of 58 | 27 of 28 | nearly like 1.19.2 (server test passed) |
 | **1.18** | 1.18 | 1.18.2, with a step of its own | 39 of 51 | 27 of 30 | most fit; some world generation code still does not (server test passed) |
 | | 1.18.1 | 1.18.2, with a step of its own | 36 of 46 | 27 of 30 | same as 1.18 |
 | **1.17.x** | 1.17 | 1.17.1 | 5 of 5 | 36 of 37 | works like 1.17.1 (Forge was never made for 1.17 itself, so there are hardly any such mods) |
-| **1.16** | 1.16.4 | 1.16.5 | 60 of 60 | 36 of 37 | works like 1.16.5 |
+| **1.16.x** | 1.16.4 | 1.16.5 | 60 of 60 | 36 of 37 | works like 1.16.5 |
 | | 1.16.3 | 1.16.5 | 56 of 58 | 36 of 37 | works like 1.16.5 |
 | | 1.16.2 | 1.16.5 | 53 of 54 | 36 of 37 | works like 1.16.5 |
-| | 1.16.1 | 1.16.5 | 28 of 51 | 36 of 37 | partly: 1.16.2 changed biomes, registries and screens; a step is in work |
-| | 1.16 | 1.16.5 | 37 of 45 | 36 of 37 | partly: misses the same things as 1.16.1 |
+| | 1.16.1 | 1.16.5 | 45 of 51 | 36 of 37 | nearly like 1.16.5, with a step of its own (server and client test passed on a few mods) |
+| | 1.16 | 1.16.5 | 40 of 46 | 36 of 37 | takes the same step as 1.16.1 |
 | **1.15.x** | 1.15 | 1.15.2 | 29 of 31 | 37 of 41 | works like 1.15.2 (server test passed) |
 | | 1.15.1 | 1.15.2 | 45 of 51 | 37 of 41 | works like 1.15.2 |
-| **1.14** | 1.14.3 | 1.14.4 | 22 of 32 | 30 of 43 | like 1.14.4, which itself still misses a lot |
-| | 1.14.2 | 1.14.4 | 17 of 32 | 30 of 43 | behind 1.14.4: some names were changed in 1.14.4 |
-| | 1.14, 1.14.1 | 1.14.4 | too few mods to tell | 30 of 43 | taken |
-| **1.13** | 1.13, 1.13.1 | 1.13.2 | 0 of 4 | 23 of 41 | does not work yet; 1.13.2 itself still misses a lot |
+| **1.14.x** | 1.14.3 | 1.14.4 | 31 of 32 | 37 of 43 | works like 1.14.4 (server and client test passed) |
+| | 1.14.2 | 1.14.4 | 30 of 32 | 37 of 43 | works like 1.14.4 (server and client test passed) |
+| | 1.14, 1.14.1 | 1.14.4 | Forge released no builds for these | 37 of 43 | nothing missing |
+| **1.13** | 1.13, 1.13.1 | 1.13.2 | Forge released no builds for these | 28 of 41 | nothing missing |
 | **1.11.x** | 1.11 | 1.11.2 | 29 of 30 | 49 of 54 | works like 1.11.2 |
 | | 1.11.1 | 1.11.2 | 3 of 3 | 49 of 54 | works like 1.11.2 |
 | **1.10.x** | 1.10 | 1.10.2 | 26 of 26 | 48 of 54 | works like 1.10.2 |
@@ -59,12 +63,12 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.6.3 | 1.6.4 | no mods made only for it found | 41 of 42 | taken |
 | **1.5.x** | 1.5.1 | 1.5.2, with a name table of its own | 19 of 19 | 41 of 44 | works like 1.5.2 (server test passed) |
 | | 1.5 | 1.5.2, with a name table of its own | 13 of 13 | 41 of 44 | works like 1.5.2 (server test passed) |
-| **1.4** | 1.4.6 | 1.4.7, with a name table of its own | 6 of 8 | 43 of 44 | works like 1.4.7 (server test passed) |
+| **1.4.x** | 1.4.6 | 1.4.7, with a name table of its own | 6 of 8 | 43 of 44 | works like 1.4.7 (server test passed) |
 | | 1.4.5 | 1.4.7, with a name table of its own | 18 of 19 | 43 of 44 | works like 1.4.7 (server test passed) |
 | | 1.4.4 | 1.4.7, with a name table of its own | 8 of 8 | 43 of 44 | works like 1.4.7 (server test passed) |
-| | 1.4.2 | 1.4.7, with a name table of its own | 13 of 15 | 43 of 44 | works like 1.4.7 |
+| | 1.4.2 | 1.4.7, with a name table of its own | 13 of 15 | 43 of 44 | works like 1.4.7 (server test passed) |
 | | 1.4, 1.4.1, 1.4.3 | 1.4.7 | too few mods to tell | 43 of 44 | taken |
-| **1.3** | 1.3.1 | 1.3.2, with a name table of its own | too few mods to tell | 28 of 32 | taken; most of its mods are client mods |
+| **1.3.x** | 1.3.1 | 1.3.2, with a name table of its own | too few mods to count | 28 of 32 | works like 1.3.2: the three mods we have (Elemental Creepers, Rei's Minimap, Timber) do their main job in a client test |
 | **1.2.x** | 1.2.4 | 1.2.5, with a name table of its own | 3 of 3 | 43 of 46 (1.2.5) | works like 1.2.5 (server test passed) |
 | | 1.2.3 | 1.2.5, with a name table of its own | 14 of 14 | 43 of 46 (1.2.5) | works like 1.2.5 (server test passed) |
 | | 1.2.1, 1.2.2 | 1.2.5 | no mod to measure | 43 of 46 (1.2.5) | a mod would be read as 1.2.5; the one jar found (also made for 1.2.3) replaces the game's own classes and is not taken |
@@ -74,10 +78,17 @@ The figure for 1.2.5 is that of its larger archive corpus ([Legacy 1.2.5 corpus]
 
 ### Builds that do not link fully
 
+- **1.19.3:** Animatic Title uses a drawing method of text labels, Iceberg a tooltip painter and Distant Horizons the game's lighting and chunk internals
+  that the layer does not have.
+- **1.19.4:** two mods read fields their own classes do not have, so the fault is in the mod. Symlink Check creates a world storage object the layer
+  does not have.
 - **1.4.2:** Not Enough Items 1.4.2.1 uses two members (`ConfigFile.getSortedTagList`, `ServerUtils.getWorld`) that the CodeChickenCore build measured
   with it (0.6.12) does not have. MiscPeripherals 1.3b1 needs ComputerCraft and CCTurtle, which were not in the set; nothing else is missing.
 - **1.4.6:** ChickenChunks 1.3.1.2 and EnderStorage 1.4.1.5 both use `PacketCustom.sendToPlayer`, which the CodeChickenCore build measured with them
   (0.8.1.3) does not have.
+
+Forge's file list has builds for 1.13.2, 1.14.2, 1.14.3 and 1.14.4, and none for 1.13, 1.13.1, 1.14 and 1.14.1. A jar that names one of these four was
+built against a neighbouring release or is not a Forge mod.
 
 Minecraft 1.20.2 and later releases before 1.21.1 are not covered.
 
