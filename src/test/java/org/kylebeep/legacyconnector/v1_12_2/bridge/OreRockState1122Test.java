@@ -86,6 +86,16 @@ class OreRockState1122Test {
         assertFalse(TwinOres1122.stateNamesRock(ores, Mineral.LIGNITE.ordinal()), "lignite is what is mined here");
     }
 
+    /** Placed deepslate blocks of an earlier build stay ores: those of the block itself and of each block its subtypes were split into. */
+    @Test void theDeepslateBlocksOfASplitBlockReadAsItsOres() {
+        var blocks = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+        var first = net.minecraft.world.level.block.Blocks.IRON_ORE;
+        var second = net.minecraft.world.level.block.Blocks.GOLD_ORE;
+        TwinOres1122.skipped(blocks.getKey(first), List.of(new SubtypeBlocks1122.Part(first, null, null), new SubtypeBlocks1122.Part(second, null, null)));
+        assertSame(first, blocks.get(blocks.getKey(first).withSuffix("_deepslate")));
+        assertSame(second, blocks.get(blocks.getKey(second).withSuffix("_deepslate")));
+    }
+
     @Test void aMetadataWithoutAStateSaysNothing() {
         assertFalse(TwinOres1122.stateNamesRock(new Ores(), 15));
     }
