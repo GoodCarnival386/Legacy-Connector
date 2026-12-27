@@ -442,7 +442,7 @@ public final class Legacy1122BlockCore {
     }
 
     /** {@code IBlockState.useNeighborBrightness()}; asked for every block a chunk mesh looks at, so the state is only looked up for a block with an answer of its own. */
-    boolean usesNeighborBrightness(BlockState state) {
+    public boolean mcc$usesNeighborBrightness(BlockState state) {
         try {
             return legacy.getUseNeighborBrightness(neighborBrightness || legacy.mcc$vanilla != null ? state(state) : null);
         } catch (RuntimeException | LinkageError e) {

@@ -220,10 +220,9 @@ public interface Legacy1122BlockHostBase {
         return mcc$core().legacy();
     }
 
-    /** Whether the block takes its light from the places above and beside it ({@code Block.useNeighborBrightness}). */
     default boolean mcc$usesNeighborBrightness(BlockState state) {
-        Legacy1122BlockCore core = mcc$core();
-        return core != null && core.usesNeighborBrightness(state);
+        Legacy1122BlockCore c = mcc$core();
+        return c != null && c.mcc$usesNeighborBrightness(state);
     }
 
     default BlockState stateForMeta(int meta) {
