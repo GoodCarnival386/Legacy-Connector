@@ -70,7 +70,7 @@ public final class Hierarchy {
 
     /** Classes jars of other legacy versions hold: not absent at run time (see {@link LegacyJarTransformer#bundledByOtherVersions}). */
     public void bundledElsewhere(java.util.Set<String> names) {
-        this.bundledElsewhere = names;
+        this.bundledElsewhere = TranslationDeps.asked(SetAnswersHosted.ELSEWHERE, names);
     }
 
     /** True for a class only a jar of another legacy version holds (the jar being linked has no copy for its own version). */
@@ -434,7 +434,7 @@ public final class Hierarchy {
     /** Whether a mod class of the set below {@code owner} (this jar's or another's) declares the instance method {@code nameAndDesc} itself. */
     public boolean overriddenBelow(String owner, String nameAndDesc) {
         for (ClassInfo c : local.values()) if (overrides(c, owner, nameAndDesc)) return true;
-        for (ClassInfo c : peers.values()) if (!local.containsKey(c.name) && overrides(c, owner, nameAndDesc)) return true;
+        for (ClassInfo c : SetView.of(peers).declaring(nameAndDesc)) if (!local.containsKey(c.name) && overrides(c, owner, nameAndDesc)) return true;
         return false;
     }
 

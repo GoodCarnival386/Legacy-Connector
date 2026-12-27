@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # How long a start spends on the legacy jars (one line with wall time and busy cores per phase): with an empty cache, with every translation there,
 # and with one missing. The server is ended as soon as that part is over; no world is made. PROFILE=1 records the empty start with Java Flight
-# Recorder and prints the hottest methods while the classes are read and while the jars are translated.
+# Recorder and prints the hottest methods while the classes are read and while the jars are translated. ONLY_EMPTY=1 stops after the first start.
 #   usage: translation-share.sh <folder of jars> <mc version> <name part of the jar to translate again> [heap]
 set -u
 cd "$(dirname "$0")/../../.." || exit 1
@@ -23,6 +23,7 @@ start() { # name [java argument]
   cp "$live" "$log" 2>/dev/null
   grep -aq "$end" "$log" 2>/dev/null || { echo "SHARE FAILED $mc $1: that part did not end"; tail -5 "$out/$mc-$1.out" | cut -c1-300; return 1; }
   echo "SHARE $mc $1: $(grep -ac 'Legacy Connector: translated ' "$log") translated, first line $(head -1 "$log" | clock), end $(grep -a "$end" "$log" | clock), load $(cut -d' ' -f1 /proc/loadavg)"
+  grep -a "coremods read: " "$log" | sed 's/.*coremods read: /  coremods read: /' | cut -c1-600
   grep -aE "$end|read the classes of|had no usable translation|legacy coremod transformers \(" "$log" | sed 's/.*Legacy Connector: /  /' | cut -c1-1500
 }
 if [ -n "${PROFILE:-}" ]; then
@@ -35,6 +36,21 @@ if [ -n "${PROFILE:-}" ]; then
   for w in "reading $s $b" "translating $b $c" "all $a $c"; do set -- $w; echo "SHARE $mc hottest while $1 ($2 to $3)"; "$java" tools/dev/perf/JfrWindow.java "$out/$mc.jfr" "$2" "$3" all 45 2>&1 | cut -c1-200; done
   rm -f "$out/$mc.jfr"
 else start empty || exit 1; fi
+# every entry of every translated jar with a digest of its bytes (not its time): two builds that translate alike write the same list
+python3 - "$d/.legacyconnector/cache" "$out/$mc-content.txt" <<'PY'
+import glob, hashlib, os, re, sys, zipfile
+# the manifest names the build that translated
+stamp = re.compile(rb"LegacyConnector-(Translator-Version|Notice): [^\r\n]*(\r?\n [^\r\n]*)*")
+lines = set()
+for f in glob.glob(sys.argv[1] + "/**/*.jar", recursive=True):
+    jar = re.sub(r"-[0-9a-f]{16}(?=[.-])", "", os.path.relpath(f, sys.argv[1]))
+    with zipfile.ZipFile(f) as z:
+        for n in set(z.namelist()): lines.add(jar + "\t" + n + "\t" + hashlib.sha256(stamp.sub(b"", z.read(n)) if n == "META-INF/MANIFEST.MF" else z.read(n)).hexdigest()[:24])
+lines = sorted(lines)
+open(sys.argv[2], "w").write("\n".join(lines) + "\n")
+print("SHARE content of", len(lines), "file(s):", hashlib.sha256("\n".join(lines).encode()).hexdigest()[:24])
+PY
+[ -n "${ONLY_EMPTY:-}" ] && { rm -rf "$d"; exit 0; }
 start second; start third
 f=$(ls "$d"/.legacyconnector/cache/ | grep -F "$one" | grep '\.jar$' | head -1); [ -n "$f" ] || { echo "SHARE FAILED no translation named like $one"; exit 1; }
 rm -f "$d/.legacyconnector/cache/$f"; echo "removed $f"; start one-missing
