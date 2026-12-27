@@ -1,6 +1,6 @@
-# How far a mob of a Minecraft 1.2.5 mod notices a player. Read in the original (World's search for the closest vulnerable player): 1.2.5 looks at the distance alone; from 1.4.7 on a
-# sneaking player counts from 0.8 of it and an invisible one from 0.07. The fire creeper of Elemental Creepers 2.3 is a creeper of the game: it looks 16 blocks far. So a player who sneaks
-# 14 to 15 blocks away, or is invisible 10 blocks away, is noticed, and one 18 blocks away is not. Each time a new creeper, since one keeps its target.
+# How far a creeper of a Minecraft 1.2.5 mod notices a player. The fire creeper of Elemental Creepers 2.3 is a creeper of the game and finds its player with the game's own task, 16 blocks
+# far, by the distance alone. So a player who sneaks 14 to 15 blocks away, or is invisible 10 blocks away, is noticed, and one 18 blocks away is not. Each time a new creeper, since one
+# keeps its target. (Mobs that ask the world for a player to hunt: wisp125-sees-sneaking.)
 # judge: -sneaking, -invisible: the creeper stands on the platform; it wears the fire creeper's skin. Whether it noticed is in the numbers.
 #   NOPERF=1 SEARCH_EXTRA=<test jars> tools/dev/verify-client.sh creepers125-sees-sneaking      (needs the 1.2.5 join table, -Pmappings125)
 mods: 1.2.5 ElementalCreepers_v2.3_sp_MC1.2.5
