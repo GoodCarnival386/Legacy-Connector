@@ -38,6 +38,43 @@ class BlockSnapshot1710Test {
     }
 
     @Test
+    void aRejectedWriteDoesNotRestoreTileData() throws ReflectiveOperationException {
+        var world = Allocated.of(Grid.class).reset();
+        var target = Allocated.of(RejectingGrid.class).reset();
+        var tile = new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity();
+        target.setTileEntity(21, 5, 40, tile);
+        var data = new NBTTagCompound();
+        data.setInteger("x", 20);
+        var snapshot = new BlockSnapshot(world, 20, 5, 40, Blocks.furnace, 2, data);
+        assertFalse(snapshot.restoreToLocation(target, 21, 5, 40, true, false));
+        assertEquals(21, tile.xCoord);
+    }
+
+    static class RejectingGrid extends Grid {
+        @Override
+        public boolean setBlock(int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.block.Block block, int meta, int flags) {
+            return false;
+        }
+    }
+
+    @Test
+    void movingTileDataKeepsTheDestinationCoordinates() throws ReflectiveOperationException {
+        var world = Allocated.of(Grid.class).reset();
+        world.setBlock(20, 5, 40, Blocks.furnace, 2, 3);
+        world.setBlock(21, 6, 41, Blocks.furnace, 2, 3);
+        var source = new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity();
+        var target = new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity();
+        world.setTileEntity(20, 5, 40, source);
+        world.setTileEntity(21, 6, 41, target);
+        var snapshot = BlockSnapshot.getBlockSnapshot(world, 20, 5, 40);
+        assertTrue(snapshot.restoreToLocation(world, 21, 6, 41, false, false));
+        assertEquals(21, target.xCoord);
+        assertEquals(6, target.yCoord);
+        assertEquals(41, target.zCoord);
+        assertEquals(20, snapshot.nbt.getInteger("x"));
+    }
+
+    @Test
     void itIsSavedAndReadAgain() throws ReflectiveOperationException {
         var data = new NBTTagCompound();
         data.setInteger("burning", 7);

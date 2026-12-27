@@ -230,7 +230,7 @@ public class BlockSnapshot {
         // (the modern snapshot's own restore gives up when the state stands already: the tile entity's data would stay away)
         var modernState = mcc$modern != null && mcc$madeOf == replaced ? mcc$modern.getState() : StatesBridge1122.toModern(replaced);
         if (modernState == null) return false;
-        level.setBlock(target, modernState, flags);
+        if (!level.setBlock(target, modernState, flags) && level.getBlockState(target) != modernState) return false;
         if (nbt != null) {
             var be = level.getBlockEntity(target);
             if (be != null) {

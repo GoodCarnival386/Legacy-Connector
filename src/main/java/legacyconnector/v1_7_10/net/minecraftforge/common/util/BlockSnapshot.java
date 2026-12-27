@@ -129,7 +129,8 @@ public class BlockSnapshot {
 
     /** The block at the snapshot's position now. */
     public Block getCurrentBlock() {
-        return getWorld().getBlock(x, y, z);
+        World current = getWorld();
+        return current == null ? null : current.getBlock(x, y, z);
     }
 
     public World getWorld() {
@@ -155,16 +156,25 @@ public class BlockSnapshot {
      * {@code x & 15, z & 15}, another place in most chunks; it is read where the block is.
      */
     public boolean restoreToLocation(World world, int x, int y, int z, boolean force, boolean applyPhysics) {
+        Block replaced = getReplacedBlock();
+        if (world == null || replaced == null) return false;
         int flags = applyPhysics ? 3 : 2;
-        if (getCurrentBlock() != getReplacedBlock() || world.getBlockMetadata(x, y, z) != meta) {
-            if (!force) return false;
-            world.setBlock(x, y, z, getReplacedBlock(), meta, flags);
+        if (!force && (getCurrentBlock() != replaced || world.getBlockMetadata(x, y, z) != meta)) return false;
+        if (world.getBlock(x, y, z) != replaced || world.getBlockMetadata(x, y, z) != meta) {
+            if (!world.setBlock(x, y, z, replaced, meta, flags)
+                    && (world.getBlock(x, y, z) != replaced || world.getBlockMetadata(x, y, z) != meta)) return false;
         }
-        world.setBlockMetadataWithNotify(x, y, z, meta, flags);
         world.markBlockForUpdate(x, y, z);
         if (nbt != null) {
             var te = world.getTileEntity(x, y, z);
-            if (te != null) te.readFromNBT(nbt);
+            if (te != null) {
+                var data = (NBTTagCompound) nbt.copy();
+                data.setInteger("x", x);
+                data.setInteger("y", y);
+                data.setInteger("z", z);
+                te.readFromNBT(data);
+                te.markDirty();
+            }
         }
         return true;
     }

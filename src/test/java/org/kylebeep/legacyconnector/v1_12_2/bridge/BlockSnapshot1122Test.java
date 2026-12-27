@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.BlocksLevel;
+import org.kylebeep.legacyconnector.EmptyBlocks;
 import org.kylebeep.legacyconnector.GameForTests;
 
 /** Forge 1.12.2's snapshot of a block: what restore() asks first, how it is saved, and the event of several blocks placed by no player. */
@@ -42,6 +43,26 @@ class BlockSnapshot1122Test {
         assertTrue(level.getBlockState(AT).is(Blocks.GOLD_BLOCK));
         assertTrue(snapshot.restore(true, false));
         assertTrue(level.getBlockState(AT).is(Blocks.STONE));
+    }
+
+    @Test
+    void aRejectedWriteDoesNotTouchTheDestinationTile() {
+        var access = (net.minecraft.world.level.LevelAccessor) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[] {net.minecraft.world.level.LevelAccessor.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "setBlock" -> false;
+                    case "getBlockState" -> Blocks.GOLD_BLOCK.defaultBlockState();
+                    case "getBlockEntity" -> throw new AssertionError("must not restore into the wrong block");
+                    default -> null;
+                });
+        var land = new legacyconnector.v1_12_2.net.minecraft.world.World(EmptyBlocks.level()) {
+            @Override
+            public net.minecraft.world.level.LevelAccessor mcc$access() {
+                return access;
+            }
+        };
+        var state = legacyconnector.v1_12_2.net.minecraft.init.Blocks.STONE.getDefaultState();
+        var snapshot = new BlockSnapshot(land, OLD, state, new NBTTagCompound());
+        assertFalse(snapshot.restore(true));
     }
 
     @Test
