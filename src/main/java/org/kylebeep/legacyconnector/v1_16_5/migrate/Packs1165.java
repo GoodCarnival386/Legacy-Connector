@@ -33,6 +33,11 @@ public final class Packs1165 {
         return constructor.create(id, title(pack, id), required, resources, metadata, position, source, false);
     }
 
+    /** The opened pack a pack constructor written as a lambda was handed beside its supplier (lib-lambdas.tsv). */
+    public static PackResources open(Supplier<PackResources> resources) {
+        return resources.get();
+    }
+
     /** 1.16's title of a pack: its name ({@code PackResources.getName()}, 1.21.1's {@code packId()}). */
     private static Component title(PackResources pack, String id) {
         String name = pack == null ? null : pack.packId();

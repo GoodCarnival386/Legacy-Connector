@@ -1,0 +1,110 @@
+package org.kylebeep.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.loader.LegacyVersion;
+import org.objectweb.asm.Handle;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+
+/** Lambdas and method references for game interfaces whose method another version reshaped: the class bridges do not reach them, the lib-lambdas.tsv rows do. */
+class ReshapedLambdasTest {
+    private static final String SOURCE = "org/kylebeep/legacyconnector/v1_19_2/migrate/RepositorySource1192";
+    private static final String CONSTRUCTOR = "org/kylebeep/legacyconnector/v1_19_2/migrate/PackConstructor1192";
+    private static final String PACK = "net/minecraft/server/packs/repository/Pack";
+    private static final String OLD_PACK = "(Ljava/lang/String;ZLjava/util/function/Supplier;Lnet/minecraft/server/packs/PackResources;"
+            + "Lnet/minecraft/server/packs/metadata/pack/PackMetadataSection;L" + PACK + "$Position;";
+
+    private final ClassNode node = new ClassNode();
+    private final MethodNode site = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "make", "()V", null, null);
+
+    private InvokeDynamicInsnNode apply(LegacyVersion version, String type, String name, String desc, Handle body) {
+        node.version = Opcodes.V1_8;
+        node.name = "dev/example/Mod";
+        node.superName = "java/lang/Object";
+        node.access = Opcodes.ACC_PUBLIC;
+        node.interfaces = new ArrayList<>();
+        Handle factory = new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;"
+                        + "Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        var lambda = new InvokeDynamicInsnNode(name, "()L" + type + ";", factory, Type.getMethodType(desc),
+                body != null ? body : new Handle(Opcodes.H_INVOKESTATIC, node.name, "body", desc, false), Type.getMethodType(desc));
+        site.instructions.add(lambda);
+        site.instructions.add(new InsnNode(Opcodes.POP));
+        site.instructions.add(new InsnNode(Opcodes.RETURN));
+        site.maxStack = 1;
+        node.methods.add(site);
+        var h = new Mc1201Hierarchy().add(node);
+        Mc1201Migration.apply(node, h, Mc1201Tables.loadChain(ForwardStage.chainFrom(version)));
+        return lambda;
+    }
+
+    private MethodNode adapter(InvokeDynamicInsnNode lambda) {
+        Handle to = (Handle) lambda.bsmArgs[1];
+        return node.methods.stream().filter(m -> m.name.equals(to.getName()) && m.desc.equals(to.getDesc())).findFirst().orElseThrow();
+    }
+
+    private static boolean calls(MethodNode m, String owner, String name) {
+        for (var in : m.instructions) if (in instanceof MethodInsnNode c && c.owner.equals(owner) && c.name.equals(name)) return true;
+        return false;
+    }
+
+    @Test
+    void aPackFinderIsHandedItsMap() {
+        for (LegacyVersion version : new LegacyVersion[] {LegacyVersion.V1_14_4, LegacyVersion.V1_15_2}) {
+            var test = new ReshapedLambdasTest();
+            var lambda = test.apply(version, SOURCE, "loadPacks", "(Ljava/util/Map;L" + CONSTRUCTOR + ";)V", null);
+            assertEquals(Type.getMethodType("(Ljava/util/function/Consumer;L" + CONSTRUCTOR + ";)V"), lambda.bsmArgs[0], version.toString());
+            assertTrue(calls(test.adapter(lambda), "org/kylebeep/legacyconnector/v1_15_2/migrate/Packs1152", "map"));
+            assertTrue(calls(test.adapter(lambda), "dev/example/Mod", "body"));
+        }
+    }
+
+    @Test
+    void aPackConstructorReferenceGetsTheOpenedPack() {
+        String modern = "(Ljava/lang/String;Lnet/minecraft/network/chat/Component;ZLjava/util/function/Supplier;Lnet/minecraft/server/packs/metadata/pack/PackMetadataSection;L"
+                + PACK + "$Position;L" + PACK + "Source;Z)L" + PACK + ";";
+        for (LegacyVersion version : new LegacyVersion[] {LegacyVersion.V1_15_2, LegacyVersion.V1_16_5}) {
+            var test = new ReshapedLambdasTest();
+            String args = OLD_PACK + (version == LegacyVersion.V1_16_5 ? "L" + PACK + "Source;" : "") + ")";
+            var lambda = test.apply(version, CONSTRUCTOR, "create", args + "L" + PACK + ";", new Handle(Opcodes.H_NEWINVOKESPECIAL, PACK, "<init>", args + "V", false));
+            assertEquals(Type.getMethodType(modern), lambda.bsmArgs[0], version.toString());
+            MethodNode adapter = test.adapter(lambda);
+            assertTrue(calls(adapter, "org/kylebeep/legacyconnector/v1_16_5/migrate/Packs1165", "open"));
+            assertTrue(calls(adapter, "org/kylebeep/legacyconnector/v1_1" + (version == LegacyVersion.V1_16_5 ? "6_5/migrate/Packs1165" : "5_2/migrate/Packs1152"), "newPack"));
+        }
+    }
+
+    @Test
+    void aResourceProviderKeepsItsAnswer() {
+        String provider = "net/minecraft/server/packs/resources/ResourceProvider";
+        for (LegacyVersion version : new LegacyVersion[] {LegacyVersion.V1_17_1, LegacyVersion.V1_18_2}) {
+            var test = new ReshapedLambdasTest();
+            var lambda = test.apply(version, provider, "getResource", "(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/server/packs/resources/Resource;", null);
+            String old = "org/kylebeep/legacyconnector/v1_18_2/migrate/Resources1182$Provider1182";
+            assertEquals("()L" + old + ";", lambda.desc, version.toString());
+            var wrap = (MethodInsnNode) lambda.getNext();
+            assertEquals("org/kylebeep/legacyconnector/v1_18_2/migrate/Resources1182.provider(L" + old + ";)L" + provider + ";", wrap.owner + "." + wrap.name + wrap.desc);
+        }
+    }
+
+    @Test
+    void aDrawableAndASoundListenerFollowTheirInterface() {
+        var drawable = apply(LegacyVersion.V1_19_2, "net/minecraft/client/gui/components/Renderable", "render", "(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V", null);
+        assertEquals(Type.getMethodType("(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"), drawable.bsmArgs[0]);
+        assertTrue(calls(adapter(drawable), "org/kylebeep/legacyconnector/v1_19_2/migrate/Gui1192", "pose"));
+        for (LegacyVersion version : new LegacyVersion[] {LegacyVersion.V1_19_2, LegacyVersion.V1_20_1}) {
+            String heard = "(Lnet/minecraft/client/resources/sounds/SoundInstance;Lnet/minecraft/client/sounds/WeighedSoundEvents;";
+            var listener = new ReshapedLambdasTest().apply(version, "net/minecraft/client/sounds/SoundEventListener", "onPlaySound", heard + ")V", null);
+            assertEquals(Type.getMethodType(heard + "F)V"), listener.bsmArgs[0], version.toString());
+        }
+    }
+}
