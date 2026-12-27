@@ -1109,6 +1109,7 @@ public final class LegacyJarTransformer {
             slotless += SlotlessInventories.apply(node, hierarchy, version);
             org.kylebeep.legacyconnector.loader.transform.compat.BuildCraftChestPairing.apply(node, version);
             if (jar.sourceVersion == LegacyVersion.V1_2_5) org.kylebeep.legacyconnector.loader.transform.compat.BuildCraftWorlds125.apply(node, version);
+            if (org.kylebeep.legacyconnector.loader.transform.compat.InventoryPetsFoodList1710.apply(node, version) > 0) result.notes.add("The custom pet's food list has room for every item");
             if (org.kylebeep.legacyconnector.loader.transform.compat.Ic2MinerDepth.apply(node, version) > 0) result.notes.add("The mining machine digs down to the bottom of the world, not only to y=0");
             org.kylebeep.legacyconnector.loader.transform.compat.AtumKilnRecipeIds.apply(node, version);
             org.kylebeep.legacyconnector.loader.transform.compat.HeeEndReset1710.apply(node, version);

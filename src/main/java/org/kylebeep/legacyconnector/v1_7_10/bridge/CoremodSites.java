@@ -152,6 +152,12 @@ public final class CoremodSites {
             new Class<?>[] {PLAYER, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class},
             "net/minecraft/entity/player/EntityPlayer.func_70665_d(Lnet/minecraft/util/DamageSource;F)V#after:fload 2");
 
+    /** EntityPlayer.damageEntity: the damage armour, enchantments and absorption left, just before it is taken off the health. Values: player, source, amount. */
+    public static final Site PLAYER_DAMAGE_LEFT = site("player damage after armour and absorption",
+            new Class<?>[] {PLAYER, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class},
+            "net/minecraft/entity/player/EntityPlayer.func_70665_d(Lnet/minecraft/util/DamageSource;F)V"
+                    + "#after:invokevirtual net/minecraft/entity/player/EntityPlayer.func_110149_m(F)V");
+
     /**
      * NetHandlerPlayServer.processVanilla250Packet, first thing: true leaves the packet out. FML 7.10 handed this method only the payloads of channels no mod
      * registered with it ({@code FmlChannelBridge.deliver} calls the place there, before the game's own {@code MC|} channels). Values: packet, net handler.
@@ -958,25 +964,25 @@ public final class CoremodSites {
          */
         public static final Site FIRST_PERSON_ARM = site("first person arm", new Class<?>[] {
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class},
-                "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#head-cancel");
+                "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#head-cancel").ofModel();
         /**
          * RenderPlayer.renderFirstPersonArm, first thing, the other way round: a hook that answers false leaves the game's own arm out, the method goes
          * on after it (Fisk's Superheroes draws a suit's arm there). Values: the player renderer, the player.
          */
         public static final Site FIRST_PERSON_ARM_DRAWS = site("first person arm (whether the game draws it)", new Class<?>[] {
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class},
-                "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#head").returns(boolean.class);
+                "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#head").returns(boolean.class).ofModel();
         /** RenderPlayer.renderFirstPersonArm, last thing (after the arm is drawn). Values: the player renderer, the player. */
         public static final Site FIRST_PERSON_ARM_END = site("first person arm (end)", new Class<?>[] {
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class},
-                "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#tail");
+                "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#tail").ofModel();
         /**
          * RenderPlayer.renderFirstPersonArm, first thing, for hooks that answer nothing (a mod binds its own model parts to the renderer's main model there;
          * the arm is then drawn through those parts, see {@code CoremodClientSites}). Values: the player renderer, the player.
          */
         public static final Site FIRST_PERSON_ARM_START = site("first person arm (start)", new Class<?>[] {
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class},
-                "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#head").returns(void.class);
+                "net/minecraft/client/renderer/entity/RenderPlayer.func_82441_a(Lnet/minecraft/entity/player/EntityPlayer;)V#head").returns(void.class).ofModel();
 
         private static final Class<?> LIVING_RENDERER = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RendererLivingEntity.class;
         private static final Class<?> PLAYER_RENDERER = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.class;
@@ -1710,7 +1716,7 @@ public final class CoremodSites {
             return this;
         }
 
-        /** Hooks inside the biped model: worn armor 1.7.10 did not have reads as a piece it had ({@link ModelHookArmor}). */
+        /** Hooks that pose or draw the player (the biped model, the first person arm): worn armor 1.7.10 did not have reads as a piece it had ({@link ModelHookArmor}). */
         Site ofModel() {
             this.ofModel = true;
             return this;
@@ -1763,11 +1769,6 @@ public final class CoremodSites {
 
         /** Calls every hook, ignoring results. */
         public void fire(Object... values) {
-            if (ofModel) ModelHookArmor.during(() -> callAll(values));
-            else callAll(values);
-        }
-
-        private void callAll(Object[] values) {
             for (Bound b : bound()) if (!b.apart()) call(b, values);
         }
 
@@ -1915,6 +1916,13 @@ public final class CoremodSites {
         }
 
         private Object call(Bound b, Object[] values) {
+            if (!ofModel) return invoke(b, values);
+            Object[] answer = new Object[1];
+            ModelHookArmor.during(() -> answer[0] = invoke(b, values));
+            return answer[0];
+        }
+
+        private Object invoke(Bound b, Object[] values) {
             try {
                 Object[] args = new Object[b.from.length];
                 for (int i = 0; i < args.length; i++) {
@@ -2052,6 +2060,16 @@ public final class CoremodSites {
                 float amount = e.getAmount();
                 float changed = ((Number) PLAYER_DAMAGE.modify(2, EntityBridge.wrap(player), EventBridge1710.legacySource(e.getSource()), amount)).floatValue();
                 if (changed != amount) e.setAmount(changed);
+            });
+        }
+        if (PLAYER_DAMAGE_LEFT.listed()) {
+            // last, so the other mods' changes are in; the game takes the absorption off after this event, so that share is kept out of what the hook sees
+            gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre e) -> {
+                if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player player) || !PLAYER_DAMAGE_LEFT.active()) return;
+                float absorbed = Math.min(player.getAbsorptionAmount(), e.getNewDamage());
+                float left = Math.max(0.0F, e.getNewDamage() - absorbed);
+                float changed = ((Number) PLAYER_DAMAGE_LEFT.modify(2, EntityBridge.wrap(player), EventBridge1710.legacySource(e.getSource()), left)).floatValue();
+                if (changed != left) e.setNewDamage(absorbed + changed);
             });
         }
         if (XP_ORB_TICK.listed()) {
