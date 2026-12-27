@@ -37,6 +37,7 @@ public abstract class HandledScreen extends Screen {
         int x = (width - backgroundWidth) / 2;
         int y = (height - backgroundHeight) / 2;
         drawBackground(delta);
+        GuiDrawB173.slotsNext();
         GuiDrawB173.push();
         GuiDrawB173.translate(x, y, 0);
         try {
