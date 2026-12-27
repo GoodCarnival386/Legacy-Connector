@@ -361,6 +361,7 @@ public final class ContentB173 {
         ARMOR.add(name);
         return ARMOR.size() - 1;
     }
-    public static synchronized String armorTexture(int index){return ARMOR.get(index);}
+    /** The set of an armor item's render index. Beta looked it up only to draw a worn piece: an item with an index nobody registered exists too (it gets the first set). */
+    public static synchronized String armorTexture(int index){return ARMOR.get(index>=0&&index<ARMOR.size()?index:0);}
 
 }
