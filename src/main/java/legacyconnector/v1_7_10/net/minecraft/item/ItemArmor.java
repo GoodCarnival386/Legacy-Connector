@@ -5,6 +5,9 @@ package legacyconnector.v1_7_10.net.minecraft.item;
  * slot and gives its armor points (see LegacyItemAdapter / ItemBridge).
  */
 public class ItemArmor extends legacyconnector.v1_7_10.net.minecraft.item.Item {
+    /** The hits armour of durability factor 1 takes, from the helmet to the boots; mods read and change it. */
+    private static final int[] maxDamageArray = {11, 16, 15, 13};
+
     public final int armorType;
     public final int damageReduceAmount;
     public final int renderIndex;
@@ -117,7 +120,6 @@ public class ItemArmor extends legacyconnector.v1_7_10.net.minecraft.item.Item {
         GOLD(7, new int[] {2, 5, 3, 1}, 25),
         DIAMOND(33, new int[] {3, 8, 6, 3}, 10);
 
-        private static final int[] MAX_DAMAGE_ARRAY = {11, 16, 15, 13};
         private final int maxDamageFactor;
         private final int[] damageReductionAmountArray;
         private final int enchantability;
@@ -131,7 +133,7 @@ public class ItemArmor extends legacyconnector.v1_7_10.net.minecraft.item.Item {
         }
 
         public int getDurability(int armorType) {
-            return MAX_DAMAGE_ARRAY[armorType] * maxDamageFactor;
+            return maxDamageArray[armorType] * maxDamageFactor;
         }
 
         public int getDamageReductionAmount(int armorType) {
@@ -186,7 +188,7 @@ public class ItemArmor extends legacyconnector.v1_7_10.net.minecraft.item.Item {
     }
 
     private static final String[] mcc$OVERLAYS = {"leather_helmet_overlay", "leather_chestplate_overlay", "leather_leggings_overlay", "leather_boots_overlay"};
-    private legacyconnector.v1_7_10.net.minecraft.util.IIcon mcc$overlay;
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon overlayIcon;
 
     /** Leather is drawn in two layers: the dyed icon and vanilla's undyed trimmings (all versions: the overlay is vanilla's for a mod's armour too). */
     @Override
@@ -197,7 +199,7 @@ public class ItemArmor extends legacyconnector.v1_7_10.net.minecraft.item.Item {
     @Override
     public void registerIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
         super.registerIcons(register);
-        if (material == ArmorMaterial.CLOTH && armorType >= 0 && armorType < 4) mcc$overlay = register.registerIcon(mcc$OVERLAYS[armorType]);
+        if (material == ArmorMaterial.CLOTH && armorType >= 0 && armorType < 4) overlayIcon = register.registerIcon(mcc$OVERLAYS[armorType]);
     }
 
     @Override
@@ -205,7 +207,7 @@ public class ItemArmor extends legacyconnector.v1_7_10.net.minecraft.item.Item {
         if (pass == 1 && mcc$vanilla == null && material == ArmorMaterial.CLOTH) {
             // 1.4.7: the trimmings are nine rows below the icon in the sprite sheet
             if (iconIndex >= 0 && iconIndex + 144 < 256) return org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.mcc$icon(this, iconIndex + 144);
-            if (iconIndex < 0 && mcc$overlay != null) return mcc$overlay;
+            if (iconIndex < 0 && overlayIcon != null) return overlayIcon;
         }
         return super.getIconFromDamageForRenderPass(damage, pass);
     }

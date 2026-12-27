@@ -251,4 +251,101 @@ public class PlayerControllerMP {
         var m = mode();
         return m != null && local() != null && m.isServerControlledInventory();
     }
+
+    /** Phantom: the game. */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.client.Minecraft mc;
+
+    public static legacyconnector.v1_7_10.net.minecraft.client.Minecraft mcc$get$mc(PlayerControllerMP e) {
+        return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+    }
+
+    /** Phantom: the connection to the server. */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.client.network.NetHandlerPlayClient netClientHandler;
+
+    public static legacyconnector.v1_7_10.net.minecraft.client.network.NetHandlerPlayClient mcc$get$netClientHandler(PlayerControllerMP e) {
+        return legacyconnector.v1_7_10.net.minecraft.client.network.NetHandlerPlayClient.INSTANCE;
+    }
+
+    /** Phantom: whether a block is being broken. */
+    @Deprecated
+    public boolean isHittingBlock;
+
+    public static boolean mcc$get$isHittingBlock(PlayerControllerMP e) {
+        var m = mode();
+        return m != null && m.isDestroying();
+    }
+
+    /** Phantom: how far the block being broken is, 0 to 1. */
+    @Deprecated
+    public float curBlockDamageMP;
+
+    public static float mcc$get$curBlockDamageMP(PlayerControllerMP e) {
+        return org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(net.minecraft.client.multiplayer.MultiPlayerGameMode.class, mode(), "destroyProgress") instanceof Float f ? f : 0.0F;
+    }
+
+    public static void mcc$set$curBlockDamageMP(PlayerControllerMP e, float v) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.client.multiplayer.MultiPlayerGameMode.class, mode(), "destroyProgress", v);
+    }
+
+    /** Phantom: the ticks the block has been hit (every fourth makes its sound). */
+    @Deprecated
+    public float stepSoundTickCounter;
+
+    public static float mcc$get$stepSoundTickCounter(PlayerControllerMP e) {
+        return org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(net.minecraft.client.multiplayer.MultiPlayerGameMode.class, mode(), "destroyTicks") instanceof Float f ? f : 0.0F;
+    }
+
+    public static void mcc$set$stepSoundTickCounter(PlayerControllerMP e, float v) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.client.multiplayer.MultiPlayerGameMode.class, mode(), "destroyTicks", v);
+    }
+
+    /** Phantom: the ticks until the next block can be hit. */
+    @Deprecated
+    public int blockHitDelay;
+
+    public static int mcc$get$blockHitDelay(PlayerControllerMP e) {
+        return org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.getInt(net.minecraft.client.multiplayer.MultiPlayerGameMode.class, mode(), "destroyDelay");
+    }
+
+    public static void mcc$set$blockHitDelay(PlayerControllerMP e, int v) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.client.multiplayer.MultiPlayerGameMode.class, mode(), "destroyDelay", v);
+    }
+
+    private static net.minecraft.core.BlockPos mcc$hitBlock() {
+        return org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(net.minecraft.client.multiplayer.MultiPlayerGameMode.class, mode(), "destroyBlockPos") instanceof net.minecraft.core.BlockPos p ? p : new net.minecraft.core.BlockPos(-1, -1, -1);
+    }
+
+    /** Phantom: the block being broken. */
+    @Deprecated
+    public int currentBlockX;
+
+    public static int mcc$get$currentBlockX(PlayerControllerMP e) {
+        return mcc$hitBlock().getX();
+    }
+
+    /** Phantom: the block being broken. */
+    @Deprecated
+    public int currentBlockY;
+
+    public static int mcc$get$currentBlockY(PlayerControllerMP e) {
+        return mcc$hitBlock().getY();
+    }
+
+    /** Phantom: the block being broken. */
+    @Deprecated
+    public int currentblockZ;
+
+    public static int mcc$get$currentblockZ(PlayerControllerMP e) {
+        return mcc$hitBlock().getZ();
+    }
+
+    /** Phantom: the stack the block is being broken with. */
+    @Deprecated
+    public ItemStack currentItemHittingBlock;
+
+    public static ItemStack mcc$get$currentItemHittingBlock(PlayerControllerMP e) {
+        return org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(net.minecraft.client.multiplayer.MultiPlayerGameMode.class, mode(), "destroyingItem") instanceof net.minecraft.world.item.ItemStack s && !s.isEmpty() ? ItemStack.mcc$wrap(s) : null;
+    }
 }

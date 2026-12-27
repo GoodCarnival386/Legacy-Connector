@@ -21,22 +21,22 @@ import legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.TerrainGen;
  */
 public class ChunkProviderGenerate implements IChunkProvider {
     private final Random rand;
-    private NoiseGeneratorOctaves noiseGen1;
-    private NoiseGeneratorOctaves noiseGen2;
-    private NoiseGeneratorOctaves noiseGen3;
-    private NoiseGeneratorPerlin surfaceNoise;
+    private NoiseGeneratorOctaves field_147431_j;
+    private NoiseGeneratorOctaves field_147432_k;
+    private NoiseGeneratorOctaves field_147429_l;
+    private NoiseGeneratorPerlin field_147430_m;
     public NoiseGeneratorOctaves noiseGen5;
     public NoiseGeneratorOctaves noiseGen6;
     public NoiseGeneratorOctaves mobSpawnerNoise;
     private final World worldObj;
     private final boolean mapFeaturesEnabled;
-    private final double[] noiseField = new double[825];
+    private final double[] field_147434_q = new double[825];
     private final float[] parabolicField = new float[25];
     private double[] stoneNoise = new double[256];
-    private double[] noise3;
-    private double[] noise1;
-    private double[] noise2;
-    private double[] noise6;
+    private double[] field_147427_d;
+    private double[] field_147428_e;
+    private double[] field_147425_f;
+    private double[] field_147426_g;
     private BiomeGenBase[] biomesForGeneration;
     private MapGenBase caveGenerator = new MapGenCaves();
     /**
@@ -67,22 +67,22 @@ public class ChunkProviderGenerate implements IChunkProvider {
         this.worldObj = world;
         this.mapFeaturesEnabled = mapFeaturesEnabled;
         this.rand = new Random(seed);
-        this.noiseGen1 = new NoiseGeneratorOctaves(rand, 16);
-        this.noiseGen2 = new NoiseGeneratorOctaves(rand, 16);
-        this.noiseGen3 = new NoiseGeneratorOctaves(rand, 8);
-        this.surfaceNoise = new NoiseGeneratorPerlin(rand, 4);
+        this.field_147431_j = new NoiseGeneratorOctaves(rand, 16);
+        this.field_147432_k = new NoiseGeneratorOctaves(rand, 16);
+        this.field_147429_l = new NoiseGeneratorOctaves(rand, 8);
+        this.field_147430_m = new NoiseGeneratorPerlin(rand, 4);
         this.noiseGen5 = new NoiseGeneratorOctaves(rand, 10);
         this.noiseGen6 = new NoiseGeneratorOctaves(rand, 16);
         this.mobSpawnerNoise = new NoiseGeneratorOctaves(rand, 8);
         for (int j = -2; j <= 2; j++) {
             for (int k = -2; k <= 2; k++) parabolicField[j + 2 + (k + 2) * 5] = 10.0F / (float) Math.sqrt(j * j + k * k + 0.2F);
         }
-        NoiseGenerator[] gens = {noiseGen1, noiseGen2, noiseGen3, surfaceNoise, noiseGen5, noiseGen6, mobSpawnerNoise};
+        NoiseGenerator[] gens = {field_147431_j, field_147432_k, field_147429_l, field_147430_m, noiseGen5, noiseGen6, mobSpawnerNoise};
         gens = TerrainGen.getModdedNoiseGenerators(world, rand, gens);
-        this.noiseGen1 = (NoiseGeneratorOctaves) gens[0];
-        this.noiseGen2 = (NoiseGeneratorOctaves) gens[1];
-        this.noiseGen3 = (NoiseGeneratorOctaves) gens[2];
-        this.surfaceNoise = (NoiseGeneratorPerlin) gens[3];
+        this.field_147431_j = (NoiseGeneratorOctaves) gens[0];
+        this.field_147432_k = (NoiseGeneratorOctaves) gens[1];
+        this.field_147429_l = (NoiseGeneratorOctaves) gens[2];
+        this.field_147430_m = (NoiseGeneratorPerlin) gens[3];
         this.noiseGen5 = (NoiseGeneratorOctaves) gens[4];
         this.noiseGen6 = (NoiseGeneratorOctaves) gens[5];
         this.mobSpawnerNoise = (NoiseGeneratorOctaves) gens[6];
@@ -158,14 +158,14 @@ public class ChunkProviderGenerate implements IChunkProvider {
                 int l1 = (i1 + cellZ) * 33;
                 int i2 = (i1 + cellZ + 1) * 33;
                 for (int cellY = 0; cellY < 32; cellY++) {
-                    double d1 = noiseField[j1 + cellY];
-                    double d2 = noiseField[k1 + cellY];
-                    double d3 = noiseField[l1 + cellY];
-                    double d4 = noiseField[i2 + cellY];
-                    double d5 = (noiseField[j1 + cellY + 1] - d1) * 0.125D;
-                    double d6 = (noiseField[k1 + cellY + 1] - d2) * 0.125D;
-                    double d7 = (noiseField[l1 + cellY + 1] - d3) * 0.125D;
-                    double d8 = (noiseField[i2 + cellY + 1] - d4) * 0.125D;
+                    double d1 = field_147434_q[j1 + cellY];
+                    double d2 = field_147434_q[k1 + cellY];
+                    double d3 = field_147434_q[l1 + cellY];
+                    double d4 = field_147434_q[i2 + cellY];
+                    double d5 = (field_147434_q[j1 + cellY + 1] - d1) * 0.125D;
+                    double d6 = (field_147434_q[k1 + cellY + 1] - d2) * 0.125D;
+                    double d7 = (field_147434_q[l1 + cellY + 1] - d3) * 0.125D;
+                    double d8 = (field_147434_q[i2 + cellY + 1] - d4) * 0.125D;
                     for (int dy = 0; dy < 8; dy++) {
                         double d10 = d1;
                         double d11 = d2;
@@ -201,7 +201,7 @@ public class ChunkProviderGenerate implements IChunkProvider {
         event.mcc$syncIds();
         if (event.getResult() == legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event.Result.DENY) return;
         double d0 = 0.03125D;
-        stoneNoise = surfaceNoise.func_151599_a(stoneNoise, cx * 16, cz * 16, 16, 16, d0 * 2.0D, d0 * 2.0D, 1.0D);
+        stoneNoise = field_147430_m.func_151599_a(stoneNoise, cx * 16, cz * 16, 16, 16, d0 * 2.0D, d0 * 2.0D, 1.0D);
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 BiomeGenBase biome = biomes[z + x * 16];
@@ -211,12 +211,12 @@ public class ChunkProviderGenerate implements IChunkProvider {
     }
 
     public void func_147423_a(int x, int y, int z) {
-        noise6 = noiseGen6.generateNoiseOctaves(noise6, x, z, 5, 5, 200.0D, 200.0D, 0.5D);
+        field_147426_g = noiseGen6.generateNoiseOctaves(field_147426_g, x, z, 5, 5, 200.0D, 200.0D, 0.5D);
         double d0 = 684.412D;
         double d1 = 684.412D;
-        noise3 = noiseGen3.generateNoiseOctaves(noise3, x, y, z, 5, 33, 5, d0 / 80.0D, d1 / 160.0D, d0 / 80.0D);
-        noise1 = noiseGen1.generateNoiseOctaves(noise1, x, y, z, 5, 33, 5, d0, d1, d0);
-        noise2 = noiseGen2.generateNoiseOctaves(noise2, x, y, z, 5, 33, 5, d0, d1, d0);
+        field_147427_d = field_147429_l.generateNoiseOctaves(field_147427_d, x, y, z, 5, 33, 5, d0 / 80.0D, d1 / 160.0D, d0 / 80.0D);
+        field_147428_e = field_147431_j.generateNoiseOctaves(field_147428_e, x, y, z, 5, 33, 5, d0, d1, d0);
+        field_147425_f = field_147432_k.generateNoiseOctaves(field_147425_f, x, y, z, 5, 33, 5, d0, d1, d0);
         int l = 0;
         int i1 = 0;
         for (int j1 = 0; j1 < 5; j1++) {
@@ -241,7 +241,7 @@ public class ChunkProviderGenerate implements IChunkProvider {
                 root /= weights;
                 variation = variation * 0.9F + 0.1F;
                 root = (root * 4.0F - 1.0F) / 8.0F;
-                double d12 = noise6[i1] / 8000.0D;
+                double d12 = field_147426_g[i1] / 8000.0D;
                 if (d12 < 0.0D) d12 = -d12 * 0.3D;
                 d12 = d12 * 3.0D - 2.0D;
                 if (d12 < 0.0D) {
@@ -262,15 +262,15 @@ public class ChunkProviderGenerate implements IChunkProvider {
                 for (int j2 = 0; j2 < 33; j2++) {
                     double d6 = (j2 - d5) * 12.0D * 128.0D / 256.0D / d14;
                     if (d6 < 0.0D) d6 *= 4.0D;
-                    double d7 = noise1[l] / 512.0D;
-                    double d8 = noise2[l] / 512.0D;
-                    double d9 = (noise3[l] / 10.0D + 1.0D) / 2.0D;
+                    double d7 = field_147428_e[l] / 512.0D;
+                    double d8 = field_147425_f[l] / 512.0D;
+                    double d9 = (field_147427_d[l] / 10.0D + 1.0D) / 2.0D;
                     double d10 = (d9 < 0.0D ? d7 : d9 > 1.0D ? d8 : d7 + (d8 - d7) * d9) - d6;
                     if (j2 > 29) {
                         double d11 = (j2 - 29) / 3.0F;
                         d10 = d10 * (1.0D - d11) + -10.0D * d11;
                     }
-                    noiseField[l] = d10;
+                    field_147434_q[l] = d10;
                     l++;
                 }
             }

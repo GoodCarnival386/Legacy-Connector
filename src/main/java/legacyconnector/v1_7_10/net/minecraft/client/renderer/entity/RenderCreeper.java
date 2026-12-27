@@ -14,7 +14,7 @@ import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
  */
 public class RenderCreeper extends RenderLiving {
     private static final ResourceLocation armoredCreeperTextures = new ResourceLocation("textures/entity/creeper/creeper_armor.png");
-    private static final ResourceLocation CREEPER = new ResourceLocation("textures/entity/creeper/creeper.png");
+    private static final ResourceLocation creeperTextures = new ResourceLocation("textures/entity/creeper/creeper.png");
     private final ModelBase creeperModel = new ModelCreeper(2.0F);
 
     public RenderCreeper() {
@@ -88,11 +88,11 @@ public class RenderCreeper extends RenderLiving {
     }
 
     protected ResourceLocation getEntityTexture(EntityCreeper creeper) {
-        return CREEPER;
+        return creeperTextures;
     }
 
     @Override
     protected ResourceLocation getEntityTexture(Entity entity) {
-        return entity instanceof EntityCreeper creeper ? getEntityTexture(creeper) : CREEPER;
+        return entity instanceof EntityCreeper creeper ? getEntityTexture(creeper) : creeperTextures;
     }
 }
