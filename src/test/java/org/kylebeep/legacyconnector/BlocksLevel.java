@@ -26,6 +26,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         var level = Allocated.of(BlocksLevel.class);
         level.blocks = new HashMap<>(blocks);
         level.entities = new java.util.ArrayList<>();
+        level.tiles = new HashMap<>(); // no constructor ran
         level.teams = new net.minecraft.server.ServerScoreboard(null);
         Allocated.set(level, net.minecraft.world.level.Level.class, "random", net.minecraft.util.RandomSource.create(0));
         Allocated.set(level, net.minecraft.world.level.Level.class, "worldBorder", new net.minecraft.world.level.border.WorldBorder());
@@ -362,7 +363,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     public boolean writes;
 
     /** The block entities a test puts into a level that writes. */
-    public final Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> tiles = new java.util.HashMap<>();
+    public Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> tiles;
 
     private boolean writeAsAChunk(BlockPos pos, BlockState state) {
         BlockState old = getBlockState(pos);

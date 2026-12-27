@@ -99,6 +99,7 @@ class BlockSnapshot1122Test {
             var level = stone();
             var host = new org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity(AT, Blocks.STONE.defaultBlockState());
             host.mcc$setLegacy(new testmod1122.MoreOverrides1122.Machine());
+            level.writes = true;
             level.tiles.put(AT, host);
             var own = new net.minecraft.nbt.CompoundTag();
             own.putString("id", "snapshots:machine");
