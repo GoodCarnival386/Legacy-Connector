@@ -2725,6 +2725,29 @@ net/minecraft/world/level/block/entity/BeehiveBlockEntity	tick	()V	org/kylebeep/
 net/minecraft/world/level/block/entity/BeehiveBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165	tickBeehiveDefault
 net/minecraft/world/level/block/entity/ChestBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165	tickChest
 net/minecraft/world/level/block/entity/ChestBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165	tickChestDefault
+# the other block entities that ticked themselves up to 1.16
+net/minecraft/world/level/block/entity/BeaconBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/BeaconBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/BellBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/BellBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/BrewingStandBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/BrewingStandBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/CampfireBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/CampfireBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/ConduitBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/ConduitBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/EnchantingTableBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/EnchantingTableBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/EnderChestBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/EnderChestBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/HopperBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/HopperBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/SpawnerBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/SpawnerBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
 net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getTotalCookTime	()I	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165	furnaceCookTime
 net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getTotalCookTime	()I@special	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165	furnaceCookTimeDefault
 net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	burn	(Lnet/minecraft/world/item/crafting/Recipe;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165	furnaceBurn
