@@ -185,7 +185,7 @@ public final class PlayerViewB173 extends legacyconnector.vb1_7_3.net.minecraft.
         beforePlacement=EntityViewsB173.Placement.of(this);
         writeSleepBack();
         if(health!=beforeHealth){PlayerHealthCapacityB173.commit(player,beforeHealth,health);player.setHealth(health);beforeHealth=health;}
-        if(air!=beforeAir){player.setAirSupply(air);beforeAir=air;}
+        if(air!=beforeAir){org.kylebeep.legacyconnector.core.LandBreath.put(player,air,()->isInFluid(legacyconnector.vb1_7_3.net.minecraft.block.material.Material.WATER));beforeAir=air;}
         if(fireTicks!=beforeFire){player.setRemainingFireTicks(fireTicks);beforeFire=fireTicks;}
         if(fallDistance!=beforeFallDistance){player.fallDistance=fallDistance;beforeFallDistance=fallDistance;}
         if(stepHeight!=beforeStepHeight){stepHeight(player,stepHeight);beforeStepHeight=stepHeight;}
