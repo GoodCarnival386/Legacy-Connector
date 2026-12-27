@@ -328,7 +328,7 @@ public abstract class StructureComponent {
         var be = access.getBlockEntity(p);
         if (be instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity container && resourceLocationIn != null) {
             container.setLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(resourceLocationIn.getNamespace(), resourceLocationIn.getPath())), rand.nextLong());
+                    legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableList.mcc$game(resourceLocationIn)), rand.nextLong());
         }
         return true;
     }
@@ -346,7 +346,7 @@ public abstract class StructureComponent {
         var be = access.getBlockEntity(p);
         if (be instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity container && lootTableIn != null) {
             container.setLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(lootTableIn.getNamespace(), lootTableIn.getPath())), rand.nextLong());
+                    legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableList.mcc$game(lootTableIn)), rand.nextLong());
         }
         return true;
     }

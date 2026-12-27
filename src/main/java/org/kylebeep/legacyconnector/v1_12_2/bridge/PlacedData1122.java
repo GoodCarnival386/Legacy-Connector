@@ -285,7 +285,8 @@ final class PlacedData1122 {
             CompoundTag c = (CompoundTag) value;
             ResourceLocation id = c.contains("LootTable", Tag.TAG_STRING) ? ResourceLocation.tryParse(c.getString("LootTable")) : null;
             if (id == null) return false;
-            set(stack, DataComponents.CONTAINER_LOOT, new SeededContainerLoot(ResourceKey.create(Registries.LOOT_TABLE, id), c.getLong("LootTableSeed")));
+            set(stack, DataComponents.CONTAINER_LOOT, new SeededContainerLoot(ResourceKey.create(Registries.LOOT_TABLE,
+                    legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableList.mcc$game(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(id.toString()))), c.getLong("LootTableSeed")));
             return true;
         }
     }

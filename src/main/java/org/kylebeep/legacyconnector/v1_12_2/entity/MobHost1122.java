@@ -502,7 +502,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             var table = l.mcc$lootTable();
             if (table != null) {
                 return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
-                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(org.kylebeep.legacyconnector.core.Ids.modernModId(table.getNamespace()),
+                        "minecraft".equals(table.getNamespace()) ? legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableList.mcc$game(table)
+                        : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(org.kylebeep.legacyconnector.core.Ids.modernModId(table.getNamespace()),
                                 table.getPath()));
             }
         }
