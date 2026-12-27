@@ -36,7 +36,7 @@ class LandBreathTest {
         boolean water;
 
         private Old1122() {
-            super(null);
+            super((legacyconnector.v1_12_2.net.minecraft.world.World) null);
         }
 
         @Override
@@ -53,7 +53,7 @@ class LandBreathTest {
         boolean water;
 
         private Old1710() {
-            super(null);
+            super((legacyconnector.v1_7_10.net.minecraft.world.World) null);
         }
 
         @Override
