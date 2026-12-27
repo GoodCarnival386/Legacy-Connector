@@ -73,6 +73,31 @@ class SavedDataSharedNameTest {
     }
 
     @Test
+    void aFileOfTheOriginalGameIsReadUnderTheNewName() throws Exception {
+        save("data", NAME + ".dat", "{data:{networkData:[{lp:6}]}}");
+        SavedDataFiles.adoptShared(world);
+        DimensionDataStorage storage = new DimensionDataStorage(world.resolve("data").toFile(), null, RegistryAccess.EMPTY);
+        SavedDataFiles.migrate(storage);
+        SavedDataFiles.adoptOriginal(storage, NAME);
+        CompoundTag[] read = {null};
+        LayerSavedData.load(storage, SavedDataFiles.file(storage, NAME), "1.12.2", tag -> {
+            read[0] = tag.copy();
+            return new LayerSavedData.Part() {
+                @Override
+                public CompoundTag write() {
+                    return tag;
+                }
+
+                @Override
+                public boolean dirty() {
+                    return false;
+                }
+            };
+        });
+        assertEquals(net.minecraft.nbt.TagParser.parseTag("{networkData:[{lp:6}]}"), read[0]);
+    }
+
+    @Test
     void whenTheModernModLeavesTheLegacyOneStillFindsItsData() throws Exception {
         with(false);
         Path data = world.resolve("data");
