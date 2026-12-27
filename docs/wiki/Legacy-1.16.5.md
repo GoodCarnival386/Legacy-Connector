@@ -5,7 +5,7 @@ Forge 1.16.5 mods (Forge 36; 1.16.1 to 1.16.4 jars, Forge 32 to 35, come along) 
 C (1.19.2 to 1.20.1) and D (1.20.1 to NeoForge 1.21.1). There is no shim of its own. Measurements and the plan:
 [Legacy-1.16.5-Estimate](Legacy-1.16.5-Estimate.md), [the 1.16 to 1.19 plan](Legacy-1.16-1.19-Plan.md); this page says what is built.
 
-Status: plumbing, the name step and the first adapters of stage A1 are done. **Nothing has been played in a game client.** A dedicated server with
+Status: plumbing, the name step and the first adapters of stage A1 are done. Scripted client scenes ran for single mods and small sets (Botania, Immersive Engineering, Iron Furnaces, Twilight Forest, Eidolon, Mekanism, Biomes You Go and others; see [Server runs](#server-runs) and below); nobody has played with a set of such mods for a longer time. A dedicated server with
 the ATM 6 jars that link gets through mod construction and every registry event, and the registries freeze; it stops in the setup phase (common setup, deferred work), so it does not finish starting yet ([Server runs](#server-runs)); the link
 numbers below are the offline check.
 
@@ -961,7 +961,7 @@ World generation loss rows, round 2 (2026-12-19; unit tests, offline checks and 
   the rewrite calls), `Mc1201TablesAuditTest` (stand-in super classes), `StructureSpacing1171Test` (a 1.16/1.17 structure grid becomes a
   structure set that decodes as 1.21.1's random spread and picks the same chunks as the 1.16 `getPotentialFeatureChunk`).
 - Jars in `mods/1.16.5/` (or anywhere in `mods/`, recognised by their `mods.toml`). Test jars are user-supplied and gitignored; never commit them.
-- Server runs: see [Server runs](#server-runs). Nothing has been played in a game client.
+- Server runs: see [Server runs](#server-runs). Client: scripted scenes only.
 - Regression suite: `tools/dev/verify.sh mc1165` (`tools/dev/verify/suites/mc1165.txt`: eight small ATM 6 jars that link fully and need no other mod; the picker reads
   `test-mods-1165/`, so a pack copy in `test-mods-1165/atm6/` works). Baseline in `tools/dev/verify/baseline.json`.
 - Offline survey: `./gradlew gap1165 -Pgap.translate=true` (keep the translated jars with `-Pgap.translated.dir`), then `tools/compat/link_rate_1192.py` (layer gaps block
