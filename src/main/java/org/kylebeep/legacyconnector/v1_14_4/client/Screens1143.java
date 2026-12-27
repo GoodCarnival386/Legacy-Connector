@@ -25,8 +25,8 @@ public final class Screens1143 {
     }
 
     /** {@code ControlsScreen.parentScreen}: a field of the common options screen since 1.15. */
-    public static Screen lastScreen(OptionsSubScreen screen) {
-        return ObfuscationReflectionHelper.getPrivateValue(OptionsSubScreen.class, screen, "lastScreen");
+    public static Screen lastScreen(Object screen) {
+        return ObfuscationReflectionHelper.getPrivateValue(OptionsSubScreen.class, (OptionsSubScreen) screen, "lastScreen");
     }
 
     /** {@code ForgeHooksClient.onInputUpdate(player, input)}: a mod that moves the player itself posts the event as the game would. */
