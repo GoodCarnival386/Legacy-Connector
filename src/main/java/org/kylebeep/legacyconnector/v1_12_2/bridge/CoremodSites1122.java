@@ -684,12 +684,9 @@ public final class CoremodSites1122 {
                 pos.getZ(), pos.getX() + 1.0, pos.getY() + 1.0, pos.getZ() + 1.0);
         if (!COLLISION_BOXES.cancels(StatesBridge1122.toLegacy(state), world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos), cell, boxes,
                 view)) return null;
-        net.minecraft.world.phys.shapes.VoxelShape shape = net.minecraft.world.phys.shapes.Shapes.empty();
-        for (legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB box : boxes) {
-            shape = net.minecraft.world.phys.shapes.Shapes.or(shape, net.minecraft.world.phys.shapes.Shapes.create(box.minX - pos.getX(), box.minY - pos.getY(),
-                    box.minZ - pos.getZ(), box.maxX - pos.getX(), box.maxY - pos.getY(), box.maxZ - pos.getZ()));
-        }
-        return shape;
+        org.kylebeep.legacyconnector.core.BoxShapes shape = new org.kylebeep.legacyconnector.core.BoxShapes();
+        for (legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB box : boxes) shape.add(box.mcc$modern(), pos);
+        return shape.shape();
     }
 
     /** {@link #BEACON_EFFECTS}. */

@@ -41,20 +41,14 @@ public final class TranslatedRenderGuard {
             draw.run();
             return;
         }
-        PoseStack.Pose top = pose.last();
+        int depth = EventPoseGuard.depth(pose);
         try {
             draw.run();
-            if (pose.last() != top) {
-                int popped = 0;
-                while (pose.last() != top && !pose.clear()) {
-                    pose.popPose();
-                    popped++;
-                }
-                if (LEAKED.add(type)) LOG.warn("Legacy Connector: the renderer {} returned with {} pose entr{} still pushed; popped (logged once)",
-                        type.getName(), popped, popped == 1 ? "y" : "ies");
-            }
+            int popped = popTo(pose, depth);
+            if (popped > 0 && LEAKED.add(type)) LOG.warn("Legacy Connector: the renderer {} returned with {} pose entr{} still pushed; popped (logged once)",
+                    type.getName(), popped, popped == 1 ? "y" : "ies");
         } catch (RuntimeException | LinkageError e) {
-            while (pose.last() != top && !pose.clear()) pose.popPose();
+            popTo(pose, depth);
             if (FAILED.add(type)) {
                 LOG.error("Legacy Connector: the renderer {} failed and is left out from now on (its blocks draw without it)", type.getName(), e);
             }
@@ -69,18 +63,30 @@ public final class TranslatedRenderGuard {
     private static final Set<Object> LEAKED_BY = ConcurrentHashMap.newKeySet();
 
     /**
-     * Pops what was pushed above {@code top} since it was read; {@code source} (an entity type, a renderer class...) is named once. Returns how many
+     * Pops what was pushed beyond {@code depth} ({@link #depth}) since it was read; {@code source} (an entity type, a renderer class...) is named once. Returns how many
      * entries were popped.
      */
-    public static int balance(PoseStack pose, PoseStack.Pose top, Object source) {
-        int popped = 0;
-        while (pose.last() != top && !pose.clear()) {
-            pose.popPose();
-            popped++;
-        }
+    public static int balance(PoseStack pose, int depth, Object source) {
+        int popped = popTo(pose, depth);
         if (popped > 0 && LEAKED_BY.add(source))
             LOG.warn("Legacy Connector: drawing {} left {} pose entr{} pushed (a mod's layer or render listener); popped (logged once)", source, popped,
                     popped == 1 ? "y" : "ies");
+        return popped;
+    }
+
+    /** The entries on the stack, to hand to {@link #balance} afterwards. */
+    public static int depth(PoseStack pose) {
+        return EventPoseGuard.depth(pose);
+    }
+
+    /**
+     * Brings the stack back to {@code depth} and answers how many entries were popped. Depth, not the identity of the top entry: a renderer may pop its
+     * caller's entry and push a fresh one in its place (to reset the transform), which is balanced, and popping "until the old entry" then emptied
+     * the stack under the world renderer (a 1.18.1 mod's drawer renderer).
+     */
+    private static int popTo(PoseStack pose, int depth) {
+        int popped = 0;
+        for (; EventPoseGuard.depth(pose) > depth && !pose.clear(); popped++) pose.popPose();
         return popped;
     }
 

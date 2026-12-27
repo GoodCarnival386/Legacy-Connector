@@ -1,0 +1,6 @@
+# 1.16.1 -> 1.16.5 (forward stage A01). Written by tools/gen_forward_1161.py from forward/1.15.2/ (the rows for what 1.16.2 and later changed);
+# rows below the line "# --- hand" are kept.
+net/minecraft/world/level/block/state/StateDefinition$Factory	create	(Ljava/lang/Object;Lcom/google/common/collect/ImmutableMap;)Lnet/minecraft/world/level/block/state/StateHolder;	(Ljava/lang/Object;Lit/unimi/dsi/fastutil/objects/Reference2ObjectArrayMap;Lcom/mojang/serialization/MapCodec;)Ljava/lang/Object;	-	0,1:MiscCompat.immutableStateValues
+net/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorType	deserialize	(Lcom/mojang/serialization/Dynamic;)Ljava/lang/Object;	interface:org/kylebeep/legacyconnector/v1_15_2/migrate/Deserialized1152$ProcessorType
+net/minecraft/world/level/levelgen/structure/pools/StructurePoolElementType	deserialize	(Lcom/mojang/serialization/Dynamic;)Ljava/lang/Object;	interface:org/kylebeep/legacyconnector/v1_15_2/migrate/Deserialized1152$ElementType
+net/minecraft/world/level/levelgen/structure/templatesystem/RuleTestType	deserialize	(Lcom/mojang/serialization/Dynamic;)Ljava/lang/Object;	interface:org/kylebeep/legacyconnector/v1_15_2/migrate/Deserialized1152$TestType

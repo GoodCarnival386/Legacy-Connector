@@ -249,4 +249,24 @@ public class WorldServer extends World {
                 count == 0 ? offsetZ * speed : 0.0D);
         if (options != null) s.sendParticles(options, x, y, z, count, offsetX, offsetY, offsetZ, speed);
     }
+
+    /** Phantom: whether saving is switched off (the name says the opposite). */
+    @Deprecated
+    public boolean levelSaving;
+
+    public static boolean mcc$get$levelSaving(WorldServer e) {
+        return e.mcc$fullLevel() instanceof ServerLevel s && s.noSave;
+    }
+
+    public static void mcc$set$levelSaving(WorldServer e, boolean v) {
+        if (e.mcc$fullLevel() instanceof ServerLevel s) s.noSave = v;
+    }
+
+    /** Phantom: the server of this world. */
+    @Deprecated
+    public MinecraftServer mcServer;
+
+    public static MinecraftServer mcc$get$mcServer(WorldServer e) {
+        return e.mcc$fullLevel() instanceof ServerLevel s ? MinecraftServer.mcc$wrap(s.getServer()) : null;
+    }
 }

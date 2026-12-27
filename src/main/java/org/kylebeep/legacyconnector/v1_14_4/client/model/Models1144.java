@@ -1,7 +1,6 @@
 package org.kylebeep.legacyconnector.v1_14_4.client.model;
 
 import com.google.common.collect.ImmutableMap;
-import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.datafixers.util.Either;
@@ -164,12 +163,7 @@ public final class Models1144 {
     public static UnbakedModel retexture(UnbakedModel model, ImmutableMap<String, String> textures) {
         if (model instanceof Retexture own) return own.retexture(textures);
         if (!(model instanceof BlockModel block) || textures.isEmpty()) return model;
-        Map<String, Either<Material, String>> map = new HashMap<>();
-        textures.forEach((name, value) -> {
-            if (value.startsWith("#")) map.put(name, Either.right(value.substring(1)));
-            else if (!value.isEmpty()) map.put(name, Either.left(blockMaterial(ResourceLocation.parse(value))));
-        });
-        return new Child(block, map, null);
+        return new Child(block, ObjModel1144.textures(textures), null);
     }
 
     /** {@code model.process(customData)}: only a mod's own model reads it. */
@@ -216,14 +210,7 @@ public final class Models1144 {
 
     /** {@code OBJLoader.INSTANCE.loadModel(location)}: the file as a model with NeoForge's {@code .obj} geometry. */
     public static UnbakedModel loadObj(OBJLoader1165 loader, ResourceLocation location) {
-        JsonObject model = new JsonObject();
-        model.addProperty("loader", "neoforge:obj");
-        String path = location.getPath();
-        model.addProperty("model", location.getNamespace() + ":" + (path.startsWith("models/") ? path : "models/" + path));
-        model.addProperty("automatic_culling", false);
-        BlockModel read = BlockModel.fromString(model.toString());
-        read.name = location.toString();
-        return read;
+        return new ObjModel1144(location);
     }
 
     // ------------------------------------------------------------------ geometries (Forge 28's ModelLoaderRegistry2)

@@ -177,3 +177,5 @@ net/minecraft/core/dispenser/AbstractProjectileDispenseBehavior	org/kylebeep/leg
 # the callback a vehicle places its rider with
 net/minecraft/world/entity/Entity$MoveCallback	net/minecraft/world/entity/Entity$MoveFunction	hand
 net/minecraft/world/entity/ai/goal/MoveBackToVillage	net/minecraft/world/entity/ai/goal/MoveBackToVillageGoal	hand
+# the list of numbered rows, which 1.16 dropped (SlotGui)
+net/minecraft/client/gui/components/ScrolledSelectionList	org/kylebeep/legacyconnector/v1_15_2/migrate/LegacySlotList1152	hand

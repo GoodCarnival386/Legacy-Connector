@@ -65,7 +65,7 @@ public final class Mc1171Jars {
         }
         if (wide && forgeMajor < 0 && inFolder(path)) return "the file is in mods/" + FOLDER + "/";
         String classes = classEvidence(zip);
-        if (classes == null) classes = Mc1182Jars.srgIds(zip, FOLDER, Mc1182Jars.FOLDER);
+        if (classes == null) classes = Mc1182Jars.srgIds(zip, FOLDER, Mc1182Jars.FOLDER, "1.18.1") /* ids 1.18.1 has are no proof of 1.17.1 */;
         return classes;
     }
 

@@ -32,7 +32,7 @@ public final class InventoryReturn1182 {
     /** Whether the version's client sent clicks for a window that was not the open one. */
     static boolean clicksAnyWindow(String source) {
         return switch (source) {
-            case "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2" -> true;
+            case "1.13.2", "1.14.4", "1.15.2", "1.16.1", "1.16.5", "1.17.1", "1.18.2" -> true;
             default -> false;
         };
     }

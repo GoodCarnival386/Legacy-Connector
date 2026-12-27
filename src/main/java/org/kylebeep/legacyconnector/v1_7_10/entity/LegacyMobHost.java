@@ -1642,6 +1642,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     }
 
     private boolean inTeam;
+    private final org.kylebeep.legacyconnector.core.entity.NamedTeams.Named namedTeam = new org.kylebeep.legacyconnector.core.entity.NamedTeams.Named();
 
     /** {@code getTeam}: a mod's own answer; a tamed animal is of its owner's team. */
     @Override
@@ -1651,7 +1652,8 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         try {
             var team = l.getTeam();
             if (team == null) return null;
-            return team instanceof legacyconnector.v1_7_10.net.minecraft.scoreboard.ScorePlayerTeam t ? t.mcc$modern() : super.getTeam();
+            return team instanceof legacyconnector.v1_7_10.net.minecraft.scoreboard.ScorePlayerTeam t
+                    ? org.kylebeep.legacyconnector.core.entity.NamedTeams.answered(this, namedTeam, t.mcc$modern()) : super.getTeam();
         } finally {
             inTeam = false;
         }

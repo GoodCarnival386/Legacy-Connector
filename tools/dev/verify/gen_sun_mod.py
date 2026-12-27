@@ -5,6 +5,8 @@ dimension with the overworld's land (3161 in 1.7.10, 3162 in 1.12.2) whose provi
 - ``getSunBrightness`` gives ``LcSunProvider.sun``; below zero it leaves the answer to the game;
 - in 1.12.2 ``getSkyRenderer`` gives, while ``LcSunProvider.sky`` is set, a sky of twelve half-transparent stripes in the south: one display list, called in
   twelve colours a frame, as The Betweenlands' sky calls its dome;
+- ... and while ``LcSky.clouds`` is set, the game's own fancy clouds instead, drawn by ``RenderGlobal.renderClouds`` as The Betweenlands' sky does for what
+  is seen through its rift. The camera is given and their age is ``LcSky.age``, so two pictures are equal; ``LcSky.nanos`` and ``calls`` time the call;
 - ``generateLightBrightnessTable`` fills the table with the game's own curve times ``LcSunProvider.scale``; ``refill()`` does it again later.
 
     py -3 tools/dev/verify/gen_sun_mod.py <out dir>      (writes <out dir>/lctestsun1710-1.0.jar and lctestsun1122-1.0.jar; needs JDK 21's javac)
@@ -49,7 +51,48 @@ SKY = """package lctest.sun1122;
 import org.lwjgl.opengl.GL11;
 public class LcSky extends net.minecraftforge.client.IRenderHandler {
     private int list;
+    public static volatile boolean clouds; public static volatile int age; public static volatile long nanos, calls;
+    private static void clouds(net.minecraft.client.Minecraft mc) {
+        net.minecraft.client.renderer.RenderGlobal game = mc.field_71438_f;
+        game.field_72773_u = age;
+        GL11.glDisable(2912);
+        mc.field_71474_y.field_74345_l = 2;
+        long from = System.nanoTime();
+        game.func_180447_b(0.0F, 2, 100.3, 64.0, 40.7);
+        nanos += System.nanoTime() - from; calls++;
+        mc.field_71474_y.field_74345_l = 0;
+        GL11.glEnable(2912);
+    }
+    /** A picture thrown onto the stripes from the camera, as The Betweenlands' rift does: generated coordinates through the camera's own matrices. */
+    public static volatile boolean projected;
+    private static final java.nio.FloatBuffer PLANE = floats(4), MATRIX = floats(16), VIEW = floats(16);
+    private static java.nio.FloatBuffer floats(int n) { return java.nio.ByteBuffer.allocateDirect(n * 4).order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer(); }
+    private static void project(net.minecraft.client.Minecraft mc, boolean on) {
+        if (on) {
+            GL11.glEnable(3553);
+            mc.field_71446_o.func_110577_a(new net.minecraft.util.ResourceLocation("textures/gui/advancements/backgrounds/stone.png"));
+            MATRIX.clear(); GL11.glGetFloat(2983, MATRIX); MATRIX.rewind();
+            VIEW.clear(); GL11.glGetFloat(2982, VIEW); VIEW.rewind();
+        }
+        for (int i = 0; i < 4; i++) {
+            if (!on) { GL11.glDisable(3168 + i); continue; }
+            GL11.glTexGeni(8192 + i, 9472, 9216);
+            PLANE.clear();
+            for (int k = 0; k < 4; k++) PLANE.put(k == i ? 1.0F : 0.0F);
+            PLANE.flip();
+            GL11.glTexGen(8192 + i, 9474, PLANE);
+            GL11.glEnable(3168 + i);
+        }
+        GL11.glMatrixMode(5890);
+        if (on) {
+            GL11.glPushMatrix(); GL11.glLoadIdentity(); GL11.glTranslatef(0.5F, 0.5F, 0); GL11.glScalef(0.5F, 0.5F, 1);
+            GL11.glMultMatrix(MATRIX); GL11.glMultMatrix(VIEW);
+        } else GL11.glPopMatrix();
+        GL11.glMatrixMode(5888);
+        if (!on) GL11.glDisable(3553);
+    }
     @Override public void render(float partial, net.minecraft.client.multiplayer.WorldClient world, net.minecraft.client.Minecraft mc) {
+        if (clouds) { GL11.glPushMatrix(); clouds(mc); GL11.glPopMatrix(); return; }
         if (list == 0) {
             list = GL11.glGenLists(1);
             GL11.glNewList(list, 4864);
@@ -61,6 +104,7 @@ public class LcSky extends net.minecraftforge.client.IRenderHandler {
             GL11.glEndList();
         }
         GL11.glDisable(3553); GL11.glDisable(2912); GL11.glDisable(2884); GL11.glEnable(3042); GL11.glBlendFunc(770, 771); GL11.glDepthMask(false);
+        if (projected) project(mc, true);
         for (int i = 0; i < 12; i++) {
             GL11.glColor4f(i & 1, i >> 1 & 1, i >> 2 & 1, 0.4F + 0.04F * i);
             GL11.glPushMatrix();
@@ -68,6 +112,7 @@ public class LcSky extends net.minecraftforge.client.IRenderHandler {
             GL11.glCallList(list);
             GL11.glPopMatrix();
         }
+        if (projected) project(mc, false);
         GL11.glColor4f(1, 1, 1, 1);
         GL11.glDepthMask(true); GL11.glDisable(3042); GL11.glEnable(2884); GL11.glEnable(2912); GL11.glEnable(3553);
     }
@@ -103,14 +148,22 @@ VERSIONS = [
             "public static void registerDimension(int id, net.minecraft.world.DimensionType type) {}",
             [stub("net/minecraft/world/DimensionType", "public static DimensionType register(String name, String suffix, int id,"
                   " Class<? extends WorldProvider> c, boolean keep) { return null; }"),
-             stub("net/minecraft/client/multiplayer/WorldClient"), stub("net/minecraft/client/Minecraft"),
+             stub("net/minecraft/client/multiplayer/WorldClient"),
+             stub("net/minecraft/client/Minecraft", "public net.minecraft.client.renderer.RenderGlobal field_71438_f;"
+                  " public net.minecraft.client.settings.GameSettings field_71474_y; public net.minecraft.client.renderer.texture.TextureManager field_71446_o;"),
+             stub("net/minecraft/client/renderer/texture/TextureManager", "public void func_110577_a(net.minecraft.util.ResourceLocation r) {}"),
+             stub("net/minecraft/util/ResourceLocation", "public ResourceLocation(String s) {}"),
+             stub("net/minecraft/client/settings/GameSettings", "public int field_74345_l;"),
+             stub("net/minecraft/client/renderer/RenderGlobal", "public int field_72773_u; public void func_180447_b(float p, int s, double x, double y, double z) {}"),
              stub("net/minecraftforge/client/IRenderHandler", "public abstract void render(float p, net.minecraft.client.multiplayer.WorldClient w,"
                   " net.minecraft.client.Minecraft mc);", "abstract class"),
              stub("org/lwjgl/opengl/GL11", "".join("public static native %s;" % m for m in (
                  "int glGenLists(int n)", "void glNewList(int l, int m)", "void glEndList()", "void glCallList(int l)", "void glBegin(int m)", "void glEnd()",
                  "void glVertex3f(float x, float y, float z)", "void glDisable(int c)", "void glEnable(int c)", "void glBlendFunc(int s, int d)",
                  "void glDepthMask(boolean on)", "void glColor4f(float r, float g, float b, float a)", "void glPushMatrix()", "void glPopMatrix()",
-                 "void glTranslatef(float x, float y, float z)")))],
+                 "void glTranslatef(float x, float y, float z)", "void glScalef(float x, float y, float z)", "void glMatrixMode(int m)", "void glLoadIdentity()",
+                 "void glMultMatrix(java.nio.FloatBuffer b)", "void glGetFloat(int p, java.nio.FloatBuffer b)", "void glTexGeni(int c, int p, int v)",
+                 "void glTexGen(int c, int p, java.nio.FloatBuffer b)")))],
             "public static net.minecraft.world.DimensionType type;",
             'type = net.minecraft.world.DimensionType.register("lcsun1122", "_lcsun", 3162, LcSunProvider.class, false);'
             " net.minecraftforge.common.DimensionManager.registerDimension(3162, type);",

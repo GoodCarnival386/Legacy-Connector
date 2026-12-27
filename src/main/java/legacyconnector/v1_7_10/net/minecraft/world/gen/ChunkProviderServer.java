@@ -163,4 +163,12 @@ public class ChunkProviderServer implements IChunkProvider {
 
     public void unloadAllChunks() {
     }
+
+    /** Phantom: the server world of these chunks. */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.world.WorldServer worldObj;
+
+    public static legacyconnector.v1_7_10.net.minecraft.world.WorldServer mcc$get$worldObj(ChunkProviderServer e) {
+        return e.mcc$world instanceof legacyconnector.v1_7_10.net.minecraft.world.WorldServer w ? w : null;
+    }
 }
