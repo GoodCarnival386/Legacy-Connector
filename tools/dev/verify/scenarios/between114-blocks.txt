@@ -7,6 +7,8 @@ mods: 1.14.3 creeper_spider
 mods: 1.14.2 Waddles-1.14.2
 world: minecraft:flat
 cmd /gamemode creative @s
+# hostile creatures leave a peaceful world at once
+cmd /difficulty normal
 cmd /gamerule doMobSpawning false
 cmd /time set noon
 cmd /gamerule doDaylightCycle false
@@ -23,5 +25,6 @@ cmd /setblock 3 -59 6 roadstuff:asphalt
 cmd /setblock 4 -59 6 roadstuff:asphalt_white_line_1
 expect ^creatures [2-9].*$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var BR=Java.type('net.minecraft.core.registries.BuiltInRegistries');var P=Java.type('net.minecraft.core.BlockPos');var R=Java.type('net.minecraft.world.entity.MobSpawnType');var l=server.overworld();var ids=[];BR.ENTITY_TYPE.keySet().forEach(function(k){var n=String(k.getNamespace());if(n=='waddles'||n=='creeperspider')ids.push(k);});var n=0;for(var i=0;i<ids.length;i++){var e=BR.ENTITY_TYPE.get(ids[i]).spawn(l,new P(-3+2*i,-59,4),R.COMMAND);if(e!=null){if(e.setNoAi)e.setNoAi(true);n++;}}return 'creatures '+n+' '+ids;}catch(x){return 'ERR '+x;}}})).join()
 wait 60
+expect ^alive creeperspider waddles$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var names=[];server.overworld().getAllEntities().forEach(function(e){var n=String(Java.type('net.minecraft.core.registries.BuiltInRegistries').ENTITY_TYPE.getKey(e.getType()).getNamespace());if(n!='minecraft')names.push(n);});names.sort();return 'alive '+names.join(' ');}})).join()
 shot between114-blocks
 logabsent NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError: net/minecraft|AbstractMethodError|Rendering screen

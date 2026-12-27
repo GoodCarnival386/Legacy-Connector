@@ -83,6 +83,46 @@ class NumericIdBlockSwapTest {
     }
 
     @Test
+    void aReplacedBlockKeepsTheNumberItsFieldHad() {
+        Original original = new Original();
+        Ids.claimBlock(original, 904);
+        Ids.blocksList()[904] = null;
+        Replacement replacement = new Replacement();
+        Ids.claimBlock(replacement, 904);
+        assertEquals(904, Ids.blockId(original)); // Block.wood.blockID after a mod's new logs
+        assertSame(replacement, Ids.block(904));
+        assertEquals(904, Ids.itemId(new ItemBlock(original)));
+        Ids.useWorld("1.6.4", null, null, Map.of()); // a world opens or closes: the tables are made anew
+        assertEquals(904, Ids.blockId(original));
+        assertSame(replacement, Ids.block(904));
+
+        Ids.blocksList()[904] = null; // a second mod
+        Replacement second = new Replacement();
+        Ids.claimBlock(second, 904);
+        assertEquals(904, Ids.blockId(original));
+        assertEquals(904, Ids.blockId(replacement));
+        assertSame(second, Ids.block(904));
+
+        Original stored = new Original();
+        Ids.blocksList()[904] = stored;
+        Ids.reconcileBlocks();
+        assertEquals(904, Ids.blockId(second));
+        assertFalse(Ids.blockId(new Original()) == 904); // one that never had it
+    }
+
+    @Test
+    void aReplacedItemKeepsTheNumberItsFieldHad() {
+        Item original = new Item();
+        Ids.claimItem(original, 5000 - 256);
+        Ids.itemsList()[5000] = null;
+        Item replacement = new Item();
+        Ids.claimItem(replacement, 5000 - 256);
+        assertEquals(5000, Ids.itemId(replacement));
+        assertEquals(5000, Ids.itemId(original));
+        assertSame(replacement, Ids.item(5000));
+    }
+
+    @Test
     void aBlockStoredIntoTheMirrorReplacesTheBlockThatHeldIt() {
         Original original = new Original();
         Ids.claimBlock(original, 901);
