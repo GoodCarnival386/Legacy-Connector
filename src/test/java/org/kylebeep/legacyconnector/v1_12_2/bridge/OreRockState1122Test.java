@@ -4,25 +4,27 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyEnum;
 import legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
+import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.util.IStringSerializable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.GameForTests;
 
 /** An ore block with its rock as a block state property has no deepslate form for those rocks, whatever its names leave out. */
 class OreRockState1122Test {
-    @BeforeAll static void start() throws ReflectiveOperationException {
-        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
-        dist.setAccessible(true);
-        dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
-        net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), java.util.Map.of());
-        net.minecraft.SharedConstants.tryDetectVersion();
-        net.minecraft.server.Bootstrap.bootStrap();
+    @BeforeAll static void start() {
+        GameForTests.boot();
     }
+
+    private static final Item SUBTYPE_ITEM = new Item() {
+        @Override public int getMetadata(int damage) { return damage; }
+    };
 
     enum Rock implements IStringSerializable {
         STONE, LIMESTONE, CHALK, SHALE, LIGNITE, RED_GRANITE;
@@ -54,6 +56,10 @@ class OreRockState1122Test {
         @Override public IBlockState getStateFromMeta(int meta) {
             return getDefaultState().withProperty(TYPE, Rock.values()[meta]);
         }
+
+        @Override public int damageDropped(IBlockState state) {
+            return 0; // all host rocks drop the same mineral
+        }
     }
 
     private static final class Ores extends Block {
@@ -74,16 +80,16 @@ class OreRockState1122Test {
 
     @Test void theStateNamesTheRock() {
         var ore = new IronOre();
-        assertFalse(TwinOres1122.stateNamesRock(ore, Rock.STONE.ordinal()), "the same ore in stone keeps its deepslate form");
+        assertFalse(TwinOres1122.stateNamesRock(ore, SUBTYPE_ITEM, Rock.STONE.ordinal()), "the same ore in stone keeps its deepslate form");
         for (Rock rock : List.of(Rock.LIMESTONE, Rock.CHALK, Rock.SHALE, Rock.LIGNITE, Rock.RED_GRANITE)) {
-            assertTrue(TwinOres1122.stateNamesRock(ore, rock.ordinal()), rock.getName());
+            assertTrue(TwinOres1122.stateNamesRock(ore, SUBTYPE_ITEM, rock.ordinal()), rock.getName());
         }
     }
 
     @Test void aMineralAmongMineralsIsNoRock() {
         var ores = new Ores();
-        assertFalse(TwinOres1122.stateNamesRock(ores, Mineral.COPPER.ordinal()));
-        assertFalse(TwinOres1122.stateNamesRock(ores, Mineral.LIGNITE.ordinal()), "lignite is what is mined here");
+        assertFalse(TwinOres1122.stateNamesRock(ores, SUBTYPE_ITEM, Mineral.COPPER.ordinal()));
+        assertFalse(TwinOres1122.stateNamesRock(ores, SUBTYPE_ITEM, Mineral.LIGNITE.ordinal()), "lignite is what is mined here");
     }
 
     /** Placed deepslate blocks of an earlier build stay ores: those of the block itself and of each block its subtypes were split into. */
@@ -97,6 +103,17 @@ class OreRockState1122Test {
     }
 
     @Test void aMetadataWithoutAStateSaysNothing() {
-        assertFalse(TwinOres1122.stateNamesRock(new Ores(), 15));
+        assertFalse(TwinOres1122.stateNamesRock(new Ores(), SUBTYPE_ITEM, 15));
+        assertFalse(TwinOres1122.stateNamesRock(new Ores(), new Item() {
+            @Override public int getMetadata(int damage) { throw new IllegalArgumentException("no placement metadata"); }
+        }, 0), "a failing item callback leaves classification to the names");
+    }
+
+    @Test void worldgenChecksThePlacedRockEvenWhenDifferentStatesDropTheSameMineral() {
+        var ore = new IronOre();
+        assertTrue(TwinOres1122.canPlaceTwin(ore, Rock.STONE.ordinal(), Set.of(0)));
+        assertFalse(TwinOres1122.canPlaceTwin(ore, Rock.CHALK.ordinal(), Set.of(0)));
+        assertFalse(TwinOres1122.canPlaceTwin(ore, Rock.CHALK.ordinal(), Set.of()), "an unrestricted item list does not make chalk into stone");
+        assertFalse(TwinOres1122.canPlaceTwin(ore, 15, Set.of(0)));
     }
 }
