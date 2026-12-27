@@ -21,8 +21,49 @@ public final class Configuration {
     public static Map mcc$get$categories(legacyconnector.v1_7_10.net.minecraftforge.common.config.Configuration self) {
         if (org.kylebeep.legacyconnector.util.LegacyCallers.callerWrittenFor().startsWith("1.3")) {
             for (String name : new String[] {"general", "block", "item"}) self.getCategory(name);
+            return new CategoryMap(self);
         }
         return self.mcc$categories();
+    }
+
+    /** Forge 4's categories were plain maps of properties: a mod puts a {@code TreeMap} of its own in, which becomes a category. */
+    private static final class CategoryMap extends java.util.AbstractMap<String, Object> {
+        private final legacyconnector.v1_7_10.net.minecraftforge.common.config.Configuration file;
+
+        CategoryMap(legacyconnector.v1_7_10.net.minecraftforge.common.config.Configuration file) {
+            this.file = file;
+        }
+
+        @Override
+        public Object get(Object key) {
+            return file.mcc$categories().get(key);
+        }
+
+        @Override
+        public boolean containsKey(Object key) {
+            return file.mcc$categories().containsKey(key);
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public Object put(String key, Object value) {
+            Map<String, legacyconnector.v1_7_10.net.minecraftforge.common.config.ConfigCategory> all = file.mcc$categories();
+            if (value instanceof legacyconnector.v1_7_10.net.minecraftforge.common.config.ConfigCategory category) return all.put(key, category);
+            legacyconnector.v1_7_10.net.minecraftforge.common.config.ConfigCategory old = all.remove(key);
+            file.getCategory(key).putAll((Map<String, legacyconnector.v1_7_10.net.minecraftforge.common.config.Property>) value);
+            return old;
+        }
+
+        @Override
+        public Object remove(Object key) {
+            return file.mcc$categories().remove(key);
+        }
+
+        @Override
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        public java.util.Set<Map.Entry<String, Object>> entrySet() {
+            return (java.util.Set) file.mcc$categories().entrySet();
+        }
     }
 
     /** Forge 4's {@code configuration.generalProperties}, a live view of the category; {@code blockProperties} and {@code itemProperties} are the same. */
