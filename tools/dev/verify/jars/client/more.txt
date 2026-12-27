@@ -50,3 +50,5 @@ novacraft1710-world
 mekanism1710-enrichment
 falling-builder1710
 sereneseasons1710-winter
+contentpack1710
+guisheet1710
