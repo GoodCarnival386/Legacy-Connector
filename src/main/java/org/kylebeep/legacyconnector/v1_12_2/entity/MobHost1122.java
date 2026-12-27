@@ -1475,7 +1475,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             if (reason == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) return true;
             return l.getCanSpawnHere();
         } catch (RuntimeException | LinkageError e) {
-            return false;
+            // a rule that throws refuses every spawn of the class: say so once instead of leaving a mob that never appears
+            return org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("getCanSpawnHere", l, e, false);
         } finally {
             if (region) l.mcc$worldOverride = null;
         }
