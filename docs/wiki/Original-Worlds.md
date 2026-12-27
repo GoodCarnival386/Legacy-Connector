@@ -184,6 +184,10 @@ them), mods that are not on Modrinth, and numbers inside NBT that only mean some
 
 ### World data and entities
 
+Files a mod keeps itself (per-player files in `playerdata/`, folders in the world's folder or a dimension's) are used where they lie: a mod dimension's
+folder is `DIM<n>` for the mod as well as for the game. Chunk loaders' tickets (`forcedchunks.dat`) are not read, so a chunk loader may stay off until it is
+placed again.
+
 The world is opened where it lies, so what mods keep in folders and files of their own in it stays there. What a mod saved for the whole world in the game's way
 (`data/<name>.dat`: networks, teams, quests) is read, and so are the game's counters mods number their own data files with (`idcounts.dat`); not checked
 mod by mod. A world converted with an earlier build lost that data: the mods started empty and the first save replaced the files. The zip file made
