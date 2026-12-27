@@ -30,6 +30,20 @@ class CoremodTransformerLookupsTest {
         }
     }
 
+    public static final class Choosing {
+        static String getString(String name, String def) {
+            return def;
+        }
+
+        private static void choose() {
+            String system = getString("system", "rf");
+            System.out.println("chosen: " + system);
+            if (system.equalsIgnoreCase("eu")) Table.KNOWN.put(Appendable.class, StringBuilder.class);
+            else if (system.equalsIgnoreCase("rf")) Table.KNOWN.put(Appendable.class, StringBuffer.class);
+            else throw new RuntimeException("no such system: " + system);
+        }
+    }
+
     public static final class Transformer {
         public Object lookUp(Object key) {
             return Table.KNOWN.get(key);
@@ -46,7 +60,7 @@ class CoremodTransformerLookupsTest {
     void onlyThePutsIntoWhatTheTransformerReads() throws Exception {
         Path jar = dir.resolve("mod.jar");
         try (var zip = new ZipOutputStream(Files.newOutputStream(jar))) {
-            for (Class<?> c : List.of(Table.class, Mod.class, Transformer.class)) {
+            for (Class<?> c : List.of(Table.class, Mod.class, Choosing.class, Transformer.class)) {
                 zip.putNextEntry(new ZipEntry(c.getName().replace('.', '/') + ".class"));
                 zip.write(bytes(c));
             }
@@ -56,5 +70,9 @@ class CoremodTransformerLookupsTest {
         List<String[]> puts = LegacyCoreModTransformers.staticPuts(jar, read);
         assertEquals(1, puts.size());
         assertEquals(List.of(Table.class.getName(), "KNOWN", CharSequence.class.getName(), String.class.getName()), List.of(puts.get(0)));
+        // the branch a fresh configuration takes, and no other
+        List<String[]> chosen = ChosenPuts.of(jar, read, Set.of());
+        assertEquals(1, chosen.size());
+        assertEquals(List.of(Table.class.getName(), "KNOWN", Appendable.class.getName(), StringBuffer.class.getName()), List.of(chosen.get(0)));
     }
 }

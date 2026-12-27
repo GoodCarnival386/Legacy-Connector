@@ -127,7 +127,10 @@ public class ForgeChunkManager {
             return;
         }
         try {
-            hand(callback, tickets, world, getMaxTicketLengthFor(mod));
+            // The callback reads the tile entities the tickets' data names. A ticket of an original world brings no chunk list (Forge saved none),
+            // and the old game loaded the chunk for such a read.
+            org.kylebeep.legacyconnector.core.worldgen.LegacySearches.action(org.kylebeep.legacyconnector.core.worldgen.LegacySearches.Action.RELOAD,
+                    () -> hand(callback, tickets, world, getMaxTicketLengthFor(mod)));
         } catch (RuntimeException | LinkageError ex) {
             LOG.error("Chunk loading callback of {} failed on load", mod, ex);
         }

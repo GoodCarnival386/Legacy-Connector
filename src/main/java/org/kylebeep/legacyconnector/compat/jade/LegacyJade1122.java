@@ -46,7 +46,7 @@ import snownee.jade.api.ui.IElementHelper;
 import snownee.jade.api.ui.TooltipRect;
 
 /**
- * Waila (HWYLA) -> Jade bridge for 1.12.2 mods, Jade half (see {@link LegacyConnectorJadePlugin}): the providers the mods' {@code @WailaPlugin}
+ * Waila (HWYLA) -> Jade bridge for 1.12.2 mods, Jade half (see {@link LegacyConnectorJadeClient}): the providers the mods' {@code @WailaPlugin}
  * classes registered in {@link ModuleRegistrar} add their lines to Jade's tooltip, and their NBT providers sync server data to the client.
  */
 final class LegacyJade1122 {
@@ -70,7 +70,7 @@ final class LegacyJade1122 {
                 Entity seen = EntityBridge1122.wrap(ea.getEntity());
                 if (seen == null) return accessor;
                 Entity shown = reg.mcc$shownFor(seen, new EntityAccessorView(ea, seen));
-                return shown == seen ? accessor : shown == null ? null : LegacyConnectorJadePlugin.looksAt(registration, ea, shown.mcc$entity, hit);
+                return shown == seen ? accessor : shown == null ? null : LegacyConnectorJadeClient.looksAt(registration, ea, shown.mcc$entity, hit);
             } catch (RuntimeException | LinkageError e) {
                 return accessor; // a broken legacy provider must not break Jade
             }
@@ -132,7 +132,7 @@ final class LegacyJade1122 {
      */
     private static void addLine(ITooltip tooltip, String line) {
         if (!line.contains(SpecialChars.RENDER)) {
-            LegacyConnectorJadePlugin.addLine(tooltip, line);
+            LegacyConnectorJadeClient.addLine(tooltip, line);
             return;
         }
         boolean first = true;

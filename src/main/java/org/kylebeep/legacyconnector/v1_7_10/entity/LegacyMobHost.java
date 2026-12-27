@@ -489,18 +489,32 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
                 : org.kylebeep.legacyconnector.core.LegacyMobRules.afterArmour(amount, getArmorValue());
     }
 
+    /** The container of the game's hit that the mod's damageEntity is handling now. */
+    private net.neoforged.neoforge.common.damagesource.DamageContainer gameHit;
+
     @Override
     protected void actuallyHurt(DamageSource source, float amount) {
         EntityLivingBase l = living();
         if (l == null) super.actuallyHurt(source, amount);
-        else l.mcc$damageEntity(legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
+        else {
+            var before = gameHit;
+            gameHit = damageContainers.isEmpty() ? null : damageContainers.peek();
+            try {
+                l.mcc$damageEntity(legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
+            } finally {
+                gameHit = before;
+            }
+        }
     }
 
     @Override
     public void mcc$superActuallyHurt(DamageSource source, float amount) {
-        // legacy code calls damageEntity directly (Thaumcraft's taintacles wither away): NeoForge's actuallyHurt reads
-        // the damage container that only hurt() pushes
-        if (!damageContainers.isEmpty()) {
+        // NeoForge's actuallyHurt takes the amount from the damage container, not from its argument. Inside the game's own hit the mod's
+        // damageEntity passes on what it made of the amount; any other call (the mod's own damage, also while a canceled attack left a
+        // container behind) gets a container of its own.
+        if (gameHit != null && !damageContainers.isEmpty() && damageContainers.peek() == gameHit) {
+            gameHit = null;
+            if (amount != damageContainers.peek().getNewDamage()) damageContainers.peek().setNewDamage(amount);
             super.actuallyHurt(source, amount);
             return;
         }
