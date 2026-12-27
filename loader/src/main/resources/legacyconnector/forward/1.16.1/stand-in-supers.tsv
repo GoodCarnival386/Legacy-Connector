@@ -1,6 +1,5 @@
 # 1.16.1 -> 1.16.5 (forward stage A01). Written by tools/gen_forward_1161.py from forward/1.15.2/ (the rows for what 1.16.2 and later changed);
 # rows below the line "# --- hand" are kept.
-# --- hand" are kept.
 org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyDimension1152	java/lang/Object
 org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyDimensionType1152	java/lang/Object
 org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyPooledBlockPos1152	net/minecraft/core/BlockPos$MutableBlockPos

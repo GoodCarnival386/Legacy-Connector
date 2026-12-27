@@ -132,8 +132,9 @@ def write(name, header, generated):
     hand = ""
     if path.exists():
         text = path.read_text(encoding="utf-8")
-        if MARK in text:
-            hand = text[text.index(MARK):]
+        at = text.find("\n" + MARK + ":")   # a line of its own: the header names the mark as well
+        if at >= 0:
+            hand = text[at + 1:]
     hand_keys = {tuple(l.split("\t")[:3]) for l in hand.splitlines() if l and not l.startswith("#")}
     body = [r for r in generated if tuple(r[:3]) not in hand_keys]
     if not body and not hand:
@@ -206,7 +207,7 @@ def main():
     renamed = 0
     for sid, (name, desc) in sorted(old_by_id.items()):
         other = new_by_id.get(sid)
-        if not other or other[0] == name or other[1] != desc:
+        if not other or other[0] == name or other[1] != desc or name.startswith("lambda$"):
             continue
         for c in owners.get((name, desc), ()):
             host = classmap.get(c, c)

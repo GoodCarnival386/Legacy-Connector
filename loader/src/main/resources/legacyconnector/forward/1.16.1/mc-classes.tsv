@@ -1,7 +1,5 @@
 # 1.16.1 -> 1.16.5 (forward stage A01). Written by tools/gen_forward_1161.py from forward/1.15.2/ (the rows for what 1.16.2 and later changed);
 # rows below the line "# --- hand" are kept.
-net/minecraft/world/level/levelgen/feature/configurations/OreConfiguration$Predicates	net/minecraft/world/level/levelgen/structure/templatesystem/RuleTest	hand
-# --- hand" are kept.
 net/minecraft/world/item/BlockPlaceContext	net/minecraft/world/item/context/BlockPlaceContext	gen
 net/minecraft/world/item/DirectionalPlaceContext	net/minecraft/world/item/context/DirectionalPlaceContext	gen
 net/minecraft/world/item/DirectionalPlaceContext$1	net/minecraft/world/item/context/DirectionalPlaceContext$1	gen
@@ -19,6 +17,7 @@ net/minecraft/world/level/levelgen/feature/configurations/CountRangeDecoratorCon
 net/minecraft/world/level/levelgen/feature/configurations/ChanceRangeDecoratorConfiguration	org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyChanceRange1152	hand
 net/minecraft/world/level/levelgen/placement/FrequencyDecoratorConfiguration	org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyFrequency1152	hand
 net/minecraft/world/level/levelgen/placement/FrequencyChanceDecoratorConfiguration	org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyFrequencyChance1152	hand
+net/minecraft/world/level/levelgen/feature/configurations/OreConfiguration$Predicates	net/minecraft/world/level/levelgen/structure/templatesystem/RuleTest	hand
 net/minecraft/tags/SynchronizableTagCollection	org/kylebeep/legacyconnector/v1_17_1/migrate/TagCollection1171	hand
 net/minecraft/network/protocol/game/ClientboundChunkBlocksUpdatePacket	net/minecraft/network/protocol/game/ClientboundSectionBlocksUpdatePacket	hand
 net/minecraft/network/protocol/game/ClientboundChunkBlocksUpdatePacket$BlockUpdate	org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyBlocksUpdate1152	hand
