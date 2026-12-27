@@ -60,6 +60,11 @@ public final class TinkersApiRelocation1122 {
         return found;
     }
 
+    /** Whether a native Tinkers is installed without the original 1.12.2 jar, whose classes 1.12.2 add-ons register with (asked after {@link #apply}). */
+    public static boolean lacksLibrary(Path modsDir, Set<String> modernIds) {
+        return modernIds != null && (modernIds.contains(FOUNDRY_ID) || modernIds.contains(LEGACY_ID)) && !holds(modsDir.resolve("1.12.2").resolve("api"), LEGACY_ID);
+    }
+
     private static boolean holds(Path apiDir, String namePart) {
         if (org.kylebeep.legacyconnector.loader.LegacyApiLibraries1122.holdsInPlace(namePart)
                 || namePart.equals(LEGACY_ID) && org.kylebeep.legacyconnector.loader.LegacyApiLibraries1122.holdsInPlace("tinkers")) return true;

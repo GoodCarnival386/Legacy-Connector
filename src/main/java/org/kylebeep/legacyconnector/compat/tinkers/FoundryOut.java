@@ -139,4 +139,15 @@ final class FoundryOut {
     static boolean nativeAlloy(String fluidId, Set<String> nativeAlloys) {
         return fluidId != null && nativeAlloys.contains(fluidId.substring(fluidId.indexOf(':') + 1));
     }
+
+    /**
+     * What a casting makes: the item and, where the add-on's stack has a tag, that tag (Lucraft Core casts its Infinity Gauntlet as {@code {Fist: 1b}}).
+     * The native mods read the tag as {@code nbt} and put it where a legacy stack keeps its own.
+     */
+    static JsonObject output(net.minecraft.world.item.ItemStack stack) {
+        JsonObject o = FoundryData1122.item(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (data != null && !data.isEmpty()) o.add("nbt", net.minecraft.nbt.NbtOps.INSTANCE.convertTo(com.mojang.serialization.JsonOps.INSTANCE, data.copyTag()));
+        return o;
+    }
 }

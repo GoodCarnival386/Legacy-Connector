@@ -37,7 +37,7 @@ import org.slf4j.LoggerFactory;
  * its call: its calls then have no effect beyond their geometry). The geometry depends on the emulated state at the call (texture,
  * blending, colour, light, polygon mode ...: {@link RenderContext.BakeState}); a call under another state bakes again, and a list
  * whose calls rarely agree with a bake goes back to replay for good. Everything else replays as before: calls in screens, captures,
- * the shadow pass, under a legacy projection or texture matrix, nested calls, lists with translucent (sorted) render types, and lists
+ * the shadow pass, under a legacy projection or texture matrix (but for a projective texture, whose projection the draw hands to the program), nested calls, lists with translucent (sorted) render types, and lists
  * over the memory cap.</p>
  *
  * <p>One mesh is enough for most lists. A list called under several states in a frame (a sky dome drawn with one texture after the other) gets a copy
@@ -298,6 +298,7 @@ final class BakedLists {
             else if (!run.clean()) why = "changes real GL state or leaves attributes pushed";
             else if (!RenderContext.bakeStateIs(now, !dep, e.slot != null)) why = "leaves the emulated state changed: " + RenderContext.bakeStateDiff(now);
             else if (!run.poseBack()) why = "leaves its matrix changed";
+            else if (!run.projectionKept()) why = "texture projection of its own";
         } catch (Throwable t) {
             why = "threw " + t;
         } finally {
@@ -422,6 +423,7 @@ final class BakedLists {
         Matrix4f projection = RenderSystem.getProjectionMatrix();
         // a mod keeping thousands of lists in the world (ore wireframes) pays a draw call for each; the ones out of view are left out
         if (b.bounds != null && offScreen(new Matrix4f(projection).mul(modelView), b.bounds)) return true;
+        if (b.key.projected()) LegacyFixedFunction.projection(RenderContext.callerProjection());
         Vector3f[] saved = anyLit ? new Vector3f[] {new Vector3f(lights[0]), new Vector3f(lights[1])} : null;
         try {
             for (Seg s : b.segs) {
@@ -442,6 +444,7 @@ final class BakedLists {
                 }
             }
         } finally {
+            LegacyFixedFunction.projection(null);
             if (anyLit) RenderSystem.setShaderLights(saved[0], saved[1]);
         }
         DRAWS.incrementAndGet();

@@ -164,25 +164,30 @@ public abstract class StructureComponent {
         }
     }
 
-    private static final String STATE = "Llegacyconnector/v1_12_2/net/minecraft/block/state/IBlockState;";
-
-    /** The state turned like the piece: the block's own withMirror/withRotation (a vanilla block's modern state is turned). */
+    /**
+     * The state turned like the piece, by the block's own withMirror/withRotation: a mod's override, a shim class (BlockStairs turns its
+     * facing) or a vanilla block's stand-in, which turns the modern state. A plain virtual call reaches all three.
+     */
     private IBlockState turned(IBlockState state) {
         if (state == null || mcc$asIs > 0) return state;
-        if (mirror != Mirror.NONE) state = transform(state, "withMirror", "Llegacyconnector/v1_12_2/net/minecraft/util/Mirror;", mirror);
-        if (rotation != Rotation.NONE) state = transform(state, "withRotation", "Llegacyconnector/v1_12_2/net/minecraft/util/Rotation;", rotation);
+        try {
+            if (mirror != Mirror.NONE) state = or(state.getBlock().withMirror(state, mirror), state);
+            if (rotation != Rotation.NONE) state = or(state.getBlock().withRotation(state, rotation), state);
+        } catch (RuntimeException | LinkageError e) {
+            // the state as far as it was turned
+        }
         return state;
     }
 
-    private static IBlockState transform(IBlockState state, String name, String argDesc, Object arg) {
-        try {
-            Object own = org.kylebeep.legacyconnector.core.synth.Synth.dispatch(state.getBlock(), name, "(" + STATE + argDesc + ")" + STATE,
-                    new Object[] {state, arg});
-            if (own instanceof IBlockState s) return s;
-        } catch (Throwable e) {
-            // keep the state as it is
-        }
-        return state;
+    private static IBlockState or(IBlockState turned, IBlockState state) {
+        return turned != null ? turned : state;
+    }
+
+    /** {@link #turned} for a modern state the piece places itself (a door, a dispenser). */
+    private net.minecraft.world.level.block.state.BlockState turned(net.minecraft.world.level.block.state.BlockState state) {
+        if (mcc$asIs > 0) return state;
+        if (mirror != Mirror.NONE) state = state.mirror(net.minecraft.world.level.block.Mirror.valueOf(mirror.name()));
+        return rotation != Rotation.NONE ? state.rotate(net.minecraft.world.level.block.Rotation.valueOf(rotation.name())) : state;
     }
 
     protected void setBlockState(World worldIn, IBlockState blockstateIn, int x, int y, int z, StructureBoundingBox boundingboxIn) {
@@ -341,7 +346,7 @@ public abstract class StructureComponent {
         if (access.getBlockState(p).is(net.minecraft.world.level.block.Blocks.DISPENSER)) return false;
         var state = net.minecraft.world.level.block.Blocks.DISPENSER.defaultBlockState();
         if (facing != null) state = state.setValue(net.minecraft.world.level.block.DispenserBlock.FACING, facing.mcc$modern());
-        if (rotation != Rotation.NONE) state = state.rotate(modernRotation());
+        state = turned(state);
         access.setBlock(p, state, 2);
         var be = access.getBlockEntity(p);
         if (be instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity container && lootTableIn != null) {
@@ -349,16 +354,6 @@ public abstract class StructureComponent {
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(lootTableIn.getNamespace(), lootTableIn.getPath())), rand.nextLong());
         }
         return true;
-    }
-
-    private net.minecraft.world.level.block.Rotation modernRotation() {
-        if (mcc$asIs > 0) return net.minecraft.world.level.block.Rotation.NONE;
-        return switch (rotation) {
-            case CLOCKWISE_90 -> net.minecraft.world.level.block.Rotation.CLOCKWISE_90;
-            case CLOCKWISE_180 -> net.minecraft.world.level.block.Rotation.CLOCKWISE_180;
-            case COUNTERCLOCKWISE_90 -> net.minecraft.world.level.block.Rotation.COUNTERCLOCKWISE_90;
-            default -> net.minecraft.world.level.block.Rotation.NONE;
-        };
     }
 
     /** Places both halves of a door facing the given way. */
@@ -371,7 +366,7 @@ public abstract class StructureComponent {
                 : (net.minecraft.world.level.block.DoorBlock) net.minecraft.world.level.block.Blocks.OAK_DOOR;
         var state = modern.defaultBlockState();
         if (facing != null && facing.mcc$modern().getAxis().isHorizontal()) state = state.setValue(net.minecraft.world.level.block.DoorBlock.FACING, facing.mcc$modern());
-        if (rotation != Rotation.NONE) state = state.rotate(modernRotation());
+        state = turned(state);
         var p = new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ());
         access.setBlock(p, state.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER), 2);
         access.setBlock(p.above(), state.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2);
