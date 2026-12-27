@@ -66,7 +66,10 @@ public final class CoremodSitesResults1122 {
         if (EFFECT_NEW.listed() || EFFECT_CHANGED.listed()) gameBus.addListener(CoremodSitesResults1122::effectAdded);
     }
 
-    /** A hook that asks for a level itself would come back here. */
+    /**
+     * Set while the hooks answer. A hook that asks for a level itself would come back here, and so would a modern mod that looks up enchantments to say
+     * whether a stack can be damaged (Pastel's "indestructible"), which the conversion to a legacy stack asks.
+     */
     private static final ThreadLocal<Boolean> ASKING = new ThreadLocal<>();
 
     private static Enchantment legacy(Holder<net.minecraft.world.item.enchantment.Enchantment> holder) {
@@ -74,15 +77,24 @@ public final class CoremodSitesResults1122 {
         return Enchantments1122.byId(id);
     }
 
-    private static void levels(GetEnchantmentLevelEvent event) {
+    static void levels(GetEnchantmentLevelEvent event) {
         if (ASKING.get() != null || event.getStack().isEmpty()) return;
+        ASKING.set(Boolean.TRUE); // before the stack is converted, not only around the hooks
+        try {
+            answer(event);
+        } finally {
+            ASKING.remove();
+        }
+    }
+
+    private static void answer(GetEnchantmentLevelEvent event) {
         var target = event.getTargetEnchant();
         if (target != null) {
             if (!ENCHANTMENT_LEVEL.listed() || !ENCHANTMENT_LEVEL.active()) return;
             Enchantment enchantment = legacy(target);
             if (enchantment == null) return;
             int level = event.getEnchantments().getLevel(target);
-            int now = legacyLevel(level, enchantment, Stacks1122.fromModern(event.getStack()));
+            int now = hookedLevel(level, enchantment, Stacks1122.fromModern(event.getStack()));
             if (now != level) event.getEnchantments().set(target, Math.max(0, now));
             return;
         }
@@ -92,7 +104,7 @@ public final class CoremodSitesResults1122 {
             Enchantment enchantment = legacy(holder);
             if (enchantment != null) before.put(enchantment, event.getEnchantments().getLevel(holder));
         }
-        Map<Enchantment, Integer> after = legacyMap(new LinkedHashMap<>(before), Stacks1122.fromModern(event.getStack()));
+        Map<Enchantment, Integer> after = hookedMap(new LinkedHashMap<>(before), Stacks1122.fromModern(event.getStack()));
         if (after.equals(before)) return;
         for (Enchantment enchantment : before.keySet()) if (!after.containsKey(enchantment)) set(event, enchantment, 0);
         after.forEach((enchantment, level) -> {
@@ -111,22 +123,30 @@ public final class CoremodSitesResults1122 {
         if (ASKING.get() != null || !ENCHANTMENT_LEVEL.listed() || !ENCHANTMENT_LEVEL.active()) return level;
         ASKING.set(Boolean.TRUE);
         try {
-            return ENCHANTMENT_LEVEL.modify(0, level, enchantment, stack) instanceof Number n ? n.intValue() : level;
+            return hookedLevel(level, enchantment, stack);
         } finally {
             ASKING.remove();
         }
     }
 
+    private static int hookedLevel(int level, Enchantment enchantment, ItemStack stack) {
+        return ENCHANTMENT_LEVEL.modify(0, level, enchantment, stack) instanceof Number n ? n.intValue() : level;
+    }
+
     /** The shim's EnchantmentHelper.getEnchantments: the map after the hooks. */
-    @SuppressWarnings("unchecked")
     public static Map<Enchantment, Integer> legacyMap(Map<Enchantment, Integer> map, ItemStack stack) {
         if (ASKING.get() != null || !ENCHANTMENT_MAP.listed() || !ENCHANTMENT_MAP.active()) return map;
         ASKING.set(Boolean.TRUE);
         try {
-            return ENCHANTMENT_MAP.modify(0, map, stack) instanceof Map<?, ?> m ? (Map<Enchantment, Integer>) m : map;
+            return hookedMap(map, stack);
         } finally {
             ASKING.remove();
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<Enchantment, Integer> hookedMap(Map<Enchantment, Integer> map, ItemStack stack) {
+        return ENCHANTMENT_MAP.modify(0, map, stack) instanceof Map<?, ?> m ? (Map<Enchantment, Integer>) m : map;
     }
 
     private static void effectAdded(MobEffectEvent.Added event) {
