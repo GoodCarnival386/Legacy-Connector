@@ -100,7 +100,7 @@ class FieldTwins1710Test {
         Entity.mcc$set$serverPosX(view, 80);
         assertEquals(80, Entity.mcc$get$serverPosX(view));
         assertEquals(2048, Entity.mcc$get$serverPosY(view));
-        assertEquals(2.5D, -modern.getPositionCodec().delta(net.minecraft.world.phys.Vec3.ZERO).x);
+        assertEquals(2.5D, modern.getPositionCodec().getBase().x);
     }
 
     @Test

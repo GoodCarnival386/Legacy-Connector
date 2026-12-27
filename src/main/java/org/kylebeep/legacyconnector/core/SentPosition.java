@@ -12,17 +12,13 @@ public final class SentPosition {
 
     /** {@code axis}: 0 x, 1 y, 2 z; {@code unit}: the parts of a block it is counted in. */
     public static long get(Entity entity, int axis, int unit) {
-        return (long) Math.floor(part(base(entity), axis) * unit);
+        return (long) Math.floor(part(entity.getPositionCodec().getBase(), axis) * unit);
     }
 
     public static void set(Entity entity, int axis, int unit, long value) {
-        Vec3 at = base(entity);
+        Vec3 at = entity.getPositionCodec().getBase();
         double v = (double) value / unit;
         entity.syncPacketPositionCodec(axis == 0 ? v : at.x, axis == 1 ? v : at.y, axis == 2 ? v : at.z);
-    }
-
-    private static Vec3 base(Entity entity) {
-        return entity.getPositionCodec().delta(Vec3.ZERO).scale(-1.0D); // the codec keeps its base to itself and tells the way from it
     }
 
     private static double part(Vec3 v, int axis) {
