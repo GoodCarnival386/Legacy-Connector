@@ -92,6 +92,64 @@ class MobPoses1122Test {
         @Override public int getEntityId() { return 7; }
     }
 
+    static class Stand extends legacyconnector.v1_12_2.net.minecraft.entity.item.EntityArmorStand {
+        Stand() { super((World) null); }
+        @Override public boolean isSneaking() { return true; }
+    }
+
+    static class Dragon extends legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityDragon {
+        Dragon() { super((World) null); }
+    }
+
+    static class Cub extends EntityPolarBear {
+        boolean child;
+        Cub() { super((World) null); }
+        @Override public boolean isChild() { return child; }
+        @Override public float getRenderSizeModifier() { return 1.5F; }
+    }
+
+    @Test
+    void anEntityThatSneaksIsLoweredWhole() throws Exception {
+        org.junit.jupiter.api.Assertions.assertTrue(org.kylebeep.legacyconnector.v1_12_2.client.EntityPose1122.sneaking(mob(Stand.class)));
+        org.junit.jupiter.api.Assertions.assertFalse(org.kylebeep.legacyconnector.v1_12_2.client.EntityPose1122.sneaking(mob(Cub.class)));
+    }
+
+    @Test
+    void aModsDragonHoversUntilToldOtherwise() throws Exception {
+        var dragon = mob(Dragon.class);
+        var data = Entity.class.getDeclaredField("dataManager");
+        data.setAccessible(true);
+        data.set(dragon, new legacyconnector.v1_12_2.net.minecraft.network.datasync.EntityDataManager(dragon));
+        ((legacyconnector.v1_12_2.net.minecraft.network.datasync.EntityDataManager) data.get(dragon))
+                .register(legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityDragon.PHASE, 10);
+        double[] body = {0.0D, 3.0D}, neck = {0.0D, 5.0D};
+        assertEquals(4.0F, dragon.getHeadPartYOffset(4, body, neck), 1e-5F, "hovering, the neck hangs down evenly");
+        dragon.getPhaseManager().setPhase(legacyconnector.v1_12_2.net.minecraft.entity.boss.dragon.phase.PhaseList.HOLDING_PATTERN);
+        assertEquals(2.0F, dragon.getHeadPartYOffset(4, body, neck), 1e-5F, "in flight it follows the path");
+        assertEquals(0.0F, dragon.getHeadPartYOffset(6, body, neck), 1e-5F);
+    }
+
+    @Test
+    void aShadowGrowsWithTheMobAndIsHalvedForAYoungOne() throws Exception {
+        var renderer = mobRenderer();
+        var cub = mob(Cub.class);
+        assertEquals(1.05F, renderer.mcc$shadowSize(cub), 1e-5F);
+        cub.child = true;
+        assertEquals(0.525F, renderer.mcc$shadowSize(cub), 1e-5F);
+        assertEquals(0.7F, renderer.mcc$shadowSize(null), 1e-5F);
+    }
+
+    private static legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.Render<?> mobRenderer() throws ReflectiveOperationException {
+        var f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        f.setAccessible(true);
+        var type = legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderPolarBear.class;
+        var renderer = (legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.Render<?>) ((sun.misc.Unsafe) f.get(null)).allocateInstance(type);
+        var size = legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.Render.class.getDeclaredField("shadowSize");
+        size.setAccessible(true);
+        size.setFloat(renderer, 0.7F);
+        return renderer;
+    }
+
     @Test
     void aWolfSitsAndShakesItself() throws Exception {
         var model = new ModelWolf();

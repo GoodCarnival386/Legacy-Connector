@@ -180,4 +180,12 @@ public abstract class Render<T extends Entity> {
     public float mcc$shadowSize() {
         return shadowSize;
     }
+
+    /** {@link #mcc$shadowSize()} for this entity: 1.12.2 scaled a mob's shadow with its size and halved a young one's. */
+    public float mcc$shadowSize(Entity entity) {
+        float size = mcc$shadowSize();
+        if (!(entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving living)) return size;
+        size *= living.getRenderSizeModifier();
+        return living.isChild() ? size * 0.5F : size;
+    }
 }

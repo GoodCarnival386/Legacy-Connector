@@ -104,7 +104,7 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
             RenderManager manager = RenderManager.mcc$instance();
             Render<legacyconnector.v1_12_2.net.minecraft.entity.Entity> renderer = manager.getEntityRenderObject(legacy);
             if (renderer != null && FAILURES.getOrDefault(renderer.getClass(), 0) < MAX_FAILURES) {
-                this.shadowRadius = renderer.mcc$shadowSize();
+                this.shadowRadius = renderer.mcc$shadowSize(legacy);
                 light = ownLight(legacy, light);
                 Vec3 origin = WorldFrame1122.origin(partialTicks); // not the camera: see WorldFrame1122
                 updateView(manager, partialTicks);
