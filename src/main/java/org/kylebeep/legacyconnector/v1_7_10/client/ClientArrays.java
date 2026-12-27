@@ -470,6 +470,17 @@ public final class ClientArrays {
         drawElements(mode, view, type, out);
     }
 
+    /** {@code glArrayElement}: one vertex of the arrays, between glBegin and glEnd. */
+    public static void element(int i, Emitter out) {
+        if (VERTEX.enabled && source(VERTEX) != null) emit(i, out);
+    }
+
+    /** {@code glGetPointer} of the array {@code array}: the client memory set for it, null when it lies in a buffer object. */
+    public static ByteBuffer memory(int array) {
+        Pointer p = selected(array);
+        return p == null || p.client == null ? null : p.client.duplicate().order(p.client.order());
+    }
+
     private static void emit(int i, Emitter out) {
         if (COLOR.enabled) {
             ByteBuffer cs = source(COLOR);
