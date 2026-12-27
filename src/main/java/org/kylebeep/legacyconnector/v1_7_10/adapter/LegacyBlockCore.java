@@ -1759,6 +1759,7 @@ public final class LegacyBlockCore {
             // IndustrialCraft 2's cables never set their block bounds (full blocks) and answer the selection box from their tile entity:
             // 1.7.10 outlined and ray traced that box (collisionRayTrace aside), here it is the shape.
             synchronized (legacy) {
+                int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
                 try {
                     AxisAlignedBB box = selectionBox(legacy, world(acc), pos.getX(), pos.getY(), pos.getZ());
                     if (box != null) {
@@ -1770,6 +1771,8 @@ public final class LegacyBlockCore {
                     }
                 } catch (RuntimeException | LinkageError e) {
                     shapeFailure(e);
+                } finally {
+                    org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.leave(here);
                 }
             }
         }
@@ -1784,6 +1787,7 @@ public final class LegacyBlockCore {
         // No world at all (a state cache built at resource load, e.g. MoreCulling's): legacy code that walks neighbours (Booze's grape vine) can loop forever on it
         if (!(level instanceof net.minecraft.world.level.LevelReader)) return Shapes.block();
         synchronized (legacy) {
+            int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
             try {
                 legacy.setBlockBoundsBasedOnState(BlockAccessView.of(level), pos.getX(), pos.getY(), pos.getZ());
                 return boundsShape();
@@ -1792,6 +1796,8 @@ public final class LegacyBlockCore {
                 // tile entity; a full block is the safe answer there.
                 shapeFailure(e);
                 return Shapes.block();
+            } finally {
+                org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.leave(here);
             }
         }
     }
@@ -1814,6 +1820,7 @@ public final class LegacyBlockCore {
         synchronized (legacy) {
             double x1 = legacy.getBlockBoundsMinX(), y1 = legacy.getBlockBoundsMinY(), z1 = legacy.getBlockBoundsMinZ();
             double x2 = legacy.getBlockBoundsMaxX(), y2 = legacy.getBlockBoundsMaxY(), z2 = legacy.getBlockBoundsMaxZ();
+            int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
             try {
                 var hit = legacy.collisionRayTrace(world(level), pos.getX(), pos.getY(), pos.getZ(), from, to);
                 if (hit == null) return Shapes.empty();
@@ -1846,6 +1853,7 @@ public final class LegacyBlockCore {
                 shapeFailure(e);
                 return null;
             } finally {
+                org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.leave(here);
                 legacy.setBlockBounds((float) x1, (float) y1, (float) z1, (float) x2, (float) y2, (float) z2);
             }
         }
@@ -1895,6 +1903,7 @@ public final class LegacyBlockCore {
     public boolean hidesOutline(BlockGetter level, BlockPos pos) {
         if (!bound.selectedBox || !(level instanceof LevelAccessor acc)) return false;
         synchronized (legacy) {
+            int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
             try {
                 AxisAlignedBB box = selectionBox(legacy, world(acc), pos.getX(), pos.getY(), pos.getZ());
                 if (box != null && bound.ownRaycast && reachable(box.minX - pos.getX(), box.minY - pos.getY(), box.minZ - pos.getZ(),
@@ -1905,6 +1914,8 @@ public final class LegacyBlockCore {
             } catch (RuntimeException | LinkageError e) {
                 LegacyCall.failed("hidesOutline", legacy, e, null);
                 return false;
+            } finally {
+                org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.leave(here);
             }
         }
     }
@@ -1990,12 +2001,15 @@ public final class LegacyBlockCore {
             java.util.List<Object> boxes = new java.util.ArrayList<>();
             AxisAlignedBB mask = AxisAlignedBB.getBoundingBox(pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1, pos.getX() + 2, pos.getY() + 2, pos.getZ() + 2);
             synchronized (legacy) {
+                int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
                 try {
                     updateBounds(acc, pos);
                     legacy.addCollisionBoxesToList(world(acc), pos.getX(), pos.getY(), pos.getZ(), mask, boxes, collidingEntity(context));
                 } catch (RuntimeException | LinkageError e) {
                     shapeFailure(e);
                     return Shapes.block();
+                } finally {
+                    org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.leave(here);
                 }
             }
             var shape = new org.kylebeep.legacyconnector.core.BoxShapes();
@@ -2010,12 +2024,15 @@ public final class LegacyBlockCore {
         if (viewed instanceof LevelAccessor acc) {
             AxisAlignedBB box;
             synchronized (legacy) {
+                int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
                 try {
                     updateBounds(acc, pos);
                     box = legacy.getCollisionBoundingBoxFromPool(world(acc), pos.getX(), pos.getY(), pos.getZ());
                 } catch (RuntimeException | LinkageError e) {
                     shapeFailure(e);
                     return Shapes.block();
+                } finally {
+                    org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.leave(here);
                 }
             }
             if (box == null) return Shapes.empty();

@@ -7,7 +7,6 @@ import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
@@ -79,7 +78,7 @@ public final class LegacyFont1122 extends Font {
     private Integer draw(List<FontRuns.Run> runs, float x, float y, int color, boolean dropShadow, Matrix4f matrix, MultiBufferSource buffer, int light) {
         PoseStack pose = new PoseStack();
         pose.last().pose().set(matrix);
-        RenderContext.beginWorld(pose, buffer, light, OverlayTexture.NO_OVERLAY);
+        boolean lighting = RenderContext.beginFont(pose, buffer, light);
         try {
             // a colour without a code (0xFF8000) is the colour argument of its own run; the renderer knows no other way to be told
             float pen = x;
@@ -93,7 +92,7 @@ public final class LegacyFont1122 extends Font {
             warn(e);
             return null;
         } finally {
-            RenderContext.end();
+            RenderContext.endFont(lighting);
         }
     }
 

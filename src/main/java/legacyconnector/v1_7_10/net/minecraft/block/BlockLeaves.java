@@ -211,7 +211,7 @@ public class BlockLeaves extends legacyconnector.v1_7_10.net.minecraft.block.Blo
 
     @Override
     public int quantityDropped(java.util.Random random) {
-        return mcc$vanilla != null ? super.quantityDropped(random) : random.nextInt(20) == 0 ? 1 : 0;
+        return random.nextInt(20) == 0 ? 1 : 0;
     }
 
     @Override

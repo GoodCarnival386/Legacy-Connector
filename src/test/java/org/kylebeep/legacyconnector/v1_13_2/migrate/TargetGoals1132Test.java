@@ -27,14 +27,14 @@ class TargetGoals1132Test {
         var level = org.kylebeep.legacyconnector.BlocksLevel.of(Map.of()).withWorldData().withServer();
         Zombie zombie = new Zombie(EntityType.ZOMBIE, level);
         var goal = new NearestAttackableTargetGoal<>(zombie, Pig.class, true);
-        assertSame(zombie, Goals1132.owner(goal));
+        assertSame(zombie, Gaps1132.goalMob(goal));
         Pig near = new Pig(EntityType.PIG, level);
         near.setPos(2, 0, 0);
         Cow far = new Cow(EntityType.COW, level);
         far.setPos(9, 0, 0);
         List<net.minecraft.world.entity.Entity> found = new ArrayList<>(List.of(far, near));
-        found.sort(Goals1132.sorter(goal));
+        found.sort(Gaps1132.targetSorter(goal));
         assertEquals(List.of(near, far), found);
-        assertFalse(Goals1132.selector(goal).test(null));
+        assertFalse(Gaps1132.targetSelector(goal).test(null));
     }
 }

@@ -68,79 +68,9 @@ public final class Loot1132 {
         });
     }
 
-    /**
-     * {@code pool.getEntry(name)}: Forge named an entry after its item or table ("empty" for an empty one) and numbered a name that came again
-     * ({@code name#0}, {@code name#1}, ...). A name a table's own file gave ({@code entryName}) is not kept by the game.
-     */
-    public static net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer getEntry(net.minecraft.world.level.storage.loot.LootPool pool, String name) {
-        java.util.Set<String> used = new java.util.HashSet<>();
-        for (var entry : pool.entries) {
-            String base = entryName(entry);
-            String own = base;
-            for (int i = 0; !used.add(own); ++i) own = base + "#" + i;
-            if (own.equals(name)) return entry;
-        }
-        return null;
-    }
-
-    private static String entryName(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer entry) {
-        // the item and the table are private: the entry as it is written to a file names them
-        var written = net.minecraft.world.level.storage.loot.entries.LootPoolEntries.CODEC.encodeStart(
-                org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE), entry);
-        var json = written.result().filter(com.google.gson.JsonElement::isJsonObject).map(com.google.gson.JsonElement::getAsJsonObject).orElse(null);
-        if (json == null) return "null";
-        for (String key : new String[] {"name", "value"}) {
-            if (json.has(key) && json.get(key).isJsonPrimitive()) return json.get(key).getAsString();
-        }
-        return entry instanceof net.minecraft.world.level.storage.loot.entries.EmptyLootItem ? "empty" : "null";
-    }
-
-    /** {@code entry.weight}: 1.13's entries all had one; 1.14 gave it to the single ones only. */
-    public static int weight(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer entry) {
-        return entry instanceof net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer single ? single.weight : 1;
-    }
-
+    /** {@code entry.weight = weight} (the other loot made in code: {@link LootCode1132}). */
     public static void setWeight(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer entry, int weight) {
         if (entry instanceof net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer single) single.weight = weight;
-    }
-
-    // ------------------------------------------------------------------ loot made in code
-
-    /** {@code new LootEntryItem(item, weight, quality, functions, conditions, name)}: an entry has no name any more. */
-    public static net.minecraft.world.level.storage.loot.entries.LootItem item(net.minecraft.world.item.Item item, int weight, int quality,
-            net.minecraft.world.level.storage.loot.functions.LootItemFunction[] functions,
-            net.minecraft.world.level.storage.loot.predicates.LootItemCondition[] conditions, String name) {
-        var builder = net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(item).setWeight(weight).setQuality(quality);
-        for (var function : functions) builder.apply(() -> function);
-        for (var condition : conditions) builder.when(() -> condition);
-        return (net.minecraft.world.level.storage.loot.entries.LootItem) builder.build();
-    }
-
-    /** {@code new SetCount(conditions, range)}. */
-    public static net.minecraft.world.level.storage.loot.functions.SetItemCountFunction count(net.minecraft.world.level.storage.loot.predicates.LootItemCondition[] conditions,
-            net.minecraft.world.level.storage.loot.providers.number.UniformGenerator range) {
-        var builder = net.minecraft.world.level.storage.loot.functions.SetItemCountFunction.setCount(range);
-        for (var condition : conditions) builder.when(() -> condition);
-        return (net.minecraft.world.level.storage.loot.functions.SetItemCountFunction) builder.build();
-    }
-
-    /** {@code new LootPool(entries, conditions, rolls, bonusRolls, name)}. */
-    public static net.minecraft.world.level.storage.loot.LootPool pool(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[] entries,
-            net.minecraft.world.level.storage.loot.predicates.LootItemCondition[] conditions, net.minecraft.world.level.storage.loot.providers.number.UniformGenerator rolls,
-            net.minecraft.world.level.storage.loot.providers.number.UniformGenerator bonus, String name) {
-        var builder = net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(rolls).setBonusRolls(bonus).name(name);
-        for (var condition : conditions) builder.when(() -> condition);
-        var pool = builder.build();
-        org.kylebeep.legacyconnector.v1_20_1.migrate.Round6Compat.setPoolEntries(pool, entries);
-        return pool;
-    }
-
-    /** Forge's {@code pool.addEntry(entry)}. */
-    public static void addEntry(net.minecraft.world.level.storage.loot.LootPool pool, net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer entry) {
-        var entries = new java.util.ArrayList<>(pool.entries);
-        entries.add(entry);
-        org.kylebeep.legacyconnector.v1_20_1.migrate.Round6Compat.setPoolEntries(pool,
-                entries.toArray(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[]::new));
     }
 
     /** The random numbers a function works with: the context's. */

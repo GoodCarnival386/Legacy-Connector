@@ -186,11 +186,14 @@ class CoremodSitesCollisionTest {
         List<Object> boxes = new ArrayList<>();
         assertSame(game, CoremodSitesCollision.withBoxes(game, boxes), "nothing added: the game's answer");
         boxes.add(legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.mcc$of(new AABB(1, 0, 0, 3, 2, 0.25)));
-        // a flat box has no volume: left out (the modern callers take every shape's bounds)
-        boxes.add(legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.mcc$of(new AABB(0, 0, 0, 1, 0, 1)));
+        // a floor without thickness holds, as in 1.7.10
+        boxes.add(legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.mcc$of(new AABB(0, 0.75, 0, 1, 0.75, 1)));
+        // a line encloses nothing: left out (the modern callers take every shape's bounds)
+        boxes.add(legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.mcc$of(new AABB(0, 0, 0, 1, 0, 0)));
         List<VoxelShape> out = new ArrayList<>();
         CoremodSitesCollision.withBoxes(game, boxes).forEach(out::add);
-        assertEquals(2, out.size());
+        assertEquals(3, out.size());
         assertEquals(new AABB(1, 0, 0, 3, 2, 0.25), out.get(1).bounds());
+        assertEquals(0.75, out.get(2).bounds().maxY, 1e-9);
     }
 }

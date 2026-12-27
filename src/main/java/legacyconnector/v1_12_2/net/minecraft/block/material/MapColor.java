@@ -83,11 +83,10 @@ public class MapColor {
     }
 
     public int getMapColor(int index) {
-        int[] mult = {180, 220, 255, 135};
-        int m = mult[index & 3];
+        int m = index == 0 ? 180 : index == 2 ? 255 : index == 3 ? 135 : 220;
         int r = (colorValue >> 16 & 255) * m / 255;
         int g = (colorValue >> 8 & 255) * m / 255;
         int b = (colorValue & 255) * m / 255;
-        return -16777216 | b << 16 | g << 8 | r;
+        return -16777216 | r << 16 | g << 8 | b;
     }
 }

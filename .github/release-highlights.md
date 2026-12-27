@@ -19,11 +19,14 @@
 - **Dimensions of Beta 1.7.3 mods have only their own land:** no more End towers in the Skylands. Land that already exists stays as it is.
 - **Mods made only for 1.16, 1.16.1, 1.14.2 or 1.14.3** load too, and more 1.13.2 and 1.14.4 mods do.
 - **Values old mods read from the game are no longer empty** (1.7.10 and 1.12.2): more than 100 fields that always stood at 0 or nothing, such as where an arrow is stuck, have their real value.
+- **Mods of 1.0 to 1.6.4 know the game's own blocks again after another mod has replaced them:** a tree-felling axe cut only one log, for example.
+- **Mods with their own machines or chests no longer crash the game while these are drawn** (Storage Drawers for 1.18.1, for example), and more mods made only for 1.18 and 1.18.1 load.
 - **Mobs of 1.3.2, 1.1 and 1.0 mods wear their own skins.**
 - **Joining a world with Dragon Mounts (1.19.2) no longer ends in a network error;** other 1.18.2 and 1.19.2 mods that bring their own kind of data benefit too.
 - **Tools of Tinkers' Construct (1.16.5) can be made,** from the part to the finished pickaxe.
 - **Chests, beds and signs of 1.20.1 mods have their textures again,** and lights of Aperture Props (1.16.5) sit in the wall as they should, with and without Sodium.
 - **Falling blocks of 1.12.2 mods that build something where they land build it once,** not twice.
+- **A 1.12.2 mod and its 1.20.1 version can run together** (Blood Magic for example): both keep all their blocks, items and saved data, and a world made with only the older one keeps its things when the newer one is added.
 - **Worlds with Recurrent Complex (1.7.10) no longer stop while they are created,** and when a mod's world generation does get stuck, the log says where.
 - **Hero packs of Fisk's Superheroes (1.7.10) keep their textures** when a world starts.
 - **Creatures and lit TNT that carry a mod's block no longer throw you out of the world** (1.13.2 to 1.19.2, XPlosives for example), and a world that could not be opened because of one can be opened again.
@@ -133,3 +136,5 @@
 - **One broken mod for 1.12.2 or older no longer stops the others:** the part that fails is left out, and the log names the mod where it can.
 - **One page instead of dozens for the same upgrade (1.7.10 and older mods):** recipes that differ only by the upgraded item, such as ChromatiCraft's double jump for every pair of boots, share one page in EMI and JEI. Every recipe can still be crafted, and looking up one item shows its own recipe.
 - **Structures of MCreator mods (1.12.2) stand where the original puts them,** without a second one on the ground below, and buildings whose file names a block the mod dropped are complete (Exploration Expansion).
+- **Buttons work again on Create New World** with 1.12.2 mods that watch for opened screens, such as iChunUtil: labels no longer lie on top of each other, and Game Mode can be changed back from Hardcore.
+- **Chunk loaders in worlds of the original 1.7.10 and 1.12.2 keep running** after the world is opened with their mods.

@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.item.ClampedItemPropertyFunction;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122;
@@ -116,7 +117,7 @@ final class ItemProperties1122 {
      */
     /** A model location as the mesh index knows it: namespace:path, and the variant of a blockstate-file location. */
     private static String meshKey(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation v) {
-        String key = org.kylebeep.legacyconnector.core.Ids.namespace(v.getNamespace()) + ":" + org.kylebeep.legacyconnector.core.Ids.normalizePath(v.getPath());
+        String key = UnitIds1122.namespace(v.getNamespace()) + ":" + org.kylebeep.legacyconnector.core.Ids.normalizePath(v.getPath());
         return v instanceof legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation m && m.getVariant() != null
                 && !m.getVariant().isEmpty() && !m.getVariant().equals("inventory") ? key + "#" + m.getVariant() : key;
     }

@@ -426,7 +426,8 @@ public final class ItemBridge {
             }
         }
         var stack = new net.minecraft.world.item.ItemStack(modern);
-        item.mcc$setVanillaProperties(stack.getMaxStackSize(), stack.getMaxDamage(), subtypes);
+        // today's game has no item for some of the old blocks' items (water, fire, a lit furnace): those stacked as any block
+        item.mcc$setVanillaProperties(stack.isEmpty() ? 64 : stack.getMaxStackSize(), stack.getMaxDamage(), subtypes);
     }
 
     private static void ensureVanilla() {
@@ -1741,6 +1742,9 @@ public final class ItemBridge {
         for (var e : VanillaFlattening.reverseItems(names).entrySet()) {
             rev.put(e.getKey(), new Object[] {BY_NAME.get((String) e.getValue()[0]), e.getValue()[1]});
         }
+        // 1.7.10 has one bed: the red one, whose damage since 1.12 is its colour
+        Item bed = BY_NAME.get("minecraft:bed");
+        if (bed != null) rev.put(Items.RED_BED, new Object[] {bed, 0});
         // The four dyes 1.14 split off ink sac, cocoa beans, lapis and bone meal stand for the 1.7.10 dye damages of those four
         // (Traincraft paints a train when the dye's damage is the colour's: a modern blue dye read as damage 0 painted nothing).
         Item dyeItem = BY_NAME.get("minecraft:dye");
@@ -2147,7 +2151,7 @@ public final class ItemBridge {
         String[] subtypes = multiTextureNames(name);
         if (subtypes != null) return new legacyconnector.v1_7_10.net.minecraft.item.ItemMultiTexture(info, block, subtypes);
         return switch (name) {
-            case "minecraft:grass", "minecraft:vine" -> new legacyconnector.v1_7_10.net.minecraft.item.ItemColored(info, block, null);
+            case "minecraft:vine" -> new legacyconnector.v1_7_10.net.minecraft.item.ItemColored(info, block, null);
             case "minecraft:tallgrass" -> new legacyconnector.v1_7_10.net.minecraft.item.ItemColored(info, block, new String[] {"shrub", "grass", "fern"});
             case "minecraft:waterlily" -> new legacyconnector.v1_7_10.net.minecraft.item.ItemLilyPad(info, block);
             case "minecraft:leaves", "minecraft:leaves2" -> block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockLeaves leaves

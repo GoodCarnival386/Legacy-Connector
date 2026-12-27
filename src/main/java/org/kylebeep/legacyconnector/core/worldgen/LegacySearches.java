@@ -106,9 +106,12 @@ public final class LegacySearches {
         return found;
     }
 
-    /** Whether legacy code may load a chunk now: always outside such a search or action, and inside while it is within its bounds. */
+    /**
+     * Whether legacy code may load a chunk now: always outside such a search or action, and inside while it is within its bounds. Never while the caller
+     * has a monitor that the chunk's own generation may need ({@link GenerationMonitors}).
+     */
     public static boolean mayLoad(ServerLevel level, int chunkX, int chunkZ) {
-        return RUNNING.get() == null && ACTION.get() == null || ReadyChunks.ready(level, chunkX, chunkZ) || take();
+        return ReadyChunks.ready(level, chunkX, chunkZ) || !GenerationMonitors.heldHere() && (RUNNING.get() == null && ACTION.get() == null || take());
     }
 
     static boolean take() {

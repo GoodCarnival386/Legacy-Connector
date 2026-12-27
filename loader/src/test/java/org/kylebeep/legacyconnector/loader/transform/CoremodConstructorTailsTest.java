@@ -276,6 +276,68 @@ class CoremodConstructorTailsTest {
         return CoremodConstructorTails.places(shim, SHIM + name, CoremodInPlaceSwaps.selector(LegacyVersion.V1_7_10, shim));
     }
 
+    private static final String RENDERER = "net/minecraft/client/renderer/entity/RenderPlayer", MODEL = "net/minecraft/client/model/ModelBiped";
+
+    /** {@code RenderPlayer()}: super(new ModelBiped(0F), 0.5F), two more models; {@code made}: Render Player API's, with their names, its object after super(). */
+    private static ClassNode renderer(boolean api, String made) {
+        ClassNode c = new ClassNode();
+        c.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, RENDERER, null, "net/minecraft/client/renderer/entity/RendererLivingEntity", null);
+        MethodNode init = (MethodNode) c.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        init.visitVarInsn(Opcodes.ALOAD, 0);
+        model(init, 0F, api ? made : MODEL, "main");
+        init.visitLdcInsn(0.5F);
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, c.superName, "<init>", "(Lnet/minecraft/client/model/ModelBase;F)V", false);
+        if (api) {
+            init.visitVarInsn(Opcodes.ALOAD, 0);
+            init.visitMethodInsn(Opcodes.INVOKESTATIC, "api/Api", "create", "(Ljava/lang/Object;)V", false);
+        }
+        for (String field : new String[] {"chestplate", "armor"}) {
+            init.visitVarInsn(Opcodes.ALOAD, 0);
+            model(init, field.equals("armor") ? 0.5F : 1F, api ? made : MODEL, field);
+            init.visitFieldInsn(Opcodes.PUTFIELD, RENDERER, field, "L" + MODEL + ";");
+        }
+        init.visitInsn(Opcodes.RETURN);
+        return c;
+    }
+
+    private static void model(MethodNode m, float size, String type, String name) {
+        m.visitTypeInsn(Opcodes.NEW, type);
+        m.visitInsn(Opcodes.DUP);
+        m.visitLdcInsn(size);
+        if (!type.equals(MODEL)) m.visitLdcInsn(name);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, type, "<init>", type.equals(MODEL) ? "(F)V" : "(FLjava/lang/String;)V", false);
+    }
+
+    /** Render Player API: the renderer's three models are the API's own class, and its object is made after the super constructor (Smart Moving poses the model). */
+    @Test
+    void objectsOfTheModsOwnClassAreMadeInTheirPlace() {
+        String own = "api/ModelPlayer";
+        ClassNode before = renderer(false, null), after = renderer(true, own);
+        List<String> why = new ArrayList<>();
+        assertTrue(CoremodConstructorTails.find(before, after, d -> "<init>()V", why).isEmpty(), "a class that is not the mod's");
+        assertEquals(1, why.size());
+        assertTrue(CoremodConstructorTails.built(before, after, d -> "<init>()V", n -> false).isEmpty());
+
+        why.clear();
+        var tails = CoremodConstructorTails.find(before, after, d -> "<init>()V", own::equals, why);
+        assertEquals(List.of(), why);
+        assertEquals(1, tails.size());
+        assertEquals(2, tails.get(0).code().size(), "aload 0, create");
+        var built = CoremodConstructorTails.built(before, after, d -> "<init>()V", own::equals);
+        assertEquals(List.of(0, 1, 2), built.stream().map(CoremodConstructorTails.Built::ordinal).toList());
+
+        ClassNode mixin = new ClassNode();
+        mixin.name = "mixin";
+        CoremodConstructorTails.apply(mixin, built.get(2), 2, "<init>()V", s -> s.replace("Lnet/", "Lshim/net/"));
+        MethodNode h = mixin.methods.get(0);
+        assertEquals("(F)L" + MODEL + ";", h.desc);
+        assertTrue((h.access & Opcodes.ACC_STATIC) != 0, "made before the super constructor's call");
+        String text = String.valueOf(CoremodHookDiscovery.text(h));
+        assertTrue(text.contains(own) && text.contains("armor"), text);
+        var at = (org.objectweb.asm.tree.AnnotationNode) h.visibleAnnotations.get(0).values.get(3);
+        assertTrue(at.values.containsAll(List.of("NEW", "(F)Lshim/" + MODEL + ";", 2)), at.values.toString());
+    }
+
     @Test
     void theShimsOwnConstructorGivesItsArguments() {
         String name = "net/minecraft/util/DamageSource", one = "(Ljava/lang/String;)V", two = "(Ljava/lang/String;JLnet/minecraft/util/DamageSource;)V";

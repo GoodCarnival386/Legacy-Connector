@@ -35,6 +35,7 @@ public class BlockCrops extends BlockBush implements IGrowable {
 
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
+        if (mcc$vanilla != null) return super.getBoundingBox(state, source, pos); // each kind has its own
         return mcc$staticBounds(state);
     }
 

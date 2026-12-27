@@ -50,6 +50,23 @@ public final class DeferredOption {
         write(value, task -> net.minecraft.client.Minecraft.getInstance().tell(task), modern, apply);
     }
 
+    /** Smooth lighting (0 off, 2 on) set by a legacy options screen or a mod: read back at once, applied and saved with the next task. */
+    public static void smoothLighting(boolean on) {
+        AMBIENT_OCCLUSION.writeDeferred(on ? 2 : 0, DeferredOption::smoothLightingNow, value -> {
+            var options = net.minecraft.client.Minecraft.getInstance().options;
+            options.ambientOcclusion().set(value != 0);
+            options.save();
+        });
+    }
+
+    public static boolean smoothLighting() {
+        return AMBIENT_OCCLUSION.read(DeferredOption::smoothLightingNow) != 0;
+    }
+
+    private static int smoothLightingNow() {
+        return net.minecraft.client.Minecraft.getInstance().options.ambientOcclusion().get() ? 2 : 0;
+    }
+
     void flush(IntSupplier modern, IntConsumer apply) {
         Integer p = pending;
         pending = null;

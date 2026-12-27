@@ -364,6 +364,13 @@ public class EntityBoat extends Entity {
         }
     }
 
+    /** Whether a mod's block says itself that the box is in its water (Forge's {@code isAABBInsideMaterial}). */
+    private boolean mcc$ownWater(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos at, legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB box) {
+        return level.getBlockState(at).getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block own
+                && Boolean.TRUE.equals(own.legacy().isAABBInsideMaterial(mcc$get$world(this), new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(at.getX(), at.getY(), at.getZ()),
+                        box, legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER));
+    }
+
     /** The surface of the water in a block, or NaN when none is there that carries boats: a mod's block may say so itself (Forge). */
     private double mcc$surface(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos at, legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB box) {
         var state = level.getBlockState(at);
@@ -434,6 +441,8 @@ public class EntityBoat extends Entity {
             for (int y = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(box.maxY); y < legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.ceil(top); ++y) {
                 for (int z = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(box.minZ); z < legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.ceil(box.maxZ); ++z) {
                     double surface = mcc$surface(level, at.set(x, y, z), box);
+                    // a mod's block that says the hull is in its water counts with any height, and as flowing water
+                    if (mcc$ownWater(level, at, box) && surface - y > 0.0D) return Status.UNDER_FLOWING_WATER;
                     if (!(top < (float) surface)) continue;
                     if (!level.getFluidState(at).isSource()) return Status.UNDER_FLOWING_WATER;
                     under = true;

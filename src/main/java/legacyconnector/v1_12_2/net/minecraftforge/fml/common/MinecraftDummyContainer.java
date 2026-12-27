@@ -18,6 +18,12 @@ public class MinecraftDummyContainer extends DummyModContainer {
         return md;
     }
 
+    /** FML named a file that need not exist. */
+    @Override
+    public java.io.File getSource() {
+        return new java.io.File("minecraft.jar");
+    }
+
     /** Version ranges of Minecraft that mods declared they accept ("[1.12,1.12.2]" ...): this one is the container's version alone. */
     public legacyconnector.v1_12_2.net.minecraftforge.fml.common.versioning.VersionRange getStaticVersionRange() {
         return staticRange;

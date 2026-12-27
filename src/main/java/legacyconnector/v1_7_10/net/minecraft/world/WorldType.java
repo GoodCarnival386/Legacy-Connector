@@ -136,6 +136,10 @@ public class WorldType {
     // Forge additions
 
     public WorldChunkManager getChunkManager(World world) {
+        if (this == FLAT) {
+            var flat = legacyconnector.v1_7_10.net.minecraft.world.gen.FlatGeneratorInfo.createFlatGeneratorFromString(world.getWorldInfo().getGeneratorOptions());
+            return new legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManagerHell(legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.getBiome(flat.getBiome()), 0.5F);
+        }
         return new WorldChunkManager(world);
     }
 

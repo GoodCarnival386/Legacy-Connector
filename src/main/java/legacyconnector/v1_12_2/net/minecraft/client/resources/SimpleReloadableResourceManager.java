@@ -180,7 +180,7 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
 
     private static List<IResource> find(ResourceLocation location, boolean first) throws IOException {
         List<IResource> out = new ArrayList<>();
-        String ns = location.getNamespace();
+        String ns = org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(location.getNamespace()); // the folder in the translated jars
         String raw = location.getPath();
         String lower = org.kylebeep.legacyconnector.core.Ids.normalizePath(raw);
         boolean client = net.neoforged.fml.loading.FMLEnvironment.dist.isClient();
@@ -332,7 +332,7 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
                 out.add(new Resource(location, horse, null, "vanilla"));
                 return;
             }
-            var id = net.minecraft.resources.ResourceLocation.tryBuild(location.getNamespace(), path);
+            var id = net.minecraft.resources.ResourceLocation.tryBuild(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(location.getNamespace()), path);
             if (id == null) id = location.mcc$modern();
             for (var r : manager.getResourceStack(id)) {
                 // asked in their own place, as chosen for the reload that is running
