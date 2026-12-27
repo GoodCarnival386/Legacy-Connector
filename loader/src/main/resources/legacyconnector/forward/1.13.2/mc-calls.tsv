@@ -1,8 +1,10 @@
 # 1.13.2 -> 1.14.4 (forward stage Y0): calls, field accesses and constructors. Columns as in forward/1.20.1/mc-calls.tsv, in 1.21.1 host names;
 # a member 1.14 dropped keeps its 1.13 id (func_, field_), as Mcp1165Names leaves it. The most used gaps of 110 mods first; docs/wiki/Legacy-1.13.2.md.
-# NBT: put answers the old value, a list's own add(Tag) is the collection's
+# NBT: put answers the old value; a list answered an index it does not have and a tag of another kind instead of throwing (NBTTagList)
 net/minecraft/nbt/CompoundTag	func_74782_a	(Ljava/lang/String;Lnet/minecraft/nbt/Tag;)V	=ret	put	(Ljava/lang/String;Lnet/minecraft/nbt/Tag;)Lnet/minecraft/nbt/Tag;
-net/minecraft/nbt/ListTag	add	(Lnet/minecraft/nbt/Tag;)Z	=	-	(Ljava/lang/Object;)Z
+net/minecraft/nbt/ListTag	add	(Lnet/minecraft/nbt/Tag;)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/Nbt1132	add	-
+net/minecraft/nbt/ListTag	get	(I)Lnet/minecraft/nbt/Tag;	org/kylebeep/legacyconnector/v1_13_2/migrate/Nbt1132	get	-
+net/minecraft/nbt/ListTag	set	(ILnet/minecraft/nbt/Tag;)Lnet/minecraft/nbt/Tag;	org/kylebeep/legacyconnector/v1_13_2/migrate/Nbt1132	set	-
 # tasks for the game thread answered Guava futures
 net/minecraft/client/Minecraft	func_152344_a	(Ljava/lang/Runnable;)Lcom/google/common/util/concurrent/ListenableFuture;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	schedule	(Ljava/lang/Object;Ljava/lang/Runnable;)Lcom/google/common/util/concurrent/ListenableFuture;
 net/minecraft/client/Minecraft	func_152343_a	(Ljava/util/concurrent/Callable;)Lcom/google/common/util/concurrent/ListenableFuture;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	schedule	(Ljava/lang/Object;Ljava/util/concurrent/Callable;)Lcom/google/common/util/concurrent/ListenableFuture;
@@ -284,7 +286,7 @@ net/minecraft/world/entity/EntityType	func_200713_a	(Ljava/lang/String;)Lnet/min
 net/minecraft/world/entity/EntityType	func_200714_a	(Lnet/minecraft/world/level/Level;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/entity/Entity;	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	create	-
 net/minecraft/world/entity/player/Player	func_71007_a	(Lnet/minecraft/world/Container;)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	displayChest	-
 net/minecraft/world/level/storage/loot/LootContext	func_186495_b	()Lnet/minecraft/world/entity/Entity;	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	killerPlayer	-
-net/minecraft/nbt/ListTag	func_197647_c	(I)Lnet/minecraft/nbt/Tag;	=	get	-
+net/minecraft/nbt/ListTag	func_197647_c	(I)Lnet/minecraft/nbt/Tag;	org/kylebeep/legacyconnector/v1_13_2/migrate/Nbt1132	get	-
 net/minecraft/nbt/ListTag	func_197649_b	(I)V	=ret	remove	(I)Lnet/minecraft/nbt/Tag;
 net/minecraft/world/item/crafting/RecipeManager	getRecipes	(Lnet/minecraft/world/item/crafting/RecipeType;)Ljava/util/List;	org/kylebeep/legacyconnector/v1_19_2/migrate/Common1192	allRecipesFor	-
 net/minecraft/world/item/crafting/RecipeManager	getRecipe	(Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/crafting/RecipeType;)Lnet/minecraft/world/item/crafting/Recipe;	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	recipe	-
