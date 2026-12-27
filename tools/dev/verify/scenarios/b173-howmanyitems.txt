@@ -26,3 +26,5 @@ shot recipes
 expect ^RECIPES GuiRecipeViewer$ :: (function(){try{var s=hmiGet("screen");return "RECIPES "+(mc.screen==null?"closed":s==null?"none":s.getClass().getSimpleName());}catch(e){return "RECIPES err "+e;}})()
 # the recipe itself is drawn: the viewer lays its slots out while it draws, smooth stone comes from cobblestone (ids 1 and 4)
 expect ^SLOTS (?=.*\b1x)(?=.*\b4x) :: (function(){try{var o=[];mc.screen.getMenu().lateSlots().forEach(function(s){var t=s.getStack();o.push(t==null?"-":t.itemId+"x"+t.count);});return "SLOTS "+o.join(" ");}catch(e){return "SLOTS err "+e;}})()
+# and the picture has them: the stone in the big slot and the cobblestone in the upper one are not one flat grey
+expect ^DRAWN [1-9]\d+ [1-9]\d+$ :: (function(){var g=Java.type("net.minecraft.client.Screenshot").takeScreenshot(mc.getMainRenderTarget()),n=function(x,y){var c={},k=0;for(var i=0;i<14;i++)for(var j=0;j<14;j++){var p=String(g.getPixelRGBA(x+i,y+j));if(!c[p]){c[p]=1;k++;}}return k;};var r="DRAWN "+n(281,158)+" "+n(341,176);g.close();return r;})()
