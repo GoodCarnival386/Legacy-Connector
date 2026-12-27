@@ -103,7 +103,7 @@ public final class DrawOnly1710 {
         if (e instanceof FallingBlockEntity f && legacy instanceof EntityFallingBlock l && l.getBlock() != null) {
             ModernAccess.setFallingBlockState(f, BlockBridge.toModern(l.getBlock(), EntityFallingBlock.mcc$get$metadata(l)));
         }
-        if (e instanceof PrimedTnt t && legacy instanceof EntityTNTPrimed l) t.setFuse(l.fuse);
+        if (e instanceof PrimedTnt t && legacy instanceof EntityTNTPrimed l) t.setFuse(EntityTNTPrimed.mcc$get$fuse(l));
         if (e instanceof net.minecraft.world.entity.ExperienceOrb o && legacy instanceof EntityXPOrb l && o.getValue() != l.getXpValue()
                 && EntityBridge.wrap(o) instanceof EntityXPOrb view) {
             EntityXPOrb.mcc$set$xpValue(view, l.getXpValue());

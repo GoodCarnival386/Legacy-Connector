@@ -236,7 +236,7 @@ public class Minecraft {
      * 1.7.10's {@code scheduledTasks}: tasks waiting for the client thread. Mods add to it directly (by reflection, synchronizing on it); what they
      * add runs on the client thread through the modern executor, so the queue itself always looks empty (as 1.12.2's shim does).
      */
-    public final java.util.Queue<java.util.concurrent.FutureTask<?>> scheduledTasks = new java.util.AbstractQueue<>() {
+    public java.util.Queue<java.util.concurrent.FutureTask<?>> scheduledTasks = new java.util.AbstractQueue<>() {
         @Override
         public boolean offer(java.util.concurrent.FutureTask<?> task) {
             if (task == null) return false;
@@ -265,6 +265,12 @@ public class Minecraft {
             return 0;
         }
     };
+    private final java.util.Queue<java.util.concurrent.FutureTask<?>> mcc$ownTasks = scheduledTasks;
+
+    /** The queue a mod put in the place of the game's, else null (the game emptied it every tick). */
+    public java.util.Queue<java.util.concurrent.FutureTask<?>> mcc$replacedTasks() {
+        return scheduledTasks == mcc$ownTasks ? null : scheduledTasks;
+    }
 
     private static net.minecraft.client.Minecraft mc() {
         return net.minecraft.client.Minecraft.getInstance();
@@ -308,10 +314,15 @@ public class Minecraft {
         return SETTINGS;
     }
 
-    private static final legacyconnector.v1_7_10.net.minecraft.util.MouseHelper MOUSE_HELPER = new legacyconnector.v1_7_10.net.minecraft.util.MouseHelper();
+    private static legacyconnector.v1_7_10.net.minecraft.util.MouseHelper MOUSE_HELPER = new legacyconnector.v1_7_10.net.minecraft.util.MouseHelper();
 
     public static legacyconnector.v1_7_10.net.minecraft.util.MouseHelper mcc$get$mouseHelper(Minecraft m) {
         return MOUSE_HELPER;
+    }
+
+    /** A mod's own helper: the game asks it for the player's turning. */
+    public static void mcc$set$mouseHelper(Minecraft m, legacyconnector.v1_7_10.net.minecraft.util.MouseHelper helper) {
+        MOUSE_HELPER = helper;
     }
 
     public static legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition mcc$get$objectMouseOver(Minecraft m) {

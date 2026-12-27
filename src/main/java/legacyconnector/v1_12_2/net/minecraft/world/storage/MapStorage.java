@@ -133,7 +133,9 @@ public class MapStorage {
     public synchronized int getUniqueDataId(String key) {
         WorldSavedData counts = getOrLoadData(IdCounts.class, "idcounts");
         if (counts == null) {
-            counts = new IdCounts("idcounts");
+            IdCounts fresh = new IdCounts("idcounts");
+            org.kylebeep.legacyconnector.core.SavedDataFiles.originalCounts(storage).forEach((k, n) -> fresh.counts.put(k, n.shortValue()));
+            counts = fresh;
             setData("idcounts", counts);
         }
         return ((IdCounts) counts).next(key);

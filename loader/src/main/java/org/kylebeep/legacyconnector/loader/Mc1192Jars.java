@@ -80,6 +80,19 @@ public final class Mc1192Jars {
     }
 
     /**
+     * "1.19.3" or "1.19.4" for a jar made for those releases and no other the layer hosts: its {@code minecraft} range holds neither 1.19.2 nor 1.20.1,
+     * or it names no range and needs Forge 44 (1.19.3) or 45 (1.19.4). Null for every other jar.
+     */
+    static String laterRelease(String mc, int forgeMajor) {
+        if (!enabled()) return null;
+        if (mc == null || mc.isBlank() || mc.strip().equals("*") || mc.contains("${")) return forgeMajor == 44 ? "1.19.3" : forgeMajor == 45 ? "1.19.4" : null;
+        if (LegacyJarInspector.rangeContains(mc, new int[] {1, 19, 2}) || LegacyJarInspector.rangeContains(mc, new int[] {1, 20, 1})) return null;
+        // the oldest release the range holds: its names are the ones the jar was built with
+        if (LegacyJarInspector.rangeContains(mc, new int[] {1, 19, 3}) || mc.strip().equals("1.19.3")) return "1.19.3";
+        return LegacyJarInspector.rangeContains(mc, new int[] {1, 19, 4}) || mc.strip().equals("1.19.4") ? "1.19.4" : null;
+    }
+
+    /**
      * A range over both versions with every other sign of 1.19.2: Forge 41 to 43, the 1.19.x data pack format (9 or 10; 1.20.1 is 15), no "1.20" in the
      * file name and no class that uses API added in 1.19.3 or later (which a 1.19.2 jar cannot reference). Thermal Integration, LibX and many others of
      * ATM 8 declare {@code minecraft [1.19.2,)}: taken as 1.20.1 jars, their descriptors kept {@code CreativeModeTab} while the 1.19.2 jars calling them

@@ -42,11 +42,28 @@ class BlockChangeTellsTest {
         world.addWorldAccess(listener);
         notice(level, 3);
         assertEquals(List.of("3 70 -5"), heard);
-        BlockChangeTells.told(() -> notice(level, 3));
+        BlockChangeTells.told(null, () -> notice(level, 3));
         assertEquals(1, heard.size(), "the caller has told them");
         world.removeWorldAccess(listener);
         notice(level, 3);
         assertEquals(1, heard.size());
+    }
+
+    /** A mod of one version marks a block: the mods of the other version hear of it, its own are not told twice. */
+    @Test
+    void onlyTheCallersVersionIsLeftOut() throws Exception {
+        var level = BlocksLevel.of(Map.of()).withServer();
+        List<String> heard = new ArrayList<>();
+        BlockChangeTells.Teller mine = (l, pos, before, after, flags) -> { if (l == level) heard.add("mine"); };
+        BlockChangeTells.Teller other = (l, pos, before, after, flags) -> { if (l == level) heard.add("other"); };
+        BlockChangeTells.listen(mine);
+        BlockChangeTells.listen(other);
+        BlockChangeTells.told(mine, () -> notice(level, 3));
+        assertEquals(List.of("other"), heard);
+        BlockChangeTells.told(mine, () -> BlockChangeTells.told(other, () -> notice(level, 3)));
+        assertEquals(1, heard.size(), "each has been told on the way");
+        notice(level, 3);
+        assertEquals(List.of("other", "mine", "other"), heard);
     }
 
     @Test
@@ -65,7 +82,7 @@ class BlockChangeTellsTest {
         world.addEventListener(listener);
         notice(level, 3);
         assertEquals(List.of("true 3 70 -5 3"), heard);
-        BlockChangeTells.told(() -> notice(level, 3));
+        BlockChangeTells.told(null, () -> notice(level, 3));
         assertEquals(1, heard.size(), "the caller has told them");
     }
 }

@@ -175,14 +175,61 @@ public class EntitySlime extends EntityLiving implements IMob {
         return getSlimeSize() > 0;
     }
 
-    /** The squash of the body after a landing, shown by the renderer and eased back to zero by {@link #alterSquishAmount}. */
+    private net.minecraft.world.entity.monster.Slime mcc$modern() {
+        return mcc$games() && mcc$entity instanceof net.minecraft.world.entity.monster.Slime s ? s : null;
+    }
+
+    /** Phantom: the squash of the body after a landing, shown by the renderer and eased back to zero by {@link #alterSquishAmount}. */
+    @Deprecated
     public float squishAmount;
+    private float mcc$local_squishAmount;
+
+    public static float mcc$get$squishAmount(EntitySlime e) {
+        var m = e.mcc$modern();
+        return m != null ? m.targetSquish : e.mcc$local_squishAmount;
+    }
+
+    public static void mcc$set$squishAmount(EntitySlime e, float v) {
+        var m = e.mcc$modern();
+        if (m != null) m.targetSquish = v;
+        else e.mcc$local_squishAmount = v;
+    }
+
+    /** Phantom: the squash shown now. */
+    @Deprecated
     public float squishFactor;
+    private float mcc$local_squishFactor;
+
+    public static float mcc$get$squishFactor(EntitySlime e) {
+        var m = e.mcc$modern();
+        return m != null ? m.squish : e.mcc$local_squishFactor;
+    }
+
+    public static void mcc$set$squishFactor(EntitySlime e, float v) {
+        var m = e.mcc$modern();
+        if (m != null) m.squish = v;
+        else e.mcc$local_squishFactor = v;
+    }
+
+    /** Phantom: the squash shown a tick ago. */
+    @Deprecated
     public float prevSquishFactor;
+    private float mcc$local_prevSquishFactor;
+
+    public static float mcc$get$prevSquishFactor(EntitySlime e) {
+        var m = e.mcc$modern();
+        return m != null ? m.oSquish : e.mcc$local_prevSquishFactor;
+    }
+
+    public static void mcc$set$prevSquishFactor(EntitySlime e, float v) {
+        var m = e.mcc$modern();
+        if (m != null) m.oSquish = v;
+        else e.mcc$local_prevSquishFactor = v;
+    }
 
     /** Eases the squash of the body (each tick it keeps 60% of it). */
     protected void alterSquishAmount() {
-        this.squishAmount *= 0.6F;
+        mcc$set$squishAmount(this, mcc$get$squishAmount(this) * 0.6F);
     }
 
     /** What a slime does besides living: it leaves in a peaceful world, and squashes, splashes and squishes where it lands. */
@@ -192,8 +239,10 @@ public class EntitySlime extends EntityLiving implements IMob {
         if (!world.isRemote && World.mcc$get$difficultySetting(world) == legacyconnector.v1_7_10.net.minecraft.world.EnumDifficulty.PEACEFUL && getSlimeSize() > 0) {
             mcc$set$isDead(this, true);
         }
-        squishFactor += (squishAmount - squishFactor) * 0.5F;
-        prevSquishFactor = squishFactor;
+        if (!mcc$standsForGames()) {
+            mcc$local_squishFactor += (mcc$local_squishAmount - mcc$local_squishFactor) * 0.5F;
+            mcc$local_prevSquishFactor = mcc$local_squishFactor;
+        }
         boolean stood = mcc$get$onGround(this);
         super.onUpdate();
         mcc$moved(world, stood, mcc$get$onGround(this));
@@ -211,9 +260,9 @@ public class EntitySlime extends EntityLiving implements IMob {
                 world.spawnParticle(getSlimeParticle(), mcc$get$posX(this) + dx, mcc$get$boundingBox(this).minY, mcc$get$posZ(this) + dz, 0.0D, 0.0D, 0.0D);
             }
             if (makesSoundOnLand()) playSound(getJumpSound(), getSoundVolume(), ((rand.nextFloat() - rand.nextFloat()) * 0.2F + 1.0F) / 0.8F);
-            squishAmount = -0.5F;
+            mcc$set$squishAmount(this, -0.5F);
         } else if (!stands && stood) {
-            squishAmount = 1.0F;
+            mcc$set$squishAmount(this, 1.0F);
         }
         alterSquishAmount();
         if (world.isRemote) setSize(0.6F * getSlimeSize(), 0.6F * getSlimeSize());
