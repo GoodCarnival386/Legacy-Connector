@@ -1,11 +1,14 @@
 package legacyconnector.v1_7_10.net.minecraft.client.renderer.entity;
 
+import legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper;
 import legacyconnector.v1_7_10.net.minecraft.client.model.ModelSpider;
 import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
+import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 
 /** Spider renderer (also the base of mod spiders). */
 public class RenderSpider extends RenderLiving {
+    private static final ResourceLocation spiderEyesTextures = new ResourceLocation("textures/entity/spider_eyes.png");
     private static final ResourceLocation spiderTextures = new ResourceLocation("textures/entity/spider/spider.png");
 
     public RenderSpider() {
@@ -13,8 +16,17 @@ public class RenderSpider extends RenderLiving {
         setRenderPassModel(new ModelSpider());
     }
 
+    /** Pass 0 draws the glowing eyes. */
     protected int shouldRenderPass(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySpider spider, int pass, float partialTicks) {
-        return -1;
+        if (pass != 0) return -1;
+        bindTexture(spiderEyesTextures);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glDisable(GL11.GL_ALPHA_TEST);
+        GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE);
+        GL11.glDepthMask(!spider.isInvisible());
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 61680.0F, 0.0F);
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        return 1;
     }
 
     @Override

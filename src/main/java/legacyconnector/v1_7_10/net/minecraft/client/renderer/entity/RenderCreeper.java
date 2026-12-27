@@ -10,7 +10,7 @@ import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 
 /**
  * Creeper renderer (also the base of mod creepers): swells and flashes before exploding; a charged creeper gets the glowing
- * armour layer as a render pass (its scrolling texture matrix has no core-profile equivalent, so it is drawn unscrolled).
+ * armour layer, drifting over it, as a render pass.
  */
 public class RenderCreeper extends RenderLiving {
     private static final ResourceLocation armoredCreeperTextures = new ResourceLocation("textures/entity/creeper/creeper_armor.png");
@@ -55,7 +55,12 @@ public class RenderCreeper extends RenderLiving {
             if (pass == 1) {
                 GL11.glDepthMask(!creeper.isInvisible());
                 bindTexture(armoredCreeperTextures);
+                GL11.glMatrixMode(GL11.GL_TEXTURE);
+                GL11.glLoadIdentity();
+                float drift = ((float) Entity.mcc$get$ticksExisted(creeper) + partialTicks) * 0.01F;
+                GL11.glTranslatef(drift, drift, 0.0F);
                 setRenderPassModel(creeperModel);
+                GL11.glMatrixMode(GL11.GL_MODELVIEW);
                 GL11.glEnable(GL11.GL_BLEND);
                 GL11.glColor4f(0.5F, 0.5F, 0.5F, 1.0F);
                 GL11.glDisable(GL11.GL_LIGHTING);
@@ -63,6 +68,9 @@ public class RenderCreeper extends RenderLiving {
                 return 1;
             }
             if (pass == 2) {
+                GL11.glMatrixMode(GL11.GL_TEXTURE);
+                GL11.glLoadIdentity();
+                GL11.glMatrixMode(GL11.GL_MODELVIEW);
                 GL11.glDepthMask(true);
                 GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
                 GL11.glEnable(GL11.GL_LIGHTING);
