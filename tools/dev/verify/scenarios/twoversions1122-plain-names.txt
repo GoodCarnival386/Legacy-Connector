@@ -1,12 +1,11 @@
 # Two versions of one mod: a command that says a plain name only the 1.12.2 copy has finds the 1.12.2 copy's item and block; a name both have is the 1.20.1 copy's.
-mods: 1.12.2 Baubles-1.12
 mods: 1.12.2 BloodMagic-1.12.2
 mods: 1.12.2 Guide-API-1.12
 mods: 1.20.1 BloodMagic-1.18-1.20.1
 mods: . curios-neoforge
 mods: . Patchouli-1.21.1
 mods: . jei-1.21.1-neoforge
-mods: . mezz_config-1.21.1-neoforge-0.7.5
+mods: . mezz_config-1.21.1-neoforge
 failures: all
 wait 100
 js (function(){var J=Java.type,B=J('net.minecraft.core.registries.BuiltInRegistries'),RL=J('net.minecraft.resources.ResourceLocation'),S=J('java.lang.System');function names(reg){var only=null,both=null,n=0,it=reg.keySet().iterator();while(it.hasNext()){var k=it.next();if(String(k.getNamespace())!='bloodmagic_l1122')continue;var p=RL.fromNamespaceAndPath('bloodmagic',k.getPath());if(reg.containsKey(p)){if(!both)both=String(k.getPath());}else{n++;if(!only)only=String(k.getPath());}}return [only,both,n];}var i=names(B.ITEM),b=names(B.BLOCK);S.setProperty('lc.plain.item',i[0]);S.setProperty('lc.plain.itemBoth',i[1]);S.setProperty('lc.plain.block',b[0]);S.setProperty('lc.plain.blockBoth',b[1]);return 'items '+i+' blocks '+b;})()
