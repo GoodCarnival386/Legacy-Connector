@@ -2162,6 +2162,7 @@ public final class Forge1201Transformer {
         nestedStandIns(other, mixinStats);
         peerStandIns(nodes, jarClasses, setPeers, mixinStats);
         Mixin1201.redirectStandIns(nodes, mixinStats);
+        DroppedAccessors1201.redirectRemoved(nodes, mixinStats.removedAccessors, mixinStats.repair.notes);
         DroppedAccessors1201.redirect(nodes, mixinStats.droppedAccessors, mixinStats.repair.notes);
         // a mixin of a stand-in that casts it to the mod's accessor of the stood-in class's old superclass: the accessor also targets the stand-in
         StandInAccessors1201.apply(nodes, mixinStats.repair.notes);

@@ -15,6 +15,7 @@ import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.IntInsnNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -58,6 +59,100 @@ final class DroppedAccessors1201 {
         String target = targets.get(0);
         into.put(node.name, new Dropped(target, target.startsWith("org/kylebeep/legacyconnector/") || McMembers1201.get(target) != null, plans));
         return true;
+    }
+
+    /**
+     * The callers of single accessors and invokers that left a mixin interface which otherwise stays (1.21.1 lacks the field or method): without this each
+     * call is a NoSuchMethodError, which in a mod's setup stops the mod and in a screen the game. There is no state to reach any more, so a call answers
+     * what "nothing there" looks like: false, 0, an empty array, collection or Optional, else null; a write does nothing.
+     *
+     * @param removed "owner.name+desc" of the methods
+     */
+    static int redirectRemoved(Iterable<ClassNode> nodes, Set<String> removed, List<String> notes) {
+        if (removed.isEmpty()) return 0;
+        int calls = 0;
+        for (ClassNode c : nodes) {
+            boolean itf = (c.access & Opcodes.ACC_INTERFACE) != 0;
+            Map<String, MethodNode> helpers = new HashMap<>();
+            for (MethodNode m : c.methods) {
+                for (AbstractInsnNode in : m.instructions.toArray()) {
+                    if (in instanceof MethodInsnNode call && removed.contains(call.owner + "." + call.name + call.desc)) {
+                        MethodNode helper = nothing(helpers, call.owner, call.name, call.desc, call.getOpcode() == Opcodes.INVOKESTATIC);
+                        m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, c.name, helper.name, helper.desc, itf));
+                        calls++;
+                    } else if (in instanceof InvokeDynamicInsnNode indy) {
+                        for (int i = 0; i < indy.bsmArgs.length; i++) {
+                            if (!(indy.bsmArgs[i] instanceof Handle h) || !removed.contains(h.getOwner() + "." + h.getName() + h.getDesc())) continue;
+                            MethodNode helper = nothing(helpers, h.getOwner(), h.getName(), h.getDesc(), h.getTag() == Opcodes.H_INVOKESTATIC);
+                            indy.bsmArgs[i] = new Handle(Opcodes.H_INVOKESTATIC, c.name, helper.name, helper.desc, itf);
+                            calls++;
+                        }
+                    }
+                }
+            }
+            c.methods.addAll(helpers.values());
+        }
+        if (calls > 0) notes.add("Removed accessors: " + calls + " call site(s) of accessors/invokers that have no target in 1.21.1 answer nothing instead of throwing NoSuchMethodError");
+        return calls;
+    }
+
+    /** The calling class's stand-in for one removed method. The name carries the method's hash: two mixins merged into one target may both get one. */
+    private static MethodNode nothing(Map<String, MethodNode> helpers, String owner, String name, String desc, boolean isStatic) {
+        String key = owner + "." + name + desc;
+        MethodNode made = helpers.get(key);
+        if (made != null) return made;
+        String helperDesc = isStatic ? desc : "(Ljava/lang/Object;" + desc.substring(1);
+        made = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, "lc$removed$" + Integer.toHexString(key.hashCode()) + "$" + name,
+                helperDesc, null, null);
+        Type result = Type.getReturnType(desc);
+        String empty = switch (result.getSort() == Type.OBJECT ? result.getInternalName() : "") {
+            case "java/util/Map" -> "java/util/HashMap";
+            case "java/util/Set" -> "java/util/HashSet";
+            case "java/util/List", "java/util/Collection", "java/lang/Iterable" -> "java/util/ArrayList";
+            default -> null;
+        };
+        switch (result.getSort()) {
+            case Type.VOID -> { }
+            case Type.BOOLEAN, Type.BYTE, Type.CHAR, Type.SHORT, Type.INT -> made.instructions.add(new InsnNode(Opcodes.ICONST_0));
+            case Type.LONG -> made.instructions.add(new InsnNode(Opcodes.LCONST_0));
+            case Type.FLOAT -> made.instructions.add(new InsnNode(Opcodes.FCONST_0));
+            case Type.DOUBLE -> made.instructions.add(new InsnNode(Opcodes.DCONST_0));
+            case Type.ARRAY -> {
+                made.instructions.add(new InsnNode(Opcodes.ICONST_0));
+                Type element = Type.getType(result.getDescriptor().substring(1));
+                if (element.getSort() == Type.OBJECT || element.getSort() == Type.ARRAY) {
+                    made.instructions.add(new TypeInsnNode(Opcodes.ANEWARRAY, element.getInternalName()));
+                } else {
+                    int code = switch (element.getSort()) {
+                        case Type.BOOLEAN -> Opcodes.T_BOOLEAN;
+                        case Type.BYTE -> Opcodes.T_BYTE;
+                        case Type.CHAR -> Opcodes.T_CHAR;
+                        case Type.SHORT -> Opcodes.T_SHORT;
+                        case Type.LONG -> Opcodes.T_LONG;
+                        case Type.FLOAT -> Opcodes.T_FLOAT;
+                        case Type.DOUBLE -> Opcodes.T_DOUBLE;
+                        default -> Opcodes.T_INT;
+                    };
+                    made.instructions.add(new IntInsnNode(Opcodes.NEWARRAY, code));
+                }
+            }
+            default -> {
+                if (empty != null) {
+                    made.instructions.add(new TypeInsnNode(Opcodes.NEW, empty));
+                    made.instructions.add(new InsnNode(Opcodes.DUP));
+                    made.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, empty, "<init>", "()V", false));
+                } else if (result.getInternalName().equals("java/util/Optional")) {
+                    made.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "java/util/Optional", "empty", "()Ljava/util/Optional;", false));
+                } else {
+                    made.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+                }
+            }
+        }
+        made.instructions.add(new InsnNode(result.getOpcode(Opcodes.IRETURN)));
+        made.maxStack = 2;
+        made.maxLocals = Type.getArgumentsAndReturnSizes(helperDesc) >> 2;
+        helpers.put(key, made);
+        return made;
     }
 
     /** Rewrites the callers in {@code nodes}; returns the number of calls. */
