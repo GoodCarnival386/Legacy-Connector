@@ -59,4 +59,38 @@ class CoremodBooleanCombineTest {
         assertEquals(2, boundSite("consumesCurrent", "iand_dup", true).modify(0, 6),
                 "the bound site's callback supplies 3 and the bridge combines it with 6");
     }
+
+    public static Object[] ends(int value) { return value > 0 ? new Object[] {value > 5} : null; }
+    public static int doubled(int value) { return value * 2; }
+
+    /** A site of int places with these hooks (all take the first int), bound as the start does it. */
+    private static CoremodSites.Site site(String op, String... methods) throws Exception {
+        var type = Class.forName(CoremodSites.class.getName() + "$Bound");
+        var ctor = type.getDeclaredConstructors()[0]; ctor.setAccessible(true);
+        Object hooks = Array.newInstance(type, methods.length);
+        for (int i = 0; i < methods.length; i++) {
+            var raw = MethodHandles.lookup().unreflect(CoremodBooleanCombineTest.class.getMethod(methods[i], int.class));
+            var handle = raw.asType(raw.type().generic().changeReturnType(Object.class)).asSpreader(Object[].class, 1).asType(MethodType.methodType(Object.class, Object[].class));
+            Array.set(hooks, i, ctor.newInstance(methods[i], handle, new int[] {0}, new Class<?>[1], new Object[1], false, getClassLoader(), null, op));
+        }
+        var siteCtor = CoremodSites.Site.class.getDeclaredConstructor(String.class, Class[].class, String[].class); siteCtor.setAccessible(true);
+        var site = siteCtor.newInstance("test", new Class<?>[] {int.class}, new String[0]);
+        var field = CoremodSites.Site.class.getDeclaredField("hooks"); field.setAccessible(true); field.set(site, hooks);
+        return site;
+    }
+
+    @Test void aHandlerThatReturnsAResultEndsTheMethodAndTheNextIsNotAsked() throws Exception {
+        var site = site("", "ends", "ends");
+        assertNull(site.result(0), "nobody set a result: the method goes on");
+        assertArrayEquals(new Object[] {false}, site.result(3), "false is a result too");
+        assertArrayEquals(new Object[] {true}, site.result(9));
+        assertEquals(0, site.failureCount());
+    }
+
+    /** A place that keeps the value takes the handler's; one that would throw it away does not call the handler. */
+    @Test void aResultIsPassedOnOrTheHandlerIsNotAsked() throws Exception {
+        assertEquals(28, site("result", "doubled", "doubled").modify(0, 7));
+        assertNull(site("result", "doubled").answer(7));
+        assertFalse(site("result", "doubled").stands(7));
+    }
 }

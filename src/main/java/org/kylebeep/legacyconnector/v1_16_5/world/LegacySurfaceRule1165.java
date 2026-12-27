@@ -30,9 +30,34 @@ import org.kylebeep.legacyconnector.v1_16_5.migrate.SurfaceBuilderConfiguration1
  * <p>{@code overworld} is for 1.16 biomes in 1.21.1's own overworld, whose noise already holds caves and which is deepslate below: 1.16 carved its caves
  * after the surface, so the builder sees the column without them (it would lay gravel on every cave floor), and the stone it leaves becomes
  * deepslate where vanilla's does.
+ * <p>{@code bedrock}: 1.16 put a dimension's bedrock down after the builders, over whatever they laid. The surface system asks no rule for a block
+ * that is no longer the default one, so in a column a builder laid the bedrock of the settings is this rule's to place.
+ * <p>{@code seed} is the seed of a 1.16 dimension's generator, which 1.16 made the surface noise from (the world's without one).
  */
 public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockState> top, Optional<BlockState> under, Optional<BlockState> underwater,
-        BlockState defaultBlock, BlockState defaultFluid, int seaLevel, boolean simplexSurfaceNoise, boolean overworld) implements SurfaceRules.RuleSource {
+        BlockState defaultBlock, BlockState defaultFluid, int seaLevel, boolean simplexSurfaceNoise, boolean overworld,
+        Optional<Long> seed, Optional<Bedrock> bedrock) implements SurfaceRules.RuleSource {
+    /** The lowest block of the bedrock floor and the highest of the roof (none: no bedrock there). */
+    public record Bedrock(Optional<Integer> floor, Optional<Integer> roof) {
+        static final com.mojang.serialization.Codec<Bedrock> CODEC = RecordCodecBuilder.create(i -> i.group(
+                com.mojang.serialization.Codec.INT.optionalFieldOf("floor").forGetter(Bedrock::floor),
+                com.mojang.serialization.Codec.INT.optionalFieldOf("roof").forGetter(Bedrock::roof)).apply(i, Bedrock::new));
+
+        /** 1.16's {@code setBedrock} for one column: five layers each, a layer placed when its depth is at most {@code random.nextInt(5)}. */
+        void place(ChunkAccess chunk, int x, int z, Random random) {
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            BlockState bedrock = net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState();
+            for (int i = 0; i < 5; i++) {
+                if (roof.isPresent() && i <= random.nextInt(5)) set(chunk, pos.set(x, roof.get() - i, z), bedrock);
+                if (floor.isPresent() && i <= random.nextInt(5)) set(chunk, pos.set(x, floor.get() + i, z), bedrock);
+            }
+        }
+
+        private static void set(ChunkAccess chunk, BlockPos pos, BlockState state) {
+            if (!chunk.isOutsideBuildHeight(pos.getY())) chunk.setBlockState(pos, state, false);
+        }
+    }
+
     public static final MapCodec<LegacySurfaceRule1165> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             com.mojang.serialization.Codec.STRING.optionalFieldOf("builder").forGetter(LegacySurfaceRule1165::builder),
             BlockState.CODEC.optionalFieldOf("top").forGetter(LegacySurfaceRule1165::top),
@@ -42,13 +67,15 @@ public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockStat
             BlockState.CODEC.fieldOf("default_fluid").forGetter(LegacySurfaceRule1165::defaultFluid),
             com.mojang.serialization.Codec.INT.fieldOf("sea_level").forGetter(LegacySurfaceRule1165::seaLevel),
             com.mojang.serialization.Codec.BOOL.optionalFieldOf("simplex_surface_noise", true).forGetter(LegacySurfaceRule1165::simplexSurfaceNoise),
-            com.mojang.serialization.Codec.BOOL.optionalFieldOf("overworld", false).forGetter(LegacySurfaceRule1165::overworld))
+            com.mojang.serialization.Codec.BOOL.optionalFieldOf("overworld", false).forGetter(LegacySurfaceRule1165::overworld),
+            com.mojang.serialization.Codec.LONG.optionalFieldOf("seed").forGetter(LegacySurfaceRule1165::seed),
+            Bedrock.CODEC.optionalFieldOf("bedrock").forGetter(LegacySurfaceRule1165::bedrock))
             .apply(i, LegacySurfaceRule1165::new));
 
     /** The rule with 1.16's default surface noise (simplex, as the overworld's settings had it). */
     public LegacySurfaceRule1165(Optional<String> builder, Optional<BlockState> top, Optional<BlockState> under, Optional<BlockState> underwater,
             BlockState defaultBlock, BlockState defaultFluid, int seaLevel) {
-        this(builder, top, under, underwater, defaultBlock, defaultFluid, seaLevel, true, false);
+        this(builder, top, under, underwater, defaultBlock, defaultFluid, seaLevel, true, false, Optional.empty(), Optional.empty());
     }
 
     private static final SurfaceRules.RuleSource DEEPSLATE = SurfaceRules.ifTrue(SurfaceRules.verticalGradient("deepslate",
@@ -74,6 +101,7 @@ public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockStat
         private final SurfaceRules.Context context;
         private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         private Random random;
+        private Random bedrockRandom;
         private long seed;
         private long lastColumn = Long.MIN_VALUE;
         private boolean built;
@@ -134,19 +162,23 @@ public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockStat
             Holder<Biome> biome = context.biome.get();
             ChunkAccess chunk = context.chunk;
             if (random == null) {
-                // 1.16 seeded one random per chunk (setBaseChunkSeed) and passed the world seed, which a 1.21 rule cannot read: a seed of this world
-                seed = context.randomState.getOrCreateRandomFactory(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "surface_builder_1165"))
+                // 1.16 seeded one random per chunk (setBaseChunkSeed) and passed the world seed; in the overworld a seed of this world stands for it,
+                // which the land of worlds made before has
+                seed = !rule.overworld ? SurfaceNoises1165.worldSeed() : context.randomState.getOrCreateRandomFactory(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "surface_builder_1165"))
                         .at(0, 0, 0).nextLong();
                 int cx = chunk.getPos().x;
                 int cz = chunk.getPos().z;
                 random = new Random((long) cx * 341873128712L + (long) cz * 132897987541L);
+                // of its own: 1.16 drew the bedrock after the builders of all columns
+                bedrockRandom = new Random(~((long) cx * 341873128712L + (long) cz * 132897987541L));
             }
             int height = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x & 15, z & 15) + 1;
             // biomes differ by height too: in a column whose surface another biome's rules laid, a 1.16 biome further down lays nothing (its builder
             // would put a second surface under the first)
             if (rule.overworld && !bareAbove(chunk, x, y, z, height)) return false;
-            // 1.16's own surface noise (simplex or Perlin as the dimension's settings chose), seeded with the world seed
-            double noise = SurfaceNoises1165.builderValue(rule.simplexSurfaceNoise, x, z);
+            // 1.16's own surface noise (simplex or Perlin as the dimension's settings chose), seeded as its generator was
+            double noise = SurfaceNoises1165.builderValue(rule.simplexSurfaceNoise, rule.seed.isPresent() ? rule.seed.get() : SurfaceNoises1165.worldSeed(),
+                    x, z);
             if (rule.overworld) {
                 if (caves == null) caves = new Caves(chunk.getHeight());
                 caves.fill(chunk, x, z, Math.min(y, context.getMinSurfaceLevel()) - 1, rule.defaultBlock);
@@ -154,6 +186,7 @@ public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockStat
             try {
                 builder.initNoise(seed);
                 builder.apply(random, chunk, biome.value(), x, z, height, noise, rule.defaultBlock, rule.defaultFluid, rule.seaLevel, seed, config);
+                if (rule.bedrock.isPresent()) rule.bedrock.get().place(chunk, x, z, bedrockRandom);
                 return true;
             } catch (Throwable t) {
                 if (FAILED.add(builder)) {

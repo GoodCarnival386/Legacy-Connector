@@ -1678,6 +1678,12 @@ public final class NeiBridge {
         return List.of();
     }
 
+    /** The fluid icons known for {@code recipe}, for the log. */
+    public static String drawnFluids(Recipe recipe) {
+        var icons = FLUID_ICONS.get(recipe);
+        return icons == null ? "none" : String.valueOf(new ArrayList<>(icons));
+    }
+
     /** The modern stack of the fluid drawn under the mouse ({@code x, y} in the handler's coordinates), or null. */
     public static net.neoforged.neoforge.fluids.FluidStack fluidAt(Recipe recipe, int x, int y) {
         var icons = FLUID_ICONS.get(recipe);

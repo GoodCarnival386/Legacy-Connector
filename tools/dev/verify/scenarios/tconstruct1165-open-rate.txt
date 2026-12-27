@@ -1,6 +1,7 @@
 # Tinkers' Construct 3 (1.16.5): how often a station opens without its slots. Mantle's menu is made on the client from the block entity at the position the server names;
 # without one it has no slots, and the contents that follow end the connection. Twelve times: a part builder set by command, opened as soon as the client has its
-# block entity. Then once set and opened within one task of the server, where the menu goes out before the block does.
+# block entity. Set and opened within one task of the server the menu goes out before the block does, and the connection ends every time (run 52005311549): no player
+# can do that, the block clicked has to be on the client.
 failures: all
 mods: 1.16.5 TConstruct-1.16.5-3.3
 mods: 1.16.5 Mantle-1.16.5
@@ -107,7 +108,4 @@ expect ^closed$ :: mc.submit(new (Java.type('java.util.function.Supplier'))({get
 wait 5
 cmd /setblock 1 149 4 minecraft:air
 wait 5
-shot before-same-task
-expect ^opened (SUCCESS|CONSUME) server slots (?!0$)[0-9]+$ :: (function(){try{return server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var P=server.getPlayerList().getPlayers().get(0),L=P.serverLevel(),pos=new (Java.type('net.minecraft.core.BlockPos'))(0,149,-3);var b=Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.get(Java.type('net.minecraft.resources.ResourceLocation').parse('tconstruct:part_builder'));L.setBlockAndUpdate(pos,b.defaultBlockState());var hit=new (Java.type('net.minecraft.world.phys.BlockHitResult'))(Java.type('net.minecraft.world.phys.Vec3').atCenterOf(pos),Java.type('net.minecraft.core.Direction').NORTH,pos,false);return 'opened '+P.gameMode.useItemOn(P,L,P.getMainHandItem(),Java.type('net.minecraft.world.InteractionHand').MAIN_HAND,hit)+' server slots '+P.containerMenu.slots.size();}catch(e){return 'err '+e;}}})).get();}catch(e){return 'err '+e;}})()
-wait 20
-expect within 10 ^PartBuilderScreen slots (?!0$)[0-9]+$ :: mc.screen==null?'none':mc.screen.getClass().getSimpleName()+' slots '+mc.player.containerMenu.slots.size()
+shot after-twelve-openings

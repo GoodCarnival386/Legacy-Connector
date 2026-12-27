@@ -9,12 +9,25 @@ import net.minecraft.world.entity.LivingEntity;
 
 /** 1.7.10 EntityAnimal: breeding state and the animal's preference for grass. */
 public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
-    private int inLove;
+    /** Phantom: the ticks in love; the view of a vanilla animal reads and writes the animal's own (machines that breed set the number themselves). */
+    @Deprecated
+    public int inLove;
+    /** The ticks in love of a mod's animal. */
+    private int mcc$inLove;
     /** How long an animal without the task AI has stood by its mate. */
     private int breeding;
 
     public EntityAnimal(World world) {
         super(world);
+    }
+
+    public static int mcc$get$inLove(EntityAnimal e) {
+        return e.mcc$entity instanceof net.minecraft.world.entity.animal.Animal a && !e.mcc$hosted() ? a.getInLoveTime() : e.mcc$inLove;
+    }
+
+    public static void mcc$set$inLove(EntityAnimal e, int value) {
+        if (e.mcc$entity instanceof net.minecraft.world.entity.animal.Animal a && !e.mcc$hosted()) a.setInLoveTime(value);
+        else e.mcc$inLove = value;
     }
 
     /**
@@ -43,7 +56,7 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
 
     public boolean isInLove() {
         if (mcc$entity instanceof net.minecraft.world.entity.animal.Animal a && !mcc$hosted()) return a.isInLove();
-        return inLove > 0;
+        return mcc$inLove > 0;
     }
 
     private EntityPlayer mcc$loveCause;
@@ -63,7 +76,7 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
             a.setInLove(player == null ? null : (net.minecraft.world.entity.player.Player) player.mcc$entity);
             return;
         }
-        inLove = 600;
+        mcc$inLove = 600;
         entityToAttack = null;
         if (mcc$world() != null) mcc$world().setEntityState(this, (byte) 18);
     }
@@ -71,7 +84,7 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
     public void resetInLove() {
         mcc$loveCause = null;
         if (mcc$entity instanceof net.minecraft.world.entity.animal.Animal a && !mcc$hosted()) a.resetLove();
-        inLove = 0;
+        mcc$inLove = 0;
     }
 
     public boolean canMateWith(EntityAnimal other) {
@@ -84,10 +97,10 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
     @Override
     public void onLivingUpdate() {
         super.onLivingUpdate();
-        if (getGrowingAge() != 0) inLove = 0;
-        if (inLove > 0) {
-            --inLove;
-            if (inLove % 10 == 0 && mcc$world() != null) {
+        if (getGrowingAge() != 0) mcc$inLove = 0;
+        if (mcc$inLove > 0) {
+            --mcc$inLove;
+            if (mcc$inLove % 10 == 0 && mcc$world() != null) {
                 mcc$world().spawnParticle("heart", mcc$x() + (rand.nextFloat() * 2.0F - 1.0F) * mcc$get$width(this) * 0.5D, mcc$y() + 0.5D + rand.nextFloat() * mcc$get$height(this),
                         mcc$z() + (rand.nextFloat() * 2.0F - 1.0F) * mcc$get$width(this) * 0.5D, rand.nextGaussian() * 0.02D, rand.nextGaussian() * 0.02D, rand.nextGaussian() * 0.02D);
             }
@@ -105,9 +118,9 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
         if (!mcc$hosted()) return super.findPlayerToAttack();
         if (fleeingTick > 0) return null;
         var box = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$boundingBox(this).expand(8.0D, 8.0D, 8.0D);
-        if (inLove > 0) {
+        if (mcc$inLove > 0) {
             for (Object o : mcc$world().getEntitiesWithinAABB(getClass(), box)) {
-                if (o != this && ((EntityAnimal) o).inLove > 0) return (EntityAnimal) o;
+                if (o != this && ((EntityAnimal) o).mcc$inLove > 0) return (EntityAnimal) o;
             }
         } else if (getGrowingAge() == 0) {
             for (Object o : mcc$world().getEntitiesWithinAABB(EntityPlayer.class, box)) {
@@ -138,11 +151,11 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
         } else if (target instanceof EntityAnimal other) {
             if (getGrowingAge() > 0 && other.getGrowingAge() < 0) {
                 if (distance < 2.5D) hasAttacked = true;
-            } else if (inLove > 0 && other.inLove > 0) {
+            } else if (mcc$inLove > 0 && other.mcc$inLove > 0) {
                 if (other.entityToAttack == null) other.entityToAttack = this;
                 if (other.entityToAttack == this && distance < 3.5D) {
-                    ++other.inLove;
-                    ++inLove;
+                    ++other.mcc$inLove;
+                    ++mcc$inLove;
                     ++breeding;
                     if (breeding % 4 == 0) {
                         mcc$world().spawnParticle("heart", mcc$x() + rand.nextFloat() * mcc$get$width(this) * 2.0F - mcc$get$width(this),
@@ -168,12 +181,12 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
         mcc$bred(this, mcc$loveCause);
         setGrowingAge(6000);
         other.setGrowingAge(6000);
-        inLove = 0;
+        mcc$inLove = 0;
         breeding = 0;
         entityToAttack = null;
         other.entityToAttack = null;
         other.breeding = 0;
-        other.inLove = 0;
+        other.mcc$inLove = 0;
         child.setGrowingAge(-24000);
         child.setLocationAndAngles(mcc$x(), mcc$y(), mcc$z(), mcc$get$rotationYaw(this), mcc$get$rotationPitch(this));
         for (int i = 0; i < 7; i++) {
@@ -196,7 +209,7 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
     @Override
     protected boolean interact(EntityPlayer player) {
         var held = player == null ? null : player.inventory.getCurrentItem();
-        if (mcc$hosted() && held != null && isBreedingItem(held) && getGrowingAge() == 0 && inLove <= 0) {
+        if (mcc$hosted() && held != null && isBreedingItem(held) && getGrowingAge() == 0 && mcc$inLove <= 0) {
             mcc$useOne(player, held);
             func_146082_f(player);
             return true;
@@ -215,7 +228,7 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
             if (speed.getModifier(field_110179_h) == null) speed.applyModifier(field_110181_i);
         }
         entityToAttack = null;
-        inLove = 0;
+        mcc$inLove = 0;
         return super.attackEntityFrom(source, amount);
     }
 
@@ -279,7 +292,7 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
     public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$keepsOwn(tag)) return;
-        tag.setInteger("InLove", mcc$entity instanceof net.minecraft.world.entity.animal.Animal a && !mcc$hosted() ? a.getInLoveTime() : inLove);
+        tag.setInteger("InLove", mcc$entity instanceof net.minecraft.world.entity.animal.Animal a && !mcc$hosted() ? a.getInLoveTime() : mcc$inLove);
     }
 
     @Override
@@ -287,13 +300,13 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
         super.readEntityFromNBT(tag);
         if (mcc$keepsOwn(tag, "InLove")) return;
         if (mcc$entity instanceof net.minecraft.world.entity.animal.Animal a && !mcc$hosted()) a.setInLoveTime(tag.getInteger("InLove"));
-        else inLove = tag.getInteger("InLove");
+        else mcc$inLove = tag.getInteger("InLove");
     }
 
     /** A young one, or one that has just bred, is in love no more. */
     @Override
     protected void updateAITick() {
-        if (getGrowingAge() != 0) inLove = 0;
+        if (getGrowingAge() != 0) mcc$inLove = 0;
         super.updateAITick();
     }
 }

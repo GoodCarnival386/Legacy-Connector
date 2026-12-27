@@ -119,7 +119,7 @@ class BlockDrops1132Test {
         ((net.minecraft.core.MappedRegistry<?>) net.minecraft.core.registries.BuiltInRegistries.BLOCK).unfreeze(); // left open, as the other tests that make blocks do
         Own block = new Own();
         var level = org.kylebeep.legacyconnector.BlocksLevel.of(Map.of()).withWorldData().withServer();
-        Blocks1132.dropAll(block.defaultBlockState(), level, BlockPos.ZERO, 0);
+        Blocks1132.dropAsItem(block.defaultBlockState(), level, BlockPos.ZERO, 0);
         assertEquals(1, block.asked);
     }
 }

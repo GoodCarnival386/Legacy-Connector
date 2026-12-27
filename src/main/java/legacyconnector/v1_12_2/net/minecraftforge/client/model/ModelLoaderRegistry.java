@@ -214,17 +214,6 @@ public class ModelLoaderRegistry {
         return legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$instance().getMissingModel();
     }
 
-    /** The x and y degrees of a model rotation (its constants are named X{x}_Y{y}). */
-    static int[] mcc$degrees(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelRotation rotation) {
-        String name = rotation.name();
-        int y = name.indexOf("_Y");
-        try {
-            return new int[] {Integer.parseInt(name.substring(1, y)), Integer.parseInt(name.substring(y + 2))};
-        } catch (RuntimeException e) {
-            return new int[2];
-        }
-    }
-
     /** A model the game itself bakes (json model, blockstate variant). */
     private static final class GameModel implements IModel {
         private final ResourceLocation location;
@@ -423,14 +412,12 @@ public class ModelLoaderRegistry {
             // a mod asking for a model in init (Dawn of Time bakes its custom models there): the game's model manager does not exist yet
             var mc = net.minecraft.client.Minecraft.getInstance();
             // a rotation (a blockstate variant's x/y as the model state) or retextured variables: the json baked again with them
-            legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelRotation rotation =
-                    state instanceof legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelRotation r ? r : null;
-            boolean rotated = rotation != null && rotation != legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelRotation.X0_Y0;
+            net.minecraft.client.resources.model.ModelState turn = org.kylebeep.legacyconnector.v1_12_2.client.JsonBake1122.turnOf(state);
+            boolean rotated = turn != net.minecraft.client.resources.model.BlockModelRotation.X0_Y0;
             if (json() && (textures != null || uvlock || rotated)) {
                 var getter = bakedTextureGetter != null ? bakedTextureGetter : ModelLoader.defaultTextureGetter();
-                int[] xy = rotation == null ? new int[2] : mcc$degrees(rotation);
                 java.util.function.Supplier<IBakedModel> custom = () -> {
-                    IBakedModel own = org.kylebeep.legacyconnector.v1_12_2.client.JsonBake1122.bake(location.mcc$modern(), textures, xy[0], xy[1], uvlock, getter);
+                    IBakedModel own = org.kylebeep.legacyconnector.v1_12_2.client.JsonBake1122.bake(location.mcc$modern(), textures, turn, uvlock, getter);
                     return withViews(own != null ? own : bakeNow(), state);
                 };
                 if (mc == null || mc.getModelManager() == null) return new LazyBaked(custom);

@@ -166,10 +166,15 @@ final class InputEvents1122 {
     }
 
     private static void onChatSent(net.neoforged.neoforge.client.event.ClientChatEvent e) {
-        if (!ScreenEvents1122.wants(ClientChatEvent.class)) return;
-        ClientChatEvent legacy = new ClientChatEvent(e.getMessage());
-        if (ScreenEvents1122.post(legacy)) e.setCanceled(true);
-        else e.setMessage(legacy.getMessage());
+        if (ScreenEvents1122.wants(ClientChatEvent.class)) {
+            ClientChatEvent legacy = new ClientChatEvent(e.getMessage());
+            if (ScreenEvents1122.post(legacy)) {
+                e.setCanceled(true);
+                return;
+            }
+            e.setMessage(legacy.getMessage());
+        }
+        if (ClientCommands1122.said(e.getMessage())) e.setCanceled(true);
     }
 
     private static void onFov(net.neoforged.neoforge.client.event.ComputeFovModifierEvent e) {

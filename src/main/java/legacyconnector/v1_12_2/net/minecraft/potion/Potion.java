@@ -6,10 +6,15 @@ public class Potion extends IForgeRegistryEntry.Impl<Potion> {
     public static final legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespaced<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, Potion> REGISTRY = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.view(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS, null);
     private final boolean isBadEffect;
 
+    private static volatile boolean mcc$vanillaThere;
+
+    /** The vanilla constants register themselves when their holder class loads. */
     private static void mcc$vanilla() {
+        if (mcc$vanillaThere) return;
         try {
-            Class.forName("legacyconnector.v1_12_2.net.minecraft.init.MobEffects", true, Potion.class.getClassLoader());
-        } catch (ClassNotFoundException | LinkageError e) {
+            // null while that class is still being made and asks back here: not before it is done may others go on without it
+            mcc$vanillaThere = legacyconnector.v1_12_2.net.minecraft.init.MobEffects.WITHER != null;
+        } catch (LinkageError e) {
             // only mod potions then
         }
     }

@@ -1,9 +1,7 @@
 package legacyconnector.v1_12_2.net.minecraft.client.model;
 
-import java.util.EnumSet;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.core.Direction;
 
 /**
  * A textured box. {@link ModelRenderer} draws it as a modern {@link ModelPart.Cube} (the same uv unwrapping); the legacy quads stay
@@ -37,8 +35,7 @@ public class ModelBox {
         posZ2 = z + dz;
         mcc$flat = delta == 0.0F && (dx == 0 || dy == 0 || dz == 0);
         mcc$cube = net.neoforged.fml.loading.FMLLoader.getDist() == net.neoforged.api.distmarker.Dist.CLIENT
-                ? new ModelPart.Cube(texU, texV, x, y, z, dx, dy, dz, delta, delta, delta, mirror, renderer.textureWidth, renderer.textureHeight,
-                        EnumSet.allOf(Direction.class))
+                ? org.kylebeep.legacyconnector.client.FlatBoxes.cube(texU, texV, x, y, z, dx, dy, dz, delta, mirror, renderer.textureWidth, renderer.textureHeight)
                 : null;
         vertexPositions = new PositionTextureVertex[8];
         quadList = new TexturedQuad[6];

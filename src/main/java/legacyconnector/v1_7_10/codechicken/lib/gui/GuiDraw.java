@@ -64,7 +64,7 @@ public class GuiDraw {
         Point previous = MOUSE_OVERRIDE.get();
         MOUSE_OVERRIDE.set(new Point(mouse));
         try {
-            return callback.get();
+            return Mouse.mcc$standIn(mouse, callback); // for the GuiDraw of a real CodeChickenLib
         } finally {
             if (previous == null) MOUSE_OVERRIDE.remove();
             else MOUSE_OVERRIDE.set(previous);

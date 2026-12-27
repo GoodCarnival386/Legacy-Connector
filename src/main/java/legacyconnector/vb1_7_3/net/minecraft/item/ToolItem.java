@@ -7,7 +7,7 @@ import legacyconnector.vb1_7_3.net.minecraft.src.Tool;
 import legacyconnector.vb1_7_3.net.minecraft.src.ToolBase;
 
 public class ToolItem extends Tool {
-    private final Block[] effectiveOnBlocks;
+    private Block[] effectiveOnBlocks;
     protected float miningSpeed;
     private final int damage;
     protected ToolMaterial toolMaterial;
@@ -45,9 +45,8 @@ public class ToolItem extends Tool {
     }
     public static float getToolPower(ToolMaterial material){return material==ToolMaterial.DIAMOND?80:material==ToolMaterial.IRON?60:material==ToolMaterial.STONE?40:20;}
     @Override public float getMiningSpeedMultiplier(ItemStack stack,Block block) {
-        if(usingSAPI||toolBase!=null)return super.getMiningSpeedMultiplier(stack,block);
-        if(effectiveOnBlocks!=null)for(Block b:effectiveOnBlocks)if(b==block)return miningSpeed;
-        return 1;
+        if(!usingSAPI&&effectiveOnBlocks!=null)for(Block b:effectiveOnBlocks)if(b==block)return miningSpeed;
+        return usingSAPI||toolBase!=null?super.getMiningSpeedMultiplier(stack,block):1;
     }
     @Override public int getAttackDamage(legacyconnector.vb1_7_3.net.minecraft.entity.Entity target){return damage;}
 }

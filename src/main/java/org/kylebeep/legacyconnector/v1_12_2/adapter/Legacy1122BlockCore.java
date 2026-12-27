@@ -1483,13 +1483,11 @@ public final class Legacy1122BlockCore {
         } finally {
             guard[0] = false;
         }
-        var shape = net.minecraft.world.phys.shapes.Shapes.empty();
+        var shape = new org.kylebeep.legacyconnector.core.BoxShapes();
         for (var b : boxes) {
-            if (b == null) continue;
-            shape = net.minecraft.world.phys.shapes.Shapes.or(shape, net.minecraft.world.phys.shapes.Shapes.create(b.minX - pos.getX(), b.minY - pos.getY(),
-                    b.minZ - pos.getZ(), b.maxX - pos.getX(), b.maxY - pos.getY(), b.maxZ - pos.getZ()));
+            if (b != null) shape.add(b.minX - pos.getX(), b.minY - pos.getY(), b.minZ - pos.getZ(), b.maxX - pos.getX(), b.maxY - pos.getY(), b.maxZ - pos.getZ());
         }
-        return shape;
+        return shape.shape();
     }
 
     @HostOverride
@@ -2259,8 +2257,9 @@ public final class Legacy1122BlockCore {
     }
 
     /**
-     * 1.12.2 dimmed light by the block's own light opacity (Block's constructor: 0 for every block that is no opaque cube, Forge's fluids too, unless the
-     * mod set one). The game's default goes by the shape and the fluid, so a full see-through block and a mod's water took light away.
+     * 1.12.2 dimmed light by the block's own light opacity alone ({@code World.getRawLight}; Block's constructor starts it with 255 for an opaque cube and 0
+     * for every other block, Forge's fluids too, unless the mod set one). The game's default goes by the shape and the
+     * fluid, so a full see-through block and a mod's water took light away.
      */
     @HostOverride
     protected int getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
@@ -2283,11 +2282,11 @@ public final class Legacy1122BlockCore {
     }
 
     /**
-     * What a block takes from the light by its own opacity. An opaque cube keeps the game's answer. Stairs and half slabs are opaque to light yet lit by their
-     * neighbours in 1.12.2 (useNeighborBrightness); as with the game's own, light passes the empty part of the cell ({@code game} is 0 for such a shape).
+     * What a block takes from the light by its own opacity, an opaque cube too: one the mod gave a smaller number lets light in. Stairs and half
+     * slabs are opaque to light yet lit by their neighbours in 1.12.2 (useNeighborBrightness); as with the game's own, light passes the empty part of the cell ({@code game} is 0 for such a shape).
      */
     static int ownLightBlock(int game, int own) {
-        if (game >= 15 || own >= 15 && game == 0) return game;
+        if (own >= 15 && game == 0) return 0;
         return Math.max(0, Math.min(15, own));
     }
 

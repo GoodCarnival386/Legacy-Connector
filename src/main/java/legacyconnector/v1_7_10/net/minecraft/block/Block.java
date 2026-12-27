@@ -197,6 +197,46 @@ public class Block {
         this.lightValue = light;
         this.lightOpacity = opacity;
         this.needsRandomTick = randomTicks;
+        mcc$tellNumbers();
+    }
+
+    /** Told when a setter changed a number that 1.6.4 and older kept in an array by block id; null until a mod asks for such an array ({@code v1_6_4 BlockTables}). */
+    public static volatile java.util.function.Consumer<Block> mcc$numbersChanged;
+    /** The light value the thread that asks sees; null until a mod of those versions sets one while it draws. */
+    public static volatile java.util.function.ToIntFunction<Block> mcc$drawnLight;
+
+    private void mcc$tellNumbers() {
+        java.util.function.Consumer<Block> told = mcc$numbersChanged;
+        if (told != null) told.accept(this);
+    }
+
+    // The fields themselves, for those arrays: no override of a mod is asked.
+    public final int mcc$lightOpacity() {
+        return this.lightOpacity;
+    }
+
+    public final void mcc$lightOpacity(int opacity) {
+        this.lightOpacity = opacity;
+    }
+
+    public final int mcc$lightValue() {
+        return this.lightValue;
+    }
+
+    public final void mcc$lightValue(int light) {
+        this.lightValue = light;
+    }
+
+    public final void mcc$opaque(boolean opaque) {
+        this.opaque = opaque;
+    }
+
+    public final void mcc$canBlockGrass(boolean can) {
+        this.canBlockGrass = can;
+    }
+
+    public final void mcc$useNeighborBrightness(boolean use) {
+        this.useNeighborBrightness = use;
     }
 
     protected Block(Material material) {
@@ -290,11 +330,13 @@ public class Block {
 
     public Block setLightOpacity(int opacity) {
         this.lightOpacity = opacity;
+        mcc$tellNumbers();
         return this;
     }
 
     public Block setLightLevel(float level) {
         this.lightValue = (int) (15.0F * level);
+        mcc$tellNumbers();
         return this;
     }
 
@@ -487,7 +529,8 @@ public class Block {
     }
 
     public int getLightValue() {
-        return this.lightValue;
+        java.util.function.ToIntFunction<Block> drawn = mcc$drawnLight;
+        return drawn == null ? this.lightValue : drawn.applyAsInt(this);
     }
 
     /**

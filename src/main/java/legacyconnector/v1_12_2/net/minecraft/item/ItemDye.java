@@ -72,6 +72,7 @@ public class ItemDye extends Item {
     @Override
     public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY, float hitZ) {
+        if (mcc$vanillaModern != null) return super.onItemUse(player, worldIn, pos, hand, facing, hitX, hitY, hitZ); // the game's own item
         ItemStack stack = player.getHeldItem(hand);
         if (!player.canPlayerEdit(pos.offset(facing), facing, stack)) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL;
         EnumDyeColor color = EnumDyeColor.byDyeDamage(stack.getMetadata());

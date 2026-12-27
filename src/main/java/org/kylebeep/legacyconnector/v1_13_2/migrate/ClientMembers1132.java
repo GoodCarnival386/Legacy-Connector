@@ -70,13 +70,4 @@ public final class ClientMembers1132 {
         return options.ambientOcclusion().get() ? 2 : 0;
     }
 
-    /** {@code event.getPlayer()} of the block outline: whose view it is. */
-    public static net.minecraft.world.entity.player.Player highlightPlayer(net.neoforged.neoforge.client.event.RenderHighlightEvent event) {
-        return event.getCamera().getEntity() instanceof net.minecraft.world.entity.player.Player player ? player : net.minecraft.client.Minecraft.getInstance().player;
-    }
-
-    /** Forge's {@code getSubID()}: the pass the outline is drawn in; the game drew it in one, number 0, and mods draw theirs in that one. */
-    public static int highlightPart(net.neoforged.neoforge.client.event.RenderHighlightEvent event) {
-        return 0;
-    }
 }

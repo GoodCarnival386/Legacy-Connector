@@ -220,6 +220,12 @@ public final class Redirects194 {
         return new ResourceLocation(IForgeRegistryEntry.Impl.mcc$activeModId(), sanitize(name));
     }
 
+    /** The registry key of one of the game's own old names ("PigZombie"), null for any other. */
+    public static ResourceLocation gameKey(String name) {
+        String path = VANILLA.get(name);
+        return path == null ? null : new ResourceLocation("minecraft", path);
+    }
+
     private static String sanitize(String name) {
         return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9/._-]", "_");
     }

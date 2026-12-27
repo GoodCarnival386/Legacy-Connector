@@ -183,6 +183,11 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
     }
 
     @Override
+    public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player) {
+        return !ItemCallbacks.sparesBlocks(binding.legacy(), player.isCreative()) && super.canAttackBlock(state, level, pos, player);
+    }
+
+    @Override
     public float getDestroySpeed(ItemStack stack, BlockState state) {
         return ItemCallbacks.destroySpeed(binding.legacy(), stack, state);
     }

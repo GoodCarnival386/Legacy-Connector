@@ -157,6 +157,20 @@ public final class Members1132 {
         return found == null ? ItemStack.EMPTY : found.getResultItem(level.registryAccess()).copy();
     }
 
+    /** {@code recipeManager.getRecipe(inventory, world)}: a crafting recipe. */
+    public static Recipe<?> craftingRecipe(RecipeManager manager, Container container, Level level) {
+        return recipe(manager, container, level, RecipeType.CRAFTING);
+    }
+
+    /** {@code recipeManager.getResult(inventory, world)}: of a crafting recipe. */
+    public static ItemStack craftingResult(RecipeManager manager, Container container, Level level) {
+        return result(manager, container, level, RecipeType.CRAFTING);
+    }
+
+    public static EntityType<net.minecraft.world.entity.monster.Slime> slime() {
+        return EntityType.SLIME;
+    }
+
     /** {@code recipeManager.getRecipe(id)}: null for an unknown one. */
     public static Recipe<?> byId(RecipeManager manager, ResourceLocation id) {
         return manager.byKey(id).<Recipe<?>>map(net.minecraft.world.item.crafting.RecipeHolder::value).orElse(null);
@@ -226,11 +240,6 @@ public final class Members1132 {
 
     // ------------------------------------------------------------------ distances and places
 
-    /** {@code pos.getDistance(other)}. */
-    public static double distance(net.minecraft.core.Vec3i pos, net.minecraft.core.Vec3i other) {
-        return World1132.distance(pos, other.getX(), other.getY(), other.getZ());
-    }
-
     /** {@code entity.getDistanceSqToCenter(pos)}. */
     public static double distanceToCenter(net.minecraft.world.entity.Entity entity, net.minecraft.core.BlockPos pos) {
         return entity.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
@@ -253,31 +262,6 @@ public final class Members1132 {
     /** {@code registry.register(id, value)}. */
     public static void register(net.minecraft.core.Registry<Object> registry, net.minecraft.resources.ResourceLocation id, Object value) {
         org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate(registry, id, value);
-    }
-
-    /** {@code category.setDetail(name, detail)} answered nothing. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static void setDetail(net.minecraft.CrashReportCategory category, String name, net.minecraft.CrashReportDetail detail) {
-        category.setDetail(name, detail);
-    }
-
-    /** Forge 25's {@code stack.getLocalizedName()}. */
-    public static String localizedName(net.neoforged.neoforge.fluids.FluidStack stack) {
-        return stack.getHoverName().getString();
-    }
-
-    /** Forge 25's {@code rightClickBlock.getHitVec()}: the point hit. */
-    public static net.minecraft.world.phys.Vec3 hitVec(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
-        return event.getHitVec().getLocation();
-    }
-
-    /** {@code world.isAreaLoaded(x0, y0, z0, x1, y1, z1, allowEmpty)}: false when it lies wholly above or below the world, then every chunk of it. */
-    public static boolean isAreaLoaded(Level level, int x0, int y0, int z0, int x1, int y1, int z1, boolean allowEmpty) {
-        if (y1 < level.getMinBuildHeight() || y0 >= level.getMaxBuildHeight()) return false;
-        for (int x = x0 >> 4; x <= x1 >> 4; x++) {
-            for (int z = z0 >> 4; z <= z1 >> 4; z++) if (!level.hasChunk(x, z)) return false;
-        }
-        return true;
     }
 
     private static final java.util.Map<net.minecraft.core.particles.ParticleType<?>, net.minecraft.resources.ResourceLocation> PARTICLE_IDS =

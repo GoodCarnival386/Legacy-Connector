@@ -62,6 +62,67 @@ public final class ReflectionB173 {
         return owner.getDeclaredField(name);
     }
 
+    /** What {@code Field.getName()} said in b1.7.3 of a vanilla class's field: its obfuscated (client) name, the literal a mod may compare by identity. */
+    public static String name(Field field) {
+        String legacy = legacyName(field.getDeclaringClass());
+        String own = field.getName();
+        if (legacy == null) return own;
+        String named = own.startsWith("mcc$reflect$") ? own.substring("mcc$reflect$".length()) : own;
+        for (Entry e : table().getOrDefault(legacy, List.of())) if (e.named().equals(named) && !e.client().equals("-")) return e.client().intern();
+        return own;
+    }
+
+    /** "readable owner.obfuscated name" to the readable names of its overloads, both sides. */
+    private static volatile Map<String, List<String>> methods;
+
+    /** A declared method by its obfuscated b1.7.3 name (on the class, or here on a superclass of the layer's), or null. */
+    public static java.lang.reflect.Method method(Class<?> owner, String name, Class<?>... types) {
+        String legacy = legacyName(owner);
+        if (legacy == null || name.length() > 3) return null;
+        for (String named : methodTable().getOrDefault(legacy + "." + name, List.of())) {
+            for (Class<?> c = owner; c != null && legacyName(c) != null; c = c.getSuperclass()) {
+                try {
+                    return c.getDeclaredMethod(named, types);
+                } catch (NoSuchMethodException e) {
+                    // another overload, or higher up
+                }
+            }
+        }
+        return null;
+    }
+
+    private static Map<String, List<String>> methodTable() {
+        Map<String, List<String>> t = methods;
+        if (t != null) return t;
+        synchronized (ReflectionB173.class) {
+            if (methods != null) return methods;
+            t = new HashMap<>();
+            Map<String, String> classes = new HashMap<>();
+            // the loader's own table, which the game layer sees through its parent loaders; classes come before members in it or not: two passes
+            List<String[]> rows = new ArrayList<>();
+            for (ClassLoader loader : new ClassLoader[] {ReflectionB173.class.getClassLoader(), Thread.currentThread().getContextClassLoader(), ClassLoader.getSystemClassLoader()}) {
+                if (loader == null || !rows.isEmpty()) continue;
+                try (InputStream in = loader.getResourceAsStream("legacyconnector/mappings/b1.7.3/official-named.tsv")) {
+                    if (in == null) continue;
+                    BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+                    for (String l = r.readLine(); l != null; l = r.readLine()) {
+                        String[] p = l.split("\t");
+                        if (p[0].equals("C") && p.length >= 4) classes.put(p[1] + p[2], p[3]);
+                        else if (p[0].equals("M") && p.length >= 6) rows.add(p);
+                    }
+                } catch (IOException e) {
+                    // the next loader
+                }
+            }
+            for (String[] p : rows) {
+                String owner = classes.getOrDefault(p[1] + p[2], p[2]);
+                List<String> names = t.computeIfAbsent(owner + "." + p[3], k -> new ArrayList<>(2));
+                if (!names.contains(p[5])) names.add(p[5]);
+            }
+            return methods = t;
+        }
+    }
+
     private static final Map<String, Field> CONSTANTS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**

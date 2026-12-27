@@ -10,11 +10,18 @@ public final class ItemStack {
     public static int mcc$get$itemID(legacyconnector.v1_7_10.net.minecraft.item.ItemStack self) {
         var item = self.getItem();
         if (item == null && self.mcc$pendingBlock() != null) return Ids.blockId(self.mcc$pendingBlock()); // new ItemStack(block) of a block not registered yet
+        if (item == null && self.mcc$pendingId() != 0) return self.mcc$pendingId(); // new ItemStack(id) of a number nobody has yet
         return Ids.itemId(item);
     }
 
     public static void mcc$set$itemID(legacyconnector.v1_7_10.net.minecraft.item.ItemStack self, int id) {
         self.setItem(Ids.item(id));
+    }
+
+    /** Up to 1.6.4 the {@code ench} tag itself: null for a stack without enchantments, whatever else its tag holds. 1.7 answered an empty list there. */
+    public static legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList mcc$legacy$getEnchantmentTagList(legacyconnector.v1_7_10.net.minecraft.item.ItemStack self) {
+        var tag = self.getTagCompound();
+        return tag == null || !tag.hasKey("ench", 9) ? null : self.getEnchantmentTagList();
     }
 
     /**

@@ -54,13 +54,53 @@ class BackportCopiesTest {
     }
 
     @Test
-    void anotherVersionKeepsThemWithALine() {
-        for (String version : new String[] {"2.6.1", "2.7.12-GTNH"}) {
+    void anOlderVersionThanTheFirstComparedOneKeepsThemWithALine() {
+        for (String version : new String[] {"2.6.1", "2.4.0-beta-1", "dev"}) {
             assertEquals("", apply(LegacyVersion.V1_7_10, version, null));
             assertTrue(notes.get(0).contains(version) && notes.get(0).contains("not been compared"), notes.toString());
         }
         assertEquals("", apply(LegacyVersion.V1_12_2, "2.6.2", null));
         assertTrue(notes.isEmpty(), "another Minecraft version's mod of that id");
+    }
+
+    @Test
+    void laterVersionsLoseThemTooAndOneNobodyComparedSaysSo() {
+        for (String version : new String[] {"2.6.2.25-GTNH", "2.7.12-GTNH"}) {
+            assertEquals("etfuturum", apply(LegacyVersion.V1_7_10, version, null));
+            assertFalse(notes.get(0).contains("newer than"), notes.toString());
+        }
+        for (String version : new String[] {"2.7.13-GTNH", "2.10.0", "3.0"}) {
+            assertEquals("etfuturum", apply(LegacyVersion.V1_7_10, version, null));
+            assertTrue(notes.get(0).contains(version + " is newer than"), notes.toString());
+        }
+    }
+
+    /** A jar with the given files that declares the mod. */
+    private static LegacyJar jar(java.nio.file.Path dir, String version, String... files) throws java.io.IOException {
+        java.nio.file.Path path = dir.resolve("mod-" + files.length + ".jar");
+        try (var zip = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(path))) {
+            for (String f : files) zip.putNextEntry(new java.util.zip.ZipEntry(f));
+        }
+        LegacyJar jar = BackportModsTest.jar(LegacyVersion.V1_7_10, "etfuturum", version);
+        jar.path = path;
+        return jar;
+    }
+
+    @Test
+    void aSwitchWithContentOfTheModsOwnStaysOnWhereThatContentIs(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws java.io.IOException {
+        String woods = "ganymedes01/etfuturum/blocks/BlockStrippedLogCompat.class", mallet = "ganymedes01/etfuturum/items/ItemCoopersMallet.class";
+        LegacyJar plain = jar(dir, "2.6.2"), full = jar(dir, "2.7.12-GTNH", woods, mallet);
+        LegacyJar biomes = BackportModsTest.jar(LegacyVersion.V1_7_10, "BiomesOPlenty", "2.1.0"), newer = BackportModsTest.jar(LegacyVersion.V1_12_2, "biomesoplenty", "7.0.1");
+        assertEquals("etfuturum", BackportCopies.apply(List.of(plain, biomes), (j, line) -> {}), "that version has none of its own");
+        assertEquals("etfuturum:+enableBarrel", BackportCopies.apply(List.of(full), (j, line) -> {}));
+        assertEquals("etfuturum:+enableBarrel", BackportCopies.apply(List.of(full, newer), (j, line) -> {}), "another Minecraft version's mod");
+        List<String> on = List.of(BackportCopies.apply(List.of(biomes, full), (j, line) -> {}).substring("etfuturum:".length()).split(","));
+        assertEquals(10, on.size());
+        assertTrue(on.containsAll(List.of("+enableBarrel", "+enableNewBoats", "+enableStrippedLogs", "+enableVanillaDoors")), on.toString());
+        Properties p = new Properties();
+        p.setProperty(BackportCopies.KEY, "enableBarrel");
+        BackportCopies.configure(p);
+        assertEquals("etfuturum:enableBarrel", BackportCopies.apply(List.of(full), (j, line) -> {}), "the pack keeps the copy");
     }
 
     @Test

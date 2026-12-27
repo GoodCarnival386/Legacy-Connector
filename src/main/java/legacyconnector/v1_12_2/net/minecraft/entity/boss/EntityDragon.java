@@ -19,11 +19,13 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving implements legacyconnector.v1_12_2.net.minecraft.entity.IEntityMultiPart, legacyconnector.v1_12_2.net.minecraft.entity.monster.IMob {
     public EntityDragon(World world) {
         super(world);
+        mcc$makeParts();
         mcc$kindSize(16.0F, 8.0F);
     }
 
     protected EntityDragon(net.minecraft.world.entity.LivingEntity modern) {
         super(modern);
+        mcc$makeParts();
     }
 
     protected net.minecraft.world.entity.boss.enderdragon.EnderDragon mcc$self() {
@@ -117,8 +119,6 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
     @Deprecated
     public int deathTicks;
     private int mcc$deathTicks;
-    @Deprecated
-    public legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart dragonPartBody;
 
     public static int mcc$get$deathTicks(EntityDragon e) {
         var m = e.mcc$self();
@@ -131,11 +131,41 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
         e.mcc$deathTicks = v;
     }
 
-    public static legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart mcc$get$dragonPartBody(EntityDragon e) {
-        return null;
+    /** Its hit boxes, in the game's order (the game's own dragon has the same eight). */
+    public legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart[] dragonPartArray;
+    public legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart dragonPartHead;
+    public legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart dragonPartNeck;
+    public legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart dragonPartBody;
+    public legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart dragonPartTail1;
+    public legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart dragonPartTail2;
+    public legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart dragonPartTail3;
+    public legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart dragonPartWing1;
+    public legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart dragonPartWing2;
+
+    private void mcc$makeParts() {
+        var games = mcc$hosted() ? null : mcc$self();
+        String[] names = {"head", "neck", "body", "tail", "tail", "tail", "wing", "wing"};
+        float[] sizes = {6.0F, 6.0F, 8.0F, 4.0F, 4.0F, 4.0F, 4.0F, 4.0F};
+        var parts = new legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart[names.length];
+        for (int i = 0; i < parts.length; i++) {
+            parts[i] = games != null ? new legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart(this, games.getSubEntities()[i])
+                    : new legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart(this, names[i], sizes[i], sizes[i]);
+        }
+        dragonPartArray = parts;
+        dragonPartHead = parts[0];
+        dragonPartNeck = parts[1];
+        dragonPartBody = parts[2];
+        dragonPartTail1 = parts[3];
+        dragonPartTail2 = parts[4];
+        dragonPartTail3 = parts[5];
+        dragonPartWing1 = parts[6];
+        dragonPartWing2 = parts[7];
     }
 
-    public static void mcc$set$dragonPartBody(EntityDragon e, legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart v) {
+    /** The hit box that stands for this one of the game's dragon, or null. */
+    public legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart mcc$part(net.minecraft.world.entity.boss.EnderDragonPart part) {
+        if (dragonPartArray != null) for (var known : dragonPartArray) if (known.mcc$entity == part) return known;
+        return null;
     }
 
     /** Phantom: the wing-flap animation phase ({@link #mcc$get$animTime}; the modern dragon's {@code flapTime}). */
@@ -214,11 +244,16 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
         return m == null ? getLook(partialTicks) : legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.mcc$of(m.getHeadLookVector(partialTicks));
     }
 
-    /** Damage to one of its parts: the head takes full damage, other parts a quarter (verbatim 1.12), as the whole dragon. */
+    /** Damage to one of its parts: the head takes all of it, the others a quarter and up to one point; only players and explosions hurt it. */
     public boolean attackEntityFromPart(legacyconnector.v1_12_2.net.minecraft.entity.MultiPartEntityPart part, DamageSource source, float damage) {
         var m = mcc$self();
-        if (m != null && !mcc$hosted()) return attackEntityFrom(source, damage);
-        return attackEntityFrom(source, damage / 4.0F + 1.0F);
+        if (m != null && !mcc$hosted()) {
+            return part != null && part.mcc$entity instanceof net.minecraft.world.entity.boss.EnderDragonPart hit && source != null && m.hurt(hit, source.mcc$modern(m.level()), damage);
+        }
+        if (part != dragonPartHead) damage = damage / 4.0F + Math.min(damage, 1.0F);
+        if (damage < 0.01F) return false;
+        if (source.getTrueSource() instanceof EntityPlayer || source.isExplosion()) attackEntityFrom(source, damage);
+        return true;
     }
 
     @Override
@@ -235,11 +270,8 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
     @Override
     public legacyconnector.v1_12_2.net.minecraft.entity.Entity[] getParts() {
         var m = mcc$self();
-        if (m == null) return null;
-        var parts = m.getSubEntities();
-        var out = new legacyconnector.v1_12_2.net.minecraft.entity.Entity[parts.length];
-        for (int i = 0; i < parts.length; i++) out[i] = org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(parts[i]);
-        return out;
+        if (m == null) return null; // a mod's own dragon moves no boxes here: none of them would be where it is
+        return dragonPartArray;
     }
 
     @Override

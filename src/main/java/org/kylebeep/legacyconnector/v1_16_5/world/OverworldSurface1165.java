@@ -70,7 +70,7 @@ public final class OverworldSurface1165 {
     /** The 1.16 biomes' own builders in 1.21.1's overworld (stone, water, sea level 63). */
     public static LegacySurfaceRule1165 builders() {
         return new LegacySurfaceRule1165(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Blocks.STONE.defaultBlockState(),
-                Blocks.WATER.defaultBlockState(), 63, true, true);
+                Blocks.WATER.defaultBlockState(), 63, true, true, Optional.empty(), Optional.empty());
     }
 
     /** The namespaces of the 1.16 biomes that brought a surface builder (TerraBlender picks a biome's surface rule by its namespace). */

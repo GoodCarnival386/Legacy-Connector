@@ -121,6 +121,11 @@ class CommandBlockOutput1122Test {
         var world = Allocated.of(legacyconnector.v1_12_2.net.minecraft.world.WorldServer.class);
         Allocated.set(world, World.class, "level", level);
         var logic = new View(null, world);
+        logic.setCommand("searge");
+        assertTrue(logic.trigger(world));
+        assertEquals(1, logic.getSuccessCount());
+        assertEquals("#itzlipofutzli", logic.getLastOutput().getUnformattedText());
+        logic.setLastOutput(null);
         logic.setCommand("say hello");
         logic.setSuccessCount(3);
         assertTrue(logic.trigger(world));

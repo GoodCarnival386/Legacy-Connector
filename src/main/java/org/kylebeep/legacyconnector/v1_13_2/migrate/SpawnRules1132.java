@@ -162,7 +162,7 @@ public final class SpawnRules1132 {
         if (level instanceof ServerLevelAccessor server && server.getLevel().isFlat() && random.nextInt(4) != 1) return false;
         if (level.getDifficulty() == Difficulty.PEACEFUL) return false;
         BlockPos at = mob.blockPosition();
-        if (level.getBiome(new BlockPos(at.getX(), 0, at.getZ())).is(Biomes.SWAMP) && mob.getY() > 50.0 && mob.getY() < 70.0 && random.nextFloat() < 0.5F
+        if (level.getBiome(at).is(Biomes.SWAMP) && mob.getY() > 50.0 && mob.getY() < 70.0 && random.nextFloat() < 0.5F
                 && random.nextFloat() < level.getMoonBrightness() && level.getMaxLocalRawBrightness(at) <= random.nextInt(8)) {
             return standing(mob, level);
         }

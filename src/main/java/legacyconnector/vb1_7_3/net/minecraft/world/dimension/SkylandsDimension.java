@@ -14,6 +14,11 @@ public class SkylandsDimension extends Dimension {
     }
 
     @Override
+    public legacyconnector.vb1_7_3.net.minecraft.world.chunk.ChunkSource createChunkGenerator() {
+        return new legacyconnector.vb1_7_3.net.minecraft.world.gen.chunk.SkyChunkGenerator(world, world.getSeed());
+    }
+
+    @Override
     public float getTimeOfDay(long time, float partial) {
         return 0;
     }

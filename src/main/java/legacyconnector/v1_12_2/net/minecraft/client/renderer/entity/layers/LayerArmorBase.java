@@ -181,9 +181,10 @@ public abstract class LayerArmorBase<T extends ModelBase> implements LayerRender
             domain = texture.substring(0, idx);
             texture = texture.substring(idx + 1);
         }
-        String path = String.format("%s:textures/models/armor/%s_layer_%d%s.png", domain, texture, isLegSlot(slot) ? 2 : 1, type == null ? "" : String.format("_%s", type));
+        // for every piece of every wearer in every frame: no String.format
         String custom = mcc$itemTexture(item, stack, entity, slot, type);
-        if (custom != null) path = custom;
+        String path = custom != null ? custom
+                : domain + ":textures/models/armor/" + texture + (isLegSlot(slot) ? "_layer_2" : "_layer_1") + (type == null ? "" : "_" + type) + ".png";
         ResourceLocation location = ARMOR_TEXTURE_RES_MAP.get(path);
         if (location == null) {
             location = new ResourceLocation(path);

@@ -61,6 +61,8 @@ public abstract class EntitySpellcasterIllager extends AbstractIllager {
 
     public boolean isSpellcasting() {
         if (mcc$illager() instanceof net.minecraft.world.entity.monster.SpellcasterIllager s) return s.isCastingSpell();
+        var world = mcc$get$world(this);
+        if (world != null && !world.isRemote) return spellTicks > 0;
         Byte b = dataManager.get(SPELL);
         return b != null && b > 0;
     }
@@ -139,22 +141,19 @@ public abstract class EntitySpellcasterIllager extends AbstractIllager {
         protected int spellWarmup;
         protected int spellCooldown;
 
+        // no mutex bits: the task that stands and looks (AICastingApell) comes first in the list, and with bits of its own the spell would be stopped by it
         protected AIUseSpell() {
-            setMutexBits(3);
         }
 
         @Override
         public boolean shouldExecute() {
-            var target = getAttackTarget();
-            if (target == null || !target.isEntityAlive()) return false;
-            if (isSpellcasting()) return false;
+            if (getAttackTarget() == null || isSpellcasting()) return false;
             return legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$ticksExisted(EntitySpellcasterIllager.this) >= spellCooldown;
         }
 
         @Override
         public boolean shouldContinueExecuting() {
-            var target = getAttackTarget();
-            return target != null && target.isEntityAlive() && spellWarmup > 0;
+            return getAttackTarget() != null && spellWarmup > 0;
         }
 
         @Override

@@ -61,14 +61,15 @@ public final class TextureLocations {
 
     /**
      * The modern texture of a legacy location. A plain location outside the vanilla namespace always maps to the same modern one (its
-     * namespace and path normalized), so it is kept on the location (vanilla paths may name generated sheets that are made on demand).
+     * namespace and path normalized), so it is kept on the location (vanilla paths may name generated sheets that are made on demand; the block atlas is none of them).
      */
     public static ResourceLocation modern(legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation legacy) {
         ResourceLocation cached = legacy.mcc$texture;
         int generation = ClasspathTextures.generation();
         if (cached != null && legacy.mcc$textureGeneration == generation) return cached;
         ResourceLocation modern = modern(legacy.getResourceDomain(), legacy.getResourcePath());
-        if (CACHE && legacy.getClass() == legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation.class && !modern.getNamespace().equals("minecraft")) {
+        if (CACHE && legacy.getClass() == legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation.class 
+                && (!modern.getNamespace().equals("minecraft") || modern.equals(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS))) {
             legacy.mcc$textureGeneration = generation;
             legacy.mcc$texture = modern;
         }

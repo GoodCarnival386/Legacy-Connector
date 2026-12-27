@@ -185,6 +185,26 @@ class LibraryFallbackTest {
         assertTrue(r.notes().get(dep).contains("installing the 1.20.1 copy"), String.valueOf(r.notes().get(dep)));
     }
 
+    /** #795: an add-on that names only the mod it extends and another library: the note named that other library for Framework's missing classes. */
+    @Test
+    void absentCopyNoteNamesTheLibraryThePackageBelongsTo(@TempDir Path dir) throws IOException {
+        String gone = "net/example/framework/api/Gone", kept = "net/example/framework/api/Kept";
+        NativeClasses1201.setJars(List.of(jar(dir, "native-framework.jar", new TreeMap<>(Map.of(kept + ".class", cls(kept, List.of("x"), List.of()))))));
+        String toml = "[[mods]]\nmodId=\"dep\"\n[[dependencies.dep]]\nmodId=\"terrablender\"\nmandatory=true\n";
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "dep/Dep", null, "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "run", "()V", null, null);
+        mv.visitCode();
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, gone, "x", "()V", false);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        LegacyJar dep = legacy(jar(dir, "dep.jar", new TreeMap<>(Map.of("dep/Dep.class", cw.toByteArray(), "META-INF/mods.toml", toml.getBytes()))), "dep");
+        String note = String.valueOf(SideBySidePlanner.plan(List.of(dep), Set.of("terrablender", "framework"), new Properties(), List.of()).notes().get(dep));
+        assertTrue(note.contains("native build of Framework do not link"), note);
+    }
+
     @Test
     void absentCopyNoteIgnoresClassesOfTheAuthorsOtherMods(@TempDir Path dir) throws IOException {
         // the native library lives in net/example/kuma/api; the dependent's own classes and an optional add-on's sit next to it (net/example/kuma/<mod>)

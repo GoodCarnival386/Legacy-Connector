@@ -54,7 +54,7 @@ public final class EntityBridge {
         // only one that a mod knows has anything to take along
         org.kylebeep.legacyconnector.core.EntityLegacyData.keepTravelling((old, copy) -> {
             Entity view = existing(old);
-            if (view != null && wrap(copy) instanceof Entity arrived) arrived.mcc$copyPortal(view);
+            if (view != null && wrap(copy) instanceof Entity arrived) arrived.mcc$travelledFrom(view);
         });
         var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> saveExtended(e.getEntity()));
@@ -249,7 +249,12 @@ public final class EntityBridge {
             Entity typed = VanillaMobViews.create(living);
             return typed != null ? typed : new LivingView(living);
         }
-        return new View(modern);
+        if (modern instanceof net.minecraft.world.entity.boss.EnderDragonPart part && wrap(part.parentMob) instanceof legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon dragon) {
+            var known = dragon.mcc$part(part);
+            if (known != null) return known;
+        }
+        Entity thing = org.kylebeep.legacyconnector.v1_7_10.entity.VanillaThings1710.create(modern);
+        return thing != null ? thing : new View(modern);
     }
 
     /** Registers an existing legacy object as the view of a freshly created modern entity. */

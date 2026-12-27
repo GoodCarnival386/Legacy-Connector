@@ -50,8 +50,8 @@ public class RenderBiped extends RenderLiving {
         if (field_77070_b != 1.0F) RenderContext.scale(field_77070_b, field_77070_b, field_77070_b);
     }
 
-    /** 1.7.10's armour texture prefixes by {@code ItemArmor.renderIndex}. */
-    public static final String[] bipedArmorFilenamePrefix = {"leather", "chainmail", "iron", "diamond", "gold"};
+    /** 1.7.10's armour texture prefixes by {@code ItemArmor.renderIndex}; FML appends those of mods. */
+    public static String[] bipedArmorFilenamePrefix = {"leather", "chainmail", "iron", "diamond", "gold"};
     private static final java.util.Map<String, ResourceLocation> field_110859_k = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
@@ -63,12 +63,9 @@ public class RenderBiped extends RenderLiving {
         int index = item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor armor ? armor.renderIndex : 2;
         String prefix = index >= 0 && index < bipedArmorFilenamePrefix.length ? bipedArmorFilenamePrefix[index]
                 : legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$armourPrefix(index);
-        String path = String.format("textures/models/armor/%s_layer_%d%s.png", prefix, slot == 2 ? 2 : 1,
-                type == null ? "" : String.format("_%s", type));
-        if (item != null) {
-            String custom = item.getArmorTexture(stack, entity, slot, type);
-            if (custom != null) path = custom;
-        }
+        // for every piece of every wearer in every frame: no String.format
+        String custom = item == null ? null : item.getArmorTexture(stack, entity, slot, type);
+        String path = custom != null ? custom : "textures/models/armor/" + prefix + (slot == 2 ? "_layer_2" : "_layer_1") + (type == null ? "" : "_" + type) + ".png";
         return field_110859_k.computeIfAbsent(path, ResourceLocation::new);
     }
 

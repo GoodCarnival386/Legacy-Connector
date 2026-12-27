@@ -12,7 +12,6 @@ import net.minecraft.world.inventory.ContainerListener;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -82,17 +81,5 @@ class Items1132Test {
         assertTrue(Items1132.isCollidable(Blocks.OAK_STAIRS));
         assertFalse(Items1132.isCollidable(Blocks.FIRE));
         assertFalse(Items1132.isCollidable(Blocks.BUBBLE_COLUMN));
-    }
-
-    @Test
-    void aRuleIsSetByItsName() {
-        var rules = new GameRules();
-        Items1132.setGameRule(rules, "keepInventory", "true", null);
-        Items1132.setGameRule(rules, "randomTickSpeed", "7", null);
-        Items1132.setGameRule(rules, "randomTickSpeed", "seven", null);
-        Items1132.setGameRule(rules, "noSuchRule", "true", null);
-        assertTrue(World1132.gameRule(rules, "keepInventory"));
-        assertFalse(World1132.gameRule(rules, "randomTickSpeed"));
-        assertEquals(7, rules.getInt(GameRules.RULE_RANDOMTICKING));
     }
 }

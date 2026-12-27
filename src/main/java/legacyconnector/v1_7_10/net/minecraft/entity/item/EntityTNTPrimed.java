@@ -4,10 +4,29 @@ import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 
-/** Lit TNT: counts {@link #fuse} down from 80 ticks and explodes. Mods subclass it for their own explosives. */
+/** Lit TNT: counts its fuse down from 80 ticks and explodes. Mods subclass it for their own explosives. */
 public class EntityTNTPrimed extends Entity {
-    /** 80 from the start: 1.7.10 made the client's copy with the constructor that sets it, the layer with the one that takes only the world. */
-    public int fuse = 80;
+    private net.minecraft.world.entity.item.PrimedTnt mcc$games() {
+        return mcc$standsForGames() && mcc$entity instanceof net.minecraft.world.entity.item.PrimedTnt t ? t : null;
+    }
+
+    // 80 from the start: 1.7.10 made the client's copy with the constructor that sets it, the layer with the one that takes only the world
+    /** Phantom: the ticks left. */
+    @Deprecated
+    public int fuse;
+    private int mcc$local_fuse = 80;
+
+    public static int mcc$get$fuse(EntityTNTPrimed e) {
+        var m = e.mcc$games();
+        return m != null ? m.getFuse() : e.mcc$local_fuse;
+    }
+
+    public static void mcc$set$fuse(EntityTNTPrimed e, int v) {
+        var m = e.mcc$games();
+        if (m != null) m.setFuse(v);
+        else e.mcc$local_fuse = v;
+    }
+
     private EntityLivingBase tntPlacedBy;
 
     public EntityTNTPrimed(World world) {
@@ -27,11 +46,13 @@ public class EntityTNTPrimed extends Entity {
         mcc$set$prevPosX(this, x);
         mcc$set$prevPosY(this, y);
         mcc$set$prevPosZ(this, z);
-        this.fuse = 80;
+        mcc$local_fuse = 80;
         this.tntPlacedBy = placedBy;
     }
 
     public EntityLivingBase getTntPlacedBy() {
+        var m = mcc$games();
+        if (m != null) return org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(m.getOwner()) instanceof EntityLivingBase living ? living : null;
         return tntPlacedBy;
     }
 
@@ -57,6 +78,10 @@ public class EntityTNTPrimed extends Entity {
     /** Falls, bounces off the ground and burns down; like 1.7.10's it does without the ticks every entity has (no fire, no portals). */
     @Override
     public void onUpdate() {
+        if (mcc$standsForGames()) { // the game burns its own down
+            super.onUpdate();
+            return;
+        }
         mcc$set$prevPosX(this, mcc$get$posX(this));
         mcc$set$prevPosY(this, mcc$get$posY(this));
         mcc$set$prevPosZ(this, mcc$get$posZ(this));
@@ -64,7 +89,7 @@ public class EntityTNTPrimed extends Entity {
         moveEntity(mcc$get$motionX(this), mcc$get$motionY(this), mcc$get$motionZ(this));
         mcc$slow(0.9800000190734863D, 0.9800000190734863D);
         if (mcc$get$onGround(this)) mcc$slow(0.699999988079071D, -0.5D);
-        if (fuse-- <= 0) {
+        if (mcc$local_fuse-- <= 0) {
             setDead();
             if (!mcc$world().isRemote) explode();
         } else {
@@ -84,12 +109,12 @@ public class EntityTNTPrimed extends Entity {
 
     @Override
     protected void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
-        fuse = tag.getByte("Fuse");
+        if (!mcc$keepsOwn(tag)) mcc$set$fuse(this, tag.getByte("Fuse"));
     }
 
     @Override
     protected void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
-        tag.setByte("Fuse", (byte) fuse);
+        if (!mcc$keepsOwn(tag)) tag.setByte("Fuse", (byte) mcc$get$fuse(this));
     }
 
     // Members125 batch 2

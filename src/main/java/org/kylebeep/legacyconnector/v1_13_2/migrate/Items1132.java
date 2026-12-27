@@ -2,7 +2,6 @@ package org.kylebeep.legacyconnector.v1_13_2.migrate;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundContainerSetDataPacket;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
@@ -14,7 +13,6 @@ import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -80,18 +78,5 @@ public final class Items1132 {
     /** {@code Chunk.getLight(kind, pos, hasSky)}: a dimension without a sky has no light from it. */
     public static int light(LevelChunk chunk, LightLayer kind, BlockPos pos, boolean sky) {
         return kind == LightLayer.SKY && !sky ? 0 : chunk.getLevel().getBrightness(kind, pos);
-    }
-
-    /** {@code GameRules.setOrCreateGameRule(name, value, server)}: an unknown rule is left alone; a number rule keeps its value when the text is none. */
-    public static void setGameRule(GameRules rules, String name, String value, MinecraftServer server) {
-        GameRules.Value<?> rule = World1132.rule(rules, name);
-        if (rule instanceof GameRules.BooleanValue flag) flag.set(Boolean.parseBoolean(value), server);
-        else if (rule instanceof GameRules.IntegerValue number) {
-            try {
-                number.set(Integer.parseInt(value), server);
-            } catch (NumberFormatException notANumber) {
-                // as the original, which kept the old number
-            }
-        }
     }
 }

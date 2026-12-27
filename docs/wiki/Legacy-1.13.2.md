@@ -34,8 +34,7 @@ The most used gaps of the 110 corpus mods:
 - `ItemFood` as a stand-in class (`Food1132`), recipe serializers that know their name (`Recipes1132`).
 - Client: numbered buttons, sliders and text fields, list entries, mouse wheel, `zLevel`, textured rectangles (`Gui1132`), model angles (`Model1132`), `LayerRenderer`, an interface until 1.14 (`Layer1132`),
   sprites registered in the stitch event.
-- Recipe conditions as Forge 25 registered them (`Conditions1132`), loading bars (`StartupProgress1132`), `GuiIngameForge`'s heights, the search trees of the recipe book and the creative menu
-  (`ReloadableSearchTree1182`, shared with the versions up to 1.18.2).
+- Recipe conditions as Forge 25 registered them (`Conditions1132`), loading bars (`StartupProgress1132`) and `GuiIngameForge`'s heights.
 - The game's own containers with 1.13's constructors, for mods that open or extend them (furnace, chest, anvil, crafting table, enchanting table; `Menus1132`).
 - Conditional loot functions and their serializers (`Loot1132`), the fields of the target goals (`Goals1132`, `TargetSorter1132`), particle types that know their id. Unit tests only, no game yet.
 
@@ -54,12 +53,21 @@ Measured again on 2026-12-26 with the same report over another set of jars (103 
 Members several mods call that 1.14 dropped (entity data, distances, explosions, block state questions, recipe queries, menu constructors, `IEntityOwnable`, model
 animation hooks) are in `Members1132`/`ClientMembers1132`; not run in a game.
 
+## Link rate (2026-12-27, GitHub run 52041007998)
+
+26 of 41 sampled 1.13.2 jars have every reference (23 before; 20 more are engine or library mods). Added for it: `GameSettings.Options` with its buttons and sliders
+(`SettingOption1132`), numbered lists (`GuiSlot`, `LegacySlotList1152`, also 1.14.4 and 1.15.2), labels, dyed mask textures, sleeping (`Sleep1132`), condition functions
+(`Conditions1132`), `move`, `rayTrace` and blast density with the old arguments (`Asked1132`), `.obj` models a mod loads in code (`ObjModel1144`). Linked, not run in a game.
+
+Left, by what is missing: loot tables made in code and entity properties (ScalingHealth, Balkon's WeaponMod, SilentGear), `Boat` with a world, menus and projectiles with 1.13
+constructors (SecurityCraft), server level internals (Corail Tombstone, WorldEdit), camera and texture calls (HammerLib), 1.13 biome layers and flower features (Biomes O' Plenty).
+No Forge was ever released for 1.13, 1.13.1, 1.14 or 1.14.1: jars listed for 1.13 are 1.12 code or for a Forge test build.
+
 ## Limits
 
 - A 1.13.2 block without a loot table (1.13 mods ship none) drops what its class dropped in 1.13: itself, two from a double slab, a sapling from leaves, nothing from glass (`Blocks1132.withoutTable`).
   A data pack's table for the block wins. Leaves of a mod that names no sapling drop an oak's. Not run in a game.
-- Skipped among the 100 most used: Forge's old `Fluid`, `FluidStack.getFluid`, the boolean `doFill` (4 to 6 jars): Forge 25 had no working fluid registry, so no game fluid stands behind them;
-  `GameSettings.Options` (4 jars), a fixed enum the later option objects do not answer to.
+- Skipped among the 100 most used: Forge's old `Fluid`, `FluidStack.getFluid`, the boolean `doFill` (4 to 6 jars): Forge 25 had no working fluid registry, so no game fluid stands behind them.
 - An ore feature's target predicate cannot be written to data; `field` values of vanilla inventories answer 0.
 - World generation, villages and chunk internals are not started (estimate, section 3).
 - Elytra flight from a mod's own chestplate does not work: Colytra's chestplate is crafted and worn, but the player does not glide. Colytra relies on

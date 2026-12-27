@@ -35,7 +35,8 @@ public final class BackportEntities {
             Map.entry("lingering_effect", "area_effect_cloud"), Map.entry("villager_zombie", "zombie_villager"), Map.entry("end_crystal", "end_crystal"),
             Map.entry("ender_dragon", "ender_dragon"), Map.entry("snow_golem", "snow_golem"), Map.entry("brown_mooshroom", "mooshroom"), Map.entry("new_boat", "boat"),
             Map.entry("chest_boat", "chest_boat"), Map.entry("shulker", "shulker"), Map.entry("shulker_candy", "shulker_bullet"),
-            Map.entry("boosting_firework_rocket", "firework_rocket"), Map.entry("bee", "bee"));
+            Map.entry("boosting_firework_rocket", "firework_rocket"), Map.entry("bee", "bee"),
+            Map.entry("fox", "fox"));
     /** The attributes 1.7.10 had: their values are the mob's own. The others are only the defaults of the layer's host, not those of the game's mob. */
     private static final Set<String> ATTRIBUTES = Set.of("minecraft:generic.max_health", "minecraft:generic.follow_range", "minecraft:generic.knockback_resistance",
             "minecraft:generic.movement_speed", "minecraft:generic.attack_damage");
@@ -96,6 +97,18 @@ public final class BackportEntities {
                     // nobody
                 }
                 remove(c, "HivePos", "FlowerPos", "Anger", "HurtBy", "HasNoGravity");
+            }
+            case "fox" -> { // the other keys are the game's; whom it trusts was text
+                ListTag trusted = new ListTag();
+                for (Tag t : c.getList("Trusted", Tag.TAG_STRING)) {
+                    try {
+                        trusted.add(NbtUtils.createUUID(UUID.fromString(t.getAsString())));
+                    } catch (IllegalArgumentException e) {
+                        // nobody
+                    }
+                }
+                c.put("Trusted", trusted);
+                remove(c, "FollowOwner");
             }
             case "villager_zombie" -> {
                 VillagerProfession job = VillagerBridge.professionOf(c.getInt("VillagerType"));

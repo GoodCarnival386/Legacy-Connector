@@ -14,13 +14,57 @@ public class ModCandidate {
     private final Set<String> classList = new LinkedHashSet<>();
     private final List<String> packages = new ArrayList<>();
     private final Set<String> packagesSeen = new java.util.HashSet<>();
+    /** The scan the class names come from: hardly a mod asks for them, and those of a large pack took as much memory as the scan itself. */
+    private java.util.function.Supplier<java.util.stream.Stream<String>> mcc$scanned;
+
+    private final File classPathRoot;
+    private final ContainerType sourceType;
+    private final boolean classpath;
+    private final boolean isMinecraft;
 
     public ModCandidate(File modContainer) {
-        this.modContainer = modContainer;
+        this(modContainer, modContainer, modContainer != null && modContainer.isDirectory() ? ContainerType.DIR : ContainerType.JAR);
     }
 
-    void mcc$addClass(String internalName) {
+    public ModCandidate(File classPathRoot, File modContainer, ContainerType sourceType) {
+        this(classPathRoot, modContainer, sourceType, false, false);
+    }
+
+    public ModCandidate(File classPathRoot, File modContainer, ContainerType sourceType, boolean isMinecraft, boolean classpath) {
+        this.classPathRoot = classPathRoot;
+        this.modContainer = modContainer;
+        this.sourceType = sourceType;
+        this.isMinecraft = isMinecraft;
+        this.classpath = classpath;
+    }
+
+    public File getClassPathRoot() {
+        return classPathRoot;
+    }
+
+    public ContainerType getSourceType() {
+        return sourceType;
+    }
+
+    /** The mods of the file ({@link ContainerType#findMods}). */
+    public List<ModContainer> explore(ASMDataTable table) {
+        return sourceType.findMods(this, table);
+    }
+
+    /** Notes a class file of the candidate by its path ({@code a/b/C.class}). */
+    public void addClassEntry(String name) {
+        String internalName = name.substring(0, name.lastIndexOf('.'));
         classList.add(internalName);
+        mcc$addPackage(internalName);
+    }
+
+    /** The classes of a scan (internal names): their packages now, the names when {@link #getClassList} asks. */
+    void mcc$scanned(java.util.function.Supplier<java.util.stream.Stream<String>> names) {
+        mcc$scanned = names;
+        names.get().forEach(this::mcc$addPackage);
+    }
+
+    private void mcc$addPackage(String internalName) {
         int slash = internalName.lastIndexOf('/');
         if (slash > 0) {
             String pkg = internalName.substring(0, slash).replace('/', '.');
@@ -32,7 +76,11 @@ public class ModCandidate {
         return modContainer;
     }
 
-    public Set<String> getClassList() {
+    public synchronized Set<String> getClassList() {
+        if (mcc$scanned != null) {
+            mcc$scanned.get().forEach(classList::add);
+            mcc$scanned = null;
+        }
         return classList;
     }
 
@@ -52,10 +100,10 @@ public class ModCandidate {
     }
 
     public boolean isClasspath() {
-        return false;
+        return classpath;
     }
 
     public boolean isMinecraftJar() {
-        return false;
+        return isMinecraft;
     }
 }

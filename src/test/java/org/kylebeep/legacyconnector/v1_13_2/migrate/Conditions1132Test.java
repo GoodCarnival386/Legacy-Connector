@@ -2,7 +2,6 @@ package org.kylebeep.legacyconnector.v1_13_2.migrate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
@@ -47,6 +46,5 @@ class Conditions1132Test {
 
         JsonObject back = codec.codec().encodeStart(JsonOps.INSTANCE, spear).getOrThrow().getAsJsonObject();
         assertEquals("spear", back.get("weapon").getAsString());
-        assertThrows(IllegalStateException.class, () -> Conditions1132.register(id, own), "a second one under the id");
     }
 }

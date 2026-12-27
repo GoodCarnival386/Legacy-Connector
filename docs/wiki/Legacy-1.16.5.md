@@ -459,9 +459,17 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   or 1.17.1 test sets has such a biome (loss row 50, 2026-12-19): every 1.16 biome file with a builder other than grass belongs to a mod
   dimension (Mahou Tsukai's reality marble, Allthemodium's mining worlds, Blood Magic's dungeon, Twilight Forest), which the dimension's
   converted surface rules lay.
-- A 1.16 dimension's `noise_settings` (`noise` sampling and slides, no noise router) is converted to an approximation (`NoiseSettings1165`: 1.16's
-  height formula from the biomes' depth and scale, the surface builders as surface rules, the structures list as biome tags). A 1.16 surface builder's
-  code gets 1.16's own surface noise (simplex, or Perlin where the settings turned simplex off; seeded with the world seed; values checked against
+- **The land of a mod's own noise dimension is 1.16's, block for block.** Its `noise_settings` (`noise` sampling and slides, no noise router) are
+  converted (`NoiseSettings1165` in the loader) to a router around one density function of the layer, `legacyconnector:noise_terrain_1165`
+  (`TerrainFunction1165`), which runs 1.16's own column code (`NoiseTerrain1165`) on the file's values: the noise per cell, the blend of the depth
+  and scale of the 5x5 biomes, islands, random density, slides. 1.21.1 interpolates between the cells as 1.16 did. The noises and the biome
+  climate take the seeds written in the dimension file, as in 1.16: such a dimension is the same in every world. Settings of 1.17 keep 1.17's
+  gradient, lowest cell and rounding. `TerrainFunction1165Test` compares columns and biomes of three dimensions with 1.16.5's own classes. Not
+  exact: the surface of biomes written as files and bedrock follow 1.16's patterns (the converter still counts the settings as an approximation),
+  and 1.17's noise caves, aquifers and ore veins are left out. Land made before this change keeps its old shape, so an existing dimension shows
+  a step where new land begins.
+- 1.16 surface builders of code-built biomes run as surface rules and are followed by the settings' bedrock, as in 1.16; settings' structure lists become biome tags. A builder's code gets 1.16's own
+  surface noise (simplex, or Perlin where the settings turned simplex off; from the dimension file's seed, else the world's; values checked against
   1.16.5's classes in `SurfaceNoiseValues1165Test`). A mod structure keeps the spacing its dimension's settings give it; a vanilla structure keeps
   vanilla's spacing in every dimension (Pixelmon's drowned world and ultra space, Allthemodium's the_beyond set their own), since 1.21.1 spaces
   per structure set for all dimensions alike.
