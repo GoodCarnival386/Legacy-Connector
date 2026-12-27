@@ -16,7 +16,8 @@ import net.minecraft.world.level.levelgen.carver.CarverConfiguration;
  * bytecode: one canyon from a random point of the start chunk, its width per height step in {@code rs} (1.16's {@code field_202536_i}).
  */
 public class CanyonWorldCarver1165 extends WorldCarver1165 {
-    private final float[] rs = new float[1024];
+    /** Per thread: 1.21.1 carves several chunks at once, 1.16 one after the other. */
+    private final ThreadLocal<float[]> rs = ThreadLocal.withInitial(() -> new float[1024]);
 
     public CanyonWorldCarver1165(Codec<?> legacyCodec) {
         super(legacyCodec, 256);
@@ -47,6 +48,7 @@ public class CanyonWorldCarver1165 extends WorldCarver1165 {
     private void genCanyon(ChunkAccess chunk, Function<BlockPos, Biome> biomes, long seed, int seaLevel, int chunkX, int chunkZ, double x, double y,
             double z, float thickness, float yaw, float pitch, int step, int end, double yScale, BitSet carvingMask) {
         Random random = new Random(seed);
+        float[] rs = this.rs.get();
         float width = 1.0F;
         for (int i = 0; i < 256; i++) {
             if (i == 0 || random.nextInt(3) == 0) width = 1.0F + random.nextFloat() * random.nextFloat();
@@ -89,6 +91,6 @@ public class CanyonWorldCarver1165 extends WorldCarver1165 {
     /** 1.16's canyon {@code skip}: the ellipsoid, wider where {@code rs} says at that height. */
     @Override
     protected boolean skip(double dx, double dy, double dz, int y) {
-        return (dx * dx + dz * dz) * rs[y - 1] + dy * dy / 6.0 >= 1.0;
+        return (dx * dx + dz * dz) * rs.get()[y - 1] + dy * dy / 6.0 >= 1.0;
     }
 }

@@ -68,15 +68,19 @@ class DefaultCarvers1165Test {
                 ConstantFloat.of(1.0F), ConstantFloat.of(-0.7F)));
     }
 
-    private record Carved(int air, int water, int masked) {}
+    private record Carved(int air, int water, int masked, int caveAir, int lava, long hash) {}
 
     private static Carved carve(Biome biome, long seed) {
+        return carve(biome, seed, new ChunkPos(2, -3), Blocks.STONE);
+    }
+
+    private static Carved carve(Biome biome, long seed, ChunkPos at, Block block) {
         MappedRegistry<Biome> registry = new MappedRegistry<>(Registries.BIOME, com.mojang.serialization.Lifecycle.stable());
         // a chunk's biome palettes start at plains: the test biome takes its key
         Holder<Biome> holder = Registry.registerForHolder(registry, net.minecraft.world.level.biome.Biomes.PLAINS, biome);
         LevelHeightAccessor height = LevelHeightAccessor.create(-64, 384);
-        ProtoChunk chunk = new ProtoChunk(new ChunkPos(2, -3), UpgradeData.EMPTY, height, registry, null);
-        BlockState stone = Blocks.STONE.defaultBlockState();
+        ProtoChunk chunk = new ProtoChunk(at, UpgradeData.EMPTY, height, registry, null);
+        BlockState stone = block.defaultBlockState();
         for (int y = 0; y < 128; y++) {
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) chunk.getSection(chunk.getSectionIndex(y)).setBlockState(x, y & 15, z, stone, false);
@@ -85,24 +89,29 @@ class DefaultCarvers1165Test {
         NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(new FixedBiomeSource(holder), Holder.direct(NoiseGeneratorSettings.dummy()));
         RandomState random = RandomState.create(NoiseGeneratorSettings.dummy(),
                 net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.NOISE), seed);
-        GeneratorBridge1165.Chunks around = (x, z) -> x == 2 && z == -3 ? chunk
-                : new ProtoChunk(new ChunkPos(x, z), UpgradeData.EMPTY, height, registry, null);
-        GeneratorBridge1165.carve(generator, around, RegistryAccess.EMPTY, seed, random, new BiomeManager((x, y, z) -> holder, seed),
+        GeneratorBridge1165.carve(generator, RegistryAccess.EMPTY, seed, random, new BiomeManager((x, y, z) -> holder, seed),
                 chunk, GenerationStep.Carving.AIR);
         int air = 0;
         int water = 0;
+        int caveAir = 0;
+        int lava = 0;
+        long hash = 0;
         for (int y = 0; y < 128; y++) {
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
                     BlockState state = chunk.getSection(chunk.getSectionIndex(y)).getBlockState(x, y & 15, z);
                     if (state.isAir()) air++;
+                    int kind = state.is(Blocks.CAVE_AIR) ? 1 : state.is(Blocks.LAVA) ? 2 : state == stone ? 0 : 3;
+                    if (kind == 1) caveAir++;
+                    if (kind == 2) lava++;
+                    hash = hash * 31 + kind;
                     if (!state.getFluidState().isEmpty() && !state.is(Blocks.LAVA)) water++;
                 }
             }
         }
         net.minecraft.world.level.chunk.CarvingMask mask = chunk.getCarvingMask(GenerationStep.Carving.AIR);
         int masked = mask == null ? 0 : (int) mask.stream(chunk.getPos()).count();
-        return new Carved(air, water, masked);
+        return new Carved(air, water, masked, caveAir, lava, hash);
     }
 
     @Test
@@ -121,5 +130,31 @@ class DefaultCarvers1165Test {
         Carved carved = carve(biome(null), 12345L);
         assertEquals(0, carved.air());
         assertEquals(0, carved.masked());
+    }
+
+    /**
+     * The caves and canyons of 1.21.1's plains and the caves of its nether wastes, in the land of a 1.16 generator: block for block what 1.16.5's own
+     * carver classes make of the same chunk of rock with the same seed (they were run for these numbers). 1.21.1's plains list a second cave carver
+     * 1.16 did not have.
+     */
+    @Test
+    void theGamesCarversAreThoseOf1165() {
+        var biomes = net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.BIOME);
+        Biome plains = biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS).value();
+        Biome nether = biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.NETHER_WASTES).value();
+        same(plains, Blocks.STONE, 12345L, 2, -3, 601, 55, 7380209448347518129L);
+        same(plains, Blocks.STONE, 54321L, 2, -3, 999, 65, 5045862162748179435L);
+        same(plains, Blocks.STONE, 1710L, -20, 0, 198, 513, 6732027571075148600L);
+        same(plains, Blocks.STONE, 1710L, -13, 5, 3064, 1054, -4774735250243215418L);
+        same(plains, Blocks.STONE, 1710L, 1, 15, 504, 42, 6700343077241033376L);
+        same(plains, Blocks.STONE, 1710L, 15, 25, 0, 0, 0L);
+        same(nether, Blocks.NETHERRACK, 1710L, -20, 0, 130, 5, 609572953819820650L);
+        same(nether, Blocks.NETHERRACK, 1710L, -6, 10, 209, 51, -7118437107393254191L);
+        same(nether, Blocks.NETHERRACK, 1710L, 1, 15, 433, 0, -8684518267762111539L);
+    }
+
+    private static void same(Biome biome, Block rock, long seed, int x, int z, int caveAir, int lava, long hash) {
+        Carved carved = carve(biome, seed, new ChunkPos(x, z), rock);
+        assertEquals(List.of(caveAir, lava, hash), List.of(carved.caveAir(), carved.lava(), carved.hash()), rock + " " + seed + " " + x + "," + z);
     }
 }

@@ -3,24 +3,35 @@ package org.kylebeep.legacyconnector.v1_16_5.world;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.worldgen.Carvers;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.valueproviders.ConstantFloat;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+import net.minecraft.world.level.levelgen.carver.CarverConfiguration;
+import net.minecraft.world.level.levelgen.carver.CarverDebugSettings;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 import net.minecraft.world.level.levelgen.carver.WorldCarver;
+import net.minecraft.world.level.levelgen.heightproviders.ConstantHeight;
 import org.kylebeep.legacyconnector.core.pack.GeneratedPack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,6 +47,8 @@ import org.slf4j.LoggerFactory;
  * 1.16 mod's own chunk generator: a mod's carver answers with its 1.16 code; the game's carvers carve as 1.16's did (cave, canyon and the underwater
  * ones are 1.16's carvers on the layer's 1.16 carving, the probability is the configuration's). 1.18's own carving needs the noise generator's
  * context, which such a generator does not have.</li>
+ * <li>In the land of a 1.16 generator (the layer's own carving loop, {@link GeneratorBridge1165#defaultCarvers}) the game's carvers a biome names are
+ * 1.16's, with 1.16's chances ({@link #in1165}).</li>
  * </ul>
  */
 public final class Carvers1165 {
@@ -45,7 +58,7 @@ public final class Carvers1165 {
     /** Blocks added to the game's carvers, by tag (overworld or nether carver replaceables). */
     private static final Map<ResourceLocation, Set<Block>> ADDED = new ConcurrentHashMap<>();
     private static volatile boolean contributing;
-    private static volatile boolean warnedNether;
+    private static volatile boolean warnedUnknown;
 
     private Carvers1165() {
     }
@@ -108,13 +121,14 @@ public final class Carvers1165 {
 
     private static final Map<WorldCarver<?>, WorldCarver1165> LEGACY = new ConcurrentHashMap<>();
 
-    /** 1.16's carver for one of the game's carvers, or null (the nether cave, and carvers 1.16 did not have). */
+    /** 1.16's carver for one of the game's carvers, or null (carvers 1.16 did not have). */
     private static WorldCarver1165 legacy(WorldCarver<?> carver) {
         if (carver instanceof WorldCarver1165 own) return own;
         return LEGACY.computeIfAbsent(carver, c -> {
             WorldCarver1165 made;
             if (c == WorldCarver.CAVE) made = new CaveWorldCarver1165(null, 256);
             else if (c == WorldCarver.CANYON) made = new CanyonWorldCarver1165(null);
+            else if (c == WorldCarver.NETHER_CAVE) made = new NetherWorldCarver1165(null);
             else return NONE;
             // the replaceable blocks 1.16 code gave the game carver
             Set<Block> set = GAME_SETS.get(c);
@@ -124,6 +138,29 @@ public final class Carvers1165 {
     }
 
     private static final WorldCarver1165 NONE = new WorldCarver1165(null);
+
+    /** The game's configured carvers 1.16 had, as 1.16 configured them. */
+    private static final Map<ResourceKey<ConfiguredWorldCarver<?>>, ConfiguredWorldCarver<?>> IN_1165 = new ConcurrentHashMap<>();
+
+    /**
+     * What a biome's carvers were in 1.16: for the game's cave, canyon and nether cave 1.16's code and chance (1.18 made them start more or less often,
+     * at other heights, wider), in the order the biome lists them; the second overworld cave of 1.18 ({@code cave_extra_underground}, which 1.21.1's
+     * biomes and the layer's defaults list between the two) was not there. Any other carver stays as it is.
+     */
+    static List<ConfiguredWorldCarver<?>> in1165(Iterable<Holder<ConfiguredWorldCarver<?>>> carvers) {
+        List<ConfiguredWorldCarver<?>> out = new ArrayList<>();
+        for (Holder<ConfiguredWorldCarver<?>> holder : carvers) {
+            ResourceKey<ConfiguredWorldCarver<?>> key = holder.unwrapKey().orElse(null);
+            if (key == Carvers.CAVE_EXTRA_UNDERGROUND) continue;
+            WorldCarver<?> game = key == Carvers.CAVE ? WorldCarver.CAVE : key == Carvers.CANYON ? WorldCarver.CANYON
+                    : key == Carvers.NETHER_CAVE ? WorldCarver.NETHER_CAVE : null;
+            out.add(game == null ? holder.value() : IN_1165.computeIfAbsent(key, k -> new ConfiguredWorldCarver<>(legacy(game),
+                    new CarverConfiguration(game == WorldCarver.CAVE ? 0.14285715F : game == WorldCarver.CANYON ? 0.02F : 0.2F,
+                            ConstantHeight.of(VerticalAnchor.absolute(0)), ConstantFloat.of(1.0F), VerticalAnchor.absolute(0), CarverDebugSettings.DEFAULT,
+                            HolderSet.direct()))));
+        }
+        return out;
+    }
 
     /** 1.16's {@code configuredCarver.isStartChunk(random, chunkX, chunkZ)}. */
     public static boolean isStartChunk(ConfiguredWorldCarver<?> configured, Random random, int chunkX, int chunkZ) {
@@ -143,8 +180,8 @@ public final class Carvers1165 {
             int chunkX, int chunkZ, int originChunkX, int originChunkZ, BitSet carvingMask) {
         WorldCarver1165 carver = legacy(configured.worldCarver());
         if (carver == null) {
-            if (!warnedNether) {
-                warnedNether = true;
+            if (!warnedUnknown) {
+                warnedUnknown = true;
                 LOG.warn("A 1.16 world generator carves with {}, which the layer has no 1.16 carving for: it carves nothing there",
                         BuiltInRegistries.CARVER.getKey(configured.worldCarver()));
             }
