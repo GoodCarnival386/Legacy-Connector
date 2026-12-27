@@ -2,6 +2,7 @@ package legacyconnector.v1_12_2.net.minecraft.client.renderer.entity;
 
 import legacyconnector.v1_12_2.net.minecraft.client.model.ModelWither;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerWitherAura;
 import legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityWither;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import org.kylebeep.legacyconnector.v1_12_2.client.LegacyEntityRenderer1122;
@@ -16,6 +17,7 @@ public class RenderWither extends RenderLiving<EntityWither> {
 
     public RenderWither(RenderManager renderManagerIn) {
         super(renderManagerIn, new ModelWither(0.0F), 1.0F);
+        addLayer(new LayerWitherAura(this));
     }
 
     @Override

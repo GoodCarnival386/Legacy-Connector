@@ -1,6 +1,7 @@
 package legacyconnector.v1_12_2.net.minecraft.client.renderer.entity;
 
 import legacyconnector.v1_12_2.net.minecraft.client.model.ModelLlama;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerLlamaDecor;
 import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityLlama;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import org.kylebeep.legacyconnector.v1_12_2.client.LegacyEntityRenderer1122;
@@ -15,6 +16,7 @@ public class RenderLlama extends RenderLiving<EntityLlama> {
 
     public RenderLlama(RenderManager renderManagerIn) {
         super(renderManagerIn, new ModelLlama(0.0F), 0.7F);
+        addLayer(new LayerLlamaDecor(this));
     }
 
     @Override

@@ -11,8 +11,8 @@ import org.kylebeep.legacyconnector.v1_12_2.client.LegacyEntityRenderer1122;
 
 /**
  * 1.12.2 horse renderer. A vanilla horse (a modern entity) is drawn by the modern renderer; a mod's horse uses the 1.12 model with its
- * coat and markings layered into one texture per variant, as 1.12 did (mods usually override the texture with their own 1.12 one;
- * the 1.21 vanilla horse textures have the post-1.14 layout).
+ * coat and markings layered into one texture per variant, as 1.12 did, when the mod gives it a texture of its own. The game's coats have had
+ * another layout since 1.14: a mod's horse that wears one is drawn by the game's renderer.
  */
 public class RenderHorse extends RenderLiving<EntityHorse> {
     private static final Map<String, ResourceLocation> LAYERED_LOCATION_CACHE = new HashMap<>();
@@ -32,6 +32,12 @@ public class RenderHorse extends RenderLiving<EntityHorse> {
             LegacyEntityRenderer1122.drawModern(entity.mcc$entity, x, y, z, entityYaw, partialTicks);
             return;
         }
+        ResourceLocation texture = getEntityTexture(entity);
+        boolean games;
+        synchronized (LAYERED_LOCATION_CACHE) {
+            games = LAYERED_LOCATION_CACHE.containsValue(texture);
+        }
+        if (games && mcc$asTheGames(entity, net.minecraft.world.entity.EntityType.HORSE, x, y, z, entityYaw, partialTicks)) return;
         super.doRender(entity, x, y, z, entityYaw, partialTicks);
     }
 
