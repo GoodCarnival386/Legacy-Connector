@@ -23,11 +23,22 @@ final class Inputs {
 
     /** Members whose ints are sizes, places in a table or bit counts: the limits of int only fill the memory there, in both worlds. */
     private static final java.util.regex.Pattern SMALL = java.util.regex.Pattern.compile("IntIdentityHashBiMap|NonNullList\\.withSize|BitArray|Registry|ObjectIntIdentityMap|PacketBuffer"
-            + "|IntHashMap\\.<init>|NoiseGenerator|NibbleArray|PropertyInteger");
+            + "|Inventory(Basic|Crafting)|IntHashMap\\.<init>|NoiseGenerator|NibbleArray|PropertyInteger");
     /** Members that never end for a negative place. */
-    private static final java.util.regex.Pattern NOT_NEGATIVE = java.util.regex.Pattern.compile("IntIdentityHashBiMap|Registry|PropertyInteger|NoiseGenerator");
+    private static final java.util.regex.Pattern NOT_NEGATIVE = java.util.regex.Pattern.compile("IntIdentityHashBiMap|Inventory(Basic|Crafting)|Registry|PropertyInteger|NoiseGenerator");
+
+    /** What needs a running world: null, and only calls the original answers all the same are compared. */
+    private static final java.util.regex.Pattern WORLDLY = java.util.regex.Pattern.compile("net\\.minecraft\\.(world\\.(World|WorldServer|Explosion|chunk\\.Chunk)|entity\\.(.*\\.)?(Entity|Inventory)\\w*"
+            + "|tileentity\\.\\w+|inventory\\.Container|server\\..*|client\\..*|util\\.ITooltipFlag|stats\\..*)");
+    /** Members that change their object: a registered one would stay changed for all later calls. */
+    private static final java.util.regex.Pattern CHANGES = java.util.regex.Pattern.compile("\\.(set(?!BlockBounds(BasedOnState|ForItemRender))|disable|enable|add|register)\\w*\\(");
 
     private final Side original;
+    final Registered registered;
+    /** Set when null was given for something that needs a world. */
+    boolean worldly;
+    private boolean changes;
+    private int turn;
     private boolean small, notNegative, noise;
     private final Map<String, Function<Random, Expr>> own = new HashMap<>();
     private final Map<String, List<Object[]>> constructors = new HashMap<>();
@@ -35,6 +46,7 @@ final class Inputs {
 
     Inputs(Side original) {
         this.original = original;
+        this.registered = new Registered(original);
         nbt();
         own.put("java.util.Random", r -> Expr.random(r.nextInt(1000)));
         own.put("java.util.UUID", r -> Expr.of(r.nextInt(6) == 0 ? new UUID(0, 0) : new UUID(r.nextLong(), r.nextLong())));
@@ -57,6 +69,7 @@ final class Inputs {
         own.put("net.minecraft.entity.ai.attributes.AttributeModifier", r -> Expr.create("net.minecraft.entity.ai.attributes.AttributeModifier",
                 new String[] {"java.util.UUID", "java.lang.String", "double", "int"}, make("java.util.UUID", r), Expr.of(string(r)), make("double", r), Expr.of(r.nextInt(3))));
         filled();
+        game();
         String vector = "net.minecraft.util.Vec3", box = "net.minecraft.util.AxisAlignedBB"; // 1.7.10 makes them through a factory
         String[] three = {"double", "double", "double"}, six = {"double", "double", "double", "double", "double", "double"};
         own.put(vector, r -> Expr.call(vector, "createVectorHelper", three, make("double", r), make("double", r), make("double", r)));
@@ -86,6 +99,68 @@ final class Inputs {
             return Expr.expr("PacketBuffer" + Arrays.toString(b), s -> s.type("net.minecraft.network.PacketBuffer").getConstructor(io.netty.buffer.ByteBuf.class)
                     .newInstance(io.netty.buffer.Unpooled.buffer().writeBytes(b)));
         });
+    }
+
+    private void game() {
+        for (String t : new String[] {"net.minecraft.block.state.IBlockState", "net.minecraft.block.state.IBlockProperties"}) own.put(t, r -> registered.state(r, turn++));
+        own.put("net.minecraft.world.IBlockAccess", r -> registered.view(r.nextInt(50)));
+        String stack = "net.minecraft.item.ItemStack", item = "net.minecraft.item.Item";
+        own.put(stack, r -> {
+            Expr i = registered.pick(item, r.nextInt(3) == 0 ? turn++ : r.nextInt(1 << 20));
+            // the layer turns a potion's number (1.8.9) into the tag 1.12.2 has for it, so none is asked for here
+            int meta = r.nextInt(3) > 0 || i.show().endsWith(":potion") ? 0 : r.nextInt(16);
+            Expr e = Expr.create(stack, new String[] {item, "int", "int"}, i, Expr.of(r.nextInt(6) == 0 ? r.nextInt(70) : 1 + r.nextInt(3)), Expr.of(meta));
+            return r.nextInt(3) > 0 ? e : e.then("setTagCompound", new String[] {NBT + "NBTTagCompound"}, make(NBT + "NBTTagCompound", r));
+        });
+        String attributes = "net.minecraft.entity.ai.attributes.", ranged = attributes + "RangedAttribute", instance = attributes + "ModifiableAttributeInstance";
+        for (String t : new String[] {"AttributeMap", "ServersideAttributeMap"}) own.put(attributes + t, r -> Expr.create(attributes + t, new String[0]));
+        own.put(attributes + "AbstractAttributeMap", own.get(attributes + "AttributeMap"));
+        own.put(attributes + "BaseAttributeMap", own.get(attributes + "ServersideAttributeMap"));
+        own.put(attributes + "IAttribute", r -> {
+            double low = r.nextInt(50), high = 50 + r.nextInt(50);
+            return Expr.create(ranged, new String[] {attributes + "IAttribute", "java.lang.String", "double", "double", "double"}, Expr.of(null), Expr.of("generic." + string(r)),
+                    Expr.of((low + high) / 2), Expr.of(low), Expr.of(high));
+        });
+        own.put(instance, r -> {
+            String map = attributes + (original.has(attributes + "AttributeMap") ? "AbstractAttributeMap" : "BaseAttributeMap");
+            Expr e = Expr.create(instance, new String[] {map, attributes + "IAttribute"}, make(map, r), make(attributes + "IAttribute", r));
+            if (r.nextBoolean()) e = e.then("setBaseValue", new String[] {"double"}, make("double", r));
+            for (int i = r.nextInt(4); i > 0; i--) e = e.then("applyModifier", new String[] {attributes + "AttributeModifier"}, make(attributes + "AttributeModifier", r));
+            return e;
+        });
+        String grid = "net.minecraft.inventory.InventoryCrafting";
+        own.put(grid, r -> {
+            worldly = true;
+            // without a container: the slot is filled before the container is told, which both do without
+            int size = 2 + r.nextInt(2);
+            Expr e = Expr.create(grid, new String[] {"net.minecraft.inventory.Container", "int", "int"}, Expr.of(null), Expr.of(size), Expr.of(size));
+            int one = r.nextInt(1 << 20);
+            for (int k = 0; k < size * size; k++) if (r.nextInt(3) > 0) {
+                Expr s = Expr.create(stack, new String[] {item, "int", "int"}, registered.pick(item, r.nextInt(4) == 0 ? r.nextInt(1 << 20) : one), Expr.of(1), Expr.of(0));
+                int slot = k;
+                Expr before = e;
+                e = Expr.expr(before.show() + "[" + slot + "]=" + s.show(), side -> {
+                    Object g = before.in(side);
+                    var m = side.type(grid).getMethod("setInventorySlotContents", int.class, side.type(stack));
+                    m.setAccessible(true);
+                    Object value = s.in(side);
+                    try {
+                        Expr.invoke(() -> m.invoke(g, slot, value));
+                    } catch (NullPointerException x) {
+                        // the missing container
+                    }
+                    return g;
+                });
+            }
+            return e;
+        });
+    }
+
+    /** How many calls it takes to ask everything registered at least twice. */
+    int calls(String receiver, int usual) {
+        if (receiver == null) return usual;
+        String of = receiver.contains(".IBlock") ? "net.minecraft.block.Block" : receiver;
+        return registered.kind(of).isEmpty() ? usual : Math.max(usual, 2 * registered.keys(of).size());
     }
 
     /** Objects with something in them; an empty map or style answers nothing. */
@@ -194,6 +269,8 @@ final class Inputs {
 
     /** The next inputs are for this member. */
     void member(String key) {
+        turn = 0;
+        changes = CHANGES.matcher(key).find();
         small = SMALL.matcher(key).find();
         notNegative = NOT_NEGATIVE.matcher(key).find();
         noise = key.contains("NoiseGenerator");
@@ -219,6 +296,16 @@ final class Inputs {
     private Expr make(String type, Random r, int depth) {
         Function<Random, Expr> maker = own.get(type);
         if (maker != null) return maker.apply(r);
+        if (WORLDLY.matcher(type).matches()) {
+            worldly = true;
+            return Expr.of(null);
+        }
+        if (Side.isGame(type) && !type.endsWith("[]")) {
+            List<Expr> all = constants.computeIfAbsent("registered " + type, t -> { List<Expr> c = registered.constants(type); return c == null ? List.of() : c; });
+            if (!all.isEmpty() && !(changes && depth == 0)) return all.get(r.nextInt(all.size()));
+            if (!registered.kind(type).isEmpty() && !(changes && depth == 0)) return registered.pick(type, depth == 0 ? turn++ : r.nextInt(1 << 20));
+            if (type.equals("net.minecraft.block.Block")) return Expr.create(type, new String[] {"net.minecraft.block.material.Material"}, make("net.minecraft.block.material.Material", r, 1));
+        }
         switch (type) {
             case "int": return Expr.of(integer(r));
             case "long": return Expr.of(r.nextInt(3) == 0 ? r.nextLong() : r.nextInt(3) == 0 ? (r.nextBoolean() ? Long.MAX_VALUE : Long.MIN_VALUE) : (long) integer(r));
