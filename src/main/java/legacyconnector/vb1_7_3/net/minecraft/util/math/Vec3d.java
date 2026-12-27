@@ -26,7 +26,7 @@ public class Vec3d {
 
     /** MCP {@code createVector} (pooled in b1.7.3). */
     public static Vec3d createCached(double x, double y, double z) {
-        return new Vec3d(x, y, z);
+        return new Vec3d(0.0, 0.0, 0.0).set(x, y, z); // one from the pool keeps a negative zero
     }
 
     protected Vec3d set(double x, double y, double z) {
@@ -42,7 +42,7 @@ public class Vec3d {
     }
 
     public Vec3d normalize() {
-        double len = Math.sqrt(x * x + y * y + z * z);
+        double len = length();
         return len < 1.0E-4 ? createCached(0.0, 0.0, 0.0) : createCached(x / len, y / len, z / len);
     }
 
@@ -55,7 +55,7 @@ public class Vec3d {
     }
 
     public double distanceTo(Vec3d o) {
-        return Math.sqrt(squaredDistanceTo(o));
+        return MathHelper.sqrt(squaredDistanceTo(o));
     }
 
     public double squaredDistanceTo(Vec3d o) {
@@ -68,8 +68,9 @@ public class Vec3d {
         return dx * dx + dy * dy + dz * dz;
     }
 
+    /** With the precision of a float, as Beta has it. */
     public double length() {
-        return Math.sqrt(x * x + y * y + z * z);
+        return MathHelper.sqrt(x * x + y * y + z * z);
     }
 
     /** MCP {@code getIntermediateWithXValue}: the point of the segment to {@code o} at that x, or null. */
@@ -77,32 +78,32 @@ public class Vec3d {
         double dx = o.x - x, dy = o.y - y, dz = o.z - z;
         if (dx * dx < 1.0E-7) return null;
         double t = (at - x) / dx;
-        return t >= 0.0 && t <= 1.0 ? createCached(x + dx * t, y + dy * t, z + dz * t) : null;
+        return !(t < 0.0 || t > 1.0) ? createCached(x + dx * t, y + dy * t, z + dz * t) : null;
     }
 
     public Vec3d interpolateByY(Vec3d o, double at) {
         double dx = o.x - x, dy = o.y - y, dz = o.z - z;
         if (dy * dy < 1.0E-7) return null;
         double t = (at - y) / dy;
-        return t >= 0.0 && t <= 1.0 ? createCached(x + dx * t, y + dy * t, z + dz * t) : null;
+        return !(t < 0.0 || t > 1.0) ? createCached(x + dx * t, y + dy * t, z + dz * t) : null;
     }
 
     public Vec3d interpolateByZ(Vec3d o, double at) {
         double dx = o.x - x, dy = o.y - y, dz = o.z - z;
         if (dz * dz < 1.0E-7) return null;
         double t = (at - z) / dz;
-        return t >= 0.0 && t <= 1.0 ? createCached(x + dx * t, y + dy * t, z + dz * t) : null;
+        return !(t < 0.0 || t > 1.0) ? createCached(x + dx * t, y + dy * t, z + dz * t) : null;
     }
 
     public void rotateX(float angle) {
-        double c = Math.cos(angle), s = Math.sin(angle);
+        float c = MathHelper.cos(angle), s = MathHelper.sin(angle);
         double ny = y * c + z * s, nz = z * c - y * s;
         y = ny;
         z = nz;
     }
 
     public void rotateY(float angle) {
-        double c = Math.cos(angle), s = Math.sin(angle);
+        float c = MathHelper.cos(angle), s = MathHelper.sin(angle);
         double nx = x * c + z * s, nz = z * c - x * s;
         x = nx;
         z = nz;

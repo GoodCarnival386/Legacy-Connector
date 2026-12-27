@@ -10,18 +10,18 @@ public class SimplexNoiseSampler extends NoiseSampler {
     private static final double F2 = 0.5D * (field_151614_a - 1.0D);
     private static final double G2 = (3.0D - field_151614_a) / 6.0D;
     private final int[] perm = new int[512];
-    public double xo;
-    public double yo;
-    public double zo;
+    public double offsetX;
+    public double offsetY;
+    public double offsetZ;
 
     public SimplexNoiseSampler() {
         this(new Random());
     }
 
     public SimplexNoiseSampler(Random random) {
-        xo = random.nextDouble() * 256.0D;
-        yo = random.nextDouble() * 256.0D;
-        zo = random.nextDouble() * 256.0D;
+        offsetX = random.nextDouble() * 256.0D;
+        offsetY = random.nextDouble() * 256.0D;
+        offsetZ = random.nextDouble() * 256.0D;
         for (int i = 0; i < 256; perm[i] = i++) {
             // identity
         }
@@ -40,7 +40,7 @@ public class SimplexNoiseSampler extends NoiseSampler {
 
     public void create(double[] out,double x,double z,int width,int depth,double xScale,double zScale,double amplitude){
         int i=0;for(int dx=0;dx<width;dx++)for(int dz=0;dz<depth;dz++)
-            out[i++]+=func_151605_a((x+dx)*xScale+xo,(z+dz)*zScale+yo)*amplitude;
+            out[i++]+=func_151605_a((x+dx)*xScale+offsetX,(z+dz)*zScale+offsetY)*amplitude;
     }
     private static double dot(int[] g, double x, double y) {
         return g[0] * x + g[1] * y;
@@ -59,17 +59,17 @@ public class SimplexNoiseSampler extends NoiseSampler {
         int g0 = perm[ii + perm[jj]] % 12, g1 = perm[ii + i1 + perm[jj + j1]] % 12, g2 = perm[ii + 1 + perm[jj + 1]] % 12;
         double n0 = 0.0D, n1 = 0.0D, n2 = 0.0D;
         double t0 = 0.5D - x0 * x0 - y0 * y0;
-        if (t0 >= 0.0D) {
+        if (!(t0 < 0.0D)) {
             t0 *= t0;
             n0 = t0 * t0 * dot(GRAD[g0], x0, y0);
         }
         double t1 = 0.5D - x1 * x1 - y1 * y1;
-        if (t1 >= 0.0D) {
+        if (!(t1 < 0.0D)) {
             t1 *= t1;
             n1 = t1 * t1 * dot(GRAD[g1], x1, y1);
         }
         double t2 = 0.5D - x2 * x2 - y2 * y2;
-        if (t2 >= 0.0D) {
+        if (!(t2 < 0.0D)) {
             t2 *= t2;
             n2 = t2 * t2 * dot(GRAD[g2], x2, y2);
         }
