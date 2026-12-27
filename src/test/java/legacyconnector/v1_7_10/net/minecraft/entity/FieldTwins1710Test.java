@@ -168,7 +168,7 @@ class FieldTwins1710Test {
     @Test
     void whatAMobLooksAt() throws ReflectiveOperationException {
         var cow = EntityType.COW.create(BlocksLevel.of(Map.of()).withWorldData());
-        var view = (EntityLiving) org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(cow);
+        var view = new EntityLiving(cow) {};
         var look = new EntityLookHelper(view);
         assertFalse(EntityLookHelper.mcc$get$isLooking(look));
         look.setLookPosition(3.0D, 70.0D, -4.0D, 10.0F, 40.0F);
