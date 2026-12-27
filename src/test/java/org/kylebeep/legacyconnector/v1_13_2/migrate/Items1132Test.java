@@ -57,6 +57,14 @@ class Items1132Test {
         assertFalse(Items1132.isArrow(Items.BOW, new ItemStack(Items.COBBLESTONE)));
     }
 
+    /** What the game asks when the bow is drawn. */
+    @Test
+    void theGameLooksForWhatTheBowShoots() throws ReflectiveOperationException {
+        var ammo = Items1132.ammo(Allocated.of(Slingshot.class));
+        assertTrue(ammo.test(new ItemStack(Items.COBBLESTONE)));
+        assertFalse(ammo.test(new ItemStack(Items.ARROW)));
+    }
+
     @Test
     void aListenerHearsEveryField() {
         List<String> heard = new ArrayList<>();

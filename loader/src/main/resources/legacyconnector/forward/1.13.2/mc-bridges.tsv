@@ -73,4 +73,4 @@ org/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144	func_208519_a	(Ljav
 # a loot function's own work
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction	func_186553_a	(Lnet/minecraft/world/item/ItemStack;Ljava/util/Random;Lnet/minecraft/world/level/storage/loot/LootContext;)Lnet/minecraft/world/item/ItemStack;	run	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/storage/loot/LootContext;)Lnet/minecraft/world/item/ItemStack;	0,org/kylebeep/legacyconnector/v1_13_2/migrate/Loot1132.random@1,1	-	-
 # a bow that says itself what it shoots
-net/minecraft/world/item/BowItem	func_185058_h_	(Lnet/minecraft/world/item/ItemStack;)Z	func_185058_h_	(Lnet/minecraft/world/item/ItemStack;)Z	-	mark:org/kylebeep/legacyconnector/v1_13_2/migrate/Items1132$Ammo	-
+net/minecraft/world/item/BowItem	func_185058_h_	(Lnet/minecraft/world/item/ItemStack;)Z	getAllSupportedProjectiles	()Ljava/util/function/Predicate;	-	self:org/kylebeep/legacyconnector/v1_13_2/migrate/Items1132.ammo:org/kylebeep/legacyconnector/v1_13_2/migrate/Items1132$Ammo	-
