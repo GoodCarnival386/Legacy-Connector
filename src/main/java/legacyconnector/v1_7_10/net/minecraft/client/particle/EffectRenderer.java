@@ -187,11 +187,14 @@ public class EffectRenderer {
         int end = stepped ? fxLayers.length : 3;
         // 1.7.10's renderParticles: glAlphaFunc(GL_GREATER, 0.003921569F) before its layers, 0.1F after them; the lit layer is drawn at 0.1
         RenderContext.setAlphaFunc(516, org.kylebeep.legacyconnector.client.FaintParticles.LIMIT);
+        // EntityRenderer: RenderHelper.disableStandardItemLighting() before these layers; lit, a flame had three quarters of its colour (#103)
+        RenderContext.setLighting(false);
         for (int layer = 0; layer < end; layer = stepped ? org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.nextParticleLayer(layer) : layer + 1) {
             if (layer == 3) continue; // the lit layer is drawn by its own pass
             mcc$renderLayers(layer, layer, partialTicks, rx, rxz, rz, ryz, rxy, frustum, cullBuiltIn, cullMods);
         }
         RenderContext.setAlphaFunc(516, 0.1F);
+        RenderContext.setLighting(true); // the lit layer, drawn before them in the old game, had it on
     }
 
     /** The culling of the frame being drawn, for renderParticles / renderLitParticles (set by the layer's particle pass). */
