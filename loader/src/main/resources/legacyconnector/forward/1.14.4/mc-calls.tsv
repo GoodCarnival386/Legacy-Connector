@@ -655,7 +655,7 @@ net/neoforged/neoforge/event/EventHooks	canEntitySpawn	(Lnet/minecraft/world/ent
 net/neoforged/neoforge/client/ClientHooks	onInputUpdate	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/client/player/Input;)V	org/kylebeep/legacyconnector/v1_14_4/client/Screens1143	onInputUpdate	-
 # screens and renderers the game gave more to
 net/minecraft/client/gui/screens/options/MouseSettingsScreen	<init>	(Lnet/minecraft/client/gui/screens/Screen;)V	=args	0,org/kylebeep/legacyconnector/v1_14_4/client/Screens1143.options@	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Options;)V
-net/minecraft/client/gui/screens/options/controls/KeyBindsScreen	$get$lastScreen	()Lnet/minecraft/client/gui/screens/Screen;	org/kylebeep/legacyconnector/v1_14_4/client/Screens1143	lastScreen	-
+net/minecraft/client/gui/screens/options/controls/KeyBindsScreen	$get$lastScreen	()Lnet/minecraft/client/gui/screens/Screen;	org/kylebeep/legacyconnector/v1_14_4/client/Screens1143	lastScreen	(Lnet/minecraft/client/gui/screens/options/OptionsSubScreen;)Lnet/minecraft/client/gui/screens/Screen;
 net/minecraft/client/renderer/blockentity/SignRenderer	<init>	()V	=args	org/kylebeep/legacyconnector/v1_14_4/migrate/Renderers1144.context@	(Lnet/minecraft/client/renderer/blockentity/BlockEntityRendererProvider$Context;)V
 net/minecraft/client/renderer/blockentity/SignRenderer	bindTexture	(Lnet/minecraft/resources/ResourceLocation;)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Render1144	layerBindTexture	(Ljava/lang/Object;Lnet/minecraft/resources/ResourceLocation;)V
 net/minecraft/client/gui/screens/EditServerScreen	<init>	(Lit/unimi/dsi/fastutil/booleans/BooleanConsumer;Lnet/minecraft/client/multiplayer/ServerData;)V	=args	org/kylebeep/legacyconnector/v1_14_4/client/Screens1143.openScreen@,0,1	(Lnet/minecraft/client/gui/screens/Screen;Lit/unimi/dsi/fastutil/booleans/BooleanConsumer;Lnet/minecraft/client/multiplayer/ServerData;)V
@@ -663,8 +663,8 @@ net/minecraft/client/gui/screens/worldselection/WorldSelectionList$WorldListEntr
 org/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	postNormal	(FFF)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Buffer1144	postNormal	-
 # a mod's own ModInfo over another one's file and data (Forge 28: the data itself, later behind IConfigurable)
 net/neoforged/fml/loading/moddiscovery/ModInfo	<init>	(Lnet/neoforged/fml/loading/moddiscovery/ModFileInfo;Lcom/electronwill/nightconfig/core/UnmodifiableConfig;)V	=args	0,org/kylebeep/legacyconnector/v1_14_4/migrate/Early1143.modData@1	(Lnet/neoforged/fml/loading/moddiscovery/ModFileInfo;Lnet/neoforged/neoforgespi/language/IConfigurable;)V
-net/neoforged/fml/loading/moddiscovery/ModInfo	getModConfig	()Lcom/electronwill/nightconfig/core/UnmodifiableConfig;	org/kylebeep/legacyconnector/v1_14_4/migrate/Early1143	modConfig	-
-net/neoforged/neoforgespi/language/IModInfo	getModConfig	()Lcom/electronwill/nightconfig/core/UnmodifiableConfig;	org/kylebeep/legacyconnector/v1_14_4/migrate/Early1143	modConfig	-
+net/neoforged/fml/loading/moddiscovery/ModInfo	getModConfig	()Lcom/electronwill/nightconfig/core/UnmodifiableConfig;	org/kylebeep/legacyconnector/v1_14_4/migrate/Early1143	modConfig	(Lnet/neoforged/neoforgespi/language/IModInfo;)Lcom/electronwill/nightconfig/core/UnmodifiableConfig;
+net/neoforged/neoforgespi/language/IModInfo	getModConfig	()Lcom/electronwill/nightconfig/core/UnmodifiableConfig;	org/kylebeep/legacyconnector/v1_14_4/migrate/Early1143	modConfig	(Lnet/neoforged/neoforgespi/language/IModInfo;)Lcom/electronwill/nightconfig/core/UnmodifiableConfig;
 # Forge's fluids until Forge 27: a boolean for "do it", null for none, tanks described in an array, a Fluid class of its own (Fluids1143)
 net/neoforged/neoforge/fluids/FluidStack	$get$amount	()I	org/kylebeep/legacyconnector/v1_13_2/migrate/OldFields1132	fluidAmount	-
 net/neoforged/neoforge/fluids/FluidStack	$set$amount	(I)V	org/kylebeep/legacyconnector/v1_13_2/migrate/OldFields1132	setFluidAmount	-
@@ -685,3 +685,4 @@ net/neoforged/neoforge/fluids/capability/IFluidHandlerItem	getTankProperties	()[
 net/neoforged/neoforge/fluids/IFluidTank	fill	(Lnet/neoforged/neoforge/fluids/FluidStack;Z)I	org/kylebeep/legacyconnector/v1_14_4/migrate/Fluids1143	fillTank	-
 net/neoforged/neoforge/fluids/IFluidTank	drain	(IZ)Lnet/neoforged/neoforge/fluids/FluidStack;	org/kylebeep/legacyconnector/v1_14_4/migrate/Fluids1143	drainTank	-
 org/kylebeep/legacyconnector/v1_14_4/migrate/FluidTank1143	getFluid	()Lnet/neoforged/neoforge/fluids/FluidStack;	org/kylebeep/legacyconnector/v1_14_4/migrate/Fluids1143	content	(Lnet/neoforged/neoforge/fluids/IFluidTank;)Lnet/neoforged/neoforge/fluids/FluidStack;
+net/minecraft/world/entity/ai/village/VillageSiege	<init>	(Lnet/minecraft/server/level/ServerLevel;)V	=args		()V

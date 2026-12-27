@@ -10,6 +10,6 @@ net/minecraft/world/IWorldEventListener	org/kylebeep/legacyconnector/v1_13_2/mig
 net/minecraft/world/gen/IChunkGenerator	net/minecraft/world/level/chunk/ChunkGenerator	hand
 net/minecraft/entity/passive/HorseArmorType	org/kylebeep/legacyconnector/v1_13_2/migrate/HorseArmorType1132	hand
 # the settings by constant, a label, a texture of dyed masks
-net/minecraft/client/GameSettings$Options	org/kylebeep/legacyconnector/v1_13_2/client/SettingOption1132	hand
+net/minecraft/client/Options$Options	org/kylebeep/legacyconnector/v1_13_2/client/SettingOption1132	hand
 net/minecraft/client/gui/GuiLabel	org/kylebeep/legacyconnector/v1_13_2/client/Label1132	hand
 net/minecraft/client/renderer/texture/LayeredColorMaskTexture	org/kylebeep/legacyconnector/v1_13_2/client/ColorMaskTexture1132	hand
