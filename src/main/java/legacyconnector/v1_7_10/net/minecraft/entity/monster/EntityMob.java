@@ -8,7 +8,6 @@ import legacyconnector.v1_7_10.net.minecraft.util.DamageSource;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.entity.monster.Monster;
 
 /** 1.7.10 EntityMob: hostile old-AI behaviour (target the nearest player, melee in reach, retaliate, prefer dark). */
 public abstract class EntityMob extends EntityCreature implements IMob {
@@ -116,13 +115,14 @@ public abstract class EntityMob extends EntityCreature implements IMob {
         return 0.5F - (mcc$world() == null ? 0.0F : mcc$world().getLightBrightness(x, y, z));
     }
 
+    /** Light 0 to 7, the darker the likelier; block light too, which the game forbids since 1.18. */
     protected boolean isValidLightLevel() {
         if (mcc$entity == null) return true;
         // chunk-generation spawning has a generation region: the light is read there, never from the live level off its
         // thread (which waits on the chunk being generated), and the random is the new mob's own (the level's throws when two threads share it)
         var level = mcc$around();
         if (!(level instanceof net.minecraft.world.level.ServerLevelAccessor sla)) return true;
-        return Monster.isDarkEnoughToSpawn(sla, mcc$entity.blockPosition(), mcc$entity.getRandom());
+        return org.kylebeep.legacyconnector.v1_18_2.migrate.MonsterLight1182.dark(sla, mcc$entity.blockPosition(), mcc$entity.getRandom(), false);
     }
 
     @Override

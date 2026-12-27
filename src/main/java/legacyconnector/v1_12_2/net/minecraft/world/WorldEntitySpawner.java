@@ -17,34 +17,35 @@ public final class WorldEntitySpawner {
         return 0;
     }
 
-    /** 1.12's placement test: on solid ground with room above, in water, or in open air. */
+    /** Whether a creature placed this way may spawn at the position: inside the world border, and the type's own rule. */
     public static boolean canCreatureTypeSpawnAtLocation(legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.SpawnPlacementType spawnPlacementTypeIn, World worldIn, BlockPos pos) {
         if (spawnPlacementTypeIn == null || worldIn == null || pos == null) return false;
-        var access = worldIn.mcc$access();
-        if (access == null || !access.getWorldBorder().isWithinBounds(new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()))) return false;
-        var here = new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ());
-        var state = access.getBlockState(here);
-        // (compared, not switched on: a mod's added type is outside a switch map made before it)
-        if (spawnPlacementTypeIn == legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.SpawnPlacementType.IN_WATER) {
-            return state.getFluidState().is(net.minecraft.tags.FluidTags.WATER) && access.getBlockState(here.below()).getFluidState().is(net.minecraft.tags.FluidTags.WATER)
-                    && !access.getBlockState(here.above()).isCollisionShapeFullBlock(access, here.above());
-        }
-        if (spawnPlacementTypeIn == legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.SpawnPlacementType.IN_AIR) {
-            return !state.isCollisionShapeFullBlock(access, here) && state.getFluidState().isEmpty();
-        }
-        var below = here.below();
-        if (!access.getBlockState(below).isFaceSturdy(access, below, net.minecraft.core.Direction.UP)) return false;
-        var belowBlock = access.getBlockState(below).getBlock();
-        return belowBlock != net.minecraft.world.level.block.Blocks.BEDROCK && belowBlock != net.minecraft.world.level.block.Blocks.BARRIER
-                && !state.isCollisionShapeFullBlock(access, here) && state.getFluidState().isEmpty()
-                && !access.getBlockState(here.above()).isCollisionShapeFullBlock(access, here.above());
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.WorldSynth1122.canCreatureTypeSpawnAtLocation(spawnPlacementTypeIn, worldIn, pos);
     }
 
+    /**
+     * The rule of the game's own placement types. In water: water here and below, no full block above. Else on the ground: the block below lets
+     * it (Forge's {@code Block.canCreatureSpawn}, a solid top unless the block says otherwise) and is neither bedrock nor barrier, and the two
+     * places above it are free.
+     */
+    public static boolean canCreatureTypeSpawnBody(legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.SpawnPlacementType type, World world, BlockPos pos) {
+        IBlockState here = world.getBlockState(pos);
+        if (type == legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.SpawnPlacementType.IN_WATER) {
+            return here.getMaterial() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER
+                    && world.getBlockState(pos.down()).getMaterial() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER
+                    && !world.getBlockState(pos.up()).isNormalCube();
+        }
+        BlockPos below = pos.down();
+        IBlockState ground = world.getBlockState(below);
+        if (!ground.getBlock().canCreatureSpawn(ground, world, below, type)) return false;
+        return ground.getBlock() != legacyconnector.v1_12_2.net.minecraft.init.Blocks.BEDROCK && ground.getBlock() != legacyconnector.v1_12_2.net.minecraft.init.Blocks.BARRIER
+                && isValidEmptySpawnBlock(here) && isValidEmptySpawnBlock(world.getBlockState(pos.up()));
+    }
+
+    /** Room for a creature's body: no full block, nothing that gives power, no liquid, no rail. */
     public static boolean isValidEmptySpawnBlock(IBlockState state) {
-        if (state == null) return true;
-        var modern = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state);
-        return !modern.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO)
-                && !modern.isSignalSource() && modern.getFluidState().isEmpty() && !modern.is(net.minecraft.tags.BlockTags.PREVENT_MOB_SPAWNING_INSIDE);
+        return state == null || !state.isBlockNormalCube() && !state.canProvidePower() && !state.getMaterial().isLiquid()
+                && !legacyconnector.v1_12_2.net.minecraft.block.BlockRailBase.isRailBlock(state);
     }
 
     /**
