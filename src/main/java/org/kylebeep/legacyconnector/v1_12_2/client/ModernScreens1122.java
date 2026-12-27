@@ -45,7 +45,8 @@ public final class ModernScreens1122 {
             if (screen instanceof net.minecraft.client.gui.screens.inventory.CraftingScreen cs) return new CraftingView(cs);
             if (screen instanceof net.minecraft.client.gui.screens.inventory.HopperScreen hs) return new HopperView(hs);
             if (screen instanceof net.minecraft.client.gui.screens.inventory.BrewingStandScreen bs) return new BrewingView(bs);
-            if (screen instanceof net.minecraft.client.gui.screens.inventory.BeaconScreen bs) return new BeaconView(bs);
+            if (screen instanceof net.minecraft.client.gui.screens.inventory.BeaconScreen bs
+                    && ModernContainer1122.of(bs.getMenu()) instanceof legacyconnector.v1_12_2.net.minecraft.inventory.ContainerBeacon beacon) return new BeaconView(bs, beacon);
             if (screen instanceof net.minecraft.client.gui.screens.inventory.HorseInventoryScreen hs) {
                 HorseView view = HorseView.of(hs);
                 if (view != null) return view;
@@ -60,6 +61,9 @@ public final class ModernScreens1122 {
                 if (container instanceof legacyconnector.v1_12_2.net.minecraft.inventory.ContainerChest chest && player() != null) return new ChestView(acs, chest);
                 if (container instanceof legacyconnector.v1_12_2.net.minecraft.inventory.ContainerFurnace furnace && player() != null) return new FurnaceView(acs, furnace);
                 if (container instanceof legacyconnector.v1_12_2.net.minecraft.inventory.ContainerRepair repair && player() != null) return new RepairView(acs, repair);
+                if (container instanceof legacyconnector.v1_12_2.net.minecraft.inventory.ContainerDispenser dispenser && player() != null) return new DispenserView(acs, dispenser);
+                if (container instanceof legacyconnector.v1_12_2.net.minecraft.inventory.ContainerShulkerBox box && player() != null) return new ShulkerBoxView(acs, box);
+                if (container instanceof legacyconnector.v1_12_2.net.minecraft.inventory.ContainerEnchantment table && player() != null) return new EnchantmentView(acs, table);
                 return new ContainerView(acs);
             }
         } catch (RuntimeException | LinkageError e) {
@@ -769,6 +773,87 @@ public final class ModernScreens1122 {
         }
     }
 
+    public static final class DispenserView extends legacyconnector.v1_12_2.net.minecraft.client.gui.inventory.GuiDispenser implements ScreenEvents1122.Modern {
+        private final Link link;
+
+        DispenserView(AbstractContainerScreen<?> modern, legacyconnector.v1_12_2.net.minecraft.inventory.ContainerDispenser container) {
+            super(container, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$inventory(player()), container.getSlot(0).inventory);
+            this.link = new Link(modern);
+            init(this, modern);
+            mcc$attach(link);
+            link.sync(this);
+        }
+
+        @Override
+        public Screen mcc$modern() {
+            return link.get();
+        }
+
+        @Override
+        public void mcc$sync() {
+            link.sync(this);
+        }
+
+        @Override
+        public boolean doesGuiPauseGame() {
+            return false;
+        }
+    }
+
+    public static final class ShulkerBoxView extends legacyconnector.v1_12_2.net.minecraft.client.gui.inventory.GuiShulkerBox implements ScreenEvents1122.Modern {
+        private final Link link;
+
+        ShulkerBoxView(AbstractContainerScreen<?> modern, legacyconnector.v1_12_2.net.minecraft.inventory.ContainerShulkerBox container) {
+            super(container, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$inventory(player()), container.getSlot(0).inventory);
+            this.link = new Link(modern);
+            init(this, modern);
+            mcc$attach(link);
+            link.sync(this);
+        }
+
+        @Override
+        public Screen mcc$modern() {
+            return link.get();
+        }
+
+        @Override
+        public void mcc$sync() {
+            link.sync(this);
+        }
+
+        @Override
+        public boolean doesGuiPauseGame() {
+            return false;
+        }
+    }
+
+    public static final class EnchantmentView extends legacyconnector.v1_12_2.net.minecraft.client.gui.GuiEnchantment implements ScreenEvents1122.Modern {
+        private final Link link;
+
+        EnchantmentView(AbstractContainerScreen<?> modern, legacyconnector.v1_12_2.net.minecraft.inventory.ContainerEnchantment container) {
+            super(container, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$inventory(player()), modern.getTitle().getString());
+            this.link = new Link(modern);
+            init(this, modern);
+            mcc$attach(link);
+            link.sync(this);
+        }
+
+        @Override
+        public Screen mcc$modern() {
+            return link.get();
+        }
+
+        @Override
+        public void mcc$sync() {
+            link.sync(this);
+        }
+
+        @Override
+        public boolean doesGuiPauseGame() {
+            return false;
+        }
+    }
+
     public static final class HopperView extends legacyconnector.v1_12_2.net.minecraft.client.gui.GuiHopper implements ScreenEvents1122.Modern {
         private final Link link;
 
@@ -826,8 +911,8 @@ public final class ModernScreens1122 {
     public static final class BeaconView extends legacyconnector.v1_12_2.net.minecraft.client.gui.inventory.GuiBeacon implements ScreenEvents1122.Modern {
         private final Link link;
 
-        BeaconView(AbstractContainerScreen<?> modern) {
-            super(null, null);
+        BeaconView(AbstractContainerScreen<?> modern, legacyconnector.v1_12_2.net.minecraft.inventory.ContainerBeacon container) {
+            super(container);
             this.link = new Link(modern);
             init(this, modern);
             mcc$attach(link);

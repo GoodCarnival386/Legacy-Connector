@@ -52,6 +52,15 @@ public class GuiEnchantment extends GuiContainer {
         this.nameable = nameable;
     }
 
+    /** For a stand-in of the game's own window ({@code ModernScreens1122}). After the public one: a mixin that names only {@code <init>} means the first. */
+    protected GuiEnchantment(ContainerEnchantment view, InventoryPlayer inventory, String title) {
+        super(view);
+        this.playerInventory = inventory;
+        this.container = view;
+        this.nameable = null;
+        this.mcc$title = title;
+    }
+
     public void mcc$title(String title) {
         this.mcc$title = title;
     }
