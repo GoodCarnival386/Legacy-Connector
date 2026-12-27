@@ -632,6 +632,8 @@ public final class EventBridge1122 {
 
     private static final java.util.concurrent.atomic.AtomicBoolean WARNED_PROVIDER_TICK = new java.util.concurrent.atomic.AtomicBoolean();
 
+    private static final int STARTING_TICKS = 20;
+
     /** 1.12.2 posted WorldTickEvent for server worlds (the client had ClientTickEvent). */
     private static void worldTick(net.minecraft.world.level.Level level, TickEvent.Phase phase) {
         if (!level.isClientSide() && phase == TickEvent.Phase.END && level instanceof net.minecraft.server.level.ServerLevel) {
@@ -647,7 +649,13 @@ public final class EventBridge1122 {
         // 1.12.2's World.updateWeather asked the provider on the client too (the server: WeatherStep)
         if (phase == TickEvent.Phase.START && level.isClientSide()) org.kylebeep.legacyconnector.v1_12_2.dimension.DimensionTime1122.weather(level, false);
         if (level.isClientSide() || !wants(TickEvent.WorldTickEvent.class)) return;
-        MinecraftForge.EVENT_BUS.mcc$postTick(new TickEvent.WorldTickEvent(Side.SERVER, phase, WorldBridge1122.wrap(level)));
+        var event = new TickEvent.WorldTickEvent(Side.SERVER, phase, WorldBridge1122.wrap(level));
+        // What a mod saved by position is read back in the first ticks of a world (ChickenChunks revives its loaders from the END tick), where the
+        // game loaded the chunk for the read; answered "nothing there", the mod forgot the place.
+        if (level.getServer() != null && level.getServer().getTickCount() <= STARTING_TICKS) {
+            org.kylebeep.legacyconnector.core.worldgen.LegacySearches.action(org.kylebeep.legacyconnector.core.worldgen.LegacySearches.Action.REQUEST,
+                    () -> MinecraftForge.EVENT_BUS.mcc$postTick(event));
+        } else MinecraftForge.EVENT_BUS.mcc$postTick(event);
     }
 
     private static void playerTick(net.minecraft.world.entity.player.Player p, TickEvent.Phase phase) {
