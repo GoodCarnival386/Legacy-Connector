@@ -893,6 +893,7 @@ public abstract class Entity implements ICommandSender {
     public static void mcc$set$motionX(Entity e, double v) {
         var m = e.mcc$entity;
         if (m != null) {
+            if (!Double.isFinite(v)) return; // a mod divided 0 by 0: the game would move the entity to nowhere
             m.setDeltaMovement(v, m.getDeltaMovement().y, m.getDeltaMovement().z); mcc$velocityChanged(m);
         } else {
             e.mcc$local_motionX = v;
@@ -907,6 +908,7 @@ public abstract class Entity implements ICommandSender {
     public static void mcc$set$motionY(Entity e, double v) {
         var m = e.mcc$entity;
         if (m != null) {
+            if (!Double.isFinite(v)) return; // a mod divided 0 by 0: the game would move the entity to nowhere
             m.setDeltaMovement(m.getDeltaMovement().x, v, m.getDeltaMovement().z); mcc$velocityChanged(m);
         } else {
             e.mcc$local_motionY = v;
@@ -921,6 +923,7 @@ public abstract class Entity implements ICommandSender {
     public static void mcc$set$motionZ(Entity e, double v) {
         var m = e.mcc$entity;
         if (m != null) {
+            if (!Double.isFinite(v)) return; // a mod divided 0 by 0: the game would move the entity to nowhere
             m.setDeltaMovement(m.getDeltaMovement().x, m.getDeltaMovement().y, v); mcc$velocityChanged(m);
         } else {
             e.mcc$local_motionZ = v;
@@ -1730,7 +1733,7 @@ public abstract class Entity implements ICommandSender {
 
     public void addVelocity(double x, double y, double z) {
         if (mcc$entity != null) {
-            mcc$entity.push(x, y, z);
+            if (Double.isFinite(x + y + z)) mcc$entity.push(x, y, z);
         } else {
             setVelocity(mcc$get$motionX(this) + x, mcc$get$motionY(this) + y, mcc$get$motionZ(this) + z);
         }
