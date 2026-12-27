@@ -47,8 +47,9 @@ Measured offline over the 110 real jars (`gap1132`, 2026-12-22; no game was run 
 | Skipped as engine or library mods | 9 | 9 |
 | Distinct missing symbols | 3,323 | 2,737 |
 
-Measured again on 2026-12-26 with the same report over another set of jars (103 with 1.13.2 code, so not to be compared line by line): all references of 60 link,
-623 distinct symbols are missing in the other 43, more than half of them in Futurepack, Biomes O' Plenty and a whitelist tool.
+Measured again on 2026-12-26 with the same report over another set of 151 jars, 71 of them with more than a few hundred references (so not to be compared line by
+line): all references of 123 link, 43 of the 71. 512 distinct symbols are missing in the other 28, two thirds of them in Biomes O' Plenty, Futurepack and a whitelist
+tool.
 
 Members several mods call that 1.14 dropped (entity data, distances, explosions, block state questions, recipe queries, menu constructors, `IEntityOwnable`, model
 animation hooks) are in `Members1132`/`ClientMembers1132`; not run in a game.
@@ -59,8 +60,8 @@ animation hooks) are in `Members1132`/`ClientMembers1132`; not run in a game.
 (`SettingOption1132`), numbered lists (`GuiSlot`, `LegacySlotList1152`, also 1.14.4 and 1.15.2), labels, dyed mask textures, sleeping (`Sleep1132`), condition functions
 (`Conditions1132`), `move`, `rayTrace` and blast density with the old arguments (`Asked1132`), `.obj` models a mod loads in code (`ObjModel1144`). Linked, not run in a game.
 
-Left, by what is missing: loot tables made in code and entity properties (ScalingHealth, Balkon's WeaponMod, SilentGear), `Boat` with a world, menus and projectiles with 1.13
-constructors (SecurityCraft), server level internals (Corail Tombstone, WorldEdit), camera and texture calls (HammerLib), 1.13 biome layers and flower features (Biomes O' Plenty).
+Left, by what is missing: entity properties of loot tables (ScalingHealth), a rider's own overlay call and enchanted loot (Balkon's WeaponMod), server level internals (WorldEdit), camera
+and texture calls (HammerLib), 1.13 biome layers and flower features (Biomes O' Plenty).
 No Forge was ever released for 1.13, 1.13.1, 1.14 or 1.14.1: jars listed for 1.13 are 1.12 code or for a Forge test build.
 
 ## Limits
@@ -69,7 +70,9 @@ No Forge was ever released for 1.13, 1.13.1, 1.14 or 1.14.1: jars listed for 1.1
   A data pack's table for the block wins. Leaves of a mod that names no sapling drop an oak's. Not run in a game.
 - Skipped among the 100 most used: Forge's old `Fluid`, `FluidStack.getFluid`, the boolean `doFill` (4 to 6 jars): Forge 25 had no working fluid registry, so no game fluid stands behind them.
 - An ore feature's target predicate cannot be written to data; `field` values of vanilla inventories answer 0.
-- World generation, villages and chunk internals are not started (estimate, section 3).
+- World generation: a mod's composite features (`Features1132`), the placements a biome names (`Biomes1132`), spawn rules and the phantom spawner are translated. Biome layers,
+  chunk generator settings and chunk internals are not (estimate, section 3). Forge 25 asked no `IWorldGenerator` any more; the type is there for mods that still name it.
+- A village is read-only: its center is the bell, its doors are the beds within 32 blocks (`Village1132`).
 - Elytra flight from a mod's own chestplate does not work: Colytra's chestplate is crafted and worn, but the player does not glide. Colytra relies on
   Caelus 1.13.2, which makes its flight attribute only when first used (after attributes are registered, so it is neither saved nor sent to the client)
   and hooks the game's flight with a JavaScript coremod written for 1.13's methods.
