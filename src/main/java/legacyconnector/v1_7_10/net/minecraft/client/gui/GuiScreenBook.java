@@ -65,19 +65,7 @@ public class GuiScreenBook extends GuiScreen {
      * read. Null for another item that is written in: this screen itself is shown and changes the stack, as in 1.7.10.
      */
     public net.minecraft.client.gui.screens.Screen mcc$modern() {
-        if (bookIsUnsigned) {
-            var player = net.minecraft.client.Minecraft.getInstance().player;
-            var book = ItemStack.mcc$toModern(bookObj);
-            if (player == null || !player.getMainHandItem().is(net.minecraft.world.item.Items.WRITABLE_BOOK)
-                    || !book.is(net.minecraft.world.item.Items.WRITABLE_BOOK)) return null;
-            return new net.minecraft.client.gui.screens.inventory.BookEditScreen(player, book, net.minecraft.world.InteractionHand.MAIN_HAND);
-        }
-        List<net.minecraft.network.chat.Component> pages = new ArrayList<>();
-        if (bookPages != null) {
-            for (int i = 0; i < bookPages.tagCount(); i++) pages.add(net.minecraft.network.chat.Component.literal(bookPages.getStringTagAt(i)));
-        }
-        if (pages.isEmpty()) pages.add(net.minecraft.network.chat.Component.empty());
-        return new net.minecraft.client.gui.screens.inventory.BookViewScreen(new net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess(pages));
+        return ModernBook.screen(bookObj, bookPages, bookIsUnsigned);
     }
 
     @Override
@@ -143,9 +131,7 @@ public class GuiScreenBook extends GuiScreen {
             bookObj.setTagInfo("title", new NBTTagString(title));
             bookObj.setItem(Items.written_book);
         }
-        var game = net.minecraft.client.Minecraft.getInstance();
-        if (!quill || game.player == null || game.getConnection() == null) return;
-        game.getConnection().send(org.kylebeep.legacyconnector.core.network.OldBookEdits.packet(game.player.getInventory().selected, pages, publish ? title : null));
+        if (quill) ModernBook.send(pages, publish ? title : null);
     }
 
     @Override
@@ -269,6 +255,34 @@ public class GuiScreenBook extends GuiScreen {
             fontRendererObj.drawSplitString(page, left + TEXT_LEFT, TEXT_TOP, TEXT_WIDTH, 0);
         }
         super.drawScreen(mouseX, mouseY, partialTicks);
+    }
+
+    /** The game's own client classes: mods name this screen on a dedicated server too, which has none of them. */
+    @net.neoforged.api.distmarker.OnlyIn(net.neoforged.api.distmarker.Dist.CLIENT)
+    static final class ModernBook {
+        private ModernBook() {}
+
+        static net.minecraft.client.gui.screens.Screen screen(ItemStack stack, NBTTagList written, boolean unsigned) {
+            if (unsigned) {
+                var player = net.minecraft.client.Minecraft.getInstance().player;
+                var book = ItemStack.mcc$toModern(stack);
+                if (player == null || !player.getMainHandItem().is(net.minecraft.world.item.Items.WRITABLE_BOOK)
+                        || !book.is(net.minecraft.world.item.Items.WRITABLE_BOOK)) return null;
+                return new net.minecraft.client.gui.screens.inventory.BookEditScreen(player, book, net.minecraft.world.InteractionHand.MAIN_HAND);
+            }
+            List<net.minecraft.network.chat.Component> pages = new ArrayList<>();
+            if (written != null) {
+                for (int i = 0; i < written.tagCount(); i++) pages.add(net.minecraft.network.chat.Component.literal(written.getStringTagAt(i)));
+            }
+            if (pages.isEmpty()) pages.add(net.minecraft.network.chat.Component.empty());
+            return new net.minecraft.client.gui.screens.inventory.BookViewScreen(new net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess(pages));
+        }
+
+        static void send(List<String> pages, String title) {
+            var game = net.minecraft.client.Minecraft.getInstance();
+            if (game.player == null || game.getConnection() == null) return;
+            game.getConnection().send(org.kylebeep.legacyconnector.core.network.OldBookEdits.packet(game.player.getInventory().selected, pages, title));
+        }
     }
 
     /** The arrows that turn the pages, from the book's own texture. */
