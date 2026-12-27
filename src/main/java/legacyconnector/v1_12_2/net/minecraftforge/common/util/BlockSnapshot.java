@@ -21,11 +21,13 @@ public class BlockSnapshot {
     private final int meta;
     /** The modern snapshot this one stands for, when there is one. */
     public net.neoforged.neoforge.common.util.BlockSnapshot mcc$modern;
+    /** The whole data of the modern block entity, of which {@link #nbt} may be a part ({@link #mcc$ownData}). */
+    private net.minecraft.nbt.CompoundTag mcc$full;
     /** The state {@link #mcc$modern} holds; a mod that sets another one gets that one restored. */
     private IBlockState mcc$madeOf;
 
     public BlockSnapshot(World world, BlockPos pos, IBlockState state) {
-        this(world, pos, state, mcc$tileData(world, pos));
+        this(world, pos, state, 3);
     }
 
     public BlockSnapshot(World world, BlockPos pos, IBlockState state, NBTTagCompound nbt) {
@@ -33,7 +35,17 @@ public class BlockSnapshot {
     }
 
     public BlockSnapshot(World world, BlockPos pos, IBlockState state, int flag) {
-        this(world, pos, state, mcc$tileData(world, pos), flag);
+        this(world, pos, state, flag, mcc$tileData(world, pos));
+    }
+
+    private BlockSnapshot(World world, BlockPos pos, IBlockState state, int flag, net.minecraft.nbt.CompoundTag full) {
+        this(world, pos, state, full == null ? null : mcc$ownData(full), flag);
+        mcc$full = full;
+    }
+
+    /** What 1.12.2 held as the tile entity's data: the layer keeps that of a mod's under a key of its host's. */
+    private static NBTTagCompound mcc$ownData(net.minecraft.nbt.CompoundTag full) {
+        return new NBTTagCompound(full.contains("legacy", net.minecraft.nbt.Tag.TAG_COMPOUND) ? full.getCompound("legacy") : full);
     }
 
     private BlockSnapshot(World world, BlockPos pos, IBlockState state, NBTTagCompound nbt, int flag) {
@@ -67,19 +79,17 @@ public class BlockSnapshot {
     public static BlockSnapshot mcc$of(net.neoforged.neoforge.common.util.BlockSnapshot modern) {
         if (modern == null) return null;
         World world = modern.getLevel() instanceof net.minecraft.world.level.Level l ? org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(l) : null;
-        var tag = modern.getTag();
-        BlockSnapshot out = new BlockSnapshot(world, BlockPos.mcc$of(modern.getPos()), StatesBridge1122.toLegacy(modern.getState()),
-                tag == null ? null : new NBTTagCompound(tag), modern.getFlags());
+        BlockSnapshot out = new BlockSnapshot(world, BlockPos.mcc$of(modern.getPos()), StatesBridge1122.toLegacy(modern.getState()), modern.getFlags(), modern.getTag());
         out.mcc$modern = modern;
         out.mcc$madeOf = out.replacedBlock;
         return out;
     }
 
-    private static NBTTagCompound mcc$tileData(World world, BlockPos pos) {
+    private static net.minecraft.nbt.CompoundTag mcc$tileData(World world, BlockPos pos) {
         var level = world == null ? null : world.mcc$access();
         if (level == null) return null;
         var be = level.getBlockEntity(pos.mcc$modern());
-        return be == null ? null : new NBTTagCompound(be.saveWithFullMetadata(level.registryAccess()));
+        return be == null ? null : be.saveWithFullMetadata(level.registryAccess());
     }
 
     public static BlockSnapshot getBlockSnapshot(World world, BlockPos pos) {
@@ -217,14 +227,19 @@ public class BlockSnapshot {
         }
         var target = pos.mcc$modern();
         int flags = notifyNeighbors ? 3 : 2;
-        if (mcc$modern != null && mcc$madeOf == replaced) return mcc$modern.restoreToLocation(level, target, flags);
-        var modernState = StatesBridge1122.toModern(replaced);
+        // (the modern snapshot's own restore gives up when the state stands already: the tile entity's data would stay away)
+        var modernState = mcc$modern != null && mcc$madeOf == replaced ? mcc$modern.getState() : StatesBridge1122.toModern(replaced);
         if (modernState == null) return false;
         level.setBlock(target, modernState, flags);
         if (nbt != null) {
             var be = level.getBlockEntity(target);
             if (be != null) {
                 var tag = nbt.mcc$modern().copy();
+                if (be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity) {
+                    var host = mcc$full == null ? new net.minecraft.nbt.CompoundTag() : mcc$full.copy();
+                    host.put("legacy", tag);
+                    tag = host;
+                }
                 tag.putInt("x", target.getX());
                 tag.putInt("y", target.getY());
                 tag.putInt("z", target.getZ());

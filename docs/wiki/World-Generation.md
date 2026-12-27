@@ -413,6 +413,9 @@ world. A generator that only narrows the game's own one (it calls `super.canSpaw
 stand-ins of the game's generators have no starts. A 1.7.10 mod's generator in the place of the caves or ravines (`CAVE`, `RAVINE`, `NETHER_CAVE`) runs after the surface, in the overworld and
 the Nether (`MapGens1710`; Nuclear Tech Mod makes its oil there), unless it is a kind of the game's own cave generator, for which the modern
 caves stand; one of a 1.12.2 mod is not used.
+Mods that call the old cave and ravine generators themselves (mod dimensions) get tunnels as in the original: in 1.7.10 one block higher than this layer
+dug them before, and in both versions through the biome's own top and filler blocks. In a world made before that change, tunnels in new chunks do not
+meet those of the old chunks exactly.
 The Nether and the End are not asked for structures: a mod's generator in the place of the fortresses (`NETHER_BRIDGE`) or the end cities
 (`END_CITY`, 1.9 and later) does not generate. No listener in 7,154 scanned mod files replaces a fortress or an end city.
 

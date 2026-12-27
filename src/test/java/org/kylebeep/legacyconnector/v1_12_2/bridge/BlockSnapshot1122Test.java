@@ -57,6 +57,35 @@ class BlockSnapshot1122Test {
         assertNull(read.getTileEntity(), "it had none");
     }
 
+    /** An event's snapshot stands for the modern one, whose own restore answers false when nothing changed. */
+    @Test
+    void anEventsSnapshotIsRestoredWhereItStillStands() throws ReflectiveOperationException {
+        var level = stone();
+        var snapshot = BlockSnapshot.mcc$of(net.neoforged.neoforge.common.util.BlockSnapshot.create(net.minecraft.world.level.Level.OVERWORLD, level, AT));
+        assertTrue(snapshot.restore());
+        level.put(AT, Blocks.GOLD_BLOCK.defaultBlockState());
+        assertFalse(snapshot.restore());
+        assertTrue(snapshot.restore(true));
+        assertTrue(level.getBlockState(AT).is(Blocks.STONE));
+    }
+
+    /** The data of a mod's tile entity is the mod's own, not that of the block entity the layer keeps it in. */
+    @Test
+    void aModsTileEntityComesBackFromAnEventsSnapshot() throws ReflectiveOperationException {
+        TileEntityBridge1122.registerClass(testmod1122.MoreOverrides1122.Machine.class, "snapshots:machine");
+        var own = new net.minecraft.nbt.CompoundTag();
+        own.putString("id", "snapshots:machine");
+        own.putInt("side", 4);
+        var full = new net.minecraft.nbt.CompoundTag();
+        full.putString("id", "legacyconnector:legacy_tile_1_12_2");
+        full.put("legacy", own);
+        var modern = net.neoforged.neoforge.common.util.BlockSnapshot.create(net.minecraft.world.level.Level.OVERWORLD, stone(), AT);
+        org.kylebeep.legacyconnector.Allocated.set(modern, net.neoforged.neoforge.common.util.BlockSnapshot.class, "nbt", full);
+        var snapshot = BlockSnapshot.mcc$of(modern);
+        assertEquals("snapshots:machine", snapshot.getNbt().getString("id"));
+        assertEquals(EnumFacing.WEST, assertInstanceOf(testmod1122.MoreOverrides1122.Machine.class, snapshot.getTileEntity()).side);
+    }
+
     public static class Listener {
         BlockEvent.EntityPlaceEvent heard;
 

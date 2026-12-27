@@ -181,7 +181,7 @@ public class MapGenCaves extends MapGenBase {
                 data.setBlockState(x, y, z, BLK_LAVA);
             } else {
                 data.setBlockState(x, y, z, BLK_AIR);
-                if (foundTop && sameBlock(data.getBlockState(x, y - 1, z), filler)) {
+                if (foundTop && top != null && sameBlock(data.getBlockState(x, y - 1, z), filler)) {
                     data.setBlockState(x, y - 1, z, top.getBlock().getDefaultState());
                 }
             }
