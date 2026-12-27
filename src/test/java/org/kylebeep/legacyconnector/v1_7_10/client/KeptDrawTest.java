@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.v1_7_10.client;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,6 +55,14 @@ class KeptDrawTest {
         for (int i = 0; i < 50; i++) store.get("light " + i);
         assertEquals(KeptDraw.MIN_BAKES, made.size());
         assertEquals(made, released);
+    }
+
+    @Test
+    void aLongTimeUnderOneStateDoesNotPayForACopyInEveryFrameLater() {
+        for (int i = 0; i < 100_000; i++) store.get("night");
+        for (int i = 0; i < 5_000; i++) store.get("dusk " + i);
+        // up to 60 copies at the start, then six at each of the three to four tries after RETRY_STATE draws
+        assertTrue(made.size() <= 90, made.size() + " copies");
     }
 
     @Test

@@ -60,6 +60,8 @@ public final class KeptArrays {
     private static final Map<Integer, Set<Call>> READERS = new ConcurrentHashMap<>();
     private static final Set<Integer> CHANGED = ConcurrentHashMap.newKeySet();
     private static long sweptFrame = -1;
+    /** Calls drawn from a copy, for the log. */
+    private static long drawn;
 
     private KeptArrays() {}
 
@@ -80,7 +82,9 @@ public final class KeptArrays {
         }
         kept.draw = writeOut;
         try {
-            return BakedLists.drawKept(kept.store);
+            boolean done = BakedLists.drawKept(kept.store);
+            if (done) drawn++;
+            return done;
         } finally {
             kept.draw = null;
         }
@@ -136,6 +140,11 @@ public final class KeptArrays {
             readers.remove(call);
             if (readers.isEmpty()) READERS.remove(buffer);
         }
+    }
+
+    /** For the log. */
+    static String stats() {
+        return CALLS.size() + " array draws known, " + drawn + " drawn from copies";
     }
 
     /** Calls remembered now. */

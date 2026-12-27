@@ -226,7 +226,7 @@ public final class DisplayLists {
 
     /** Baked list counts for logs and probes. */
     public static String bakeStats() {
-        return BakedLists.stats() + ", " + COMPILING.get() + " being compiled";
+        return BakedLists.stats() + ", " + COMPILING.get() + " being compiled, " + KeptArrays.stats();
     }
 
     /** Drops every baked mesh (the atlas was stitched again: the baked texture coordinates are stale). */

@@ -158,7 +158,11 @@ final class BakedLists {
             }
             return drawInSlot(slots);
         }
-        int calls = ++e.calls;
+        if (++e.calls >= KeptDraw.REMEMBERED) { // see there
+            e.calls /= 2;
+            e.bakes /= 2;
+        }
+        int calls = e.calls;
         Baked b = (Baked) e.baked;
         if (b == null || !b.matches(now)) {
             if (calls < 2) return false; // a list called once is not worth the second run
