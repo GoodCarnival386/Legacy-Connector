@@ -153,7 +153,7 @@ public class BlockDoor extends Block {
     public boolean canPlaceBlockAt(World worldIn, BlockPos pos) {
         if (pos.getY() >= worldIn.getHeight() - 1) return false;
         IBlockState below = worldIn.getBlockState(pos.down());
-        return below.isSideSolid(worldIn, pos.down(), EnumFacing.UP) && super.canPlaceBlockAt(worldIn, pos) && super.canPlaceBlockAt(worldIn, pos.up());
+        return (below.isTopSolid() || below.getBlockFaceShape(worldIn, pos.down(), EnumFacing.UP) == BlockFaceShape.SOLID) && super.canPlaceBlockAt(worldIn, pos) && super.canPlaceBlockAt(worldIn, pos.up());
     }
 
     @Override

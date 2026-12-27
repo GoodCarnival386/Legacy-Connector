@@ -61,14 +61,18 @@ public class BlockShulkerBox extends BlockContainer {
     @Override
     public boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state, EntityPlayer playerIn, EnumHand hand, EnumFacing facing, float hitX,
             float hitY, float hitZ) {
+        if (mcc$vanilla != null) return super.onBlockActivated(worldIn, pos, state, playerIn, hand, facing, hitX, hitY, hitZ);
         if (worldIn.isRemote || playerIn.isSpectator()) return true;
-        TileEntity te = worldIn.getTileEntity(pos);
-        if (te instanceof TileEntityShulkerBox box) {
-            EnumFacing f = state.getValue(FACING);
-            if (box.getAnimationStatus() == TileEntityShulkerBox.AnimationStatus.CLOSED
-                    && !worldIn.isAirBlock(pos.offset(f)) && worldIn.getBlockState(pos.offset(f)).isOpaqueCube()) {
-                return true;
-            }
+        if (!(worldIn.getTileEntity(pos) instanceof TileEntityShulkerBox box)) return false;
+        EnumFacing f = state.getValue(FACING);
+        boolean opens = true;
+        if (box.getAnimationStatus() == TileEntityShulkerBox.AnimationStatus.CLOSED) { // room for the lid: half a block
+            var lid = FULL_BLOCK_AABB.expand(0.5F * f.getXOffset(), 0.5F * f.getYOffset(), 0.5F * f.getZOffset())
+                    .contract(f.getXOffset(), f.getYOffset(), f.getZOffset());
+            opens = !worldIn.collidesWithAnyBlock(lid.offset(pos.offset(f)));
+        }
+        if (opens) {
+            playerIn.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.OPEN_SHULKER_BOX);
             playerIn.displayGUIChest(box);
         }
         return true;
@@ -110,8 +114,8 @@ public class BlockShulkerBox extends BlockContainer {
                 box.setCustomName("");
             }
             spawnAsEntity(worldIn, pos, stack);
-            worldIn.updateComparatorOutputLevel(pos, state.getBlock());
         }
+        if (te instanceof TileEntityShulkerBox) worldIn.updateComparatorOutputLevel(pos, state.getBlock());
         super.breakBlock(worldIn, pos, state);
     }
 
@@ -180,5 +184,73 @@ public class BlockShulkerBox extends BlockContainer {
 
     public static EnumDyeColor getColorFromBlock(Block blockIn) {
         return blockIn instanceof BlockShulkerBox box ? box.getColor() : EnumDyeColor.PURPLE;
+    }
+
+    @Override
+    public boolean causesSuffocation(IBlockState state) {
+        return true;
+    }
+
+    /** Nothing: {@link #breakBlock} drops the box with what is in it. */
+    @Override
+    public void dropBlockAsItemWithChance(World worldIn, BlockPos pos, IBlockState state, float chance, int fortune) {}
+
+    @Override
+    public void onBlockHarvested(World worldIn, BlockPos pos, IBlockState state, EntityPlayer player) {
+        if (worldIn.getTileEntity(pos) instanceof TileEntityShulkerBox box) {
+            box.setDestroyedByCreativePlayer(legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(EntityPlayer.mcc$get$capabilities(player)));
+            box.fillWithLoot(player);
+        }
+    }
+
+    /** As high as its lid is lifted. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
+        return source.getTileEntity(pos) instanceof TileEntityShulkerBox box ? box.getBoundingBox(state) : FULL_BLOCK_AABB;
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.material.EnumPushReaction getPushReaction(IBlockState state) {
+        return legacyconnector.v1_12_2.net.minecraft.block.material.EnumPushReaction.DESTROY;
+    }
+
+    /** Solid while shut; open, only its two ends are. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape getBlockFaceShape(IBlockAccess worldIn, IBlockState state, BlockPos pos, EnumFacing face) {
+        if (mcc$vanilla != null) return super.getBlockFaceShape(worldIn, state, pos, face);
+        if (worldIn.getTileEntity(pos) instanceof TileEntityShulkerBox box) {
+            var lid = box.getAnimationStatus();
+            EnumFacing f = state.getValue(FACING);
+            if (lid != TileEntityShulkerBox.AnimationStatus.CLOSED
+                    && !(lid == TileEntityShulkerBox.AnimationStatus.OPENED && (f == face || f.getOpposite() == face))) {
+                return legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.UNDEFINED;
+            }
+        }
+        return legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.SOLID;
+    }
+
+    /** The first five stacks in it, and how many more there are. */
+    @Override
+    public void addInformation(ItemStack stack, World player, java.util.List<String> tooltip, legacyconnector.v1_12_2.net.minecraft.client.util.ITooltipFlag advanced) {
+        super.addInformation(stack, player, tooltip, advanced);
+        NBTTagCompound tag = stack.getTagCompound();
+        if (tag == null || !tag.hasKey("BlockEntityTag", 10)) return;
+        NBTTagCompound inside = tag.getCompoundTag("BlockEntityTag");
+        if (inside.hasKey("LootTable", 8)) tooltip.add("???????");
+        if (!inside.hasKey("Items", 9)) return;
+        var items = legacyconnector.v1_12_2.net.minecraft.util.NonNullList.withSize(27, ItemStack.EMPTY);
+        legacyconnector.v1_12_2.net.minecraft.inventory.ItemStackHelper.loadAllItems(inside, items);
+        int shown = 0, all = 0;
+        for (ItemStack item : items) {
+            if (item.isEmpty()) continue;
+            all++;
+            if (shown > 4) continue;
+            shown++;
+            tooltip.add(String.format("%s x%d", item.getDisplayName(), item.getCount()));
+        }
+        if (all > shown) {
+            tooltip.add(String.format(legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting.ITALIC
+                    + legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.translateToLocal("container.shulkerBox.more"), all - shown));
+        }
     }
 }

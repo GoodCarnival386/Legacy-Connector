@@ -59,13 +59,13 @@ public class BlockPortal extends BlockBreakable {
     /** Lights a portal in an obsidian frame around the position; true when one was made. */
     public boolean trySpawnPortal(World worldIn, BlockPos pos) {
         Size x = new Size(worldIn, pos, EnumFacing.Axis.X);
-        if (x.isValid() && x.portalBlockCount == 0) {
-            if (!legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.onTrySpawnPortal(worldIn, pos, x)) x.placePortalBlocks();
+        if (x.isValid() && x.portalBlockCount == 0 && !legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.onTrySpawnPortal(worldIn, pos, x)) {
+            x.placePortalBlocks();
             return true;
         }
         Size z = new Size(worldIn, pos, EnumFacing.Axis.Z);
-        if (z.isValid() && z.portalBlockCount == 0) {
-            if (!legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.onTrySpawnPortal(worldIn, pos, z)) z.placePortalBlocks();
+        if (z.isValid() && z.portalBlockCount == 0 && !legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.onTrySpawnPortal(worldIn, pos, z)) {
+            z.placePortalBlocks();
             return true;
         }
         return false;
