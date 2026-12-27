@@ -16,7 +16,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class ClientArrays {
     public static final int GL_ARRAY_BUFFER = 0x8892, GL_ELEMENT_ARRAY_BUFFER = 0x8893;
-    public static final int VERTEX_ARRAY = 0x8074, NORMAL_ARRAY = 0x8075, COLOR_ARRAY = 0x8076, TEXTURE_COORD_ARRAY = 0x8078;
+    public static final int VERTEX_ARRAY = 0x8074, NORMAL_ARRAY = 0x8075, COLOR_ARRAY = 0x8076, TEXTURE_COORD_ARRAY = 0x8078, EDGE_FLAG_ARRAY = 0x8079,
+            FOG_COORD_ARRAY = 0x8457, SECONDARY_COLOR_ARRAY = 0x845E;
     private static final int GL_FLOAT = 0x1406, GL_UNSIGNED_BYTE = 0x1401, GL_INT = 0x1404, GL_SHORT = 0x1402, GL_BYTE = 0x1400, GL_DOUBLE = 0x140A;
     public static final int GL_UNSIGNED_INT = 0x1405, GL_UNSIGNED_SHORT = 0x1403;
 
@@ -26,6 +27,7 @@ public final class ClientArrays {
     /** Per-thread state: GL state is per context, and legacy code uses one context. */
     private static int boundArray, boundElements;
     private static final Pointer VERTEX = new Pointer(), NORMAL = new Pointer(), TEXCOORD = new Pointer(), COLOR = new Pointer();
+    private static final Pointer EDGE = new Pointer(), FOG = new Pointer(), SECONDARY = new Pointer();
     /** The coordinates of the lightmap's unit: each vertex's own light. */
     private static final Pointer LIGHT = new Pointer();
     /** glClientActiveTexture: the unit {@link #TEXTURE_COORD_ARRAY} calls mean (0 the texture, 1 the lightmap). */
@@ -285,6 +287,9 @@ public final class ClientArrays {
             case NORMAL_ARRAY -> NORMAL;
             case TEXTURE_COORD_ARRAY -> TEXCOORD;
             case COLOR_ARRAY -> COLOR;
+            case EDGE_FLAG_ARRAY -> EDGE;
+            case FOG_COORD_ARRAY -> FOG;
+            case SECONDARY_COLOR_ARRAY -> SECONDARY;
             default -> null;
         };
     }
@@ -406,7 +411,7 @@ public final class ClientArrays {
         int at = (int) p.offset + index * stride + component * width;
         if (at < 0 || at + width > src.limit()) return 0;
         // GL maps whole numbers of the colour and normal arrays onto -1..1 (its (2c + 1) / (2^b - 1) for signed ones); positions and texture coordinates stay as they are
-        boolean unit = p == NORMAL || p == COLOR;
+        boolean unit = p == NORMAL || p == COLOR || p == SECONDARY;
         return switch (p.type) {
             case GL_FLOAT -> src.getFloat(at);
             case GL_DOUBLE -> (float) src.getDouble(at);
@@ -493,6 +498,18 @@ public final class ClientArrays {
             ByteBuffer ts = source(TEXCOORD);
             if (ts != null) out.texCoord(read(TEXCOORD, ts, i, 0), read(TEXCOORD, ts, i, 1));
         }
+        if (EDGE.enabled) {
+            ByteBuffer es = source(EDGE);
+            if (es != null) out.edge(read(EDGE, es, i, 0) != 0);
+        }
+        if (SECONDARY.enabled) {
+            ByteBuffer ss = source(SECONDARY);
+            if (ss != null) RenderContext.mcc$secondaryColor(read(SECONDARY, ss, i, 0), read(SECONDARY, ss, i, 1), read(SECONDARY, ss, i, 2));
+        }
+        if (FOG.enabled) {
+            ByteBuffer fs = source(FOG);
+            if (fs != null) RenderContext.mcc$fogCoord(read(FOG, fs, i, 0));
+        }
         if (hasLight()) out.light(lightValue(i, 0), lightValue(i, 1));
         if (NORMAL.enabled) {
             ByteBuffer ns = source(NORMAL);
@@ -514,6 +531,9 @@ public final class ClientArrays {
 
         /** The next vertex's lightmap coordinates: block and sky light, 0 to 240. */
         default void light(float block, float sky) {}
+
+        /** Whether the edge from the next vertex on is drawn when faces are drawn as lines. */
+        default void edge(boolean drawn) {}
 
         void vertex(float x, float y, float z);
 
