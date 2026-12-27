@@ -59,3 +59,4 @@
 1.7.10	net.minecraft.nbt.NBTTagFloat.toString()	-0\.0	the modern tags have no negative zero (net.minecraft.nbt.FloatTag and DoubleTag keep one shared zero); no number changes
 1.7.10	net.minecraft.nbt.NBTTagList.hashCode()	-0\.0	the modern tags have no negative zero (net.minecraft.nbt.FloatTag and DoubleTag keep one shared zero); no number changes
 1.7.10	net.minecraft.util.RegistryNamespaced.addObject(int,String,Object)	original IllegalArgumentException	the original refuses a second name for one value; ours does not mind
+1.7.10	net.minecraft.world.gen.NoiseGeneratorSimplex.<init>()	.	draws a random value of its own

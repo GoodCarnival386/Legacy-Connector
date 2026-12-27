@@ -9,7 +9,7 @@ public class NoiseGeneratorSimplex {
     public static final double field_151614_a = Math.sqrt(3.0D);
     private static final double F2 = 0.5D * (field_151614_a - 1.0D);
     private static final double G2 = (3.0D - field_151614_a) / 6.0D;
-    private final int[] perm = new int[512];
+    private final int[] field_151608_f = new int[512];
     public double field_151612_b;
     public double field_151613_c;
     public double field_151610_d;
@@ -22,15 +22,15 @@ public class NoiseGeneratorSimplex {
         field_151612_b = random.nextDouble() * 256.0D;
         field_151613_c = random.nextDouble() * 256.0D;
         field_151610_d = random.nextDouble() * 256.0D;
-        for (int i = 0; i < 256; perm[i] = i++) {
+        for (int i = 0; i < 256; field_151608_f[i] = i++) {
             // identity
         }
         for (int i = 0; i < 256; i++) {
             int j = random.nextInt(256 - i) + i;
-            int k = perm[i];
-            perm[i] = perm[j];
-            perm[j] = k;
-            perm[i + 256] = perm[i];
+            int k = field_151608_f[i];
+            field_151608_f[i] = field_151608_f[j];
+            field_151608_f[j] = k;
+            field_151608_f[i + 256] = field_151608_f[i];
         }
     }
 
@@ -52,7 +52,7 @@ public class NoiseGeneratorSimplex {
         double x1 = x0 - i1 + G2, y1 = y0 - j1 + G2;
         double x2 = x0 - 1.0D + 2.0D * G2, y2 = y0 - 1.0D + 2.0D * G2;
         int ii = i & 255, jj = j & 255;
-        int g0 = perm[ii + perm[jj]] % 12, g1 = perm[ii + i1 + perm[jj + j1]] % 12, g2 = perm[ii + 1 + perm[jj + 1]] % 12;
+        int g0 = field_151608_f[ii + field_151608_f[jj]] % 12, g1 = field_151608_f[ii + i1 + field_151608_f[jj + j1]] % 12, g2 = field_151608_f[ii + 1 + field_151608_f[jj + 1]] % 12;
         double n0 = 0.0D, n1 = 0.0D, n2 = 0.0D;
         double t0 = 0.5D - x0 * x0 - y0 * y0;
         if (!(t0 < 0.0D)) { // no number stays none

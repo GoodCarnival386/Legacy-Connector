@@ -47,6 +47,14 @@ class OriginalValues1710Test {
     }
 
     @Test
+    void simplexNoiseIsReadByItsOldNames() {
+        var noise = new legacyconnector.v1_7_10.net.minecraft.world.gen.NoiseGeneratorSimplex(new java.util.Random(492));
+        assertEquals(60.24424974838885, noise.field_151610_d);
+        assertEquals(193.4572127477606, noise.field_151612_b);
+        assertEquals(114.24846078583062, noise.field_151613_c);
+    }
+
+    @Test
     void domains() {
         assertEquals("minecraft:b:c", new ResourceLocation("a:b:c").toString());
         assertEquals("some mod:Big Thing", new ResourceLocation("Some Mod:Big Thing").toString());
