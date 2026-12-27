@@ -22,8 +22,8 @@ public class GameRules {
                 {"naturalRegeneration", "true"}, {"doDaylightCycle", "true"}, {"logAdminCommands", "true"}, {"showDeathMessages", "true"},
                 {"randomTickSpeed", "3"}, {"sendCommandFeedback", "true"}, {"reducedDebugInfo", "false"}, {"spectatorsGenerateChunks", "true"},
                 {"spawnRadius", "10"}, {"disableElytraMovementCheck", "false"}, {"maxEntityCramming", "24"}, {"doWeatherCycle", "true"},
-                {"doLimitedCrafting", "false"}, {"maxCommandChainLength", "65536"}, {"announceAdvancements", "true"}}) {
-            addGameRule(r[0], r[1], r[1].equals("true") || r[1].equals("false") ? ValueType.BOOLEAN_VALUE : ValueType.NUMERICAL_VALUE);
+                {"doLimitedCrafting", "false"}, {"maxCommandChainLength", "65536"}, {"announceAdvancements", "true"}, {"gameLoopFunction", "-"}}) {
+            addGameRule(r[0], r[1], r[1].equals("-") ? ValueType.FUNCTION : r[1].equals("true") || r[1].equals("false") ? ValueType.BOOLEAN_VALUE : ValueType.NUMERICAL_VALUE);
         }
     }
 

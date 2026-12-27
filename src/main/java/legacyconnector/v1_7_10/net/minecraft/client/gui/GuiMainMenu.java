@@ -37,4 +37,7 @@ public class GuiMainMenu extends GuiScreen {
             default -> { }
         }
     }
+
+    private static final org.apache.logging.log4j.Logger logger = org.apache.logging.log4j.LogManager.getLogger();
+    private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation minecraftTitleTextures = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/gui/title/minecraft.png");
 }

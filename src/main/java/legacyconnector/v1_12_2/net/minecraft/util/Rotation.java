@@ -15,6 +15,11 @@ public enum Rotation {
     }
 
     public int rotate(int value, int count) {
-        return (value + ordinal() * (count / 4)) % count;
+        return switch (this) {
+            case NONE -> value;
+            case CLOCKWISE_90 -> (value + count / 4) % count;
+            case CLOCKWISE_180 -> (value + count / 2) % count;
+            case COUNTERCLOCKWISE_90 -> (value + count * 3 / 4) % count;
+        };
     }
 }

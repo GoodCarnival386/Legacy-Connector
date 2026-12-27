@@ -34,7 +34,7 @@ public class Vec3 {
     }
 
     public Vec3 normalize() {
-        double d = Math.sqrt(xCoord * xCoord + yCoord * yCoord + zCoord * zCoord);
+        double d = MathHelper.sqrt_double(xCoord * xCoord + yCoord * yCoord + zCoord * zCoord); // a float in 1.7.10
         return d < 1.0E-4D ? createVectorHelper(0, 0, 0) : createVectorHelper(xCoord / d, yCoord / d, zCoord / d);
     }
 
@@ -51,7 +51,7 @@ public class Vec3 {
     }
 
     public double distanceTo(Vec3 o) {
-        return Math.sqrt(squareDistanceTo(o));
+        return MathHelper.sqrt_double(squareDistanceTo(o));
     }
 
     public double squareDistanceTo(Vec3 o) {
@@ -69,43 +69,43 @@ public class Vec3 {
         double dx = other.xCoord - xCoord, dy = other.yCoord - yCoord, dz = other.zCoord - zCoord;
         if (dx * dx < 1.0E-7D) return null;
         double t = (x - xCoord) / dx;
-        return t >= 0.0D && t <= 1.0D ? createVectorHelper(xCoord + dx * t, yCoord + dy * t, zCoord + dz * t) : null;
+        return t < 0.0D || t > 1.0D ? null : createVectorHelper(xCoord + dx * t, yCoord + dy * t, zCoord + dz * t);
     }
 
     public Vec3 getIntermediateWithYValue(Vec3 other, double y) {
         double dx = other.xCoord - xCoord, dy = other.yCoord - yCoord, dz = other.zCoord - zCoord;
         if (dy * dy < 1.0E-7D) return null;
         double t = (y - yCoord) / dy;
-        return t >= 0.0D && t <= 1.0D ? createVectorHelper(xCoord + dx * t, yCoord + dy * t, zCoord + dz * t) : null;
+        return t < 0.0D || t > 1.0D ? null : createVectorHelper(xCoord + dx * t, yCoord + dy * t, zCoord + dz * t);
     }
 
     public Vec3 getIntermediateWithZValue(Vec3 other, double z) {
         double dx = other.xCoord - xCoord, dy = other.yCoord - yCoord, dz = other.zCoord - zCoord;
         if (dz * dz < 1.0E-7D) return null;
         double t = (z - zCoord) / dz;
-        return t >= 0.0D && t <= 1.0D ? createVectorHelper(xCoord + dx * t, yCoord + dy * t, zCoord + dz * t) : null;
+        return t < 0.0D || t > 1.0D ? null : createVectorHelper(xCoord + dx * t, yCoord + dy * t, zCoord + dz * t);
     }
 
     public double lengthVector() {
-        return Math.sqrt(xCoord * xCoord + yCoord * yCoord + zCoord * zCoord);
+        return MathHelper.sqrt_double(xCoord * xCoord + yCoord * yCoord + zCoord * zCoord);
     }
 
     public void rotateAroundX(float angle) {
-        double c = Math.cos(angle), s = Math.sin(angle);
+        double c = MathHelper.cos(angle), s = MathHelper.sin(angle);
         double y = yCoord * c + zCoord * s, z = zCoord * c - yCoord * s;
         yCoord = y;
         zCoord = z;
     }
 
     public void rotateAroundY(float angle) {
-        double c = Math.cos(angle), s = Math.sin(angle);
+        double c = MathHelper.cos(angle), s = MathHelper.sin(angle);
         double x = xCoord * c + zCoord * s, z = zCoord * c - xCoord * s;
         xCoord = x;
         zCoord = z;
     }
 
     public void rotateAroundZ(float angle) {
-        double c = Math.cos(angle), s = Math.sin(angle);
+        double c = MathHelper.cos(angle), s = MathHelper.sin(angle);
         double x = xCoord * c + yCoord * s, y = yCoord * c - xCoord * s;
         xCoord = x;
         yCoord = y;

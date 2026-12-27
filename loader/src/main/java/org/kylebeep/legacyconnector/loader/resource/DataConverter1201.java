@@ -174,7 +174,7 @@ public final class DataConverter1201 {
         String v = hostedVersion.apply("patchouli");
         if (v == null || v.equals("-")) return PatchouliReader.NONE;
         return switch (v) {
-            case "1.16.5" -> PatchouliReader.DATA_ONLY;
+            case "1.16.1", "1.16.5" -> PatchouliReader.DATA_ONLY;
             case "1.20.1" -> PatchouliReader.ASSETS_ONLY;
             default -> PatchouliReader.BOTH;
         };

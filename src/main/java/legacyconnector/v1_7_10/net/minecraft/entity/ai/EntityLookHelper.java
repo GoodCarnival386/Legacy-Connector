@@ -61,4 +61,88 @@ public class EntityLookHelper {
         Mob m = mob();
         return m == null ? 0 : m.getLookControl().getWantedZ();
     }
+
+    /** Phantom: whether the mob has something to look at. */
+    @Deprecated
+    public boolean isLooking;
+
+    public static boolean mcc$get$isLooking(EntityLookHelper e) {
+        Mob m = e.mob();
+        return m != null && m.getLookControl().isLookingAtTarget();
+    }
+
+    public static void mcc$set$isLooking(EntityLookHelper e, boolean v) {
+        Mob m = e.mob();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.world.entity.ai.control.LookControl.class, m.getLookControl(), "lookAtCooldown", v ? 2 : 0);
+    }
+
+    /** Phantom: the point the mob looks at. */
+    @Deprecated
+    public double posX;
+
+    public static double mcc$get$posX(EntityLookHelper e) {
+        Mob m = e.mob();
+        return m == null ? 0 : m.getLookControl().getWantedX();
+    }
+
+    public static void mcc$set$posX(EntityLookHelper e, double v) {
+        Mob m = e.mob();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.world.entity.ai.control.LookControl.class, m.getLookControl(), "wantedX", v);
+    }
+
+    /** Phantom: the point the mob looks at. */
+    @Deprecated
+    public double posY;
+
+    public static double mcc$get$posY(EntityLookHelper e) {
+        Mob m = e.mob();
+        return m == null ? 0 : m.getLookControl().getWantedY();
+    }
+
+    public static void mcc$set$posY(EntityLookHelper e, double v) {
+        Mob m = e.mob();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.world.entity.ai.control.LookControl.class, m.getLookControl(), "wantedY", v);
+    }
+
+    /** Phantom: the point the mob looks at. */
+    @Deprecated
+    public double posZ;
+
+    public static double mcc$get$posZ(EntityLookHelper e) {
+        Mob m = e.mob();
+        return m == null ? 0 : m.getLookControl().getWantedZ();
+    }
+
+    public static void mcc$set$posZ(EntityLookHelper e, double v) {
+        Mob m = e.mob();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.world.entity.ai.control.LookControl.class, m.getLookControl(), "wantedZ", v);
+    }
+
+    /** Phantom: how far the head turns in a tick, in degrees. */
+    @Deprecated
+    public float deltaLookYaw;
+
+    public static float mcc$get$deltaLookYaw(EntityLookHelper e) {
+        Mob m = e.mob();
+        return m != null && org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(net.minecraft.world.entity.ai.control.LookControl.class, m.getLookControl(), "yMaxRotSpeed") instanceof Float v ? v : 0.0F;
+    }
+
+    public static void mcc$set$deltaLookYaw(EntityLookHelper e, float v) {
+        Mob m = e.mob();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.world.entity.ai.control.LookControl.class, m.getLookControl(), "yMaxRotSpeed", v);
+    }
+
+    /** Phantom: how far the head turns in a tick, in degrees. */
+    @Deprecated
+    public float deltaLookPitch;
+
+    public static float mcc$get$deltaLookPitch(EntityLookHelper e) {
+        Mob m = e.mob();
+        return m != null && org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(net.minecraft.world.entity.ai.control.LookControl.class, m.getLookControl(), "xMaxRotAngle") instanceof Float v ? v : 0.0F;
+    }
+
+    public static void mcc$set$deltaLookPitch(EntityLookHelper e, float v) {
+        Mob m = e.mob();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.world.entity.ai.control.LookControl.class, m.getLookControl(), "xMaxRotAngle", v);
+    }
 }

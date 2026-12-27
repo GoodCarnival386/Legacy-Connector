@@ -48,8 +48,18 @@ public interface ITextComponent extends Iterable<ITextComponent> {
             return GSON.toJson(mcc$toTree(component));
         }
 
+        private static final com.google.gson.Gson PLAIN = new com.google.gson.Gson();
+
         public static ITextComponent jsonToComponent(String json) {
-            return mcc$fromTree(com.google.gson.JsonParser.parseString(json));
+            // strict, as the old game: a mod tries a text as JSON and takes it as it is when that fails
+            if (json.chars().allMatch(c -> c == ' ' || c == '\t' || c == '\r' || c == '\n')) return null;
+            com.google.gson.stream.JsonReader reader = new com.google.gson.stream.JsonReader(new java.io.StringReader(json));
+            reader.setLenient(false);
+            try {
+                return mcc$fromTree(PLAIN.getAdapter(com.google.gson.JsonElement.class).read(reader));
+            } catch (java.io.IOException e) {
+                throw new com.google.gson.JsonSyntaxException(e);
+            }
         }
 
         public static ITextComponent fromJsonLenient(String json) {

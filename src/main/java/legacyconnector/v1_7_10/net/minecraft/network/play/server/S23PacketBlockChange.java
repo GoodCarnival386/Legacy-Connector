@@ -10,8 +10,8 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
 public class S23PacketBlockChange extends Packet {
     private net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.ZERO;
     private net.minecraft.world.level.block.state.BlockState state = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
-    private Block legacyBlock;
-    private int legacyMeta;
+    private Block field_148883_d;
+    private int field_148884_e;
 
     public S23PacketBlockChange() {
     }
@@ -20,8 +20,8 @@ public class S23PacketBlockChange extends Packet {
         this.pos = new net.minecraft.core.BlockPos(x, y, z);
         var level = world.mcc$liveLevel();
         this.state = level == null ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : level.getBlockState(pos);
-        this.legacyBlock = world.getBlock(x, y, z);
-        this.legacyMeta = world.getBlockMetadata(x, y, z);
+        this.field_148883_d = world.getBlock(x, y, z);
+        this.field_148884_e = world.getBlockMetadata(x, y, z);
     }
 
     /** The x coordinate of the changed block. */
@@ -41,12 +41,12 @@ public class S23PacketBlockChange extends Packet {
 
     /** The block the position now holds. */
     public Block func_148880_c() {
-        return legacyBlock;
+        return field_148883_d;
     }
 
     /** The metadata of that block. */
     public int func_148881_g() {
-        return legacyMeta;
+        return field_148884_e;
     }
 
     /** 1.7.10 wire format: x (int), y (unsigned byte), z (int), block id (varint), metadata (unsigned byte). */
@@ -56,8 +56,8 @@ public class S23PacketBlockChange extends Packet {
         int y = data.readUnsignedByte();
         int z = data.readInt();
         this.pos = new net.minecraft.core.BlockPos(x, y, z);
-        this.legacyBlock = Block.getBlockById(data.readVarIntFromBuffer());
-        this.legacyMeta = data.readUnsignedByte();
+        this.field_148883_d = Block.getBlockById(data.readVarIntFromBuffer());
+        this.field_148884_e = data.readUnsignedByte();
     }
 
     @Override
@@ -65,8 +65,8 @@ public class S23PacketBlockChange extends Packet {
         data.writeInt(pos.getX());
         data.writeByte(pos.getY());
         data.writeInt(pos.getZ());
-        data.writeVarIntToBuffer(Block.getIdFromBlock(legacyBlock));
-        data.writeByte(legacyMeta);
+        data.writeVarIntToBuffer(Block.getIdFromBlock(field_148883_d));
+        data.writeByte(field_148884_e);
     }
 
     @Override

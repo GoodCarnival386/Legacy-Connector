@@ -502,6 +502,8 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   `python -m unittest discover -s tools/dev/verify`): failed mods, block self test (placed, still there, with problems), entity self test, silent
   failure checks, 1.12.2 item placement, legacy content counts, crash reports, `VerifyError` count and whether the block self test was reached. The placement test puts the level back after
   each item, stops an item after 50,000 blocks (listed as "wrote more than"), and names an item that has not returned after 30 s (`has not returned`). A block that builds something and removes itself counts as placed and is listed apart.
+  What stone, soil, ice, water, a wall and a ceiling refuse is tried on, under and beside the full blocks of the item's own mod; the log lists it with the block that took it
+  (`placed on its own mod's ground only`).
   Mods hosted in place (1.13.2 to 1.20.1) have a test of their own (`SelfTest1201`, same parts `blocks` and `entities`): one at a time, each block is placed on a spot of its own,
   saved, loaded, ticked, right-clicked and broken, each entity made, saved, loaded, spawned and ticked 20 times, with the test calling the ticks, so an
   exception is listed under the block or entity (`IN-PLACE BLOCKS:`, `IN-PLACE ENTITIES:`; metrics `inplace_blocks_*`, `inplace_entities_*`) instead of
@@ -739,7 +741,7 @@ time; no argument runs every scenario). Scenarios are `tools/dev/verify/scenario
 ```
 mods: 1.7.10 Thaumcraft-1.7.10        one line per jar: <version-folder> <jar fragment>, looked up in SEARCH (verify/client.py) for that version (below); folder . = mods/ itself
 world: minecraft:flat                 optional (default flat)
-script: 1.12.2 zen-client-forms.zs    a legacy script beside the scenario, copied to legacy-scripts/<version>/ (with KubeJS among the mods)
+script: 1.12.2 zen-client-forms.zs    a legacy script beside the scenario, copied to legacy-scripts/<version>/ (with KubeJS among the mods; version `.`: to scripts/, where the original CraftTweaker reads without a native one beside it)
 kubejs: old1201                       the folder tools/dev/verify/scenarios/kubejs/old1201 is the game's kubejs/ folder from the start (startup scripts included)
 data: Millenaire_0.9_data_b173        a zip found like the jars, extracted into the game directory (a mod's "put in the minecraft folder" part; empty folders kept)
 server: [port]                        optional: a dedicated server with the same jars (port VERIFY_SERVER_PORT, default 25760) for the scenario to join
@@ -843,6 +845,43 @@ What is asserted:
 - Registries: every host entity type is registered under its host id; every non-vanilla block has a default state, every non-vanilla item is not air and has a non-empty default stack, block items place registered blocks, and every non-vanilla sound event resolves to its own location.
 
 Not covered: music and sound playback (client only; a global hook that cancels or swallows sound events cannot be seen on a dedicated server), proxy login (Velocity modern forwarding needs a real proxy), client rendering (missing models, renderers, textures; see the screenshot tests).
+
+## Original against ours (pure members, values only)
+
+Many functions of the old game need no world and no registry: `MathHelper`, `BlockPos`, `Vec3`, NBT, texts, noise, `ResourceLocation`. The check
+"original against ours" calls each of them in the official client jar and in the shim with the same generated inputs (fixed seed, edge cases first) and
+lists every answer that differs: member, input, the original's answer, ours. Nothing of the jar's code is written or printed.
+
+```
+bash tools/dev/original-check/run.sh                # fetches both official jars from Mojang, compares 1.12.2 and 1.7.10, deletes the jars
+bash tools/dev/original-check/run.sh 1.7.10
+./gradlew originalCheck -PoriginalVersion=1.12.2 -PoriginalJar=/path/to/client.jar -PoriginalFilter=MathHelper    # a jar of your own, one class
+```
+
+On GitHub it is a step of the Check workflow, after the gate. The jars are checked by their SHA-1 and are in no cache and no artifact.
+
+**The last line is the result.**
+
+| Line | Exit code | Meaning |
+|---|---|---|
+| `original check 1.12.2: ok` | 0 | every compared member answers as the original, or differs in the way `known.tsv` says |
+| `original check 1.12.2: FAILED` | 1 | a difference nobody has explained (`DIFFERS`), or a line of `known.tsv` whose difference is gone (`GONE`: delete it) |
+| `original check 1.12.2: NOT RUN (...)` | 3 | nothing was compared: no jar, another SHA-1, or the check found no difference between two classes made to differ |
+
+The line before it counts what was compared **and what was not**. The full list is `build/devtools/original-check/<version>.tsv`: `ABSENT` (the shim has
+no such member), `NO_INPUT` (nobody makes such an argument yet), `ORIGINAL_FAILED` / `OURS_FAILED` (needs the running game), `TIMEOUT`. "Compared in part": an
+object in the answer shows something that cannot be read on both sides. "Only by their exceptions": no input got an answer from the original, so the
+member is as good as untested.
+
+**A difference** is a defect of the shim: fix it there from the values (never by copying the game's code) and put the value into a unit test
+(`OriginalValues1710Test`, `OriginalValues1122Test`). If it is meant to be, add a line to `tools/dev/original-check/known.tsv` (tab separated: version, member,
+a pattern that every difference of the member has to match, the reason). Keep the pattern narrow: it is what still finds a new difference in that member.
+
+**More classes:** add the name to `tools/dev/original-check/classes-<version>.txt`. If its members end as `NO_INPUT`, teach `Inputs` (in `src/originalCheck`) to make
+the type. Only pure members belong here; for whole blocks and items in a world see the vanilla oracle below.
+
+**A shim filled with original bodies:** `-PoriginalOurs=<folder or jar>` puts those classes in front of the built shim. A body that runs inside the shim is then
+compared with the same body in its own world.
 
 ## Vanilla oracle (1.7.10's own classes against the shim)
 
@@ -1197,6 +1236,8 @@ object lacks or never fills), `CLIENT`, `REGISTERS`, `CALLBACK` (only called as 
 `GAME_OBJECT` (blocks, items, entities, packets ... need a bridge), `CONSTRUCTOR`, `NO_INSTANCE`, `LOCKS`, `TOO_LARGE` (`--limit`, in methods). `STUB_RIGHT` means the
 old code does what the stub does, `ANSWERED` that a runtime resolver already answers, `FORGE` that the member is Forge's own. The records and the report hold names
 and counts only; never commit a Minecraft, Forge or mod jar, or code taken from one.
+`--stubs <shim-liveness.txt>` judges the hand-written shim methods with a stub for a body that mods call (the audit's `call-to-stub` and `call-to-constant-stub`) in place of the
+missing members; there `STUB_RIGHT` means that the old body returns the same constant. Results of both: `docs/agent-notes/worker-ncopy-2026-12-21n.md`.
 
 ## Translated gap surveys (1.16.5 to 1.20.1 jars)
 

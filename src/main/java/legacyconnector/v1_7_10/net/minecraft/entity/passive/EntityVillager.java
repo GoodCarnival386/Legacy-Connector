@@ -465,16 +465,16 @@ public class EntityVillager extends EntityAgeable implements legacyconnector.v1_
     public boolean isMating;
     public boolean isLookingForHome;
 
-    private boolean mcc$playing;
+    private boolean isPlaying;
     private boolean mcc$willingToMate;
 
     /** Whether the villager (a child) is playing with other children (set by {@code EntityAIPlay}; modern villagers have no such state). */
     public boolean isPlaying() {
-        return mcc$playing;
+        return isPlaying;
     }
 
     public void setPlaying(boolean playing) {
-        this.mcc$playing = playing;
+        this.isPlaying = playing;
     }
 
     /**

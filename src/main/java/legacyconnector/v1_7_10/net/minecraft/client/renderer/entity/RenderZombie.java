@@ -7,7 +7,7 @@ import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
 
 /** Zombie renderer (also the base of mod zombie variants). */
 public class RenderZombie extends RenderBiped {
-    private static final ResourceLocation ZOMBIE = new ResourceLocation("textures/entity/zombie/zombie.png");
+    private static final ResourceLocation zombieTextures = new ResourceLocation("textures/entity/zombie/zombie.png");
     protected ModelBiped field_82434_o;
     private ModelZombieVillager zombieVillagerModel;
     protected ModelBiped field_82437_k;
@@ -89,18 +89,18 @@ public class RenderZombie extends RenderBiped {
         else super.rotateCorpse(entity, age, bodyYaw, partialTicks);
     }
 
-    private static final ResourceLocation ZOMBIE_VILLAGER = new ResourceLocation("textures/entity/zombie/zombie_villager.png");
+    private static final ResourceLocation zombieVillagerTextures = new ResourceLocation("textures/entity/zombie/zombie_villager.png");
     /** 1.7.10's zombie pigman sheet is gone; the zombified piglin's is the closest (its head is wider). */
-    private static final ResourceLocation ZOMBIE_PIGMAN = new ResourceLocation("textures/entity/piglin/zombified_piglin.png");
+    private static final ResourceLocation zombiePigmanTextures = new ResourceLocation("textures/entity/piglin/zombified_piglin.png");
 
     /** 1.7.10's typed overload: mods' zombie renderers (Thaumcraft's brainy zombies) override this one, not the EntityLiving bridge. */
     protected ResourceLocation getEntityTexture(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityZombie zombie) {
-        if (zombie instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityPigZombie) return ZOMBIE_PIGMAN;
-        return zombie.isVillager() ? ZOMBIE_VILLAGER : ZOMBIE;
+        if (zombie instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityPigZombie) return zombiePigmanTextures;
+        return zombie.isVillager() ? zombieVillagerTextures : zombieTextures;
     }
 
     @Override
     protected ResourceLocation getEntityTexture(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving entity) {
-        return entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityZombie z ? getEntityTexture(z) : ZOMBIE;
+        return entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityZombie z ? getEntityTexture(z) : zombieTextures;
     }
 }

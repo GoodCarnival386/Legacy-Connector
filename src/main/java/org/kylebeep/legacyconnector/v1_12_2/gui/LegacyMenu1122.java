@@ -130,9 +130,7 @@ public class LegacyMenu1122 extends AbstractContainerMenu {
             return new boolean[] {
                 Hosts1122.overrides(type, "setAll", List.class),
                 Hosts1122.overrides(type, "putStackInSlot", int.class, legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class),
-                Hosts1122.overrides(type, "canDragIntoSlot", legacyconnector.v1_12_2.net.minecraft.inventory.Slot.class),
-                Hosts1122.overrides(type, "canMergeSlot", legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class,
-                        legacyconnector.v1_12_2.net.minecraft.inventory.Slot.class)};
+                Hosts1122.overrides(type, "canDragIntoSlot", legacyconnector.v1_12_2.net.minecraft.inventory.Slot.class)};
         }
     };
 
@@ -175,9 +173,10 @@ public class LegacyMenu1122 extends AbstractContainerMenu {
         return super.canDragTo(slot);
     }
 
+    /** 1.12.2's double click asked the container, and not only a mod's own: the game's workbench keeps its result slot out of it. */
     @Override
     public boolean canTakeItemForPickAll(net.minecraft.world.item.ItemStack stack, net.minecraft.world.inventory.Slot slot) {
-        if (HOOKS.get(legacy.getClass())[3] && slot instanceof LegacySlot1122 s && !legacy.canMergeSlot(Stacks1122.fromModern(stack), s.legacy())) return false;
+        if (slot instanceof LegacySlot1122 s && !legacy.canMergeSlot(Stacks1122.fromModern(stack), s.legacy())) return false;
         return super.canTakeItemForPickAll(stack, slot);
     }
 

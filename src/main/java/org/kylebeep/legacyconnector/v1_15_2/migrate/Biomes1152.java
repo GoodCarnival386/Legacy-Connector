@@ -446,7 +446,11 @@ public final class Biomes1152 {
 
     /** 1.15's {@code biome.addStructureStart(configuredStructure)}: the structure may start in the biome (its biomes since 1.18). */
     public static void addStructureStart(Biome biome, ConfiguredFeature<?, ?> feature) {
-        ConfiguredStructureFeature1171<?> structure = structureOf(feature);
+        addStructureStart(biome, structureOf(feature));
+    }
+
+    /** 1.16.1's {@code biome.addStructureStart(configuredStructureFeature)}: the same, with the configured structure itself. */
+    public static void addStructureStart(Biome biome, ConfiguredStructureFeature1171<?> structure) {
         Object id = target(biome, "structure");
         if (id == null || structure == null) return;
         ResourceLocation vanilla = StructureFeatures1165.structureOf(structure);

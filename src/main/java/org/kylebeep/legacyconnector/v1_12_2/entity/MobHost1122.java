@@ -829,6 +829,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     }
 
     private boolean inTeam;
+    private final org.kylebeep.legacyconnector.core.entity.NamedTeams.Named namedTeam = new org.kylebeep.legacyconnector.core.entity.NamedTeams.Named();
 
     /** 1.12 {@code getTeam}: a tamed animal is of its owner's team. */
     @Override
@@ -838,7 +839,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         try {
             var team = legacy.getTeam();
             if (team == null) return null;
-            return team instanceof legacyconnector.v1_12_2.net.minecraft.scoreboard.ScorePlayerTeam t ? t.mcc$modern() : super.getTeam();
+            return team instanceof legacyconnector.v1_12_2.net.minecraft.scoreboard.ScorePlayerTeam t
+                    ? org.kylebeep.legacyconnector.core.entity.NamedTeams.answered(this, namedTeam, t.mcc$modern()) : super.getTeam();
         } finally {
             inTeam = false;
         }
@@ -1187,6 +1189,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             if (isRemoved()) return;
         }
         super.remove(reason);
+    }
+
+    /** The server took the entity away: the game's client sets it removed without {@link #remove}, where the old one called {@code setDead()}. */
+    @Override
+    public void onClientRemoval() {
+        super.onClientRemoval();
+        if (legacy != null) Hosts1122.setDead(legacy);
     }
 
     @Override

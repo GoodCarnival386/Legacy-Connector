@@ -3,8 +3,8 @@ package legacyconnector.v1_12_2.net.minecraft.block.material;
 /** The colours blocks have on maps. */
 public class MapColor {
     public static final MapColor[] COLORS = new MapColor[64];
-    /** The same table under the name the 1.12 release's later mappings gave it. */
-    public static final MapColor[] BLOCK_COLORS = COLORS;
+    /** The colours of wool and the like, by the metadata of their dye. */
+    public static final MapColor[] BLOCK_COLORS = new MapColor[16];
     public static final MapColor AIR = new MapColor(0, 0);
     public static final MapColor GRASS = new MapColor(1, 8368696);
     public static final MapColor SAND = new MapColor(2, 16247203);
@@ -58,6 +58,11 @@ public class MapColor {
     public static final MapColor RED_STAINED_HARDENED_CLAY = new MapColor(50, 9321518);
     public static final MapColor BLACK_STAINED_HARDENED_CLAY = new MapColor(51, 2430480);
 
+    static {
+        // a dye has the same colour on the map today, and the colours kept their numbers
+        for (int dye = 0; dye < BLOCK_COLORS.length; dye++) BLOCK_COLORS[dye] = COLORS[net.minecraft.world.item.DyeColor.byId(dye).getMapColor().id];
+    }
+
     public int colorValue;
     public final int colorIndex;
 
@@ -74,7 +79,7 @@ public class MapColor {
     }
 
     public static MapColor getBlockColor(legacyconnector.v1_12_2.net.minecraft.item.EnumDyeColor dye) {
-        return COLORS[Math.min(dye.getMetadata() + 1, 15)];
+        return BLOCK_COLORS[dye.getMetadata()];
     }
 
     public int getMapColor(int index) {

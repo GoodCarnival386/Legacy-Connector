@@ -154,7 +154,7 @@ final class LegacyMixinConfigs {
                             refused++;
                             continue;
                         }
-                        if (node == null || missingSpongeListenerType(node, hierarchy)) continue;
+                        if (node == null || missingSpongeListenerType(node, hierarchy) || namesAbsentClass(node, hierarchy)) continue;
                         if (targetsLegacy(node, nodes, hierarchy, shimTargets)) {
                             ok.add(cls);
                         } else if (MixinInterfaceParts.reduce(node, hierarchy)) {
@@ -365,6 +365,22 @@ final class LegacyMixinConfigs {
         java.util.Collections.sort(added);
         for (String rel : added) mixins.add(rel);
         cfg.add("mixins", mixins);
+    }
+
+    /**
+     * Whether the mixin's code names a member of a class that is not there. Mixin looks up the owner of every member a mixin names while it applies it, and
+     * one it does not find fails the whole target class. {@link AbsentDependencyStubber} has replaced such code before, but not inside a try block, which is
+     * the mod's own answer to the missing class at run time. Such a mixin is one a config plugin adds beside another mod only (SpongeForge, for one).
+     */
+    private static boolean namesAbsentClass(ClassNode mixin, Hierarchy hierarchy) {
+        for (var method : mixin.methods) {
+            for (var in : method.instructions) {
+                String owner = in instanceof org.objectweb.asm.tree.MethodInsnNode call ? call.owner
+                        : in instanceof org.objectweb.asm.tree.FieldInsnNode field ? field.owner : null;
+                if (owner != null && !owner.startsWith("[") && hierarchy.isAbsent(owner)) return true;
+            }
+        }
+        return false;
     }
 
     /** A Sponge event listener merged into an otherwise usable target cannot be reflected when
