@@ -927,11 +927,20 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /**
      * A server level that has not loaded the chunk: 1.12 read such blocks as air, while the modern level would load the chunk and
      * wait for it (a deadlock when asked from another thread or while the chunk unloads). Inside one explicit action the chunk is loaded.
+     * {@code hasChunk} is also true for a chunk still being made, which the level waits for: the server thread does not while it has a monitor that the
+     * chunk's generation may need ({@code GenerationMonitors}).
      */
     private boolean unloaded(net.minecraft.core.BlockPos p) {
         if (!(acc() instanceof ServerLevel sl)) return false;
-        mcc$loadForAction(sl, p.getX() >> 4, p.getZ() >> 4);
-        return !sl.getChunkSource().hasChunk(p.getX() >> 4, p.getZ() >> 4);
+        int cx = p.getX() >> 4, cz = p.getZ() >> 4;
+        mcc$loadForAction(sl, cx, cz);
+        return !sl.getChunkSource().hasChunk(cx, cz) || mcc$mustNotWait(sl, cx, cz);
+    }
+
+    /** Whether the chunk is not ready and the server thread must not wait for it now. */
+    private static boolean mcc$mustNotWait(ServerLevel sl, int cx, int cz) {
+        return sl.getServer().isSameThread() && !org.kylebeep.legacyconnector.core.ReadyChunks.ready(sl, cx, cz)
+                && org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere();
     }
 
     /**
@@ -1940,7 +1949,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     static net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> mcc$biomeIn(ServerLevel level, net.minecraft.world.level.chunk.LevelChunk chunk,
             net.minecraft.core.BlockPos p) {
         int cx = p.getX() >> 4, cz = p.getZ() >> 4;
-        return level.getBiomeManager().withDifferentSource((x, y, z) -> x >> 2 == cx && z >> 2 == cz ? chunk.getNoiseBiome(x, y, z) : level.getNoiseBiome(x, y, z)).getBiome(p);
+        return level.getBiomeManager().withDifferentSource((x, y, z) -> x >> 2 == cx && z >> 2 == cz ? chunk.getNoiseBiome(x, y, z)
+                : mcc$mustNotWait(level, x >> 2, z >> 2) ? level.getUncachedNoiseBiome(x, y, z) : level.getNoiseBiome(x, y, z)).getBiome(p);
     }
 
     /** The biome of a column of a chunk that is here ({@code LegacyBiomeSource1122.exact}), or null when the modern chunk says it. */

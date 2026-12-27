@@ -130,7 +130,8 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
                 standInTick = now;
                 standInGenerations = 0;
             }
-            if (standInGenerations++ < STAND_IN_GENERATIONS_PER_TICK)
+            // (never under a monitor the chunk's own generation may need)
+            if (!org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere() && standInGenerations++ < STAND_IN_GENERATIONS_PER_TICK)
                 return mcc$lightHeight(sl.getChunk(x, z), bx, bz);
         }
         if (access != null) return mcc$lightHeight(access, bx, bz); // in a shifted pass too, see World#surface

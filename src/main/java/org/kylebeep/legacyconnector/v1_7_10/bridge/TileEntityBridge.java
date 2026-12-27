@@ -266,6 +266,10 @@ public final class TileEntityBridge {
         // as 1.7.10's World.getTileEntity, before anything takes the chunk: Lithium's Level.getBlockState takes it first and looks at the height
         // afterwards, and a chunk made for a position that has run over (ChromatiCraft's lone pylon block: 2147483647) never gets ready
         if (world.mcc$level() != null && world.mcc$level().isOutsideBuildHeight(pos)) return null;
+        // the level loads the chunk and waits for it: never under a monitor its generation may need (a pipe that asks its neighbour for its own shape)
+        if (world.mcc$level() instanceof net.minecraft.server.level.ServerLevel live && live.getServer().isSameThread()
+                && live.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null
+                && org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere()) return null;
         var be = blockEntityAt(world.mcc$level(), pos);
         if (be == null && world.mcc$level() instanceof net.minecraft.server.level.ServerLevel stopping && !stopping.getServer().isRunning()) return null;
         // "none" on another thread does not mean that it was never made: a new one here took the place of the full tank, with every frame drawn (#770)

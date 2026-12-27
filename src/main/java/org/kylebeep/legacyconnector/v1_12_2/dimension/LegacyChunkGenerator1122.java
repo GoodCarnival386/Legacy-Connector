@@ -469,12 +469,14 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
     /** The mod's chunk generator (created once, from the provider of the dimension's level). */
     private synchronized IChunkGenerator legacy() {
         if (legacy == null && !failed) {
+            org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.add(this); // the mod's constructor runs under it, and a worker asks here too
             var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
             var level = attached != null ? attached : server == null ? null : Dimensions1122.level(server, dimension);
             if (level != null) {
                 try {
                     World world = WorldBridge1122.wrap(level);
                     legacy = World.mcc$get$provider(world).createChunkGenerator();
+                    if (legacy != null) org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.add(legacy);
                     legacyLevel = level;
                     ATTACHED.add(this);
                     if (legacy == null) {
