@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.core.worldgen;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -21,10 +22,7 @@ public final class WaitingBlockReach {
     private static final Map<Block, Integer> REACH = new ConcurrentHashMap<>();
     /** The block being placed; used by the server thread only, inside {@link #placing}. */
     private static final ThreadLocal<Placing> NOW = new ThreadLocal<>();
-    /** Whether any thread is placing: without one a request for a chunk skips the thread-local lookup. */
-    private static volatile boolean any;
-
-    private record Placing(Block block, int x, int z) {}
+    private record Placing(ServerLevel level, Block block, int x, int z) {}
 
     private WaitingBlockReach() {}
 
@@ -34,32 +32,36 @@ public final class WaitingBlockReach {
     }
 
     /** Runs {@code place}, which places {@code block} or tells it something, and notes the missing chunks its code asks for. */
-    public static void placing(Block block, int x, int z, Runnable place) {
-        Placing before = NOW.get();
-        NOW.set(new Placing(block, x, z));
-        any = true;
-        try {
+    public static void placing(ServerLevel level, Block block, int x, int z, Runnable place) {
+        placing(level, block, x, z, () -> {
             place.run();
+            return null;
+        });
+    }
+
+    public static <T> T placing(ServerLevel level, Block block, int x, int z, java.util.function.Supplier<T> place) {
+        Placing before = NOW.get();
+        NOW.set(new Placing(level, block, x, z));
+        try {
+            return place.get();
         } finally {
-            if (before == null) {
-                NOW.remove();
-                any = false;
-            } else {
-                NOW.set(before);
-            }
+            if (before == null) NOW.remove();
+            else NOW.set(before);
         }
     }
 
-    /** Whether a block is being placed on this thread. */
-    public static boolean active() {
-        return any && NOW.get() != null;
+    /** Whether a block is being placed in this level on this thread. */
+    public static boolean active(ServerLevel level) {
+        var now = NOW.get();
+        return now != null && now.level == level;
     }
 
-    /** The server thread is about to wait for this chunk. */
-    public static void missing(int chunkX, int chunkZ) {
+    /** The server thread is about to wait for this chunk. Ignore requests in a different dimension. */
+    public static void missing(ServerLevel level, int chunkX, int chunkZ) {
         Placing now = NOW.get();
-        if (now == null) return;
+        if (now == null || now.level != level) return;
         int far = Math.max(distance(now.x, chunkX), distance(now.z, chunkZ));
+        if (far <= LEAST) return;
         REACH.merge(now.block, Math.min(MOST, (far + STEP - 1) / STEP * STEP), Math::max);
     }
 

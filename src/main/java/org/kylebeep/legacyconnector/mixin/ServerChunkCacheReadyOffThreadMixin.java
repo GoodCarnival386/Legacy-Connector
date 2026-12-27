@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.mixin;
 
 import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -27,6 +28,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ServerChunkCacheReadyOffThreadMixin {
     @Shadow
     @Final
+    public ServerLevel level;
+
+    @Shadow
+    @Final
     Thread mainThread;
 
     @Inject(method = "getChunk(IILnet/minecraft/world/level/chunk/status/ChunkStatus;Z)Lnet/minecraft/world/level/chunk/ChunkAccess;", at = @At("HEAD"),
@@ -35,7 +40,7 @@ public abstract class ServerChunkCacheReadyOffThreadMixin {
         if (status != ChunkStatus.FULL) return;
         var cache = (ServerChunkCache) (Object) this;
         if (Thread.currentThread() == this.mainThread) {
-            if (load && WaitingBlockReach.active() && cache.getChunkNow(x, z) == null) WaitingBlockReach.missing(x, z);
+            if (load && WaitingBlockReach.active(level) && cache.getChunkNow(x, z) == null) WaitingBlockReach.missing(level, x, z);
             return;
         }
         var holder = cache.getVisibleChunkIfPresent(ChunkPos.asLong(x, z));

@@ -73,8 +73,8 @@ class WaitingBlockDataTest {
     }
 
     /** What happens when a block of the kind is placed the first time and looks for its controller two chunks away. */
-    private static void looksFar(Block block) {
-        WaitingBlockReach.placing(block, 72, 88, () -> WaitingBlockReach.missing(6, 5));
+    private void looksFar(Block block) {
+        WaitingBlockReach.placing(level, block, 72, 88, () -> WaitingBlockReach.missing(level, 6, 5));
         assertEquals(32, WaitingBlockReach.of(block));
     }
 
@@ -135,7 +135,7 @@ class WaitingBlockDataTest {
         Allocated.set(level, BlocksLevel.class, "blocks", new HashMap<BlockPos, BlockState>() {
             @Override
             public BlockState put(BlockPos p, BlockState state) {
-                if (state.is(Blocks.CHEST)) looksFar(Blocks.CHEST); // while it is placed, before its data is put in
+                if (state.is(Blocks.CHEST)) WaitingBlockReach.missing(level, 6, 5); // while it is placed, before its data is put in
                 return super.put(p, state);
             }
         });
@@ -214,6 +214,29 @@ class WaitingBlockDataTest {
         var live = (Map<ServerLevel, org.kylebeep.legacyconnector.vb1_7_3.BetaDeferredGenData>) f.get(null);
         live.put(level, data);
         return data;
+    }
+
+    @Test
+    void betaPlacementLearnsWhatItsBlockReads() throws Exception {
+        var records = records(level, new org.kylebeep.legacyconnector.vb1_7_3.BetaDeferredGenData());
+        Allocated.set(level, BlocksLevel.class, "blocks", new HashMap<BlockPos, BlockState>() {
+            @Override
+            public BlockState put(BlockPos p, BlockState state) {
+                if (state.is(Blocks.BRICKS)) WaitingBlockReach.missing(level, 6, 5);
+                return super.put(p, state);
+            }
+        });
+        DeferredGenWrites.interceptedBlock(level, POS, Blocks.BRICKS.defaultBlockState());
+        tick(level);
+        assertSame(Blocks.BRICKS, level.getBlockState(POS).getBlock());
+        assertEquals(32, WaitingBlockReach.of(Blocks.BRICKS));
+        assertEquals(0, records.entries().size());
+
+        DeferredGenWrites.interceptedBlock(level, POS.above(), Blocks.BRICKS.defaultBlockState());
+        tick(level);
+        assertSame(Blocks.AIR, level.getBlockState(POS.above()).getBlock());
+        everythingArrives(chunks);
+        assertSame(Blocks.BRICKS, level.getBlockState(POS.above()).getBlock());
     }
 
     @Test

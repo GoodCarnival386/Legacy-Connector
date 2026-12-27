@@ -6,11 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.BlocksLevel;
 
 /** A block whose own code looked into land that was not there waits for that land the next time; others wait for what is right beside them. */
 class WaitingBlockReachTest {
@@ -30,7 +32,7 @@ class WaitingBlockReachTest {
     }
 
     private static int after(Block block, int x, int z, int chunkX, int chunkZ) {
-        WaitingBlockReach.placing(block, x, z, () -> WaitingBlockReach.missing(chunkX, chunkZ));
+        WaitingBlockReach.placing(null, block, x, z, () -> WaitingBlockReach.missing(null, chunkX, chunkZ));
         return WaitingBlockReach.of(block);
     }
 
@@ -40,6 +42,7 @@ class WaitingBlockReachTest {
         assertEquals(16, after(Blocks.SPONGE, 8, 8, 1, 0)); // 8 blocks to the next chunk
         assertEquals(16, after(Blocks.BEACON, -1, 0, -2, 0)); // 16 to the one before, across zero
         assertEquals(32, after(Blocks.CHEST, 15, 15, 0, 2));
+        assertEquals(WaitingBlockReach.LEAST, after(Blocks.STONE, 14, 8, 1, 0));
         assertEquals(WaitingBlockReach.LEAST, WaitingBlockReach.of(Blocks.STONE));
     }
 
@@ -52,15 +55,29 @@ class WaitingBlockReachTest {
 
     @Test
     void whatIsAskedOutsideOfAPlacementIsNotNoted() {
-        WaitingBlockReach.missing(5, 5);
-        assertFalse(WaitingBlockReach.active());
-        assertThrows(IllegalStateException.class, () -> WaitingBlockReach.placing(Blocks.SPONGE, 0, 0, () -> {
-            assertTrue(WaitingBlockReach.active());
-            WaitingBlockReach.placing(Blocks.CHEST, 0, 0, () -> {});
-            assertTrue(WaitingBlockReach.active()); // the outer one goes on
+        WaitingBlockReach.missing(null, 5, 5);
+        assertFalse(WaitingBlockReach.active(null));
+        assertThrows(IllegalStateException.class, () -> WaitingBlockReach.placing(null, Blocks.SPONGE, 0, 0, () -> {
+            assertTrue(WaitingBlockReach.active(null));
+            WaitingBlockReach.placing(null, Blocks.CHEST, 0, 0, () -> {});
+            assertTrue(WaitingBlockReach.active(null)); // the outer one goes on
             throw new IllegalStateException();
         }));
-        assertFalse(WaitingBlockReach.active());
+        assertFalse(WaitingBlockReach.active(null));
         assertEquals(WaitingBlockReach.LEAST, WaitingBlockReach.of(Blocks.SPONGE));
+    }
+
+    @Test
+    void onlyRequestsInThePlacementLevelAreLearned() throws ReflectiveOperationException {
+        ServerLevel primary = BlocksLevel.of(java.util.Map.of());
+        ServerLevel elsewhere = BlocksLevel.of(java.util.Map.of());
+        WaitingBlockReach.placing(primary, Blocks.SPONGE, 8, 8, () -> {
+            assertTrue(WaitingBlockReach.active(primary));
+            assertFalse(WaitingBlockReach.active(elsewhere));
+            WaitingBlockReach.missing(elsewhere, 2, 0);
+            assertEquals(WaitingBlockReach.LEAST, WaitingBlockReach.of(Blocks.SPONGE));
+            WaitingBlockReach.missing(primary, 1, 0);
+        });
+        assertEquals(16, WaitingBlockReach.of(Blocks.SPONGE));
     }
 }
