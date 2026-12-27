@@ -1801,14 +1801,18 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             case "forge:default-block" -> "{\"gui\":{\"rotation\":[30,225,0],\"scale\":[0.625,0.625,0.625]},"
                     + "\"ground\":{\"translation\":[0,3,0],\"scale\":[0.25,0.25,0.25]},\"fixed\":{\"scale\":[0.5,0.5,0.5]},"
                     + "\"thirdperson_righthand\":{\"rotation\":[75,45,0],\"translation\":[0,2.5,0],\"scale\":[0.375,0.375,0.375]},"
+                    + "\"thirdperson_lefthand\":{\"rotation\":[75,-45,0],\"translation\":[0,2.5,0],\"scale\":[0.375,0.375,0.375]},"
                     + "\"firstperson_righthand\":{\"rotation\":[0,45,0],\"scale\":[0.4,0.4,0.4]},"
                     + "\"firstperson_lefthand\":{\"rotation\":[0,225,0],\"scale\":[0.4,0.4,0.4]}}";
             case "forge:default-item" -> "{\"ground\":{\"translation\":[0,2,0],\"scale\":[0.5,0.5,0.5]},"
                     + "\"head\":{\"rotation\":[0,180,0],\"translation\":[0,13,7]},"
                     + "\"thirdperson_righthand\":{\"translation\":[0,3,1],\"scale\":[0.55,0.55,0.55]},"
                     + "\"firstperson_righthand\":{\"rotation\":[0,-90,25],\"translation\":[1.13,3.2,1.13],\"scale\":[0.68,0.68,0.68]},"
+                    + "\"firstperson_lefthand\":{\"rotation\":[0,90,-25],\"translation\":[-1.13,3.2,1.13],\"scale\":[0.68,0.68,0.68]},"
                     + "\"fixed\":{\"rotation\":[0,180,0]}}";
-            case "forge:default-tool" -> "{\"thirdperson_righthand\":{\"rotation\":[0,-90,55],\"translation\":[0,4,0.5],\"scale\":[0.85,0.85,0.85]},"
+            case "forge:default-tool" -> "{\"ground\":{\"translation\":[0,2,0],\"scale\":[0.5,0.5,0.5]},\"head\":{\"rotation\":[0,180,0],\"translation\":[0,13,7]},"
+                    + "\"fixed\":{\"rotation\":[0,180,0]},"
+                    + "\"thirdperson_righthand\":{\"rotation\":[0,-90,55],\"translation\":[0,4,0.5],\"scale\":[0.85,0.85,0.85]},"
                     + "\"thirdperson_lefthand\":{\"rotation\":[0,90,-55],\"translation\":[0,4,0.5],\"scale\":[0.85,0.85,0.85]},"
                     + "\"firstperson_righthand\":{\"rotation\":[0,-90,25],\"translation\":[1.13,3.2,1.13],\"scale\":[0.68,0.68,0.68]},"
                     + "\"firstperson_lefthand\":{\"rotation\":[0,90,-25],\"translation\":[1.13,3.2,1.13],\"scale\":[0.68,0.68,0.68]}}";
