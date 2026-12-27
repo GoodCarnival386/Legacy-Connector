@@ -32,4 +32,30 @@ public final class Worldgen1161 {
     public static ResourceKey<DimensionType> dimensionTypeKey(Level level) {
         return level.dimensionTypeRegistration().unwrapKey().orElse(net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD);
     }
+
+    /** 1.16.1's {@code configuredFeature.place(world, structures, generator, random, pos)}: 1.16.2 dropped the structure manager. */
+    public static boolean place(net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?> feature, net.minecraft.world.level.WorldGenLevel level,
+                                net.minecraft.world.level.StructureManager structures, net.minecraft.world.level.chunk.ChunkGenerator generator,
+                                java.util.Random random, net.minecraft.core.BlockPos pos) {
+        return org.kylebeep.legacyconnector.v1_15_2.migrate.Misc1152.placeConfigured(feature, level, generator, random, pos);
+    }
+
+    /** The same call on a feature, with its configuration. */
+    public static boolean placeFeature(net.minecraft.world.level.levelgen.feature.Feature<?> feature, net.minecraft.world.level.WorldGenLevel level,
+                                       net.minecraft.world.level.StructureManager structures, net.minecraft.world.level.chunk.ChunkGenerator generator,
+                                       java.util.Random random, net.minecraft.core.BlockPos pos,
+                                       net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration config) {
+        return org.kylebeep.legacyconnector.v1_15_2.migrate.Misc1152.placeFeature(feature, level, generator, random, pos, config);
+    }
+
+    /** The structure manager of the world being generated, for a mod's 1.16.1 {@code Feature.place}. */
+    public static net.minecraft.world.level.StructureManager structures(net.minecraft.world.level.WorldGenLevel level) {
+        net.minecraft.server.level.ServerLevel server = level.getLevel();
+        return level instanceof net.minecraft.server.level.WorldGenRegion region ? server.structureManager().forWorldGenRegion(region) : server.structureManager();
+    }
+
+    /** 1.16.1's {@code BaseFireBlock.canBePlacedAt(level, pos)}: 1.16.2 added the face the fire is placed from. */
+    public static boolean canPlaceFire(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
+        return level instanceof net.minecraft.world.level.Level l && net.minecraft.world.level.block.BaseFireBlock.canBePlacedAt(l, pos, net.minecraft.core.Direction.UP);
+    }
 }

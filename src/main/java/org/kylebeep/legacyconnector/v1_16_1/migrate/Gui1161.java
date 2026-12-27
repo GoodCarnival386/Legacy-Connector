@@ -78,4 +78,16 @@ public final class Gui1161 {
     public static int thirdPersonView(Options options) {
         return options.getCameraType().ordinal();
     }
+
+    /** Forge 32's {@code keyBinding.getKeyBinding()}: the mapping itself. */
+    public static net.minecraft.client.KeyMapping keyBinding(net.neoforged.neoforge.client.extensions.IKeyMappingExtension mapping) {
+        return (net.minecraft.client.KeyMapping) mapping;
+    }
+
+    /** 1.16.1's {@code Font.renderText(FormattedText, ...)} (private; mods opened it): the line in the batch, and where it ends. */
+    public static float renderText(Font font, FormattedText text, float x, float y, int color, boolean shadow, Matrix4f matrix, MultiBufferSource buffers,
+                                   boolean seeThrough, int background, int light) {
+        drawInBatch(font, text, x, y, color, shadow, matrix, buffers, seeThrough, background, light);
+        return x + font.width(ordered(text));
+    }
 }

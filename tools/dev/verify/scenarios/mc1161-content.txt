@@ -1,9 +1,9 @@
 # Minecraft 1.16.1 builds (forward stage A01) in a client: Mekanism, Cucumber + Mystical Agriculture and Construction Wand load, blocks place and keep their
 # block entities, machine screens open and draw their text (1.16.1 drew FormattedText), an item's tooltip draws.
-mods: 1.16.5 Mekanism-1.16.1
-mods: 1.16.5 Cucumber-1.16.1
-mods: 1.16.5 MysticalAgriculture-1.16.1
-mods: 1.16.5 constructionwand-1.16.1
+mods: 1.16.1 Mekanism-1.16.1
+mods: 1.16.1 Cucumber-1.16.1
+mods: 1.16.1 MysticalAgriculture-1.16.1
+mods: 1.16.1 constructionwand-1.16.1
 cmd /fill -6 148 -6 6 148 6 minecraft:stone
 cmd /gamemode creative @s
 cmd /tp @s 0.5 149 0.5 270 30

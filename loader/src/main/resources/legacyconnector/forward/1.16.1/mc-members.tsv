@@ -35,3 +35,5 @@ net/minecraft/locale/Language	requiresReordering	()Z	isDefaultRightToLeft	gen
 net/minecraft/world/entity/vehicle/DismountHelper	isFloorValid	(D)Z	isBlockFloorValid	gen
 org/kylebeep/legacyconnector/v1_18_2/world/structure/JigsawConfiguration1182	getSize	()I	maxDepth	gen
 net/minecraft/world/level/pathfinder/Path	currentNode	()Lnet/minecraft/world/level/pathfinder/Node;	getNextNode	gen
+# --- hand: methods only 1.16.1 had
+net/minecraft/client/StringDecomposer$ICharacterConsumer	onChar(ILnet/minecraft/network/chat/Style;I)Z	accept	hand

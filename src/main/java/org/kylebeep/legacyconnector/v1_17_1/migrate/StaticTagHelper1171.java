@@ -91,6 +91,11 @@ public final class StaticTagHelper1171<T> {
     public void resetToEmpty() {
     }
 
+    /** 1.16.1 passed the registry's own collection. */
+    public void reset(TagCollection1171<T> collection) {
+        reset((Object) collection);
+    }
+
     public void reset(Object container) {
     }
 
