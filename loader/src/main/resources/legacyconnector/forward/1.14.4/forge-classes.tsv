@@ -53,3 +53,20 @@ net/minecraftforge/client/model/ForgeBlockStateV1$TRSRDeserializer	org/kylebeep/
 net/minecraftforge/client/model/ModelDynBucket	org/kylebeep/legacyconnector/v1_14_4/client/model/ModelDynBucket1144	hand
 # the vertex format Forge 28 baked item and block models in
 net/minecraftforge/client/model/Attributes	org/kylebeep/legacyconnector/v1_14_4/client/model/Attributes1144	hand
+# Forge 26 and 27 (1.14.2, 1.14.3) still had these in fml/common/gameevent; 1.14.4 jars do not name them
+net/minecraftforge/fml/common/gameevent/TickEvent	net/minecraftforge/event/TickEvent	hand
+net/minecraftforge/fml/common/gameevent/TickEvent$Type	net/minecraftforge/event/TickEvent$Type	hand
+net/minecraftforge/fml/common/gameevent/TickEvent$Phase	net/minecraftforge/event/TickEvent$Phase	hand
+net/minecraftforge/fml/common/gameevent/TickEvent$ServerTickEvent	net/minecraftforge/event/TickEvent$ServerTickEvent	hand
+net/minecraftforge/fml/common/gameevent/TickEvent$ClientTickEvent	net/minecraftforge/event/TickEvent$ClientTickEvent	hand
+net/minecraftforge/fml/common/gameevent/TickEvent$WorldTickEvent	net/minecraftforge/event/TickEvent$WorldTickEvent	hand
+net/minecraftforge/fml/common/gameevent/TickEvent$PlayerTickEvent	net/minecraftforge/event/TickEvent$PlayerTickEvent	hand
+net/minecraftforge/fml/common/gameevent/TickEvent$RenderTickEvent	net/minecraftforge/event/TickEvent$RenderTickEvent	hand
+net/minecraftforge/fml/common/gameevent/PlayerEvent	net/minecraftforge/event/entity/player/PlayerEvent	hand
+net/minecraftforge/fml/common/gameevent/PlayerEvent$ItemPickupEvent	net/minecraftforge/event/entity/player/PlayerEvent$ItemPickupEvent	hand
+net/minecraftforge/fml/common/gameevent/PlayerEvent$ItemCraftedEvent	net/minecraftforge/event/entity/player/PlayerEvent$ItemCraftedEvent	hand
+net/minecraftforge/fml/common/gameevent/PlayerEvent$ItemSmeltedEvent	net/minecraftforge/event/entity/player/PlayerEvent$ItemSmeltedEvent	hand
+net/minecraftforge/fml/common/gameevent/PlayerEvent$PlayerLoggedInEvent	net/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedInEvent	hand
+net/minecraftforge/fml/common/gameevent/PlayerEvent$PlayerLoggedOutEvent	net/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedOutEvent	hand
+net/minecraftforge/fml/common/gameevent/PlayerEvent$PlayerRespawnEvent	net/minecraftforge/event/entity/player/PlayerEvent$PlayerRespawnEvent	hand
+net/minecraftforge/fml/common/gameevent/PlayerEvent$PlayerChangedDimensionEvent	net/minecraftforge/event/entity/player/PlayerEvent$PlayerChangedDimensionEvent	hand

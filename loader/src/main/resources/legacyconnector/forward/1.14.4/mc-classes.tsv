@@ -109,3 +109,7 @@ net/minecraft/client/model/dragon/EndCrystalModel	org/kylebeep/legacyconnector/v
 net/minecraft/client/renderer/entity/DefaultRenderer	org/kylebeep/legacyconnector/v1_14_4/client/DefaultRenderer1144	hand
 # a quad with another sprite
 net/minecraft/client/renderer/block/model/BreakingQuad	org/kylebeep/legacyconnector/v1_14_4/client/BreakingQuad1144	hand
+# MCP names of 1.14.2 and 1.14.3 that 1.14.4 moved (the name step knows 1.14.4's)
+net/minecraft/world/ServerWorld	net/minecraft/server/level/ServerLevel	hand
+net/minecraft/world/chunk/ServerChunkProvider	net/minecraft/server/level/ServerChunkCache	hand
+net/minecraft/world/chunk/ChunkManager	net/minecraft/server/level/ChunkMap	hand
