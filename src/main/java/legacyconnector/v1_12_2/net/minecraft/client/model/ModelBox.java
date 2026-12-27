@@ -21,6 +21,7 @@ public class ModelBox {
     ModelPart.Cube mcc$cube;
     /** No thickness: two of its faces lie in one plane. */
     final boolean mcc$flat;
+    final float mcc$grow;
 
     public ModelBox(ModelRenderer renderer, int texU, int texV, float x, float y, float z, int dx, int dy, int dz, float delta) {
         this(renderer, texU, texV, x, y, z, dx, dy, dz, delta, renderer.mirror);
@@ -33,6 +34,7 @@ public class ModelBox {
         posX2 = x + dx;
         posY2 = y + dy;
         posZ2 = z + dz;
+        mcc$grow = delta;
         mcc$flat = delta == 0.0F && (dx == 0 || dy == 0 || dz == 0);
         mcc$cube = net.neoforged.fml.loading.FMLLoader.getDist() == net.neoforged.api.distmarker.Dist.CLIENT
                 ? org.kylebeep.legacyconnector.client.FlatBoxes.cube(texU, texV, x, y, z, dx, dy, dz, delta, mirror, renderer.textureWidth, renderer.textureHeight)

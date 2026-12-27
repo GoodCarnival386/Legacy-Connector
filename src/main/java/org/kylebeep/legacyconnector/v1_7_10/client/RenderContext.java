@@ -222,6 +222,9 @@ public final class RenderContext {
         boolean noOwnNormal;
         /** Set while RenderBlocks draws a standard block's faces (see {@link Capture#smooth}). */
         boolean armorLayering;
+        /** Set while a model is drawn whose layers are known to lie on each other ({@link #setLayersMatch}). */
+        boolean layersMatch;
+        final PartLayers.Watch layers = new PartLayers.Watch();
         final ArrayDeque<Attribs> attribs = new ArrayDeque<>();
         int matrixMode = GL_MODELVIEW;
         /** The emulated texture matrix applied to legacy texture coordinates; null is the identity. */
@@ -544,6 +547,7 @@ public final class RenderContext {
         if (s.held.held()) drawHeld(s);
         Frame f = s.frames.pop();
         f.order.end();
+        if (s.frames.isEmpty()) s.layers.end();
         GuiMatrices guiMatrices = f.isolated ? s.guiMatrices.pop() : null;
         try {
             try {
@@ -2176,12 +2180,12 @@ public final class RenderContext {
     }
 
     /** {@link #modelBuffer} for boxes without thickness and blended ones: only the faces turned to the viewer are drawn. Ends the use of a buffer taken before. */
-    public static VertexConsumer flatModelBuffer() {
+    public static VertexConsumer flatModelBuffer(PartLayers part, PoseStack.Pose pose) {
         State s = st();
         boolean cull = s.cull;
         s.cull = true;
         try {
-            return modelBuffer();
+            return modelBuffer(part, pose);
         } finally {
             s.cull = cull;
         }
@@ -2900,9 +2904,14 @@ public final class RenderContext {
 
     /** Entity-style buffer for the bound texture, used by legacy models. */
     public static VertexConsumer modelBuffer() {
+        return modelBuffer(null, null);
+    }
+
+    /** {@link #modelBuffer()} for the boxes of a part drawn at {@code pose}: they take the way of the layers that lie on them ({@link PartLayers}). */
+    public static VertexConsumer modelBuffer(PartLayers part, PoseStack.Pose pose) {
         State s = st();
-        if (s.startCulled && !s.cull && s.blend && gui(s) == null) return flatModelBuffer(); // see startCulled
-        VertexConsumer buffer = modelBuffer(s);
+        if (s.startCulled && !s.cull && s.blend && gui(s) == null) return flatModelBuffer(part, pose); // see startCulled
+        VertexConsumer drawn = modelBuffer(s), buffer = drawn;
         if (buffer == DISCARD) return buffer;
         // GL_LIGHTING off in the world: the boxes take the unlit normal raw geometry takes there (vertex emission above), not their face
         // normals, which the entity shader shaded (a blade core drawn white with lighting off showed a grey side)
@@ -2916,7 +2925,11 @@ public final class RenderContext {
         // while the square skin itself is bound: 64x32 boxes find their parts in its upper half (a part that binds a texture of its own keeps its UVs)
         if (s.squareSkin != null && s.squareSkin.equals(s.texture)) buffer = new TextureMatrixConsumer(buffer, UPPER_HALF);
         // a legacy texture matrix (a model's 0-1 UVs mapped onto an atlas sprite by translate and scale in GL_TEXTURE mode) moves the UVs of the boxes
-        return s.textureMatrix != null && s.texture2d ? new TextureMatrixConsumer(buffer, s.textureMatrix) : buffer;
+        if (s.textureMatrix != null && s.texture2d) buffer = new TextureMatrixConsumer(buffer, s.textureMatrix);
+        if (part == null || !s.layers.ownWay(drawn)) return buffer;
+        if (s.layersMatch) return CornerByCorner.of(buffer);
+        if (!part.cornerByCorner()) s.layers.drawn(part, pose.pose(), buffer == drawn);
+        return part.cornerByCorner() ? CornerByCorner.of(buffer) : buffer;
     }
 
     /** The V of a 64x32 sheet on a 64x64 one whose upper half has the same layout. */
@@ -3047,6 +3060,14 @@ public final class RenderContext {
      */
     public static void setArmorLayering(boolean on) {
         st().armorLayering = on;
+    }
+
+    /**
+     * For a model that is drawn in several layers at the same place, known before the first is drawn: a dyed piece of armor with its overlay, the
+     * enchantment glint. All of them are computed alike, or they flicker through each other ({@link CornerByCorner}).
+     */
+    public static void setLayersMatch(boolean on) {
+        st().layersMatch = on;
     }
 
     // ------------------------------------------------------------------ baked display lists (see BakedLists)

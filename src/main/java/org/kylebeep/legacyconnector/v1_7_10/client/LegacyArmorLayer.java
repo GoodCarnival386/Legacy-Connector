@@ -122,11 +122,13 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
                     top = overlay != null ? textureOf(overlay) : defaultTexture(armor, slot, "_overlay");
                     if (!top.equals(texture)) RenderContext.color((color >> 16 & 255) / 255.0F, (color >> 8 & 255) / 255.0F, (color & 255) / 255.0F, 1.0F);
                 }
+                boolean overlaid = top != null && !top.equals(texture) && exists(top);
+                RenderContext.setLayersMatch(overlaid);
                 // the armor takes the wearer's modern pose: animation mods, modern crouching, slim arms (LegacyArmorPose)
                 org.kylebeep.legacyconnector.client.LegacyArmorPose.begin(entity, org.kylebeep.legacyconnector.client.LegacyArmorPose.modelOf(entity), model.bipedHead, model.bipedBody, model.bipedRightArm,
                         model.bipedLeftArm, model.bipedRightLeg, model.bipedLeftLeg);
                 model.render(legacyEntity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, 0.0625F);
-                if (top != null && !top.equals(texture) && exists(top)) {
+                if (overlaid) {
                     RenderContext.bindTexture(top);
                     RenderContext.color(1.0F, 1.0F, 1.0F, 1.0F);
                     model.render(legacyEntity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, 0.0625F);
@@ -136,6 +138,7 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
             } finally {
                 org.kylebeep.legacyconnector.client.LegacyArmorPose.end();
                 RenderContext.setArmorLayering(false);
+                RenderContext.setLayersMatch(false);
                 RenderContext.end();
             }
         }

@@ -36,6 +36,7 @@ public class ModelRenderer {
     public int displayList;
     /** The scale of the first render call: 1.7.10 baked the boxes into the display list at that scale and reused it for every later call. */
     private float compiledScale = 0.0625F;
+    private final org.kylebeep.legacyconnector.v1_7_10.client.PartLayers mcc$layers = new org.kylebeep.legacyconnector.v1_7_10.client.PartLayers(this::mcc$boxes);
 
     public ModelRenderer(ModelBase model, String name) {
         this.textureWidth = 64.0F;
@@ -134,6 +135,10 @@ public class ModelRenderer {
         }
     }
 
+    private void mcc$boxes(org.kylebeep.legacyconnector.v1_7_10.client.PartLayers.Boxes to) {
+        for (Object o : cubeList) if (o instanceof ModelBox b) to.box(b.posX1, b.posY1, b.posZ1, b.posX2, b.posY2, b.posZ2, b.mcc$grow);
+    }
+
     private void draw(PoseStack pose, float scale) {
         if (cubeList.isEmpty()) return;
         // Modern cubes are emitted in 1/16 units; legacy passes the unit scale explicitly (almost always 1/16).
@@ -142,7 +147,7 @@ public class ModelRenderer {
             pose.pushPose();
             pose.scale(scale * 16.0F, scale * 16.0F, scale * 16.0F);
         }
-        var buffer = RenderContext.modelBuffer();
+        var buffer = RenderContext.modelBuffer(mcc$layers, pose.last());
         int light = RenderContext.lightOrForced(), overlay = RenderContext.overlay(), color = RenderContext.argb();
         boolean own = false, apart = RenderContext.flatBoxesApart(), flat = false;
         for (Object o : cubeList) {
@@ -167,7 +172,7 @@ public class ModelRenderer {
                 pose.pushPose();
                 pose.scale(scale * 16.0F, scale * 16.0F, scale * 16.0F);
             }
-            var flats = RenderContext.flatModelBuffer();
+            var flats = RenderContext.flatModelBuffer(mcc$layers, pose.last());
             for (Object o : cubeList) {
                 ModelBox box = (ModelBox) o;
                 if (box.mcc$flat && !box.mcc$drawsItself()) box.mcc$cube.compile(pose.last(), flats, light, overlay, color);
