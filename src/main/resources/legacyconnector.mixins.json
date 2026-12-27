@@ -70,6 +70,8 @@
     "ServerPlayerDimensionChangeAccess",
     "ExperienceOrbPickupDelay1122Mixin",
     "LivingEntityHurtWindow1122Mixin",
+    "DamageContainerOutsideHurtMixin",
+    "PlayerDamageContainerOutsideHurtMixin",
     "LivingEntitySteps1122Mixin",
     "EnchantingTableMenu1122Mixin",
     "TagLoaderLegacyBuilderMixin",
