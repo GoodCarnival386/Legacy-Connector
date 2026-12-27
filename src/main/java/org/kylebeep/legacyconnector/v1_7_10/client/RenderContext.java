@@ -222,6 +222,8 @@ public final class RenderContext {
         boolean noOwnNormal;
         /** Set while RenderBlocks draws a standard block's faces (see {@link Capture#smooth}). */
         boolean armorLayering;
+        /** The buffers of the glint pass over a piece of legacy armor ({@link #drawArmorGlint}), else null. */
+        MultiBufferSource armorGlint;
         /** Set while a model is drawn whose layers are known to lie on each other ({@link #setLayersMatch}). */
         boolean layersMatch;
         final PartLayers.Watch layers = new PartLayers.Watch();
@@ -2910,6 +2912,7 @@ public final class RenderContext {
     /** {@link #modelBuffer()} for the boxes of a part drawn at {@code pose}: they take the way of the layers that lie on them ({@link PartLayers}). */
     public static VertexConsumer modelBuffer(PartLayers part, PoseStack.Pose pose) {
         State s = st();
+        if (s.armorGlint != null) return CornerByCorner.of(s.armorGlint.getBuffer(RenderType.armorEntityGlint()));
         if (s.startCulled && !s.cull && s.blend && gui(s) == null) return flatModelBuffer(part, pose); // see startCulled
         VertexConsumer drawn = modelBuffer(s), buffer = drawn;
         if (buffer == DISCARD) return buffer;
@@ -3070,6 +3073,23 @@ public final class RenderContext {
         st().layersMatch = on;
     }
 
+    /**
+     * Runs {@code model} once more as the enchantment glint over the legacy armor just drawn: its boxes go to the game's own armor glint, whatever texture
+     * and blending the model sets. That type draws at equal depth with the armor type's offset, so what a model draws without boxes, which has no such
+     * offset, is left out instead of being drawn a second time.
+     */
+    static void drawArmorGlint(PoseStack pose, MultiBufferSource buffers, int light, int overlay, Runnable model) {
+        beginWorld(pose, type -> DISCARD, light, overlay);
+        State s = st();
+        s.armorGlint = buffers;
+        try {
+            model.run();
+        } finally {
+            s.armorGlint = null;
+            end();
+        }
+    }
+
     // ------------------------------------------------------------------ baked display lists (see BakedLists)
 
     /** Everything a display list's output depends on that it does not set itself: the emulated state at the call and the frame's light. */
@@ -3125,7 +3145,7 @@ public final class RenderContext {
         if (!RenderSystem.isOnRenderThread()) return null;
         State s = st();
         Frame f = s.frames.peek();
-        int no = f == null ? 1 : f.gui != null ? 2 : f.buffers == null ? 3 : s.capture != null ? 4 : s.projection != null ? 5
+        int no = f == null ? 1 : f.gui != null ? 2 : f.buffers == null || s.armorGlint != null ? 3 : s.capture != null ? 4 : s.projection != null ? 5
                 : s.textureMatrix != null ? 6 : s.texGenMask != 0 || s.lineStipple || s.logic ? 7 : s.bounds != null ? 8 : s.matrixMode != GL_MODELVIEW ? 9
                 : s.activeUnit != 0 ? 10 : s.immediate.isDrawing() ? 11 : !s.itemBrightness.isEmpty() || s.slotLight != null ? 12 : s.frames.size() > 4 ? 13
                 : IrisState.compatShadowPass() ? 14 : 0;
