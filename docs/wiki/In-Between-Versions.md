@@ -13,6 +13,7 @@ This page says what happens with mods made for the other releases of a line, suc
   So far this has been done for 1.12.x: 10 mods, none failed, 294 blocks, 1083 items and 11 creatures. For 1.15.x, eight mods loaded and all 2045 blocks passed the check. For 1.20, eight mods loaded and all 495 blocks passed the check.
   For 1.6 and older, one set per line: 1.6.1 and 1.6.2 with 14 mods (681 items, 88 blocks), 1.5 and 1.5.1 with 11 mods (164 items, 24 blocks), 1.4.4 to 1.4.6
   (501 items, 70 blocks), 1.2.3 and 1.2.4 with 9 mods (173 items, 27 blocks); no mod failed.
+  The sets for 1.2.3 to 1.6.2 are the suites `between12`, `between14`, `between15` and `between16` in `tools/dev/verify/suites/`.
 - The samples are up to about 60 of the most downloaded Forge builds on Modrinth that do **not** also name the supported release.
 - A line gets an **x** (1.12.x) when mods for all its releases fit about as well as those for the supported one.
 
