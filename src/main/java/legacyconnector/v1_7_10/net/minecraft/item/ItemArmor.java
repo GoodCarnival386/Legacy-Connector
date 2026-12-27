@@ -77,7 +77,12 @@ public class ItemArmor extends legacyconnector.v1_7_10.net.minecraft.item.Item {
         this.setMaxDamage(armorType >= 0 && armorType < 4 ? this.material.getDurability(armorType) : 0);
         setCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.tabCombat);
         this.maxStackSize = 1;
+        legacyconnector.v1_7_10.net.minecraft.block.BlockDispenser.dispenseBehaviorRegistry.putObject(this, dispenserBehavior);
     }
+
+    /** Dispensers put armour on the one standing in front of them, or drop it (the modern game's behaviour of its own armour). */
+    private static final legacyconnector.v1_7_10.net.minecraft.dispenser.IBehaviorDispenseItem dispenserBehavior =
+            org.kylebeep.legacyconnector.v1_7_10.bridge.DispenserBridge.fromModern(net.minecraft.world.item.ArmorItem.DISPENSE_ITEM_BEHAVIOR);
 
     /** Right-clicking armor puts it on when its slot is empty (1.7.10's ItemArmor did; Fisk's suit pieces call super.onItemRightClick). */
     @Override

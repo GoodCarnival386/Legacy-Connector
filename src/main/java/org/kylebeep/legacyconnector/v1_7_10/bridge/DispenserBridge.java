@@ -23,6 +23,21 @@ public final class DispenserBridge {
             DispenserBlock.registerBehavior(vanilla, modern);
         }
         for (var variant : item.mcc$variants.values()) DispenserBlock.registerBehavior(variant, modern);
+        synchronized (GIVEN) {
+            GIVEN.put(item, modern);
+        }
+    }
+
+    /** The behaviours of mods' items: an item's constructor may give one before the item has its modern items. */
+    private static final java.util.Map<Item, DispenseItemBehavior> GIVEN = new java.util.IdentityHashMap<>();
+
+    /** Called for each modern item a legacy one gets: it is dispensed as the legacy item was given. */
+    public static void variantRegistered(Item item, net.minecraft.world.item.Item variant) {
+        DispenseItemBehavior modern;
+        synchronized (GIVEN) {
+            modern = GIVEN.get(item);
+        }
+        if (modern != null) DispenserBlock.registerBehavior(variant, modern);
     }
 
     private static final java.util.Map<DispenseItemBehavior, ModernBehavior> WRAPPERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());

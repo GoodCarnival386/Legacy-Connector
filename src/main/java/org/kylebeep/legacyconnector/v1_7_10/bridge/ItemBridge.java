@@ -637,6 +637,7 @@ public final class ItemBridge {
         for (int meta : discoverMetas(item)) {
             LegacyItemAdapter adapter = new LegacyItemAdapter(item, meta, properties(item));
             item.mcc$variants.put(meta, LegacyRegistrar.register(BuiltInRegistries.ITEM, variantId(item, base, meta), adapter));
+            DispenserBridge.variantRegistered(item, item.mcc$variants.get(meta));
             BlockBridge.aliasRenamed(BuiltInRegistries.ITEM, derivedVariant(derivedBase, meta), variantId(item, base, meta));
         }
         Runnable growItem = () -> {
@@ -646,6 +647,7 @@ public final class ItemBridge {
                 LegacyItemAdapter adapter = new LegacyItemAdapter(runs, meta, properties(runs));
                 item.mcc$variants.put(meta, LegacyRegistrar.register(BuiltInRegistries.ITEM, variantId(item, base, meta), adapter));
                 if (runs != item) runs.mcc$variants.put(meta, item.mcc$variants.get(meta));
+                DispenserBridge.variantRegistered(runs, item.mcc$variants.get(meta));
                 BlockBridge.aliasRenamed(BuiltInRegistries.ITEM, derivedVariant(derivedBase, meta), variantId(item, base, meta));
             }
         };

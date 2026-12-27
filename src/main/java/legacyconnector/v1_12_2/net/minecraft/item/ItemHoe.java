@@ -15,13 +15,25 @@ public class ItemHoe extends Item {
         return toolMaterial.toString();
     }
 
-    /** Tilling: the modern hoe's rules (grass, dirt and paths to farmland, coarse dirt to dirt), wearing this stack. */
+    /** Tilling where the player may build: what the modern game makes of the block (which asks the hoe handlers), set through {@link #setBlock}. */
     @Override
     public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult onItemUse(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
             legacyconnector.v1_12_2.net.minecraft.world.World worldIn, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY,
             float hitZ) {
-        return mcc$useOnModern(net.minecraft.world.item.Items.IRON_HOE, player, worldIn, pos, hand, facing, hitX, hitY, hitZ);
+        ItemStack held = mcc$held(player, hand);
+        if (!player.canPlayerEdit(pos.offset(facing), facing, held)) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL;
+        var level = worldIn.mcc$level();
+        var p = player.mcc$player();
+        if (level == null || p == null) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
+        var at = pos.mcc$modern();
+        var mh = hand == legacyconnector.v1_12_2.net.minecraft.util.EnumHand.OFF_HAND ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
+        var context = new net.minecraft.world.item.context.UseOnContext(level, p, mh, p.getItemInHand(mh), new net.minecraft.world.phys.BlockHitResult(
+                new net.minecraft.world.phys.Vec3(at.getX() + hitX, at.getY() + hitY, at.getZ() + hitZ), facing.mcc$modern(), at, false));
+        var tilled = level.getBlockState(at).getToolModifiedState(context, net.neoforged.neoforge.common.ItemAbilities.HOE_TILL, false);
+        if (tilled == null) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
+        setBlock(held, player, worldIn, pos, org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(tilled));
+        return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
     }
 
     /** Sets the tilled block with the hoe's sound and wears the hoe by one. */
