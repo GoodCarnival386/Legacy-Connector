@@ -118,6 +118,43 @@ public final class SavedDataFiles {
         }
     }
 
+    /** What {@code <name>.dat} holds under {@code data} when the original game wrote it (it has no {@code DataVersion}); else null. */
+    static net.minecraft.nbt.CompoundTag originalData(DimensionDataStorage storage, String name) {
+        try {
+            Path folder = folder(storage);
+            Path file = folder == null ? null : folder.resolve(name + ".dat");
+            if (file == null || !Files.isRegularFile(file)) return null;
+            var root = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            if (root.contains("DataVersion") || !root.contains("data", net.minecraft.nbt.Tag.TAG_COMPOUND)) return null;
+            return root.getCompound("data");
+        } catch (Exception e) {
+            return null; // the storage fails on it too, and then a copy is kept
+        }
+    }
+
+    /**
+     * The counters of the original game's {@code idcounts.dat} (not compressed, one number per key): mods number their data files with them, and counting
+     * from 0 again would give a new backpack or map the file of an old one. Empty when there is no such file.
+     */
+    public static java.util.Map<String, Integer> originalCounts(DimensionDataStorage storage) {
+        java.util.Map<String, Integer> out = new java.util.HashMap<>();
+        try {
+            Path folder = storage == null ? null : folder(storage);
+            Path file = folder == null ? null : folder.resolve("idcounts.dat");
+            if (file == null || !Files.isRegularFile(file)) return out;
+            net.minecraft.nbt.CompoundTag root;
+            try (var in = new java.io.DataInputStream(new java.io.BufferedInputStream(Files.newInputStream(file)))) {
+                root = net.minecraft.nbt.NbtIo.read(in, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            }
+            for (String key : root.getAllKeys()) {
+                if (root.get(key) instanceof net.minecraft.nbt.NumericTag n) out.put(key, n.getAsInt());
+            }
+        } catch (Exception e) {
+            // the game's own file is compressed: no counters of the original game then
+        }
+        return out;
+    }
+
     private static final Set<Path> ADOPTED = ConcurrentHashMap.newKeySet();
 
     /**

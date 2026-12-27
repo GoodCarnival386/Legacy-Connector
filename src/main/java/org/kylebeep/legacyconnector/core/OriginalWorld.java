@@ -37,9 +37,6 @@ public final class OriginalWorld {
 
     private OriginalWorld() {}
 
-    /** The {@code data/*.dat} files the games up to 1.12.2 and Forge wrote themselves. */
-    private static final Pattern VANILLA_DATA = Pattern.compile(
-            "(map_\\d+|idcounts|scoreboard|villages(_nether|_end)?|mineshaft|village|stronghold|temple|monument|fortress|mansion|endcity)\\.dat");
     private static final Pattern DIMENSION = Pattern.compile("DIM-?\\d+");
 
     /**
@@ -49,8 +46,7 @@ public final class OriginalWorld {
         DIMENSIONS("dimensions", "Dimensions of mods that are not installed, or have another number now (%s)."),
         BIOMES("biomes", "Biomes of mods that are not installed, or have another number now: their places get one of the game's biomes."),
         TICKS("ticks", "Block updates of mods that were still waiting, such as flowing liquids or growing plants. Some may stay still until a block next to them changes."),
-        PLAYERS("players", "What some mods keep about players in files of their own, such as research. The inventory, armour, ender chest and what mods saved on the player come over."),
-        WORLD_DATA("data", "What mods saved for the whole world, such as networks, teams or quests (%s).");
+        PLAYERS("players", "What some mods keep about players in files of their own, such as research. The inventory, armour, ender chest and what mods saved on the player come over.");
 
         final String key, text;
 
@@ -153,17 +149,13 @@ public final class OriginalWorld {
     /** Looks only at {@code level.dat} and at file names: no chunk or player file is read. */
     static List<Loss> losses(CompoundTag root, Path world) {
         List<Loss> out = new ArrayList<>();
-        List<String> dimensions = new ArrayList<>(), data = new ArrayList<>();
+        List<String> dimensions = new ArrayList<>();
         for (Path dir : list(world)) {
             String name = dir.getFileName().toString();
             // the Nether and the End are the game's
             if (!DIMENSION.matcher(name).matches() || name.equals("DIM-1") || name.equals("DIM1")) continue;
             if (!list(dir.resolve("region")).isEmpty()
                     && !org.kylebeep.legacyconnector.core.original.OriginalDimensions.installed(Integer.parseInt(name.substring(3)))) dimensions.add(name);
-        }
-        for (Path file : list(world.resolve("data"))) {
-            String name = file.getFileName().toString();
-            if (name.endsWith(".dat") && !VANILLA_DATA.matcher(name.toLowerCase(Locale.ROOT)).matches()) data.add(name.substring(0, name.length() - 4));
         }
         if (!dimensions.isEmpty()) out.add(new Loss(Lost.DIMENSIONS, some(dimensions)));
         if (mayHaveBiomes(root)) out.add(new Loss(Lost.BIOMES, ""));
@@ -172,7 +164,6 @@ public final class OriginalWorld {
                 || !list(world.resolve("players")).isEmpty()) {
             out.add(new Loss(Lost.PLAYERS, ""));
         }
-        if (!data.isEmpty()) out.add(new Loss(Lost.WORLD_DATA, some(data)));
         return out;
     }
 
