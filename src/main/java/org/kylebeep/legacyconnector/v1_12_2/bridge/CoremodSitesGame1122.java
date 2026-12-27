@@ -431,7 +431,7 @@ public final class CoremodSitesGame1122 {
         var legacy = legacyEnchantment(holder);
         if (legacy == null) return null;
         Object[] a = ENCHANTMENT_NAME.answer(legacy, level);
-        return a != null && a[0] instanceof String s ? net.minecraft.network.chat.Component.literal(s) : null;
+        return a != null && a[0] instanceof String s ? org.kylebeep.legacyconnector.v1_7_10.bridge.Enchantments1710.tooltipName(s) : null;
     }
 
     /** The shim's EnchantmentHelper.getEnchantmentDatas: the hook's list, or null. */

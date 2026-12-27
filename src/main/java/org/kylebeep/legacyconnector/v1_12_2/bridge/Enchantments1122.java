@@ -404,4 +404,18 @@ public final class Enchantments1122 {
         byte[] bytes = json.toString().getBytes(StandardCharsets.UTF_8);
         out.put(path, () -> bytes);
     }
+
+    /** The name a 1.12.2 mod's enchantment gives itself ({@code getTranslatedName(level)} of its own) for the tooltip; null when it leaves that to the game. */
+    public static net.minecraft.network.chat.Component ownName(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> holder, int level) {
+        var key = holder.unwrapKey().orElse(null);
+        if (key == null || "minecraft".equals(key.location().getNamespace())) return null;
+        try {
+            int number = StoredEnchantments1122.NAMES.legacy(key.location());
+            Enchantment e = number < 0 ? null : Enchantment.getEnchantmentByID(number);
+            if (e == null || !org.kylebeep.legacyconnector.v1_7_10.bridge.Enchantments1710.overridesTranslatedName(e.getClass())) return null;
+            return org.kylebeep.legacyconnector.v1_7_10.bridge.Enchantments1710.tooltipName(e.getTranslatedName(level));
+        } catch (RuntimeException | LinkageError ex) {
+            return null;
+        }
+    }
 }
