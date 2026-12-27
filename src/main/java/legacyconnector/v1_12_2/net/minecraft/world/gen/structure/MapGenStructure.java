@@ -30,6 +30,7 @@ public abstract class MapGenStructure extends MapGenBase {
     }
 
     {
+        org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.add(this);
         org.kylebeep.legacyconnector.v1_12_2.bridge.MapGenStructures1122.tracked(this);
     }
 
