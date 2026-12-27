@@ -32,7 +32,7 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.19.1 | 1.19.2 | 53 of 56 | 27 of 28 | nearly like 1.19.2 (server test passed) |
 | | 1.19.3 | the 1.19.2 pipeline, after a stage of its own | 34 of 37 | 27 of 28 | nearly like 1.19.2 (server test passed) |
 | | 1.19.4 | the 1.19.2 pipeline, after a stage of its own | 55 of 58 | 27 of 28 | nearly like 1.19.2 (server test passed) |
-| **1.18** | 1.18 | 1.18.2, with a step of its own | 41 of 51 | 27 of 30 | most fit; some world generation code still does not (server test passed) |
+| **1.18.x** | 1.18 | 1.18.2, with a step of its own | 41 of 51 | 27 of 30 | most fit; some world generation code still does not (server test passed) |
 | | 1.18.1 | 1.18.2, with a step of its own | 36 of 45 | 27 of 30 | same as 1.18 |
 | **1.17.x** | 1.17 | 1.17.1 | 5 of 5 | 36 of 37 | works like 1.17.1 (Forge was never made for 1.17 itself, so there are hardly any such mods) |
 | **1.16.x** | 1.16.4 | 1.16.5 | 60 of 60 | 36 of 37 | works like 1.16.5 |
