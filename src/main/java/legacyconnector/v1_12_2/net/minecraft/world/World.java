@@ -3627,6 +3627,23 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         initCapabilities();
     }
 
+    /**
+     * Asks something while the world is still being made. {@code WorldClient}'s constructor worked out the sky's darkness and the weather before it gathered the
+     * world's capabilities, so a provider that looks for its mod's data then finds none. Once they were gathered they are there as always.
+     */
+    public final <T> T mcc$beforeCapabilities(java.util.function.Supplier<T> question) {
+        World owner = mcc$capsOwner();
+        synchronized (owner) {
+            if (owner.mcc$worldCapsAsked || owner.mcc$worldCapsGathering) return question.get();
+            owner.mcc$worldCapsGathering = true;
+            try {
+                return question.get();
+            } finally {
+                owner.mcc$worldCapsGathering = false;
+            }
+        }
+    }
+
     public boolean hasCapability(legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<?> capability, EnumFacing facing) {
         World owner = mcc$capsOwner();
         if (owner != this) return owner.hasCapability(capability, facing);

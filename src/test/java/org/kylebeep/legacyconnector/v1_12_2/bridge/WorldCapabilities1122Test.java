@@ -186,6 +186,23 @@ class WorldCapabilities1122Test {
         assertEquals(9, load(level("b")).getCapability(COUNTER, null).value);
     }
 
+    /** The client works out the sky's darkness in the constructor of its world, where Forge had gathered nothing yet. */
+    @Test
+    void whatIsAskedWhileTheWorldIsMadeFindsNoData() throws Exception {
+        var handler = attach("counter", () -> new Saved(COUNTER));
+        var world = WorldBridge1122.wrap(level("a"));
+        World.mcc$set$provider(world, new WorldProviderSurface());
+        assertNull(world.mcc$beforeCapabilities(() -> world.getCapability(COUNTER, null)));
+        assertThrows(IllegalStateException.class, () -> world.mcc$beforeCapabilities(() -> {
+            throw new IllegalStateException("a provider that fails");
+        }));
+        assertEquals(0, handler.asked, "nothing is gathered for it");
+        world.mcc$initCapabilities();
+        assertEquals(1, handler.asked);
+        assertNotNull(world.getCapability(COUNTER, null));
+        assertNotNull(world.mcc$beforeCapabilities(() -> world.getCapability(COUNTER, null)), "a world that has loaded keeps its data");
+    }
+
     @Test
     void aWorldWithoutAFileStartsClean() throws Exception {
         assertFalse(load(level("empty")).hasCapability(COUNTER, null));
