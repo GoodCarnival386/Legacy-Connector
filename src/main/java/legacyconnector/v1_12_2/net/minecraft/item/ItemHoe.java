@@ -23,7 +23,7 @@ public class ItemHoe extends Item {
             float hitZ) {
         ItemStack held = mcc$held(player, hand);
         if (!player.canPlayerEdit(pos.offset(facing), facing, held)) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL;
-        var level = worldIn.mcc$level();
+        var level = worldIn.mcc$liveLevel();
         var p = player.mcc$player();
         if (level == null || p == null) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
         var at = pos.mcc$modern();

@@ -10,9 +10,11 @@ import legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
@@ -45,7 +47,10 @@ class HoeUseScope1122Test {
     private static BlockToolModificationEvent event() throws ReflectiveOperationException {
         var level = BlocksLevel.of(Map.of()).withServer().writable();
         var player = AServerPlayer.source(level);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_HOE));
+        var hoe = new ItemStack(Items.IRON_HOE);
+        // This tests dispatch only; a damageable stack would query the running game's enchantment registries.
+        hoe.set(DataComponents.UNBREAKABLE, new Unbreakable(false));
+        player.setItemInHand(InteractionHand.MAIN_HAND, hoe);
         var hit = new BlockHitResult(Vec3.ZERO, Direction.UP, BlockPos.ZERO, false);
         return new BlockToolModificationEvent(Blocks.DIRT.defaultBlockState(), new UseOnContext(player, InteractionHand.MAIN_HAND, hit),
                 ItemAbilities.HOE_TILL, false);
