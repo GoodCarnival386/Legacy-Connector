@@ -152,7 +152,7 @@ final class BakedLists {
         if (now == null) {
             if (RenderContext.depthTestedPass()) {
                 if (e.layers == null) e.layers = new KeptDraw.Layers();
-                e.layers.over(KeptDraw.frame(), RenderContext.poseKey());
+                e.layers.pass(KeptDraw.frame(), true, RenderContext.writesDepth(), RenderContext::poseKey);
             }
             if (!SLOT_COPIES) return false;
             KeptDraw.Store<RenderContext.SlotState, DisplayLists.Entry> slots = e.slots;
@@ -163,7 +163,7 @@ final class BakedLists {
             return drawInSlot(slots);
         }
         if (e.layers == null && KeptDraw.Layers.watching(KeptDraw.frame())) e.layers = new KeptDraw.Layers();
-        if (e.layers != null && e.layers.writeOut(KeptDraw.frame(), now.depthTest() && now.depthWrite(), RenderContext::poseKey)) return false;
+        if (e.layers != null && now.depthTest() && e.layers.pass(KeptDraw.frame(), false, now.depthWrite(), RenderContext::poseKey)) return false;
         if (++e.calls >= KeptDraw.REMEMBERED) { // see there
             e.calls /= 2;
             e.bakes /= 2;
@@ -224,10 +224,10 @@ final class BakedLists {
         if (!DisplayLists.baking() || org.kylebeep.legacyconnector.compat.IrisState.overridingShaders()) return false;
         RenderContext.BakeState now = RenderContext.clipped() || org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.anyCurrent() ? null : RenderContext.bakeState();
         if (now == null) {
-            if (RenderContext.depthTestedPass()) store.layers.over(KeptDraw.frame(), RenderContext.poseKey());
+            if (RenderContext.depthTestedPass()) store.layers.pass(KeptDraw.frame(), true, RenderContext.writesDepth(), RenderContext::poseKey);
             return false;
         }
-        if (store.layers.writeOut(KeptDraw.frame(), now.depthTest() && now.depthWrite(), RenderContext::poseKey)) return false;
+        if (now.depthTest() && store.layers.pass(KeptDraw.frame(), false, now.depthWrite(), RenderContext::poseKey)) return false;
         DisplayLists.Entry e = store.get(now);
         if (e == null || !(e.baked instanceof Baked b)) return false;
         RenderContext.flushPending();

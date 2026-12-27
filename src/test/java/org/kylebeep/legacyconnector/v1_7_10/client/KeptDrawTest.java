@@ -33,38 +33,68 @@ class KeptDrawTest {
     };
     private final KeptDraw.Store<String, String> store = new KeptDraw.Store<>(copies);
 
+    private static boolean plain(KeptDraw.Layers mesh, long frame, boolean writesDepth, int pose) {
+        return mesh.pass(frame, false, writesDepth, () -> pose);
+    }
+
+    private static void cannot(KeptDraw.Layers mesh, long frame, boolean writesDepth, int pose) {
+        assertFalse(mesh.pass(frame, true, writesDepth, () -> pose));
+    }
+
     @Test
     void aMeshWithAPassThatCannotBeKeptIsWrittenOutAsAWhole() {
         KeptDraw.Layers mesh = new KeptDraw.Layers();
-        assertFalse(mesh.writeOut(10, true, () -> 1));
-        mesh.over(10, 1);
-        assertTrue(mesh.writeOut(11, true, () -> 1));
-        mesh.over(11, 1);
-        assertTrue(mesh.writeOut(11 + KeptDraw.Layers.REMEMBERED_FRAMES, true, () -> 1));
-        assertFalse(mesh.writeOut(12 + KeptDraw.Layers.REMEMBERED_FRAMES, true, () -> 1), "the pass is gone: copies again");
+        assertFalse(plain(mesh, 10, true, 1));
+        cannot(mesh, 10, false, 1);
+        assertTrue(plain(mesh, 11, true, 1));
+        cannot(mesh, 11, false, 1);
+        assertTrue(plain(mesh, 11 + KeptDraw.Layers.REMEMBERED_FRAMES, true, 1));
+        assertFalse(plain(mesh, 12 + KeptDraw.Layers.REMEMBERED_FRAMES, true, 1), "the pass is gone: copies again");
+    }
+
+    @Test
+    void theFirstPassMayBeTheOneThatCannotBeKept() {
+        KeptDraw.Layers mesh = new KeptDraw.Layers();
+        cannot(mesh, 500, true, 2);
+        assertTrue(plain(mesh, 500, false, 2));
+        KeptDraw.Layers solid = new KeptDraw.Layers(), glow = new KeptDraw.Layers();
+        cannot(solid, 501, true, 3);
+        assertTrue(plain(glow, 501, false, 3), "from two lists");
     }
 
     @Test
     void thePassMayComeFromAnotherMeshUnderTheSamePose() {
         KeptDraw.Layers mesh = new KeptDraw.Layers(), elsewhere = new KeptDraw.Layers(), glint = new KeptDraw.Layers();
-        glint.over(1000, 7);
-        assertFalse(mesh.writeOut(1001, true, () -> 7));
-        assertFalse(elsewhere.writeOut(1001, true, () -> 8));
-        glint.over(1001, 7);
-        assertTrue(mesh.writeOut(1002, true, () -> 7));
-        assertFalse(elsewhere.writeOut(1002, true, () -> 8), "drawn at another place");
+        cannot(glint, 1000, false, 7);
+        plain(mesh, 1001, true, 7);
+        assertFalse(plain(elsewhere, 1001, true, 8));
+        cannot(glint, 1001, false, 7);
+        assertTrue(plain(mesh, 1002, true, 7));
+        assertFalse(plain(elsewhere, 1002, true, 8), "drawn at another place");
         KeptDraw.Layers later = new KeptDraw.Layers();
-        assertFalse(later.writeOut(1003, true, () -> 7));
-        glint.over(1004, 7);
-        assertFalse(later.writeOut(1005, true, () -> 9), "the pose of an earlier frame says nothing");
+        assertFalse(plain(later, 1003, true, 7));
+        cannot(glint, 1004, false, 7);
+        assertFalse(plain(later, 1005, true, 9), "the pose of an earlier frame says nothing");
+    }
+
+    @Test
+    void anOverlayWithoutDepthGoesWithTheMeshUnderIt() {
+        KeptDraw.Layers mesh = new KeptDraw.Layers(), overlay = new KeptDraw.Layers(), glint = new KeptDraw.Layers();
+        for (int frame = 1500; frame < 1502; frame++) {
+            plain(mesh, frame, true, 5);
+            plain(overlay, frame, false, 5);
+            cannot(glint, frame, false, 5);
+        }
+        assertTrue(plain(mesh, 1502, true, 5));
+        assertTrue(plain(overlay, 1502, false, 5));
     }
 
     @Test
     void aMeshThatWritesNoDepthKeepsItsCopies() {
         KeptDraw.Layers sky = new KeptDraw.Layers();
         for (int frame = 2000; frame < 2010; frame++) {
-            assertFalse(sky.writeOut(frame, false, () -> 3));
-            sky.over(frame, 3);
+            assertFalse(plain(sky, frame, false, 3));
+            cannot(sky, frame, false, 3);
         }
     }
 

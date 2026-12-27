@@ -78,7 +78,7 @@ public final class KeptArrays {
         Kept kept = kept(call, KeptDraw.frame());
         if (kept == null) return false;
         if (call.normal == null && RenderContext.litByCurrentNormal()) {
-            if (RenderContext.depthTestedPass()) kept.store.layers.over(KeptDraw.frame(), RenderContext.poseKey());
+            if (RenderContext.depthTestedPass()) kept.store.layers.pass(KeptDraw.frame(), true, RenderContext.writesDepth(), RenderContext::poseKey);
             return false;
         }
         if (call.texture == null && RenderContext.unitTexture2d()) kept.at(RenderContext.immediate().currentU(), RenderContext.immediate().currentV());

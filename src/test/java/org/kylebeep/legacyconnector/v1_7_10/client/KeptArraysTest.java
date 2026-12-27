@@ -102,8 +102,8 @@ class KeptArraysTest {
         KeptArrays.Call plain = call();
         KeptArrays.Call bare = new KeptArrays.Call(plain.mode(), plain.first(), plain.count(), plain.elements(), plain.type(), plain.offset(), plain.vertex(), null, null, null, null);
         assertTrue(KeptArrays.kept(plain, 1) != KeptArrays.kept(bare, 1));
-        KeptArrays.passes(bare).over(5000, 1);
-        assertTrue(KeptArrays.passes(plain).writeOut(5001, true, () -> 2));
+        KeptArrays.passes(bare).pass(5000, true, false, () -> 1);
+        assertTrue(KeptArrays.passes(plain).pass(5001, false, true, () -> 2));
     }
 
     @Test
