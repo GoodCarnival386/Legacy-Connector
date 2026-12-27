@@ -36,6 +36,8 @@ repositories {
     mavenCentral {
         content {
             excludeGroup 'net.ornithemc'
+            excludeGroup 'de.oceanlabs.mcp'
+            excludeModule 'net.minecraftforge', 'forge'
             excludeModule 'net.fabricmc', 'intermediary'
             excludeModule 'babric', 'intermediary'
             excludeModule 'net.glasslauncher', 'biny'
