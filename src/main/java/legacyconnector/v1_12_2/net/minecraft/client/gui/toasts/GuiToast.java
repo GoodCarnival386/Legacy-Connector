@@ -23,6 +23,13 @@ public class GuiToast extends Gui {
             new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/gui/achievement/achievement_background.png");
     /** The stack a mod put in place of the game's, or null. */
     private static volatile GuiToast mcc$installed;
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            mcc$INSTANCE.mcc$clearLocal();
+            var installed = mcc$installed;
+            if (installed != null) installed.mcc$clearLocal();
+        });
+    }
 
     /** 1.12.2's fields (Forge access transformers made them public; mods replace the slots and the queue). */
     public Minecraft mc;
@@ -104,9 +111,13 @@ public class GuiToast extends Gui {
         if (mcc$modernStack()) {
             net.minecraft.client.Minecraft.getInstance().getToasts().clear();
         } else {
-            Arrays.fill(visible, null);
-            toastsQueue.clear();
+            mcc$clearLocal();
         }
+    }
+
+    private void mcc$clearLocal() {
+        Arrays.fill(visible, null);
+        toastsQueue.clear();
     }
 
     /**

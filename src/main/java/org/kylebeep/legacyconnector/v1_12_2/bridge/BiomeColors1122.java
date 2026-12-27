@@ -1,7 +1,6 @@
 package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import legacyconnector.v1_12_2.net.minecraft.world.biome.Biome;
 import net.minecraft.resources.ResourceLocation;
 import org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors;
@@ -11,7 +10,7 @@ import org.kylebeep.legacyconnector.core.worldgen.LegacyClimate;
 public final class BiomeColors1122 implements LegacyBiomeColors.Lane {
     public static final BiomeColors1122 LANE = new BiomeColors1122();
     /** Whether the biome's own grass or foliage method reaches the event: a biome class with a fixed colour never posted it. */
-    private final Map<Biome, boolean[]> posts = new ConcurrentHashMap<>();
+    private final Map<Biome, boolean[]> posts = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     private static final legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos AT = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(0, 64, 0);
 

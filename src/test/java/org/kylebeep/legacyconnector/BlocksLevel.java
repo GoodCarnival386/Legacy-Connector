@@ -260,6 +260,9 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         view = value;
     }
 
+    /** The block entities of the blocks in the level, made when they are asked for; null for the ones of its chunks. */
+    public Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> madeTiles;
+
     @Override
     public BlockState getBlockState(BlockPos pos) {
         return blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState());
@@ -378,6 +381,10 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
     @Override
     public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos) {
+        if (madeTiles != null) {
+            BlockState state = getBlockState(pos);
+            return madeTiles.computeIfAbsent(pos.immutable(), p -> state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock b ? b.newBlockEntity(p, state) : null);
+        }
         return writes ? tiles == null ? null : tiles.get(pos) : super.getBlockEntity(pos);
     }
 

@@ -89,13 +89,17 @@ public final class DimensionTime1122 {
         }
     }
 
-    /** {@code Level.updateSkyBrightness}: how much darker than full daylight a dimension is whose provider answers Forge's {@code getSunBrightnessFactor} itself. */
+    /**
+     * {@code Level.updateSkyBrightness}: how much darker than full daylight a dimension is whose provider answers Forge's {@code getSunBrightnessFactor} itself.
+     * The client asks once, while its level is made and before the world has its capabilities, as {@code WorldClient} did.
+     */
     public static int skyDarken(Level level, int nativeDarken) {
         if (!legacyDimension(level)) return nativeDarken;
         try {
-            WorldProvider provider = provider(WorldBridge1122.wrap(level));
+            World view = WorldBridge1122.wrap(level);
+            WorldProvider provider = provider(view);
             if (provider == null || !OVERRIDES.get(provider.getClass())[6]) return nativeDarken;
-            float sun = provider.getSunBrightnessFactor(1.0F);
+            float sun = level.isClientSide ? view.mcc$beforeCapabilities(() -> provider.getSunBrightnessFactor(1.0F)) : provider.getSunBrightnessFactor(1.0F);
             return Float.isFinite(sun) ? Math.max(0, Math.min(11, (int) ((1.0F - sun) * 11.0F))) : nativeDarken;
         } catch (RuntimeException | LinkageError e) {
             return nativeDarken;

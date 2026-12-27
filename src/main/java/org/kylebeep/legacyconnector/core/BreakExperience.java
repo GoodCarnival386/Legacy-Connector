@@ -25,7 +25,7 @@ public final class BreakExperience {
         }
     }
 
-    private static final ThreadLocal<Set> SET = new ThreadLocal<>();
+    private static final WorldLocal<Set> SET = new WorldLocal<>();
     private static final ThreadLocal<Boolean> NONE = ThreadLocal.withInitial(() -> false);
 
     private BreakExperience() {}

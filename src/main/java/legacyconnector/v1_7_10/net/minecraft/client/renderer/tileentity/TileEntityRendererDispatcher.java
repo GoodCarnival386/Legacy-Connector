@@ -14,6 +14,14 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
  */
 public class TileEntityRendererDispatcher {
     public static TileEntityRendererDispatcher instance = new TileEntityRendererDispatcher();
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            var dispatcher = instance;
+            if (dispatcher == null) return;
+            dispatcher.field_147551_g = null;
+            if (dispatcher.worldObj != null) dispatcher.func_147543_a(null);
+        });
+    }
     public static double staticPlayerX;
     public static double staticPlayerY;
     public static double staticPlayerZ;

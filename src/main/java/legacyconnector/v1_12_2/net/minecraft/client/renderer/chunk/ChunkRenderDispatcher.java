@@ -231,6 +231,30 @@ public class ChunkRenderDispatcher {
         }
     }
 
+    /** Stops legacy work without uploading into the renderer of a departing world. */
+    public void mcc$discardWorldWork() {
+        var other = mcc$otherQueue;
+        mcc$discard(queueChunkUpdates);
+        if (other != null && other != queueChunkUpdates) mcc$discard(other);
+        for (Runnable upload; (upload = mcc$uploads.poll()) != null; ) {
+            if (upload instanceof java.util.concurrent.Future<?> future) future.cancel(false);
+        }
+    }
+
+    private static void mcc$discard(Queue<ChunkCompileTaskGenerator> queue) {
+        try {
+            for (ChunkCompileTaskGenerator task; (task = queue.poll()) != null; ) {
+                try {
+                    task.finish();
+                } catch (RuntimeException | LinkageError e) {
+                    org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("ChunkCompileTaskGenerator.finish", task, e, null);
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("ChunkRenderDispatcher.queue", queue, e, null);
+        }
+    }
+
     public boolean hasNoChunkUpdates() {
         SectionRenderDispatcher d = modern();
         return mcc$queue().isEmpty() && mcc$uploads.isEmpty() && (d == null || d.isQueueEmpty());

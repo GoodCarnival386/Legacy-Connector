@@ -15,6 +15,19 @@ class EntityViewsReadOnlyB173Test {
         var field=EntityViewsB173.class.getDeclaredField("TOUCHED");field.setAccessible(true);
         return (Map<?,?>)((ThreadLocal<?>)field.get(null)).get();
     }
+
+    @Test void aScopeClosedAfterLogoutDoesNotRestoreThePreviousWorldsViews()throws Exception {
+        try(var outer=EntityViewsB173.readOnly()){
+            var nativeOwner=blank(net.minecraft.server.level.ServerPlayer.class);
+            var owner=blank(PlayerViewB173.class);owner.mcc$modern=nativeOwner;
+            EntityViewsB173.spawned(nativeOwner,owner);
+            try(var query=EntityViewsB173.readOnly()){
+                assertTrue(pending().containsKey(nativeOwner));
+                org.kylebeep.legacyconnector.core.WorldStateReset.clientLoggedOut();
+            }
+            assertTrue(pending().isEmpty());
+        }
+    }
     @Test void nestedReadOnlyCollisionQueriesPreservePendingPlayerWritesAndDiscardOnlyNewEntries()throws Exception {
         // Native construction/sync would need a live level. Querying an already-pending player
         // must never reach that sync path, which also overwrites original velocity/fall writes.

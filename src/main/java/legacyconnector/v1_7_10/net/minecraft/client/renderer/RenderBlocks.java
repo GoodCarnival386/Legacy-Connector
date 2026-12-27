@@ -111,6 +111,12 @@ public class RenderBlocks {
     }
 
     private static RenderBlocks mcc$instance;
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            var renderer = mcc$instance;
+            if (renderer != null) renderer.blockAccess = null;
+        });
+    }
 
     public static synchronized RenderBlocks getInstance() {
         if (mcc$instance == null) mcc$instance = new RenderBlocks();

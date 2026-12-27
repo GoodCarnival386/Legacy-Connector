@@ -83,6 +83,11 @@ public final class ClientEvents1710 {
             if (net.minecraft.client.Minecraft.getInstance().player != null) syncEquipped();
         });
         bus.addListener(ClientEvents1710::onItemInFrame);
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            var mc = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+            org.kylebeep.legacyconnector.core.client.ReplacedInput.discard(mc.mcc$replacedTasks());
+            if (mc.entityRenderer != null && mc.entityRenderer.itemRenderer != null) mc.entityRenderer.itemRenderer.mcc$clearEquipped();
+        });
         bus.addListener(ClientEvents1710::onChat);
         bus.addListener(org.kylebeep.legacyconnector.v1_7_10.compat.am2.Am2Camera::onMovementInput);
     }

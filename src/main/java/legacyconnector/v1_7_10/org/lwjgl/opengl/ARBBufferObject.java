@@ -1,8 +1,10 @@
 package legacyconnector.v1_7_10.org.lwjgl.opengl;
 
 import java.nio.ByteBuffer;
+import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
+import java.nio.ShortBuffer;
 
 /** Legacy {@code org.lwjgl.opengl.ARBBufferObject} (not in LWJGL 3): the buffer objects of {@link GL15} under their extension names. */
 public class ARBBufferObject {
@@ -56,5 +58,73 @@ public class ARBBufferObject {
 
     public static void glBufferDataARB(int target, IntBuffer data, int usage) {
         GL15.glBufferData(target, data, usage);
+    }
+
+    public static void glBufferDataARB(int target, ShortBuffer data, int usage) {
+        GL15.glBufferData(target, data, usage);
+    }
+
+    public static void glBufferDataARB(int target, DoubleBuffer data, int usage) {
+        GL15.glBufferData(target, data, usage);
+    }
+
+    public static void glBufferSubDataARB(int target, long offset, ByteBuffer data) {
+        GL15.glBufferSubData(target, offset, data);
+    }
+
+    public static void glBufferSubDataARB(int target, long offset, ShortBuffer data) {
+        GL15.glBufferSubData(target, offset, data);
+    }
+
+    public static void glBufferSubDataARB(int target, long offset, IntBuffer data) {
+        GL15.glBufferSubData(target, offset, data);
+    }
+
+    public static void glBufferSubDataARB(int target, long offset, FloatBuffer data) {
+        GL15.glBufferSubData(target, offset, data);
+    }
+
+    public static void glBufferSubDataARB(int target, long offset, DoubleBuffer data) {
+        GL15.glBufferSubData(target, offset, data);
+    }
+
+    public static void glGetBufferSubDataARB(int target, long offset, ByteBuffer data) {
+        GL15.glGetBufferSubData(target, offset, data);
+    }
+
+    public static void glGetBufferSubDataARB(int target, long offset, ShortBuffer data) {
+        GL15.glGetBufferSubData(target, offset, data);
+    }
+
+    public static void glGetBufferSubDataARB(int target, long offset, IntBuffer data) {
+        GL15.glGetBufferSubData(target, offset, data);
+    }
+
+    public static void glGetBufferSubDataARB(int target, long offset, FloatBuffer data) {
+        GL15.glGetBufferSubData(target, offset, data);
+    }
+
+    public static void glGetBufferSubDataARB(int target, long offset, DoubleBuffer data) {
+        GL15.glGetBufferSubData(target, offset, data);
+    }
+
+    public static ByteBuffer glMapBufferARB(int target, int access, ByteBuffer oldBuffer) {
+        return GL15.glMapBuffer(target, access, oldBuffer);
+    }
+
+    public static ByteBuffer glMapBufferARB(int target, int access, long length, ByteBuffer oldBuffer) {
+        return GL15.glMapBuffer(target, access, length, oldBuffer);
+    }
+
+    public static boolean glUnmapBufferARB(int target) {
+        return GL15.glUnmapBuffer(target);
+    }
+
+    public static int glGetBufferParameteriARB(int target, int pname) {
+        return GL15.glGetBufferParameteri(target, pname);
+    }
+
+    public static boolean glIsBufferARB(int buffer) {
+        return GL15.glIsBuffer(buffer);
     }
 }
