@@ -19,6 +19,10 @@ public final class ServerResources1165 {
     /** The instance of the latest server data load ({@link #loadResources}): 1.16 had one per load, which every accessor answered. */
     private static volatile ServerResources1165 current;
 
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> current = null);
+    }
+
     /**
      * 1.16's only constructor, {@code DataPackRegistries(Commands.EnvironmentType, int functionCompilationLevel)}: mods' constructor injections
      * capture these arguments, so the stand-in has this one constructor too. What it wraps is set afterwards ({@link #current}).
@@ -112,7 +116,7 @@ public final class ServerResources1165 {
      */
     public static java.util.List<net.minecraft.server.packs.PackResources> serverDataPacks(java.util.List<net.minecraft.server.packs.PackResources> packs) {
         // a mod's hook may build a resource manager of its own over these packs (1.16 SimpleReloadableResourceManager): that is not a new data load
-        if (RELOADED.get() != null || IN_LOAD.get() != null) return packs;
+        if (IN_LOAD.get() != null) return packs;
         IN_LOAD.set(Boolean.TRUE);
         try {
             loadResources(packs, selection(), 2, Runnable::run, Runnable::run);
@@ -146,7 +150,8 @@ public final class ServerResources1165 {
      */
     public static java.util.concurrent.CompletableFuture<net.minecraft.util.Unit> reload(java.util.concurrent.Executor background, java.util.concurrent.Executor main,
             java.util.List<net.minecraft.server.packs.PackResources> packs, java.util.concurrent.CompletableFuture<net.minecraft.util.Unit> initial) {
-        RELOADED.set(packs);
+        // Direct legacy calls outside serverDataPacks have no consumer for the captured list.
+        if (IN_LOAD.get() != null) RELOADED.set(packs);
         return initial;
     }
 

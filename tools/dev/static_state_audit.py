@@ -18,7 +18,9 @@ lifecycle  weak (weak keys/values: dies with its referent), cleared (some code c
            server stops), none (never cleared)
 cleared-where  files:lines where the field is cleared, reset or reassigned null/new, plus the lifecycle hooks of the owner file
 
-Usage: python tools/dev/static_state_audit.py [--summary] [--out FILE]
+Usage: python tools/dev/static_state_audit.py [--summary] [--check] [--out FILE]
+Singleton-owned rows are candidates reached through declared source types of named or constructed static roots,
+and their directly constructed instance fields. They require an explicit field-level disposition in --check mode.
 Review `none`, `consumed` and `thread-keeps` rows by hand (`thread`: looked at, and no thread that outlives the world keeps anything); add a justified entry to tools/dev/agent-tasks/static-state-reviewed.tsv
 (class<TAB>field<TAB>verdict<TAB>reason) to record a world-independent field (shown as verdict in the TSV).
 """
@@ -26,6 +28,7 @@ import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s i
 import os
 import re
 import sys
+from functools import lru_cache
 from collections import Counter, defaultdict
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -64,6 +67,10 @@ IMMUTABLE_TYPE = re.compile(r"^(int|long|short|byte|boolean|char|float|double|St
                             r"StreamCodec<.*>|Direction|RandomSource|Unsafe|Throwable)$")
 
 FIELD_RE = re.compile(r"^\s*((?:(?:public|private|protected|static|final|volatile|transient)\s+)+)([\w.<>,?\[\]& ]+?)\s+(\w+)\s*(=|;)")
+JAVA_TOKEN = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[{}]')
+CLASS_HEAD = re.compile(r"\b(?:class|enum|interface|record)\s+([\w$]+)(?=\s|[<{(])")
+MODIFIERS = re.compile(r"^(?:(?:public|private|protected|static|final|volatile|transient)\s+)*")
+INSTANCE_FIELD = re.compile(r"^([\w$.][\w$.<>,?\[\]& ]*?)\s+([\w$]+(?:\s*,\s*[\w$]+)*)\s*(=|;)")
 GEN_RE = re.compile(r"<(.*)>")
 RECORD_RE = re.compile(r"\brecord\s+(\w+)\s*(?:<[^>]*>)?\s*\(([^)]*)\)")
 NESTED_RE = re.compile(r"\bclass\s+(\w+)[^{;]*\{(.*?)\n    \}", re.S)
@@ -170,6 +177,89 @@ def lifecycle_events(text):
     return ev
 
 
+def declared_fields(text):
+    """Source-level declarations, not locals or anonymous-class fields. Preserve line numbers."""
+    masked = JAVA_TOKEN.sub(lambda m: m[0] if m[0] in ('{', '}') else re.sub(r'[^\n]', ' ', m[0]), text)
+    scopes, header = [], ""
+    for i, line in enumerate(masked.splitlines()):
+        if scopes and scopes[-1]:
+            left = line.lstrip()
+            mods = MODIFIERS.match(left)
+            match = INSTANCE_FIELD.match(left[mods.end():])
+            if match:
+                for name in match[2].split(','):
+                    yield tuple(scopes), i, mods[0].split(), match[1].strip(), name.strip()
+        for part in re.split(r'([{};])', line):
+            if part == '{':
+                match = CLASS_HEAD.search(header)
+                scopes.append(match[1] if match and '=' not in header and all(scopes) else None)
+                header = ""
+            elif part == '}':
+                if scopes:
+                    scopes.pop()
+                header = ""
+            elif part == ';':
+                header = ""
+            else:
+                header += " " + part
+
+
+def singleton_fields(texts):
+    """Find fields behind source-owned static instance roots, including nested owned objects.
+
+    Resolve source types using package/import names; never guess between unrelated shims sharing a simple name.
+    This is a candidate finder, not a Java parser or points-to analysis.
+    """
+    owners = defaultdict(list)
+    source_lines = {p: text.splitlines() for p, text in texts.items()}
+    for p, text in texts.items():
+        package = classname(p).rpartition('.')[0]
+        for scope, i, mods, typ, name in declared_fields(text):
+            owners[package + '.' + '.'.join(scope)].append((p, i, mods, typ, name))
+
+    @lru_cache(None)
+    def imports(p):
+        return {s.rsplit('.', 1)[-1]: s for s in re.findall(r'(?m)^import\s+([\w$.]+)\s*;', texts[p])}
+
+    def resolve(p, owner, token):
+        package = classname(p).rpartition('.')[0]
+        head, dot, tail = token.partition('.')
+        imported = imports(p).get(head)
+        scopes = owner[len(package) + 1:].split('.')
+        options = ['.'.join([package, *scopes[:i], token]) for i in range(len(scopes), 0, -1)]
+        options += [imported + dot + tail if imported else '', package + '.' + token, token]
+        return next((s for s in options if s in owners), None)
+
+    roots = set()
+    for owner, fields in owners.items():
+        for p, i, mods, typ, name in fields:
+            if 'static' not in mods:
+                continue
+            target = resolve(p, owner, typ.split('<', 1)[0].strip())
+            if target and (re.search(r'(?i)(?:^|\$|_)(instance|singleton)$', name)
+                           or constructs(p, i, name, source_lines)):
+                roots.add(target)
+    visited = set()
+    while roots:
+        owner = roots.pop()
+        if owner in visited:
+            continue
+        visited.add(owner)
+        for p, i, mods, typ, name in owners[owner]:
+            if 'static' in mods:
+                continue
+            # Containers, weak references and ThreadLocals are already candidates at their owning field;
+            # their element types are not themselves process-wide singleton objects.
+            target = resolve(p, owner, typ.split('<', 1)[0].strip())
+            if target and target not in visited and constructs(p, i, name, source_lines):
+                roots.add(target)
+            yield p, i, owner, mods, typ, name
+
+
+def constructs(p, i, name, lines):
+    return bool(re.search(r'(?<![\w$])' + re.escape(name) + r'\s*=\s*new\s+[\w$.]+', '\n'.join(lines[p][i:i + 3])))
+
+
 def main():
     args = sys.argv[1:]
     out = OUT
@@ -183,7 +273,7 @@ def main():
                 if len(p) >= 4 and not ln.startswith("#"):
                     reviewed[(p[0], p[1])] = (p[2], p[3])
     texts = {}
-    for p in java_files():
+    for p in sorted(java_files()):
         try:
             with open(p, encoding="utf-8", errors="replace") as f:
                 texts[p] = f.read()
@@ -191,20 +281,26 @@ def main():
             pass
     # clearing patterns per field name, searched in every file (static fields are mostly referenced by simple name in the owner)
     rows = []
+    owned = defaultdict(lambda: defaultdict(list))
+    for p, i, owner, mods, typ, name in singleton_fields(texts):
+        owned[p][i].append((owner, mods, typ, name))
+    by_field = defaultdict(list)
+    for p, text in texts.items():
+        for token in sorted(set(re.findall(r'\b\w+\b', text))):
+            by_field[token].append(p)
     for p, text in texts.items():
         cn = classname(p)
         lines = text.split("\n")
         events = lifecycle_events(text)
+        candidates = [(i, True, *f) for i, fields in owned[p].items() for f in fields]
         for i, ln in enumerate(lines):
-            if "static" not in ln:
-                continue
-            m = FIELD_RE.match(ln)
-            if not m or "static" not in m.group(1).split():
-                continue
-            mods, typ, name = m.group(1), m.group(2).strip(), m.group(3)
+            if 'static' in ln and (m := FIELD_RE.match(ln)) and 'static' in m[1].split():
+                candidates.append((i, False, cn, m[1].split(), m[2].strip(), m[3]))
+        for i, instance, owner, mods, typ, name in candidates:
+            ln = lines[i]
             if "(" in typ or typ in ("return", "new", "throw", "else"):
                 continue
-            if name.isupper() and "final" in mods.split() and not MUTABLE_TYPE.search(typ) and not re.search(TYPE_CATS[0][1], typ):
+            if not instance and name.isupper() and "final" in mods and not MUTABLE_TYPE.search(typ) and not re.search(TYPE_CATS[0][1], typ):
                 continue  # constant
             if IMMUTABLE_TYPE.match(typ):
                 continue
@@ -225,7 +321,8 @@ def main():
             where = []
             simple = cn.rsplit(".", 1)[1]
             qual_rx = re.compile(r"\b" + re.escape(simple) + r"\s*\.\s*" + re.escape(name) + r"\b")
-            for q, t in texts.items():
+            for q in [p, *(q for q in by_field[name] if q != p)]:
+                t = texts[q]
                 own = q == p
                 if not own and (simple + '.' + name not in t and simple + ' .' + name not in t or not qual_rx.search(t)):
                     continue
@@ -239,7 +336,6 @@ def main():
                             break
                 if len(where) >= 6:
                     break
-            final_ref = "final" in mods.split()
             life = "weak" if weak else ("cleared" if where else "none")
             if life == "cleared" and MUTABLE_TYPE.search(typ) and "ThreadLocal" not in typ and HOLDS_WORLD.search(held_types(typ, text)) \
                     and all(w.startswith(simple + ":") for w in where) and only_consumed(name, lines, i):
@@ -254,14 +350,14 @@ def main():
             # the class column of the reviewed file may be a dotted suffix (v1_7_10.net.minecraft.util.DamageSource); field "*" covers all fields
             rev = None
             for (rc, rf), v in reviewed.items():
-                if rf in (name, "*") and (cn == rc or cn.endswith("." + rc)):
+                if rf in ((name,) if instance else (name, "*")) and (owner == rc or owner.endswith("." + rc)):
                     rev = v
                     if rf == name:
                         break  # the field's own line before the class's
             if rev and (world_local or keeps and rev[0] != "thread"):
                 rev = None
-            rows.append((cn, name, typ.replace("\t", " "), "+".join(cats), ("reviewed-" + rev[0]) if rev else life,
-                         ";".join(where) + (" | hooks:" + hooks if hooks else "") + (" | " + rev[1] if rev else "")))
+            rows.append((owner, name, typ.replace("\t", " "), "+".join(cats), ("reviewed-" + rev[0]) if rev else life,
+                         ";".join(where) + (" | singleton-owned" if instance else "") + (" | hooks:" + hooks if hooks else "") + (" | " + rev[1] if rev else "")))
     rows.sort()
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="\n") as f:
@@ -278,7 +374,18 @@ def main():
             by[c][l] = n
         for c in sorted(by):
             print("  %-14s %s" % (c, by[c]))
+    if "--check" in args:
+        unresolved = [r for r in rows if needs_review(r)]
+        for r in unresolved:
+            print("Unresolved: %s.%s (%s)" % (r[0], r[1], r[4]))
+        return int(bool(unresolved))
+    return 0
+
+
+def needs_review(row):
+    return row[4] in ("none", "consumed", "thread-keeps", "reviewed-left") or (
+        " | singleton-owned" in row[5] and not (row[4].startswith("reviewed-") or row[4] == "world-local"))
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

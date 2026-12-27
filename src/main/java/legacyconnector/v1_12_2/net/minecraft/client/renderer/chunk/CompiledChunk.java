@@ -33,6 +33,16 @@ public class CompiledChunk {
         public boolean isVisible(EnumFacing facing, EnumFacing facing2) {
             return false;
         }
+
+        @Override
+        public List<TileEntity> getTileEntities() {
+            return List.of();
+        }
+
+        @Override
+        public void addTileEntity(TileEntity tileEntity) {
+            throw new UnsupportedOperationException();
+        }
     };
 
     private final boolean[] mcc$layersUsed = new boolean[BlockRenderLayer.values().length];

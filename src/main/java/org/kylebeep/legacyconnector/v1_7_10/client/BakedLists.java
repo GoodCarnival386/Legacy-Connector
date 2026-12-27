@@ -150,6 +150,10 @@ final class BakedLists {
     static boolean tryCall(DisplayLists.Entry e) {
         RenderContext.BakeState now = RenderContext.bakeState();
         if (now == null) {
+            if (RenderContext.depthTestedPass()) {
+                if (e.layers == null) e.layers = new KeptDraw.Layers();
+                e.layers.pass(KeptDraw.frame(), true, RenderContext.writesDepth(), RenderContext::poseKey);
+            }
             if (!SLOT_COPIES) return false;
             KeptDraw.Store<RenderContext.SlotState, DisplayLists.Entry> slots = e.slots;
             if (slots == null) {
@@ -158,6 +162,9 @@ final class BakedLists {
             }
             return drawInSlot(slots);
         }
+        if (e.layers == null && KeptDraw.Layers.watching(KeptDraw.frame())) e.layers = new KeptDraw.Layers();
+        if (e.layers != null && e.layers.wantsBox() && e.baked instanceof Baked known) e.layers.box(known.bounds);
+        if (e.layers != null && now.depthTest() && e.layers.pass(KeptDraw.frame(), false, now.depthWrite(), RenderContext::poseKey)) return false;
         int calls = ++e.calls;
         Baked b = (Baked) e.baked;
         if (b == null || !b.matches(now)) {
@@ -167,6 +174,7 @@ final class BakedLists {
                 release(e);
                 e.off = true;
                 e.kept = new KeptDraw.Store<>(keeping(e.actions, false), KeptDraw.MAX_COPIES);
+                if (e.layers != null) e.kept.layers = e.layers;
                 return false;
             }
             if (LIVE.size() >= MAX_LISTS && b == null) {
@@ -210,12 +218,16 @@ final class BakedLists {
      * pack has its own vertex formats. What was batched before is drawn first, as GL had drawn it by now.
      */
     static boolean drawKept(KeptDraw.Store<RenderContext.BakeState, DisplayLists.Entry> store) {
-        if (!DisplayLists.baking() || RenderContext.clipped() || org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.anyCurrent()
-                || org.kylebeep.legacyconnector.compat.IrisState.overridingShaders()) return false;
-        RenderContext.BakeState now = RenderContext.bakeState();
-        if (now == null) return false;
+        if (!DisplayLists.baking() || org.kylebeep.legacyconnector.compat.IrisState.overridingShaders()) return false;
+        RenderContext.BakeState now = RenderContext.clipped() || org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.anyCurrent() ? null : RenderContext.bakeState();
+        if (now == null) {
+            if (RenderContext.depthTestedPass()) store.layers.pass(KeptDraw.frame(), true, RenderContext.writesDepth(), RenderContext::poseKey);
+            return false;
+        }
+        if (now.depthTest() && store.layers.pass(KeptDraw.frame(), false, now.depthWrite(), RenderContext::poseKey)) return false;
         DisplayLists.Entry e = store.get(now);
         if (e == null || !(e.baked instanceof Baked b)) return false;
+        if (store.layers.wantsBox()) store.layers.box(b.bounds);
         RenderContext.flushPending();
         if (!draw(b)) return false;
         if (b.setsColor != null) RenderContext.setColorAfterBake(b.setsColor);

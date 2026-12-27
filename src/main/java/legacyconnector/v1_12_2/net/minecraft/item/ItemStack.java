@@ -117,6 +117,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
 
     /** Binds this stack as a live view of a modern stack (see {@link #mcc$backing}). */
     public void mcc$bind(net.minecraft.world.item.ItemStack backing) {
+        if (this == EMPTY) return;
         mcc$shareCaps(backing);
         this.mcc$backing = backing;
         this.mcc$seenData = backing.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
@@ -283,6 +284,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
      * changed inside the tag is not seen here, the full comparison of {@link #mcc$commit} finds it.
      */
     public void mcc$commitWrites() {
+        if (this == EMPTY) return;
         var tag = stackTagCompound;
         int writes = tag == null ? 0 : tag.mcc$writes();
         if (tag == mcc$quietTag && writes == mcc$quietWrites && mcc$backing == mcc$quietBacking && !mcc$storedPending

@@ -2,6 +2,9 @@ package org.kylebeep.legacyconnector.v1_7_10.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.authlib.GameProfile;
@@ -86,6 +89,25 @@ class Shears1710Test {
             super.onBlockStartBreak(stack, x + 1, y, z, player);
             return super.onBlockStartBreak(stack, x, y, z, player);
         }
+    }
+
+    @Test
+    void cancelledAndFailedBreaksDoNotLeaveAWorldInTheHandoff() throws Exception {
+        var level = BlocksLevel.of(Map.of());
+        var field = Shears1710.class.getDeclaredField("ASKED");
+        field.setAccessible(true);
+        var asked = (ThreadLocal<?>) field.get(null);
+        assertTrue(Shears1710.asking(level, AT, () -> {
+            Shears1710.asked();
+            assertNotNull(asked.get());
+            return true;
+        }));
+        assertNull(asked.get());
+        assertThrows(IllegalStateException.class, () -> Shears1710.asking(level, AT, () -> {
+            Shears1710.asked();
+            throw new IllegalStateException("failed callback");
+        }));
+        assertNull(asked.get());
     }
 
     @Test
