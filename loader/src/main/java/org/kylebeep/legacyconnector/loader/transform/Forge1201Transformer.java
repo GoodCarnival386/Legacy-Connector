@@ -1332,6 +1332,7 @@ public final class Forge1201Transformer {
                 else other.put(name, data);
             }
         }
+        result.notes.addAll(ShadedMixinExtras1201.apply(classes, other, path -> HostLibraries.classFile(path) != null));
         Mcp1165Names mcp = mcpNames();
         MixinAddedMembers1201.RawNames rawMixins = MixinAddedMembers1201.RawNames.of(classes);
         // a mod method named like a game method that the class calls by SRG id: the two must stay apart once the id takes the Mojang name
