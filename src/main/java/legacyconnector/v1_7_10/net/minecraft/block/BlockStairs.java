@@ -208,7 +208,7 @@ public class BlockStairs extends Block {
     /** Vanilla 1.7.10: placed against a ceiling, or on the upper half of a side, the stairs are upside down (bit 2). */
     @Override
     public int onBlockPlaced(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ, int meta) {
-        return side != 0 && (side == 1 || hitY <= 0.5D) ? meta : meta | 4;
+        return side != 0 && (side == 1 || !(hitY > 0.5D)) ? meta : meta | 4;
     }
 
     /**

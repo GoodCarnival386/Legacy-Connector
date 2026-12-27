@@ -41,6 +41,7 @@ public class ModifiableAttributeInstance implements IAttributeInstance {
 
     @Override
     public Collection<AttributeModifier> getModifiersByOperation(int operation) {
+        if (operation < 0 || operation > 2) return null;
         List<AttributeModifier> out = new ArrayList<>();
         for (AttributeModifier m : modifiers.values()) if (m.getOperation() == operation) out.add(m);
         return out;

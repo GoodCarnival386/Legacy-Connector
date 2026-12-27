@@ -60,7 +60,7 @@ public class BlockPistonMoving extends BlockContainer {
 
     @Override
     public int quantityDropped(Random random) {
-        return 0;
+        return 1; // of nothing (getItemDropped)
     }
 
     @Override

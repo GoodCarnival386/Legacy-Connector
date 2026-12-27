@@ -126,7 +126,7 @@ public class BlockShulkerBox extends BlockContainer {
 
     @Override
     public MapColor getMapColor(IBlockState state, IBlockAccess worldIn, BlockPos pos) {
-        return MapColor.getBlockColor(color);
+        return blockMapColor; // the same for every colour
     }
 
     @Override

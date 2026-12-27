@@ -24,6 +24,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
 import org.kylebeep.legacyconnector.v1_12_2.compat.srparasites.SrpStationary1122;
 
@@ -502,7 +503,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             var table = l.mcc$lootTable();
             if (table != null) {
                 return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
-                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(org.kylebeep.legacyconnector.core.Ids.modernModId(table.getNamespace()),
+                        "minecraft".equals(table.getNamespace()) ? legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableList.mcc$game(table)
+                        : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(UnitIds1122.modernModId(table.getNamespace()),
                                 table.getPath()));
             }
         }
@@ -1475,7 +1477,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             if (reason == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) return true;
             return l.getCanSpawnHere();
         } catch (RuntimeException | LinkageError e) {
-            return false;
+            // a rule that throws refuses every spawn of the class: say so once instead of leaving a mob that never appears
+            return org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("getCanSpawnHere", l, e, false);
         } finally {
             if (region) l.mcc$worldOverride = null;
         }

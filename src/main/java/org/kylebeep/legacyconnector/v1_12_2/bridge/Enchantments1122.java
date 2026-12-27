@@ -15,6 +15,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import org.kylebeep.legacyconnector.core.EnchantmentIds;
 import org.kylebeep.legacyconnector.core.Ids;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -120,7 +121,7 @@ public final class Enchantments1122 {
 
     /** The id earlier builds gave: the registry name as it is. */
     private static ResourceLocation formerId(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
-        return name == null ? null : ResourceLocation.tryBuild(Ids.modernModId(name.getNamespace()), Ids.normalizePath(name.getPath()));
+        return name == null ? null : ResourceLocation.tryBuild(UnitIds1122.modernModId(name.getNamespace()), Ids.normalizePath(name.getPath()));
     }
 
     private static synchronized EnchantmentIds.Ids name(boolean anew) {

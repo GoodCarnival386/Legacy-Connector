@@ -26,9 +26,4 @@ public class BlockHay extends BlockRotatedPillar {
         blockIcon = register.registerIcon(getTextureName() + "_side");
     }
 
-    /** Hay keeps no variants: the axis bits are not part of the dropped item. */
-    @Override
-    public int damageDropped(int meta) {
-        return 0;
-    }
 }

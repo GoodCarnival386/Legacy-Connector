@@ -376,6 +376,8 @@ def run(names, scs):
     summary, rows_out, logs = "", [], {}
     for n, g in zip(names, games):
         log = read(os.path.join(work, n, "latest.log")) or read(os.path.join(g, "logs", "latest.log"))
+        for early in sorted(glob.glob(os.path.join(work, n, "start*-latest.log"))):  # the starts before the last one (step `restart`)
+            logs.setdefault(read(early), []).append("%s, %s" % (n, os.path.basename(early)[:-11]))
         logs.setdefault(log, []).append(n)
         if scs[n].server is not None:
             server_log = read(os.path.join(work, n, "server-latest.log"))
