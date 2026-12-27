@@ -12,7 +12,8 @@ public class DynamicTexture extends AbstractTexture {
     private final int[] dynamicTextureData;
     private final int width;
     private final int height;
-    private net.minecraft.client.renderer.texture.DynamicTexture modern;
+    /** Not typed as the game's class: a dedicated server, which refuses that one, would load it to check the assignment. */
+    private org.kylebeep.legacyconnector.core.client.PatientDynamicTexture modern;
 
     public DynamicTexture(BufferedImage bufferedImage) {
         this(bufferedImage.getWidth(), bufferedImage.getHeight());
@@ -33,7 +34,7 @@ public class DynamicTexture extends AbstractTexture {
     /** The modern texture, created on first use. */
     public synchronized org.kylebeep.legacyconnector.core.client.PatientDynamicTexture mcc$modern() {
         if (modern == null) modern = org.kylebeep.legacyconnector.core.client.PatientDynamicTexture.of(width, height, dynamicTextureData);
-        return (org.kylebeep.legacyconnector.core.client.PatientDynamicTexture) modern;
+        return modern;
     }
 
     /** Copies the ARGB array into the modern texture and uploads it (on the render thread; later when called elsewhere). */
@@ -57,7 +58,7 @@ public class DynamicTexture extends AbstractTexture {
 
     @Override
     public void deleteGlTexture() {
-        net.minecraft.client.renderer.texture.DynamicTexture m;
+        org.kylebeep.legacyconnector.core.client.PatientDynamicTexture m;
         synchronized (this) {
             m = modern;
             modern = null;
