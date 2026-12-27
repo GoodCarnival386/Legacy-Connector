@@ -12,6 +12,7 @@ import java.util.TreeSet;
 import legacyconnector.v1_7_10.net.minecraft.client.audio.ISound;
 import legacyconnector.v1_7_10.net.minecraft.client.audio.SoundCategory;
 import legacyconnector.v1_7_10.net.minecraft.client.audio.SoundHandler;
+import legacyconnector.v1_7_10.net.minecraft.client.audio.SoundManager;
 import legacyconnector.v1_7_10.net.minecraftforge.client.event.sound.PlaySoundEvent17;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -104,7 +105,7 @@ class SoundEventNames1710Test {
         SoundInstance sound = new SimpleSoundInstance(ResourceLocation.parse("entity.creeper.primed"), SoundSource.HOSTILE, 1.0F, 0.5F, RandomSource.create(1L), true, 7,
                 SoundInstance.Attenuation.NONE, 1.5D, 64.0D, -2.5D, false);
         ISound view = SoundHandler.INSTANCE.mcc$legacy(sound);
-        var event = new PlaySoundEvent17((String) null, view, SoundCategory.mcc$of(sound.getSource()));
+        var event = new PlaySoundEvent17((SoundManager) null, view, SoundCategory.mcc$of(sound.getSource()));
         assertEquals("creeper.primed", event.name);
         assertSame(view, event.result);
         assertEquals("minecraft:creeper.primed", view.getPositionedSoundLocation().toString());

@@ -303,6 +303,7 @@ entity.player.hurt_sweet_berry_bush	game.player.hurt
 entity.player.levelup	random.levelup
 entity.player.small_fall	game.player.hurt.fall.small
 entity.player.splash	game.player.swim.splash
+entity.player.swim	game.player.swim
 entity.player.teleport	mob.endermen.portal
 entity.sheep.ambient	mob.sheep.say
 entity.sheep.death	mob.sheep.say

@@ -26,6 +26,7 @@ HAND = {
     "block.glass.place": "step.stone",  # Block$1.func_150496_b
     "entity.fishing_bobber.throw": "random.bow",  # ItemFishingRod.onItemRightClick
     "entity.ocelot.death": "mob.cat.hitt",  # EntityOcelot.getDeathSound
+    "entity.player.swim": "game.player.swim",  # EntityPlayer.getSwimSound
     "music.under_water": "music.game", "music.nether.warped_forest": "music.game.nether",
 }
 for _now, _then in (("ambient", "say"), ("hurt", "hurt"), ("death", "death"), ("step", "step")):  # one class, EntitySkeleton
