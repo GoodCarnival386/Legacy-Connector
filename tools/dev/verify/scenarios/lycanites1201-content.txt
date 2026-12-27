@@ -40,5 +40,6 @@ wait 20
 shot creative
 expect ^closed$ :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{mc.player.closeContainer();mc.setScreen(null);return 'closed';}catch(e){return 'ERR '+e;}}})).get()
 wait 10
-survey entities
+# Fear removes itself in its first tick without a player to haunt (EntityFear's own aiStep)
+survey entities known=GONE@lycanitesmobs:fear
 survey blocks

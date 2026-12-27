@@ -31,7 +31,8 @@ wait 10
 shot nuclear
 expect ^closed$ :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{mc.player.closeContainer();mc.setScreen(null);return 'closed';}catch(e){return 'ERR '+e;}}})).get()
 wait 10
-survey entities
+# the xenon gas sinks and becomes a gas block over a solid block (the mod's XenonBubbleEntityTickProcedure), so it is gone before its picture
+survey entities known=GONE@enlightened_end:disturbed_xenon_gas
 shot survey-creatures1192-end
 survey blocks
 logabsent (Reported exception thrown|Rendering entity in world|Rendering Block Entity)
