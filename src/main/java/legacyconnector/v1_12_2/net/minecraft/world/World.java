@@ -82,7 +82,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
     public java.util.ArrayList<Object> capturedBlockSnapshots = new java.util.ArrayList<>();
     public final List<Object> eventListeners = new ArrayList<>();
-    public final List<Entity> weatherEffects = new ArrayList<>();
+    public final List<Entity> weatherEffects = new org.kylebeep.legacyconnector.v1_12_2.bridge.WeatherEffects1122.Effects(this);
 
     /** Phantom: redirected to {@link #mcc$get$worldBorder}. */
     @Deprecated
@@ -2654,11 +2654,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean addWeatherEffect(Entity entity) {
-        boolean added = spawnEntity(entity);
-        if (added) {
+        if (entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.effect.EntityLightningBolt && entity.mcc$hosted() && mcc$liveLevel() != null) {
+            // a mod's own kind of bolt was never an entity of the world, only ticked from this list; every client was shown a plain bolt for it
+            if (legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityJoinWorldEvent(entity, this))) return false;
             weatherEffects.add(entity);
-            org.kylebeep.legacyconnector.v1_12_2.bridge.WeatherEffects1122.track(this, mcc$liveLevel());
+            org.kylebeep.legacyconnector.v1_12_2.bridge.WeatherEffects1122.draw(mcc$liveLevel(), entity);
+            return true;
         }
+        boolean added = spawnEntity(entity);
+        if (added) ((org.kylebeep.legacyconnector.v1_12_2.bridge.WeatherEffects1122.Effects) weatherEffects).keep(entity);
         return added;
     }
 
@@ -3306,10 +3310,18 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 checkLight ? acc().getBiome(p).value().shouldSnow(acc(), p) : acc().getBiome(p).value().coldEnoughToSnow(p)); // without the light: the cold alone
     }
 
+    /** One step of the game's own weather. */
     public void updateWeatherBody() {
+        org.kylebeep.legacyconnector.core.WeatherStep.run(mcc$level());
     }
 
+    /** The rain and thunder strength start at the saved weather. */
     public void calculateInitialWeatherBody() {
+        org.kylebeep.legacyconnector.core.WeatherStep.startFromData(mcc$level());
+    }
+
+    protected void updateWeather() {
+        mcc$get$provider(this).updateWeather();
     }
 
     public int getLastLightningBolt() {
@@ -3993,9 +4005,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     // ---- gap batch: members mods reach that only linked to a placeholder (kept together at the end)
 
-    /** 1.12 rolled the first weather of a new world here; the modern level keeps its stored weather, so this only runs the mod hook. */
+    /** The provider decides; its own answer is {@link #calculateInitialWeatherBody}, the strengths of the saved weather. */
     public void calculateInitialWeather() {
-        calculateInitialWeatherBody();
+        mcc$get$provider(this).calculateInitialWeather();
     }
 
     /** Phantom: redirected to {@code mcc$get$unloadedEntityList}: entities a mod adds are taken out of the world. */

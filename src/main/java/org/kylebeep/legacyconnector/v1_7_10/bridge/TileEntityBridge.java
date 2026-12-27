@@ -218,6 +218,7 @@ public final class TileEntityBridge {
 
     static {
         org.kylebeep.legacyconnector.core.ViewSweeper.register("1.7.10 block entity", VIEWS, org.kylebeep.legacyconnector.core.ViewLiveness::blockEntityGone);
+        org.kylebeep.legacyconnector.core.HostedMovingPiston.reads("1.7.10", LegacyMovingPiston1710::read);
     }
 
     /**

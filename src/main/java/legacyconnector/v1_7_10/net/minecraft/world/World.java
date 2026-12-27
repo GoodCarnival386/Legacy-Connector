@@ -3865,20 +3865,18 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     // ------------------------------------------------------------------ weather, snow and ice
 
-    /** Weather runs in the modern level; a provider's {@code updateWeather} reaches this and leaves it to the level. */
+    /** One step of the game's own weather. */
     public void updateWeatherBody() {
+        org.kylebeep.legacyconnector.core.WeatherStep.run(mcc$fullLevel());
     }
 
     public void updateWeather() {
         mcc$get$provider(this).updateWeather();
     }
 
-    /** The rain and thunder strength start at the saved weather (the modern level does this when it loads). */
+    /** The rain and thunder strength start at the saved weather. */
     public void calculateInitialWeatherBody() {
-        Level level = mcc$fullLevel();
-        if (level == null) return;
-        level.setRainLevel(level.getLevelData().isRaining() ? 1.0F : 0.0F);
-        level.setThunderLevel(level.getLevelData().isThundering() ? 1.0F : 0.0F);
+        org.kylebeep.legacyconnector.core.WeatherStep.startFromData(mcc$fullLevel());
     }
 
     public void calculateInitialWeather() {
@@ -4363,10 +4361,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** Lightning a mod creates strikes as a modern lightning bolt (fire, damage, sound and flash included). */
     public boolean addWeatherEffect(Entity entity) {
-        if (!(entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt)
-                || !(mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level)) {
-            return false;
-        }
+        Level level = mcc$liveLevel();
+        if (!(entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt) || level == null) return false;
         var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level);
         if (bolt == null) return false;
         bolt.moveTo(Entity.mcc$get$posX(entity), Entity.mcc$get$posY(entity), Entity.mcc$get$posZ(entity));
@@ -4375,7 +4371,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             bolt.setVisualOnly(true);
             org.kylebeep.legacyconnector.v1_7_10.bridge.WeatherEffects1710.add(level, entity);
         }
-        return level.addFreshEntity(bolt);
+        return level.isClientSide() ? EntityBridge.addOnClient(level, bolt) : level.addFreshEntity(bolt); // a client's own bolt is its own
     }
 
     /** The legacy entity update; see {@link org.kylebeep.legacyconnector.core.EntityUpdates}. */

@@ -65,6 +65,36 @@ public final class LegacyMovingPiston1122 extends HostedMovingPiston {
         return new LegacyMovingPiston1122(at, there, tile);
     }
 
+    static LegacyMovingPiston1122 read(BlockPos at, BlockState there, net.minecraft.nbt.CompoundTag tag) {
+        try {
+            TileEntity tile = TileEntityBridge1122.createAndLoad(null, null, null, new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(tag));
+            return tile == null ? null : new LegacyMovingPiston1122(at, there, tile);
+        } catch (RuntimeException | LinkageError failure) {
+            return LegacyCall.failed("TileEntity.readFromNBT", tag.getString("id"), failure, null);
+        }
+    }
+
+    @Override
+    protected String version() {
+        return "1.12.2";
+    }
+
+    @Override
+    protected net.minecraft.nbt.CompoundTag write() {
+        try {
+            return legacy.writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound()).mcc$modern();
+        } catch (RuntimeException | LinkageError failure) {
+            return LegacyCall.failed("TileEntity.writeToNBT", legacy, failure, null);
+        }
+    }
+
+    /** One read with its chunk gets the world then. */
+    @Override
+    public void setLevel(Level level) {
+        super.setLevel(level);
+        if (legacy.getWorld() == null) legacy.setWorld(WorldBridge1122.wrap(level));
+    }
+
     @Override
     public void legacyTick(Level level) {
         if (legacy.isInvalid() || !(legacy instanceof ITickable ticks)) return;
