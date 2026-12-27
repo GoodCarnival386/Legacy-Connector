@@ -23,7 +23,7 @@ for v in "${versions[@]}"; do
   fi
   jar="$dir/$v.jar"; command -v cygpath > /dev/null && jar=$(cygpath -m "$jar")
   ./gradlew originalCheck -q --no-build-cache -PoriginalVersion="$v" -PoriginalJar="$jar" > "$dir/out.txt" 2> "$dir/err.txt"
-  cat "$dir/out.txt"
+  grep -vE "^\[[0-9:]+\] |StatusConsoleListener" "$dir/out.txt" # without what the old classes log
   last=$(grep "^original check $v: " "$dir/out.txt" | tail -2)
   case "$last" in
     *": ok"*) summary "$last";;
