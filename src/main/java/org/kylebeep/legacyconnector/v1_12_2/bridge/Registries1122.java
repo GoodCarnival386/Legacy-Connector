@@ -514,12 +514,21 @@ public final class Registries1122 {
         private final Set<ResourceLocation> unasked = new java.util.HashSet<>();
 
         /** {@link #find} for such an answer. */
-        synchronized V mcc$unasked(ResourceLocation name) {
-            V known = byName.get(name);
-            if (known != null) return known;
-            V value = find(name);
-            if (byName.containsKey(name)) unasked.add(name);
-            return value;
+        V mcc$unasked(ResourceLocation name) {
+            synchronized (makersLock()) {
+                synchronized (this) {
+                    V known = byName.get(name);
+                    if (known != null) return known;
+                    V value = find(name);
+                    if (byName.containsKey(name)) unasked.add(name);
+                    return value;
+                }
+            }
+        }
+
+        /** What to hold before this registry's own lock when an entry may have to be made, see {@link #find}. */
+        private Object makersLock() {
+            return type == Block.class || type == Item.class ? Vanilla1122.class : this;
         }
 
         /** Types a registry whose entry class is synthesized: the class is looked up by its legacy name once. */
@@ -1093,7 +1102,7 @@ public final class Registries1122 {
         }
 
         @Override
-        public synchronized boolean containsKey(ResourceLocation key) {
+        public boolean containsKey(ResourceLocation key) {
             return find(key) != null;
         }
 
@@ -1104,7 +1113,7 @@ public final class Registries1122 {
 
         /** The block registry has a default: an unknown name gave air in 1.12, never null (Bonsai Trees builds states from missing blocks). */
         @Override
-        public synchronized V getValue(ResourceLocation key) {
+        public V getValue(ResourceLocation key) {
             V v = find(key);
             if (v == null && key != null) {
                 ResourceLocation aliased = mcc$dealias(key);
@@ -1127,9 +1136,22 @@ public final class Registries1122 {
         }
 
         /** What is registered under the name, or null. */
+        public V find(ResourceLocation key) {
+            synchronized (this) {
+                ensureVanilla();
+                V known = byName.get(key);
+                // one only the layer asked for so far gets its place now that somebody else does, in make
+                if (known != null && !unasked.contains(key) && (hidden == null || !hidden.test(known))) return known;
+            }
+            // Making a vanilla wrapper takes Vanilla1122's lock, whose own methods hold it while they take this registry's: taken in the other
+            // order here, the render thread (tooltips for the search tree) and the server thread froze each other for good.
+            synchronized (makersLock()) {
+                return make(key);
+            }
+        }
+
         @SuppressWarnings("unchecked")
-        public synchronized V find(ResourceLocation key) {
-            ensureVanilla();
+        private synchronized V make(ResourceLocation key) {
             Vanilla1122.ensureLoaded();
             V v = byName.get(key);
             if (v != null && !unasked.isEmpty() && unasked.remove(key)) {
