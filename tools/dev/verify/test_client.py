@@ -254,6 +254,42 @@ class GroupTest(unittest.TestCase):
         self.assertEqual(reason("expect ^a :: java.lang.System.setProperty('a','b')"), "System.setProperty")
         self.assertEqual(reason("expect ^a :: read('config/x.toml')"), "config/")
 
+    def test_restart_and_later(self):
+        head = "mods: 1.12.2 Old\nmods: 1.20.1 New\nlater: New\n"
+        sc = client.parse_scenario("x", head + "wait 1\nrestart +New\nrestart\nrestart -New")
+        self.assertEqual(["New"], sc.later)
+        self.assertEqual(["control", "restart", "restart", "restart"], [st.kind for st in sc.steps])
+        self.assertEqual("restart", client.solo_reason(sc))
+        self.assertEqual("restart", client.solo_reason(client.parse_scenario("x", "mods: 1.12.2 Old\nlater: Old\nwait 1")))
+        for bad in ("restart New", "restart +Newer", "restart -"):
+            with self.assertRaises(client.ScenarioError):
+                client.parse_scenario("x", head + bad)
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("x", "mods: 1.12.2 Old\nlater: New\nwait 1")
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("x", "server:\nmods: 1.12.2 Old\nrestart")
+
+    def test_mods_come_and_go(self):
+        with tempfile.TemporaryDirectory() as d:
+            jars = []
+            for ver, name in (("1.12.2", "Old-1.jar"), ("1.20.1", "New-2.jar"), (".", "lib.jar")):
+                p = os.path.join(d, "jars", name)
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                open(p, "w").close()
+                jars.append((ver, p))
+            mods, game = [("1.12.2", "Old"), ("1.20.1", "New"), (".", "lib")], os.path.join(d, "game")
+
+            def there():
+                return sorted(f for _, _, fs in os.walk(os.path.join(game, "mods")) for f in fs)
+            client.change_mods("restart +Old +lib +New", mods, jars, game)
+            self.assertEqual(["New-2.jar", "Old-1.jar", "lib.jar"], there())
+            self.assertTrue(os.path.isfile(os.path.join(game, "mods", "1.20.1", "New-2.jar")))
+            client.change_mods("restart -New", mods, jars, game)
+            self.assertEqual(["Old-1.jar", "lib.jar"], there())
+            client.change_mods("restart -New", mods, jars, game)
+            client.change_mods("restart", mods, jars, game)
+            self.assertEqual(["Old-1.jar", "lib.jar"], there())
+
     def test_new_world_clock_stops_before_it_is_set(self):
         # a clock set to noon and stopped a few ticks later stands at 6051, not 6000 (BuildCraft 1.4.7's redstone engine then never runs)
         setup = list(client.WORLD_SETUP)

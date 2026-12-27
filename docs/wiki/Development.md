@@ -747,6 +747,7 @@ steps: smartmoving1710                the steps of another scenario run here, wi
 connect                               joins it (connect host:port joins another server); the step waits until the player is in the server's world
 cmd /give @s thaumcraft:itemthaumonomicon   any RemoteControl verb as is (cmd, wait n, slot n, look yaw pitch, use, useitem, holduse n, button 0|1|2 [n] (a real mouse click, input events included), forcekey/forcebutton n on|off, ...)
 open <folder>                             opens that world of saves/ (one the scenario wrote), answering yes to the layer's question; waits until the player is in it
+restart [+<jar fragment>|-<jar fragment> ...]   saves and quits, puts jars of the mods: lines in the mods folder (+) or takes them out (-), starts the game again and opens the same world, the player where it was; `later: <jar fragment>` in the header leaves a jar out of the first start (twoversions1122-world: a second version of a mod comes and goes). The logs of the earlier starts are start<n>-latest.log beside the pictures
 reload                                    saves, closes and opens the singleplayer world again (what quit and rejoin does to chunks, entities and block entities); the step waits until the player is back
 expect LegacyScreen :: mc.screen == null ? "none" : mc.screen.getClass().getName()
 shot tc4-book                         screenshot
