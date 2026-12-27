@@ -235,6 +235,7 @@ public class DataWatcher {
     }
 
     public List<WatchableObject> getChanged() {
+        if (!objectChanged) return null; // new entries alone are no change: they go with the entity
         List<WatchableObject> out = new ArrayList<>();
         for (WatchableObject o : watched.values()) {
             if (o.watched) {

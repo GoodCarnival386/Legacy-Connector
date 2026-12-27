@@ -303,10 +303,12 @@ class Numbers1122Test {
         assertNull(Item.getItemById(start));
     }
 
-    /** Builds from before the tables numbered everything, the game's own too, by its place in the registry. */
-    private static Map<String, Integer> places(legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespaced<ResourceLocation, ?> registry) {
+    /** Builds from before the tables numbered everything, the game's own too, by its place in the registry as it was filled: not the order {@code getKeys} lists, which is that of the numbers since. */
+    private static Map<String, Integer> places(Object registry) throws Exception {
         Map<String, Integer> out = new java.util.LinkedHashMap<>();
-        for (var name : registry.getKeys()) out.put(name.toString(), out.size());
+        var filled = registry.getClass().getDeclaredField("byName");
+        filled.setAccessible(true);
+        for (Object name : ((Map<?, ?>) filled.get(registry)).keySet()) out.put(name.toString(), out.size());
         return out;
     }
 
@@ -324,14 +326,14 @@ class Numbers1122Test {
     }
 
     @Test
-    void aWorldOfAnEarlierBuildKeepsTheNumbersItHad() {
+    void aWorldOfAnEarlierBuildKeepsTheNumbersItHad() throws Exception {
         assertNotNull(Blocks.STONE);
         assertNotNull(Items.DIAMOND);
         Block a = block("j");
         Item b = item("k");
         Item.getIdFromItem(modern(net.minecraft.world.item.Items.TRIDENT)); // asked for while mods load: it had joined the registry
-        var blocks = places(Block.REGISTRY);
-        var items = places(Item.REGISTRY);
+        var blocks = places(Registries1122.BLOCKS);
+        var items = places(Registries1122.ITEMS);
         assertTrue(items.containsKey("minecraft:trident"));
         var tables = lane.build(Map.of(), true);
         lane.use(tables, true);

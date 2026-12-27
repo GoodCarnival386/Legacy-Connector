@@ -134,10 +134,11 @@ public class Block {
         this.textureName = org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaObjects1710.texture(info.legacyName());
         BlockBridge.initVanilla(this, info);
         this.blockIndexInTexture = mcc$vanillaTerrainIndex(info.legacyName());
-        this.setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F);
-        this.opaque = this.isOpaqueCube();
+        this.mcc$rowBounds("bounds");
+        this.opaque = mcc$row != null ? mcc$row.flag("full", mcc$row.opaqueCube()) : this.isOpaqueCube();
         this.canBlockGrass = !blockMaterial.getCanBlockGrass();
         if (mcc$row != null) {
+            this.enableStats = mcc$row.flag("stats", true);
             this.blockHardness = mcc$row.hardness();
             this.blockResistance = mcc$row.resistance();
             this.lightValue = mcc$row.light();
@@ -152,6 +153,19 @@ public class Block {
 
     /** 1.7.10's values for a vanilla block (VanillaObjects1710), or null. */
     private org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaObjects1710.BlockRow mcc$row;
+    /** The bounds 1.7.10 gave the vanilla block without a world (under {@code key}, else those it was made with); a whole block where it set none. */
+    private void mcc$rowBounds(String key) {
+        float[] b = mcc$row == null ? null : mcc$row.box(key);
+        if (b == null && mcc$row != null) b = mcc$row.box("bounds");
+        if (b == null) this.setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F);
+        else this.setBlockBounds(b[0], b[1], b[2], b[3], b[4], b[5]);
+    }
+
+    /** A yes/no answer of 1.7.10's vanilla block without a world, or null where this is none of them. */
+    private Boolean mcc$rowFlag(String key, boolean usual) {
+        return mcc$row != null && mcc$vanillaShell() ? mcc$row.flag(key, usual) : null;
+    }
+
     /** The stand-in for a block 1.7.10 did not have: its values come from the modern block. */
     public boolean mcc$modernOnly() {
         return mcc$vanilla != null && mcc$row == null;
@@ -279,6 +293,7 @@ public class Block {
         if (found == null) {
             try {
                 found = BlockBridge.byId(Integer.parseInt(name)); // 1.7.10 also takes a number written as text (configs, commands)
+                if (found == null) found = legacyconnector.v1_7_10.net.minecraft.init.Blocks.air; // and answers air for one nobody has
             } catch (NumberFormatException e) {
                 // a name
             }
@@ -472,7 +487,7 @@ public class Block {
     }
 
     public MapColor getMapColor(int meta) {
-        if (mcc$row != null && mcc$vanillaShell() && meta >= 0 && meta < mcc$row.mapColor().length) return MapColor.mapColorArray[mcc$row.mapColor()[meta]];
+        if (mcc$row != null && mcc$vanillaShell()) return MapColor.mapColorArray[mcc$row.mapColor()[mcc$row.at(meta)]];
         return blockMaterial.getMaterialMapColor();
     }
 
@@ -743,6 +758,7 @@ public class Block {
     }
 
     public int tickRate(World world) {
+        if (mcc$row != null && mcc$vanillaShell() && mcc$row.more().get("tick") != null) return Integer.parseInt(mcc$row.more().get("tick"));
         return tickRate();
     }
 
@@ -811,7 +827,8 @@ public class Block {
     }
 
     public float getAmbientOcclusionLightValue() {
-        return isNormalCube() ? 0.2F : 1.0F;
+        if (mcc$row != null && mcc$vanillaShell() && mcc$row.more().get("shade") != null) return Float.parseFloat(mcc$row.more().get("shade"));
+        return isBlockNormalCube() ? 0.2F : 1.0F;
     }
 
     public legacyconnector.v1_7_10.net.minecraft.item.ItemStack getPickBlock(legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition target,
@@ -866,7 +883,8 @@ public class Block {
     public boolean getBlocksMovement(IBlockAccess world, int x, int y, int z) {
         var state = mcc$shellState(world, x, y, z);
         if (state != null) return state.isPathfindable(net.minecraft.world.level.pathfinder.PathComputationType.LAND);
-        return !getMaterial().blocksMovement();
+        Boolean walk = mcc$rowFlag("walk", !getMaterial().blocksMovement());
+        return walk != null ? walk : !getMaterial().blocksMovement();
     }
 
     /** Forge 1.7.10: the wither and the dragon may not break the blocks the game protects from them (the modern immunity tags). */
@@ -1226,6 +1244,7 @@ public class Block {
     }
 
     public void setBlockBoundsForItemRender() {
+        if (mcc$row != null && mcc$vanillaShell()) mcc$rowBounds("item");
     }
 
     public void getSubBlocks(Item item, CreativeTabs tab, List list) {
@@ -1627,6 +1646,8 @@ public class Block {
     public boolean canProvidePower() {
         // a vanilla block (redstone block, observer, trapped chest...) whose class does not answer itself is a power source as its modern block says;
         // wires of legacy mods (RedLogic) only connect to blocks that answer true
+        Boolean power = mcc$rowFlag("power", false);
+        if (power != null) return power;
         if (mcc$vanillaShell()) {
             try {
                 var state = mcc$plainVanillaState();
@@ -1676,6 +1697,8 @@ public class Block {
     }
 
     public boolean hasComparatorInputOverride() {
+        Boolean comparator = mcc$rowFlag("comparator", false);
+        if (comparator != null) return comparator;
         if (mcc$vanillaShell()) {
             try {
                 var state = mcc$modern != null ? mcc$modern.defaultBlockState()
@@ -1703,6 +1726,7 @@ public class Block {
     public void setBlockBoundsBasedOnState(IBlockAccess world, int x, int y, int z) {
         // a vanilla block whose class does not answer itself (a door, cake, cocoa, a fence...): its bounds are the modern outline at the
         // position, as 1.7.10's own class set them; legacy ray traces and selection boxes read them
+        if (mcc$row != null && mcc$vanillaShell() && mcc$row.flag("fixed", false)) return; // those never change theirs (a sapling, a mushroom, carrots)
         var shape = mcc$shellShape(world, x, y, z, false);
         if (shape != null && !shape.isEmpty()) {
             var b = shape.bounds();
@@ -1750,6 +1774,11 @@ public class Block {
             if (shape.isEmpty()) return null;
             var box = shape.bounds();
             return AxisAlignedBB.getBoundingBox(x + box.minX, y + box.minY, z + box.minZ, x + box.maxX, y + box.maxY, z + box.maxZ);
+        }
+        if (mcc$row != null && mcc$vanillaShell()) {
+            if ("-".equals(mcc$row.more().get("solid"))) return null;
+            float[] b = mcc$row.box("solid");
+            if (b != null) return AxisAlignedBB.getBoundingBox(x + b[0], y + b[1], z + b[2], x + b[3], y + b[4], z + b[5]);
         }
         return AxisAlignedBB.getBoundingBox(x + minX, y + minY, z + minZ, x + maxX, y + maxY, z + maxZ);
     }
@@ -1817,9 +1846,9 @@ public class Block {
 
     public Item getItemDropped(int meta, Random random, int fortune) {
         var row = mcc$dropRow();
-        if (row != null && meta >= 0 && meta < row.itemDropped().length) {
+        if (row != null) {
             // 1.7.10's dropped item ("=" the block's own item, "-" none)
-            String d = row.itemDropped()[meta];
+            String d = row.itemDropped()[row.at(meta)];
             if (d.equals("-")) return null;
             if (!d.equals("=")) return Item.itemRegistry.getObject(d) instanceof Item i ? i : null;
         }
@@ -1828,7 +1857,7 @@ public class Block {
 
     public int damageDropped(int meta) {
         var row = mcc$dropRow();
-        if (row != null && meta >= 0 && meta < row.damageDropped().length) return row.damageDropped()[meta];
+        if (row != null) return row.damageDropped()[row.at(meta)];
         return 0;
     }
 
@@ -2026,6 +2055,8 @@ public class Block {
     }
 
     public Item getItem(World world, int x, int y, int z) {
+        String own = world == null && mcc$row != null && mcc$vanillaShell() ? mcc$row.more().getOrDefault("pick", "=") : null;
+        if (own != null) return own.equals("-") ? null : own.equals("=") ? Item.getItemFromBlock(this) : Item.itemRegistry.getObject(own) instanceof Item i ? i : null;
         if (mcc$vanilla != null) {
             ItemStack pick = mcc$vanillaPick(world, x, y, z);
             return pick == null ? null : pick.getItem();

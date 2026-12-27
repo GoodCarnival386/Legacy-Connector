@@ -1175,10 +1175,21 @@ public final class Registries1122 {
             return key;
         }
 
+        /** The game's own entries by their numbers, as 1.12.2 lists them, and behind them the mods' as they came. */
+        private java.util.List<Map.Entry<ResourceLocation, V>> inGameOrder() {
+            java.util.List<Map.Entry<ResourceLocation, V>> out = new ArrayList<>(byName.entrySet());
+            Map<String, Integer> numbers = game != null ? game : vanillaIds;
+            if (numbers == null || numbers.isEmpty()) return out;
+            out.sort(java.util.Comparator.comparingInt(e -> "minecraft".equals(e.getKey().getNamespace()) ? numbers.getOrDefault(e.getKey().getPath(), Integer.MAX_VALUE) : Integer.MAX_VALUE));
+            return out;
+        }
+
         @Override
         public synchronized Set<ResourceLocation> getKeys() {
             ensureVanilla();
-            return Collections.unmodifiableSet(new java.util.LinkedHashSet<>(byName.keySet()));
+            java.util.Set<ResourceLocation> out = new java.util.LinkedHashSet<>();
+            for (var e : inGameOrder()) out.add(e.getKey());
+            return Collections.unmodifiableSet(out);
         }
 
         @Override
@@ -1187,7 +1198,11 @@ public final class Registries1122 {
             // one immutable snapshot per change of the registry: mods scan it per call (EntityList.getKey per entity per tick), and a copy per call
             // was a fifth of the server thread of a 1.12.2 pack
             var s = valuesSnapshot;
-            if (s == null) valuesSnapshot = s = Collections.unmodifiableList(new ArrayList<>(byName.values()));
+            if (s == null) {
+                java.util.List<V> values = new ArrayList<>(byName.size());
+                for (var e : inGameOrder()) values.add(e.getValue());
+                valuesSnapshot = s = Collections.unmodifiableList(values);
+            }
             return s;
         }
 

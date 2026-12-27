@@ -131,8 +131,7 @@ public interface IBlockState extends IBlockProperties {
     }
 
     default boolean isNormalCube() {
-        Material m = getMaterial();
-        return m != null && m.isOpaque() && isFullCube();
+        return getBlock().isNormalCube(this);
     }
 
     // ------------------------------------------------------------------ per-state forms of the block's IBlockAccess hooks
