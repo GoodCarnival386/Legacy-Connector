@@ -1,6 +1,7 @@
 # A chunk loader a player placed on an original 1.12.2 Forge server, far from the spawn chunks (spec forge1122tickets): after the conversion its chunk is loaded with
 # nobody near, because the ticket of the original forcedchunks.dat reaches the mod's callback; once, and again after a reload.
 #   SEARCH_EXTRA=<test jars> JAVA8_HOME=<Java 8> MINECRAFT_EULA=true tools/dev/verify-client.sh original-tickets-forge1122
+mods: 1.12.2 !mixinbooter-12.8
 mods: 1.12.2 supermartijn642configlib-1.1.8.1-forge-mc1.12
 mods: 1.12.2 supermartijn642corelib-1.1.30-forge-mc1.12
 mods: 1.12.2 chunkloaders-1.3.0-forge-mc1.12

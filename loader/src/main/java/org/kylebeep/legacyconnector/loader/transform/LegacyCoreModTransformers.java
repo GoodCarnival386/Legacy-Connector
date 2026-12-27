@@ -594,6 +594,7 @@ public final class LegacyCoreModTransformers {
             } catch (Throwable e) {
                 LOG.warn("Legacy Connector: transformers registered by mod classes could not be collected: {}", rootChain(e));
             }
+            replayTransformerLookups(out, lcl);
             if (api == LegacyVersion.V1_12_2 && !out.isEmpty()) sendConstruction(containers, legacy, lcl);
             replayConstructionCalls(legacy, lcl);
             LegacyLogParts.sweep(); // plugins attach 1.7.10-era log filters; they would stop the launch
@@ -866,11 +867,8 @@ public final class LegacyCoreModTransformers {
                                     break;
                                 }
                             }
-                        } else if (mi.name.equals("put") && mi.owner.equals("java/util/Map") && i >= 3
-                                && insns[i - 3] instanceof org.objectweb.asm.tree.FieldInsnNode f && f.getOpcode() == org.objectweb.asm.Opcodes.GETSTATIC
-                                && insns[i - 2] instanceof org.objectweb.asm.tree.LdcInsnNode k1 && k1.cst instanceof org.objectweb.asm.Type kt
-                                && insns[i - 1] instanceof org.objectweb.asm.tree.LdcInsnNode v1 && v1.cst instanceof org.objectweb.asm.Type vt) {
-                            puts.add(new String[] {f.owner.replace('/', '.'), f.name, kt.getClassName(), vt.getClassName()});
+                        } else if (constantPut(insns, i) != null) {
+                            puts.add(constantPut(insns, i));
                         }
                     }
                     if (!transformers.isEmpty()) found.add(new StaticRegistration(node.name.replace('/', '.'), transformers, puts, hook));
@@ -880,6 +878,91 @@ public final class LegacyCoreModTransformers {
             LOG.debug("Legacy Connector: {} could not be scanned for transformer registrations: {}", jar.getFileName(), ex.toString());
         }
         return found;
+    }
+
+    /**
+     * A transformer that asks a static map of its own jar what to do with a class (Immibis Core's trait injection: interface to implementation) finds it
+     * filled by a static initialiser FML had run, by loading the mod, before the classes it covers were loaded. Here they are translated before the mod
+     * loads, so the constant class pairs of those initialisers are put in first.
+     */
+    private static void replayTransformerLookups(List<Transformer> transformers, ClassLoader loader) {
+        Map<Path, Set<String>> read = new java.util.LinkedHashMap<>();
+        for (Transformer t : transformers) {
+            try (var zip = new java.util.zip.ZipFile(t.owner().toFile())) {
+                var entry = zip.getEntry(t.name().replace('.', '/') + ".class");
+                if (entry == null) continue;
+                try (InputStream in = zip.getInputStream(entry)) {
+                    for (String field : mapFieldsRead(in.readAllBytes())) {
+                        if (zip.getEntry(field.substring(0, field.indexOf(':')) + ".class") != null) read.computeIfAbsent(t.owner(), k -> new java.util.LinkedHashSet<>()).add(field);
+                    }
+                }
+            } catch (java.io.IOException | RuntimeException e) {
+                LOG.debug("Legacy Connector: {} could not be read for what it looks up: {}", t.name(), e.toString());
+            }
+        }
+        read.forEach((jar, fields) -> {
+            for (String[] put : staticPuts(jar, fields)) {
+                try {
+                    @SuppressWarnings("unchecked")
+                    Map<Object, Object> map = (Map<Object, Object>) Class.forName(put[0], true, loader).getField(put[1]).get(null);
+                    map.put(Class.forName(put[2], true, loader), Class.forName(put[3], true, loader));
+                } catch (Throwable e) {
+                    LOG.warn("Legacy Connector: {}: a registration a class transformer looks up could not be replayed: {}", jar.getFileName(), rootChain(e));
+                }
+            }
+        });
+    }
+
+    /** The static maps a class reads, as {@code owner/Name:field}. */
+    static Set<String> mapFieldsRead(byte[] bytes) {
+        var node = new org.objectweb.asm.tree.ClassNode();
+        new ClassReader(bytes).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        Set<String> found = new java.util.LinkedHashSet<>();
+        for (var m : node.methods) {
+            for (var insn : m.instructions) {
+                if (insn instanceof org.objectweb.asm.tree.FieldInsnNode f && f.getOpcode() == org.objectweb.asm.Opcodes.GETSTATIC && f.desc.equals("Ljava/util/Map;"))
+                    found.add(f.owner + ":" + f.name);
+            }
+        }
+        return found;
+    }
+
+    /** The {@code map.put(A.class, B.class)} calls the jar's static initialisers make on those maps: owner, field, A, B. */
+    static List<String[]> staticPuts(Path jar, Set<String> fields) {
+        List<String[]> puts = new ArrayList<>();
+        try (var zip = new java.util.zip.ZipFile(jar.toFile())) {
+            var entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                var e = entries.nextElement();
+                if (!e.getName().endsWith(".class") || e.getSize() > 400_000) continue;
+                byte[] bytes;
+                try (InputStream in = zip.getInputStream(e)) {
+                    bytes = in.readAllBytes();
+                }
+                var node = new org.objectweb.asm.tree.ClassNode();
+                new ClassReader(bytes).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                for (var m : node.methods) {
+                    if (!m.name.equals("<clinit>")) continue;
+                    var insns = m.instructions.toArray();
+                    for (int i = 3; i < insns.length; i++) {
+                        String[] put = constantPut(insns, i);
+                        if (put != null && fields.contains(put[0].replace('.', '/') + ":" + put[1])) puts.add(put);
+                    }
+                }
+            }
+        } catch (java.io.IOException | RuntimeException ex) {
+            LOG.debug("Legacy Connector: {} could not be scanned for registrations: {}", jar.getFileName(), ex.toString());
+        }
+        return puts;
+    }
+
+    /** {@code getstatic map; ldc A; ldc B; invoke put} ending at {@code i}, as owner, field, A, B; else null. */
+    private static String[] constantPut(org.objectweb.asm.tree.AbstractInsnNode[] insns, int i) {
+        return i >= 3 && insns[i] instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.name.equals("put") && mi.owner.equals("java/util/Map")
+                && insns[i - 3] instanceof org.objectweb.asm.tree.FieldInsnNode f && f.getOpcode() == org.objectweb.asm.Opcodes.GETSTATIC
+                && insns[i - 2] instanceof org.objectweb.asm.tree.LdcInsnNode k && k.cst instanceof org.objectweb.asm.Type kt
+                && insns[i - 1] instanceof org.objectweb.asm.tree.LdcInsnNode v && v.cst instanceof org.objectweb.asm.Type vt
+                ? new String[] {f.owner.replace('/', '.'), f.name, kt.getClassName(), vt.getClassName()} : null;
     }
 
     private static int indexOf(byte[] data, byte[] needle) {
