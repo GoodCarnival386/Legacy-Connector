@@ -854,7 +854,7 @@ registries, the values of blocks, items, stacks, enchantments, effects, tabs, bi
 lists every answer that differs: member, input, the original's answer, ours. Nothing of the jar's code is written or printed.
 
 ```
-bash tools/dev/original-check/run.sh                # fetches both official jars from Mojang, compares 1.12.2 and 1.7.10, deletes the jars
+bash tools/dev/original-check/run.sh                # fetches the official jars from Mojang, compares 1.12.2, 1.7.10 and Beta 1.7.3, deletes the jars
 bash tools/dev/original-check/run.sh 1.7.10
 ./gradlew originalCheck -PoriginalVersion=1.12.2 -PoriginalJar=/path/to/client.jar -PoriginalFilter=MathHelper    # a jar of your own, one class
 ```
@@ -875,10 +875,13 @@ object in the answer shows something that cannot be read on both sides. "Only by
 member is as good as untested.
 
 **A difference** is a defect of the shim: fix it there from the values (never by copying the game's code) and put the value into a unit test
-(`OriginalValues1710Test`, `OriginalValues1122Test`). If it is meant to be, add a line to `tools/dev/original-check/known.tsv` (tab separated: version, member,
+(`OriginalValues1710Test`, `OriginalValues1122Test`, `OriginalValuesB173Test`). If it is meant to be, add a line to `tools/dev/original-check/known.tsv` (tab separated: version, member,
 a pattern that every difference of the member has to match, the reason, and if the pattern is `.` the number of calls that differ: more than that fails). Keep the pattern narrow: it is what still finds a new difference in that member.
 
 **The jar is the game without Forge.** Where Forge changed the answer, mods got Forge's: such a difference is a line in `known.tsv` with that reason, never a "fix".
+
+**Beta 1.7.3** is compared under the names the loader gives its mods (`BetaMappings`): vectors, boxes, `MathHelper`, noise, NBT, materials and biomes. Its blocks and
+items are not started, so nothing that needs them is in the list.
 
 **What cannot run alone** and is not in the lists: worlds, chunks, entities, containers, tile entities in a world, loot tables with a manager, rendering. A call that
 gets `null` for its world counts only if the original answers all the same; a member without one such call is `NEEDS_WORLD`. Icons, language keys and biome colours

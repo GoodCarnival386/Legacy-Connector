@@ -8,17 +8,23 @@ public class Box {
     public static Box createCached(double a,double b,double c,double d,double e,double f) { return create(a,b,c,d,e,f); }
     public Box set(double a,double b,double c,double d,double e,double f) { minX=a;minY=b;minZ=c;maxX=d;maxY=e;maxZ=f;return this; }
     public AABB mcc$box() { return new AABB(minX,minY,minZ,maxX,maxY,maxZ); }
-    private static Box of(AABB b) { return create(b.minX,b.minY,b.minZ,b.maxX,b.maxY,b.maxZ); }
-    public Box stretch(double x,double y,double z) { return of(mcc$box().expandTowards(x,y,z)); }
-    public Box expand(double x,double y,double z) { return of(mcc$box().inflate(x,y,z)); }
-    public Box offset(double x,double y,double z) { return of(mcc$box().move(x,y,z)); }
+    // plain sums: Beta leaves a box as it is whose corners are the wrong way round (contracted by more than its half: it touches nothing), today's
+    // AABB swaps them
+    public Box stretch(double x,double y,double z) {
+        return createCached(x<0.0?minX+x:minX,y<0.0?minY+y:minY,z<0.0?minZ+z:minZ,x>0.0?maxX+x:maxX,y>0.0?maxY+y:maxY,z>0.0?maxZ+z:maxZ);
+    }
+    public Box expand(double x,double y,double z) { return createCached(minX-x,minY-y,minZ-z,maxX+x,maxY+y,maxZ+z); }
+    public Box offset(double x,double y,double z) { return createCached(minX+x,minY+y,minZ+z,maxX+x,maxY+y,maxZ+z); }
     public Box translate(double x,double y,double z) { return set(minX+x,minY+y,minZ+z,maxX+x,maxY+y,maxZ+z); }
-    public boolean intersects(Box b) { return mcc$box().intersects(b.mcc$box()); }
-    public boolean contains(Vec3d p) { return mcc$box().contains(p.x,p.y,p.z); }
-    public Box copy() { return of(mcc$box()); }
+    public boolean intersects(Box b) { return !(b.maxX<=minX||b.minX>=maxX||b.maxY<=minY||b.minY>=maxY||b.maxZ<=minZ||b.minZ>=maxZ); }
+    /** Strictly inside: a point on a face is not. */
+    public boolean contains(Vec3d p) { return !(p.x<=minX||p.x>=maxX||p.y<=minY||p.y>=maxY||p.z<=minZ||p.z>=maxZ); }
+    public Box copy() { return createCached(minX,minY,minZ,maxX,maxY,maxZ); }
     public double getAverageSideLength(){return ((maxX-minX)+(maxY-minY)+(maxZ-minZ))/3.0;}
-    /** Beta's {@code func_1177_b}: the box shrunk by the amounts on each side (a copy; an amount larger than half the box leaves it unchanged on that axis). */
-    public Box contract(double x,double y,double z) { return of(mcc$box().inflate(-x,-y,-z)); }
+    /** Beta's {@code func_1177_b}: the box shrunk by the amounts on each side (a copy). */
+    public Box contract(double x,double y,double z) { return createCached(minX+x,minY+y,minZ+z,maxX-x,maxY-y,maxZ-z); }
+    @Override
+    public String toString() { return "box["+minX+", "+minY+", "+minZ+" -> "+maxX+", "+maxY+", "+maxZ+"]"; }
     /** Beta's {@code setBB}: takes over the corners of another box. */
     public void clone(Box other) { set(other.minX,other.minY,other.minZ,other.maxX,other.maxY,other.maxZ); }
     /** Beta's {@code calculateXOffset}: how far this box can move along X (by {@code d}) before it touches the other. */
