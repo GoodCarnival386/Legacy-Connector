@@ -64,14 +64,38 @@ public final class OreHost {
     /** Rocks of mods: an ore block with one subtype per rock names them so ({@code oreuranium.limestone.reddish}). */
     private static final Set<String> OTHER_ROCKS = Set.of("limestone", "marble", "basalt", "granite", "diorite", "andesite", "slate", "schist", "gneiss",
             "rhyolite", "gabbro", "dolomite", "komatiite", "migmatite", "eclogite", "soapstone", "blueschist", "greenschist", "greywacke", "chert",
-            "siltstone", "quartzite");
+            "siltstone", "quartzite", "dacite");
+
+    /** Rocks that are mined themselves as well: {@code oreLignite} is a mineral in stone, {@code iron_ore_lignite} an iron ore in lignite. */
+    private static final Set<String> MINED_ROCKS = Set.of("lignite", "shale", "chalk");
+
+    /** Words of an ore's name that name no mineral. */
+    private static final Set<String> NO_MINERAL = Set.of("ore", "ores", "oil", "block", "name", "small", "poor", "rich", "dense", "sample");
 
     /** Whether the names say the ore sits in a rock of its own that is neither stone nor deepslate: it has no form in either. */
     public static boolean inOtherRock(Collection<String> texts) {
         for (String text : texts) {
             for (String w : text.replaceAll("(?<=[a-z])(?=[A-Z])", " ").toLowerCase(Locale.ROOT).split("[^a-z]+")) if (OTHER_ROCKS.contains(w)) return true;
         }
-        return false;
+        boolean host = false;
+        for (String text : texts) {
+            List<String> words = oreWords(text);
+            if (words.stream().noneMatch(MINED_ROCKS::contains)) continue;
+            if (words.stream().allMatch(w -> MINED_ROCKS.contains(w) || NO_MINERAL.contains(w))) return false; // the rock is what is mined
+            host = true;
+        }
+        return host;
+    }
+
+    /** The words of a name from its first part that says "ore" on: what stands before ({@code tile.}, a mod's id) says nothing. Empty when none says so. */
+    private static List<String> oreWords(String text) {
+        List<String> out = new java.util.ArrayList<>();
+        for (String part : text.split("[.:]")) {
+            List<String> words = new java.util.ArrayList<>(List.of(part.replaceAll("(?<=[a-z])(?=[A-Z])", " ").toLowerCase(Locale.ROOT).split("[^a-z]+")));
+            words.remove("");
+            if (!out.isEmpty() || words.stream().anyMatch(w -> w.startsWith("ore"))) out.addAll(words);
+        }
+        return out;
     }
 
     /**

@@ -177,10 +177,13 @@ public class PotionEffect implements Comparable<PotionEffect> {
 
     @Override
     public int compareTo(PotionEffect other) {
-        if (duration > 32147 && other.duration > 32147 || isAmbient && other.isAmbient) {
-            return Boolean.compare(isAmbient, other.isAmbient) * -1;
+        int ambient = Boolean.compare(isAmbient, other.isAmbient);
+        if (ambient != 0) return ambient;
+        // both without an end in sight, or both of a beacon: by colour alone
+        if (duration <= 32147 || other.duration <= 32147) {
+            if (!isAmbient && duration != other.duration) return Integer.compare(duration, other.duration);
         }
-        return Integer.compare(duration, other.duration);
+        return Integer.compare(potion == null ? 0 : potion.getLiquidColor(), other.potion == null ? 0 : other.potion.getLiquidColor());
     }
 
     @Override
@@ -196,7 +199,7 @@ public class PotionEffect implements Comparable<PotionEffect> {
 
     @Override
     public String toString() {
-        return getEffectName() + (amplifier > 0 ? " x " + (amplifier + 1) : "") + ", Duration: " + duration;
+        return getEffectName() + (amplifier > 0 ? " x " + (amplifier + 1) : "") + ", Duration: " + duration + (showParticles ? "" : ", Particles: false");
     }
 
     // ------------------------------------------------------------------ ticking and curing (area E, 1.12.2)

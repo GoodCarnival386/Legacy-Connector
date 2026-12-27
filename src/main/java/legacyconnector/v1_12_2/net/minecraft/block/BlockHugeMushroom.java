@@ -47,7 +47,7 @@ public class BlockHugeMushroom extends Block {
 
     @Override
     public ItemStack getItem(World worldIn, BlockPos pos, IBlockState state) {
-        return new ItemStack(this);
+        return smallBlock == null ? new ItemStack(this) : new ItemStack(smallBlock);
     }
 
     @Override

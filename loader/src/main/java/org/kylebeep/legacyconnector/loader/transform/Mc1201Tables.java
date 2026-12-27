@@ -151,7 +151,7 @@ public final class Mc1201Tables {
     }
 
     /** True when the class belongs to a library this launch translates as the fallback (its own API stands; no reshaping to the native build). */
-    static boolean ofFallbackLibrary(String name) {
+    public static boolean ofFallbackLibrary(String name) {
         if (name.startsWith("L")) name = name.substring(1);
         for (String r : fallbackRoots) if (name.startsWith(r)) return true;
         return false;

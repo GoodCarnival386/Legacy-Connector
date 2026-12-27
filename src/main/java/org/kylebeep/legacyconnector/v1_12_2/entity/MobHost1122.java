@@ -503,7 +503,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             var table = l.mcc$lootTable();
             if (table != null) {
                 return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
-                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(UnitIds1122.modernModId(table.getNamespace()),
+                        "minecraft".equals(table.getNamespace()) ? legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableList.mcc$game(table)
+                        : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(UnitIds1122.modernModId(table.getNamespace()),
                                 table.getPath()));
             }
         }
@@ -830,6 +831,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     }
 
     private boolean inTeam;
+    private final org.kylebeep.legacyconnector.core.entity.NamedTeams.Named namedTeam = new org.kylebeep.legacyconnector.core.entity.NamedTeams.Named();
 
     /** 1.12 {@code getTeam}: a tamed animal is of its owner's team. */
     @Override
@@ -839,7 +841,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         try {
             var team = legacy.getTeam();
             if (team == null) return null;
-            return team instanceof legacyconnector.v1_12_2.net.minecraft.scoreboard.ScorePlayerTeam t ? t.mcc$modern() : super.getTeam();
+            return team instanceof legacyconnector.v1_12_2.net.minecraft.scoreboard.ScorePlayerTeam t
+                    ? org.kylebeep.legacyconnector.core.entity.NamedTeams.answered(this, namedTeam, t.mcc$modern()) : super.getTeam();
         } finally {
             inTeam = false;
         }
@@ -1474,7 +1477,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             if (reason == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) return true;
             return l.getCanSpawnHere();
         } catch (RuntimeException | LinkageError e) {
-            return false;
+            // a rule that throws refuses every spawn of the class: say so once instead of leaving a mob that never appears
+            return org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("getCanSpawnHere", l, e, false);
         } finally {
             if (region) l.mcc$worldOverride = null;
         }

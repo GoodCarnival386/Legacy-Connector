@@ -74,6 +74,8 @@ public abstract class LayerArmorBase<T extends ModelBase> implements LayerRender
         }
         try {
         int color = mcc$dyeColor(armor, stack);
+        boolean glint = !skipRenderGlint && stack.hasEffect();
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setLayersMatch(color != -1 || glint);
         if (color != -1) {
             float r = (float) (color >> 16 & 255) / 255.0F;
             float g = (float) (color >> 8 & 255) / 255.0F;
@@ -86,8 +88,9 @@ public abstract class LayerArmorBase<T extends ModelBase> implements LayerRender
         GlStateManager.color(colorR, colorG, colorB, alpha);
         if (color == -1) mcc$pieceColor(stack); // 1.12.2 asked once, before its first model draw
         model.render(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale);
-        if (!skipRenderGlint && stack.hasEffect()) renderEnchantedGlint(renderer, entity, model, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scale);
+        if (glint) renderEnchantedGlint(renderer, entity, model, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scale);
         } finally {
+            org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setLayersMatch(false);
             org.kylebeep.legacyconnector.client.LegacyArmorPose.end();
         }
     }

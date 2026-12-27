@@ -72,6 +72,38 @@ class SavedDataSharedNameTest {
         assertTrue(there("data/OtherMod.dat"));
     }
 
+    /** Each file gets its new name in one step, and nothing in it changes: what a start did not come to is done by the next, and taken back when the newer copy goes. */
+    @Test
+    void aStartThatEndedHalfWayIsContinuedOrTakenBack() throws Exception {
+        String mine = "{DataVersion:3955,data:{data:{networkData:[{lp:5}]},legacyconnector_layer:\"1.12.2\"}}";
+        for (boolean goes : new boolean[] {false, true}) {
+            String data = goes ? "dimensions/a/b/data" : "data";
+            save(data, "legacy_" + NAME + ".dat", mine); // the first start came as far as this one
+            save(data, NAME + "2.dat", mine);
+            byte[] first = Files.readAllBytes(world.resolve(data + "/legacy_" + NAME + ".dat")), second = Files.readAllBytes(world.resolve(data + "/" + NAME + "2.dat"));
+            with(!goes);
+            SavedDataFiles.adoptShared(world);
+            SavedDataFiles.migrate(new DimensionDataStorage(world.resolve(data).toFile(), null, RegistryAccess.EMPTY));
+            String prefix = goes ? "" : "legacy_";
+            org.junit.jupiter.api.Assertions.assertArrayEquals(first, Files.readAllBytes(world.resolve(data + "/" + prefix + NAME + ".dat")));
+            org.junit.jupiter.api.Assertions.assertArrayEquals(second, Files.readAllBytes(world.resolve(data + "/" + prefix + NAME + "2.dat")));
+            assertFalse(there(data + "/" + (goes ? "legacy_" : "") + NAME + ".dat"));
+            assertFalse(there(data + "/" + (goes ? "legacy_" : "") + NAME + "2.dat"));
+        }
+    }
+
+    @Test
+    void aFileOfABuildWithoutTheMarkIsTheLegacyMods() throws Exception {
+        save("data", NAME + ".dat", "{DataVersion:3955,data:{data:{networkData:[{lp:5}]}}}");
+        save("DIM1/data", NAME + ".dat", "{DataVersion:3955,data:{data:{lp:5},more:1}}"); // a modern mod's
+        save("DIM-1/data", "twomagics-Networks.dat", "{DataVersion:3955,data:{data:{lp:5}}}"); // those builds called the legacy one legacy_twomagics-Networks
+        SavedDataFiles.adoptShared(world);
+        assertTrue(there("data/legacy_" + NAME + ".dat"));
+        assertFalse(there("data/" + NAME + ".dat"));
+        assertTrue(there("DIM1/data/" + NAME + ".dat"));
+        assertTrue(there("DIM-1/data/twomagics-Networks.dat"));
+    }
+
     @Test
     void aFileOfTheOriginalGameIsReadUnderTheNewName() throws Exception {
         save("data", NAME + ".dat", "{data:{networkData:[{lp:6}]}}");

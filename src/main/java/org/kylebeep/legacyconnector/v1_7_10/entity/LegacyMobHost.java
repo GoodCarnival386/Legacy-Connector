@@ -1129,6 +1129,9 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             // checkSpawnObstruction right after, which must not veto what the mod allowed (a worm spawned inside its buried spawner's rock)
             mcc$spawnerAllowed = reason == net.minecraft.world.entity.MobSpawnType.SPAWNER && allowed;
             return allowed;
+        } catch (RuntimeException | LinkageError e) {
+            // a rule that throws must not take the server tick with it: the mob does not spawn, noted once
+            return org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("getCanSpawnHere", l, e, false);
         } finally {
             if (region) l.mcc$worldOverride = null;
         }
@@ -1642,6 +1645,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     }
 
     private boolean inTeam;
+    private final org.kylebeep.legacyconnector.core.entity.NamedTeams.Named namedTeam = new org.kylebeep.legacyconnector.core.entity.NamedTeams.Named();
 
     /** {@code getTeam}: a mod's own answer; a tamed animal is of its owner's team. */
     @Override
@@ -1651,7 +1655,8 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         try {
             var team = l.getTeam();
             if (team == null) return null;
-            return team instanceof legacyconnector.v1_7_10.net.minecraft.scoreboard.ScorePlayerTeam t ? t.mcc$modern() : super.getTeam();
+            return team instanceof legacyconnector.v1_7_10.net.minecraft.scoreboard.ScorePlayerTeam t
+                    ? org.kylebeep.legacyconnector.core.entity.NamedTeams.answered(this, namedTeam, t.mcc$modern()) : super.getTeam();
         } finally {
             inTeam = false;
         }

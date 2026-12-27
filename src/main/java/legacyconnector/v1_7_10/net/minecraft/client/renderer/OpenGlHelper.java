@@ -182,4 +182,11 @@ public class OpenGlHelper {
             com.mojang.blaze3d.platform.GlStateManager._glFramebufferRenderbuffer(target, attachment, renderbufferTarget, renderbuffer);
         }
     }
+
+    // The framebuffer constants of the GL 3.0 branch 1.7.10 took on every machine this game runs on (no names in MCP).
+    public static int field_153198_e = 36160; // GL_FRAMEBUFFER
+    public static int field_153199_f = 36161; // GL_RENDERBUFFER
+    public static int field_153200_g = 36064; // GL_COLOR_ATTACHMENT0
+    public static int field_153201_h = 36096; // GL_DEPTH_ATTACHMENT
+    public static int field_153202_i = 36053; // GL_FRAMEBUFFER_COMPLETE
 }

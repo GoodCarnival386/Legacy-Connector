@@ -30,15 +30,25 @@ public class StatList {
     public static final StatBase distanceByMinecartStat = basic("stat.minecartOneCm", StatBase.distanceStatType);
     public static final StatBase distanceByBoatStat = basic("stat.boatOneCm", StatBase.distanceStatType);
     public static final StatBase distanceByPigStat = basic("stat.pigOneCm", StatBase.distanceStatType);
+    /** Distance by horse. */
+    public static final StatBase field_151185_q = basic("stat.horseOneCm", StatBase.distanceStatType);
     public static final StatBase jumpStat = basic("stat.jump", StatBase.simpleStatType);
     public static final StatBase dropStat = basic("stat.drop", StatBase.simpleStatType);
-    public static final StatBase damageDealtStat = basic("stat.damageDealt", StatBase.simpleStatType);
-    public static final StatBase damageTakenStat = basic("stat.damageTaken", StatBase.simpleStatType);
-    public static final StatBase deathsStat = basic("stat.deaths", StatBase.simpleStatType);
-    public static final StatBase mobKillsStat = basic("stat.mobKills", StatBase.simpleStatType);
-    public static final StatBase animalsBredStat = basic("stat.animalsBred", StatBase.simpleStatType);
-    public static final StatBase playerKillsStat = basic("stat.playerKills", StatBase.simpleStatType);
-    public static final StatBase fishCaughtStat = basic("stat.fishCaught", StatBase.simpleStatType);
+    public static final StatBase damageDealtStat = counted("stat.damageDealt", StatBase.simpleStatType);
+    public static final StatBase damageTakenStat = counted("stat.damageTaken", StatBase.simpleStatType);
+    public static final StatBase deathsStat = counted("stat.deaths", StatBase.simpleStatType);
+    public static final StatBase mobKillsStat = counted("stat.mobKills", StatBase.simpleStatType);
+    public static final StatBase animalsBredStat = counted("stat.animalsBred", StatBase.simpleStatType);
+    public static final StatBase playerKillsStat = counted("stat.playerKills", StatBase.simpleStatType);
+    public static final StatBase fishCaughtStat = counted("stat.fishCaught", StatBase.simpleStatType);
+    /** Junk and treasure fished. */
+    public static final StatBase field_151183_A = counted("stat.junkFished", StatBase.simpleStatType);
+    public static final StatBase field_151184_B = counted("stat.treasureFished", StatBase.simpleStatType);
+
+    /** The figures that need the achievement of an open inventory first. */
+    private static StatBase counted(String key, IStatType type) {
+        return new StatBasic(key, new ChatComponentTranslation(key), type).registerStat();
+    }
 
     private static StatBase basic(String key, IStatType type) {
         return new StatBasic(key, new ChatComponentTranslation(key), type).initIndependentStat().registerStat();

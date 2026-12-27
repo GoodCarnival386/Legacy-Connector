@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.ChunkPos;
@@ -17,6 +18,12 @@ public abstract class ChunkStorageUnitWorldsMixin {
     @ModifyReturnValue(method = "upgradeChunkTag", at = @At("RETURN"))
     private CompoundTag legacyconnector$names(CompoundTag chunk) {
         return UnitWorlds.chunk(chunk);
+    }
+
+    /** C2ME upgrades only a chunk of another version of the game, so one of this version is asked about here. One that is upgraded gets its turn after that. */
+    @ModifyReturnValue(method = "read", at = @At("RETURN"))
+    private CompletableFuture<Optional<CompoundTag>> legacyconnector$namesOfThisVersion(CompletableFuture<Optional<CompoundTag>> read) {
+        return UnitWorlds.changes() ? read.thenApply(chunk -> chunk.map(UnitWorlds::chunkOfThisVersion)) : read;
     }
 
     @Inject(method = "write", at = @At("HEAD"))

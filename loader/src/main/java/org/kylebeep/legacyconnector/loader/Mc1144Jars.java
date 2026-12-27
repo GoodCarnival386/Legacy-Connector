@@ -59,10 +59,14 @@ public final class Mc1144Jars {
         boolean wide = mc == null || mc.isBlank() || mc.strip().equals("*");
         boolean has114 = !wide && names114(mc);
         boolean newer = !wide && namesNewer(mc);
+        // the jar's file name, when its classes are MCP-named: decides the cases nothing else does (below)
+        String named = newer || forgeMajor >= 29 ? null : fileEvidence(zip, path, 14);
+        if (named != null && idSince115(zip) != null) named = null;
         // a range left over from the 1.14 build of a mod ported to 1.15 ([1.14.4], [1.14]): methods 1.15 added decide against it
         if (has114 && !newer) return idSince115(zip) != null ? null : "mods.toml depends on minecraft " + mc.strip();
         if (forgeMajor >= 29) return null;
-        if (!wide && !has114) return null;
+        // a range that names only older releases, never raised, on a jar named for 1.14
+        if (!wide && !has114) return named;
         if (Mc1165Jars.mojangApi(zip) != null) return null;
         String classes = classEvidence(zip);
         if (classes != null && idSince115(zip) == null) return classes;   // a class name kept as text by a 1.15 build is no evidence
@@ -70,9 +74,38 @@ public final class Mc1144Jars {
         if (id != null) return "classes use " + id + " (a Minecraft 1.14 SRG method 1.15 does not have)";
         String forge = idSince115(zip) == null ? Mc1152Jars.srgMember(zip, FORGE_ONLY_114) : null;
         if (forge != null) return "classes call " + forge.replace('/', '.') + " (Forge for Minecraft 1.14 only)";
+        String member = idSince115(zip) == null ? Mc1152Jars.srgMember(zip, MEMBER_ONLY_114) : null;
+        if (member != null) return "classes use " + member.replace('/', '.') + " (Minecraft 1.14 and older only)";
+        if (named != null) return named;
         // the folder is the user's word: it decides when nothing above ruled 1.14 out (no 1.15+ Forge, no range without 1.14, no Mojang names)
         if (inFolder(path)) return "the file is in mods/" + FOLDER + "/";
         return null;
+    }
+
+    /** A Minecraft line in a file name ({@code -1.14.4-}, {@code mc1.15}, {@code 1.15.x}); the group is the minor number. */
+    private static final java.util.regex.Pattern NAMED_LINE =
+            java.util.regex.Pattern.compile("(?i)(?:(?<=mc)|(?<![0-9.a-z]))1\\.(1[3-9]|2[01])(?:\\.(?:[0-9]+|x))?(?![0-9])");
+
+    /** The one Minecraft line from 1.13 on that the file name names, or -1 (none, or more than one). */
+    static int namedLine(Path path) {
+        if (path == null || path.getFileName() == null) return -1;
+        java.util.regex.Matcher m = NAMED_LINE.matcher(path.getFileName().toString());
+        int line = -1;
+        while (m.find()) {
+            int found = Integer.parseInt(m.group(1));
+            if (line >= 0 && line != found) return -1;
+            line = found;
+        }
+        return line;
+    }
+
+    /**
+     * Report text when the file name names Minecraft {@code 1.<line>} and no other line, and the classes use MCP names (so the jar is from before 1.17);
+     * else null. Weak evidence: only for jars whose metadata and classes do not tell the release.
+     */
+    static String fileEvidence(ZipFile zip, Path path, int line) throws IOException {
+        if (namedLine(path) != line || Mc1165Jars.mojangApi(zip) != null || Mc1165Jars.mcpNames(zip) == null || Mc1165Jars.only116(zip) != null) return null;
+        return "the file name says Minecraft 1." + line + " and the classes use MCP names";
     }
 
     /** True when a Maven range contains a 1.14 version, or a bare version list names one. */
@@ -104,7 +137,17 @@ public final class Mc1144Jars {
             // Forge 28's own config event of the client (Forge 31 posts the mod config events only)
             "net/minecraftforge/fml/client/event/ConfigChangedEvent",
             // Forge 28 names Forge 31 gave up: the in-game overlay before it moved to client/gui, the reload event before it became ModConfig$Reloading
-            "net/minecraftforge/client/ForgeIngameGui", "net/minecraftforge/fml/config/ModConfig$ConfigReloading"};
+            "net/minecraftforge/client/ForgeIngameGui", "net/minecraftforge/fml/config/ModConfig$ConfigReloading",
+            // Forge 28's GUI helpers (Forge 31: fml/client/gui)
+            "net/minecraftforge/fml/client/config/Gui", "net/minecraftforge/fml/client/config/HoverChecker",
+            // 1.14.2 and 1.14.3 (Forge 26, 27) only: 1.14.4 moved these
+            "net/minecraft/world/ServerWorld", "net/minecraft/world/chunk/ServerChunkProvider", "net/minecraft/world/chunk/ChunkManager"};
+
+    /** Forge names 1.14.2 and 1.14.3 share with 1.12.2 and 1.13.2: evidence only in a jar without one of {@link #BEFORE_114} (code for several versions). */
+    static final String[] FORGE_UNTIL_1143 = {"net/minecraftforge/fml/common/gameevent/", "net/minecraftforge/fluids/FluidRegistry",
+            "net/minecraftforge/fluids/capability/IFluidTankProperties"};
+    static final String[] BEFORE_114 = {"net/minecraft/entity/player/EntityPlayer", "net/minecraft/client/gui/GuiScreen", "net/minecraft/entity/EntityLivingBase",
+            "net/minecraft/nbt/NBTTagCompound", "net/minecraft/launchwrapper/", "net/minecraftforge/fml/common/event/"};
 
     /**
      * SRG method ids of 1.14.4 that MCPConfig 1.15.2 and 1.16.5 do not have, the commonest ones of the 417-jar corpus: {@code isSneaking}, {@code Block.use},
@@ -131,6 +174,25 @@ public final class Mc1144Jars {
             .map(e -> "net/minecraftforge/event/entity/player/" + e + ".getEntityPlayer()Lnet/minecraft/entity/player/PlayerEntity;")
             .collect(java.util.stream.Collectors.toUnmodifiableSet());
 
+    /**
+     * Members with their owner that a jar for 1.15 cannot name: {@code GlStateManager}'s methods had plain names until 1.14.4 and SRG ids since, and
+     * {@code posX}, {@code posY}, {@code posZ} of an entity became private in 1.15. Many small client mods use nothing else that tells the versions apart.
+     */
+    static final java.util.Set<String> MEMBER_ONLY_114 = memberOnly114();
+
+    private static java.util.Set<String> memberOnly114() {
+        java.util.Set<String> all = new java.util.HashSet<>();
+        for (String m : new String[] {"pushMatrix()V", "popMatrix()V", "color4f(FFFF)V", "color3f(FFF)V", "enableBlend()V", "disableBlend()V", "enableTexture()V",
+                "disableTexture()V", "enableLighting()V", "disableLighting()V", "enableDepthTest()V", "disableDepthTest()V", "enableAlphaTest()V", "disableAlphaTest()V",
+                "enableCull()V", "disableCull()V", "depthMask(Z)V", "translatef(FFF)V", "translated(DDD)V", "scalef(FFF)V", "scaled(DDD)V", "rotatef(FFFF)V",
+                "rotated(DDDD)V", "blendFunc(II)V", "bindTexture(I)V", "shadeModel(I)V", "lineWidth(F)V", "loadIdentity()V"})
+            all.add("com/mojang/blaze3d/platform/GlStateManager." + m);
+        for (String owner : new String[] {"Entity", "LivingEntity", "MobEntity", "item/ItemEntity", "player/PlayerEntity", "player/ServerPlayerEntity"})
+            for (String id : new String[] {"field_70165_t", "field_70163_u", "field_70161_v"}) all.add("net/minecraft/entity/" + owner + "." + id + ":D");
+        for (String id : new String[] {"field_70165_t", "field_70163_u", "field_70161_v"}) all.add("net/minecraft/client/entity/player/ClientPlayerEntity." + id + ":D");
+        return java.util.Collections.unmodifiableSet(all);
+    }
+
     /** The highest number of an SRG method id in MCPConfig 1.14.4 (ids are given out in order; 1.15 went on from here). */
     static final int LAST_ID_114 = 225499;
 
@@ -155,13 +217,17 @@ public final class Mc1144Jars {
 
     /** Report text naming the first 1.14-only MCP class the jar's classes use, or null (also when a class references a Mojang-named package). */
     static String classEvidence(ZipFile zip) throws IOException {
-        String found = null;
+        String found = null, shared = null;
+        boolean older = false;
         for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
             String refs = ClassRefs.of(zip, en.nextElement());
             if (refs == null) continue;
             if (Mc1165Jars.mojangIn(refs) != null) return null;
             if (found == null) for (String marker : MCP_114) if (refs.contains(marker)) { found = marker; break; }
+            if (shared == null) for (String marker : FORGE_UNTIL_1143) if (refs.contains(marker)) { shared = marker; break; }
+            if (!older) for (String marker : BEFORE_114) if (refs.contains(marker)) { older = true; break; }
         }
+        if (found == null && !older) found = shared;
         return found != null ? "classes use " + found.replace('/', '.') + " (Minecraft 1.14 MCP names)" : null;
     }
 

@@ -69,7 +69,10 @@ public interface IChatComponent extends Iterable<IChatComponent> {
         }
 
         public static IChatComponent jsonToComponent(String json) {
-            return mcc$read(com.google.gson.JsonParser.parseString(json), org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries());
+            var tree = com.google.gson.JsonParser.parseString(json);
+            // nothing, and a list of nothing, is no component
+            if (tree.isJsonNull() || tree.isJsonArray() && tree.getAsJsonArray().isEmpty()) return null;
+            return mcc$read(tree, org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries());
         }
 
         /**

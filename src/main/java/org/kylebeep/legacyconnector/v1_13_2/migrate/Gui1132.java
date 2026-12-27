@@ -35,6 +35,11 @@ public final class Gui1132 {
         return 200;
     }
 
+    /** The width of an option's button or slider that was given none. */
+    public static int defaultOptionWidth() {
+        return 150;
+    }
+
     public static int defaultHeight() {
         return 20;
     }

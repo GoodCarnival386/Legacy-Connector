@@ -66,6 +66,7 @@ public final class StructureFeatures1165 {
         put("END_CITY", StructureFeature1171.END_CITY, "end_city");
         put("BURIED_TREASURE", StructureFeature1171.BURIED_TREASURE, "buried_treasure");
         put("BASTION_REMNANT", StructureFeature1171.BASTION_REMNANT, "bastion_remnant");
+        put("VILLAGE_SNOVY", StructureFeature1171.VILLAGE, "village_snowy"); // 1.16.1 spelled it so
         for (String v : new String[] {"PLAINS", "DESERT", "SAVANNA", "SNOWY", "TAIGA"}) {
             put("VILLAGE_" + v, StructureFeature1171.VILLAGE, "village_" + v.toLowerCase(java.util.Locale.ROOT));
         }

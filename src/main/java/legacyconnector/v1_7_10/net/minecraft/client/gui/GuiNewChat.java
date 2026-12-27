@@ -251,4 +251,14 @@ public class GuiNewChat extends Gui {
     public static int calculateChatboxHeight(float setting) {
         return net.minecraft.client.gui.components.ChatComponent.getHeight(setting);
     }
+
+    /** Phantom: the game. */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.client.Minecraft mc;
+
+    public static legacyconnector.v1_7_10.net.minecraft.client.Minecraft mcc$get$mc(GuiNewChat e) {
+        return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+    }
+
+    private static final org.apache.logging.log4j.Logger logger = org.apache.logging.log4j.LogManager.getLogger();
 }

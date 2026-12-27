@@ -42,3 +42,4 @@ org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyImageButton	renderWidget(Lnet
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyTextAndImageButton	renderWidget(Lnet/minecraft/client/gui/GuiGraphics;IIF)V
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	init()V
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPopupScreen1201	init()V
+org/kylebeep/legacyconnector/v1_14_4/migrate/SignModel1144	renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V

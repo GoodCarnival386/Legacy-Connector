@@ -19,6 +19,8 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
     }
 
     public final MinecraftServer mcServer;
+    /** Phantom: the player's latency in milliseconds ({@link #mcc$get$ping}). */
+    @Deprecated
     public int ping;
     private legacyconnector.v1_7_10.net.minecraft.server.management.ItemInWorldManager mcc$manager;
 
@@ -258,5 +260,38 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
         super.readEntityFromNBT(tag);
         if (mcc$ownTag(tag)) return;
         org.kylebeep.legacyconnector.core.LegacyPlayerGameType.apply(mcc$entity, tag.mcc$modern());
+    }
+
+    public static int mcc$get$ping(EntityPlayerMP e) {
+        var m = e.mcc$serverPlayer();
+        return m == null || m.connection == null ? 0 : m.connection.latency();
+    }
+
+    /** Phantom: whether the player left the End through its portal and sees the credits. */
+    @Deprecated
+    public boolean playerConqueredTheEnd;
+
+    public static boolean mcc$get$playerConqueredTheEnd(EntityPlayerMP e) {
+        var m = e.mcc$serverPlayer();
+        return m != null && m.wonGame;
+    }
+
+    public static void mcc$set$playerConqueredTheEnd(EntityPlayerMP e, boolean v) {
+        var m = e.mcc$serverPlayer();
+        if (m != null) m.wonGame = v;
+    }
+
+    /** Phantom: the ticks nothing hurts the player after joining. */
+    @Deprecated
+    public int field_147101_bU;
+
+    public static int mcc$get$field_147101_bU(EntityPlayerMP e) {
+        var m = e.mcc$serverPlayer();
+        return m == null ? 0 : org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.PLAYER_MP_RESPAWN_INVULNERABILITY.getInt(m);
+    }
+
+    public static void mcc$set$field_147101_bU(EntityPlayerMP e, int v) {
+        var m = e.mcc$serverPlayer();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.PLAYER_MP_RESPAWN_INVULNERABILITY.set(m, v);
     }
 }

@@ -39,7 +39,10 @@ import org.slf4j.LoggerFactory;
  *
  * <p>The world gets a file, {@code data/legacyconnector_units.dat}, with the owner of each such namespace in every era; a new era begins when an owner
  * changes. A chunk is saved with the number of its era ({@link #STAMP}; none: era 0, before there was a file) and its names are changed when it is read
- * ({@link #chunk}). Players, statistics, advancements and dimension folders are few: they are changed when the era begins, before a level is made.
+ * ({@link #chunk}). Players, statistics, advancements and dimension folders are few: they are changed when the era begins, before a level is made
+ * ({@link #change}): the eras are written down first, the files that change are copied to a dated folder of the world ({@link #BACKUPS}), and only then are
+ * they written, each beside itself and moved over. The file says how far that came, so a start that ended half way is continued by the next one, also
+ * when the mods changed again in between. Without the copies no file is touched: players then get their names as they are read, like chunks.
  * A world without such a mod has no file, and nothing is added to it.</p>
  */
 public final class UnitWorlds {
@@ -51,6 +54,8 @@ public final class UnitWorlds {
     static final String OTHER = "other";
     /** Before the version of an older copy that had plain names of the namespace at the same time: {@code other+1.12.2}. */
     static final String MIXED = OTHER + "+";
+    /** Folder of the world: a folder per change with the files as they were. */
+    static final String BACKUPS = "legacyconnector_backups";
     private static final Pattern UNIT = Pattern.compile("(.+)_l\\d+");
 
     /** What kind of thing a name stands for. */
@@ -96,14 +101,64 @@ public final class UnitWorlds {
         }
     }
 
-    /** What the open world knows; null without a namespace that has or had two copies. */
-    private record State(Path file, List<Map<String, String>> eras, List<Rule> rules, int done, Rule level) {
+    /**
+     * What is in {@code level.dat} for a while: the world's file, when that could not be written, and whose the names of its player are until the server has
+     * changed them. The game writes {@code level.dat} before the server starts, with the names of the content there is now ({@link #ownerIn}).
+     */
+    static final String NOTE = "legacyconnector_units";
+
+    /**
+     * What the open world knows; null without a namespace that has or had two copies. {@code owners}: whose the namespaces were when the player in
+     * {@code level.dat} was saved, {@code level} what changes in it; both null once that is done.
+     */
+    record State(Path file, List<Map<String, String>> eras, List<Rule> rules, int done, int folders, Map<String, String> owners, Rule level) {
         int era() {
             return eras.size() - 1;
         }
+
+        Path world() {
+            return file.getParent().getParent();
+        }
+
+        /** The players' files and the dimension folders have the names of these eras, the player in {@code level.dat} those of today. */
+        State at(int done, int folders) {
+            return new State(file, eras, rules, done, folders, null, null);
+        }
     }
 
+    /** What is done to the world's files (the tests stop it half way). */
+    static class Disk {
+        /** The whole file or none of it: a crash leaves the old one. */
+        void write(Path file, byte[] content) throws IOException {
+            Path part = file.resolveSibling(file.getFileName() + ".part");
+            put(part, content);
+            Files.move(part, file, StandardCopyOption.REPLACE_EXISTING);
+        }
+
+        void copy(Path from, Path to) throws IOException {
+            Files.createDirectories(to.getParent());
+            put(to, Files.readAllBytes(from));
+        }
+
+        /** Within one folder of the world: a new name, no copy, so it is done or it is not. */
+        void move(Path from, Path to) throws IOException {
+            Files.move(from, to);
+        }
+
+        private static void put(Path file, byte[] content) throws IOException {
+            try (var out = java.nio.channels.FileChannel.open(file, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.TRUNCATE_EXISTING,
+                    java.nio.file.StandardOpenOption.WRITE)) {
+                var bytes = java.nio.ByteBuffer.wrap(content);
+                while (bytes.hasRemaining()) out.write(bytes);
+                out.force(true); // on the disk before anything relies on it
+            }
+        }
+    }
+
+    static Disk disk = new Disk();
     private static volatile State state;
+    /** The world's file does not say yet what is known: written with {@code level.dat}. */
+    private static volatile boolean unwritten;
 
     private UnitWorlds() {}
 
@@ -223,20 +278,57 @@ public final class UnitWorlds {
     /** {@code level.dat} was read ({@code world}: the world's folder). */
     public static void onLevelRead(CompoundTag root, Path world) {
         state = null;
+        unwritten = false;
         try {
             Map<String, Map<String, String>> units = units();
-            Path file = world.resolve("data").resolve(FILE);
-            if (units.isEmpty() && !Files.exists(file)) return;
-            CompoundTag saved = Files.exists(file) ? NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()) : new CompoundTag();
-            List<Map<String, String>> eras = eras(saved, units.keySet(), namespace -> ownerIn(root, namespace), UnitWorlds::ownerNow);
-            List<Rule> rules = new ArrayList<>();
-            Entries entries = entries();
-            Map<String, String> back = back();
-            for (Map<String, String> era : eras) rules.add(rule(era, units, back, entries));
-            state = new State(file, eras, rules, saved.getInt("Done"), rule(erasOf(root, units), units, back, entries));
+            if (units.isEmpty() && !Files.exists(world.resolve("data").resolve(FILE)) && !note(root, world).contains("Eras")) return;
+            state = open(world, note(root, world), units, back(), entries(), namespace -> owner(root, namespace), UnitWorlds::ownerNow);
+            unwritten = true;
         } catch (IOException | RuntimeException | LinkageError e) {
             LOG.error("Cannot tell which of a mod's two versions the names in this world belong to; names both have are read as the newer version's", e);
         }
+    }
+
+    /** {@link #NOTE} of this world; a copy of it under another name goes without. */
+    private static CompoundTag note(CompoundTag root, Path world) {
+        CompoundTag note = root.getCompound(NOTE);
+        return note.getString("World").equals(folder(world)) ? note : new CompoundTag();
+    }
+
+    private static String folder(Path world) {
+        return String.valueOf(world.toAbsolutePath().normalize().getFileName());
+    }
+
+    /** {@code level.dat} is written: the file first, so that never only {@code level.dat} says that the namespaces have new owners. */
+    public static void onLevelWrite(CompoundTag root) {
+        State now = state;
+        if (now == null) return;
+        if (unwritten) unwritten = !write(now, false);
+        CompoundTag note = unwritten ? saved(now) : new CompoundTag();
+        if (now.owners != null) note.put("Level", owners(now.owners));
+        if (note.isEmpty()) return;
+        note.putString("World", folder(now.world()));
+        root.put(NOTE, note);
+    }
+
+    /** {@code note}: {@link #NOTE}. {@code before} and {@code now} as in {@link #eras}. */
+    static State open(Path world, CompoundTag note, Map<String, Map<String, String>> units, Map<String, String> back, Entries entries, java.util.function.UnaryOperator<String> before,
+            java.util.function.UnaryOperator<String> now) throws IOException {
+        Path file = world.resolve("data").resolve(FILE);
+        CompoundTag saved = Files.exists(file) ? NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()) : new CompoundTag();
+        if (progress(note) > progress(saved)) saved = note;
+        List<Map<String, String>> eras = eras(saved, units.keySet(), before, now);
+        List<Rule> rules = new ArrayList<>();
+        for (Map<String, String> era : eras) rules.add(rule(era, units, back, entries));
+        Map<String, String> level = new HashMap<>();
+        for (String namespace : units.keySet()) level.put(namespace, before.apply(namespace));
+        int done = saved.getInt("Done");
+        return new State(file, eras, rules, done, saved.contains("Folders") ? saved.getInt("Folders") : done, level, rule(level, units, back, entries));
+    }
+
+    /** Which of two notes about one world is the later one. */
+    private static long progress(CompoundTag saved) {
+        return saved.getList("Eras", Tag.TAG_COMPOUND).size() * 1_000_000L + saved.getInt("Done") + saved.getInt("Folders");
     }
 
     /** The eras of a world with the one that is open now: {@code before} and {@code now} name the owner of a namespace in the world as it was and today. */
@@ -262,10 +354,22 @@ public final class UnitWorlds {
         return eras;
     }
 
-    /** Whose the namespaces were when {@code level.dat} was written. */
+    /** {@link #ownerIn}, or what {@link #NOTE} says: the server that was to change the player did not get that far. */
+    static String owner(CompoundTag root, String namespace) {
+        CompoundTag level = root.getCompound(NOTE).getCompound("Level");
+        return level.contains(namespace, Tag.TAG_STRING) ? level.getString(namespace) : ownerIn(root, namespace);
+    }
+
+    private static CompoundTag owners(Map<String, String> era) {
+        CompoundTag out = new CompoundTag();
+        era.forEach(out::putString);
+        return out;
+    }
+
+    /** Whose the names of the player in {@code level.dat} are. */
     private static Map<String, String> erasOf(CompoundTag root, Map<String, Map<String, String>> units) {
         Map<String, String> era = new HashMap<>();
-        for (String namespace : units.keySet()) era.put(namespace, ownerIn(root, namespace));
+        for (String namespace : units.keySet()) era.put(namespace, owner(root, namespace));
         return era;
     }
 
@@ -335,46 +439,66 @@ public final class UnitWorlds {
         if (now == null) return;
         // the single player: read before there were enchantments (level)
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null && !folder(server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).equals(folder(now.world()))) {
+            state = null; // a world was read and not opened, and this one is new
+            unwritten = false;
+            return;
+        }
         CompoundTag single = server == null ? null : server.getWorldData().getLoadedPlayerTag();
         if (single != null && now.level != null) player(single, now.level);
-        if (now.done < now.era()) {
-            Path world = now.file.getParent().getParent();
-            Rule rule = now.rules.get(now.era() - 1);
-            try {
-                if (rule != null) {
-                    int changed = players(world, rule);
-                    LOG.info("The versions of a mod in this world changed; {} player file(s) got the names their things have now, chunks follow when they are read", changed);
-                }
-                dimensions(world, now.eras.get(now.era() - 1), now.eras.get(now.era()), units());
-            } catch (RuntimeException e) {
-                LOG.error("The players' files of this world could not all be changed", e);
-            }
-        }
+        state = change(now, units(), single != null);
+    }
+
+    /**
+     * Gives the players' files and the dimension folders the names of today, from the era they were left in. {@code single}: {@code level.dat} has a player,
+     * whose names change with the next save of the world. What could not be done is left for the next start; {@link State#done} says so.
+     */
+    static State change(State now, Map<String, Map<String, String>> units, boolean single) {
+        unwritten = !write(now, true); // first: whatever happens from here on, the next start knows what was begun
+        if (now.done >= now.era() && now.folders >= now.era()) return now.at(now.done, now.folders);
+        int done = now.done, folders = now.folders;
         try {
-            CompoundTag out = new CompoundTag();
-            ListTag eras = new ListTag();
-            for (Map<String, String> era : now.eras) {
-                CompoundTag e = new CompoundTag();
-                era.forEach(e::putString);
-                eras.add(e);
-            }
-            out.put("Eras", eras);
-            out.putInt("Done", now.era());
+            // a new name needs no space, and without it the newer mod would go on in the older one's dimensions: also when the file could not be written
+            while (folders < now.era() && dimensions(now.world(), now.eras.get(folders), now.eras.get(folders + 1), units)) folders++;
+            if (done < now.era() && !unwritten && players(now, single && now.level != null)) done = now.era();
+        } catch (RuntimeException e) {
+            LOG.error("The players' files of this world could not all be changed", e);
+        }
+        State after = now.at(done, folders);
+        if (!unwritten) unwritten = !write(after, true);
+        return after;
+    }
+
+    private static CompoundTag saved(State now) {
+        CompoundTag out = new CompoundTag();
+        ListTag eras = new ListTag();
+        for (Map<String, String> era : now.eras) eras.add(owners(era));
+        out.put("Eras", eras);
+        out.putInt("Done", now.done);
+        out.putInt("Folders", now.folders);
+        return out;
+    }
+
+    private static boolean write(State now, boolean tell) {
+        try {
             Files.createDirectories(now.file.getParent());
-            write(now.file, out);
+            disk.write(now.file, bytes(saved(now)));
+            return true;
         } catch (IOException e) {
-            LOG.error("Cannot write {}", now.file, e);
+            if (tell) LOG.error("Cannot write {}, so the files of this world's players are left as they are ({}). Free some space on the disk and start the world again", now.file, e.toString());
+            return false;
         }
     }
 
     public static void onServerStopped() {
         state = null;
+        unwritten = false;
     }
 
-    private static void write(Path file, CompoundTag tag) throws IOException {
-        Path part = file.resolveSibling(file.getFileName() + ".part");
-        NbtIo.writeCompressed(tag, part);
-        Files.move(part, file, StandardCopyOption.REPLACE_EXISTING);
+    private static byte[] bytes(CompoundTag tag) throws IOException {
+        var out = new java.io.ByteArrayOutputStream();
+        NbtIo.writeCompressed(tag, out);
+        return out.toByteArray();
     }
 
     // ------------------------------------------------------------------ chunks
@@ -385,15 +509,50 @@ public final class UnitWorlds {
         if (now != null && chunk != null) chunk.putInt(STAMP, now.era());
     }
 
-    /** A chunk, or the entities of one, was read. */
+    /** The same for a chunk C2ME writes without a tag: {@code writer} is its {@code NbtWriter}, inside the chunk's compound. */
+    public static void stampRaw(Object writer) {
+        State now = state;
+        if (now != null) stampRaw(writer, now.era());
+    }
+
+    private static volatile boolean rawFailed;
+
+    static void stampRaw(Object writer, int era) {
+        try {
+            Object name = writer.getClass().getMethod("getAsciiStringBytes", String.class).invoke(null, STAMP);
+            writer.getClass().getMethod("putInt", byte[].class, int.class).invoke(writer, name, era);
+        } catch (ReflectiveOperationException e) {
+            if (rawFailed) return;
+            rawFailed = true;
+            LOG.error("Chunks C2ME saves cannot be marked: names both versions of a mod have may change hands. Turn ioSystem.gcFreeChunkSerializer off in config/c2me.toml", e);
+        }
+    }
+
+    /** Whether a chunk of this world may have names of another era. */
+    public static boolean changes() {
+        return state != null;
+    }
+
+    /** {@link #chunk(CompoundTag)} for a chunk the game does not have to upgrade; another one is left for later. */
+    public static CompoundTag chunkOfThisVersion(CompoundTag chunk) {
+        return chunk.getInt("DataVersion") == net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion() ? chunk(chunk) : chunk;
+    }
+
+    /** A chunk, or the entities of one, was read. Asked twice about one, it changes nothing the second time. */
     public static CompoundTag chunk(CompoundTag chunk) {
         State now = state;
         if (now == null || chunk == null) return chunk;
+        return chunk(chunk, now);
+    }
+
+    static CompoundTag chunk(CompoundTag chunk, State now) {
         int era = Math.max(0, chunk.getInt(STAMP));
+        if (era == now.era()) return chunk; // saved with the names of today
         Rule rule = era < now.rules.size() ? now.rules.get(era) : null;
         if (rule != null) {
             try {
                 chunk(chunk, rule);
+                chunk.putInt(STAMP, now.era());
             } catch (RuntimeException e) {
                 LOG.error("The names in a chunk could not be changed", e);
             }
@@ -482,22 +641,107 @@ public final class UnitWorlds {
         walk("", player, rule);
     }
 
-    private static int players(Path world, Rule rule) {
-        int changed = 0;
-        for (Path file : files(world.resolve("playerdata"), ".dat")) {
+    /** A player's file is about to be written. */
+    public static CompoundTag playerSaved(CompoundTag player) {
+        stamp(player);
+        return player;
+    }
+
+    /** A player's file was read: one the start could not change ({@link #change}) gets its names now. */
+    public static CompoundTag playerRead(CompoundTag player) {
+        State now = state;
+        if (now != null) {
             try {
-                CompoundTag player = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()), before = player.copy();
-                player(player, rule);
-                if (player.equals(before)) continue;
-                write(file, player);
-                changed++;
+                player(player, now);
+            } catch (RuntimeException e) {
+                LOG.error("The names in a player's file could not be changed", e);
+            }
+        }
+        return player;
+    }
+
+    /** True when the names were of another era. A file without a number has those of the last era all files were changed to. */
+    static boolean player(CompoundTag player, State now) {
+        int era = player.contains(STAMP) ? player.getInt(STAMP) : now.done;
+        Rule rule = era >= 0 && era < now.era() ? now.rules.get(era) : null;
+        if (rule == null) return false;
+        CompoundTag before = player.copy();
+        player(player, rule);
+        if (player.equals(before)) return false;
+        player.putInt(STAMP, now.era());
+        return true;
+    }
+
+    /** Whether every file has the names of today. */
+    private static boolean players(State now, boolean level) {
+        Path world = now.world();
+        List<Path> all = new ArrayList<>(files(world.resolve("playerdata"), ".dat"));
+        all.addAll(files(world.resolve("playerdata"), ".dat_old")); // the game takes it when the other is damaged
+        all.addAll(files(world.resolve("stats"), ".json"));
+        all.addAll(files(world.resolve("advancements"), ".json"));
+        List<Path> files = new ArrayList<>();
+        for (Path file : all) {
+            try {
+                if (changed(file, now) != null) files.add(file);
             } catch (IOException | RuntimeException e) {
+                LOG.error("The names in {} could not be changed: it cannot be read", file, e);
+            }
+        }
+        List<Path> kept = new ArrayList<>(files);
+        // the game wrote level.dat already: before the server is made, the one before it is level.dat_old
+        for (String name : List.of("level.dat", "level.dat_old")) if (level && Files.exists(world.resolve(name))) kept.add(world.resolve(name));
+        if (kept.isEmpty()) return true;
+        Path backup;
+        try {
+            backup = backup(world, kept, java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")));
+        } catch (IOException e) {
+            LOG.error("The versions of a mod in this world changed, but {} file(s) of its players could not be copied first, so they are left as they are ({}). "
+                    + "Free some space on the disk and start the world again", kept.size(), e.toString());
+            return false;
+        }
+        int left = 0;
+        for (Path file : files) {
+            try {
+                byte[] content = changed(file, now);
+                if (content != null) disk.write(file, content);
+            } catch (IOException | RuntimeException e) {
+                left++;
                 LOG.error("The names in {} could not be changed", file, e);
             }
         }
-        for (Path file : files(world.resolve("stats"), ".json")) json(file, json -> stats(json, rule));
-        for (Path file : files(world.resolve("advancements"), ".json")) json(file, json -> rekey(json, rule::advancement));
-        return changed;
+        LOG.info("The versions of a mod in this world changed; {} file(s) of its players got the names their things have now (as they were: {}), chunks follow when they are read",
+                files.size() - left, backup);
+        return left == 0;
+    }
+
+    /** Copies of the world's {@code files} in a folder named {@code name}, which is there only when all of them are. */
+    static Path backup(Path world, List<Path> files, String name) throws IOException {
+        Path folder = world.resolve(BACKUPS).resolve(name);
+        for (int n = 2; Files.exists(folder); n++) folder = world.resolve(BACKUPS).resolve(name + "_" + n);
+        Path part = folder.resolveSibling(folder.getFileName() + ".part");
+        List<Path> copies = new ArrayList<>();
+        try {
+            for (Path file : files) {
+                Path copy = part.resolve(world.relativize(file).toString());
+                copies.add(copy);
+                disk.copy(file, copy);
+            }
+            disk.move(part, folder);
+            return folder;
+        } catch (IOException e) {
+            for (Path copy : copies) discard(copy);
+            for (Path copy : copies) discard(copy.getParent());
+            discard(part);
+            throw e;
+        }
+    }
+
+    private static void discard(Path path) {
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException e) {
+            LOG.debug("{} stays", path, e);
+        }
     }
 
     private static List<Path> files(Path folder, String end) {
@@ -510,19 +754,19 @@ public final class UnitWorlds {
         }
     }
 
-    private static void json(Path file, java.util.function.Consumer<JsonObject> change) {
-        try {
-            JsonElement json = JsonParser.parseString(Files.readString(file));
-            if (!json.isJsonObject()) return;
-            String before = json.toString();
-            change.accept(json.getAsJsonObject());
-            if (json.toString().equals(before)) return;
-            Path part = file.resolveSibling(file.getFileName() + ".part");
-            Files.write(part, json.toString().getBytes(StandardCharsets.UTF_8));
-            Files.move(part, file, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException | RuntimeException e) {
-            LOG.error("The names in {} could not be changed", file, e);
+    /** The file with the names of today; null when it has them. */
+    private static byte[] changed(Path file, State now) throws IOException {
+        if (!file.toString().endsWith(".json")) {
+            CompoundTag player = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+            return player(player, now) ? bytes(player) : null;
         }
+        Rule rule = now.rules.get(now.done);
+        JsonElement json = rule == null ? null : JsonParser.parseString(Files.readString(file));
+        if (json == null || !json.isJsonObject()) return null;
+        String before = json.toString();
+        if (file.getParent().getFileName().toString().equals("stats")) stats(json.getAsJsonObject(), rule);
+        else rekey(json.getAsJsonObject(), rule::advancement);
+        return json.toString().equals(before) ? null : json.toString().getBytes(StandardCharsets.UTF_8);
     }
 
     static void stats(JsonObject json, Rule rule) {
@@ -548,32 +792,35 @@ public final class UnitWorlds {
 
     // ------------------------------------------------------------------ dimensions
 
-    /** The folder {@code dimensions/<namespace>} goes with its owner, when no other is in the way. */
-    private static void dimensions(Path world, Map<String, String> before, Map<String, String> now, Map<String, Map<String, String>> units) {
+    /** The folder {@code dimensions/<namespace>} goes with its owner, when no other is in the way. False when one could not be moved. */
+    private static boolean dimensions(Path world, Map<String, String> before, Map<String, String> now, Map<String, Map<String, String>> units) {
         Path dimensions = world.resolve("dimensions");
-        if (!Files.isDirectory(dimensions)) return;
-        Set<String> all = new HashSet<>(now.keySet());
-        for (String namespace : all) {
+        if (!Files.isDirectory(dimensions)) return true;
+        boolean all = true;
+        for (String namespace : now.keySet()) {
             String was = before.getOrDefault(namespace, ""), is = now.get(namespace);
             String unit = units.getOrDefault(namespace, Map.of()).get(was);
-            if (unit != null) move(dimensions.resolve(namespace), dimensions.resolve(unit)); // it got a unit id
+            if (unit != null) all &= move(dimensions.resolve(namespace), dimensions.resolve(unit)); // it got a unit id
             else if (!is.isEmpty() && !is.equals(OTHER) && !is.equals(was)) { // the other copy is gone, it has the mod's namespace again
-                move(dimensions.resolve(unit(namespace, is)), dimensions.resolve(namespace));
+                all &= move(dimensions.resolve(unit(namespace, is)), dimensions.resolve(namespace));
             }
         }
+        return all;
     }
 
-    private static void move(Path from, Path to) {
-        if (!Files.isDirectory(from)) return;
+    private static boolean move(Path from, Path to) {
+        if (!Files.isDirectory(from)) return true;
         if (Files.exists(to)) {
             LOG.warn("{} is not used: {} is there already", from, to);
-            return;
+            return true;
         }
         try {
-            Files.move(from, to);
+            disk.move(from, to);
             LOG.info("The dimensions in {} are in {} now", from, to.getFileName());
+            return true;
         } catch (IOException e) {
-            LOG.error("Cannot move {} to {}", from, to, e);
+            LOG.error("Cannot move {} to {}; the next start tries again", from, to, e);
+            return false;
         }
     }
 }

@@ -766,4 +766,23 @@ class CallRewrites1201Test {
         assertEquals(new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, "legacyconnector/v1_20_1/Compat1201", "enumName", "(Ljava/lang/Enum;)Ljava/lang/String;", false),
                 name.bsmArgs[1]);
     }
+
+    @Test
+    void rayCastWithoutAnEntityGoesThroughTheHelper() {
+        String owner = "net/minecraft/world/level/ClipContext";
+        String args = "(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/level/ClipContext$Block;"
+                + "Lnet/minecraft/world/level/ClipContext$Fluid;Lnet/minecraft/world/entity/Entity;)";
+        MethodNode method = new MethodNode(Opcodes.ACC_STATIC, "ray", args + "L" + owner + ";", null, null);
+        method.instructions.add(new TypeInsnNode(Opcodes.NEW, owner));
+        method.instructions.add(new InsnNode(Opcodes.DUP));
+        for (int i = 0; i < 5; i++) method.instructions.add(new VarInsnNode(Opcodes.ALOAD, i));
+        method.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, owner, "<init>", args + "V", false));
+        method.instructions.add(new InsnNode(Opcodes.ARETURN));
+
+        assertEquals(1, CallRewrites1201.apply(node("example/Ray", method)));
+        MethodInsnNode call = (MethodInsnNode) method.instructions.get(5);
+        assertEquals(CallRewrites1201.HELPERS, call.owner);
+        assertEquals("clipContext", call.name);
+        assertEquals(args + "L" + owner + ";", call.desc);
+    }
 }

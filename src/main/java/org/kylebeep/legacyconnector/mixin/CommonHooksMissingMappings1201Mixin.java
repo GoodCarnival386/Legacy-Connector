@@ -35,5 +35,6 @@ public abstract class CommonHooksMissingMappings1201Mixin {
     private static void legacyconnector$registrySnapshot(WorldData worldData, CompoundTag levelTag, CallbackInfo ci) {
         MissingMappings1201.onLevelWrite(levelTag);
         org.kylebeep.legacyconnector.core.MissingContent.onLevelWrite(levelTag);
+        org.kylebeep.legacyconnector.core.UnitWorlds.onLevelWrite(levelTag);
     }
 }

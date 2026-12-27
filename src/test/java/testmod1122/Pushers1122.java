@@ -146,6 +146,8 @@ public final class Pushers1122 {
     public static class Slider extends TileEntityPiston {
         public int ticks;
 
+        public Slider() {}
+
         public Slider(IBlockState state, EnumFacing facing) {
             super(state, facing, true, false);
         }
@@ -153,6 +155,18 @@ public final class Pushers1122 {
         @Override
         public void update() {
             ticks++;
+        }
+
+        @Override
+        public void readFromNBT(NBTTagCompound tag) {
+            super.readFromNBT(tag);
+            ticks = tag.getInteger("ticks");
+        }
+
+        @Override
+        public NBTTagCompound writeToNBT(NBTTagCompound tag) {
+            tag.setInteger("ticks", ticks);
+            return super.writeToNBT(tag);
         }
     }
 

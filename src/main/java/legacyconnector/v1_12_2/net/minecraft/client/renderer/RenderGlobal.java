@@ -646,12 +646,25 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
         double drift = (float) cloudTickCounter + partialTicks;
         if (fancy) {
             GlStateManager.scale(12.0F, 1.0F, 12.0F);
+            var place = org.kylebeep.legacyconnector.v1_12_2.client.CloudMesh1122.Place.of(x, z, drift, height);
+            var mesh = org.kylebeep.legacyconnector.v1_12_2.client.KeptClouds1122.get(place, r, g, b, 0.8F);
+            if (mesh != null) {
+                GlStateManager.pushMatrix();
+                GlStateManager.translate(-place.partX(), height, -place.partZ());
+            }
             // their depth first: of clouds behind clouds only the nearest is mixed with the sky
             GlStateManager.colorMask(false, false, false, false);
-            mcc$clouds(true, x, z, drift, height, r, g, b);
+            boolean written = mesh != null && mesh.draw(false);
+            if (mesh == null) mcc$clouds(true, x, z, drift, height, r, g, b);
             GlStateManager.colorMask(pass != 0, pass != 1, pass != 1, true);
+            if (mesh == null) mcc$clouds(true, x, z, drift, height, r, g, b);
+            else {
+                mesh.draw(written);
+                GlStateManager.popMatrix();
+            }
+        } else {
+            mcc$clouds(false, x, z, drift, height, r, g, b);
         }
-        mcc$clouds(fancy, x, z, drift, height, r, g, b);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.disableBlend();
         GlStateManager.enableCull();

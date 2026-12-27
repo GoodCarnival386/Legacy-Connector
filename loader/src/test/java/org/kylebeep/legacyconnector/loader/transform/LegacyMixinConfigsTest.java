@@ -214,6 +214,38 @@ class LegacyMixinConfigsTest implements Opcodes {
     }
 
     @Test
+    void aMixinThatNamesAnAbsentPlatformInATryBlockIsNotApplied() {
+        // SuperMartijn642's Core Lib: its plugin adds the mixin beside SpongeForge only, and the calls stand in a try block, which the stubber leaves alone
+        ClassNode plugin = plain("mod/MixinPlugin");
+        MethodNode names = new MethodNode(ACC_PUBLIC, "getMixins", "()Ljava/util/List;", null, null);
+        names.visitMethodInsn(INVOKESTATIC, "mod/MixinPlugin", "names", "()Ljava/util/List;", false);
+        names.visitInsn(ARETURN);
+        plugin.methods.add(names);
+        ClassNode always = mixin("mod/mixin/EntityMixin", "java/lang/Object", SHIM_ENTITY);
+        inject(always, "always", "onUpdate");
+        ClassNode added = mixin("mod/mixin/other/EntityMixinOther", "java/lang/Object", SHIM_ENTITY);
+        inject(added, "added", "onUpdate");
+        ClassNode platform = mixin("mod/mixin/platform/EntityMixinPlatform", "java/lang/Object", SHIM_ENTITY);
+        MethodNode guarded = inject(platform, "guarded", "onUpdate");
+        guarded.instructions.clear();
+        org.objectweb.asm.Label from = new org.objectweb.asm.Label(), to = new org.objectweb.asm.Label(), caught = new org.objectweb.asm.Label();
+        guarded.visitTryCatchBlock(from, to, caught, "java/lang/Throwable");
+        guarded.visitLabel(from);
+        guarded.visitMethodInsn(INVOKESTATIC, "platform/not/here/Tracker", "tick", "()V", false);
+        guarded.visitLabel(to);
+        guarded.visitInsn(RETURN);
+        guarded.visitLabel(caught);
+        guarded.visitInsn(POP);
+        guarded.visitInsn(RETURN);
+        LegacyJar jar = new LegacyJar(Path.of("lib.jar"));
+        Map<String, byte[]> other = files("lib.mixins.json", config("mod.mixin", List.of("EntityMixin"), null, null));
+        Map<String, ClassNode> nodes = Map.of(plugin.name, plugin, always.name, always, added.name, added, platform.name, platform);
+        List<String> notes = LegacyMixinConfigs.apply(jar, other, nodes, hierarchy(plugin, always, added, platform));
+        JsonObject out = GSON.fromJson(new String(other.get(jar.mixinConfigResources.getFirst()), StandardCharsets.UTF_8), JsonObject.class);
+        assertEquals("[\"EntityMixin\",\"other.EntityMixinOther\"]", out.getAsJsonArray("mixins").toString(), String.valueOf(notes));
+    }
+
+    @Test
     void mixinOnAVanillaClassTheShimDoesNotHaveIsDroppedAndTheConfigStays() {
         ClassNode mx = mixin("mod/mixin/WorldMixin", "java/lang/Object", "net/minecraft/world/World");
         LegacyJar jar = new LegacyJar(Path.of("m.jar"));

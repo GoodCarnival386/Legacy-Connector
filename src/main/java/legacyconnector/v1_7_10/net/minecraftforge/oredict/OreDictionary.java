@@ -36,8 +36,12 @@ public class OreDictionary {
     /** Ore ids registered for an item at any metadata (see getOreIDs). */
     private static final Map<Item, java.util.Set<Integer>> itemToIds = new HashMap<>();
 
+    /** How many of each name's first stacks are the game's own. */
+    private static final List<Integer> VANILLA_ENTRIES;
+
     static {
         OreDictBridge.registerVanillaDefaults();
+        VANILLA_ENTRIES = List.copyOf(registeredCount);
     }
 
     public static int getOreID(String name) {
@@ -298,6 +302,18 @@ public class OreDictionary {
         drainPending();
         Map<String, List<ItemStack>> out = new HashMap<>();
         for (int i = 0; i < idToName.size(); i++) if (!idToStack.get(i).isEmpty()) out.put(idToName.get(i), idToStack.get(i));
+        return out;
+    }
+
+    /** What the mods registered, without the game's own items: Forge had no entries of its own before Minecraft 1.4. */
+    public static Map<String, List<ItemStack>> mcc$modRegistrations() {
+        drainPending();
+        Map<String, List<ItemStack>> out = new HashMap<>();
+        for (int i = 0; i < idToName.size(); i++) {
+            List<ItemStack> all = idToStack.get(i);
+            int own = i < VANILLA_ENTRIES.size() ? VANILLA_ENTRIES.get(i) : 0;
+            if (all.size() > own) out.put(idToName.get(i), List.copyOf(all.subList(own, all.size())));
+        }
         return out;
     }
 

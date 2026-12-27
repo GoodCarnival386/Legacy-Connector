@@ -55,7 +55,7 @@ public class LootTableManager {
             return own != null ? own : LootTable.EMPTY_LOOT_TABLE;
         }
         var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(location.getNamespace()), location.getPath()));
+                legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableList.mcc$game(location));
         return LootTable.mcc$view(server.reloadableRegistries().getLootTable(key));
     }
 

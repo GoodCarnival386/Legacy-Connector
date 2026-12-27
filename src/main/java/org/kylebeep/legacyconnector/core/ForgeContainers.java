@@ -7,7 +7,8 @@ import java.nio.file.Path;
 
 /**
  * What Forge's own entries of the old mod list say: Minecraft, the Coder Pack, FML and Forge stood in it beside the mods, under display names that mods which
- * walk the list pass over, and with a file that can be opened (the Coder Pack and Minecraft have none).
+ * walk the list pass over, and with a file: Forge's own can be opened, that of the Coder Pack
+ * and of 1.12.2's Minecraft is a name only.
  */
 public final class ForgeContainers {
     private ForgeContainers() {}
@@ -25,10 +26,14 @@ public final class ForgeContainers {
         };
     }
 
-    /** The file of the entry with this id, null where Forge's containers named none. A library the layer stands in for is in the layer's file. */
+    /** What Forge named as the file of the Coder Pack and, in 1.12.2, of Minecraft: mods ask it whether it is a file or a folder, and it is neither. */
+    private static final File MINECRAFT = new File("minecraft.jar");
+
+    /** The file of the entry with this id, null for 1.7.10's Minecraft, which named none. A library the layer stands in for is in the layer's file. */
     public static File source(String id) {
         return switch (id) {
-            case "mcp", "Minecraft", "minecraft" -> null;
+            case "mcp", "minecraft" -> MINECRAFT;
+            case "Minecraft" -> null;
             default -> forge();
         };
     }

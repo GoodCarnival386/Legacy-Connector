@@ -630,6 +630,10 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public EntityLivingBase getAITarget() {
+        return mcc$lastAttacker();
+    }
+
+    private EntityLivingBase mcc$lastAttacker() {
         if (mcc$entity == null) return null;
         var t = mcc$living().getLastHurtByMob();
         return t == null ? null : (EntityLivingBase) org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(t);
@@ -831,6 +835,10 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.BaseAttributeMap getAttributeMap() {
+        return mcc$ownAttributeMap();
+    }
+
+    private legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.BaseAttributeMap mcc$ownAttributeMap() {
         if (mcc$attributeMap == null) {
             mcc$attributeMap = new legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.ServersideAttributeMap();
             mcc$attributeMap.mcc$bind(() -> mcc$entity instanceof LivingEntity l ? l : null);
@@ -1025,6 +1033,10 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public void setRevengeTarget(EntityLivingBase target) {
+        mcc$lastAttacker(target);
+    }
+
+    private void mcc$lastAttacker(EntityLivingBase target) {
         var attacker = target == null ? null : target.mcc$living();
         // the host would ask this entity's own method once more
         if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost host) host.mcc$superLastHurtByMob(attacker);
@@ -1409,5 +1421,64 @@ public abstract class EntityLivingBase extends Entity {
         mcc$set$renderYawOffset(this, mcc$get$rotationYaw(this) - headRel);
         if (headRel * headRel > 2500.0F) mcc$set$renderYawOffset(this, mcc$get$renderYawOffset(this) + headRel * 0.2F);
         return behind ? -movement : movement;
+    }
+
+    private org.kylebeep.legacyconnector.core.CameraPitch mcc$cameraPitch;
+
+    /** Only players have it, here as in the old game. */
+    private org.kylebeep.legacyconnector.core.CameraPitch mcc$cameraPitch() {
+        if (mcc$cameraPitch == null) mcc$cameraPitch = new org.kylebeep.legacyconnector.core.CameraPitch();
+        if (mcc$entity instanceof net.minecraft.world.entity.player.Player p) {
+            mcc$cameraPitch.at(p.tickCount, p.getDeltaMovement().y, p.onGround() || p.getHealth() <= 0.0F);
+        }
+        return mcc$cameraPitch;
+    }
+
+    /** Phantom: the tilt of a falling or climbing player's view. */
+    @Deprecated
+    public float cameraPitch;
+
+    public static float mcc$get$cameraPitch(EntityLivingBase e) {
+        return e.mcc$cameraPitch().now();
+    }
+
+    public static void mcc$set$cameraPitch(EntityLivingBase e, float v) {
+        e.mcc$cameraPitch().now(v);
+    }
+
+    /** Phantom: the same, a tick ago. */
+    @Deprecated
+    public float prevCameraPitch;
+
+    public static float mcc$get$prevCameraPitch(EntityLivingBase e) {
+        return e.mcc$cameraPitch().before();
+    }
+
+    public static void mcc$set$prevCameraPitch(EntityLivingBase e, float v) {
+        e.mcc$cameraPitch().before(v);
+    }
+
+    /** Phantom: {@link #getAttributeMap}. */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.BaseAttributeMap attributeMap;
+
+    public static legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.BaseAttributeMap mcc$get$attributeMap(EntityLivingBase e) {
+        return e.mcc$ownAttributeMap(); // not getAttributeMap: a mod's override may read this field
+    }
+
+    public static void mcc$set$attributeMap(EntityLivingBase e, legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.BaseAttributeMap v) {
+        e.mcc$attributeMap = v;
+    }
+
+    /** Phantom: who hurt the entity last ({@link #getAITarget}). */
+    @Deprecated
+    public EntityLivingBase entityLivingToAttack;
+
+    public static EntityLivingBase mcc$get$entityLivingToAttack(EntityLivingBase e) {
+        return e.mcc$lastAttacker(); // not getAITarget: a mod's override may read this field
+    }
+
+    public static void mcc$set$entityLivingToAttack(EntityLivingBase e, EntityLivingBase v) {
+        e.mcc$lastAttacker(v);
     }
 }

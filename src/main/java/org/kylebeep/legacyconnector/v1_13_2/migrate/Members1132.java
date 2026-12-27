@@ -157,6 +157,20 @@ public final class Members1132 {
         return found == null ? ItemStack.EMPTY : found.getResultItem(level.registryAccess()).copy();
     }
 
+    /** {@code recipeManager.getRecipe(inventory, world)}: a crafting recipe. */
+    public static Recipe<?> craftingRecipe(RecipeManager manager, Container container, Level level) {
+        return recipe(manager, container, level, RecipeType.CRAFTING);
+    }
+
+    /** {@code recipeManager.getResult(inventory, world)}: of a crafting recipe. */
+    public static ItemStack craftingResult(RecipeManager manager, Container container, Level level) {
+        return result(manager, container, level, RecipeType.CRAFTING);
+    }
+
+    public static EntityType<net.minecraft.world.entity.monster.Slime> slime() {
+        return EntityType.SLIME;
+    }
+
     /** {@code recipeManager.getRecipe(id)}: null for an unknown one. */
     public static Recipe<?> byId(RecipeManager manager, ResourceLocation id) {
         return manager.byKey(id).<Recipe<?>>map(net.minecraft.world.item.crafting.RecipeHolder::value).orElse(null);

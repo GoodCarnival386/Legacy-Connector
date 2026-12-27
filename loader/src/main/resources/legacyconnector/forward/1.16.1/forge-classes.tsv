@@ -1,0 +1,5 @@
+# 1.16.1 -> 1.16.5 (forward stage A01). Written by tools/gen_forward_1161.py from forward/1.15.2/ (the rows for what 1.16.2 and later changed);
+# rows below the line "# --- hand" are kept.
+net/minecraftforge/client/model/generators/ExistingFileHelper	net/minecraftforge/common/data/ExistingFileHelper	hand
+net/minecraftforge/event/entity/EntityEvent$EyeHeight	net/minecraftforge/event/entity/EntityEvent$Size	hand
+net/minecraftforge/event/world/BlockEvent$HarvestDropsEvent	org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyHarvestDrops1152	hand

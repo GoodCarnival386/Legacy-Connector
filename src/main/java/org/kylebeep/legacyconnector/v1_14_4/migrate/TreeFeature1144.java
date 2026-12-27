@@ -141,6 +141,11 @@ public abstract class TreeFeature1144<T extends FeatureConfiguration> extends Fe
         return level.isStateAtPosition(pos, s -> MiddleCompat.stateCanSustainPlant(s, getter, pos, Direction.UP, sapling));
     }
 
+    /** Forge 28: soil for the sapling, or farmland. */
+    public static boolean isSoilOrFarm(LevelSimulatedReader level, BlockPos pos, IPlantable sapling) {
+        return isSoil(level, pos, sapling) || level.isStateAtPosition(pos, s -> s.is(Blocks.FARMLAND));
+    }
+
     public IPlantable getSapling() {
         return sapling;
     }

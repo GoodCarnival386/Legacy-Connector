@@ -200,6 +200,14 @@ class Player:
         else:
             self.connection.send(0x20, varint(0))
 
+    def place(self, x, y, z):
+        """A right click on the top of the block at x, y, z: places what is in the first hotbar slot there."""
+        if self.old:
+            self.connection.send(0x08, struct.pack(">iBiBhBBB", x, y, z, 1, -1, 8, 16, 8))
+        else:
+            position = (x & 0x3FFFFFF) << 38 | (y & 0xFFF) << 26 | (z & 0x3FFFFFF)
+            self.connection.send(0x1F, struct.pack(">Q", position) + varint(1) + varint(0) + struct.pack(">fff", 0.5, 1.0, 0.5))
+
     def leave(self):
         self.leaving = True
         try:
