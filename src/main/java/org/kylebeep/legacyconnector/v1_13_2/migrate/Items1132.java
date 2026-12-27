@@ -45,6 +45,11 @@ public final class Items1132 {
         return bow instanceof Ammo own ? own.func_185058_h_(stack) : anyArrow(bow, stack);
     }
 
+    /** What the game looks for when such a bow is drawn (off hand, main hand, then the inventory, as {@code ItemBow.findAmmo} did). */
+    public static java.util.function.Predicate<ItemStack> ammo(Object bow) {
+        return stack -> isArrow((Item) bow, stack);
+    }
+
     public static boolean anyArrow(Item bow, ItemStack stack) {
         return stack.getItem() instanceof ArrowItem;
     }

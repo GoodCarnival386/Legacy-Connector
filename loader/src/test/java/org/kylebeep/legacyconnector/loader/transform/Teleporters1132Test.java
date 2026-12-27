@@ -50,6 +50,20 @@ class Teleporters1132Test {
         assertTrue(node.interfaces.contains(HELPER + "$PortalPlacer"), node.interfaces.toString());
     }
 
+    /** A bow that says itself what it shoots is asked by the game's search for ammunition. */
+    @Test
+    void aBowsOwnAmmunition() {
+        MethodNode own = new MethodNode(Opcodes.ACC_PROTECTED, "func_185058_h_", "(L" + MC + "world/item/ItemStack;)Z", null, null);
+        own.instructions.add(new InsnNode(Opcodes.ICONST_0));
+        own.instructions.add(new InsnNode(Opcodes.IRETURN));
+        ClassNode node = migrate("1.13.2", MC + "world/item/BowItem", List.of(), own);
+        String items = "org/kylebeep/legacyconnector/v1_13_2/migrate/Items1132";
+        assertTrue(node.interfaces.contains(items + "$Ammo"), node.interfaces.toString());
+        var search = node.methods.stream().filter(m -> m.name.equals("getAllSupportedProjectiles") && m.desc.equals("()Ljava/util/function/Predicate;")).toList();
+        assertEquals(1, search.size());
+        assertTrue(owners(search.get(0)).contains(items), owners(search.get(0)).toString());
+    }
+
     /** A task's bits and the old path searches; the call names the mod's own task class, which inherits the method. */
     @Test
     void aTasksBitsAndPaths() {

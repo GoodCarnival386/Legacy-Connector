@@ -76,3 +76,4 @@ net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction	fun
 net/minecraft/world/item/BowItem	func_185058_h_	(Lnet/minecraft/world/item/ItemStack;)Z	func_185058_h_	(Lnet/minecraft/world/item/ItemStack;)Z	-	mark:org/kylebeep/legacyconnector/v1_13_2/migrate/Items1132$Ammo	-
 # a loot condition was asked with a random of its own (1.14: a Predicate of the context)
 net/minecraft/world/level/storage/loot/predicates/LootItemCondition	func_186618_a	(Ljava/util/Random;Lnet/minecraft/world/level/storage/loot/LootContext;)Z	test	(Ljava/lang/Object;)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/Calls1132.random@0,org/kylebeep/legacyconnector/v1_13_2/migrate/Calls1132.context@0	-	-
+net/minecraft/world/item/BowItem	func_185058_h_	(Lnet/minecraft/world/item/ItemStack;)Z	getAllSupportedProjectiles	()Ljava/util/function/Predicate;	-	self:org/kylebeep/legacyconnector/v1_13_2/migrate/Items1132.ammo:org/kylebeep/legacyconnector/v1_13_2/migrate/Items1132$Ammo	-
