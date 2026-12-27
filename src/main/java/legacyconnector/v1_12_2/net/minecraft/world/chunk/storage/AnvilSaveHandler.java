@@ -10,7 +10,10 @@ public class AnvilSaveHandler extends legacyconnector.v1_12_2.net.minecraft.worl
     public IChunkLoader getChunkLoader(legacyconnector.v1_12_2.net.minecraft.world.WorldProvider provider) {
         java.io.File dir = getWorldDirectory();
         String folder = provider == null ? null : provider.getSaveFolder();
-        if (folder != null) dir = new java.io.File(dir, folder);
+        if (folder != null) {
+            dir = new java.io.File(dir, folder);
+            dir.mkdirs(); // 1.12.2 made the dimension's folder here; mods write their own files into it
+        }
         return new AnvilChunkLoader(dir, null);
     }
 }
