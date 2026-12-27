@@ -409,3 +409,6 @@ net/minecraft/core/Vec3i	func_196233_m	(Lnet/minecraft/core/Vec3i;)D	org/kylebee
 net/minecraft/world/level/Level	func_175663_a	(IIIIIIZ)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	areaLoaded	-
 net/minecraft/world/level/storage/loot/LootTable	func_186462_a	(Ljava/util/Random;Lnet/minecraft/world/level/storage/loot/LootContext;)Ljava/util/List;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	loot	-
 legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper	register	(Lnet/minecraft/resources/ResourceLocation;Lorg/kylebeep/legacyconnector/v1_13_2/migrate/ConditionSerializer1132;)Lorg/kylebeep/legacyconnector/v1_13_2/migrate/ConditionSerializer1132;	org/kylebeep/legacyconnector/v1_13_2/migrate/Conditions1132	register	-
+# who opened or was looted (parameters with a name since 1.14)
+org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192	func_186470_a	(Lnet/minecraft/world/entity/player/Player;)Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	lootPlayer	-
+org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192	func_186472_a	(Lnet/minecraft/world/entity/Entity;)Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	lootEntity	-

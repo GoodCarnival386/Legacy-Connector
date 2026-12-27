@@ -272,6 +272,16 @@ public final class World1132 {
         return true;
     }
 
+    /** {@code lootContextBuilder.withPlayer(player)}: who killed or opened it, for the conditions and tables that ask. */
+    public static LegacyLootContextBuilder1192 lootPlayer(LegacyLootContextBuilder1192 builder, Player player) {
+        return builder.withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.LAST_DAMAGE_PLAYER, player);
+    }
+
+    /** {@code lootContextBuilder.withLootedEntity(entity)}. */
+    public static LegacyLootContextBuilder1192 lootEntity(LegacyLootContextBuilder1192 builder, Entity entity) {
+        return builder.withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, entity);
+    }
+
     private static volatile LootContextParamSet anyParams;
 
     /** {@code lootContextBuilder.build()}: 1.13 checked no parameter set. */
