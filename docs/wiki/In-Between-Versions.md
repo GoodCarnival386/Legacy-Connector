@@ -28,8 +28,8 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.19.1 | 1.19.2 | 51 of 56 | 27 of 28 | nearly like 1.19.2 |
 | | 1.19.3 | refused, or 1.20.1 when the mod allows it | 11 of 35 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
 | | 1.19.4 | refused, or 1.20.1 when the mod allows it | 13 of 58 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
-| **1.18** | 1.18 | 1.18.2 | 32 of 51 | 27 of 30 | partly: 1.18.2 changed tags and world generation; a step is in work |
-| | 1.18.1 | 1.18.2 | 28 of 46 | 27 of 30 | partly, same reason |
+| **1.18** | 1.18 | 1.18.2, with a step of its own | 39 of 51 | 27 of 30 | most fit; some world generation code still does not (server test passed) |
+| | 1.18.1 | 1.18.2, with a step of its own | 36 of 46 | 27 of 30 | same as 1.18 |
 | **1.17.x** | 1.17 | 1.17.1 | 5 of 5 | 36 of 37 | works like 1.17.1 (Forge was never made for 1.17 itself, so there are hardly any such mods) |
 | **1.16** | 1.16.4 | 1.16.5 | 60 of 60 | 36 of 37 | works like 1.16.5 |
 | | 1.16.3 | 1.16.5 | 56 of 58 | 36 of 37 | works like 1.16.5 |
