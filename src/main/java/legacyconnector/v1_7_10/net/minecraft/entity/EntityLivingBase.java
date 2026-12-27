@@ -586,6 +586,11 @@ public abstract class EntityLivingBase extends Entity {
         return org.kylebeep.legacyconnector.v1_7_10.bridge.ModelHookArmor.seen(ItemStack.mcc$wrap(mcc$living().getItemBySlot(mcc$slot(slot))), slot - 1);
     }
 
+    /** {@code getCurrentArmor(slot)}, 0 the boots: 1.7.10 has it on EntityLiving, up to 1.5.2 every living thing had it. */
+    public ItemStack func_130225_q(int armorSlot) {
+        return getEquipmentInSlot(armorSlot + 1);
+    }
+
     public void setCurrentItemOrArmor(int slot, ItemStack stack) {
         if (mcc$entity != null) mcc$living().setItemSlot(mcc$slot(slot), ItemStack.mcc$toModern(stack));
     }
