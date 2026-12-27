@@ -1,0 +1,91 @@
+package org.kylebeep.legacyconnector.v1_7_10.client;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import org.joml.Matrix4f;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+
+/** Pixels from memory as GL 1.x read them, and the place of the raster position. */
+class PixelTransferTest {
+    private static final PixelTransfer.Store STORE = PixelTransfer.Store.DEFAULT;
+
+    @AfterEach
+    void reset() {
+        PixelTransfer.reset();
+    }
+
+    private static ByteBuffer bytes(int... values) {
+        ByteBuffer b = ByteBuffer.allocate(values.length).order(ByteOrder.nativeOrder());
+        for (int i = 0; i < values.length; i++) b.put(i, (byte) values[i]);
+        return b;
+    }
+
+    @Test
+    void formatsPutTheirComponentsWhereTheyBelong() {
+        assertArrayEquals(new float[] {1, 0, 0.2F, 1}, PixelTransfer.read(bytes(255, 0, 51), 1, 1, GL11.GL_RGB, GL11.GL_UNSIGNED_BYTE, STORE), 1e-6F);
+        assertArrayEquals(new float[] {0.2F, 0, 1, 0.4F}, PixelTransfer.read(bytes(255, 0, 51, 102), 1, 1, GL12.GL_BGRA, GL11.GL_UNSIGNED_BYTE, STORE), 1e-6F);
+        assertArrayEquals(new float[] {0.2F, 0.2F, 0.2F, 0.4F}, PixelTransfer.read(bytes(51, 102), 1, 1, GL11.GL_LUMINANCE_ALPHA, GL11.GL_UNSIGNED_BYTE, STORE), 1e-6F);
+        assertArrayEquals(new float[] {0, 0, 0, 0.2F}, PixelTransfer.read(bytes(51), 1, 1, GL11.GL_ALPHA, GL11.GL_UNSIGNED_BYTE, STORE), 1e-6F);
+    }
+
+    @Test
+    void packedTypesAreReadFromTheRightEnd() {
+        ByteBuffer one = ByteBuffer.allocate(4).order(ByteOrder.nativeOrder());
+        one.putInt(0, 0x33FF0066);
+        assertArrayEquals(new float[] {0.2F, 1, 0, 0.4F}, PixelTransfer.read(one, 1, 1, GL11.GL_RGBA, GL12.GL_UNSIGNED_INT_8_8_8_8, STORE), 1e-6F);
+        assertArrayEquals(new float[] {1, 0, 0.4F, 0.2F}, PixelTransfer.read(one, 1, 1, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, STORE), 1e-6F);
+        one.putShort(0, (short) (31 << 11 | 63));
+        assertArrayEquals(new float[] {1, 1 / 63F, 1, 1}, PixelTransfer.read(one, 1, 1, GL11.GL_RGB, GL12.GL_UNSIGNED_SHORT_5_6_5, STORE), 1e-6F);
+    }
+
+    /** Rows start at multiples of four bytes unless told otherwise; a part of a larger picture is named by its row length and what to skip. */
+    @Test
+    void rowsLieAsThePixelStoreSays() {
+        ByteBuffer rows = bytes(255, 0, 0, 0, 0, 255, 0, 0);
+        assertArrayEquals(new float[] {1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1}, PixelTransfer.read(rows, 2, 2, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE, STORE), 0);
+        assertArrayEquals(new float[] {1, 0, 0, 1}, PixelTransfer.read(rows, 1, 1, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE, new PixelTransfer.Store(1, 4, 1, 1, false, false)), 0);
+        assertNull(PixelTransfer.read(rows, 2, 3, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE, STORE), "too short");
+        float[] bits = PixelTransfer.bits(bytes(0b10100000, 0, 0, 0), 4, 1, STORE);
+        assertArrayEquals(new float[] {1, 0, 1, 0}, new float[] {bits[0], bits[4], bits[8], bits[12]}, 0);
+    }
+
+    @Test
+    void scaleBiasAndMapsChangeThePixels() {
+        assertFalse(PixelTransfer.active());
+        PixelTransfer.set(GL11.GL_RED_SCALE, 0.5F);
+        PixelTransfer.set(GL11.GL_BLUE_BIAS, 0.25F);
+        assertTrue(PixelTransfer.active());
+        assertArrayEquals(new float[] {0.5F, 1, 0.25F, 1}, PixelTransfer.read(bytes(255, 255, 0), 1, 1, GL11.GL_RGB, GL11.GL_UNSIGNED_BYTE, STORE), 1e-6F);
+        PixelTransfer.map(GL11.GL_PIXEL_MAP_R_TO_R, new float[] {0, 0.9F, 1});
+        PixelTransfer.set(GL11.GL_MAP_COLOR, 1);
+        assertEquals(0.9F, PixelTransfer.read(bytes(255, 255, 0), 1, 1, GL11.GL_RGB, GL11.GL_UNSIGNED_BYTE, STORE)[0], 1e-6F);
+        assertEquals(3, PixelTransfer.get(GL11.GL_PIXEL_MAP_R_TO_R_SIZE));
+    }
+
+    @Test
+    void indicesAreLookedUpInTheMaps() {
+        PixelTransfer.map(GL11.GL_PIXEL_MAP_I_TO_G, new float[] {0, 1});
+        PixelTransfer.map(GL11.GL_PIXEL_MAP_I_TO_A, new float[] {1});
+        assertArrayEquals(new float[] {0, 1, 0, 1, 0, 0, 0, 1}, PixelTransfer.read(bytes(3, 2), 2, 1, GL11.GL_COLOR_INDEX, GL11.GL_UNSIGNED_BYTE, STORE), 0);
+        PixelTransfer.map(GL11.GL_PIXEL_MAP_I_TO_G, new float[] {0, 1, 0}); // three entries: refused
+        assertEquals(2, PixelTransfer.map(GL11.GL_PIXEL_MAP_I_TO_G).length);
+    }
+
+    @Test
+    void theRasterPositionIsAPointInTheWindowOrOutsideTheView() {
+        Matrix4f screen = new Matrix4f().ortho(0, 100, 50, 0, -1, 1);
+        float[] at = {0, 0, 0, 1};
+        assertTrue(PixelDraws.place(screen, new int[] {0, 0, 200, 100}, new float[] {0, 1}, 25, 10, 0, 1, at));
+        assertArrayEquals(new float[] {50, 80, 0.5F, 1}, at, 1e-4F);
+        assertFalse(PixelDraws.place(screen, new int[] {0, 0, 200, 100}, new float[] {0, 1}, -1, 10, 0, 1, at));
+    }
+}

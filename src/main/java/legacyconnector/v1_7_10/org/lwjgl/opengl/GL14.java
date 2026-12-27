@@ -25,11 +25,11 @@ public class GL14 extends org.lwjgl.opengl.GL14 {
     }
 
     public static void glFogCoordf(float p0) {
-        // not in the core profile
+        mcc$fogCoord(p0);
     }
 
     public static void glFogCoordd(double p0) {
-        // not in the core profile
+        mcc$fogCoord((float) p0);
     }
 
     public static void glFogCoordfv(java.nio.FloatBuffer p0) {
@@ -41,19 +41,19 @@ public class GL14 extends org.lwjgl.opengl.GL14 {
     }
 
     public static void glFogCoordPointer(int p0, int p1, java.nio.ByteBuffer p2) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8457, 1, p0, p1, p2);
     }
 
     public static void glFogCoordPointer(int p0, int p1, long p2) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8457, 1, p0, p1, p2);
     }
 
     public static void glFogCoordPointer(int p0, int p1, java.nio.ShortBuffer p2) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8457, 1, p0, p1, p2);
     }
 
     public static void glFogCoordPointer(int p0, int p1, java.nio.FloatBuffer p2) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8457, 1, p0, p1, p2);
     }
 
     public static void glMultiDrawArrays(int p0, java.nio.IntBuffer p1, java.nio.IntBuffer p2) {
@@ -87,7 +87,7 @@ public class GL14 extends org.lwjgl.opengl.GL14 {
     }
 
     public static void glSecondaryColor3b(byte p0, byte p1, byte p2) {
-        // not in the core profile
+        mcc$secondary((p0 * 2 + 1) / 255F, (p1 * 2 + 1) / 255F, (p2 * 2 + 1) / 255F);
     }
 
     public static void glSecondaryColor3s(short p0, short p1, short p2) {
@@ -99,15 +99,15 @@ public class GL14 extends org.lwjgl.opengl.GL14 {
     }
 
     public static void glSecondaryColor3f(float p0, float p1, float p2) {
-        // not in the core profile
+        mcc$secondary(p0, p1, p2);
     }
 
     public static void glSecondaryColor3d(double p0, double p1, double p2) {
-        // not in the core profile
+        mcc$secondary((float) p0, (float) p1, (float) p2);
     }
 
     public static void glSecondaryColor3ub(byte p0, byte p1, byte p2) {
-        // not in the core profile
+        mcc$secondary((p0 & 0xFF) / 255F, (p1 & 0xFF) / 255F, (p2 & 0xFF) / 255F);
     }
 
     public static void glSecondaryColor3us(short p0, short p1, short p2) {
@@ -151,23 +151,23 @@ public class GL14 extends org.lwjgl.opengl.GL14 {
     }
 
     public static void glSecondaryColorPointer(int p0, int p1, int p2, java.nio.ByteBuffer p3) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x845E, p0, p1, p2, p3);
     }
 
     public static void glSecondaryColorPointer(int p0, int p1, int p2, long p3) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x845E, p0, p1, p2, p3);
     }
 
     public static void glSecondaryColorPointer(int p0, int p1, int p2, java.nio.ShortBuffer p3) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x845E, p0, p1, p2, p3);
     }
 
     public static void glSecondaryColorPointer(int p0, int p1, int p2, java.nio.IntBuffer p3) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x845E, p0, p1, p2, p3);
     }
 
     public static void glSecondaryColorPointer(int p0, int p1, int p2, java.nio.FloatBuffer p3) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x845E, p0, p1, p2, p3);
     }
 
     /** Through the emulated blend function (GL11.glBlendFunc with packed factors), so the legacy draws that follow use both functions. */
@@ -180,19 +180,19 @@ public class GL14 extends org.lwjgl.opengl.GL14 {
     }
 
     public static void glWindowPos2i(int p0, int p1) {
-        // not in the core profile
+        mcc$windowPos(p0, p1, 0);
     }
 
     public static void glWindowPos2s(short p0, short p1) {
-        // not in the core profile
+        mcc$windowPos(p0, p1, 0);
     }
 
     public static void glWindowPos2f(float p0, float p1) {
-        // not in the core profile
+        mcc$windowPos(p0, p1, 0);
     }
 
     public static void glWindowPos2d(double p0, double p1) {
-        // not in the core profile
+        mcc$windowPos(p0, p1, 0);
     }
 
     public static void glWindowPos2iv(java.nio.IntBuffer p0) {
@@ -212,19 +212,19 @@ public class GL14 extends org.lwjgl.opengl.GL14 {
     }
 
     public static void glWindowPos3i(int p0, int p1, int p2) {
-        // not in the core profile
+        mcc$windowPos(p0, p1, p2);
     }
 
     public static void glWindowPos3s(short p0, short p1, short p2) {
-        // not in the core profile
+        mcc$windowPos(p0, p1, p2);
     }
 
     public static void glWindowPos3f(float p0, float p1, float p2) {
-        // not in the core profile
+        mcc$windowPos(p0, p1, p2);
     }
 
     public static void glWindowPos3d(double p0, double p1, double p2) {
-        // not in the core profile
+        mcc$windowPos(p0, p1, p2);
     }
 
     public static void glWindowPos3iv(java.nio.IntBuffer p0) {
@@ -340,22 +340,37 @@ public class GL14 extends org.lwjgl.opengl.GL14 {
     }
 
     public static void glFogCoordPointer(int stride, java.nio.DoubleBuffer data) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8457, 1, 0x140A, stride, data);
     }
 
     public static void glFogCoordPointer(int stride, java.nio.FloatBuffer data) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8457, 1, 0x1406, stride, data);
     }
 
     public static void glSecondaryColorPointer(int size, int stride, java.nio.DoubleBuffer data) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x845E, size, 0x140A, stride, data);
     }
 
     public static void glSecondaryColorPointer(int size, int stride, java.nio.FloatBuffer data) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x845E, size, 0x1406, stride, data);
     }
 
     public static void glSecondaryColorPointer(int size, boolean unsigned, int stride, java.nio.ByteBuffer data) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x845E, size, unsigned ? 0x1401 : 0x1400, stride, data);
+    }
+
+    private static void mcc$secondary(float r, float g, float b) {
+        if (org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.recording() && org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.record(() -> mcc$secondary(r, g, b))) return;
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$secondaryColor(r, g, b);
+    }
+
+    private static void mcc$fogCoord(float at) {
+        if (org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.recording() && org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.record(() -> mcc$fogCoord(at))) return;
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$fogCoord(at);
+    }
+
+    private static void mcc$windowPos(double x, double y, double z) {
+        if (org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.recording() && org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.record(() -> mcc$windowPos(x, y, z))) return;
+        org.kylebeep.legacyconnector.v1_7_10.client.PixelDraws.windowPos(x, y, z);
     }
 }

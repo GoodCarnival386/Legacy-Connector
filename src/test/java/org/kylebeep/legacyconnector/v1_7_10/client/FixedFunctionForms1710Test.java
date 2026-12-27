@@ -65,6 +65,31 @@ class FixedFunctionForms1710Test {
     }
 
     @Test
+    void theStipplePatternIsReadBackAndSavedByItsAttribute() {
+        var pattern = java.nio.ByteBuffer.allocate(128);
+        for (int i = 0; i < 128; i++) pattern.put(i, (byte) (i * 7));
+        var out = java.nio.ByteBuffer.allocate(128);
+        RenderContext.pushAttrib(0x10); // GL_POLYGON_STIPPLE_BIT
+        GL11.glPolygonStipple(pattern);
+        GL11.glGetPolygonStipple(out);
+        assertEquals(pattern, out);
+        RenderContext.popAttrib();
+        GL11.glGetPolygonStipple(out);
+        assertEquals(-1, out.getInt(64), "every pixel, as GL starts");
+    }
+
+    @Test
+    void drawsUnderAnotherPatternOrSecondaryColourAreNotTheSame() {
+        float[][] none = new float[6][4];
+        int[] rows = new int[32];
+        var plain = new LegacyFixedFunction.Clip(none, 0);
+        var red = new LegacyFixedFunction.Clip(none, 0, new float[] {1, 0, 0}, null);
+        assertEquals(red, new LegacyFixedFunction.Clip(none, 0, new float[] {1, 0, 0}, null));
+        org.junit.jupiter.api.Assertions.assertNotEquals(plain, red);
+        org.junit.jupiter.api.Assertions.assertNotEquals(plain, new LegacyFixedFunction.Clip(none, 0, null, rows));
+    }
+
+    @Test
     void anArrayElementIsOneCorner() {
         ClientArrays.setPointer(ClientArrays.VERTEX_ARRAY, 3, GL11.GL_FLOAT, 0, FloatBuffer.wrap(new float[] {0, 0, 0, 1, 2, 3}));
         ClientArrays.enable(ClientArrays.VERTEX_ARRAY, true);

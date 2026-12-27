@@ -7,6 +7,10 @@ import org.kylebeep.legacyconnector.core.glsl.LegacyPrograms;
 import org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists;
 import org.kylebeep.legacyconnector.v1_7_10.client.DrawStats;
 import org.kylebeep.legacyconnector.v1_7_10.client.GlNotes;
+import org.kylebeep.legacyconnector.core.glsl.RenderModes;
+import org.kylebeep.legacyconnector.v1_7_10.client.Evaluators;
+import org.kylebeep.legacyconnector.v1_7_10.client.PixelDraws;
+import org.kylebeep.legacyconnector.v1_7_10.client.PixelTransfer;
 import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 import org.slf4j.LoggerFactory;
 
@@ -81,6 +85,11 @@ public class GL11 extends GL11Guard {
     // ------------------------------------------------------------------ texture uploads (see GlPixels)
 
     public static void glTexImage2D(int target, int level, int internalFormat, int width, int height, int border, int format, int type, java.nio.ByteBuffer pixels) {
+        java.nio.ByteBuffer changed = mcc$transferred(width, height, format, type, pixels);
+        if (changed != null) {
+            mcc$tight(() -> glTexImage2D(target, level, internalFormat, width, height, border, GL_RGBA, GL_UNSIGNED_BYTE, changed));
+            return;
+        }
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexImage2D", target, level, internalFormat, width, height, border, format, type, pixels);
         if (!RenderSystem.isOnRenderThread()) {
             java.nio.ByteBuffer copy = org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.copy(pixels);
@@ -93,6 +102,11 @@ public class GL11 extends GL11Guard {
     }
 
     public static void glTexImage2D(int target, int level, int internalFormat, int width, int height, int border, int format, int type, java.nio.IntBuffer pixels) {
+        java.nio.ByteBuffer changed = mcc$transferred(width, height, format, type, pixels);
+        if (changed != null) {
+            mcc$tight(() -> glTexImage2D(target, level, internalFormat, width, height, border, GL_RGBA, GL_UNSIGNED_BYTE, changed));
+            return;
+        }
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexImage2D", target, level, internalFormat, width, height, border, format, type, pixels);
         if (!RenderSystem.isOnRenderThread()) {
             java.nio.IntBuffer copy = org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.copy(pixels);
@@ -105,6 +119,11 @@ public class GL11 extends GL11Guard {
     }
 
     public static void glTexSubImage2D(int target, int level, int xOffset, int yOffset, int width, int height, int format, int type, java.nio.ByteBuffer pixels) {
+        java.nio.ByteBuffer changed = mcc$transferred(width, height, format, type, pixels);
+        if (changed != null) {
+            mcc$tight(() -> glTexSubImage2D(target, level, xOffset, yOffset, width, height, GL_RGBA, GL_UNSIGNED_BYTE, changed));
+            return;
+        }
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexSubImage2D", target, level, xOffset, yOffset, width, height, format, type, pixels);
         if (!RenderSystem.isOnRenderThread()) {
             java.nio.ByteBuffer copy = org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.copy(pixels);
@@ -118,6 +137,11 @@ public class GL11 extends GL11Guard {
     }
 
     public static void glTexSubImage2D(int target, int level, int xOffset, int yOffset, int width, int height, int format, int type, java.nio.IntBuffer pixels) {
+        java.nio.ByteBuffer changed = mcc$transferred(width, height, format, type, pixels);
+        if (changed != null) {
+            mcc$tight(() -> glTexSubImage2D(target, level, xOffset, yOffset, width, height, GL_RGBA, GL_UNSIGNED_BYTE, changed));
+            return;
+        }
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexSubImage2D", target, level, xOffset, yOffset, width, height, format, type, pixels);
         if (!RenderSystem.isOnRenderThread()) {
             java.nio.IntBuffer copy = org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.copy(pixels);
@@ -148,6 +172,9 @@ public class GL11 extends GL11Guard {
             RenderContext.currentColor(params);
         } else if (pname == org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.GL_FOG_COLOR) {
             org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.currentColor(params);
+        } else if (pname == GL_CURRENT_RASTER_POSITION || pname == GL_CURRENT_RASTER_COLOR) {
+            float[] raster = pname == GL_CURRENT_RASTER_POSITION ? PixelDraws.position() : PixelDraws.colour();
+            for (int i = 0; i < 4 && i < params.remaining(); i++) params.put(params.position() + i, raster[i]);
         } else if (emulatedSwitch(pname)) {
             params.put(params.position(), glIsEnabled(pname) ? 1F : 0F);
         } else if (!Float.isNaN(RenderContext.tracked(pname))) {
@@ -300,10 +327,10 @@ public class GL11 extends GL11Guard {
      */
     private static boolean emulatedSwitch(int pname) {
         switch (pname) {
-            case 3553: case 2896: case 3008: case 2912: case 2852: case 3058: case 2977: case 32826: case 2903: case 3552: case 3168: case 3169: case 3170: case 3171:
+            case 3553: case 2896: case 3008: case 2912: case 2852: case 3058: case 2977: case 32826: case 2903: case 3552: case 3168: case 3169: case 3170: case 3171: case 0x8458: case GL_POLYGON_STIPPLE:
                 return true;
             default:
-                return (pname >= 0x4000 && pname <= 0x4007) || (pname >= 0x3000 && pname <= 0x3005);
+                return (pname >= 0x4000 && pname <= 0x4007) || (pname >= 0x3000 && pname <= 0x3005) || Evaluators.owns(pname);
         }
     }
 
@@ -314,6 +341,8 @@ public class GL11 extends GL11Guard {
             case 2896: case 3008: case 2912: return RenderContext.fixedFunctionEnabled(cap); // GL_LIGHTING, GL_ALPHA_TEST, GL_FOG
             case 32826: return RenderContext.rescaleNormal();
             case 2852: return RenderContext.lineStipple();
+            case 0x8458: return RenderContext.mcc$colorSum(); // GL_COLOR_SUM
+            case GL_POLYGON_STIPPLE: return RenderContext.mcc$polygonStipple();
             case 3058: return RenderContext.logic(); // a drawn type leaves the real one off
             case 3168: case 3169: case 3170: case 3171: return RenderContext.mcc$texGenEnabled(cap - 3168); // GL_TEXTURE_GEN_S..Q
             case 2977: case 2903: case 3552:
@@ -321,6 +350,7 @@ public class GL11 extends GL11Guard {
             default:
                 if (cap >= 0x4000 && cap <= 0x4007) return false; // GL_LIGHT0..7
                 if (cap >= 0x3000 && cap <= 0x3005) return RenderContext.mcc$clipEnabled(cap - 0x3000); // GL_CLIP_PLANE0..5
+                if (Evaluators.owns(cap)) return Evaluators.enabled(cap);
                 float tracked = RenderContext.tracked(cap);
                 if (!Float.isNaN(tracked)) return tracked != 0F;
                 GlNotes.realQuery("glIsEnabled", cap);
@@ -449,11 +479,13 @@ public class GL11 extends GL11Guard {
 
     /** Fog start, end, density and mode: applied to the frame's fog when set by a legacy fog event handler (see LegacyFog). */
     public static void glFogf(int pname, float param) {
+        if (pname == 0x8450) RenderContext.mcc$fogSource((int) param); // GL_FOG_COORDINATE_SOURCE
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glFogf", pname, param);
         org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.fog(pname, param);
     }
 
     public static void glFogi(int pname, int param) {
+        if (pname == 0x8450) RenderContext.mcc$fogSource((int) param); // GL_FOG_COORDINATE_SOURCE
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glFogi", pname, param);
         org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.fog(pname, param);
     }
@@ -881,9 +913,12 @@ public class GL11 extends GL11Guard {
             case 32826 -> RenderContext.setRescaleNormal(on); // GL_RESCALE_NORMAL
             case 2852 -> RenderContext.setLineStipple(on); // GL_LINE_STIPPLE
             case 3058 -> RenderContext.setLogic(on); // GL_COLOR_LOGIC_OP
+            case 0x8458 -> RenderContext.mcc$colorSum(on); // GL_COLOR_SUM
+            case GL_POLYGON_STIPPLE -> RenderContext.mcc$polygonStipple(on);
             case 0x0C60, 0x0C61, 0x0C62, 0x0C63 -> org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$texGenEnable(cap - 0x0C60, on); // GL_TEXTURE_GEN_S..Q
             case 0x3000, 0x3001, 0x3002, 0x3003, 0x3004, 0x3005 -> RenderContext.mcc$clipEnable(cap - 0x3000, on); // GL_CLIP_PLANE0..5
             default -> {
+                if (Evaluators.owns(cap)) Evaluators.enable(cap, on);
             }
         }
     }
@@ -1429,6 +1464,11 @@ public class GL11 extends GL11Guard {
         }
 
         @Override
+        public void edge(boolean drawn) {
+            glEdgeFlag(drawn);
+        }
+
+        @Override
         public void light(float block, float sky) {
             if (DisplayLists.recording() && DisplayLists.record(() -> RenderContext.arrayLight(block, sky))) return;
             RenderContext.arrayLight(block, sky);
@@ -1624,5 +1664,440 @@ public class GL11 extends GL11Guard {
 
     public static void glReadPixels(int x, int y, int width, int height, int format, int type, java.nio.DoubleBuffer pixels) {
         glReadPixels(x, y, width, height, format, type, org.lwjgl.system.MemoryUtil.memByteBuffer(pixels));
+    }
+
+    /** 32 rows of four bytes from the bottom up, the left pixel in the highest bit of the first byte. */
+    public static void glPolygonStipple(java.nio.ByteBuffer mask) {
+        if (mask.remaining() < 128) return;
+        int[] rows = new int[32];
+        for (int i = 0; i < 128; i++) rows[i / 4] |= (mask.get(mask.position() + i) & 0xFF) << 24 - i % 4 * 8;
+        mcc$stipple(rows);
+    }
+
+    private static void mcc$stipple(int[] rows) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> mcc$stipple(rows))) return;
+        RenderContext.mcc$stipplePattern(rows);
+    }
+
+    public static void glGetPolygonStipple(java.nio.ByteBuffer mask) {
+        int[] rows = RenderContext.mcc$stipplePattern();
+        for (int i = 0; i < 128 && i < mask.remaining(); i++) mask.put(mask.position() + i, (byte) (rows[i / 4] >> 24 - i % 4 * 8));
+    }
+
+    // ------------------------------------------------------------------ feedback and selection (core/glsl/RenderModes)
+
+    /** What was batched is drawn before the mode changes, or taken by the mode that ends. */
+    public static int glRenderMode(int mode) {
+        if (!RenderSystem.isOnRenderThread()) return 0;
+        RenderContext.mcc$beforeTargetChange();
+        return RenderModes.renderMode(mode);
+    }
+
+    public static void glFeedbackBuffer(int type, FloatBuffer buffer) {
+        RenderModes.feedbackBuffer(type, buffer);
+    }
+
+    public static void glSelectBuffer(java.nio.IntBuffer buffer) {
+        RenderModes.selectBuffer(buffer);
+    }
+
+    private static void mcc$names(Runnable change) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> mcc$names(change))) return;
+        if (!RenderSystem.isOnRenderThread() || !RenderModes.collecting()) return;
+        RenderContext.mcc$beforeTargetChange(); // what was drawn before belongs to the names before
+        change.run();
+    }
+
+    public static void glInitNames() {
+        mcc$names(RenderModes::initNames);
+    }
+
+    public static void glPushName(int name) {
+        mcc$names(() -> RenderModes.pushName(name));
+    }
+
+    public static void glPopName() {
+        mcc$names(RenderModes::popName);
+    }
+
+    public static void glLoadName(int name) {
+        mcc$names(() -> RenderModes.loadName(name));
+    }
+
+    public static void glPassThrough(float token) {
+        mcc$names(() -> RenderModes.passThrough(token));
+    }
+
+    /** Textures live where the driver wants them; drivers have always answered that all are at hand. */
+    public static boolean glAreTexturesResident(java.nio.IntBuffer textures, java.nio.ByteBuffer residences) {
+        return true;
+    }
+
+    // ------------------------------------------------------------------ pixels at the raster position (client/PixelDraws)
+
+    private static void mcc$rasterPos(double x, double y, double z, double w) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> mcc$rasterPos(x, y, z, w))) return;
+        PixelDraws.rasterPos(x, y, z, w);
+    }
+
+    public static void glRasterPos2d(double x, double y) {
+        mcc$rasterPos(x, y, 0, 1);
+    }
+
+    public static void glRasterPos3d(double x, double y, double z) {
+        mcc$rasterPos(x, y, z, 1);
+    }
+
+    public static void glRasterPos4d(double x, double y, double z, double w) {
+        mcc$rasterPos(x, y, z, w);
+    }
+
+    public static void glRasterPos2f(float x, float y) {
+        mcc$rasterPos(x, y, 0, 1);
+    }
+
+    public static void glRasterPos3f(float x, float y, float z) {
+        mcc$rasterPos(x, y, z, 1);
+    }
+
+    public static void glRasterPos4f(float x, float y, float z, float w) {
+        mcc$rasterPos(x, y, z, w);
+    }
+
+    public static void glRasterPos2i(int x, int y) {
+        mcc$rasterPos(x, y, 0, 1);
+    }
+
+    public static void glRasterPos3i(int x, int y, int z) {
+        mcc$rasterPos(x, y, z, 1);
+    }
+
+    public static void glRasterPos4i(int x, int y, int z, int w) {
+        mcc$rasterPos(x, y, z, w);
+    }
+
+    public static void glPixelZoom(float x, float y) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glPixelZoom(x, y))) return;
+        PixelDraws.zoom(x, y);
+    }
+
+    /** The bytes from the buffer's position on in the machine's order; a list keeps a copy. */
+    private static java.nio.ByteBuffer mcc$bytes(java.nio.Buffer data) {
+        if (data == null) return null;
+        java.nio.ByteBuffer out = java.nio.ByteBuffer.allocate(data.remaining() * (data instanceof java.nio.ByteBuffer ? 1 : data instanceof java.nio.ShortBuffer ? 2 : 4))
+                .order(java.nio.ByteOrder.nativeOrder());
+        if (data instanceof java.nio.ByteBuffer b) out.put(0, b, b.position(), b.remaining());
+        else if (data instanceof java.nio.ShortBuffer b) out.asShortBuffer().put(0, b, b.position(), b.remaining());
+        else if (data instanceof java.nio.IntBuffer b) out.asIntBuffer().put(0, b, b.position(), b.remaining());
+        else if (data instanceof FloatBuffer b) out.asFloatBuffer().put(0, b, b.position(), b.remaining());
+        return out;
+    }
+
+    private static void mcc$drawPixels(int width, int height, int format, int type, java.nio.ByteBuffer data) {
+        if (data == null) return;
+        if (DisplayLists.recording() && DisplayLists.record(() -> mcc$drawPixels(width, height, format, type, data))) return;
+        PixelDraws.draw(width, height, format, type, data);
+    }
+
+    public static void glDrawPixels(int width, int height, int format, int type, java.nio.ByteBuffer pixels) {
+        mcc$drawPixels(width, height, format, type, mcc$bytes(pixels));
+    }
+
+    public static void glDrawPixels(int width, int height, int format, int type, java.nio.IntBuffer pixels) {
+        mcc$drawPixels(width, height, format, type, mcc$bytes(pixels));
+    }
+
+    public static void glDrawPixels(int width, int height, int format, int type, java.nio.ShortBuffer pixels) {
+        mcc$drawPixels(width, height, format, type, mcc$bytes(pixels));
+    }
+
+    public static void glDrawPixels(int width, int height, int format, int type, long offset) {
+        mcc$drawPixels(width, height, format, type, PixelDraws.unpackBuffer(offset));
+    }
+
+    public static void glCopyPixels(int x, int y, int width, int height, int type) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glCopyPixels(x, y, width, height, type))) return;
+        PixelDraws.copy(x, y, width, height, type);
+    }
+
+    public static void glBitmap(int width, int height, float originX, float originY, float moveX, float moveY, java.nio.ByteBuffer bits) {
+        mcc$bitmap(width, height, originX, originY, moveX, moveY, mcc$bytes(bits));
+    }
+
+    /** Without a buffer object bound the offset is a null pointer: only the raster position moves. */
+    public static void glBitmap(int width, int height, float originX, float originY, float moveX, float moveY, long offset) {
+        mcc$bitmap(width, height, originX, originY, moveX, moveY, PixelDraws.unpackBuffer(offset));
+    }
+
+    private static void mcc$bitmap(int width, int height, float originX, float originY, float moveX, float moveY, java.nio.ByteBuffer bits) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> mcc$bitmap(width, height, originX, originY, moveX, moveY, bits))) return;
+        PixelDraws.bitmap(width, height, originX, originY, moveX, moveY, bits);
+    }
+
+    public static void glPolygonStipple(long offset) {
+        java.nio.ByteBuffer mask = PixelDraws.unpackBuffer(offset);
+        if (mask != null) glPolygonStipple(mask);
+    }
+
+    public static void glGetPolygonStipple(long offset) {
+        java.nio.ByteBuffer mask = java.nio.ByteBuffer.allocateDirect(128);
+        glGetPolygonStipple(mask);
+        PixelDraws.packBuffer(offset, mask);
+    }
+
+    // ------------------------------------------------------------------ pixel transfer (client/PixelTransfer)
+
+    public static void glPixelTransferf(int pname, float value) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glPixelTransferf(pname, value))) return;
+        PixelTransfer.set(pname, value);
+    }
+
+    public static void glPixelTransferi(int pname, int value) {
+        glPixelTransferf(pname, value);
+    }
+
+    private static void mcc$pixelMap(int map, float[] values) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> mcc$pixelMap(map, values.clone()))) return;
+        PixelTransfer.map(map, values);
+    }
+
+    public static void glPixelMap(int map, FloatBuffer values) {
+        float[] v = new float[values.remaining()];
+        for (int i = 0; i < v.length; i++) v[i] = values.get(values.position() + i);
+        mcc$pixelMap(map, v);
+    }
+
+    /** Whole numbers are the index itself in a map of indices, a part of their range in the others. */
+    public static void glPixelMapu(int map, java.nio.IntBuffer values) {
+        float[] v = new float[values.remaining()];
+        for (int i = 0; i < v.length; i++) v[i] = PixelTransfer.indices(map) ? values.get(values.position() + i) : (values.get(values.position() + i) & 0xFFFFFFFFL) / 4294967295F;
+        mcc$pixelMap(map, v);
+    }
+
+    public static void glPixelMapu(int map, java.nio.ShortBuffer values) {
+        float[] v = new float[values.remaining()];
+        for (int i = 0; i < v.length; i++) v[i] = (values.get(values.position() + i) & 0xFFFF) / (PixelTransfer.indices(map) ? 1F : 65535F);
+        mcc$pixelMap(map, v);
+    }
+
+    public static void glPixelMapfv(int map, int size, long offset) {
+        java.nio.ByteBuffer b = PixelDraws.unpackBuffer(offset);
+        if (b != null && b.remaining() >= size * 4) glPixelMap(map, b.asFloatBuffer().limit(size));
+    }
+
+    public static void glPixelMapuiv(int map, int size, long offset) {
+        java.nio.ByteBuffer b = PixelDraws.unpackBuffer(offset);
+        if (b != null && b.remaining() >= size * 4) glPixelMapu(map, b.asIntBuffer().limit(size));
+    }
+
+    public static void glPixelMapusv(int map, int size, long offset) {
+        java.nio.ByteBuffer b = PixelDraws.unpackBuffer(offset);
+        if (b != null && b.remaining() >= size * 2) glPixelMapu(map, b.asShortBuffer().limit(size));
+    }
+
+    public static void glGetPixelMap(int map, FloatBuffer values) {
+        float[] v = PixelTransfer.map(map);
+        for (int i = 0; i < v.length && i < values.remaining(); i++) values.put(values.position() + i, v[i]);
+    }
+
+    public static void glGetPixelMapu(int map, java.nio.IntBuffer values) {
+        float[] v = PixelTransfer.map(map);
+        for (int i = 0; i < v.length && i < values.remaining(); i++) {
+            values.put(values.position() + i, PixelTransfer.indices(map) ? (int) v[i] : (int) Math.round(v[i] * 4294967295.0));
+        }
+    }
+
+    public static void glGetPixelMapu(int map, java.nio.ShortBuffer values) {
+        float[] v = PixelTransfer.map(map);
+        for (int i = 0; i < v.length && i < values.remaining(); i++) {
+            values.put(values.position() + i, (short) Math.round(PixelTransfer.indices(map) ? v[i] : v[i] * 65535F));
+        }
+    }
+
+    private static java.nio.ByteBuffer mcc$room(int map, int width) {
+        return java.nio.ByteBuffer.allocateDirect(PixelTransfer.map(map).length * width).order(java.nio.ByteOrder.nativeOrder());
+    }
+
+    public static void glGetPixelMapfv(int map, long offset) {
+        java.nio.ByteBuffer b = mcc$room(map, 4);
+        glGetPixelMap(map, b.asFloatBuffer());
+        PixelDraws.packBuffer(offset, b);
+    }
+
+    public static void glGetPixelMapuiv(int map, long offset) {
+        java.nio.ByteBuffer b = mcc$room(map, 4);
+        glGetPixelMapu(map, b.asIntBuffer());
+        PixelDraws.packBuffer(offset, b);
+    }
+
+    public static void glGetPixelMapusv(int map, long offset) {
+        java.nio.ByteBuffer b = mcc$room(map, 2);
+        glGetPixelMapu(map, b.asShortBuffer());
+        PixelDraws.packBuffer(offset, b);
+    }
+
+    // ------------------------------------------------------------------ edge flags
+
+    public static void glEdgeFlag(boolean drawn) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glEdgeFlag(drawn))) return;
+        RenderContext.immediate().edge(drawn);
+    }
+
+    public static void glEdgeFlagPointer(int stride, java.nio.ByteBuffer flags) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(GL_EDGE_FLAG_ARRAY, 1, GL_BYTE, stride, flags);
+    }
+
+    public static void glEdgeFlagPointer(int stride, long offset) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(GL_EDGE_FLAG_ARRAY, 1, GL_BYTE, stride, offset);
+    }
+
+    // ------------------------------------------------------------------ evaluators (client/Evaluators)
+
+    private static void mcc$map1(int target, double u1, double u2, int stride, int order, double[] points) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> mcc$map1(target, u1, u2, stride, order, points))) return;
+        Evaluators.map1(target, u1, u2, stride, order, i -> i < points.length ? points[i] : 0);
+    }
+
+    private static void mcc$map2(int target, double u1, double u2, int uStride, int uOrder, double v1, double v2, int vStride, int vOrder, double[] points) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> mcc$map2(target, u1, u2, uStride, uOrder, v1, v2, vStride, vOrder, points))) return;
+        Evaluators.map2(target, u1, u2, uStride, uOrder, v1, v2, vStride, vOrder, i -> i < points.length ? points[i] : 0);
+    }
+
+    private static double[] mcc$points(FloatBuffer points) {
+        double[] out = new double[points.remaining()];
+        for (int i = 0; i < out.length; i++) out[i] = points.get(points.position() + i);
+        return out;
+    }
+
+    private static double[] mcc$points(java.nio.DoubleBuffer points) {
+        double[] out = new double[points.remaining()];
+        for (int i = 0; i < out.length; i++) out[i] = points.get(points.position() + i);
+        return out;
+    }
+
+    public static void glMap1f(int target, float u1, float u2, int stride, int order, FloatBuffer points) {
+        mcc$map1(target, u1, u2, stride, order, mcc$points(points));
+    }
+
+    public static void glMap2f(int target, float u1, float u2, int uStride, int uOrder, float v1, float v2, int vStride, int vOrder, FloatBuffer points) {
+        mcc$map2(target, u1, u2, uStride, uOrder, v1, v2, vStride, vOrder, mcc$points(points));
+    }
+
+    public static void glMapGrid1f(int n, float u1, float u2) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glMapGrid1f(n, u1, u2))) return;
+        Evaluators.grid1(n, u1, u2);
+    }
+
+    public static void glMapGrid2f(int nu, float u1, float u2, int nv, float v1, float v2) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glMapGrid2f(nu, u1, u2, nv, v1, v2))) return;
+        Evaluators.grid2(nu, u1, u2, nv, v1, v2);
+    }
+
+    public static void glEvalCoord1f(float u) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glEvalCoord1f(u))) return;
+        Evaluators.coord1(u);
+    }
+
+    public static void glEvalCoord2f(float u, float v) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glEvalCoord2f(u, v))) return;
+        Evaluators.coord2(u, v);
+    }
+
+    public static void glMap1d(int target, double u1, double u2, int stride, int order, java.nio.DoubleBuffer points) {
+        mcc$map1(target, u1, u2, stride, order, mcc$points(points));
+    }
+
+    public static void glMap2d(int target, double u1, double u2, int uStride, int uOrder, double v1, double v2, int vStride, int vOrder, java.nio.DoubleBuffer points) {
+        mcc$map2(target, u1, u2, uStride, uOrder, v1, v2, vStride, vOrder, mcc$points(points));
+    }
+
+    public static void glMapGrid1d(int n, double u1, double u2) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glMapGrid1d(n, u1, u2))) return;
+        Evaluators.grid1(n, u1, u2);
+    }
+
+    public static void glMapGrid2d(int nu, double u1, double u2, int nv, double v1, double v2) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glMapGrid2d(nu, u1, u2, nv, v1, v2))) return;
+        Evaluators.grid2(nu, u1, u2, nv, v1, v2);
+    }
+
+    public static void glEvalCoord1d(double u) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glEvalCoord1d(u))) return;
+        Evaluators.coord1(u);
+    }
+
+    public static void glEvalCoord2d(double u, double v) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glEvalCoord2d(u, v))) return;
+        Evaluators.coord2(u, v);
+    }
+
+    public static void glEvalPoint1(int i) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glEvalPoint1(i))) return;
+        Evaluators.point1(i);
+    }
+
+    public static void glEvalPoint2(int i, int j) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glEvalPoint2(i, j))) return;
+        Evaluators.point2(i, j);
+    }
+
+    public static void glEvalMesh1(int mode, int p1, int p2) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glEvalMesh1(mode, p1, p2))) return;
+        Evaluators.mesh1(mode, p1, p2);
+    }
+
+    public static void glEvalMesh2(int mode, int p1, int p2, int q1, int q2) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> glEvalMesh2(mode, p1, p2, q1, q2))) return;
+        Evaluators.mesh2(mode, p1, p2, q1, q2);
+    }
+
+    public static void glGetMap(int target, int query, FloatBuffer out) {
+        double[] v = Evaluators.get(target, query);
+        for (int i = 0; i < v.length && i < out.remaining(); i++) out.put(out.position() + i, (float) v[i]);
+    }
+
+    public static void glGetMap(int target, int query, java.nio.DoubleBuffer out) {
+        double[] v = Evaluators.get(target, query);
+        for (int i = 0; i < v.length && i < out.remaining(); i++) out.put(out.position() + i, v[i]);
+    }
+
+    public static void glGetMap(int target, int query, java.nio.IntBuffer out) {
+        double[] v = Evaluators.get(target, query);
+        for (int i = 0; i < v.length && i < out.remaining(); i++) out.put(out.position() + i, (int) Math.round(v[i]));
+    }
+
+    private static boolean mcc$uploading;
+
+    /** The pixels of an upload the driver cannot read itself: a transfer or a map is set, or they are indices into the maps; null for all others. */
+    private static java.nio.ByteBuffer mcc$transferred(int width, int height, int format, int type, java.nio.Buffer pixels) {
+        if (pixels == null || mcc$uploading || !RenderSystem.isOnRenderThread() || format != GL_COLOR_INDEX && !PixelTransfer.active()) return null;
+        float[] read = PixelTransfer.read(mcc$bytes(pixels), width, height, format, type, PixelTransfer.Store.current());
+        return read == null ? null : PixelTransfer.bytes(read);
+    }
+
+    /** Runs an upload of pixels whose rows lie one after another. */
+    private static void mcc$tight(Runnable upload) {
+        int[] names = {GL_UNPACK_ALIGNMENT, GL_UNPACK_ROW_LENGTH, GL_UNPACK_SKIP_ROWS, GL_UNPACK_SKIP_PIXELS, GL_UNPACK_SWAP_BYTES};
+        int[] was = new int[names.length];
+        for (int i = 0; i < names.length; i++) {
+            was[i] = org.lwjgl.opengl.GL11.glGetInteger(names[i]);
+            org.lwjgl.opengl.GL11.glPixelStorei(names[i], i == 0 ? 4 : 0);
+        }
+        mcc$uploading = true;
+        try {
+            upload.run();
+        } finally {
+            mcc$uploading = false;
+            for (int i = 0; i < names.length; i++) org.lwjgl.opengl.GL11.glPixelStorei(names[i], was[i]);
+        }
+    }
+
+    /** Read back as the driver does it, or through the transfer and the maps while they are set (rows as GL_PACK_ALIGNMENT has them). */
+    public static void glReadPixels(int x, int y, int width, int height, int format, int type, java.nio.ByteBuffer pixels) {
+        if (RenderSystem.isOnRenderThread() && PixelTransfer.active() && format != GL_DEPTH_COMPONENT && format != GL_STENCIL_INDEX && width > 0 && height > 0) {
+            float[] read = PixelDraws.readColours(x, y, width, height);
+            if (PixelTransfer.write(read, format, type, width, height, org.lwjgl.opengl.GL11.glGetInteger(GL_PACK_ALIGNMENT), pixels)) return;
+        }
+        GL11Guard.glReadPixels(x, y, width, height, format, type, pixels);
     }
 }
