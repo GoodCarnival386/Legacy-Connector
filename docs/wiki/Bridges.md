@@ -941,7 +941,10 @@ Later NEI builds: mods read NEI's version to see what it can do, so the stand-in
 handler's `transferRecipe` moves the ingredients of a number of crafts (JEI's transfer button calls it through `overlayRecipe`; `canFillCraftingGrid` false only
 shows the recipe as ghost items). `ItemList` has the item filters (`EverythingItemFilter`, `AnyMultiItemFilter`, ...). Machines and tab items sent as messages
 (`registerCatalystInfo`, `registerHandlerInfo`) or put in `GuiRecipeTab.handlerMap` are the category's catalysts and icon. GTNHLib's `RenderTooltipEvent` is posted for every item tooltip
-(`compat/gtnhlib`): moving, colours, font, cancelling and a handler's own drawing work. Not carried over: bookmark pulling (`registerBookmarkContainerHandler`
+(`compat/gtnhlib`): moving, colours, font, cancelling and a handler's own drawing work. Its JSON block models are drawn by its own block renderer: while the layer
+lets a legacy renderer draw a block on a chunk thread, that thread is in the `TessellatorManager`'s local mode (`MeshTessellator`); anywhere else a wrong thread still gets
+its exception. A 1.7.10 or older jar's `models/` and `blockstates/` files are renamed for today's game (`minecraft:blocks/x` to `minecraft:block/x`); the mod's own reader gets the
+original, kept under `legacyconnector_raw/` where the two differ. Not carried over: models for the game's own blocks. Not carried over: bookmark pulling (`registerBookmarkContainerHandler`
 is kept, the recipe viewers have no such button), NEI's own recipe page (its tabs, sizes and extra buttons) and `NEIRegisterHandlerInfosEvent`.
 
 Texture names: `getGuiTexture()` is a legacy location string. Domain-qualified names (`witchery:textures/gui/distiller.png`)
@@ -1661,6 +1664,13 @@ the Twitch screens are left out.
   `minecraft:smoking` and `minecraft:blasting` recipes. Scripts that change the lists later are followed by a reload.
 - **Composter:** the mod's list becomes the data map `neoforge:compostables`. The game's own chances stand unless a script changed them.
 - **Bees:** flowers of the mod's list and of all 1.7.10 mods are in `minecraft:flowers`; crops and stems of 1.7.10 mods grow under the game's bee.
+- **Later versions of the mod:** the switches were compared for 2.6.2 and 2.7.12. A switch the table does not know (`blocksitems.cfg`, `entities.cfg`) is off
+  when it is named after a block, item or mob of 1.21.1 (`BackportSwitches.copied`, `names.txt`); the log names each. One in another file stays on.
+- **Creative tabs:** a copy that stays registered because the mod's own content needs it is the game's item, so the mod's tabs leave it out, as they do the
+  rockets and the spawner the mod lists because 1.7.10's own tabs lacked them.
+- **Own content on a copy's switch:** with Biomes O' Plenty or Witchery the switches of stripped logs, fences, doors, signs, boats and so on also add the
+  mod's forms of those woods, and the barrel's adds the cooper's mallet and, with Iron Chest, metal barrels. There the loader leaves the switch on
+  (`backport-own.tsv`) and the mod's copies stand for the game's blocks. Mallet and barrel upgrade work on the game's barrel (`BackportBarrels`).
 - **Server and client** compare the key while connecting; when it differs the player reads which key it is and the server's value.
 
 Limits:
@@ -1668,6 +1678,10 @@ Limits:
 - Ores a mod writes straight into chunk storage (`ExtendedBlockStorage`) keep their stone form, as without the back-port mod.
 - An item list entry with more than 100 percent in the composter counts as 100: the game adds one layer at a time.
 - The mod's blast furnace also took clay balls and netherrack (their results are called ingots); the game's does not.
+- Beside another mod's boats the mod's own ones are made with a wooden shovel, as with its setting `replaceOldBoats` off: with it on, the mod would turn
+  every boat of the game into its own.
+- With the mod's Mending off, its option to mend what is worn in bauble slots does nothing, and horses' deaths are no longer told to their owner (the
+  game does it for its tamed animals only).
 - A script that removes an entry from the mod's composter list does not take it from the game's.
 - The recipe viewer still shows the mod's dye recipe for shulker boxes with the mod's own plain box; crafting gives the game's.
 

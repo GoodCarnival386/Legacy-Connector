@@ -1922,6 +1922,13 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         mcc$boxSet = false;
         var m = mcc$entity;
         var box = m.getBoundingBox();
+        if (org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "resetPositionToBB")) {
+            // the mod's box is not centred on its position (a rocket's, in one flight mode): only its own method knows where that is
+            resetPositionToBB();
+            m.setBoundingBox(box);
+            mcc$boxSet = false;
+            return;
+        }
         double x = (box.minX + box.maxX) / 2.0D, z = (box.minZ + box.maxZ) / 2.0D;
         if (Math.abs(x - m.getX()) < 1.0E-7 && Math.abs(box.minY - m.getY()) < 1.0E-7 && Math.abs(z - m.getZ()) < 1.0E-7) return;
         m.setPosRaw(x, box.minY, z);
@@ -1930,7 +1937,13 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     /** Moves the position to the bottom centre of the box (after setEntityBoundingBox). */
     public void resetPositionToBB() {
         AxisAlignedBB box = getEntityBoundingBox();
-        setPosition((box.minX + box.maxX) / 2.0D, box.minY, (box.minZ + box.maxZ) / 2.0D);
+        double x = (box.minX + box.maxX) / 2.0D, z = (box.minZ + box.maxZ) / 2.0D;
+        // 1.12 wrote the fields: a mod's setPosition, which gives the entity its box, is not asked and the box stays
+        if (mcc$entity != null) {
+            mcc$entity.setPosRaw(x, box.minY, z);
+        } else {
+            setPosition(x, box.minY, z);
+        }
     }
 
     public AxisAlignedBB getRenderBoundingBox() {
@@ -3441,11 +3454,32 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     /** Copies everything but the dimension from the entity this one replaces (dimension travel). */
     public void copyDataFromOld(Entity old) {
         if (old == null) return;
-        NBTTagCompound tag = old.writeToNBT(new NBTTagCompound());
-        tag.removeTag("Dimension");
-        readFromNBT(tag);
+        if (!mcc$dataCopied) {
+            NBTTagCompound tag = old.writeToNBT(new NBTTagCompound());
+            tag.removeTag("Dimension");
+            readFromNBT(tag);
+        }
         mcc$set$timeUntilPortal(this, mcc$get$timeUntilPortal(old));
         mcc$copyPortal(old);
+    }
+
+    private boolean mcc$dataCopied;
+
+    /**
+     * The game has copied the stored data into this copy in another dimension: a mod's own {@code copyDataFromOld}, which takes over what is not
+     * stored, is still asked, and the copy it asks of this class does not read the data a second time.
+     */
+    public final void mcc$travelledFrom(Entity old) {
+        if (!org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "copyDataFromOld", Entity.class)) {
+            mcc$copyPortal(old);
+            return;
+        }
+        mcc$dataCopied = true;
+        try {
+            copyDataFromOld(old);
+        } finally {
+            mcc$dataCopied = false;
+        }
     }
 
     /** Where and which way it went into a portal: the teleporter at the other end reads that from the copy that arrives. */

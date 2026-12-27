@@ -30,6 +30,21 @@ import java.util.zip.ZipFile;
 public final class Mc125Jars {
     /** Folder of {@code mods/} whose jars are taken as 1.2.5 without the fingerprint. */
     public static final String FOLDER = "1.2.5";
+    /** The folders of the releases before it that are hosted as 1.2.5: 1.2.4 has its letters, 1.2.1 to 1.2.3 have those of {@link #NEIGHBOUR}. */
+    public static final java.util.List<String> NEIGHBOUR_FOLDERS = java.util.List.of("1.2.1", "1.2.2", "1.2.3", "1.2.4");
+    static final String NEIGHBOUR = "1.2.3";
+
+    static boolean isFolder(String name) {
+        return FOLDER.equals(name) || NEIGHBOUR_FOLDERS.contains(name);
+    }
+
+    /** {@link #NEIGHBOUR} when the jar is written in its letters, null for 1.2.5's: the names decide; a jar with too few goes by its folder. */
+    static String neighbour(ZipFile zip, String folder) {
+        double[] m = measure(zip);
+        if (m[0] >= 0) return m.length > 2 && m[2] == 1 ? NEIGHBOUR : null;
+        boolean says = NEIGHBOUR_FOLDERS.contains(folder) && !folder.equals("1.2.4");
+        return says && org.kylebeep.legacyconnector.loader.transform.Notch125To147.fromResource(NEIGHBOUR) != null ? NEIGHBOUR : null;
+    }
     static final String RESOURCE = "legacyconnector/detect/notch-1.2.5.txt.gz";
     /** Share of obfuscated member references that must resolve in the 1.2.5 names. */
     static final double MIN_SHARE = 0.6;
@@ -213,10 +228,16 @@ public final class Mc125Jars {
     private static ZipFile lastZip;
     private static double[] lastMeasure;
 
-    /** {share, side}: the share of {@link #score} and the side it was reached on (0 client, 1 server), {-1, 0} when it cannot be told. */
+    /** {share, side[, 1]}: the share of {@link #score} and the side it was reached on (0 client, 1 server), {-1, 0} when it cannot be told; a third value 1 says in {@link #NEIGHBOUR}'s names. */
     static synchronized double[] measure(ZipFile zip) {
         if (zip == lastZip && lastMeasure != null) return lastMeasure;
-        double[] m = measure0(zip, MIN_REFS);
+        double[] m = measure0(sides(), zip, MIN_REFS);
+        // what 1.2.5 does not explain is asked of 1.2.3 as well: the better of the two speaks for the line
+        if (m[0] >= 0 && m[0] < NEARLY_ALL) {
+            Side[] before = neighbourSides();
+            double[] n = before == null ? m : measure0(before, zip, MIN_REFS);
+            if (n[0] > m[0]) m = new double[] {n[0], n[1], 1};
+        }
         lastZip = zip;
         lastMeasure = m;
         return m;
@@ -224,11 +245,34 @@ public final class Mc125Jars {
 
     /** {@link #measure} without the minimum number of references: only for a jar whose era other evidence already gives ({@link McEarlyJars#detect}). -1 when it has none at all. */
     static double[] measureFew(ZipFile zip) {
-        return measure0(zip, 1);
+        double[] m = measure0(sides(), zip, 1);
+        Side[] before = m[0] >= NEARLY_ALL ? null : neighbourSides();
+        double[] n = before == null ? m : measure0(before, zip, 1);
+        return n[0] > m[0] ? n : m;
     }
 
-    private static double[] measure0(ZipFile zip, int minRefs) {
-        Side[] s = sides();
+    /** From this share on 1.2.5 explains the jar and its neighbour is not read. */
+    private static final double NEARLY_ALL = 0.95;
+    private static volatile Side[] neighbourSides;
+
+    /** The names of {@link #NEIGHBOUR}: the rows of its join table, so nothing of its own is committed. Null in a build without it. */
+    private static Side[] neighbourSides() {
+        var tables = org.kylebeep.legacyconnector.loader.transform.Notch125To147.fromResource(NEIGHBOUR);
+        if (tables == null) return null;
+        Side[] s = neighbourSides;
+        if (s != null) return s;
+        s = new Side[] {new Side(), new Side()};
+        for (int i = 0; i < 2; i++) {
+            s[i].classes.addAll(tables[i].classNames());
+            for (String member : tables[i].memberNames()) {
+                s[i].members.add(member);
+                s[i].loose.add(member.substring(member.indexOf('.') + 1));
+            }
+        }
+        return neighbourSides = s;
+    }
+
+    private static double[] measure0(Side[] s, ZipFile zip, int minRefs) {
         if (s[0].members.isEmpty()) return new double[] {-1, 0}; // table missing from this build
         Set<String> own = new HashSet<>();
         Enumeration<? extends ZipEntry> en = zip.entries();
@@ -377,6 +421,7 @@ public final class Mc125Jars {
         if (fitsBeta(zip)) return null;
         double[] others = othersSupplier.get();
         if (others != null) for (double o : others) if (o + 0.15 >= share) return null;
-        return "obfuscated names match Minecraft 1.2.5 (" + Math.round(share * 100) + "% of the member references)";
+        double[] m = measure(zip);
+        return "obfuscated names match Minecraft " + (m.length > 2 ? NEIGHBOUR : FOLDER) + " (" + Math.round(share * 100) + "% of the member references)";
     }
 }

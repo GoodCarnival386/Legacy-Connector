@@ -435,14 +435,27 @@ public final class Models1122 {
 
     /**
      * The model of a block state the metadata does not hold, as 1.12 baked it from the state's own variant (see Assets1122.stateModel),
-     * or null when it has none.
+     * or null when it has none. A model a mod's ModelBakeEvent put under the state's own name comes first, as in 1.12's registry.
      */
     public static IBakedModel stateModel(IBlockState state) {
-        var target = locationIndex().states().get(StatesBridge1122.canonical(state));
+        IBlockState own = StatesBridge1122.canonical(state);
+        BakedModel put = bakedLooks.get(own);
+        if (put != null) return legacy(put);
+        var target = locationIndex().states().get(own);
         if (target == null) return null;
         var manager = Minecraft.getInstance().getModelManager();
         BakedModel model = manager.getModel(target);
         return model == null || model == manager.getMissingModel() ? null : legacy(model);
+    }
+
+    /** Models of states beyond the metadata as the last bake event left them, where they are neither a location's nor their metadata's. */
+    private static volatile Map<IBlockState, BakedModel> bakedLooks = Map.of();
+
+    /** After each bake event: the models put for such states, and the ones that kept their baked look (see BakedRegistry1122.keptLooks). */
+    static void setBakedLooks(Map<IBlockState, BakedModel> put, Map<IBlockState, BakedModel> kept) {
+        Map<IBlockState, BakedModel> all = new HashMap<>(kept);
+        all.putAll(put);
+        bakedLooks = all;
     }
 
     /** Legacy names of the modern models of legacy mods (the keys ModelBakeEvent's registry shows). */

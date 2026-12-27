@@ -182,7 +182,7 @@ public class Loader {
         return PSEUDO.computeIfAbsent(id, k -> {
             ModMetadata md = new ModMetadata();
             md.modId = k;
-            md.name = k;
+            md.name = org.kylebeep.legacyconnector.core.ForgeContainers.name(k);
             md.version = switch (k) {
                 case "Forge" -> "14.23.5.2860";
                 case "FML" -> "8.0.99.99";
@@ -194,7 +194,7 @@ public class Loader {
                 }
             };
             DummyModContainer c = new DummyModContainer(md);
-            c.mcc$source = new java.io.File(k.equals("Minecraft") ? "minecraft.jar" : "minecraftforge-universal.jar");
+            c.mcc$source = org.kylebeep.legacyconnector.core.ForgeContainers.source(k);
             return c;
         });
     }

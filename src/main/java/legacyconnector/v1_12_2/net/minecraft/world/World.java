@@ -405,10 +405,31 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private record PlacedDeep(BlockState before, BlockState written) {}
 
     /**
+     * Runs a generator's own code. Many set {@link #scheduledUpdatesAreImmediate} while they let a liquid flow and clear it afterwards, which one that is
+     * stopped ({@link org.kylebeep.legacyconnector.core.worldgen.StoppedRun}) does not come to: this view goes on to the next generator of the chunk.
+     */
+    public boolean mcc$untilStopped(java.util.function.BooleanSupplier generate) {
+        boolean immediate = scheduledUpdatesAreImmediate;
+        try {
+            return generate.getAsBoolean();
+        } catch (org.kylebeep.legacyconnector.core.worldgen.StoppedRun stop) {
+            scheduledUpdatesAreImmediate = immediate;
+            throw stop;
+        }
+    }
+
+    /**
      * Runs a generator and then settles which of its untagged blocks were walls: the normal pass places those it left out, the shifted pass takes back
      * those it kept (the normal pass builds the structure, at its own height). As the 1.7.10 world does.
      */
     public void mcc$building(String owner, Runnable generate) {
+        mcc$untilStopped(() -> {
+            mcc$buildingWalls(owner, generate);
+            return true;
+        });
+    }
+
+    private void mcc$buildingWalls(String owner, Runnable generate) {
         int[] s = SHIFT.get();
         if (s[0] == 0 && s[1] == 0 || !(acc() instanceof net.minecraft.server.level.WorldGenRegion)) {
             generate.run();
@@ -426,14 +447,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             int refuses = s[1];
             s[1] = 0;
             try {
-                walls.decide(k -> mcc$solidFar(net.minecraft.core.BlockPos.of(k)), false, (p, what, wall) -> {
+                org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.settling(() -> walls.decide(k -> mcc$solidFar(net.minecraft.core.BlockPos.of(k)), false, (p, what, wall) -> {
                     BlockState now = acc().getBlockState(p);
                     if (what instanceof LeftOut o) {
                         if (now.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) o.write().run();
                     } else if (what instanceof PlacedDeep d && now.is(d.written().getBlock())) { // the kind of block: a neighbour written since may have connected to it
                         acc().setBlock(p, d.before(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
                     }
-                });
+                }));
             } finally {
                 s[1] = refuses;
             }
@@ -833,6 +854,18 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public static legacyconnector.v1_12_2.net.minecraft.world.storage.ISaveHandler mcc$get$saveHandler(World w) {
         return legacyconnector.v1_12_2.net.minecraft.world.storage.SaveHandler.mcc$of(w.mcc$full());
+    }
+
+    private legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider mcc$givenProvider;
+    private legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage mcc$givenStorage;
+
+    /** A mod's write, which counts for a world of its own behind no level of the game. */
+    public static void mcc$set$chunkProvider(World w, legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider provider) {
+        w.mcc$givenProvider = provider;
+    }
+
+    public static void mcc$set$mapStorage(World w, legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage storage) {
+        w.mcc$givenStorage = storage;
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider mcc$get$chunkProvider(World w) {
@@ -1849,6 +1882,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @Override
     public int getCombinedLight(BlockPos pos, int lightValue) {
+        if (acc() == null) {
+            // 1.12's rule through the method a mod's own world answers light with
+            int sky = getLightFromNeighborsFor(legacyconnector.v1_12_2.net.minecraft.world.EnumSkyBlock.SKY, pos);
+            int block = Math.max(lightValue, getLightFromNeighborsFor(legacyconnector.v1_12_2.net.minecraft.world.EnumSkyBlock.BLOCK, pos));
+            return sky << 20 | block << 4;
+        }
         if (mcc$full() == null || acc() instanceof net.minecraft.server.level.WorldGenRegion) return 15 << 20 | lightValue << 4;
         var p = modern(pos);
         int sky = mcc$full().getBrightness(net.minecraft.world.level.LightLayer.SKY, p);
@@ -2543,8 +2582,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (entity == null || acc() == null) return false;
         if (shifted()) {
             // a shifted deep pass keeps ores only and does not shift entity positions: a structure generator run again there would add a second
-            // copy of each mob it places, 32 or 64 blocks above its building (as the 1.7.10 world does)
-            org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
+            // copy of each mob it places, 32 or 64 blocks above its building (as the 1.7.10 world does). Not a refusal to report: the normal pass, with
+            // the same seed, is the one that spawns it
             return false;
         }
         var modern = modernOf(entity);
@@ -2565,13 +2604,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // a client level refuses addFreshEntity (the server sends entities), but 1.12's WorldClient.spawnEntity added client-side entities
         // (Techguns' flying gibs of its gore death effect)
         if (acc() instanceof Level l && l.isClientSide()) return org.kylebeep.legacyconnector.v1_12_2.bridge.WorldClient1122.spawnClientEntity(l, modern);
-        if (modern instanceof net.minecraft.world.entity.item.FallingBlockEntity falling && acc() instanceof net.minecraft.server.level.ServerLevel sl) {
-            // 1.12's EntityFallingBlock removed the block at its origin on its first tick and died at once when its state was air; the modern
-            // entity does neither (it turns air into sand)
-            var fallState = falling.getBlockState();
-            if (fallState.isAir()) return false;
-            var origin = falling.blockPosition();
-            if (sl.getBlockState(origin).is(fallState.getBlock())) sl.removeBlock(origin, false);
+        if (modern instanceof net.minecraft.world.entity.item.FallingBlockEntity falling) {
+            // 1.12's EntityFallingBlock took the block at its place on its first tick, or died when there was another one, and died at once when its
+            // state was air; the modern entity does none of it (it turns air into sand)
+            if (falling.getBlockState().isAir()) return false;
+            org.kylebeep.legacyconnector.core.FallingStart.takesItsBlock(falling);
         }
         org.kylebeep.legacyconnector.core.worldgen.GenerationTraders.deferTrades(acc(), modern);
         if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.spawnedInPreview(acc(), modern)) return true;
@@ -2717,7 +2754,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         Level live = mcc$liveLevel();
         if (live == null || bb == null) return List.of();
         if (live instanceof ServerLevel sl && !sl.getServer().isSameThread()) return List.of();
-        return live.getEntities(except, bb.mcc$modern(), World::visibleToLegacy);
+        var box = bb.mcc$modern();
+        var search = org.kylebeep.legacyconnector.core.EntityReach.search(box, MAX_ENTITY_RADIUS);
+        return live.getEntities(except, search, e -> visibleToLegacy(e) && org.kylebeep.legacyconnector.core.EntityReach.touches(e, box, search));
     }
 
     /** Item entities whose stack is empty (merged, removed next tick) are not reported: 1.12 never had empty item entities. A mod's own always is. */
@@ -2745,16 +2784,18 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (live == null || bb == null) return out;
         if (live instanceof ServerLevel sl && !sl.getServer().isSameThread()) return out;
 
+        var asked = bb.mcc$modern();
+        var search = org.kylebeep.legacyconnector.core.EntityReach.search(asked, MAX_ENTITY_RADIUS);
         // Keep a snapshot in the result list, but leave Level's own filtered result empty.
         java.util.function.Predicate<net.minecraft.world.entity.Entity> collect = e -> {
             // only the "every entity but this one" query knew the parts of multi-part entities, not those of the excluded one
             if (e instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity part && (!withParts || part.getParent() == modernExcept || !part.stands())) return false;
-            if (visibleToLegacy(e)) out.add(e);
+            if (visibleToLegacy(e) && org.kylebeep.legacyconnector.core.EntityReach.touches(e, asked, search)) out.add(e);
             return false;
         };
         var base = EntityBridge1122.modernBase(type);
-        if (base == net.minecraft.world.entity.Entity.class) live.getEntities(modernExcept, bb.mcc$modern(), collect);
-        else live.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(base), bb.mcc$modern(), e -> e != modernExcept && collect.test(e));
+        if (base == net.minecraft.world.entity.Entity.class) live.getEntities(modernExcept, search, collect);
+        else live.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(base), search, e -> e != modernExcept && collect.test(e));
         org.kylebeep.legacyconnector.core.EntityViewSearch.keep(out, type, EntityBridge1122.wanted(type), EntityBridge1122.SEARCH, except, filter);
         return out;
     }
@@ -3445,6 +3486,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider getChunkProvider() {
+        // a mod's own world behind no level of the game (a dummy it draws from) has the provider it gave itself
+        if (acc() == null && mcc$givenProvider != null) return mcc$givenProvider;
         return mcc$serverChunkProvider();
     }
 
@@ -3456,10 +3499,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean isChunkGeneratedAt(int x, int z) {
-        return mcc$serverChunkProvider().isChunkGeneratedAt(x, z);
+        return getChunkProvider().isChunkGeneratedAt(x, z);
     }
 
     public legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage getMapStorage() {
+        if (acc() == null && mcc$givenStorage != null) return mcc$givenStorage;
         return legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage.mcc$of(mcc$full() instanceof ServerLevel s ? s.getServer().overworld() : null);
     }
 

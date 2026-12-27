@@ -5,7 +5,18 @@ package legacyconnector.v1_7_10.net.minecraft.client.settings;
  * write to the modern options.
  */
 public class GameSettings {
-    public int mipmapLevels = 4;
+    /** Phantom: the mipmap levels of the option; the textures follow with their next reload, as then. */
+    @Deprecated
+    public int mipmapLevels;
+
+    public static int mcc$get$mipmapLevels(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Count.MIPMAPS, 4);
+    }
+
+    public static void mcc$set$mipmapLevels(GameSettings s, int v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Count.MIPMAPS, v);
+    }
+
     public int anisotropicFiltering = 1;
     /** Phantom: whether the graphics are fancy, see {@link #mcc$get$fancyGraphics}. */
     @Deprecated
@@ -34,8 +45,18 @@ public class GameSettings {
     public static void mcc$set$fancyGraphics(GameSettings s, boolean v) {
         mcc$fancy.write(v, mcc$modernFancy());
     }
-    /** 0 off, 1 minimum, 2 maximum (an int in 1.7.10). */
-    public int ambientOcclusion = 2;
+    /** Phantom: smooth lighting: 0 off, 1 minimum, 2 maximum. The modern option is on, which reads as 2, or off. */
+    @Deprecated
+    public int ambientOcclusion;
+
+    public static int mcc$get$ambientOcclusion(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.ambientOcclusion();
+    }
+
+    public static void mcc$set$ambientOcclusion(GameSettings s, int v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.ambientOcclusion(v);
+    }
+
     /**
      * Phantom: the render distance in chunks, live from the modern options (it was a snapshot taken around a few hooks, so a mod reading it
      * elsewhere saw a stale value, 8 before any hook ran). Writes go to the modern options, see {@link #mcc$set$renderDistanceChunks}.
@@ -112,8 +133,30 @@ public class GameSettings {
     static boolean keepsLargerDistance(int current, int chunks) {
         return chunks == LEGACY_MAX_RENDER_DISTANCE && current > LEGACY_MAX_RENDER_DISTANCE;
     }
-    public int particleSetting = 0;
-    public float gammaSetting = 0.0F;
+    /** Phantom: how many particles: 0 all, 1 fewer, 2 least, as the modern option counts. Mods read it to make fewer of their own. */
+    @Deprecated
+    public int particleSetting;
+
+    public static int mcc$get$particleSetting(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.LegacyConfig.perfParticleSetting() ? org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Count.PARTICLES, 0) : 0;
+    }
+
+    public static void mcc$set$particleSetting(GameSettings s, int v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Count.PARTICLES, v);
+    }
+
+    /** Phantom: the brightness, 0 to 1 for the player and anything for a mod: 100 sees in the dark, see OldOptions. */
+    @Deprecated
+    public float gammaSetting;
+
+    public static float mcc$get$gammaSetting(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.gamma();
+    }
+
+    public static void mcc$set$gammaSetting(GameSettings s, float v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.gamma(v);
+    }
+
     /** Phantom: 1.7.10 third-person camera mode (0 first-person, 1 third-person back, 2 third-person front). */
     @Deprecated
     public int thirdPersonView;
@@ -259,10 +302,42 @@ public class GameSettings {
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient() && modern() != null) modern().bobView().set(v);
     }
 
-    /** 1.7.10's cloud switch (with renderDistanceChunks >= 4 it decided shouldRenderClouds); copied from the modern options by the coremod place of that method. */
-    public boolean clouds = true;
-    public String language = "en_US";
-    public boolean advancedItemTooltips = false;
+    /** Phantom: 1.7.10's cloud switch (with renderDistanceChunks >= 4 it decided shouldRenderClouds). */
+    @Deprecated
+    public boolean clouds;
+
+    public static boolean mcc$get$clouds(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.CLOUDS, true);
+    }
+
+    public static void mcc$set$clouds(GameSettings s, boolean v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.CLOUDS, v);
+    }
+
+    /** Phantom: the code of the language, the country in capitals ({@code en_US}). */
+    @Deprecated
+    public String language;
+
+    public static String mcc$get$language(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.language(true);
+    }
+
+    public static void mcc$set$language(GameSettings s, String v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.language(v);
+    }
+
+    /** Phantom: the long tooltips (F3 + H). */
+    @Deprecated
+    public boolean advancedItemTooltips;
+
+    public static boolean mcc$get$advancedItemTooltips(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.ADVANCED_TOOLTIPS, false);
+    }
+
+    public static void mcc$set$advancedItemTooltips(GameSettings s, boolean v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.ADVANCED_TOOLTIPS, v);
+    }
+
     /** Phantom: the GUI scale, 0 for automatic, see {@link #mcc$set$guiScale}. */
     @Deprecated
     public int guiScale;
@@ -295,6 +370,289 @@ public class GameSettings {
     }
     public boolean anaglyph = false;
 
+    /** Phantom: colours in the chat. */
+    @Deprecated
+    public boolean chatColours;
+
+    public static boolean mcc$get$chatColours(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.CHAT_COLOURS, true);
+    }
+
+    public static void mcc$set$chatColours(GameSettings s, boolean v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.CHAT_COLOURS, v);
+    }
+
+    /** Phantom: links in the chat. */
+    @Deprecated
+    public boolean chatLinks;
+
+    public static boolean mcc$get$chatLinks(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.CHAT_LINKS, true);
+    }
+
+    public static void mcc$set$chatLinks(GameSettings s, boolean v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.CHAT_LINKS, v);
+    }
+
+    /** Phantom: the question before a link opens. */
+    @Deprecated
+    public boolean chatLinksPrompt;
+
+    public static boolean mcc$get$chatLinksPrompt(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.CHAT_LINKS_PROMPT, true);
+    }
+
+    public static void mcc$set$chatLinksPrompt(GameSettings s, boolean v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.CHAT_LINKS_PROMPT, v);
+    }
+
+    /** Phantom: how opaque the chat is. */
+    @Deprecated
+    public float chatOpacity;
+
+    public static float mcc$get$chatOpacity(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Amount.CHAT_OPACITY, 1.0F);
+    }
+
+    public static void mcc$set$chatOpacity(GameSettings s, float v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Amount.CHAT_OPACITY, v);
+    }
+
+    /** Phantom: the size of the chat. */
+    @Deprecated
+    public float chatScale;
+
+    public static float mcc$get$chatScale(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Amount.CHAT_SCALE, 1.0F);
+    }
+
+    public static void mcc$set$chatScale(GameSettings s, float v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Amount.CHAT_SCALE, v);
+    }
+
+    /** Phantom: the width of the chat, 0 to 1. */
+    @Deprecated
+    public float chatWidth;
+
+    public static float mcc$get$chatWidth(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Amount.CHAT_WIDTH, 1.0F);
+    }
+
+    public static void mcc$set$chatWidth(GameSettings s, float v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Amount.CHAT_WIDTH, v);
+    }
+
+    /** Phantom: the height of the closed chat, 0 to 1. */
+    @Deprecated
+    public float chatHeightUnfocused;
+
+    public static float mcc$get$chatHeightUnfocused(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Amount.CHAT_HEIGHT_UNFOCUSED, 0.44366196F);
+    }
+
+    public static void mcc$set$chatHeightUnfocused(GameSettings s, float v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Amount.CHAT_HEIGHT_UNFOCUSED, v);
+    }
+
+    /** Phantom: the height of the open chat, 0 to 1. */
+    @Deprecated
+    public float chatHeightFocused;
+
+    public static float mcc$get$chatHeightFocused(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Amount.CHAT_HEIGHT_FOCUSED, 1.0F);
+    }
+
+    public static void mcc$set$chatHeightFocused(GameSettings s, float v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Amount.CHAT_HEIGHT_FOCUSED, v);
+    }
+
+    /** Phantom: the frame rate limit; 260 is without one. */
+    @Deprecated
+    public int limitFramerate;
+
+    public static int mcc$get$limitFramerate(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Count.FRAMERATE, 120);
+    }
+
+    public static void mcc$set$limitFramerate(GameSettings s, int v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Count.FRAMERATE, v);
+    }
+
+    /** Phantom: vertical synchronisation. */
+    @Deprecated
+    public boolean enableVsync;
+
+    public static boolean mcc$get$enableVsync(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.VSYNC, true);
+    }
+
+    public static void mcc$set$enableVsync(GameSettings s, boolean v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.VSYNC, v);
+    }
+
+    /** Phantom: the touch screen mode. */
+    @Deprecated
+    public boolean touchscreen;
+
+    public static boolean mcc$get$touchscreen(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.TOUCHSCREEN, false);
+    }
+
+    public static void mcc$set$touchscreen(GameSettings s, boolean v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.TOUCHSCREEN, v);
+    }
+
+    /** Phantom: the Unicode font. */
+    @Deprecated
+    public boolean forceUnicodeFont;
+
+    public static boolean mcc$get$forceUnicodeFont(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.UNICODE_FONT, false);
+    }
+
+    public static void mcc$set$forceUnicodeFont(GameSettings s, boolean v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.UNICODE_FONT, v);
+    }
+
+    /** Phantom: server addresses hidden in the list. */
+    @Deprecated
+    public boolean hideServerAddress;
+
+    public static boolean mcc$get$hideServerAddress(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.HIDE_SERVER_ADDRESS, false);
+    }
+
+    public static void mcc$set$hideServerAddress(GameSettings s, boolean v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.HIDE_SERVER_ADDRESS, v);
+    }
+
+    /** Phantom: whether the game pauses when its window loses the focus. */
+    @Deprecated
+    public boolean pauseOnLostFocus;
+
+    public static boolean mcc$get$pauseOnLostFocus(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.PAUSE_ON_LOST_FOCUS, true);
+    }
+
+    public static void mcc$set$pauseOnLostFocus(GameSettings s, boolean v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.PAUSE_ON_LOST_FOCUS, v);
+    }
+
+    /** Phantom: the player's own cape. */
+    @Deprecated
+    public boolean showCape;
+
+    public static boolean mcc$get$showCape(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.CAPE, true);
+    }
+
+    public static void mcc$set$showCape(GameSettings s, boolean v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.CAPE, v);
+    }
+
+    /** Phantom: the window width of options.txt. */
+    @Deprecated
+    public int overrideWidth;
+
+    public static int mcc$get$overrideWidth(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Count.OVERRIDE_WIDTH, 0);
+    }
+
+    public static void mcc$set$overrideWidth(GameSettings s, int v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Count.OVERRIDE_WIDTH, v);
+    }
+
+    /** Phantom: the window height of options.txt. */
+    @Deprecated
+    public int overrideHeight;
+
+    public static int mcc$get$overrideHeight(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Count.OVERRIDE_HEIGHT, 0);
+    }
+
+    public static void mcc$set$overrideHeight(GameSettings s, int v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Count.OVERRIDE_HEIGHT, v);
+    }
+
+    /** Phantom: the name of a newly held item over the hotbar. */
+    @Deprecated
+    public boolean heldItemTooltips;
+
+    public static boolean mcc$get$heldItemTooltips(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.heldItemNames();
+    }
+
+    public static void mcc$set$heldItemTooltips(GameSettings s, boolean v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.heldItemNames(v);
+    }
+
+    /** Phantom: the pie chart of the debug screen. */
+    @Deprecated
+    public boolean showDebugProfilerChart;
+
+    public static boolean mcc$get$showDebugProfilerChart(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.profilerChart();
+    }
+
+    public static void mcc$set$showDebugProfilerChart(GameSettings s, boolean v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.profilerChart(v);
+    }
+
+    /** Phantom: the address of the last direct connection. */
+    @Deprecated
+    public String lastServer;
+
+    public static String mcc$get$lastServer(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.lastServer();
+    }
+
+    public static void mcc$set$lastServer(GameSettings s, String v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.lastServer(v);
+    }
+
+    /** Phantom: whether the game fills the screen. */
+    @Deprecated
+    public boolean fullScreen;
+
+    public static boolean mcc$get$fullScreen(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.FULLSCREEN, false);
+    }
+
+    public static void mcc$set$fullScreen(GameSettings s, boolean v) {
+        // 1.7.10 wrote down with it what Minecraft.toggleFullscreen had done; writing it changed no window
+    }
+
+    // options the modern game no longer has: a mod keeps what it writes
+    public float saturation = 0.0F;
+    public boolean advancedOpengl = false;
+    public boolean fboEnable = true;
+    public boolean snooperEnabled = true;
+    public boolean showInventoryAchievementHint = true;
+    public boolean noclip = false;
+    public boolean debugCamEnable = false;
+    public float noclipRate = 1.0F;
+    public float debugCamRate = 1.0F;
+    public float streamBytesPerPixel = 0.5F;
+    public float streamMicVolume = 1.0F;
+    public float streamGameVolume = 1.0F;
+    public float streamKbps = 0.5412844F;
+    public float streamFps = 0.31690142F;
+    public int streamCompression = 1;
+    public boolean streamSendMetadata = true;
+    public String streamPreferredServer = "";
+    public int streamChatEnabled = 0;
+    public int streamChatUserFilter = 0;
+    public int streamMicToggleBehavior = 0;
+
+    private static final String[] GUISCALES = {"options.guiScale.auto", "options.guiScale.small", "options.guiScale.normal", "options.guiScale.large"};
+    private static final String[] PARTICLES = {"options.particles.all", "options.particles.decreased", "options.particles.minimal"};
+    private static final String[] AMBIENT_OCCLUSIONS = {"options.ao.off", "options.ao.min", "options.ao.max"};
+    private static final String[] STREAM_COMPRESSIONS = {"options.stream.compression.low", "options.stream.compression.medium", "options.stream.compression.high"};
+    private static final String[] STREAM_CHAT_MODES = {"options.stream.chat.enabled.streaming", "options.stream.chat.enabled.always", "options.stream.chat.enabled.never"};
+    private static final String[] STREAM_CHAT_FILTER_MODES = {"options.stream.chat.userFilter.all", "options.stream.chat.userFilter.subs", "options.stream.chat.userFilter.mods"};
+    private static final String[] STREAM_MIC_MODES = {"options.stream.mic_toggle.mute", "options.stream.mic_toggle.talk"};
+
+
     public KeyBinding keyBindForward = vanilla("key.forward", m -> m.keyUp);
     public KeyBinding keyBindLeft = vanilla("key.left", m -> m.keyLeft);
     public KeyBinding keyBindBack = vanilla("key.back", m -> m.keyDown);
@@ -309,8 +667,87 @@ public class GameSettings {
     public KeyBinding keyBindUseItem = vanilla("key.use", m -> m.keyUse);
     public KeyBinding keyBindPickBlock = vanilla("key.pickItem", m -> m.keyPickItem);
     public KeyBinding keyBindPlayerList = vanilla("key.playerlist", m -> m.keyPlayerList);
+    public KeyBinding keyBindCommand = vanilla("key.command", m -> m.keyCommand);
+    public KeyBinding keyBindScreenshot = vanilla("key.screenshot", m -> m.keyScreenshot);
+    public KeyBinding keyBindTogglePerspective = vanilla("key.togglePerspective", m -> m.keyTogglePerspective);
+    public KeyBinding keyBindSmoothCamera = vanilla("key.smoothCamera", m -> m.keySmoothCamera);
+    public KeyBinding keyBindFullscreen = vanilla("key.fullscreen", m -> m.keyFullscreen);
     public KeyBinding[] keyBindsHotbar = hotbar();
-    public KeyBinding[] keyBindings = new KeyBinding[0];
+
+    private final org.kylebeep.legacyconnector.core.client.KeyArray<KeyBinding> mcc$keyBindings =
+            new org.kylebeep.legacyconnector.core.client.KeyArray<>(mcc$gameKeys(this), KeyBinding::mcc$registeredCount, KeyBinding::mcc$registered);
+
+    // Phantoms: the four keys of the Twitch stream. There is no stream, so the key list leaves them out; each is made when a mod asks for it.
+    @Deprecated
+    public KeyBinding keyBindStreamStartStop;
+    private KeyBinding mcc$keyBindStreamStartStop;
+
+    public static KeyBinding mcc$get$keyBindStreamStartStop(GameSettings s) {
+        if (s.mcc$keyBindStreamStartStop == null) s.mcc$keyBindStreamStartStop = new KeyBinding("key.streamStartStop", 64, "key.categories.stream");
+        return s.mcc$keyBindStreamStartStop;
+    }
+
+    public static void mcc$set$keyBindStreamStartStop(GameSettings s, KeyBinding value) {
+        s.mcc$keyBindStreamStartStop = value;
+    }
+
+    @Deprecated
+    public KeyBinding keyBindStreamPauseUnpause;
+    private KeyBinding mcc$keyBindStreamPauseUnpause;
+
+    public static KeyBinding mcc$get$keyBindStreamPauseUnpause(GameSettings s) {
+        if (s.mcc$keyBindStreamPauseUnpause == null) s.mcc$keyBindStreamPauseUnpause = new KeyBinding("key.streamPauseUnpause", 65, "key.categories.stream");
+        return s.mcc$keyBindStreamPauseUnpause;
+    }
+
+    public static void mcc$set$keyBindStreamPauseUnpause(GameSettings s, KeyBinding value) {
+        s.mcc$keyBindStreamPauseUnpause = value;
+    }
+
+    @Deprecated
+    public KeyBinding keyBindStreamCommercials;
+    private KeyBinding mcc$keyBindStreamCommercials;
+
+    public static KeyBinding mcc$get$keyBindStreamCommercials(GameSettings s) {
+        if (s.mcc$keyBindStreamCommercials == null) s.mcc$keyBindStreamCommercials = new KeyBinding("key.streamCommercial", 0, "key.categories.stream");
+        return s.mcc$keyBindStreamCommercials;
+    }
+
+    public static void mcc$set$keyBindStreamCommercials(GameSettings s, KeyBinding value) {
+        s.mcc$keyBindStreamCommercials = value;
+    }
+
+    @Deprecated
+    public KeyBinding keyBindStreamToggleMic;
+    private KeyBinding mcc$keyBindStreamToggleMic;
+
+    public static KeyBinding mcc$get$keyBindStreamToggleMic(GameSettings s) {
+        if (s.mcc$keyBindStreamToggleMic == null) s.mcc$keyBindStreamToggleMic = new KeyBinding("key.streamToggleMic", 0, "key.categories.stream");
+        return s.mcc$keyBindStreamToggleMic;
+    }
+
+    public static void mcc$set$keyBindStreamToggleMic(GameSettings s, KeyBinding value) {
+        s.mcc$keyBindStreamToggleMic = value;
+    }
+
+    /** Phantom: every key of the controls screen: the game's in 1.7.10's order, then the ones mods registered. */
+    @Deprecated
+    public KeyBinding[] keyBindings;
+
+    public static KeyBinding[] mcc$get$keyBindings(GameSettings s) {
+        return s.mcc$keyBindings.get();
+    }
+
+    /** Mods add their keys to the array themselves, the way before ClientRegistry: the new ones are registered. */
+    public static void mcc$set$keyBindings(GameSettings s, KeyBinding[] keys) {
+        if (keys != null) s.mcc$keyBindings.set(keys, KeyBinding::mcc$register);
+    }
+
+    private static KeyBinding[] mcc$gameKeys(GameSettings s) {
+        return org.apache.commons.lang3.ArrayUtils.addAll(new KeyBinding[] {
+                s.keyBindAttack, s.keyBindUseItem, s.keyBindForward, s.keyBindLeft, s.keyBindBack, s.keyBindRight, s.keyBindJump, s.keyBindSneak, s.keyBindDrop,
+                s.keyBindInventory, s.keyBindChat, s.keyBindPlayerList, s.keyBindPickBlock, s.keyBindCommand, s.keyBindScreenshot, s.keyBindTogglePerspective, s.keyBindSmoothCamera, s.keyBindSprint, s.keyBindFullscreen}, s.keyBindsHotbar);
+    }
 
     public static boolean isKeyDown(KeyBinding key) {
         int code = key.getKeyCode();
@@ -478,7 +915,9 @@ public class GameSettings {
     }
 
     public void setOptionKeyBinding(KeyBinding key, int code) {
-        if (key != null) key.setKeyCode(code);
+        if (key == null) return;
+        key.setKeyCode(code);
+        saveOptions();
     }
 
     /** An on/off option's state. */
@@ -487,7 +926,11 @@ public class GameSettings {
         return switch (option) {
             case INVERT_MOUSE -> o.invertYMouse().get();
             case VIEW_BOBBING -> o.bobView().get();
-            case FBO_ENABLE -> true;
+            case FBO_ENABLE -> fboEnable;
+            case ANAGLYPH -> anaglyph;
+            case ADVANCED_OPENGL -> advancedOpengl;
+            case SNOOPER_ENABLED -> snooperEnabled;
+            case STREAM_SEND_METADATA -> streamSendMetadata;
             case RENDER_CLOUDS -> o.getCloudsType() != net.minecraft.client.CloudStatus.OFF;
             case CHAT_COLOR -> o.chatColors().get();
             case CHAT_LINKS -> o.chatLinks().get();
@@ -506,7 +949,8 @@ public class GameSettings {
         var o = modern();
         return switch (option) {
             case FOV -> o.fov().get();
-            case GAMMA -> o.gamma().get().floatValue();
+            case GAMMA -> mcc$get$gammaSetting(this);
+            case SATURATION -> saturation;
             case SENSITIVITY -> o.sensitivity().get().floatValue();
             case RENDER_DISTANCE -> o.renderDistance().get();
             case FRAMERATE_LIMIT -> o.framerateLimit().get();
@@ -516,7 +960,12 @@ public class GameSettings {
             case CHAT_HEIGHT_FOCUSED -> o.chatHeightFocused().get().floatValue();
             case CHAT_HEIGHT_UNFOCUSED -> o.chatHeightUnfocused().get().floatValue();
             case MIPMAP_LEVELS -> o.mipmapLevels().get();
-            case ANISOTROPIC_FILTERING -> 1.0F;
+            case ANISOTROPIC_FILTERING -> anisotropicFiltering;
+            case STREAM_BYTES_PER_PIXEL -> streamBytesPerPixel;
+            case STREAM_VOLUME_MIC -> streamMicVolume;
+            case STREAM_VOLUME_SYSTEM -> streamGameVolume;
+            case STREAM_KBPS -> streamKbps;
+            case STREAM_FPS -> streamFps;
             case SOUND -> o.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).get().floatValue();
             case MUSIC -> o.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MUSIC).get().floatValue();
             default -> 0.0F;
@@ -527,15 +976,22 @@ public class GameSettings {
         var o = modern();
         switch (option) {
             case FOV -> o.fov().set(Math.round(value));
-            case GAMMA -> o.gamma().set((double) value);
+            case GAMMA -> mcc$set$gammaSetting(this, value);
             case SENSITIVITY -> o.sensitivity().set((double) value);
             case RENDER_DISTANCE -> setRenderDistance(o.renderDistance(), Math.round(value));
-            case FRAMERATE_LIMIT -> o.framerateLimit().set(Math.round(value));
+            case FRAMERATE_LIMIT -> mcc$set$limitFramerate(this, (int) value);
             case CHAT_OPACITY -> o.chatOpacity().set((double) value);
             case CHAT_SCALE -> o.chatScale().set((double) value);
             case CHAT_WIDTH -> o.chatWidth().set((double) value);
             case CHAT_HEIGHT_FOCUSED -> o.chatHeightFocused().set((double) value);
             case CHAT_HEIGHT_UNFOCUSED -> o.chatHeightUnfocused().set((double) value);
+            case ANISOTROPIC_FILTERING -> anisotropicFiltering = (int) value;
+            case MIPMAP_LEVELS -> org.kylebeep.legacyconnector.core.client.OldOptions.mipmapsAndReload((int) value);
+            case STREAM_BYTES_PER_PIXEL -> streamBytesPerPixel = value;
+            case STREAM_VOLUME_MIC -> streamMicVolume = value;
+            case STREAM_VOLUME_SYSTEM -> streamGameVolume = value;
+            case STREAM_KBPS -> streamKbps = value;
+            case STREAM_FPS -> streamFps = value;
             case SOUND -> o.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set((double) value);
             case MUSIC -> o.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MUSIC).set((double) value);
             default -> {
@@ -543,7 +999,7 @@ public class GameSettings {
         }
     }
 
-    /** Steps a button option (on/off ones toggle). */
+    /** Steps a button option (on/off ones toggle) and saves the options. */
     public void setOptionValue(Options option, int step) {
         var o = modern();
         switch (option) {
@@ -557,17 +1013,62 @@ public class GameSettings {
                     !o.isModelPartEnabled(net.minecraft.world.entity.player.PlayerModelPart.CAPE));
             case TOUCHSCREEN -> o.touchscreen().set(!o.touchscreen().get());
             case FORCE_UNICODE_FONT -> o.forceUnicodeFont().set(!o.forceUnicodeFont().get());
+            case USE_FULLSCREEN -> o.fullscreen().set(!o.fullscreen().get());
+            case GUI_SCALE -> mcc$set$guiScale(this, (mcc$get$guiScale(this) + step) & 3);
+            case PARTICLES -> mcc$set$particleSetting(this, Math.floorMod(mcc$get$particleSetting(this) + step, 3));
+            case RENDER_CLOUDS -> mcc$set$clouds(this, !mcc$get$clouds(this));
+            case DIFFICULTY -> mcc$set$difficulty(this, legacyconnector.v1_7_10.net.minecraft.world.EnumDifficulty.getDifficultyEnum(
+                    (mcc$get$difficulty(this).getDifficultyId() + step) & 3));
+            case GRAPHICS -> org.kylebeep.legacyconnector.core.client.OldOptions.toggleGraphics();
+            // the option knows no minimum: that one is on, which the next step leaves for off
+            case AMBIENT_OCCLUSION -> mcc$set$ambientOcclusion(this, Math.floorMod(mcc$get$ambientOcclusion(this) + step, 3) == 0 ? 0 : 2);
+            case CHAT_VISIBILITY -> mcc$set$chatVisibility(this, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.EnumChatVisibility
+                    .getEnumChatVisibility(Math.floorMod(mcc$get$chatVisibility(this).getChatVisibility() + step, 3)));
+            case ADVANCED_OPENGL -> advancedOpengl = !advancedOpengl;
+            case FBO_ENABLE -> fboEnable = !fboEnable;
+            case ANAGLYPH -> anaglyph = !anaglyph;
+            case SNOOPER_ENABLED -> snooperEnabled = !snooperEnabled;
+            case STREAM_SEND_METADATA -> streamSendMetadata = !streamSendMetadata;
+            case STREAM_COMPRESSION -> streamCompression = Math.floorMod(streamCompression + step, 3);
+            case STREAM_CHAT_ENABLED -> streamChatEnabled = Math.floorMod(streamChatEnabled + step, 3);
+            case STREAM_CHAT_USER_FILTER -> streamChatUserFilter = Math.floorMod(streamChatUserFilter + step, 3);
+            case STREAM_MIC_TOGGLE_BEHAVIOR -> streamMicToggleBehavior = Math.floorMod(streamMicToggleBehavior + step, 2);
             default -> {
             }
         }
+        saveOptions();
     }
 
-    /** The button text of an option ("FOV: 70"). */
+    private static String getTranslation(String[] keys, int value) {
+        return mcc$words(org.kylebeep.legacyconnector.core.client.OldOptionTexts.pick(keys, value));
+    }
+
+    private static String mcc$words(String key) {
+        return legacyconnector.v1_7_10.net.minecraft.client.resources.I18n.format(key);
+    }
+
+    /** The button text of an option ("FOV: Normal", "Sensitivity: 100%", "Particles: All"). */
     public String getKeyBinding(Options option) {
-        String name = legacyconnector.v1_7_10.net.minecraft.client.resources.I18n.format(option.getEnumString()) + ": ";
-        if (option.getEnumFloat()) return name + (int) getOptionFloatValue(option);
-        if (option.getEnumBoolean()) return name + legacyconnector.v1_7_10.net.minecraft.client.resources.I18n.format(getOptionOrdinalValue(option) ? "options.on" : "options.off");
-        return name;
+        String name = mcc$words(option.getEnumString()) + ": ";
+        if (option.getEnumFloat()) {
+            float value = getOptionFloatValue(option);
+            return name + org.kylebeep.legacyconnector.core.client.OldOptionTexts.slider(option.name(), value, option.normalizeValue(value), option.getValueMax(),
+                    GameSettings::mcc$words, fps -> fps + " fps", chunks -> chunks + " chunks");
+        }
+        if (option.getEnumBoolean()) return name + mcc$words(getOptionOrdinalValue(option) ? "options.on" : "options.off");
+        return name + switch (option) {
+            case DIFFICULTY -> mcc$words(mcc$get$difficulty(this).getDifficultyResourceKey());
+            case GUI_SCALE -> org.kylebeep.legacyconnector.core.client.OldOptionTexts.scale(GUISCALES, mcc$get$guiScale(this), GameSettings::mcc$words);
+            case CHAT_VISIBILITY -> mcc$words(mcc$get$chatVisibility(this).getResourceKey());
+            case PARTICLES -> getTranslation(PARTICLES, mcc$get$particleSetting(this));
+            case AMBIENT_OCCLUSION -> getTranslation(AMBIENT_OCCLUSIONS, mcc$get$ambientOcclusion(this));
+            case STREAM_COMPRESSION -> getTranslation(STREAM_COMPRESSIONS, streamCompression);
+            case STREAM_CHAT_ENABLED -> getTranslation(STREAM_CHAT_MODES, streamChatEnabled);
+            case STREAM_CHAT_USER_FILTER -> getTranslation(STREAM_CHAT_FILTER_MODES, streamChatUserFilter);
+            case STREAM_MIC_TOGGLE_BEHAVIOR -> getTranslation(STREAM_MIC_MODES, streamMicToggleBehavior);
+            case GRAPHICS -> mcc$words(mcc$modernFancy() ? "options.graphics.fancy" : "options.graphics.fast");
+            default -> "";
+        };
     }
 
     /** 1.7.10's option list: sliders carry their range and step. */

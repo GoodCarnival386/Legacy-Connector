@@ -159,7 +159,7 @@ public class BlockChest extends BlockContainer {
         return state.withProperty(FACING, current);
     }
 
-    /** No more than two chests side by side. */
+    /** No more than two chests side by side; what fills the place now is not asked, as in the original (World.mayPlace does that). */
     @Override
     public boolean canPlaceBlockAt(World worldIn, BlockPos pos) {
         int chests = 0;
@@ -170,7 +170,7 @@ public class BlockChest extends BlockContainer {
                 ++chests;
             }
         }
-        return chests <= 1 && super.canPlaceBlockAt(worldIn, pos);
+        return chests <= 1;
     }
 
     /** Forge: a chest beside another does not turn. */

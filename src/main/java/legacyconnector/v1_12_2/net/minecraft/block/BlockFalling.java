@@ -62,6 +62,7 @@ public class BlockFalling extends Block {
         }
         var falling = net.minecraft.world.entity.item.FallingBlockEntity.fall(server, mp, state);
         mcc$leaving = new Leaving(server, mp.immutable(), falling);
+        org.kylebeep.legacyconnector.core.FallingStart.leftItsBlock(falling); // another block put there after this update tick, before the entity's first one
         if (org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(falling) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityFallingBlock legacy) onStartFalling(legacy);
     }
 

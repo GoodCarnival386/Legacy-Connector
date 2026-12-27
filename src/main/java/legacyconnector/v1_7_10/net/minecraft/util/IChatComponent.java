@@ -23,8 +23,15 @@ public interface IChatComponent extends Iterable<IChatComponent> {
 
     IChatComponent createCopy();
 
-    /** Converts the whole legacy component tree to a modern component. */
-    MutableComponent mcc$toModern();
+    /** Converts the whole legacy component tree to a modern component. A mod's own kind of component shows its text, as 1.7.10 drew it. */
+    default MutableComponent mcc$toModern() {
+        ChatStyle style = getChatStyle();
+        MutableComponent out = ChatComponentStyle.mcc$words(getUnformattedTextForChat(), style);
+        if (style != null) out = out.withStyle(style.mcc$ownModern());
+        List<IChatComponent> siblings = getSiblings();
+        if (siblings != null) for (IChatComponent sibling : siblings) out.append(sibling.mcc$toModern());
+        return out;
+    }
 
     static IChatComponent mcc$fromModern(Component component) {
         // a text or translation as 1.7.10's own class (a translation resolves when read: the language may not be loaded yet), anything else (a key's name,

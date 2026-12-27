@@ -53,6 +53,36 @@ class ItemVariantModels1122Test {
         assertNull(Assets1122.namedVariantModel(new ModelResourceLocation("variantmod:upgrade", "inventory"), out, null));
     }
 
+    /** An item variant whose model a mod's own loader makes has no model file: until the loader's model is in place it is a flat sprite, not a missing file. */
+    @Test
+    void aLoaderMadeModelIsNotAskedForAsAFile() {
+        var loader = new legacyconnector.v1_12_2.net.minecraftforge.client.model.ICustomModelLoader() {
+            @Override
+            public boolean accepts(ResourceLocation location) {
+                return location.getNamespace().equals("variantmod") && location.getPath().contains("made_model");
+            }
+
+            @Override
+            public legacyconnector.v1_12_2.net.minecraftforge.client.model.IModel loadModel(ResourceLocation location) {
+                return null;
+            }
+
+            @Override
+            public void onResourceManagerReload(legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManager manager) {}
+        };
+        legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoaderRegistry.registerLoader(loader);
+        var file = com.google.gson.JsonParser.parseString("""
+                {"forge_marker": 1, "variants": {"inventory": {"model": "variantmod:%s_model", "textures": {"base": "variantmod:items/glove", "gem": "variantmod:items/gem"}}}}
+                """.formatted("made")).getAsJsonObject();
+        var out = new java.util.HashMap<String, java.util.function.Supplier<byte[]>>();
+        var made = Assets1122.namedVariantModel(new ModelResourceLocation("variantmod:glove", "inventory"), out, file);
+        assertEquals("minecraft:item/generated", made.get("parent").getAsString());
+        assertEquals("variantmod:items/glove", made.getAsJsonObject("textures").get("layer0").getAsString());
+        file.getAsJsonObject("variants").getAsJsonObject("inventory").addProperty("model", "variantmod:absent_model");
+        var absent = Assets1122.namedVariantModel(new ModelResourceLocation("variantmod:glove", "inventory"), out, file);
+        assertEquals("variantmod:block/absent_model", absent.get("parent").getAsString());
+    }
+
     /** The item names variant "solar" of a file that is there twice, as blockstate file and as model file: it draws the variant, another one keeps the file. */
     @Test
     void theNamedVariantIsWrittenBesideTheModelFile(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {

@@ -138,6 +138,9 @@ public final class ResourceCompat {
                 case "terrain.png", "gui/items.png" -> SHEETS.computeIfAbsent(game, g -> java.util.Optional.ofNullable(
                         org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.vanillaSheet(g.equals("terrain.png"), ClientFiles::vanilla))).orElse(null);
                 case "pack.png" -> packIcon();
+                // the sheets 1.20.2 cut into sprites: mods read them as files too (a check box drawn from its own copy of widgets.png)
+                case "textures/gui/widgets.png" -> guiSheet(true);
+                case "textures/gui/icons.png" -> guiSheet(false);
                 case "lang/en_US.lang" -> {
                     var lang = net.minecraft.locale.Language.getInstance();
                     yield org.kylebeep.legacyconnector.core.VanillaLangKeys.file(lang::has, k -> lang.getOrDefault(k, k))
@@ -148,6 +151,22 @@ public final class ResourceCompat {
         }
 
         private static final java.util.Map<String, java.util.Optional<byte[]>> SHEETS = new java.util.concurrent.ConcurrentHashMap<>();
+
+        private static byte[] guiSheet(boolean widgets) {
+            com.mojang.blaze3d.platform.NativeImage sheet;
+            if (widgets) {
+                sheet = new com.mojang.blaze3d.platform.NativeImage(com.mojang.blaze3d.platform.NativeImage.Format.RGBA, 256, 256, true);
+                org.kylebeep.legacyconnector.v1_7_10.client.LegacyWidgets.compose(sheet);
+            } else {
+                sheet = org.kylebeep.legacyconnector.v1_7_10.client.LegacyIcons.compose();
+                if (sheet == null) return null;
+            }
+            try (sheet) {
+                return sheet.asByteArray();
+            } catch (IOException e) {
+                return null;
+            }
+        }
 
         private static byte[] vanilla(String game) {
             return org.kylebeep.legacyconnector.v1_7_10.client.LegacySprites.ModResources.vanilla(game);
@@ -334,7 +353,7 @@ public final class ResourceCompat {
      * null for any other name (the loader's {@code LegacyResourceConverter.RAW_ROOT}): a mod's own data, templates. A mod that reads its files from the
      * class path gets that original first, as through the 1.12.2 resource manager; no other file is kept there.
      */
-    static String original(String name) {
+    public static String original(String name) {
         if (!name.endsWith(".json")) return null;
         String path = name.startsWith("/") ? name.substring(1) : name;
         if (!path.startsWith("assets/") || !path.contains("/models/") && !path.contains("/blockstates/")) return null;

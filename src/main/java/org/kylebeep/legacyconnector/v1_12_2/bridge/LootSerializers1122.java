@@ -24,6 +24,7 @@ import legacyconnector.v1_12_2.net.minecraft.world.storage.loot.functions.Enchan
 import legacyconnector.v1_12_2.net.minecraft.world.storage.loot.functions.LootFunction;
 import legacyconnector.v1_12_2.net.minecraft.world.storage.loot.functions.LootFunctionManager;
 import legacyconnector.v1_12_2.net.minecraft.world.storage.loot.functions.LootingEnchantBonus;
+import legacyconnector.v1_12_2.net.minecraft.world.storage.loot.functions.SetAttributes;
 import legacyconnector.v1_12_2.net.minecraft.world.storage.loot.functions.SetCount;
 import legacyconnector.v1_12_2.net.minecraft.world.storage.loot.functions.SetDamage;
 import legacyconnector.v1_12_2.net.minecraft.world.storage.loot.functions.SetMetadata;
@@ -115,6 +116,16 @@ public final class LootSerializers1122 {
             @Override public LootingEnchantBonus deserialize(JsonObject o, JsonDeserializationContext c, LootCondition[] conditions) {
                 int limit = o.has("limit") ? o.get("limit").getAsInt() : 0;
                 return new LootingEnchantBonus(conditions, range(o, "count", c, 0), limit);
+            }
+        });
+        LootFunctionManager.registerFunction(new LootFunction.Serializer<SetAttributes>(new ResourceLocation("set_attributes"), SetAttributes.class) {
+            @Override public void serialize(JsonObject o, SetAttributes f, JsonSerializationContext c) {}
+            @Override public SetAttributes deserialize(JsonObject o, JsonDeserializationContext c, LootCondition[] conditions) {
+                JsonElement modifiers = o.get("modifiers");
+                if (modifiers == null || !modifiers.isJsonArray() || modifiers.getAsJsonArray().isEmpty())
+                    throw new com.google.gson.JsonSyntaxException("Invalid attribute modifiers array; cannot be empty");
+                return new SetAttributes(conditions, modifiers.getAsJsonArray().asList().stream()
+                        .map(m -> SetAttributes.Modifier.mcc$read(m.getAsJsonObject(), c)).toArray(SetAttributes.Modifier[]::new));
             }
         });
         LootFunctionManager.registerFunction(new LootFunction.Serializer<Smelt>(new ResourceLocation("furnace_smelt"), Smelt.class) {

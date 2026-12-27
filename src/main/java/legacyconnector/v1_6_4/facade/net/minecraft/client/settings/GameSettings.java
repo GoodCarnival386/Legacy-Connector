@@ -7,7 +7,7 @@ public final class GameSettings {
     private GameSettings() {}
 
     private static KeyBinding binding(legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings self, int index) {
-        KeyBinding[] all = self.keyBindings;
+        KeyBinding[] all = legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$keyBindings(self);
         return index >= 0 && index < all.length ? all[index] : null;
     }
 
@@ -29,6 +29,16 @@ public final class GameSettings {
         if (key == null) return;
         key.setKeyCode(code);
         self.saveOptions();
+    }
+
+    /** 1.6.4 and older {@code limitFramerate}: a level, 0 for 200 frames a second, 1 for 120, 2 for 35 ({@code EntityRenderer.performanceToFps}). */
+    public static int mcc$get$limitFramerate(legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings self) {
+        int fps = legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$limitFramerate(self);
+        return fps >= 200 ? 0 : fps >= 60 ? 1 : 2;
+    }
+
+    public static void mcc$set$limitFramerate(legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings self, int level) {
+        legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$set$limitFramerate(self, level == 1 ? 120 : level == 2 ? 35 : 200);
     }
 
     /** 1.6.4 {@code soundVolume}: the master sound volume option, 0 to 1. */

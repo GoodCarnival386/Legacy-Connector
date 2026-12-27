@@ -45,3 +45,5 @@ movement-keys-1710
 server-hang-report
 nether-portal-1710
 texture-names-1710
+tanks1710-fluid
+novacraft1710-world

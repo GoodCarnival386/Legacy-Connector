@@ -93,8 +93,9 @@ public final class CritCompat {
         return e == null ? new JsonArray() : e;
     }
 
+    /** {@code EntityPredicate.fromJson(json, name, context)}: a list of loot conditions, or one entity predicate (what most files have). */
     public static ContextAwarePredicate entityFromJson(JsonObject json, String name, LegacyDeserializationContext context) {
-        ContextAwarePredicate p = json.has(name) ? decode(ContextAwarePredicate.CODEC, json.get(name)) : null;
+        ContextAwarePredicate p = json.has(name) ? decode(EntityPredicate.ADVANCEMENT_CODEC, json.get(name)) : null;
         return p == null ? anyPlayer() : p;
     }
 

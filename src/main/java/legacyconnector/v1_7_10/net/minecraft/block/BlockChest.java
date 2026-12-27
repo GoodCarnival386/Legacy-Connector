@@ -168,10 +168,13 @@ public class BlockChest extends legacyconnector.v1_7_10.net.minecraft.block.Bloc
 
     private static final int[][] MCC$BESIDE = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
-    /** Beside at most one chest of this block, and not beside one that is double already. */
+    /**
+     * Beside at most one chest of this block, and not beside one that is double already; the game's own chest stands anywhere. What fills the place now is
+     * not asked, as in the original (World.canPlaceEntityOnSide does that): a mod asks before it puts a chest in another block's place.
+     */
     @Override
     public boolean canPlaceBlockAt(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
-        if (!mcc$modChest()) return super.canPlaceBlockAt(world, x, y, z);
+        if (!mcc$modChest()) return true;
         int beside = 0;
         for (int[] d : MCC$BESIDE) if (world.getBlock(x + d[0], y, z + d[1]) == this) beside++;
         if (beside > 1) return false;

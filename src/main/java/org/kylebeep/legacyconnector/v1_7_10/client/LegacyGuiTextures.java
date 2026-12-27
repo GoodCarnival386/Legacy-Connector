@@ -112,17 +112,17 @@ public final class LegacyGuiTextures {
         copy(g, window, 184, 36, 27, 18, 84, 22);     // the second arrow, between the items of the trade shown
         g.setComposite(java.awt.AlphaComposite.SrcOver);
         if (outOfStock != null) g.drawImage(outOfStock, 212, 0, null);
-        arrow(g, next, nextOver, 176);
-        arrow(g, back, backOver, 188);
+        arrow(g, next, nextOver, 0);
+        arrow(g, back, backOver, 19);
         g.dispose();
         return sheet;
     }
 
-    /** A 12x19 arrow button: as it is, under the mouse, and (darkened) when there is no further trade. */
-    private static void arrow(Graphics2D g, BufferedImage normal, BufferedImage over, int x) {
+    /** A 12x19 arrow button at its three places beside each other: as it is, under the mouse, and (darkened) when there is no further trade. */
+    private static void arrow(Graphics2D g, BufferedImage normal, BufferedImage over, int y) {
         if (normal == null) return;
-        g.drawImage(normal, x, 1, null);
-        g.drawImage(over == null ? normal : over, x, 20, null);
+        g.drawImage(normal, 176, y + 1, null);
+        g.drawImage(over == null ? normal : over, 188, y + 1, null);
         BufferedImage dark = new BufferedImage(normal.getWidth(), normal.getHeight(), BufferedImage.TYPE_INT_ARGB);
         for (int py = 0; py < normal.getHeight(); py++) {
             for (int px = 0; px < normal.getWidth(); px++) {
@@ -130,7 +130,7 @@ public final class LegacyGuiTextures {
                 dark.setRGB(px, py, c & 0xFF000000 | (c >> 1 & 0x7F7F7F));
             }
         }
-        g.drawImage(dark, x, 39, null);
+        g.drawImage(dark, 200, y + 1, null);
     }
 
     private static void copy(Graphics2D g, BufferedImage from, int sx, int sy, int w, int h, int x, int y) {
