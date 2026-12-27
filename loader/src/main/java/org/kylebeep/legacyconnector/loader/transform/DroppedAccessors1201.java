@@ -92,7 +92,7 @@ final class DroppedAccessors1201 {
             }
             c.methods.addAll(helpers.values());
         }
-        if (calls > 0) notes.add("Removed accessors: " + calls + " call site(s) of accessors/invokers that have no target in 1.21.1 answer nothing instead of throwing NoSuchMethodError");
+        if (calls > 0) notes.add("Removed accessors: " + calls + " call site(s) of accessors/invokers that have no target in 1.21.1 answer nothing");
         return calls;
     }
 
