@@ -460,3 +460,5 @@ net/minecraft/world/level/block/entity/SignBlockEntity	$get$selectedLine	()I	org
 net/minecraft/world/level/block/entity/SignBlockEntity	$set$selectedLine	(I)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Gaps1132	setEditedLine	-
 org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyGuiComponent	$get$field_73735_i	()F	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132	zLevel	(Ljava/lang/Object;)F
 org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyGuiComponent	$set$field_73735_i	(F)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132	setZLevel	(Ljava/lang/Object;F)V
+net/minecraft/world/level/block/ChestBlock	func_196309_a	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Z)Lorg/kylebeep/legacyconnector/v1_13_2/migrate/LockableContainer1132;	org/kylebeep/legacyconnector/v1_13_2/migrate/LockedChest1132	of	-
+net/neoforged/fml/loading/moddiscovery/ModFile	<init>	(Ljava/nio/file/Path;Lorg/kylebeep/legacyconnector/v1_13_2/migrate/ModLocator1132;)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Gaps1132	locatorModFile	-
