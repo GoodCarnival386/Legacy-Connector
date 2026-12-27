@@ -185,7 +185,8 @@ public class MinecraftForge {
     // ---- ore dictionary
 
     public static void registerOreHandler(IOreHandler handler) {
-        for (Map.Entry<String, List<ItemStack>> e : new ArrayList<>(OreDictionary.mcc$registrations().entrySet())) {
+        // a handler of the time cuts the first letters off a name to see what it is; the game's own "dye" did not exist to it
+        for (Map.Entry<String, List<ItemStack>> e : OreDictionary.mcc$modRegistrations().entrySet()) {
             for (ItemStack ore : new ArrayList<>(e.getValue())) handler.registerOre(e.getKey(), ore);
         }
         ForgeEvents.ore(handler);
