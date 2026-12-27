@@ -209,6 +209,6 @@ passed in a game, as have `original-server-forge1710` and `-forge1122`. The terr
 | Content | What it would take | How hard |
 |---|---|---|
 | Scheduled ticks of mod blocks | `TileTicks` entries, same id table. | Easy to medium |
-| `WorldSavedData` in `data/` whose mod reads it too early or by another route | The files stay; each mod has to be checked (Immersive Engineering's mineral veins on 1.12.2 did not show). | Unknown |
+| `WorldSavedData` in `data/` whose mod reads it too early or by another route | The files stay; each mod has to be checked. | Unknown |
 | Extended properties (1.7.10), capabilities (1.12.2) of players | Keep the old tags and hand them to the mod on first load. | Hard |
 | Mods renaming blocks between the world's version and the installed one | Forge's missing-mappings event with the world's table. | Medium |
