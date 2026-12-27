@@ -67,7 +67,8 @@ js lgDo([[37, 0], [3, 1], [37, 0]])
 wait 10
 js mc.executeBlocking(function(){mc.player.closeContainer();}); 'closed'
 wait 10
-expect ^left BOTH flint 7 clay 9 ingot 7 nugget 9 result closed$ :: lgSay('left')
+# a closed table tells the client nothing of what lies in it
+expect ^left DIFFERENT client flint 6 clay 9 ingot 7 nugget 9 result closed server flint 7 clay 9 ingot 7 nugget 9 result closed$ :: lgSay('left')
 useat 0 -59 2
 wait 15
 expect ^found BOTH flint 7 clay 9 ingot 7 nugget 9 result 9 minecraft:clay_ball :: lgSay('found')
