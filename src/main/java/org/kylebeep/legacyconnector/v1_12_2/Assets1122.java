@@ -223,6 +223,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             publishTranslation();
         } finally {
             closeItemSourcePacks();
+            FORGE_MARKER.remove();
             EXTERNAL_BLOCKSTATES.remove();
             USED_EXTERNAL_BLOCKSTATES.remove();
         }
@@ -1366,6 +1367,18 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (!ignoreItemFile && modelExists(ns, "item/" + path)) return null;
         JsonObject file = source != null ? source : readOriginal(ResourceLocation.fromNamespaceAndPath(ns, path));
         if (file == null) return null;
+        // the item's own file says whether its variants' textures count, not the last file translated before it (a block's, of the load before)
+        boolean before = FORGE_MARKER.get();
+        FORGE_MARKER.set(file.has("forge_marker"));
+        try {
+            return blockstateItemModel(mrl, out, file, ns, path);
+        } finally {
+            FORGE_MARKER.set(before);
+        }
+    }
+
+    private static JsonObject blockstateItemModel(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl,
+            Map<String, Supplier<byte[]>> out, JsonObject file, String ns, String path) {
         String variant = mrl.getVariant() == null || mrl.getVariant().isEmpty() ? "normal" : mrl.getVariant();
         TreeMap<String, String> props = new TreeMap<>();
         for (String part : variant.split(",")) {
