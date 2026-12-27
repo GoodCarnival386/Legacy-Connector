@@ -206,17 +206,17 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
         return info == null ? 0 : info[1];
     }
 
-    private legacyconnector.v1_7_10.net.minecraft.util.IIcon[] iconArray;
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon[] field_149850_M;
 
     @Override
     public void registerBlockIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
-        iconArray = new legacyconnector.v1_7_10.net.minecraft.util.IIcon[] {register.registerIcon(getTextureName() + "_layer_0"),
+        field_149850_M = new legacyconnector.v1_7_10.net.minecraft.util.IIcon[] {register.registerIcon(getTextureName() + "_layer_0"),
                 register.registerIcon(getTextureName() + "_layer_1")};
     }
 
     /** The two animated fire layers (0, 1) that the fire renderer draws. */
     public legacyconnector.v1_7_10.net.minecraft.util.IIcon getFireIcon(int layer) {
-        if (iconArray != null && layer >= 0 && layer < iconArray.length && iconArray[layer] != null) return iconArray[layer];
+        if (field_149850_M != null && layer >= 0 && layer < field_149850_M.length && field_149850_M[layer] != null) return field_149850_M[layer];
         return mcc$vanillaIcon(layer == 1 ? "fire_layer_1" : "fire_layer_0");
     }
 

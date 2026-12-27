@@ -154,6 +154,8 @@ public final class SrgMojangTable {
             }
             // a 1.15.2 jar's ids are all 1.15.2's: its table wins over 1.16.5's wherever MCPConfig re-used an id (1.16.5's func_ ids are not renumbered later)
             if (chain.get(0).source().equals("1.15.2")) merged.putAll(loadVersion("1.15.2"));
+            // a 1.16.1 jar likewise: the names stage A01's rows expect
+            if (chain.get(0).source().equals("1.16.1")) merged.putAll(loadVersion("1.16.1"));
             // a 1.14.4 jar's ids are 1.14.4's: its table wins (MCPConfig 1.14.4 and 1.15.2 share most ids; the ones Mojang renamed got new ones)
             if (chain.get(0).source().equals("1.14.4")) merged.putAll(loadVersion("1.14.4"));
             // a 1.13.2 jar's ids are 1.13.2's: the joined table (SrgJoin1132) holds 1.14.4's names of the ids both versions have, and nothing for the rest

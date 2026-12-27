@@ -18,11 +18,11 @@ public class Explosion {
     public Entity exploder;
     public float explosionSize;
     public List affectedBlockPositions = new ArrayList();
-    private final World mcc$world;
-    private final java.util.Map mcc$knockback = new java.util.HashMap();
+    public World worldObj;
+    public java.util.Map field_77288_k = new java.util.HashMap();
 
     public Explosion(World world, Entity exploder, double x, double y, double z, float size) {
-        this.mcc$world = world;
+        this.worldObj = world;
         this.exploder = exploder;
         this.explosionX = x;
         this.explosionY = y;
@@ -31,7 +31,7 @@ public class Explosion {
     }
 
     private net.minecraft.world.level.Explosion mcc$modern(List<net.minecraft.core.BlockPos> blocks) {
-        var level = mcc$world == null ? null : mcc$world.mcc$liveLevel();
+        var level = worldObj == null ? null : worldObj.mcc$liveLevel();
         if (level == null) return null; // a generation region or a world without a level: nothing explodes
         return new net.minecraft.world.level.Explosion(level, exploder == null ? null : exploder.mcc$entity(), explosionX, explosionY, explosionZ, explosionSize,
                 isFlaming, isSmoking ? net.minecraft.world.level.Explosion.BlockInteraction.DESTROY_WITH_DECAY : net.minecraft.world.level.Explosion.BlockInteraction.KEEP,
@@ -48,7 +48,7 @@ public class Explosion {
         for (var e : modern.getHitPlayers().entrySet()) {
             var player = org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(e.getKey());
             var push = e.getValue();
-            if (player != null) mcc$knockback.put(player, legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(push.x, push.y, push.z));
+            if (player != null) field_77288_k.put(player, legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(push.x, push.y, push.z));
         }
     }
 
@@ -67,7 +67,7 @@ public class Explosion {
         var modern = mcc$modern(blocks);
         if (modern == null) return;
         // the modern explosion plays its sound on the client only (the server's own explosions send a packet); 1.7.10's server told everyone near
-        var level = mcc$world.mcc$liveLevel();
+        var level = worldObj.mcc$liveLevel();
         if (!level.isClientSide()) {
             level.playSound(null, explosionX, explosionY, explosionZ, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), net.minecraft.sounds.SoundSource.BLOCKS, 4.0F,
                     (1.0F + (level.random.nextFloat() - level.random.nextFloat()) * 0.2F) * 0.7F);
@@ -77,7 +77,7 @@ public class Explosion {
 
     /** Player -> knockback vector (Vec3) of the blast. */
     public java.util.Map func_77277_b() {
-        return mcc$knockback;
+        return field_77288_k;
     }
 
     public legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase getExplosivePlacedBy() {
@@ -86,4 +86,8 @@ public class Explosion {
         }
         return exploder instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase living ? living : null;
     }
+
+    /** The rays per side of the cube an explosion is made with. */
+    private int field_77289_h = 16;
+    private java.util.Random explosionRNG = new java.util.Random();
 }

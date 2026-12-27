@@ -143,4 +143,6 @@ public class NetworkManager {
     public void disableAutoRead() {
         if (channel != null) channel.config().setAutoRead(false);
     }
+
+    private static final org.apache.logging.log4j.Logger logger = org.apache.logging.log4j.LogManager.getLogger();
 }

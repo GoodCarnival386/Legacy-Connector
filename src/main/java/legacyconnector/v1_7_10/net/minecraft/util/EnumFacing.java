@@ -12,38 +12,38 @@ public enum EnumFacing {
     EAST(4, 5, -1, 0, 0),
     WEST(5, 4, 1, 0, 0);
 
-    private final int index;
-    private final int opposite;
-    private final int dx;
-    private final int dy;
-    private final int dz;
+    private final int order_a;
+    private final int order_b;
+    private final int frontOffsetX;
+    private final int frontOffsetY;
+    private final int frontOffsetZ;
 
     EnumFacing(int index, int opposite, int dx, int dy, int dz) {
-        this.index = index;
-        this.opposite = opposite;
-        this.dx = dx;
-        this.dy = dy;
-        this.dz = dz;
+        this.order_a = index;
+        this.order_b = opposite;
+        this.frontOffsetX = dx;
+        this.frontOffsetY = dy;
+        this.frontOffsetZ = dz;
     }
 
     public int getIndex() {
-        return index;
+        return order_a;
     }
 
     public int getFrontOffsetX() {
-        return dx;
+        return frontOffsetX;
     }
 
     public int getFrontOffsetY() {
-        return dy;
+        return frontOffsetY;
     }
 
     public int getFrontOffsetZ() {
-        return dz;
+        return frontOffsetZ;
     }
 
     public EnumFacing getOpposite() {
-        return values()[opposite];
+        return values()[order_b];
     }
 
     public static EnumFacing getFront(int index) {

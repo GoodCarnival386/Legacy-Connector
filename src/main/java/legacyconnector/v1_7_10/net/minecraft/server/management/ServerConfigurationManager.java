@@ -8,13 +8,13 @@ import legacyconnector.v1_7_10.net.minecraft.util.IChatComponent;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
 
 public class ServerConfigurationManager {
-    private final MinecraftServer mcc$server;
+    public MinecraftServer mcServer;
     /** Phantom: redirected to {@link #mcc$get$playerEntityList}. */
     @Deprecated
     public List playerEntityList;
 
     public ServerConfigurationManager(MinecraftServer server) {
-        this.mcc$server = server;
+        this.mcServer = server;
     }
 
     /**
@@ -22,7 +22,7 @@ public class ServerConfigurationManager {
      * server players when a mod registers a player base in init), and 1.7.10 had no players then.
      */
     private net.minecraft.server.players.PlayerList mcc$playerList() {
-        var modern = mcc$server.mcc$modern();
+        var modern = mcServer.mcc$modern();
         return modern == null ? null : modern.getPlayerList();
     }
 
@@ -90,12 +90,12 @@ public class ServerConfigurationManager {
      * them by the dimensions' move factors for the nether; mod dimensions do not).
      */
     public void transferPlayerToDimension(EntityPlayerMP player, int dimension) {
-        var world = mcc$server.worldServerForDimension(dimension);
+        var world = mcServer.worldServerForDimension(dimension);
         transferPlayerToDimension(player, dimension, world == null ? null : world.getDefaultTeleporter());
     }
 
     public void transferPlayerToDimension(EntityPlayerMP player, int dimension, legacyconnector.v1_7_10.net.minecraft.world.Teleporter teleporter) {
-        var target = org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionBridge.level(mcc$server.mcc$modern(), dimension);
+        var target = org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionBridge.level(mcServer.mcc$modern(), dimension);
         if (target == null) return;
         var sp = player.mcc$serverPlayer();
         var from = sp.serverLevel();
@@ -185,7 +185,7 @@ public class ServerConfigurationManager {
     }
 
     public int getMaxPlayers() {
-        return mcc$server.getMaxPlayers();
+        return mcServer.getMaxPlayers();
     }
 
     /** The statistics file of a player (a server player's own; any other gets a fresh one). */
@@ -207,11 +207,11 @@ public class ServerConfigurationManager {
     }
 
     public int getCurrentPlayerCount() {
-        return mcc$server.getCurrentPlayerCount();
+        return mcServer.getCurrentPlayerCount();
     }
 
     public String[] getAllUsernames() {
-        return mcc$server.getAllUsernames();
+        return mcServer.getAllUsernames();
     }
 
     public boolean canSendCommands(com.mojang.authlib.GameProfile profile) {
@@ -245,7 +245,7 @@ public class ServerConfigurationManager {
     }
 
     public MinecraftServer getServerInstance() {
-        return mcc$server;
+        return mcServer;
     }
 
     public void sendPacketToAllPlayers(legacyconnector.v1_7_10.net.minecraft.network.Packet packet) {
@@ -262,7 +262,7 @@ public class ServerConfigurationManager {
             org.kylebeep.legacyconnector.v1_7_10.bridge.FmlChannelBridge.send(fml,
                     legacyconnector.v1_7_10.cpw.mods.fml.common.network.FMLOutboundHandler.OutboundTarget.DIMENSION, dimension);
         } else if (packet != null) {
-            var level = org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionBridge.loaded(mcc$server.mcc$modern(), dimension);
+            var level = org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionBridge.loaded(mcServer.mcc$modern(), dimension);
             for (var p : mcc$players()) if (p.serverLevel() == level) mcc$send(p, packet);
         }
     }
@@ -281,7 +281,7 @@ public class ServerConfigurationManager {
     /** As {@link #sendToAllNear}, skipping {@code except} (the player who caused the effect and shows it already). */
     public void sendToAllNearExcept(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer except, double x, double y, double z,
             double radius, int dimension, legacyconnector.v1_7_10.net.minecraft.network.Packet packet) {
-        var level = org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionBridge.loaded(mcc$server.mcc$modern(), dimension);
+        var level = org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionBridge.loaded(mcServer.mcc$modern(), dimension);
         if (level == null || packet == null) return;
         var skip = except == null ? null : except.mcc$player();
         for (var p : mcc$players()) {
@@ -333,55 +333,55 @@ public class ServerConfigurationManager {
 
     /** The operators (a view of the server's ops list). */
     public UserListOps getOppedPlayers() {
-        if (mcc$ops == null) mcc$ops = new UserListOps(mcc$server.mcc$modern().getPlayerList().getOps());
+        if (mcc$ops == null) mcc$ops = new UserListOps(mcServer.mcc$modern().getPlayerList().getOps());
         return mcc$ops;
     }
 
     /** The banned players (a view of the server's ban list). */
     public UserListBans getBannedPlayers() {
-        if (mcc$bans == null) mcc$bans = new UserListBans(mcc$server.mcc$modern().getPlayerList().getBans());
+        if (mcc$bans == null) mcc$bans = new UserListBans(mcServer.mcc$modern().getPlayerList().getBans());
         return mcc$bans;
     }
 
     /** The whitelisted players (a view of the server's whitelist). */
     public UserListWhitelist getWhitelistedPlayers() {
-        if (mcc$whitelist == null) mcc$whitelist = new UserListWhitelist(mcc$server.mcc$modern().getPlayerList().getWhiteList());
+        if (mcc$whitelist == null) mcc$whitelist = new UserListWhitelist(mcServer.mcc$modern().getPlayerList().getWhiteList());
         return mcc$whitelist;
     }
 
     public String[] getWhitelistedPlayerNames() {
-        return mcc$server.mcc$modern().getPlayerList().getWhiteListNames();
+        return mcServer.mcc$modern().getPlayerList().getWhiteListNames();
     }
 
     public void addWhitelistedPlayer(com.mojang.authlib.GameProfile profile) {
-        mcc$server.mcc$modern().getPlayerList().getWhiteList().add(new net.minecraft.server.players.UserWhiteListEntry(profile));
+        mcServer.mcc$modern().getPlayerList().getWhiteList().add(new net.minecraft.server.players.UserWhiteListEntry(profile));
     }
 
     public void removePlayerFromWhitelist(com.mojang.authlib.GameProfile profile) {
-        mcc$server.mcc$modern().getPlayerList().getWhiteList().remove(profile);
+        mcServer.mcc$modern().getPlayerList().getWhiteList().remove(profile);
     }
 
     /** Makes the player an operator at the server's op permission level (an online player gets their new commands). */
     public void addOp(com.mojang.authlib.GameProfile profile) {
-        mcc$server.mcc$modern().getPlayerList().op(profile);
+        mcServer.mcc$modern().getPlayerList().op(profile);
     }
 
     public void removeOp(com.mojang.authlib.GameProfile profile) {
-        mcc$server.mcc$modern().getPlayerList().deop(profile);
+        mcServer.mcc$modern().getPlayerList().deop(profile);
     }
 
     /** Reads the whitelist file again. */
     public void loadWhiteList() {
-        mcc$server.mcc$modern().getPlayerList().reloadWhiteList();
+        mcServer.mcc$modern().getPlayerList().reloadWhiteList();
     }
 
     public void setWhiteListEnabled(boolean enabled) {
-        mcc$server.mcc$modern().getPlayerList().setUsingWhiteList(enabled);
+        mcServer.mcc$modern().getPlayerList().setUsingWhiteList(enabled);
     }
 
     /** Writes every online player's data file. */
     public void saveAllPlayerData() {
-        mcc$server.mcc$modern().getPlayerList().saveAll();
+        mcServer.mcc$modern().getPlayerList().saveAll();
     }
 
     /** The online players connected from that IP address. */
@@ -394,7 +394,7 @@ public class ServerConfigurationManager {
 
     /** The names (uuid file names) of the players with saved data. */
     public String[] getAvailablePlayerDat() {
-        java.io.File[] files = mcc$server.mcc$modern().getWorldPath(net.minecraft.world.level.storage.LevelResource.PLAYER_DATA_DIR).toFile().listFiles();
+        java.io.File[] files = mcServer.mcc$modern().getWorldPath(net.minecraft.world.level.storage.LevelResource.PLAYER_DATA_DIR).toFile().listFiles();
         List<String> names = new ArrayList<>();
         if (files != null) {
             for (java.io.File f : files) {
@@ -406,14 +406,14 @@ public class ServerConfigurationManager {
     }
 
     public boolean canJoin(com.mojang.authlib.GameProfile profile) {
-        return mcc$server.mcc$modern().getPlayerList().isWhiteListed(profile);
+        return mcServer.mcc$modern().getPlayerList().isWhiteListed(profile);
     }
 
     // ------------------------------------------------------------------ view distance
 
     /** The view distance in chunks. */
     public int getViewDistance() {
-        return mcc$server.mcc$modern().getPlayerList().getViewDistance();
+        return mcServer.mcc$modern().getPlayerList().getViewDistance();
     }
 
     /** How far (in blocks) entities are tracked: the view distance less one chunk. */
@@ -422,7 +422,7 @@ public class ServerConfigurationManager {
     }
 
     public void setViewDistance(int distance) {
-        mcc$server.mcc$modern().getPlayerList().setViewDistance(distance);
+        mcServer.mcc$modern().getPlayerList().setViewDistance(distance);
     }
 
     /**
@@ -431,7 +431,7 @@ public class ServerConfigurationManager {
      * logging in twice, as no second login is taking place.
      */
     public EntityPlayerMP createPlayerForUser(com.mojang.authlib.GameProfile profile) {
-        var server = mcc$server.mcc$modern();
+        var server = mcServer.mcc$modern();
         var online = profile.getId() == null ? null : server.getPlayerList().getPlayer(profile.getId());
         if (online != null) return (EntityPlayerMP) EntityBridge.wrap(online);
         var player = new net.minecraft.server.level.ServerPlayer(server, server.overworld(), profile,
@@ -514,7 +514,7 @@ public class ServerConfigurationManager {
      * have there or at its spawn, and returns the new player entity, which the connection serves from then on.
      */
     public EntityPlayerMP respawnPlayer(EntityPlayerMP player, int dimension, boolean conqueredEnd) {
-        var modern = org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionHooks1710.respawn(mcc$server.mcc$modern(), player, dimension, conqueredEnd);
+        var modern = org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionHooks1710.respawn(mcServer.mcc$modern(), player, dimension, conqueredEnd);
         return (EntityPlayerMP) EntityBridge.wrap(modern);
     }
 
@@ -523,7 +523,7 @@ public class ServerConfigurationManager {
      * 1.7.10's login did; null when the player was never saved.
      */
     public legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound readPlayerDataFromFile(EntityPlayerMP player) {
-        var handler = mcc$server.worldServerForDimension(0).getSaveHandler().getSaveHandler();
+        var handler = mcServer.worldServerForDimension(0).getSaveHandler().getSaveHandler();
         return handler == null ? null : handler.readPlayerData(player);
     }
 

@@ -13,6 +13,14 @@ public class SetTag1171<T> implements Tag1171<T> {
     private final Set<T> values;
     private final List<T> list;
 
+    /** 1.16.1 kept the class the values share; a mod's own tag reads it. */
+    protected Class<?> closestCommonSuperType;
+
+    protected SetTag1171(Set<T> values, Class<?> type) {
+        this(values);
+        this.closestCommonSuperType = type;
+    }
+
     protected SetTag1171(Set<T> values) {
         this.values = values;
         this.list = List.copyOf(values);

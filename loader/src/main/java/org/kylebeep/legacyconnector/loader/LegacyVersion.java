@@ -148,7 +148,13 @@ public enum LegacyVersion {
      * 1.14.4 names (joined through 1.14.4, {@code mapping.SrgJoin1132}), then it is translated in place as a {@link #V1_20_1} jar with forward stage Y0
      * ({@code legacyconnector/forward/1.13.2/}: 1.13.2 to 1.14.4) in front of stages Z0 to D ({@link Mc1132Jars}). Last, so the other versions keep their ordinals.
      */
-    V1_13_2("1.13.2", "legacyconnector/v1_20_1/", "legacyconnector_synth/v1_20_1/");
+    V1_13_2("1.13.2", "legacyconnector/v1_20_1/", "legacyconnector_synth/v1_20_1/"),
+    /**
+     * Minecraft 1.16 and 1.16.1 (Forge 32), a SOURCE version only, one stage in front of {@link #V1_16_5}: the jar is renamed with the 1.16.1 names, then
+     * translated in place as a {@link #V1_20_1} jar with forward stage A01 ({@code legacyconnector/forward/1.16.1/}: what 1.16.2 changed) in front of stages
+     * A1 to D ({@link Mc1161Jars}). Last, so the other versions keep their ordinals.
+     */
+    V1_16_1("1.16.1", "legacyconnector/v1_20_1/", "legacyconnector_synth/v1_20_1/");
 
 
     /**
@@ -211,7 +217,7 @@ public enum LegacyVersion {
     /** The family whose shim this version's jars link against (1.5.2 and 1.6.4 use the 1.7.10 one), or null when it has its own shim. */
     public LegacyVersion forward() {
         if (this == V1_11_2 || this == V1_10_2 || this == V1_9_4 || this == V1_8_9) return V1_12_2;
-        if (this == V1_19_2 || this == V1_18_2 || this == V1_17_1 || this == V1_16_5 || this == V1_15_2 || this == V1_14_4 || this == V1_13_2) return V1_20_1;
+        if (this == V1_19_2 || this == V1_18_2 || this == V1_17_1 || this == V1_16_5 || this == V1_15_2 || this == V1_14_4 || this == V1_13_2 || this == V1_16_1) return V1_20_1;
         return this == V1_4_7 || this == V1_5_2 || this == V1_6_4 || isNotchSource() || this == V1_7_2 ? V1_7_10 : null;
     }
 
