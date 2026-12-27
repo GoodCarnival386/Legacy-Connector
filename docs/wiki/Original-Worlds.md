@@ -188,7 +188,7 @@ The world is opened where it lies, so what mods keep in folders and files of the
 (`data/<name>.dat`: networks, teams, quests) is read, and so are the game's counters mods number their own data files with (`idcounts.dat`); not checked
 mod by mod. A world converted with an earlier build lost that data: the mods started empty and the first save replaced the files. The zip file made
 before the conversion still holds them. `data/<name>.dat` with a name the layer spells
-another way (a space, or a name a modern mod shares) is copied to that spelling once (not seen in a game). `original-data-forge1122` compared Ender
+another way (a space, or a name a modern mod shares) is copied to that spelling once (not seen in a game). `original-data-forge1122` checks Immersive Engineering's mineral veins (that kind of data) before and after a save, and compared Ender
 Storage's storage (a file of its own) and the entities an original server saved: minecarts with chests, a donkey with a chest, an armour stand, a
 dropped item and a zombie kept their stacks, the items' capabilities and `ForgeData`.
 
@@ -209,6 +209,6 @@ passed in a game, as have `original-server-forge1710` and `-forge1122`. The terr
 | Content | What it would take | How hard |
 |---|---|---|
 | Scheduled ticks of mod blocks | `TileTicks` entries, same id table. | Easy to medium |
-| `WorldSavedData` in `data/` whose mod reads it too early or by another route | The files stay; each mod has to be checked (Immersive Engineering's mineral veins on 1.12.2 did not show). | Unknown |
+| `WorldSavedData` in `data/` whose mod reads it too early or by another route | The files stay; each mod has to be checked. | Unknown |
 | Extended properties (1.7.10), capabilities (1.12.2) of players | Keep the old tags and hand them to the mod on first load. | Hard |
 | Mods renaming blocks between the world's version and the installed one | Forge's missing-mappings event with the world's table. | Medium |
