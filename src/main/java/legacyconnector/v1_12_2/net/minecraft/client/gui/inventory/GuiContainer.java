@@ -164,6 +164,21 @@ public abstract class GuiContainer extends GuiScreen {
         return mouseX < left || mouseY < top || mouseX >= left + xSize || mouseY >= top + ySize;
     }
 
+    /** The hosting screen clicks the slots, when a press or release comes this far. */
+    public final org.kylebeep.legacyconnector.core.client.WindowClicks mcc$clicks = new org.kylebeep.legacyconnector.core.client.WindowClicks();
+
+    @Override
+    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+        mcc$clicks.reached();
+        super.mouseClicked(mouseX, mouseY, mouseButton);
+    }
+
+    @Override
+    protected void mouseReleased(int mouseX, int mouseY, int state) {
+        mcc$clicks.reached();
+        super.mouseReleased(mouseX, mouseY, state);
+    }
+
     /** The screen's own answer for a click, asked by the hosting screen as mouseClicked and mouseReleased did. */
     public boolean mcc$clickedOutside(int mouseX, int mouseY) {
         return hasClickedOutside(mouseX, mouseY, guiLeft, guiTop);
