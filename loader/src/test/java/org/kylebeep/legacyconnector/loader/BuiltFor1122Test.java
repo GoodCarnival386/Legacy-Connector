@@ -103,19 +103,34 @@ class BuiltFor1122Test {
         assertNull(source("1.10.2", "[1.10,)", "1.12.2", null));
     }
 
+    private static boolean later(String id, LegacyVersion version) {
+        return BuiltFor1122.hasLaterId(java.util.Set.of(id), version);
+    }
+
+    /** The last member ids of 1.8.9, 1.9.4, 1.10.2 and 1.11.2, and the first number after each, as their srg files have them. */
     @Test
     void aMemberIdOfALaterVersionContradicts() {
-        var tables = new java.util.ArrayList<java.util.Set<String>>();
-        for (LegacyVersion v : new LegacyVersion[] {V10, V11, LegacyVersion.V1_12_2}) tables.add(org.kylebeep.legacyconnector.loader.mapping.McpMappings.ids(v));
-        org.junit.jupiter.api.Assumptions.assumeFalse(tables.stream().anyMatch(java.util.Set::isEmpty), "a build without the names");
-        var of12 = new java.util.TreeSet<>(tables.get(2));
-        of12.removeAll(tables.get(0));
-        of12.removeAll(tables.get(1));
-        of12.removeAll(org.kylebeep.legacyconnector.loader.mapping.McpMappings.ids(V9));
-        of12.removeAll(org.kylebeep.legacyconnector.loader.mapping.McpMappings.ids(V8));
-        assertFalse(of12.isEmpty());
-        assertTrue(BuiltFor1122.hasLaterId(java.util.Set.of(of12.first()), V10));
-        assertFalse(BuiltFor1122.hasLaterId(java.util.Set.of(tables.get(0).iterator().next()), V10));
-        assertFalse(BuiltFor1122.hasLaterId(java.util.Set.of(tables.get(0).iterator().next(), "func_999999_a"), V11), "an id no table names says nothing");
+        assertFalse(later("field_183509_x", V8));
+        assertTrue(later("func_189567_x", V8));
+        assertFalse(later("func_189567_x", V9));
+        assertTrue(later("field_190303_x", V9));
+        assertFalse(later("field_190303_x", V10));
+        assertTrue(later("func_191560_x", V10));
+        assertFalse(later("func_191560_x", V11));
+        assertTrue(later("field_194405_x", V11));
+        assertFalse(BuiltFor1122.hasLaterId(java.util.Set.of("func_mine_a", "field_x"), V8));
+    }
+
+    /** Horses' tail counter, their field for standing up and a layered texture's cache: 1.7.10 has them, 1.8.9's names leave them out, later names do not. */
+    @Test
+    void aMemberTheNamesOfAVersionLeaveOutIsNotLater() {
+        for (String id : new String[] {"field_110278_bp", "field_110294_bI", "field_110852_a"}) assertFalse(later(id, V8), id);
+    }
+
+    /** No member a version's names have is later than the version. */
+    @Test
+    void aVersionsOwnNamesAreNotLater() {
+        for (LegacyVersion v : new LegacyVersion[] {V8, V9, V10, V11})
+            for (String id : org.kylebeep.legacyconnector.loader.mapping.McpMappings.ids(v)) assertFalse(later(id, v), v + " " + id);
     }
 }

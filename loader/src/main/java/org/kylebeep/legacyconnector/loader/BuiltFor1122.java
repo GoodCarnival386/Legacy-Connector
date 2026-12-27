@@ -69,8 +69,6 @@ final class BuiltFor1122 {
         return new Found(version, said + ", accepted versions " + spec);
     }
 
-    private static final LegacyVersion[] OLDEST_FIRST = {LegacyVersion.V1_8_9, LegacyVersion.V1_9_4, LegacyVersion.V1_10_2, LegacyVersion.V1_11_2, LegacyVersion.V1_12_2};
-
     private static boolean usesLaterIds(ZipFile zip, LegacyVersion version) {
         try {
             return hasLaterId(SrgIdVersion1122.usedIds(zip), version);
@@ -79,18 +77,9 @@ final class BuiltFor1122 {
         }
     }
 
-    /** Whether one of the member ids is in the name table of a version after {@code version} and in none up to it. A build without the tables says no. */
+    /** Whether one of the member ids was given after {@code version}. */
     static boolean hasLaterId(java.util.Set<String> used, LegacyVersion version) {
-        var known = new java.util.HashSet<String>();
-        var later = new java.util.HashSet<String>();
-        boolean after = false;
-        for (LegacyVersion v : OLDEST_FIRST) {
-            var ids = org.kylebeep.legacyconnector.loader.mapping.McpMappings.ids(v);
-            if (v == version && ids.isEmpty()) return false;
-            (after ? later : known).addAll(ids);
-            after |= v == version;
-        }
-        for (String id : used) if (later.contains(id) && !known.contains(id)) return true;
+        for (String id : used) if (SrgIdVersion1122.isLater(id, version)) return true;
         return false;
     }
 
