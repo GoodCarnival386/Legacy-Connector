@@ -522,4 +522,16 @@ public abstract class BlockFluidBase extends Block implements IFluidBlock {
         if (world.getBlockState(pos.down(densityDir)).getMaterial() == material) return 1.0F;
         return Math.max(0.0F, getQuantaPercentage(world, pos) * quantaFraction);
     }
+
+    /** The quanta at a position when they are below the threshold, else -1. */
+    public final int getQuantaValueBelow(IBlockAccess world, BlockPos pos, int belowThis) {
+        int quantaRemaining = getQuantaValue(world, pos);
+        return quantaRemaining >= belowThis ? -1 : quantaRemaining;
+    }
+
+    /** The quanta at a position when they are above the threshold, else -1. */
+    public final int getQuantaValueAbove(IBlockAccess world, BlockPos pos, int aboveThis) {
+        int quantaRemaining = getQuantaValue(world, pos);
+        return quantaRemaining <= aboveThis ? -1 : quantaRemaining;
+    }
 }
