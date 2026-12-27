@@ -48,8 +48,18 @@ public interface ITextComponent extends Iterable<ITextComponent> {
             return GSON.toJson(mcc$toTree(component));
         }
 
+        private static final com.google.gson.Gson PLAIN = new com.google.gson.Gson();
+
         public static ITextComponent jsonToComponent(String json) {
-            return mcc$fromTree(com.google.gson.JsonParser.parseString(json));
+            // strict, as the old game: a mod tries a text as JSON and takes it as it is when that fails
+            if (json.chars().allMatch(c -> c == ' ' || c == '\t' || c == '\r' || c == '\n')) return null;
+            com.google.gson.stream.JsonReader reader = new com.google.gson.stream.JsonReader(new java.io.StringReader(json));
+            reader.setLenient(false);
+            try {
+                return mcc$fromTree(PLAIN.getAdapter(com.google.gson.JsonElement.class).read(reader));
+            } catch (java.io.IOException e) {
+                throw new com.google.gson.JsonSyntaxException(e);
+            }
         }
 
         public static ITextComponent fromJsonLenient(String json) {
@@ -78,6 +88,16 @@ public interface ITextComponent extends Iterable<ITextComponent> {
                     }
                     o.add("with", with);
                 }
+            } else if (c instanceof TextComponentScore s) {
+                com.google.gson.JsonObject score = new com.google.gson.JsonObject();
+                score.addProperty("name", s.getName());
+                score.addProperty("objective", s.getObjective());
+                score.addProperty("value", s.getUnformattedComponentText());
+                o.add("score", score);
+            } else if (c instanceof TextComponentSelector s) {
+                o.addProperty("selector", s.getSelector());
+            } else if (c instanceof TextComponentKeybind k) {
+                o.addProperty("keybind", k.getKeybind());
             } else {
                 o.addProperty("text", c.getUnformattedComponentText());
             }
@@ -120,9 +140,13 @@ public interface ITextComponent extends Iterable<ITextComponent> {
                 out = new TextComponentKeybind(o.get("keybind").getAsString());
             } else if (o.has("score") && o.get("score").isJsonObject()) {
                 com.google.gson.JsonObject score = o.getAsJsonObject("score");
-                out = new TextComponentString(score.has("value") ? score.get("value").getAsString() : "");
+                if (!score.has("name") || !score.has("objective")) throw new com.google.gson.JsonParseException("A score component needs a least a name and an objective");
+                var made = new TextComponentScore(legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(score, "name"),
+                        legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(score, "objective"));
+                if (score.has("value")) made.setValue(legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(score, "value"));
+                out = made;
             } else if (o.has("selector")) {
-                out = new TextComponentString(o.get("selector").getAsString());
+                out = new TextComponentSelector(legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(o, "selector"));
             } else {
                 throw new com.google.gson.JsonParseException("Don't know how to turn " + json + " into a Component");
             }

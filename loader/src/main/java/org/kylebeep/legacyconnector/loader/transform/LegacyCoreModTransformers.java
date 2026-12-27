@@ -305,6 +305,12 @@ public final class LegacyCoreModTransformers {
             Path runtimeClasses = runtimeJar != null ? runtimeJar
                     : LoaderFlags.RUNTIME_CLASSES.get() != null ? Path.of(LoaderFlags.RUNTIME_CLASSES.get()) : null;
             ClassLoader fml = runtimeClasses == null ? apiLoader : new ShimLoader(runtimeClasses, apiLoader, api);
+            if (fml instanceof ShimLoader shim) {
+                java.util.Set<Path> running = new java.util.LinkedHashSet<>();
+                for (LegacyJar j : coremods) running.add(j.path);
+                for (LegacyJar j : selfRegistered.keySet()) running.add(j.path);
+                shim.modJars = List.copyOf(running);
+            }
             List<URL> urls = new ArrayList<>();
             for (LegacyJar j : legacy) urls.add(j.path.toUri().toURL());
             // Only admit selected files in a game launch: stale libraries in the cache need not
@@ -594,6 +600,7 @@ public final class LegacyCoreModTransformers {
             } catch (Throwable e) {
                 LOG.warn("Legacy Connector: transformers registered by mod classes could not be collected: {}", rootChain(e));
             }
+            replayTransformerLookups(out, lcl);
             if (api == LegacyVersion.V1_12_2 && !out.isEmpty()) sendConstruction(containers, legacy, lcl);
             replayConstructionCalls(legacy, lcl);
             LegacyLogParts.sweep(); // plugins attach 1.7.10-era log filters; they would stop the launch
@@ -866,11 +873,8 @@ public final class LegacyCoreModTransformers {
                                     break;
                                 }
                             }
-                        } else if (mi.name.equals("put") && mi.owner.equals("java/util/Map") && i >= 3
-                                && insns[i - 3] instanceof org.objectweb.asm.tree.FieldInsnNode f && f.getOpcode() == org.objectweb.asm.Opcodes.GETSTATIC
-                                && insns[i - 2] instanceof org.objectweb.asm.tree.LdcInsnNode k1 && k1.cst instanceof org.objectweb.asm.Type kt
-                                && insns[i - 1] instanceof org.objectweb.asm.tree.LdcInsnNode v1 && v1.cst instanceof org.objectweb.asm.Type vt) {
-                            puts.add(new String[] {f.owner.replace('/', '.'), f.name, kt.getClassName(), vt.getClassName()});
+                        } else if (constantPut(insns, i) != null) {
+                            puts.add(constantPut(insns, i));
                         }
                     }
                     if (!transformers.isEmpty()) found.add(new StaticRegistration(node.name.replace('/', '.'), transformers, puts, hook));
@@ -880,6 +884,91 @@ public final class LegacyCoreModTransformers {
             LOG.debug("Legacy Connector: {} could not be scanned for transformer registrations: {}", jar.getFileName(), ex.toString());
         }
         return found;
+    }
+
+    /**
+     * A transformer that asks a static map of its own jar what to do with a class (Immibis Core's trait injection: interface to implementation) finds it
+     * filled by a static initialiser FML had run, by loading the mod, before the classes it covers were loaded. Here they are translated before the mod
+     * loads, so the constant class pairs of those initialisers are put in first.
+     */
+    private static void replayTransformerLookups(List<Transformer> transformers, ClassLoader loader) {
+        Map<Path, Set<String>> read = new java.util.LinkedHashMap<>();
+        for (Transformer t : transformers) {
+            try (var zip = new java.util.zip.ZipFile(t.owner().toFile())) {
+                var entry = zip.getEntry(t.name().replace('.', '/') + ".class");
+                if (entry == null) continue;
+                try (InputStream in = zip.getInputStream(entry)) {
+                    for (String field : mapFieldsRead(in.readAllBytes())) {
+                        if (zip.getEntry(field.substring(0, field.indexOf(':')) + ".class") != null) read.computeIfAbsent(t.owner(), k -> new java.util.LinkedHashSet<>()).add(field);
+                    }
+                }
+            } catch (java.io.IOException | RuntimeException e) {
+                LOG.debug("Legacy Connector: {} could not be read for what it looks up: {}", t.name(), e.toString());
+            }
+        }
+        read.forEach((jar, fields) -> {
+            for (String[] put : staticPuts(jar, fields)) {
+                try {
+                    @SuppressWarnings("unchecked")
+                    Map<Object, Object> map = (Map<Object, Object>) Class.forName(put[0], true, loader).getField(put[1]).get(null);
+                    map.put(Class.forName(put[2], true, loader), Class.forName(put[3], true, loader));
+                } catch (Throwable e) {
+                    LOG.warn("Legacy Connector: {}: a registration a class transformer looks up could not be replayed: {}", jar.getFileName(), rootChain(e));
+                }
+            }
+        });
+    }
+
+    /** The static maps a class reads, as {@code owner/Name:field}. */
+    static Set<String> mapFieldsRead(byte[] bytes) {
+        var node = new org.objectweb.asm.tree.ClassNode();
+        new ClassReader(bytes).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        Set<String> found = new java.util.LinkedHashSet<>();
+        for (var m : node.methods) {
+            for (var insn : m.instructions) {
+                if (insn instanceof org.objectweb.asm.tree.FieldInsnNode f && f.getOpcode() == org.objectweb.asm.Opcodes.GETSTATIC && f.desc.equals("Ljava/util/Map;"))
+                    found.add(f.owner + ":" + f.name);
+            }
+        }
+        return found;
+    }
+
+    /** The {@code map.put(A.class, B.class)} calls the jar's static initialisers make on those maps: owner, field, A, B. */
+    static List<String[]> staticPuts(Path jar, Set<String> fields) {
+        List<String[]> puts = new ArrayList<>();
+        try (var zip = new java.util.zip.ZipFile(jar.toFile())) {
+            var entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                var e = entries.nextElement();
+                if (!e.getName().endsWith(".class") || e.getSize() > 400_000) continue;
+                byte[] bytes;
+                try (InputStream in = zip.getInputStream(e)) {
+                    bytes = in.readAllBytes();
+                }
+                var node = new org.objectweb.asm.tree.ClassNode();
+                new ClassReader(bytes).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                for (var m : node.methods) {
+                    if (!m.name.equals("<clinit>")) continue;
+                    var insns = m.instructions.toArray();
+                    for (int i = 3; i < insns.length; i++) {
+                        String[] put = constantPut(insns, i);
+                        if (put != null && fields.contains(put[0].replace('.', '/') + ":" + put[1])) puts.add(put);
+                    }
+                }
+            }
+        } catch (java.io.IOException | RuntimeException ex) {
+            LOG.debug("Legacy Connector: {} could not be scanned for registrations: {}", jar.getFileName(), ex.toString());
+        }
+        return puts;
+    }
+
+    /** {@code getstatic map; ldc A; ldc B; invoke put} ending at {@code i}, as owner, field, A, B; else null. */
+    private static String[] constantPut(org.objectweb.asm.tree.AbstractInsnNode[] insns, int i) {
+        return i >= 3 && insns[i] instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.name.equals("put") && mi.owner.equals("java/util/Map")
+                && insns[i - 3] instanceof org.objectweb.asm.tree.FieldInsnNode f && f.getOpcode() == org.objectweb.asm.Opcodes.GETSTATIC
+                && insns[i - 2] instanceof org.objectweb.asm.tree.LdcInsnNode k && k.cst instanceof org.objectweb.asm.Type kt
+                && insns[i - 1] instanceof org.objectweb.asm.tree.LdcInsnNode v && v.cst instanceof org.objectweb.asm.Type vt
+                ? new String[] {f.owner.replace('/', '.'), f.name, kt.getClassName(), vt.getClassName()} : null;
     }
 
     private static int indexOf(byte[] data, byte[] needle) {
@@ -1320,15 +1409,45 @@ public final class LegacyCoreModTransformers {
      * that a transformer which only looks the class up (frame computation, {@code Class.forName}) finds it. Null when no version's table has the name.
      */
     static byte[] notchStub(String internal) {
+        return notchStub(internal, false);
+    }
+
+    /** @param iface an interface of that name: the JVM refuses a class that implements what is served as a class (Immibis Core's inventory trait over {@code md}) */
+    static byte[] notchStub(String internal, boolean iface) {
         if (internal.indexOf('/') >= 0 || internal.isEmpty()) return null;
         for (String id : new String[] {"1.6.4", "1.5.2", "1.4.7"}) {
             if (org.kylebeep.legacyconnector.loader.mapping.NotchNames.get(id).mcpClass(internal) == null) continue;
             ClassWriter bare = new ClassWriter(0);
-            bare.visit(org.objectweb.asm.Opcodes.V17, org.objectweb.asm.Opcodes.ACC_PUBLIC, internal, null, "java/lang/Object", null);
+            bare.visit(org.objectweb.asm.Opcodes.V17, org.objectweb.asm.Opcodes.ACC_PUBLIC
+                    | (iface ? org.objectweb.asm.Opcodes.ACC_INTERFACE | org.objectweb.asm.Opcodes.ACC_ABSTRACT : 0), internal, null, "java/lang/Object", null);
             bare.visitEnd();
             return bare.toByteArray();
         }
         return null;
+    }
+
+    /**
+     * The names without a package that classes of the jars implement or extend as an interface. The same obfuscated name is a class in one release and an
+     * interface in the next, so the jars that use it say which it is.
+     */
+    static java.util.Set<String> implementedNames(java.util.Collection<Path> jars) {
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (Path jar : jars) {
+            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(jar.toFile())) {
+                for (var entries = zip.entries(); entries.hasMoreElements(); ) {
+                    var entry = entries.nextElement();
+                    if (!entry.getName().endsWith(".class")) continue;
+                    try (InputStream in = zip.getInputStream(entry)) {
+                        for (String name : new ClassReader(in.readAllBytes()).getInterfaces()) if (name.indexOf('/') < 0) names.add(name);
+                    } catch (RuntimeException unreadable) {
+                        // a broken class says nothing
+                    }
+                }
+            } catch (java.io.IOException e) {
+                LOG.debug("Legacy Connector: {} could not be read for the interfaces it uses: {}", jar.getFileName(), e.toString());
+            }
+        }
+        return names;
     }
 
 
@@ -1341,6 +1460,15 @@ public final class LegacyCoreModTransformers {
         private final List<String> prefixes;
         private final java.util.zip.ZipFile jar;
         private final Path dir;
+        /** The jars whose classes run here (for {@link #implementedNames}, read when the first obfuscated name is asked for). */
+        volatile List<Path> modJars = List.of();
+        private volatile java.util.Set<String> implemented;
+
+        private java.util.Set<String> implemented() {
+            java.util.Set<String> names = implemented;
+            if (names == null) implemented = names = implementedNames(modJars);
+            return names;
+        }
 
         /** @param runtime the runtime jar, or (development) its classes directory */
         ShimLoader(Path runtime, ClassLoader parent, LegacyVersion api) throws java.io.IOException {
@@ -1589,7 +1717,7 @@ public final class LegacyCoreModTransformers {
                     // A Minecraft class of the mod's own version (1.5.2 names such as net.minecraft.network.packet.Packet are not in the 1.7.10
                     // data): mod classes whose static initialisers install transformers (Immibis Core) only name it in signatures, and the verifier
                     // accepts any value for an interface type, so an empty interface lets them link.
-                    byte[] notch = LegacyCoreModTransformers.notchStub(internal);
+                    byte[] notch = LegacyCoreModTransformers.notchStub(internal, implemented().contains(internal));
                     if (notch != null) return defineClass(name, notch, 0, notch.length);
                     if (!internal.startsWith("net/minecraft/")) throw new ClassNotFoundException(name);
                     byte[] bytesOut = unknownMinecraftStub(internal);
@@ -1793,12 +1921,27 @@ public final class LegacyCoreModTransformers {
      * believes it is in production writes Minecraft's 1.7.10 obfuscated names into another mod's class (a hook that
      * builds {@code new add(Ladb;II)V} and calls {@code rg.a(String)Lrf;}). Those become the MCP class and SRG member names here, as FML made them.
      * Only default-package names the 1.7.10 table knows are touched (the class itself excepted), so code already in MCP names is unchanged.
+     *
+     * <p>A class such a coremod wrote into has the obfuscated names for its own members too, those it takes over from the game's class it extends (Render Player
+     * API's {@code ModelPlayer}: {@code a(Random)Lbix;} for {@code getRandomModelBox}); FML looked them up in the superclasses, so they are found there here.
      */
-    private static byte[] deobfNotch(String internalName, byte[] bytes, String mc) {
+    static byte[] deobfNotch(String internalName, byte[] bytes, String mc) {
+        byte[] others = deobfNotch(internalName, bytes, mc, false);
+        return others == bytes ? bytes : deobfNotch(internalName, bytes, mc, true);
+    }
+
+    private static byte[] deobfNotch(String internalName, byte[] bytes, String mc, boolean own) {
         org.kylebeep.legacyconnector.loader.mapping.NotchNames notch = org.kylebeep.legacyconnector.loader.mapping.NotchNames.get(mc);
         if (notch.isEmpty()) return bytes;
         try {
             boolean[] changed = {false};
+            ClassReader reader = new ClassReader(bytes);
+            Map<String, String[]> above = new HashMap<>();
+            if (own && reader.getSuperName() != null) {
+                List<String> up = new ArrayList<>(List.of(reader.getSuperName()));
+                up.addAll(List.of(reader.getInterfaces()));
+                above.put(internalName, up.toArray(new String[0]));
+            }
             Remapper remapper = new Remapper() {
                 private boolean isNotch(String owner) {
                     return owner != null && owner.indexOf('/') < 0 && !owner.equals(internalName) && notch.mcpClass(owner) != null;
@@ -1813,20 +1956,20 @@ public final class LegacyCoreModTransformers {
 
                 @Override
                 public String mapMethodName(String owner, String name, String desc) {
-                    if (!isNotch(owner) || name.startsWith("<")) return name;
-                    String srg = notch.method(owner, name, desc, null);
+                    if (!isNotch(owner) && !above.containsKey(owner) || name.startsWith("<")) return name;
+                    String srg = notch.method(owner, name, desc, above);
                     return srg == null ? name : srg;
                 }
 
                 @Override
                 public String mapFieldName(String owner, String name, String desc) {
-                    if (!isNotch(owner)) return name;
-                    String srg = notch.field(owner, name, desc, null);
+                    if (!isNotch(owner) && !above.containsKey(owner)) return name;
+                    String srg = above.containsKey(owner) ? notch.typedField(owner, name, desc, above) : notch.field(owner, name, desc, above);
                     return srg == null ? name : srg;
                 }
             };
             ClassWriter writer = new ClassWriter(0);
-            new ClassReader(bytes).accept(new ClassRemapper(writer, remapper), 0);
+            reader.accept(new ClassRemapper(writer, remapper), 0);
             return changed[0] ? writer.toByteArray() : bytes;
         } catch (RuntimeException e) {
             LOG.debug("Legacy Connector: obfuscated names left in {}: {}", internalName, e.toString());

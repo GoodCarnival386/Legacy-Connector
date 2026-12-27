@@ -523,6 +523,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Mc1171Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1165Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1152Jars.configure(LibraryBridges.readConfig(modsDir));
+            Mc1161Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1144Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1132Jars.configure(LibraryBridges.readConfig(modsDir));
             org.kylebeep.legacyconnector.loader.fabric.FabricSource.upgradeConfig(modsDir.resolveSibling("config").resolve("legacyconnector.properties"));
@@ -767,6 +768,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 LOG.warn("Legacy Connector: {}", line);
                 leftOutNotes.add(line);
             }
+            ContentPackClasses.merge(legacy, gameDir);
             // a native mod that backs a legacy mod's API with another mod stays out when the pack holds the real legacy mod
             LegacyApiProviders.standDown(legacy, nativeModArchives, context::addLocated);
             // a provider that takes classes from the user's own copy of the legacy mod (mods/<version>/api/): merged below, once translated
@@ -1890,6 +1892,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LOG.warn("Legacy Connector: {}", need.message().replace("{0}", list));
             if ("CLIENT".equals(side())) pipeline.addIssue(ModLoadingIssue.warning(need.message(), list));
         });
+        org.kylebeep.legacyconnector.loader.compat.LibraryNotices1122.find(modsDir, modern, jars).forEach((message, names) -> {
+            String list = String.join(", ", names);
+            LOG.warn("Legacy Connector: {}", message.replace("{0}", list));
+            if ("CLIENT".equals(side())) pipeline.addIssue(ModLoadingIssue.warning(message, list));
+        });
     }
 
     /**
@@ -2115,6 +2122,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         for (LegacyJar j : allLegacy) {
             legacyPaths.add(j.path.toAbsolutePath().normalize());
             legacyPaths.add(j.existing().toAbsolutePath().normalize());
+            if (j.sourceDir != null) legacyPaths.add(j.sourceDir.toAbsolutePath().normalize()); // the player's file behind a jar made from it
         }
         for (LegacyJar jar : jars) {
             try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(jar.existing().toFile())) {
@@ -2508,7 +2516,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static volatile String currentSide = "CLIENT";
 
     /** The version folders under mods/ that Legacy Connector scans (a legacy jar belongs in the one named after its Minecraft version). */
-    static final java.util.Set<String> VERSION_FOLDERS = java.util.stream.Stream.concat(org.kylebeep.legacyconnector.loader.transform.NeighbourNames.FOLDERS.stream(), java.util.stream.Stream.of("1.2.1", "1.2.2", "1.2.3", "1.2.4", "1.3.1", "1.0", "1.1", "1.2.5", "1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3")).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    static final java.util.Set<String> VERSION_FOLDERS = VersionFolders.ALL;
 
     /**
      * Every release from 1.0 to 1.20.1. Forge also read {@code mods/<the running release>/}, so a player's jars may sit in the folder of any release, not only of
@@ -2890,6 +2898,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static void translationSwitches(MessageDigest md, LegacyJar jar) {
         StringBuilder sb = new StringBuilder();
         if (jar.sourceVersion != null && jar.sourceVersion != jar.version) sb.append("|source=").append(jar.sourceVersion);
+        if (jar.release != null) sb.append("|release=").append(jar.release);
         if (jar.neighbour != null) sb.append("|names=").append(jar.neighbour);
         if (!Mc125Jars.enabled()) sb.append("|mc125=off");
         if (!Mc132Jars.enabled()) sb.append("|mc132=off");

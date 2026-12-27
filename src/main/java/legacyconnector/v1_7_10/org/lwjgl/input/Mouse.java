@@ -41,9 +41,39 @@ public class Mouse {
         org.kylebeep.legacyconnector.core.input.GrabbedPointer.GAME.poll(h.xpos(), h.ypos(), h.isMouseGrabbed(), mc.getWindow().getWidth(), mc.getWindow().getHeight());
     }
 
+    /** The mouse in a stand-in screen's frame (scaled coordinates, y down) while a callback runs that belongs to that screen, else null. */
+    private static final ThreadLocal<java.awt.Point> STAND_IN = new ThreadLocal<>();
+
+    /**
+     * Runs {@code callback} with the mouse at {@code point}. The recipe handlers of a pack with a real CodeChickenLib ask that jar's GuiDraw, which
+     * works its answer out from {@link #getX()} and {@link #getY()}; without this they saw the real mouse and not the one inside the recipe.
+     */
+    public static <T> T mcc$standIn(java.awt.Point point, java.util.function.Supplier<T> callback) {
+        java.awt.Point previous = STAND_IN.get();
+        STAND_IN.set(new java.awt.Point(point));
+        try {
+            return callback.get();
+        } finally {
+            if (previous == null) STAND_IN.remove();
+            else STAND_IN.set(previous);
+        }
+    }
+
+    /** The pixel column for which {@code x * scaled / pixels} is {@code at}. */
+    public static int mcc$pixelX(int at, int scaled, int pixels) {
+        return Math.ceilDiv(at * pixels, Math.max(1, scaled));
+    }
+
+    /** The pixel row, counted from the bottom, for which {@code scaled - y * scaled / pixels - 1} is {@code at}. */
+    public static int mcc$pixelY(int at, int scaled, int pixels) {
+        return mcc$pixelX(scaled - 1 - at, scaled, pixels);
+    }
+
     public static int getX() {
         try {
             var mc = net.minecraft.client.Minecraft.getInstance();
+            java.awt.Point standIn = STAND_IN.get();
+            if (standIn != null) return mcc$pixelX(standIn.x, scaledScreen().getScaledWidth(), mc.getWindow().getWidth());
             mcc$poll();
             var h = mc.mouseHandler;
             if (!h.isMouseGrabbed() && h.xpos() != baseX) offsetX = 0;
@@ -53,10 +83,16 @@ public class Mouse {
         }
     }
 
+    private static legacyconnector.v1_7_10.net.minecraft.client.gui.ScaledResolution scaledScreen() {
+        return new legacyconnector.v1_7_10.net.minecraft.client.gui.ScaledResolution((legacyconnector.v1_7_10.net.minecraft.client.Minecraft) null, 0, 0);
+    }
+
     /** LWJGL 2's origin is the bottom left. */
     public static int getY() {
         try {
             var mc = net.minecraft.client.Minecraft.getInstance();
+            java.awt.Point standIn = STAND_IN.get();
+            if (standIn != null) return mcc$pixelY(standIn.y, scaledScreen().getScaledHeight(), mc.getWindow().getHeight());
             mcc$poll();
             var h = mc.mouseHandler;
             if (!h.isMouseGrabbed() && h.ypos() != baseY) offsetY = 0;

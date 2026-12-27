@@ -5,7 +5,8 @@
   client.py check [<scenario> ...]     parse scenarios without a game (all without names; also --check): syntax and lint rules
 
 A scenario file: header lines `mods: <version-folder> <jar fragment>` (folder `.`: the mods folder itself), `world: <preset>` and
-`script: <version> <file>` (a legacy script beside the scenario, copied to legacy-scripts/<version>/) and `data: <zip fragment>` (a zip found
+`script: <version> <file>` (a legacy script beside the scenario, copied to legacy-scripts/<version>/; version `.`: to
+scripts/, the original CraftTweaker's own folder) and `data: <zip fragment>` (a zip found
 like the jars, extracted into the game directory: the part of a mod's archive its readme puts in the minecraft folder) and `server: [port]` (a
 dedicated server with the same jars, started before the client in its own folder beside the game directory; default port VERIFY_SERVER_PORT or
 25760; a bare `connect` step joins it) and `steps: <scenario>` (the steps of another scenario file run at that point, with this file's jars
@@ -319,10 +320,10 @@ def format_result(name, status, detail=""):
 # ("forestry_1.12.2-5.8.2" is 1.12.2, "Baubles-1.12-1.5.2" is 1.12.x, "citadel-1.8.1-1.16.5" is 1.16.5: 1.8.1 is Citadel's own version,
 # and "alexsmobs-1.12.1" names none). A two-part number names the family (1.12 -> 1.12.x), only from 1.12 on, where mods name their family
 # that way; an older two-part number ("1.7", "1.10") is far more often a mod's own version.
-MC_VERSIONS = ("b1.7.3", "1.2.5", "1.4.7", "1.5.2", "1.6.4", "1.7.2", "1.7.10", "1.8", "1.8.8", "1.8.9", "1.9", "1.9.4", "1.10.2",
+MC_VERSIONS = ("b1.7.3", "1.2.5", "1.3.1", "1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.2", "1.7.10", "1.8", "1.8.8", "1.8.9", "1.9", "1.9.4", "1.10.2",
                "1.11.2", "1.12", "1.12.2", "1.13.2", "1.14.4", "1.15.2", "1.16", "1.16.5", "1.17", "1.17.1", "1.18", "1.18.2", "1.19", "1.19.2", "1.20", "1.20.1",
                "1.21", "1.21.1")
-_FILE_VERSIONS = set(MC_VERSIONS) - {"1.8", "1.9", "1.17"}
+_FILE_VERSIONS = set(MC_VERSIONS) - {"1.3.1", "1.3.2", "1.8", "1.9", "1.17"}  # those are as often a mod's own version
 _DOTTED = re.compile(r"(?<![\d.])b?\d+(?:\.\d+)+")
 
 
@@ -338,11 +339,16 @@ def folder_version(path, root=None):
 
 
 def file_version(path):
-    """The Minecraft version a jar's file name names: its first whole dotted number that is one (see MC_VERSIONS), or None."""
-    for m in _DOTTED.finditer(os.path.basename(path)[:-4]):
-        if m.group(0) in _FILE_VERSIONS:
-            return m.group(0)
-    return None
+    """The Minecraft version a jar's file name names: its first whole dotted number that is one (see MC_VERSIONS), or None. A name may hold the
+    mod's own version first (advancednetherite-1.10.2-1.18.1): when the range the jar declares rules that one out and holds another number of the
+    name, the other is Minecraft's (also a release MC_VERSIONS does not list, such as 1.18.1)."""
+    numbers = _DOTTED.findall(os.path.basename(path)[:-4])
+    first = next((v for v in numbers if v in _FILE_VERSIONS), None)
+    if first and len(numbers) > 1:
+        spec = declared_range(path)
+        if spec and not _in_maven_range(spec, first):
+            return next((v for v in numbers if re.fullmatch(r"1\.\d\d?(\.\d\d?)?", v) and _in_maven_range(spec, v)), first)
+    return first
 
 
 def jar_version(path, root=None):
@@ -667,7 +673,7 @@ def prepare(jars, game_dir, scripts=(), data=(), kubejs=None):
     # VERIFY_KEEP_CACHE=1: keep the translations of an earlier run, as a player's second start has them (every scenario translates anew otherwise)
     if os.environ.get("VERIFY_KEEP_CACHE"):
         keep += (os.path.join(".legacyconnector", "cache"),)
-    for sub in tuple(x for x in ("mods", "saves", "logs", "control", "crash-reports", "legacy-scripts", os.path.join(".legacyconnector", "cache"),
+    for sub in tuple(x for x in ("mods", "saves", "logs", "control", "crash-reports", "legacy-scripts", "scripts", os.path.join(".legacyconnector", "cache"),
                 os.path.join(".legacyconnector", "kubejs"), "kubejs") if x not in keep):
         shutil.rmtree(os.path.join(game_dir, sub), ignore_errors=True)
     os.makedirs(os.path.join(game_dir, "mods"), exist_ok=True)
@@ -680,7 +686,7 @@ def prepare(jars, game_dir, scripts=(), data=(), kubejs=None):
         os.makedirs(d, exist_ok=True)
         shutil.copy2(jar, d)
     for ver, name in scripts:
-        d = os.path.join(game_dir, "legacy-scripts", ver)
+        d = os.path.join(game_dir, "scripts") if ver == "." else os.path.join(game_dir, "legacy-scripts", ver)
         os.makedirs(d, exist_ok=True)
         shutil.copy2(os.path.join(HERE, "scenarios", name), d)
     if kubejs:  # before the game starts: startup scripts run while the mods load

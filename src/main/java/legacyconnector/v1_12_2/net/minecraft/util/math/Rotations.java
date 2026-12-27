@@ -10,9 +10,14 @@ public class Rotations {
     protected final float z;
 
     public Rotations(float x, float y, float z) {
-        this.x = x;
-        this.y = y;
-        this.z = z;
+        this.x = angle(x);
+        this.y = angle(y);
+        this.z = angle(z);
+    }
+
+    /** Whole turns are taken off, and what is no number is no turn. */
+    private static float angle(float v) {
+        return Float.isNaN(v) || Float.isInfinite(v) ? 0.0F : v % 360.0F;
     }
 
     public Rotations(NBTTagList nbt) {

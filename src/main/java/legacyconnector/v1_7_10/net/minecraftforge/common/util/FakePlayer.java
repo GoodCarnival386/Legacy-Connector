@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 public class FakePlayer extends EntityPlayerMP {
     public FakePlayer(WorldServer world, GameProfile profile) {
         super(org.kylebeep.legacyconnector.core.LegacyFakePlayers.get((ServerLevel) world.mcc$fullLevel(), profile));
+        mcc$madeByMod();
     }
 
     /** The view of an existing modern fake player. */

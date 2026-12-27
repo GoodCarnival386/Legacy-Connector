@@ -300,6 +300,16 @@ public final class Buffer1144 {
         }
     }
 
+    /** {@code postNormal(x, y, z)} (MCP {@code putNormal}): the normal of the last four vertices. */
+    public static void postNormal(CompatBufferBuilder b, float x, float y, float z) {
+        byte[] normal = {(byte) ((int) (x * 127.0F) & 0xFF), (byte) ((int) (y * 127.0F) & 0xFF), (byte) ((int) (z * 127.0F) & 0xFF)};
+        for (int i = 1; i <= 4; i++) {
+            long at = address(b, i, VertexFormatElement.NORMAL);
+            if (at == 0L) return;
+            for (int k = 0; k < 3; k++) org.lwjgl.system.MemoryUtil.memPutByte(at + k, normal[k]);
+        }
+    }
+
     /** {@code getDrawMode()}: the GL mode the last {@code begin} was given (7: quads); a builder that never began had 0. */
     public static int drawMode(CompatBufferBuilder b) {
         return b.mode == null ? 0 : org.kylebeep.legacyconnector.v1_16_5.migrate.Blaze1165.drawMode(b.mode);

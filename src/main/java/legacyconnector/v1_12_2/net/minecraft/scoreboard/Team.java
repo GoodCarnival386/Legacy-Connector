@@ -88,6 +88,10 @@ public abstract class Team {
             return null;
         }
 
+        public static String[] getNames() {
+            return java.util.Arrays.stream(values()).map(r -> r.name).toArray(String[]::new);
+        }
+
         public net.minecraft.world.scores.Team.CollisionRule mcc$modern() {
             return net.minecraft.world.scores.Team.CollisionRule.byName(name);
         }

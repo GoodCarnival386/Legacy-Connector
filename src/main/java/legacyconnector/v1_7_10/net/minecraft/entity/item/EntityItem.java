@@ -30,7 +30,7 @@ public class EntityItem extends Entity {
     @Deprecated
     public float hoverStart;
     private float mcc$hover = (float) (Math.random() * Math.PI * 2.0D);
-    private int mcc$health = 5;
+    private int health = 5;
     /** A stack was put in: used up, it ends the entity, while one that never had any lives on (as the stone {@link #getEntityItem} answers). */
     private boolean mcc$filled;
 
@@ -529,8 +529,8 @@ public class EntityItem extends Entity {
         if (isEntityInvulnerable()) return false;
         if (getEntityItem().getItem() == Items.nether_star && source.isExplosion()) return false;
         setBeenAttacked();
-        mcc$health = (int) (mcc$health - amount);
-        if (mcc$health <= 0) setDead();
+        health = (int) (health - amount);
+        if (health <= 0) setDead();
         return false;
     }
 
@@ -558,7 +558,7 @@ public class EntityItem extends Entity {
     @Override
     protected void writeEntityToNBT(NBTTagCompound tag) {
         if (mcc$view()) return; // the modern item saved itself, under the same keys
-        tag.setShort("Health", (byte) mcc$health);
+        tag.setShort("Health", (byte) health);
         tag.setShort("Age", (short) mcc$get$age(this));
         tag.setInteger("Lifespan", mcc$get$lifespan(this));
         if (getThrower() != null) tag.setString("Thrower", getThrower());
@@ -573,7 +573,7 @@ public class EntityItem extends Entity {
     @Override
     protected void readEntityFromNBT(NBTTagCompound tag) {
         if (mcc$view()) return;
-        if (tag.hasKey("Health")) mcc$health = tag.getShort("Health") & 255;
+        if (tag.hasKey("Health")) health = tag.getShort("Health") & 255;
         mcc$set$age(this, tag.getShort("Age"));
         if (tag.hasKey("Owner", 8)) setOwner(tag.getString("Owner"));
         if (tag.hasKey("Thrower", 8)) setThrower(tag.getString("Thrower"));

@@ -26,7 +26,7 @@ public class EntitySmallFireball extends EntityFireball {
         if (mcc$world().isRemote) return;
         if (position.entityHit != null) {
             if (!position.entityHit.isImmuneToFire()
-                    && position.entityHit.attackEntityFrom(legacyconnector.v1_7_10.net.minecraft.util.DamageSource.causeFireballDamage(this, shootingEntity), 5.0F)) {
+                    && position.entityHit.attackEntityFrom(legacyconnector.v1_7_10.net.minecraft.util.DamageSource.causeFireballDamage(this, mcc$get$shootingEntity(this)), 5.0F)) {
                 position.entityHit.setFire(5);
             }
         } else {

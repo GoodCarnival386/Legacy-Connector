@@ -59,6 +59,7 @@ public class EntityEnderEye extends Entity {
         }
         despawnTimer = 0;
         shatterOrDrop = rand.nextInt(5) > 0;
+        if (mcc$standsForGames() && mcc$entity instanceof net.minecraft.world.entity.projectile.EyeOfEnder eye) eye.signalTo(net.minecraft.core.BlockPos.containing(x, y, z));
     }
 
     /** Client: the first speed the server tells also turns the eye the way it flies. */
@@ -76,6 +77,10 @@ public class EntityEnderEye extends Entity {
 
     @Override
     public void onUpdate() {
+        if (mcc$standsForGames()) { // the game flies its own
+            super.onUpdate();
+            return;
+        }
         double x = mcc$get$posX(this), y = mcc$get$posY(this), z = mcc$get$posZ(this);
         mcc$set$lastTickPosX(this, x);
         mcc$set$lastTickPosY(this, y);

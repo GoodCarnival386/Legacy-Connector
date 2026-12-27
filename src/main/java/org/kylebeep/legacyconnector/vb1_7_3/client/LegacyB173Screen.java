@@ -115,7 +115,25 @@ public class LegacyB173Screen extends AbstractContainerScreen<LegacyB173Menu> {
     }
 
     @Override
-    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {}
+    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+        if (!live() || ownSlots()) return;
+        lateHover = net.minecraft.world.item.ItemStack.EMPTY;
+        for (var slot : menu.lateSlots()) {
+            var legacy = slot.getStack();
+            var stack = legacy == null ? net.minecraft.world.item.ItemStack.EMPTY : org.kylebeep.legacyconnector.vb1_7_3.StacksB173.toModern(legacy);
+            if (!stack.isEmpty()) {
+                g.renderItem(stack, slot.x, slot.y);
+                g.renderItemDecorations(font, stack, slot.x, slot.y);
+            }
+            if (isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY)) {
+                renderSlotHighlight(g, slot.x, slot.y, 0);
+                lateHover = stack;
+            }
+        }
+    }
+
+    /** What the late slot under the mouse holds ({@link LegacyB173Menu#lateSlots}). */
+    private net.minecraft.world.item.ItemStack lateHover = net.minecraft.world.item.ItemStack.EMPTY;
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
@@ -134,7 +152,10 @@ public class LegacyB173Screen extends AbstractContainerScreen<LegacyB173Menu> {
         }
         try{
             super.render(g, mouseX, mouseY, partialTick);
-            if (!ownSlots()) renderTooltip(g, mouseX, mouseY);
+            if (!ownSlots()) {
+                renderTooltip(g, mouseX, mouseY);
+                if (!lateHover.isEmpty() && menu.getCarried().isEmpty()) g.renderTooltip(font, lateHover, mouseX, mouseY);
+            }
         }finally{backgroundPrepared=false;}
         }
     }

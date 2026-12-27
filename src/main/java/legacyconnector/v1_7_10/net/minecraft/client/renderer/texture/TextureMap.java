@@ -24,6 +24,8 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
     protected Map mapRegisteredSprites = new LinkedHashMap();
     /** 1.7.10's private map of the sprites stitched into the atlas (mods list the icons by reflection): the registered ones, which are all stitched. */
     private final Map mapUploadedSprites = mapRegisteredSprites;
+    /** What every name the atlas does not have gives: mods compare icons with it by identity. */
+    private final TextureAtlasSprite missingImage = TextureAtlasSprite.makeAtlasSprite("minecraft:missingno");
     protected int mipmapLevels;
     protected int anisotropicFiltering = 1;
 
@@ -34,6 +36,7 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
     public TextureMap(int textureType, String basePath, boolean skipFirst) {
         this.textureType = textureType;
         this.basePath = basePath;
+        missingImage.mcc$legacyName = "missingno";
         this.textureName = textureType == 0 ? "terrain" : textureType == 1 ? "items" : (basePath == null ? "" : basePath.replaceAll(".*/", ""));
         if (textureType != 0 && textureType != 1) MOD_MAPS.put(textureType, this);
     }
@@ -165,11 +168,13 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
     public TextureAtlasSprite getAtlasSprite(String name) {
         TextureAtlasSprite sprite = (TextureAtlasSprite) mapRegisteredSprites.get(name);
         if (sprite != null) return sprite;
+        if (name == null || name.equals("missingno")) return missingImage;
         // an icon some other code registered (or a vanilla one): name it the way registerIcon would
         try {
-            return TextureAtlasSprite.makeAtlasSprite(id(name));
+            String id = id(name);
+            return org.kylebeep.legacyconnector.v1_7_10.client.AtlasUV.isMissing(id) ? missingImage : TextureAtlasSprite.makeAtlasSprite(id);
         } catch (RuntimeException e) {
-            return TextureAtlasSprite.makeAtlasSprite("minecraft:missingno");
+            return missingImage;
         }
     }
 

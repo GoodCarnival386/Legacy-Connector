@@ -98,7 +98,8 @@ public final class NetworkBridge1122 {
         private LegacyPayload encode(IMessage message) {
             Integer d = discriminators.get(message.getClass());
             if (d == null) throw new IllegalArgumentException("Message " + message.getClass().getName() + " is not registered on channel " + name);
-            ByteBuf buf = org.kylebeep.legacyconnector.core.network.LegacyBuffers.buffer();
+            // FML 1.12's indexed codec wrote into a PacketBuffer, and mods cast what they get (Refined Storage's tile data)
+            ByteBuf buf = new legacyconnector.v1_12_2.net.minecraft.network.PacketBuffer(org.kylebeep.legacyconnector.core.network.LegacyBuffers.buffer());
             try {
                 message.toBytes(buf);
             } catch (RuntimeException | Error e) {

@@ -17,6 +17,27 @@ import legacyconnector.v1_7_10.net.minecraftforge.common.config.Property;
 public final class Configuration {
     private Configuration() {}
 
+    /** {@code configuration.categories}. Forge 4 (Minecraft 1.3) made general, block and item with the file: its mods ask them without a null check. */
+    public static Map mcc$get$categories(legacyconnector.v1_7_10.net.minecraftforge.common.config.Configuration self) {
+        if (org.kylebeep.legacyconnector.util.LegacyCallers.callerWrittenFor().startsWith("1.3")) {
+            for (String name : new String[] {"general", "block", "item"}) self.getCategory(name);
+        }
+        return self.mcc$categories();
+    }
+
+    /** Forge 4's {@code configuration.generalProperties}, a live view of the category; {@code blockProperties} and {@code itemProperties} are the same. */
+    public static java.util.TreeMap mcc$get$generalProperties(legacyconnector.v1_7_10.net.minecraftforge.common.config.Configuration self) {
+        return new CategoryProperties(self, "general");
+    }
+
+    public static java.util.TreeMap mcc$get$blockProperties(legacyconnector.v1_7_10.net.minecraftforge.common.config.Configuration self) {
+        return new CategoryProperties(self, "block");
+    }
+
+    public static java.util.TreeMap mcc$get$itemProperties(legacyconnector.v1_7_10.net.minecraftforge.common.config.Configuration self) {
+        return new CategoryProperties(self, "item");
+    }
+
     private static final Map<legacyconnector.v1_7_10.net.minecraftforge.common.config.Configuration, Map<String, BitSet>> MARKERS = new WeakHashMap<>();
 
     private static synchronized BitSet markers(legacyconnector.v1_7_10.net.minecraftforge.common.config.Configuration self, String category, int size) {

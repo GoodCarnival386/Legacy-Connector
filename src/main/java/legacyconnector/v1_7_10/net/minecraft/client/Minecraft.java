@@ -236,7 +236,7 @@ public class Minecraft {
      * 1.7.10's {@code scheduledTasks}: tasks waiting for the client thread. Mods add to it directly (by reflection, synchronizing on it); what they
      * add runs on the client thread through the modern executor, so the queue itself always looks empty (as 1.12.2's shim does).
      */
-    public final java.util.Queue<java.util.concurrent.FutureTask<?>> scheduledTasks = new java.util.AbstractQueue<>() {
+    public java.util.Queue<java.util.concurrent.FutureTask<?>> scheduledTasks = new java.util.AbstractQueue<>() {
         @Override
         public boolean offer(java.util.concurrent.FutureTask<?> task) {
             if (task == null) return false;
@@ -265,6 +265,12 @@ public class Minecraft {
             return 0;
         }
     };
+    private final java.util.Queue<java.util.concurrent.FutureTask<?>> mcc$ownTasks = scheduledTasks;
+
+    /** The queue a mod put in the place of the game's, else null (the game emptied it every tick). */
+    public java.util.Queue<java.util.concurrent.FutureTask<?>> mcc$replacedTasks() {
+        return scheduledTasks == mcc$ownTasks ? null : scheduledTasks;
+    }
 
     private static net.minecraft.client.Minecraft mc() {
         return net.minecraft.client.Minecraft.getInstance();
@@ -308,10 +314,15 @@ public class Minecraft {
         return SETTINGS;
     }
 
-    private static final legacyconnector.v1_7_10.net.minecraft.util.MouseHelper MOUSE_HELPER = new legacyconnector.v1_7_10.net.minecraft.util.MouseHelper();
+    private static legacyconnector.v1_7_10.net.minecraft.util.MouseHelper MOUSE_HELPER = new legacyconnector.v1_7_10.net.minecraft.util.MouseHelper();
 
     public static legacyconnector.v1_7_10.net.minecraft.util.MouseHelper mcc$get$mouseHelper(Minecraft m) {
         return MOUSE_HELPER;
+    }
+
+    /** A mod's own helper: the game asks it for the player's turning. */
+    public static void mcc$set$mouseHelper(Minecraft m, legacyconnector.v1_7_10.net.minecraft.util.MouseHelper helper) {
+        MOUSE_HELPER = helper;
     }
 
     public static legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition mcc$get$objectMouseOver(Minecraft m) {
@@ -625,8 +636,12 @@ public class Minecraft {
         if (world != null) return;
         var mc = mc();
         org.apache.logging.log4j.LogManager.getLogger("LegacyConnector/Client").warn("A legacy mod left the world (loadWorld(null)), called from", new Throwable());
-        if (mc.level != null) mc.level.disconnect();
-        mc.disconnect((net.minecraft.client.gui.screens.Screen) (Object) new net.minecraft.client.gui.screens.TitleScreen()); // as in getIntegratedServer
+        var left = mc.level;
+        org.kylebeep.legacyconnector.client.RendererReload.outsideDraw(() -> {
+            if (mc.level != left) return; // left meanwhile
+            if (left != null) left.disconnect();
+            mc.disconnect((net.minecraft.client.gui.screens.Screen) (Object) new net.minecraft.client.gui.screens.TitleScreen()); // as in getIntegratedServer
+        });
     }
 
     public void loadWorld(WorldClient world, String loadingMessage) {
@@ -670,4 +685,26 @@ public class Minecraft {
     public static String mcc125$m_5378799() {
         return "1.2.5";
     }
+
+    /** Phantom: the ticks a click into the air blocks the next one. */
+    @Deprecated
+    public int leftClickCounter;
+
+    public static int mcc$get$leftClickCounter(Minecraft e) {
+        return org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.getInt(net.minecraft.client.Minecraft.class, mc(), "missTime");
+    }
+
+    public static void mcc$set$leftClickCounter(Minecraft e, int v) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.client.Minecraft.class, mc(), "missTime", v);
+    }
+
+    /** Phantom: {@link #getIntegratedServer}. */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.server.integrated.IntegratedServer theIntegratedServer;
+
+    public static legacyconnector.v1_7_10.net.minecraft.server.integrated.IntegratedServer mcc$get$theIntegratedServer(Minecraft e) {
+        return e.getIntegratedServer();
+    }
+
+    private static final org.apache.logging.log4j.Logger logger = org.apache.logging.log4j.LogManager.getLogger();
 }

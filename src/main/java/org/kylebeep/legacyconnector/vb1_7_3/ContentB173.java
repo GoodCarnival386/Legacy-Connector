@@ -241,6 +241,12 @@ public final class ContentB173 {
         return false;
     }
 
+    /** Whether a mod asked for {@code OnTickInGUI}. */
+    public static synchronized boolean hasScreenHooks(){
+        for(boolean[] hooks:TICK_HOOKS.values())if(hooks[1])return true;
+        return false;
+    }
+
     /** The registered hooks of the moment. The mods are called without this class's lock: their turn may have to wait for a worker that needs it. */
     private static synchronized List<Map.Entry<BaseMod,boolean[]>> tickHooks(){return new ArrayList<>(TICK_HOOKS.entrySet());}
     private static synchronized long tickRevision(BaseMod mod,int index){long[] revisions=TICK_REVISIONS.get(mod);return revisions==null?0:revisions[index];}

@@ -55,7 +55,30 @@ public final class ChunkGeneratorB173 extends ChunkGenerator implements org.kyle
  private final Map<Long,Terrain> cache=new LinkedHashMap<>(32,.75F,true){
   @Override protected boolean removeEldestEntry(Map.Entry<Long,Terrain> entry){return size()>64;}
  };
- public ChunkGeneratorB173(int dimension,BiomeSource biomes){super(biomes);this.dimension=dimension;}
+ public ChunkGeneratorB173(int dimension,BiomeSource biomes){super(biomes,new AddedFeatures());this.dimension=dimension;}
+ /**
+  * What biome modifiers added to a biome, without what the game itself generates in it: a Beta dimension whose original source answers one of the
+  * game's biomes has the mod's population, not today's trees, ores and lakes on top. Read for each chunk, so kept per settings object
+  * (the modifiers replace that object).
+  */
+ static final class AddedFeatures implements java.util.function.Function<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>,net.minecraft.world.level.biome.BiomeGenerationSettings> {
+  private final Map<net.minecraft.world.level.biome.BiomeGenerationSettings,net.minecraft.world.level.biome.BiomeGenerationSettings> known=new java.util.concurrent.ConcurrentHashMap<>();
+  @Override public net.minecraft.world.level.biome.BiomeGenerationSettings apply(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome){
+   var original=biome.value().modifiableBiomeInfo().getOriginalBiomeInfo().generationSettings();
+   return known.computeIfAbsent(biome.value().getGenerationSettings(),now->added(now,original));
+  }
+  static net.minecraft.world.level.biome.BiomeGenerationSettings added(net.minecraft.world.level.biome.BiomeGenerationSettings now,net.minecraft.world.level.biome.BiomeGenerationSettings original){
+   var out=new net.minecraft.world.level.biome.BiomeGenerationSettings.PlainBuilder();
+   for(int step=0;step<now.features().size();step++)for(var feature:now.features().get(step))
+    if(!original.hasFeature(feature.value()))out.addFeature(step,feature);
+   return out.build();
+  }
+ }
+ /** The game's own structures (villages, mineshafts, strongholds) stay out for the same reason; those of mods, which name the biome themselves, are kept. */
+ @Override public net.minecraft.world.level.chunk.ChunkGeneratorStructureState createState(net.minecraft.core.HolderLookup<net.minecraft.world.level.levelgen.structure.StructureSet> sets,RandomState random,long seed){
+  return net.minecraft.world.level.chunk.ChunkGeneratorStructureState.createForFlat(random,seed,biomeSource,
+   sets.listElements().filter(set->!set.key().location().getNamespace().equals("minecraft")).map(set->set));
+ }
  @Override protected MapCodec<? extends ChunkGenerator> codec(){return CODEC;}
  @Override public synchronized void releaseLevel(net.minecraft.server.level.ServerLevel level){
   legacy=null;detachedSource=null;creationFailed=false;synchronized(cache){cache.clear();}

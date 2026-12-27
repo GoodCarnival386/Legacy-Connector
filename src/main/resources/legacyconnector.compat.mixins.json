@@ -71,6 +71,7 @@
     "SodiumExpFogMixin",
     "SodiumQuadTintMixin",
     "SodiumModelPartsMixin",
+    "SodiumHookedQuadsMixin",
     "FusionLevelConditionsMixin",
     "FusionInterpolationUploadMixin",
     "SodiumReplacedPolygonsMixin",

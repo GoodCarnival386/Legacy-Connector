@@ -197,6 +197,46 @@ public class Block {
         this.lightValue = light;
         this.lightOpacity = opacity;
         this.needsRandomTick = randomTicks;
+        mcc$tellNumbers();
+    }
+
+    /** Told when a setter changed a number that 1.6.4 and older kept in an array by block id; null until a mod asks for such an array ({@code v1_6_4 BlockTables}). */
+    public static volatile java.util.function.Consumer<Block> mcc$numbersChanged;
+    /** The light value the thread that asks sees; null until a mod of those versions sets one while it draws. */
+    public static volatile java.util.function.ToIntFunction<Block> mcc$drawnLight;
+
+    private void mcc$tellNumbers() {
+        java.util.function.Consumer<Block> told = mcc$numbersChanged;
+        if (told != null) told.accept(this);
+    }
+
+    // The fields themselves, for those arrays: no override of a mod is asked.
+    public final int mcc$lightOpacity() {
+        return this.lightOpacity;
+    }
+
+    public final void mcc$lightOpacity(int opacity) {
+        this.lightOpacity = opacity;
+    }
+
+    public final int mcc$lightValue() {
+        return this.lightValue;
+    }
+
+    public final void mcc$lightValue(int light) {
+        this.lightValue = light;
+    }
+
+    public final void mcc$opaque(boolean opaque) {
+        this.opaque = opaque;
+    }
+
+    public final void mcc$canBlockGrass(boolean can) {
+        this.canBlockGrass = can;
+    }
+
+    public final void mcc$useNeighborBrightness(boolean use) {
+        this.useNeighborBrightness = use;
     }
 
     protected Block(Material material) {
@@ -290,11 +330,13 @@ public class Block {
 
     public Block setLightOpacity(int opacity) {
         this.lightOpacity = opacity;
+        mcc$tellNumbers();
         return this;
     }
 
     public Block setLightLevel(float level) {
         this.lightValue = (int) (15.0F * level);
+        mcc$tellNumbers();
         return this;
     }
 
@@ -487,7 +529,8 @@ public class Block {
     }
 
     public int getLightValue() {
-        return this.lightValue;
+        java.util.function.ToIntFunction<Block> drawn = mcc$drawnLight;
+        return drawn == null ? this.lightValue : drawn.applyAsInt(this);
     }
 
     /**
@@ -620,6 +663,8 @@ public class Block {
     public TileEntity createTileEntity(World world, int metadata) {
         if (!(this instanceof ITileEntityProvider provider)) return null;
         try {
+            // Forge 1.x to 3.x asked the block by metadata; a block with such a method may refuse the plain factory (UnsupportedOperationException)
+            if (this instanceof BlockContainer container && GET_BLOCK_ENTITY.get(getClass())) return container.getBlockEntity(metadata);
             TileEntity made = provider.createNewTileEntity(world, metadata);
             // 1.2.5: a block that overrides getBlockEntity(metadata) (RedPower's BlockExtended picks the tile class by metadata) has a no-argument factory
             // that answers null; the loader's bridge turns that factory into createNewTileEntity(World, int), which then hides the metadata entity
@@ -632,6 +677,17 @@ public class Block {
             return legacy;
         }
     }
+
+    /** Whether a mod's block declares Forge 3's {@code getBlockEntity(int)} itself. */
+    private static final ClassValue<Boolean> GET_BLOCK_ENTITY = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != BlockContainer.class && c != Object.class; c = c.getSuperclass()) {
+                if (org.kylebeep.legacyconnector.util.OwnMethods.own(c, "getBlockEntity", int.class) != null) return true;
+            }
+            return false;
+        }
+    };
 
     private static final ClassValue<java.lang.invoke.MethodHandle> CREATE_NEW_TILE_ENTITY_1 = new ClassValue<>() {
         @Override
@@ -1284,6 +1340,11 @@ public class Block {
      * on (1.4.7 moved this into {@code onBlockPlaced}'s metadata). The loader names a mod's override {@code mcc125$updateMetadataOnPlaced}.
      */
     public void mcc125$updateMetadataOnPlaced(World world, int x, int y, int z, int side) {
+    }
+
+    /** Minecraft 1.3's form of it, which is also told where on that side the click was. */
+    public void mcc125$updateMetadataOnPlaced(World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ) {
+        mcc125$updateMetadataOnPlaced(world, x, y, z, side);
     }
 
     public void onBlockHarvested(World world, int x, int y, int z, int meta, EntityPlayer player) {

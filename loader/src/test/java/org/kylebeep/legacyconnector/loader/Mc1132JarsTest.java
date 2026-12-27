@@ -90,6 +90,12 @@ class Mc1132JarsTest {
     }
 
     @Test
+    void forge25AndTheFileNameAreEnough() throws IOException {
+        assertEquals(LegacyVersion.V1_13_2, source("example-1.13.2-1.5.jar", "[25,)", null));
+        assertNotEquals(LegacyVersion.V1_13_2, source("example-1.14.4-1.5.jar", "[25,)", null));
+    }
+
+    @Test
     void neighboursStay() throws IOException {
         assertEquals(LegacyVersion.V1_14_4, source("i.jar", "[28,)", "[1.14.4]", PLAYER_114));
         assertEquals(LegacyVersion.V1_14_4, source("j.jar", "[25,)", "[1.14.4]", PLAYER_113), "the range names 1.14 only");

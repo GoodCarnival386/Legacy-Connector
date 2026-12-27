@@ -125,7 +125,7 @@ final class LevelEvents1201Pass implements Opcodes {
     /** The runtime's number for a mod's version: 0 for 1.20.1, 1 for 1.17.1 to 1.19.2, 2 for 1.16.5, 3 for 1.15.2 and older. */
     static int era(String source) {
         var chain = ForwardStage.chainFrom(source);
-        return chain.contains(ForwardStage.A0_1152) ? 3 : chain.contains(ForwardStage.A1_1165) ? 2 : chain.contains(ForwardStage.C_1192) ? 1 : 0;
+        return chain.contains(ForwardStage.A0_1152) ? 3 : chain.contains(ForwardStage.A1_1165) ? 2 : ForwardStage.reads1192(chain) ? 1 : 0;
     }
 
     /** The head of a mod's override: number and data as the mod's version had them. */

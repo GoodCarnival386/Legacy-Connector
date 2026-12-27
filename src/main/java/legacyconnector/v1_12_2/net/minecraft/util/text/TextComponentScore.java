@@ -65,6 +65,6 @@ public class TextComponentScore extends TextComponentBase {
 
     @Override
     public String toString() {
-        return "ScoreComponent{name='" + name + "', objective='" + objective + "', value='" + value + "', siblings=" + siblings + ", style=" + getStyle() + "}";
+        return "ScoreComponent{name='" + name + "'objective='" + objective + "', siblings=" + siblings + ", style=" + getStyle() + "}";
     }
 }

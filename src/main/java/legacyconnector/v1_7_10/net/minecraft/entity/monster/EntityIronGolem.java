@@ -91,9 +91,33 @@ public class EntityIronGolem extends EntityGolem {
         dataWatcher.updateObject(16, (byte) (created ? flags | 1 : flags & -2));
     }
 
+    /** Phantom: {@link #getHoldRoseTick} ({@link #mcc$get$holdRoseTick}). */
+    @Deprecated
+    public int holdRoseTick;
     private int mcc$holdRoseTick;
 
+    /** Phantom: {@link #getAttackTimer} ({@link #mcc$get$attackTimer}). */
+    @Deprecated
+    public int attackTimer;
     private int mcc$attackTimer;
+
+    public static int mcc$get$holdRoseTick(EntityIronGolem e) {
+        var g = e.mcc$golem();
+        return g != null ? g.getOfferFlowerTick() : e.mcc$holdRoseTick;
+    }
+
+    public static void mcc$set$holdRoseTick(EntityIronGolem e, int v) {
+        e.mcc$holdRoseTick = v;
+    }
+
+    public static int mcc$get$attackTimer(EntityIronGolem e) {
+        var g = e.mcc$golem();
+        return g != null ? g.getAttackAnimationTick() : e.mcc$attackTimer;
+    }
+
+    public static void mcc$set$attackTimer(EntityIronGolem e, int v) {
+        e.mcc$attackTimer = v;
+    }
 
     /** Ticks since the golem started its swing (the arm animation); a mod's golem counts it down itself. */
     public int getAttackTimer() {

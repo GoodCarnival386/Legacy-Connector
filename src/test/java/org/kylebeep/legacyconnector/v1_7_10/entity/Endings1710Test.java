@@ -35,7 +35,7 @@ class Endings1710Test {
         var dragon = HostedMob1710.of(Endings1710.Dragon.class);
         dragon.land = land;
         for (int i = 0; i < 199; i++) HostedMob1710.host(dragon).tickDeath();
-        assertEquals(199, dragon.deathTicks);
+        assertEquals(199, legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon.mcc$get$deathTicks(dragon));
         assertEquals(0, dragon.gone);
         assertSame(Blocks.air, land.getBlock(0, 64, 0));
         assertEquals(1, land.log.stream().filter("broadcast 1018"::equals).count());

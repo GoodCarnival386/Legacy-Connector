@@ -47,6 +47,41 @@ class FixedBiomesB173Test {
         DimensionRegistrationsB173.customBiomes();
         assertNull(DimensionRegistrationsB173.levelKey(71));
         assertNotNull(DimensionRegistrationsB173.levelKey(72));
-        assertEquals(java.util.List.of("minecraft:the_end"), DimensionRegistrationsB173.biomeIds(72));
+        var biomes = DimensionRegistrationsB173.biomeIds(72);
+        assertEquals(1, biomes.size());
+        assertTrue(biomes.getFirst().startsWith("legacyconnector:dimension_72/biome_"), "a biome of its own, not the End's: " + biomes);
+        assertEquals(biomes, DimensionRegistrationsB173.biomeIds(Biome.SKY));
+    }
+
+    @Test
+    void theSkyIsTheGamesOwnBiomeWithItsChickens() {
+        assertTrue(Biome.SKY.mcc$ofGame());
+        assertNull(Biome.SKY.mcc$modernBiome());
+        assertTrue(Biome.SKY.spawnableMonsters.isEmpty());
+        assertEquals(java.util.List.of(legacyconnector.vb1_7_3.net.minecraft.entity.passive.ChickenEntity.class),
+                Biome.SKY.spawnablePassive.stream().map(e -> e.clazz).toList());
+    }
+
+    private static net.minecraft.core.Holder<net.minecraft.world.level.levelgen.placement.PlacedFeature> feature(int count) {
+        return net.minecraft.core.Holder.direct(new net.minecraft.world.level.levelgen.placement.PlacedFeature(
+                net.minecraft.core.Holder.direct(new net.minecraft.world.level.levelgen.feature.ConfiguredFeature<>(
+                        net.minecraft.world.level.levelgen.feature.Feature.NO_OP,
+                        net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.INSTANCE)),
+                java.util.List.of(net.minecraft.world.level.levelgen.placement.CountPlacement.of(count))));
+    }
+
+    @Test
+    void onlyWhatModifiersAddedIsGeneratedInABetaDimension() {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        var own = feature(1);
+        var added = feature(2);
+        var original = new net.minecraft.world.level.biome.BiomeGenerationSettings.PlainBuilder().addFeature(4, own).build();
+        var now = new net.minecraft.world.level.biome.BiomeGenerationSettings.PlainBuilder().addFeature(4, own).addFeature(6, added).build();
+        var left = ChunkGeneratorB173.AddedFeatures.added(now, original);
+        assertFalse(left.hasFeature(own.value()));
+        assertTrue(left.hasFeature(added.value()));
+        assertEquals(7, left.features().size(), "the feature keeps its step");
+        assertEquals(1, left.features().get(6).size());
+        assertTrue(ChunkGeneratorB173.AddedFeatures.added(original, original).features().stream().allMatch(step -> step.size() == 0));
     }
 }

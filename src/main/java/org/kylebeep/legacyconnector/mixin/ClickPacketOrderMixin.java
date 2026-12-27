@@ -40,6 +40,7 @@ public abstract class ClickPacketOrderMixin {
     @WrapOperation(method = "startPrediction", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/multiplayer/ClientPacketListener;send(Lnet/minecraft/network/protocol/Packet;)V"))
     private void legacyconnector$unlessUnsent(ClientPacketListener listener, Packet<?> packet, Operation<Void> original) {
-        if (!AfterClick.takeUnsent()) original.call(listener, packet);
+        if (AfterClick.takeUnsent()) org.kylebeep.legacyconnector.core.ClientPrediction.forgetLatest();
+        else original.call(listener, packet);
     }
 }

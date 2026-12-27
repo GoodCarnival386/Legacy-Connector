@@ -208,7 +208,10 @@ class WorldHeight1122Test {
         var primer = new ChunkPrimer();
         for (int y = 0; y <= 60; y++) primer.setBlockState(3, y, 5, legacyconnector.v1_12_2.net.minecraft.init.Blocks.STONE.getDefaultState());
         primer.setBlockState(3, 61, 5, legacyconnector.v1_12_2.net.minecraft.init.Blocks.TALLGRASS.getDefaultState());
-        assertEquals(61, new Chunk(world, primer, 0, 0).getHeightValue(3, 5));
+        Chunk built = new Chunk(world, primer, 0, 0);
+        assertEquals(0, built.getHeightValue(3, 5), "1.12 filled the map in generateSkylightMap, which every generator calls");
+        built.generateSkylightMap();
+        assertEquals(61, built.getHeightValue(3, 5));
         assertEquals(1, new Chunk(null, 0, 0).getHeightValue(3, 5), "the stand-in of a chunk that is not loaded keeps its answer");
     }
 }
