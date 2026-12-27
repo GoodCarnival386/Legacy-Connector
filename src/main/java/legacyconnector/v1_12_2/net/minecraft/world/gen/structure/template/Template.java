@@ -279,8 +279,9 @@ public class Template {
         if (data.hasKey("LootTable") && world.mcc$access() != null) {
             var be = world.mcc$access().getBlockEntity(new net.minecraft.core.BlockPos(at.getX(), at.getY(), at.getZ()));
             if (be instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity c) {
-                var id = net.minecraft.resources.ResourceLocation.tryParse(data.getString("LootTable"));
-                if (id != null) c.setLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id), data.getLong("LootTableSeed"));
+                String id = data.getString("LootTable");
+                if (net.minecraft.resources.ResourceLocation.tryParse(id) != null) c.setLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                        legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableList.mcc$game(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(id))), data.getLong("LootTableSeed"));
             }
         }
     }
@@ -631,7 +632,7 @@ public class Template {
 
     /** The name of a template file inside a mod jar ({@code assets/<ns>/structures/<path>.nbt}). */
     static String resourcePath(ResourceLocation id) {
-        return "/assets/" + id.getNamespace() + "/structures/" + id.getPath() + ".nbt";
+        return "/assets/" + org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(id.getNamespace()) + "/structures/" + id.getPath() + ".nbt";
     }
 
     /** An entity saved in a template: exact position, block position and its NBT. */

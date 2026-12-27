@@ -48,6 +48,7 @@
     "ReiFabricPluginsMixin",
     "C2meOpenClBiomesMixin",
     "DistantHorizonsOldGroundMixin",
+    "C2meRawChunkUnitWorldsMixin",
     "TerraBlenderRegionTypesMixin"
   ],
   "client": [

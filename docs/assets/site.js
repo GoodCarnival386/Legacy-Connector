@@ -89,6 +89,7 @@
     s = s.replace(/(^|[^0-9.])1\.4(\.[0-6x])?(?![0-9]|\.[0-9])/g, "$11.4.7");
     s = s.replace(/(^|[^0-9.])1\.5(\.[01x])?(?![0-9]|\.[0-9])/g, "$11.5.2");
     s = s.replace(/(^|[^0-9.])1\.6(\.[0-3x])?(?![0-9]|\.[0-9])/g, "$11.6.4");
+    s = s.replace(/(^|[^0-9.])1\.14(\.[0-4x])?(?![0-9]|\.[0-9])/g, "$11.14.4");
     s = s.replace(/(^|[^0-9.])1\.19(\.[0-4x])?(?![0-9]|\.[0-9])/g, "$11.19.2");
     var known = SUPPORTED.concat(PLANNED).filter(function (v) { return v.indexOf(" ") < 0; });
     var fabric = /\bfabric\b/i.test(s) && !/\b(neo)?forge\b/i.test(s);
@@ -96,7 +97,7 @@
     return "";
   }
   // The data, links and folders keep the exact version; a line whose every release works like it is shown with an x (wiki: In-Between-Versions)
-  var SHOWN = { "1.2.5": "1.2.x", "1.4.7": "1.4.x", "1.5.2": "1.5.x", "1.6.4": "1.6.x", "1.7.10": "1.7.x", "1.8.9": "1.8.x", "1.9.4": "1.9.x", "1.10.2": "1.10.x", "1.11.2": "1.11.x", "1.12.2": "1.12.x", "1.15.2": "1.15.x", "1.17.1": "1.17.x", "1.19.2": "1.19.x", "1.20.1": "1.20 \u2013 1.20.1" };
+  var SHOWN = { "1.2.5": "1.2.x", "1.3.2": "1.3.x", "1.4.7": "1.4.x", "1.5.2": "1.5.x", "1.6.4": "1.6.x", "1.7.10": "1.7.x", "1.8.9": "1.8.x", "1.9.4": "1.9.x", "1.10.2": "1.10.x", "1.11.2": "1.11.x", "1.12.2": "1.12.x", "1.14.4": "1.14.x", "1.15.2": "1.15.x", "1.16.5": "1.16.x", "1.17.1": "1.17.x", "1.19.2": "1.19.x", "1.20.1": "1.20 \u2013 1.20.1" };
   function shown(mc) { return SHOWN[mc] || mc; }
   function rank(status) { var i = ORDER.indexOf(status); return i < 0 ? ORDER.length : i; }
   function byVersion(a, b) {

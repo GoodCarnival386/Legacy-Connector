@@ -78,7 +78,7 @@ public final class BlockAnswers1182 {
     /** Whether blocks of this version said their offset by class: 1.13.2 to 1.18.2; since 1.19 the properties do. */
     static boolean offsetByClass(String version) {
         return switch (version) {
-            case "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2" -> true;
+            case "1.13.2", "1.14.4", "1.15.2", "1.16.1", "1.16.5", "1.17.1", "1.18.2" -> true;
             default -> false;
         };
     }

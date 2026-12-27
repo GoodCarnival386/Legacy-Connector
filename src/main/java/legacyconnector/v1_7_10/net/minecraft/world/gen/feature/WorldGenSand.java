@@ -8,11 +8,11 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
 
 /** A disc of sand or gravel in shallow water (vanilla's beach and river-bed patches); the decorator's {@code sandGen}/{@code gravelAsSandGen}. */
 public class WorldGenSand extends WorldGenerator {
-    private final Block block;
+    public Block field_150517_a;
     private final int radius;
 
     public WorldGenSand(Block block, int radius) {
-        this.block = block;
+        this.field_150517_a = block;
         this.radius = radius;
     }
 
@@ -27,7 +27,7 @@ public class WorldGenSand extends WorldGenerator {
                 if (dx * dx + dz * dz > r * r) continue;
                 for (int py = y - 2; py <= y + 2; py++) {
                     Block b = world.getBlock(px, py, pz);
-                    if (b == Blocks.dirt || b == Blocks.grass) world.setBlock(px, py, pz, block, 0, 2);
+                    if (b == Blocks.dirt || b == Blocks.grass) world.setBlock(px, py, pz, field_150517_a, 0, 2);
                 }
             }
         }

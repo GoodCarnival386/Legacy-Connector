@@ -1041,6 +1041,8 @@ public abstract class Entity implements ICommandSender {
         var m = e.mcc$entity;
         if (m != null) {
             if (v) m.discard();
+            // an entity the mod kept after its removal and spawns again; a player's return is the game's own matter
+            else if (m.isRemoved() && !(m instanceof net.minecraft.world.entity.player.Player)) m.revive();
         } else {
             e.mcc$local_isDead = v;
         }
@@ -1660,8 +1662,9 @@ public abstract class Entity implements ICommandSender {
     }
 
     public void setDead() {
-        if (mcc$entity != null) mcc$entity.discard();
-        else mcc$set$isDead(this, true);
+        if (mcc$entity != null) {
+            if (!mcc$entity.isRemoved()) mcc$entity.discard();
+        } else mcc$set$isDead(this, true);
     }
 
     public boolean isEntityAlive() {
@@ -2923,5 +2926,109 @@ public abstract class Entity implements ICommandSender {
                 (int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)));
         category.addCrashSection("Entity's Momentum", String.format(java.util.Locale.ROOT, "%.2f, %.2f, %.2f", mcc$get$motionX(this),
                 mcc$get$motionY(this), mcc$get$motionZ(this)));
+    }
+
+    /** Phantom: whether the entity has not ticked yet. */
+    @Deprecated
+    public boolean firstUpdate;
+
+    private boolean mcc$local_firstUpdate = true;
+
+    public static boolean mcc$get$firstUpdate(Entity e) {
+        return e.mcc$entity == null ? e.mcc$local_firstUpdate : org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.ENTITY_FIRST_TICK.getBoolean(e.mcc$entity);
+    }
+
+    public static void mcc$set$firstUpdate(Entity e, boolean v) {
+        if (e.mcc$entity == null) e.mcc$local_firstUpdate = v;
+        else org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.ENTITY_FIRST_TICK.setBoolean(e.mcc$entity, v);
+    }
+
+    /** Phantom: how many ticks the entity stands in fire before it burns: 20 for players, 1 for the others ({@link #mcc$get$fireResistance}). */
+    @Deprecated
+    public int fireResistance;
+    private int mcc$fireResistance = -1;
+
+    public static int mcc$get$fireResistance(Entity e) {
+        if (e.mcc$fireResistance >= 0) return e.mcc$fireResistance;
+        return e instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer ? 20 : 1;
+    }
+
+    public static void mcc$set$fireResistance(Entity e, int v) {
+        e.mcc$fireResistance = v;
+        if (mcc$get$fire(e) <= 0) mcc$set$fire(e, -v);
+    }
+
+    private boolean mcc$local_inPortal;
+    private int mcc$local_portalCounter;
+
+    /** Phantom: whether the entity stood in a portal this tick. */
+    @Deprecated
+    public boolean inPortal;
+
+    public static boolean mcc$get$inPortal(Entity e) {
+        var m = e.mcc$entity;
+        if (m == null) return e.mcc$local_inPortal;
+        return m.portalProcess != null && m.portalProcess.isInsidePortalThisTick();
+    }
+
+    public static void mcc$set$inPortal(Entity e, boolean v) {
+        var m = e.mcc$entity;
+        if (m != null && m.portalProcess != null) m.portalProcess.setAsInsidePortalThisTick(v);
+        else e.mcc$local_inPortal = v;
+    }
+
+    /** Phantom: the ticks the entity has stood in a portal. */
+    @Deprecated
+    public int portalCounter;
+
+    public static int mcc$get$portalCounter(Entity e) {
+        var m = e.mcc$entity;
+        if (m == null) return e.mcc$local_portalCounter;
+        return m.portalProcess != null ? m.portalProcess.getPortalTime() : 0;
+    }
+
+    public static void mcc$set$portalCounter(Entity e, int v) {
+        if (e.mcc$entity == null) e.mcc$local_portalCounter = v;
+    }
+
+    private long mcc$local_serverPosX, mcc$local_serverPosY, mcc$local_serverPosZ;
+
+    /** Phantom: where the server last said the entity is, in 32nds of a block. */
+    @Deprecated
+    public int serverPosX;
+
+    public static int mcc$get$serverPosX(Entity e) {
+        return (int) (e.mcc$entity == null ? e.mcc$local_serverPosX : org.kylebeep.legacyconnector.core.SentPosition.get(e.mcc$entity, 0, 32));
+    }
+
+    public static void mcc$set$serverPosX(Entity e, int v) {
+        if (e.mcc$entity == null) e.mcc$local_serverPosX = v;
+        else org.kylebeep.legacyconnector.core.SentPosition.set(e.mcc$entity, 0, 32, v);
+    }
+
+    /** Phantom: where the server last said the entity is, in 32nds of a block. */
+    @Deprecated
+    public int serverPosY;
+
+    public static int mcc$get$serverPosY(Entity e) {
+        return (int) (e.mcc$entity == null ? e.mcc$local_serverPosY : org.kylebeep.legacyconnector.core.SentPosition.get(e.mcc$entity, 1, 32));
+    }
+
+    public static void mcc$set$serverPosY(Entity e, int v) {
+        if (e.mcc$entity == null) e.mcc$local_serverPosY = v;
+        else org.kylebeep.legacyconnector.core.SentPosition.set(e.mcc$entity, 1, 32, v);
+    }
+
+    /** Phantom: where the server last said the entity is, in 32nds of a block. */
+    @Deprecated
+    public int serverPosZ;
+
+    public static int mcc$get$serverPosZ(Entity e) {
+        return (int) (e.mcc$entity == null ? e.mcc$local_serverPosZ : org.kylebeep.legacyconnector.core.SentPosition.get(e.mcc$entity, 2, 32));
+    }
+
+    public static void mcc$set$serverPosZ(Entity e, int v) {
+        if (e.mcc$entity == null) e.mcc$local_serverPosZ = v;
+        else org.kylebeep.legacyconnector.core.SentPosition.set(e.mcc$entity, 2, 32, v);
     }
 }

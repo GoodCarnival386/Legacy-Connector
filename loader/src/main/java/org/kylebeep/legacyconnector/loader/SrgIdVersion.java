@@ -249,9 +249,11 @@ final class SrgIdVersion {
     /** Up to {@code max} ids of the jar the version's table lacks. A build without that table lacks all of them: it cannot be chosen. */
     private static List<String> missing(LegacyVersion v, Set<String> ids, int max) {
         Set<String> table = SrgMojangTable.ids(v.id());
+        // the 1.18.2 lane also hosts 1.18 and 1.18.1 jars, whose ids of members 1.18.2 dropped are not 1.17.1's alone
+        Set<String> earlier = v == LegacyVersion.V1_18_2 ? SrgMojangTable.ids("1.18.1") : Set.of();
         List<String> out = new ArrayList<>();
         for (String id : ids) {
-            if (table.contains(id)) continue;
+            if (table.contains(id) || earlier.contains(id)) continue;
             out.add(id);
             if (out.size() == max) break;
         }

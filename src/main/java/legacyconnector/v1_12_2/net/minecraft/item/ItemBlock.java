@@ -57,6 +57,8 @@ public class ItemBlock extends Item {
             legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY,
             float hitZ) {
+        var games = mcc$placeGames(player, world, pos, hand, facing, hitX, hitY, hitZ);
+        if (games != null) return games;
         var level = world.mcc$access(); // the region while a chunk generates
         if (!world.getBlockState(pos).getBlock().isReplaceable(world, pos)) pos = pos.offset(facing);
         ItemStack stack = mcc$held(player, hand);
@@ -77,6 +79,19 @@ public class ItemBlock extends Item {
             if (!(player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p && p.getAbilities().instabuild)) stack.shrink(1);
         }
         return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
+    }
+
+    /** One of the game's own items places as the modern one does, which knows today's states; null for a mod's, or when nobody holds it. */
+    protected final legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult mcc$placeGames(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
+            legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
+            legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY, float hitZ) {
+        return mcc$vanillaModern == null ? null
+                : org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaItemBlock.placeModern(player, world, pos, hand, facing, hitX, hitY, hitZ);
+    }
+
+    /** The key of one of the game's own items when the table names its subtypes; null for a mod's and for the leaves, whose class names them. */
+    protected final String mcc$gamesKey(ItemStack stack) {
+        return mcc$vanilla == null || stack == null || mcc$vanillaKey(stack.mcc$rawDamage()) == null ? null : mcc$blockKey(stack.mcc$rawDamage());
     }
 
     /** The metadata 1.12.2 placed with: the block item's mapping of what the stack answers ({@code getMetadata(stack.getMetadata())}). */

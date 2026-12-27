@@ -68,13 +68,13 @@ class EntityRegistryB173Test {
             assertThrows(NullPointerException.class,()->EntityRegistry.getId(null),"Original getId dereferences the supplied entity");
         }finally{registrations.clear();registrations.addAll(previous);}
     }
-    @Test void genericNativePigViewResolvesCanonicalPigWithoutNamingUnknownOriginalSubclasses()throws Exception{
+    @Test void nativePigViewResolvesCanonicalPigWithoutNamingUnknownOriginalSubclasses()throws Exception{
         NativeStackComponentsB173Test.bootstrap();
         var nativePig=(net.minecraft.world.entity.animal.Pig)org.kylebeep.legacyconnector.core.synth.Synth.blank(net.minecraft.world.entity.animal.Pig.class.getName());
         var type=net.minecraft.world.entity.Entity.class.getDeclaredField("type");type.setAccessible(true);type.set(nativePig,net.minecraft.world.entity.EntityType.PIG);
         var factory=EntityViewsB173.class.getDeclaredMethod("create",net.minecraft.world.entity.Entity.class);factory.setAccessible(true);
         var ordinary=(legacyconnector.vb1_7_3.net.minecraft.entity.Entity)factory.invoke(null,nativePig);ordinary.mcc$modern=nativePig;
-        assertSame(EntityViewsB173.class,ordinary.getClass().getEnclosingClass());assertEquals("Pig",EntityRegistry.getId(ordinary));
+        assertSame(legacyconnector.vb1_7_3.net.minecraft.entity.passive.PigEntity.class,ordinary.getClass());assertEquals("Pig",EntityRegistry.getId(ordinary));
         var unknown=new UnknownCow();unknown.mcc$modern=nativePig;assertNull(EntityRegistry.getId(unknown));
         var registrationsField=ContentB173.class.getDeclaredField("ENTITIES");registrationsField.setAccessible(true);
         @SuppressWarnings("unchecked") var registrations=(java.util.List<ContentB173.Registration>)registrationsField.get(null);

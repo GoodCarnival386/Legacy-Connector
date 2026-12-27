@@ -16,7 +16,7 @@ public abstract class RendererLivingEntity extends Render {
     /** Forge 1.7.10: how far name tags show (mods hide or extend them). */
     public static float NAME_TAG_RANGE = 64.0F;
     public static float NAME_TAG_RANGE_SNEAK = 32.0F;
-    private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation GLINT = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/misc/enchanted_item_glint.png");
+    private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation RES_ITEM_GLINT = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/misc/enchanted_item_glint.png");
     private static final java.util.Set<String> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     protected ModelBase mainModel;
     protected ModelBase renderPassModel;
@@ -159,7 +159,7 @@ public abstract class RendererLivingEntity extends Render {
     /** 1.7.10's glint: the pass model drawn twice more with the scrolling enchantment texture, additive, depth EQUAL. */
     private void renderPassGlint(EntityLivingBase entity, float swing, float swingAmount, float age, float headYaw, float pitch, float scale) {
         float t = (entity.mcc$entity == null ? 0 : entity.mcc$entity.tickCount) + 0.0F;
-        bindTexture(GLINT);
+        bindTexture(RES_ITEM_GLINT);
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(3042);
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.color4(org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.LIVING_COLOR[0],
                 0.5F, 0.5F, 0.5F, 1.0F);

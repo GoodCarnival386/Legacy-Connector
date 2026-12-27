@@ -17,7 +17,8 @@ import org.slf4j.LoggerFactory;
  * ticket had just forced its area found nothing to dig and was done for good.
  *
  * <p>So the server thread waits while a tile entity ticks, for a chunk within one chunk of it, one the game has asked for already, and one a legacy ticket
- * holds. Any other chunk stays air. It never waits while a tile entity is told that it goes (unload, invalidate), nor in what the server runs while it waits.
+ * holds. Any other chunk stays air. It never waits under a monitor that generation takes ({@code GenerationMonitors}),
+ * nor while a tile entity is told that it goes (unload, invalidate), nor in what the server runs while it waits.
  */
 public final class TileTickReads {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/TileEntity");
@@ -67,7 +68,7 @@ public final class TileTickReads {
         if (!server.isSameThread() || !server.isRunning()) return false;
         BlockEntity host = ticking;
         return host != null && (host.getLevel() == level && beside(host.getBlockPos(), cx, cz) || level.getChunkSource().hasChunk(cx, cz)
-                || LegacyChunkLoading.pending(level, cx, cz));
+                || LegacyChunkLoading.pending(level, cx, cz)) && !org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere();
     }
 
     static boolean beside(BlockPos host, int cx, int cz) {

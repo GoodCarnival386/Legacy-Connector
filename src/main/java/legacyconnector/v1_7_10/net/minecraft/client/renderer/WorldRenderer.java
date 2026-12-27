@@ -44,6 +44,20 @@ public class WorldRenderer {
     /** Moves the renderer to the section whose corner is (x, y, z) and marks it for a rebuild. */
     public void setPosition(int x, int y, int z) {
         if (x == posX && y == posY && z == posZ) return;
+        mcc$place(x, y, z);
+        markDirty();
+    }
+
+    /** The section at (x, y, z) while it is being rebuilt: nothing is marked. */
+    public static WorldRenderer mcc$building(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        WorldRenderer r = new WorldRenderer();
+        r.worldObj = world;
+        r.mcc$place(x, y, z);
+        r.isInitialized = true;
+        return r;
+    }
+
+    private void mcc$place(int x, int y, int z) {
         posX = x;
         posY = y;
         posZ = z;
@@ -56,7 +70,6 @@ public class WorldRenderer {
         posXMinus = x - posXClip;
         posYMinus = y - posYClip;
         posZMinus = z - posZClip;
-        markDirty();
     }
 
     /** Rebuilds the section's geometry: the modern renderer rebuilds it on its next pass. */

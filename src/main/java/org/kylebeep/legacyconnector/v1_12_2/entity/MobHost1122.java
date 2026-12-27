@@ -24,6 +24,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
 import org.kylebeep.legacyconnector.v1_12_2.compat.srparasites.SrpStationary1122;
 
@@ -502,7 +503,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             var table = l.mcc$lootTable();
             if (table != null) {
                 return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
-                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(org.kylebeep.legacyconnector.core.Ids.modernModId(table.getNamespace()),
+                        "minecraft".equals(table.getNamespace()) ? legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableList.mcc$game(table)
+                        : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(UnitIds1122.modernModId(table.getNamespace()),
                                 table.getPath()));
             }
         }
@@ -829,6 +831,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     }
 
     private boolean inTeam;
+    private final org.kylebeep.legacyconnector.core.entity.NamedTeams.Named namedTeam = new org.kylebeep.legacyconnector.core.entity.NamedTeams.Named();
 
     /** 1.12 {@code getTeam}: a tamed animal is of its owner's team. */
     @Override
@@ -838,7 +841,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         try {
             var team = legacy.getTeam();
             if (team == null) return null;
-            return team instanceof legacyconnector.v1_12_2.net.minecraft.scoreboard.ScorePlayerTeam t ? t.mcc$modern() : super.getTeam();
+            return team instanceof legacyconnector.v1_12_2.net.minecraft.scoreboard.ScorePlayerTeam t
+                    ? org.kylebeep.legacyconnector.core.entity.NamedTeams.answered(this, namedTeam, t.mcc$modern()) : super.getTeam();
         } finally {
             inTeam = false;
         }
@@ -1189,6 +1193,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         super.remove(reason);
     }
 
+    /** The server took the entity away: the game's client sets it removed without {@link #remove}, where the old one called {@code setDead()}. */
+    @Override
+    public void onClientRemoval() {
+        super.onClientRemoval();
+        if (legacy != null) Hosts1122.setDead(legacy);
+    }
+
     @Override
     public void mcc$superTickDeath() {
         super.tickDeath();
@@ -1466,7 +1477,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             if (reason == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) return true;
             return l.getCanSpawnHere();
         } catch (RuntimeException | LinkageError e) {
-            return false;
+            // a rule that throws refuses every spawn of the class: say so once instead of leaving a mob that never appears
+            return org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("getCanSpawnHere", l, e, false);
         } finally {
             if (region) l.mcc$worldOverride = null;
         }

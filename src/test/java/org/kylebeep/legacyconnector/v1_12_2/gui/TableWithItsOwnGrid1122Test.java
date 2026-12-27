@@ -157,4 +157,21 @@ class TableWithItsOwnGrid1122Test {
             assertEquals(true, menu.getSlot(0).getItem().isEmpty(), how.name());
         }
     }
+
+    /** A double click gathers equal stacks from the grid and the inventory, not another crafting from the result slot. */
+    @Test
+    void aDoubleClickLeavesTheResult() throws ReflectiveOperationException {
+        world();
+        Table table = new Table();
+        var menu = open(table);
+        menu.getSlot(3).set(new net.minecraft.world.item.ItemStack(Items.GOLD_INGOT, 3));
+        player.getInventory().setItem(20, new net.minecraft.world.item.ItemStack(Items.GOLD_NUGGET, 5));
+        menu.clicked(0, 0, ClickType.PICKUP, player);
+        menu.clicked(0, 0, ClickType.PICKUP_ALL, player); // the next result lies there: both games gather only at an empty slot
+        assertEquals(9, menu.getCarried().getCount());
+        assertEquals(2, table.items.get(2).getCount());
+        menu.clicked(10, 0, ClickType.PICKUP_ALL, player);
+        assertEquals(14, menu.getCarried().getCount());
+        assertEquals(2, table.items.get(2).getCount());
+    }
 }

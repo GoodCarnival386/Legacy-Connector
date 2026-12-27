@@ -83,6 +83,11 @@ final class LegacyFixedFunction {
             hash = java.util.Arrays.hashCode(m);
         }
 
+        /** The same coordinates for positions {@code pose} is still to be applied to. */
+        TexProj under(org.joml.Matrix4f pose) {
+            return new TexProj(new org.joml.Matrix4f().set(m, 0), new org.joml.Matrix4f().set(m, 16).mul(pose));
+        }
+
         @Override
         public boolean equals(Object o) {
             return o instanceof TexProj t && t.hash == hash && java.util.Arrays.equals(t.m, m);
@@ -352,9 +357,16 @@ final class LegacyFixedFunction {
         return wrapper;
     }
 
+    /** The projection a kept mesh is drawn under, in place of the one its render type was made with; null outside such a draw (render thread only). */
+    private static TexProj current;
+
+    static void projection(TexProj tex) {
+        current = tex;
+    }
+
     private static void configure(ShaderInstance shader, Ff ff) {
         Kind kind = ff.kind();
-        TexProj tex = ff.tex();
+        TexProj tex = ff.tex() != null && current != null ? current : ff.tex();
         if (tex != null) FixedFunctionPrograms.texProj(shader, new org.joml.Matrix4f().set(tex.m, 0), new org.joml.Matrix4f().set(tex.m, 16));
         else FixedFunctionPrograms.texProj(shader, null, null);
         Clip clip = ff.clip();

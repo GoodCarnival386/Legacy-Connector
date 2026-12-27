@@ -25,6 +25,10 @@ public final class TileEntityBridge1122 {
     private static final List<Legacy1122EntityHost> BLOCKS = new ArrayList<>();
     private static BlockEntityType<Legacy1122BlockEntity> type;
 
+    static {
+        org.kylebeep.legacyconnector.core.HostedMovingPiston.reads("1.12.2", LegacyMovingPiston1122::read);
+    }
+
     private TileEntityBridge1122() {}
 
     public static synchronized void registerClass(Class<? extends TileEntity> cls, String name) {

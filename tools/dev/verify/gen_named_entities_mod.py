@@ -4,6 +4,7 @@
 - in FMLInitializationEvent, EntityRegistry.registerModEntity(new ResourceLocation("LcNamedMob"), ...): a name without the mod's id, which is
   minecraft:lcnamedmob. LcNamedMob is a zombie, LcNamedBullet a throwable. LcUnregistered, a zombie too, is not registered at all.
 - ``lctestnamed:gun`` shoots a bullet, ``lctestnamed:spawner`` puts a mob three blocks in front of the player, ``lctestnamed:stray`` the unregistered one.
+- LcNamedMob answers getTeam() with the team LCBLU, if there is one, and never joins it: TF2 Stuff's mercenaries do that (#184, scenario named-team1122).
 
 The class files are compiled against stand-ins of the game's and Forge's classes written here (names and descriptors only; they stay out of the jar).
 
@@ -28,9 +29,11 @@ FML = "net/minecraftforge/fml/common/"
 RUNTIME = "@java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)"
 
 STUBS = dict([
-    stub("net/minecraft/world/World", "public boolean field_72995_K; public boolean func_72838_d(%s e) { return false; }" % ENTITY),
+    stub("net/minecraft/world/World", "public boolean field_72995_K; public boolean func_72838_d(%s e) { return false; }"
+         " public %sscoreboard.Scoreboard func_96441_U() { return null; }" % (ENTITY, N)),
     stub("net/minecraft/entity/Entity", "public double field_70165_t, field_70163_u, field_70161_v; public float field_70177_z, field_70125_A;"
-         " public Entity(%s w) {} public void func_70107_b(double x, double y, double z) {} public void func_70106_y() {}" % WORLD, "abstract class"),
+         " public Entity(%s w) {} public void func_70107_b(double x, double y, double z) {} public void func_70106_y() {}"
+         " public %sscoreboard.Team func_96124_cp() { return null; }" % (WORLD, N), "abstract class"),
     stub("net/minecraft/entity/EntityLivingBase", "public EntityLivingBase(%s w) { super(w); } public %s func_184586_b(%s h) { return null; }" % (WORLD, STACK, HAND),
          "abstract class", ENTITY),
     stub("net/minecraft/entity/player/EntityPlayer", "public EntityPlayer(%s w) { super(w); }" % WORLD, "abstract class", N + "entity.EntityLivingBase"),
@@ -39,6 +42,9 @@ STUBS = dict([
          " public void func_184538_a(%s e, float pitch, float yaw, float offset, float speed, float spread) {}"
          " protected abstract void func_70184_a(%sutil.math.RayTraceResult hit);" % (WORLD, WORLD, N, ENTITY, N), "abstract class", ENTITY),
     stub("net/minecraft/util/math/RayTraceResult"),
+    stub("net/minecraft/scoreboard/Team", "", "abstract class"),
+    stub("net/minecraft/scoreboard/ScorePlayerTeam", "", "class", N + "scoreboard.Team"),
+    stub("net/minecraft/scoreboard/Scoreboard", "public ScorePlayerTeam func_96508_e(String name) { return null; }"),
     stub("net/minecraft/util/EnumHand", "MAIN_HAND, OFF_HAND", "enum"),
     stub("net/minecraft/util/EnumActionResult", "SUCCESS, PASS, FAIL", "enum"),
     stub("net/minecraft/util/ActionResult", "public ActionResult(EnumActionResult r, T t) {}", generics="<T>"),
@@ -61,7 +67,9 @@ STUBS = dict([
 SOURCES = {
     "lctest/named/LcNamedMob.java": """package lctest.named;
 public class LcNamedMob extends net.minecraft.entity.monster.EntityZombie {
-    public LcNamedMob(net.minecraft.world.World w) { super(w); }
+    private final net.minecraft.world.World world;
+    public LcNamedMob(net.minecraft.world.World w) { super(w); world = w; }
+    @Override public net.minecraft.scoreboard.Team func_96124_cp() { return world.func_96441_U().func_96508_e("LCBLU"); }
 }
 """,
     "lctest/named/LcUnregistered.java": """package lctest.named;

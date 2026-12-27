@@ -6,7 +6,7 @@ import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
 
 /** Cow renderer (also the base of mod cows). */
 public class RenderCow extends RenderLiving {
-    private static final ResourceLocation COW = new ResourceLocation("textures/entity/cow/cow.png");
+    private static final ResourceLocation cowTextures = new ResourceLocation("textures/entity/cow/cow.png");
 
     public RenderCow(ModelBase model, float shadowSize) {
         super(model, shadowSize);
@@ -14,11 +14,11 @@ public class RenderCow extends RenderLiving {
 
     /** 1.7.10's typed overload, the one a mod's subclass overrides to give its mob its own skin. */
     protected ResourceLocation getEntityTexture(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityCow cow) {
-        return COW;
+        return cowTextures;
     }
 
     @Override
     protected ResourceLocation getEntityTexture(Entity entity) {
-        return entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityCow cow ? getEntityTexture(cow) : COW;
+        return entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityCow cow ? getEntityTexture(cow) : cowTextures;
     }
 }

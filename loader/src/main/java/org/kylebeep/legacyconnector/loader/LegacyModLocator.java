@@ -523,6 +523,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Mc1171Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1165Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1152Jars.configure(LibraryBridges.readConfig(modsDir));
+            Mc1161Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1144Jars.configure(LibraryBridges.readConfig(modsDir));
             Mc1132Jars.configure(LibraryBridges.readConfig(modsDir));
             org.kylebeep.legacyconnector.loader.fabric.FabricSource.upgradeConfig(modsDir.resolveSibling("config").resolve("legacyconnector.properties"));
@@ -838,6 +839,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 SideBySidePlanner.Result sbs = SideBySidePlanner.plan(legacy, forge1201Enabled(modsDir) ? LibraryBridges.installedModernIds() : Set.of(),
                         LibraryBridges.readConfig(modsDir), crossVersionUnits, j -> LibraryBridges.bridgedBy(j, bridges) != null);
                 SideBySide.setCurrent(sbs.plan());
+                // read by the translation of the 1.12.2 jars (their files move) and by the runtime
+                LoaderFlags.UNIT_NAMESPACES_1122.set(org.kylebeep.legacyconnector.loader.resource.UnitNamespaces1122.describe(legacy));
                 sideBySideNotes = sbs.notes();
                 for (String line : sbs.notes().values()) LOG.info("Legacy Connector:{}", line.stripTrailing());
             }
@@ -1812,6 +1815,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LOG.warn("Legacy Connector: {}", need.message().replace("{0}", list));
             if ("CLIENT".equals(side())) pipeline.addIssue(ModLoadingIssue.warning(need.message(), list));
         });
+        org.kylebeep.legacyconnector.loader.compat.LibraryNotices1122.find(modsDir, modern, jars).forEach((message, names) -> {
+            String list = String.join(", ", names);
+            LOG.warn("Legacy Connector: {}", message.replace("{0}", list));
+            if ("CLIENT".equals(side())) pipeline.addIssue(ModLoadingIssue.warning(message, list));
+        });
     }
 
     /**
@@ -2073,7 +2081,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         return out.toByteArray();
     }
 
-    private static Map<LegacyVersion, byte[]> modSetDigests(List<LegacyJar> legacy, List<LibraryBridges.Bridge> bridges,
+    static Map<LegacyVersion, byte[]> modSetDigests(List<LegacyJar> legacy, List<LibraryBridges.Bridge> bridges,
             org.kylebeep.legacyconnector.loader.transform.CrossVersionPackages crossVersion, Map<LegacyVersion, Set<String>> bundledElsewhere,
             org.kylebeep.legacyconnector.loader.transform.ModernLibraries modernLibs, String crossFit) throws IOException {
         Map<LegacyVersion, MessageDigest> digests = new EnumMap<>(LegacyVersion.class);
@@ -2268,7 +2276,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         try {
             Object dist = net.neoforged.fml.loading.FMLLoader.class.getMethod("getDist").invoke(null);
             return String.valueOf(dist).equals("CLIENT") ? "CLIENT" : "SERVER";
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return "CLIENT";
         }
     }

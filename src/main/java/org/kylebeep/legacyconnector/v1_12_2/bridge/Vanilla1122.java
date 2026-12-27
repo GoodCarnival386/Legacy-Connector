@@ -328,6 +328,8 @@ public final class Vanilla1122 {
         if (seed != null) return seed;
         Item placer = blockPlacer(modern);
         if (placer != null) return placer;
+        Item registered = asRegistered(modern);
+        if (registered != null) return registered;
         if (modern instanceof net.minecraft.world.item.BlockItem blockItem) {
             ensureLoaded(); // the Blocks constants first, so the item shares their legacy block
             Block block = blockOf(blockItem);
@@ -367,8 +369,7 @@ public final class Vanilla1122 {
             return new VanillaArmor(m, slot);
         }
         // bows cast their ammunition to ItemArrow, falling back to Items.ARROW (Cavern's bow: "ammo instanceof ItemArrow ? ammo : Items.ARROW");
-        // the plain and tipped arrows are ItemArrow itself (Forge's isInfinite tests the exact class), the spectral one its subclass
-        if (modern instanceof net.minecraft.world.item.SpectralArrowItem) return new VanillaSpectralArrow();
+        // the plain one is ItemArrow itself (Forge's isInfinite tests the exact class), the tipped and the spectral one are subclasses
         if (modern instanceof net.minecraft.world.item.ArrowItem) return new legacyconnector.v1_12_2.net.minecraft.item.ItemArrow();
         // a spawn egg is an ItemMonsterPlacer to legacy code (Sync's treadmill tests the held item's class and reads the entity it names)
         if (modern instanceof net.minecraft.world.item.SpawnEggItem egg) return new VanillaSpawnEgg(egg);
@@ -382,6 +383,120 @@ public final class Vanilla1122 {
                     isWolfMeat(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(modern)));
         }
         return new VanillaItem();
+    }
+
+    /**
+     * The class {@code Item.registerItems} of 1.12.2 made the item with. Mods ask for it ({@code instanceof ItemRedstone}, a cast to {@code ItemSkull}), and the
+     * item's own answers come with it: a block item's {@code getMetadata(int)} is the damage for wool, planks or stone and 0 for the base class, so that a mod
+     * placing or painting with orange wool took white. Null for items with no class of their own, or that 1.12.2 had not.
+     */
+    private static Item asRegistered(net.minecraft.world.item.Item modern) {
+        String old = modern == null ? null : oldName(modern);
+        if (old == null) return null;
+        ensureLoaded();
+        Block block = modern instanceof net.minecraft.world.item.BlockItem blockItem ? blockOf(blockItem) : null;
+        Item item = block == null ? null : blockItemAsRegistered(old, block);
+        if (item == null) item = itemAsRegistered(old, modern);
+        // the tab is the one the table names (the class's own is only what registerItems started from)
+        if (item != null && VanillaTable1122.item(old) != null) item.setCreativeTab(null);
+        return item;
+    }
+
+    /** A block's item by the block's old name; null when it was a plain {@code ItemBlock}, or while the {@code Blocks} constants are still being made. */
+    private static Item blockItemAsRegistered(String old, Block block) {
+        return switch (old) {
+            case "stone", "dirt", "planks", "sapling", "sand", "log", "log2", "sponge", "sandstone", "yellow_flower", "red_flower", "monster_egg", "stonebrick",
+                    "cobblestone_wall", "quartz_block", "double_plant", "prismarine", "red_sandstone" ->
+                    new legacyconnector.v1_12_2.net.minecraft.item.ItemMultiTexture(block, block, stack -> subtypeName(old, stack));
+            case "wool", "stained_hardened_clay", "carpet", "stained_glass", "stained_glass_pane", "concrete", "concrete_powder" ->
+                    new legacyconnector.v1_12_2.net.minecraft.item.ItemCloth(block);
+            case "grass", "vine" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemColored(block, false);
+            case "tallgrass" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemColored(block, true).setSubtypeNames(new String[] {"shrub", "grass", "fern"});
+            case "leaves", "leaves2" -> block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockLeaves leaves
+                    ? new legacyconnector.v1_12_2.net.minecraft.item.ItemLeaves(leaves) : null;
+            case "piston", "sticky_piston" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemPiston(block);
+            case "snow_layer" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemSnow(block);
+            case "waterlily" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemLilyPad(block);
+            case "anvil" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemAnvilBlock(block);
+            case "stone_slab" -> slab(block, legacyconnector.v1_12_2.net.minecraft.init.Blocks.STONE_SLAB, legacyconnector.v1_12_2.net.minecraft.init.Blocks.DOUBLE_STONE_SLAB);
+            case "stone_slab2" -> slab(block, legacyconnector.v1_12_2.net.minecraft.init.Blocks.STONE_SLAB2, legacyconnector.v1_12_2.net.minecraft.init.Blocks.DOUBLE_STONE_SLAB2);
+            case "wooden_slab" -> slab(block, legacyconnector.v1_12_2.net.minecraft.init.Blocks.WOODEN_SLAB, legacyconnector.v1_12_2.net.minecraft.init.Blocks.DOUBLE_WOODEN_SLAB);
+            case "purpur_slab" -> slab(block, legacyconnector.v1_12_2.net.minecraft.init.Blocks.PURPUR_SLAB, legacyconnector.v1_12_2.net.minecraft.init.Blocks.PURPUR_DOUBLE_SLAB);
+            default -> old.endsWith("_shulker_box") ? new legacyconnector.v1_12_2.net.minecraft.item.ItemShulkerBox(block) : null;
+        };
+    }
+
+    private static Item slab(Block block, legacyconnector.v1_12_2.net.minecraft.block.BlockSlab single, legacyconnector.v1_12_2.net.minecraft.block.BlockSlab full) {
+        return single == null || full == null ? null : new legacyconnector.v1_12_2.net.minecraft.item.ItemSlab(block, single, full);
+    }
+
+    /** The last part of the key the table has for a stack ({@code tile.wood.spruce}: spruce). */
+    private static String subtypeName(String old, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        var row = VanillaTable1122.item(old);
+        String key = row == null ? null : row.get(stack.mcc$rawDamage() & 15, "name");
+        return key == null ? "" : key.substring(key.lastIndexOf('.') + 1);
+    }
+
+    private static Item itemAsRegistered(String old, net.minecraft.world.item.Item modern) {
+        var food = modern.components().get(net.minecraft.core.component.DataComponents.FOOD);
+        int hunger = food == null ? 0 : food.nutrition();
+        float saturation = hunger == 0 ? 0F : food.saturation() / (hunger * 2F); // 1.12 kept the modifier, 1.21 the absolute saturation
+        return switch (old) {
+            case "air" -> legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR == null ? null
+                    : new legacyconnector.v1_12_2.net.minecraft.item.ItemAir(legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR);
+            case "coal" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemCoal();
+            case "mushroom_stew", "rabbit_stew", "beetroot_soup" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemSoup(hunger);
+            case "golden_apple" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemAppleGold(hunger, saturation, false).setAlwaysEdible();
+            case "chorus_fruit" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemChorusFruit(hunger, saturation).setAlwaysEdible();
+            case "fish" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemFishFood(false);
+            case "cooked_fish" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemFishFood(true);
+            case "painting" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemHangingEntity(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityPainting.class);
+            case "item_frame" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemHangingEntity(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItemFrame.class);
+            case "sign" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemSign();
+            case "wooden_door", "iron_door", "spruce_door", "birch_door", "jungle_door", "acacia_door", "dark_oak_door" ->
+                    modern instanceof net.minecraft.world.item.BlockItem door && blockOf(door) != null ? new legacyconnector.v1_12_2.net.minecraft.item.ItemDoor(blockOf(door)) : null;
+            case "minecart" -> cart(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecart.Type.RIDEABLE);
+            case "chest_minecart" -> cart(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecart.Type.CHEST);
+            case "furnace_minecart" -> cart(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecart.Type.FURNACE);
+            case "tnt_minecart" -> cart(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecart.Type.TNT);
+            case "hopper_minecart" -> cart(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecart.Type.HOPPER);
+            case "command_block_minecart" -> cart(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecart.Type.COMMAND_BLOCK);
+            case "redstone" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemRedstone();
+            case "boat" -> boat(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat.Type.OAK);
+            case "spruce_boat" -> boat(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat.Type.SPRUCE);
+            case "birch_boat" -> boat(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat.Type.BIRCH);
+            case "jungle_boat" -> boat(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat.Type.JUNGLE);
+            case "acacia_boat" -> boat(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat.Type.ACACIA);
+            case "dark_oak_boat" -> boat(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat.Type.DARK_OAK);
+            case "milk_bucket" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemBucketMilk();
+            case "book" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemBook();
+            case "egg" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemEgg();
+            case "clock" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemClock();
+            case "dye" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemDye();
+            case "bed" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemBed();
+            case "ender_pearl" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemEnderPearl();
+            case "ender_eye" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemEnderEye();
+            case "experience_bottle" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemExpBottle();
+            case "fire_charge" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemFireball();
+            case "skull" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemSkull();
+            case "nether_star" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemSimpleFoiled();
+            case "fireworks" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemFirework();
+            case "firework_charge" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemFireworkCharge();
+            case "banner" -> legacyconnector.v1_12_2.net.minecraft.init.Blocks.STANDING_BANNER == null ? null : new legacyconnector.v1_12_2.net.minecraft.item.ItemBanner();
+            case "end_crystal" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemEndCrystal();
+            case "tipped_arrow" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemTippedArrow();
+            case "spectral_arrow" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemSpectralArrow();
+            case "knowledge_book" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemKnowledgeBook();
+            default -> null;
+        };
+    }
+
+    private static Item cart(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecart.Type type) {
+        return new legacyconnector.v1_12_2.net.minecraft.item.ItemMinecart(type);
+    }
+
+    private static Item boat(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat.Type type) {
+        return new legacyconnector.v1_12_2.net.minecraft.item.ItemBoat(type);
     }
 
     /**
@@ -683,13 +798,87 @@ public final class Vanilla1122 {
 
     /** A vanilla potion effect as a legacy object. */
     public static final class VanillaPotion extends legacyconnector.v1_12_2.net.minecraft.potion.Potion {
+        /** 1.12.2's own values: the colour, the cell of the icon (-1 none), and the attribute change (its amount per level where the modifier says 0). */
+        private record Own(int color, int icon, legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.IAttribute attribute, String id, double amount, int operation, double perLevel) {
+            Own(int color, int icon) {
+                this(color, icon, null, null, 0, 0, 0);
+            }
+        }
+
+        private static Own own(String name) {
+            return switch (name) {
+                case "effect.moveSpeed" -> new Own(8171462, 0, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.MOVEMENT_SPEED, "91AEAA56-376B-4498-935B-2F7F68070635", 0.20000000298023224D, 2, 0);
+                case "effect.moveSlowdown" -> new Own(5926017, 1, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.MOVEMENT_SPEED, "7107DE5E-7CE8-4030-940E-514C1F160890", -0.15000000596046448D, 2, 0);
+                case "effect.digSpeed" -> new Own(14270531, 2, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.ATTACK_SPEED, "AF8B6E3F-3328-4C0A-AA36-5BA2BB9DBEF3", 0.10000000149011612D, 2, 0);
+                case "effect.digSlowDown" -> new Own(4866583, 3, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.ATTACK_SPEED, "55FCED67-E92A-486E-9800-B47F202C4386", -0.10000000149011612D, 2, 0);
+                case "effect.damageBoost" -> new Own(9643043, 4, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.ATTACK_DAMAGE, "648D7064-6A60-4F59-8ABE-C2C23A6DD7A9", 0, 0, 3);
+                case "effect.heal", "effect.saturation" -> new Own(16262179, -1);
+                case "effect.harm" -> new Own(4393481, -1);
+                case "effect.jump" -> new Own(2293580, 10);
+                case "effect.confusion" -> new Own(5578058, 11);
+                case "effect.regeneration" -> new Own(13458603, 7);
+                case "effect.resistance" -> new Own(10044730, 14);
+                case "effect.fireResistance" -> new Own(14981690, 15);
+                case "effect.waterBreathing" -> new Own(3035801, 16);
+                case "effect.invisibility" -> new Own(8356754, 8);
+                case "effect.blindness" -> new Own(2039587, 13);
+                case "effect.nightVision" -> new Own(2039713, 12);
+                case "effect.hunger" -> new Own(5797459, 9);
+                case "effect.weakness" -> new Own(4738376, 5, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.ATTACK_DAMAGE, "22653B89-116E-49DC-9B6B-9971489B5BE5", 0, 0, -4);
+                case "effect.poison" -> new Own(5149489, 6);
+                case "effect.wither" -> new Own(3484199, 17);
+                case "effect.healthBoost" -> new Own(16284963, 23, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.MAX_HEALTH, "5D6F0BA2-1186-46AC-B896-C61C5CEE99CC", 4, 0, 0);
+                case "effect.absorption" -> new Own(2445989, 18);
+                case "effect.glowing" -> new Own(9740385, 20);
+                case "effect.levitation" -> new Own(13565951, 19);
+                case "effect.luck" -> new Own(3381504, 21, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.LUCK, "03C3C89D-7037-4B42-869F-B146BCB64D2E", 1, 0, 0);
+                case "effect.unluck" -> new Own(12624973, 22, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.LUCK, "CC5AF142-2BD2-4215-B636-2605AED11727", -1, 0, 0);
+                default -> null; // a native mod's effect
+            };
+        }
+
+        private final Own own;
+
         VanillaPotion(String name) {
             super(false, 0);
             setPotionName(name);
+            own = own(name);
+            if (own != null && own.attribute != null) registerPotionAttributeModifier(own.attribute, own.id, own.amount, own.operation);
+        }
+
+        @Override
+        public int getStatusIconIndex() {
+            return own == null ? super.getStatusIconIndex() : own.icon;
+        }
+
+        @Override
+        public boolean hasStatusIcon() {
+            return getStatusIconIndex() >= 0;
+        }
+
+        /** The game's own objects put their attribute changes on a living entity themselves; this list is for those who read it (tooltips). */
+        @Override
+        public double getAttributeModifierAmount(int amplifier, legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AttributeModifier modifier) {
+            return own != null && own.perLevel != 0 ? own.perLevel * (amplifier + 1) : super.getAttributeModifierAmount(amplifier, modifier);
+        }
+
+        @Override
+        public boolean isReady(int duration, int amplifier) {
+            if (own == null) return super.isReady(duration, amplifier);
+            int every;
+            switch (getName()) {
+                case "effect.regeneration": every = 50 >> amplifier; break;
+                case "effect.poison": every = 25 >> amplifier; break;
+                case "effect.wither": every = 40 >> amplifier; break;
+                case "effect.hunger": return true;
+                default: return isInstant() && duration >= 1;
+            }
+            return every <= 0 || duration % every == 0;
         }
 
         @Override
         public int getLiquidColor() {
+            if (own != null) return own.color;
             var modern = mcc$modern();
             return modern == null ? 0 : modern.value().getColor();
         }
@@ -702,6 +891,7 @@ public final class Vanilla1122 {
 
         @Override
         public boolean isBeneficial() {
+            if (getName().equals("effect.harm")) return true; // as 1.12.2 had it
             var modern = mcc$modern();
             return modern != null && modern.value().isBeneficial();
         }
@@ -1519,15 +1709,6 @@ public final class Vanilla1122 {
         }
     }
 
-    /** 1.12's ItemSpectralArrow: shoots a spectral arrow. */
-    public static final class VanillaSpectralArrow extends legacyconnector.v1_12_2.net.minecraft.item.ItemArrow {
-        @Override
-        public legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow createArrow(legacyconnector.v1_12_2.net.minecraft.world.World worldIn,
-                legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase shooter) {
-            return new legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntitySpectralArrow(worldIn, shooter);
-        }
-    }
-
     /** The foods 1.12.2's {@code Item.registerItems} made with {@code isWolfFood}. */
     private static boolean isWolfMeat(net.minecraft.resources.ResourceLocation name) {
         return name.getNamespace().equals("minecraft") && switch (name.getPath()) {
@@ -1625,7 +1806,7 @@ public final class Vanilla1122 {
         }
 
         /** The held modern block item placed against the named face; null when there is no modern player, level or block item to place with. */
-        static legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult placeModern(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
+        public static legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult placeModern(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
                 legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
                 legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY,
                 float hitZ) {

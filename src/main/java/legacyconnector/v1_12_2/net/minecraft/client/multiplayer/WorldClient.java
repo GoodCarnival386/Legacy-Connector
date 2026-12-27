@@ -92,7 +92,7 @@ public class WorldClient extends World {
         }
     }
 
-    /** Sends a packet to the server over the game's connection (added by area W: {@code World.sendPacketToServer}). */
+    /** Sends a packet to the server over the game's connection. */
     @Override
     public void sendPacketToServer(legacyconnector.v1_12_2.net.minecraft.network.Packet<?> packet) {
         legacyconnector.v1_12_2.net.minecraft.client.network.NetHandlerPlayClient.mcc$INSTANCE.sendPacket(packet);

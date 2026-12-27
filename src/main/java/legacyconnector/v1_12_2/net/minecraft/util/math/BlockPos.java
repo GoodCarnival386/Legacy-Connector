@@ -1,7 +1,5 @@
 package legacyconnector.v1_12_2.net.minecraft.util.math;
 
-import java.util.ArrayList;
-import java.util.List;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
 import legacyconnector.v1_12_2.net.minecraft.util.Rotation;
 
@@ -145,9 +143,12 @@ public class BlockPos extends Vec3i {
     }
 
     public static Iterable<BlockPos> getAllInBox(int x1, int y1, int z1, int x2, int y2, int z2) {
-        List<BlockPos> out = new ArrayList<>();
-        for (int y = y1; y <= y2; y++) for (int z = z1; z <= z2; z++) for (int x = x1; x <= x2; x++) out.add(new BlockPos(x, y, z));
-        return out;
+        return () -> new BoxWalk<>(x1, y1, z1, x2, y2, z2) {
+            @Override
+            BlockPos at(int x, int y, int z) {
+                return new BlockPos(x, y, z);
+            }
+        };
     }
 
     public static Iterable<MutableBlockPos> getAllInBoxMutable(BlockPos from, BlockPos to) {
@@ -156,9 +157,57 @@ public class BlockPos extends Vec3i {
     }
 
     public static Iterable<MutableBlockPos> getAllInBoxMutable(int x1, int y1, int z1, int x2, int y2, int z2) {
-        List<MutableBlockPos> out = new ArrayList<>();
-        for (int y = y1; y <= y2; y++) for (int z = z1; z <= z2; z++) for (int x = x1; x <= x2; x++) out.add(new MutableBlockPos(x, y, z));
-        return out;
+        return () -> new BoxWalk<>(x1, y1, z1, x2, y2, z2) {
+            private final MutableBlockPos pos = new MutableBlockPos();
+
+            @Override
+            MutableBlockPos at(int x, int y, int z) {
+                return pos.setPos(x, y, z);
+            }
+        };
+    }
+
+    /** The positions of a box one after another, made when they are asked for (a mod may stop early or name a huge box): x runs fastest, then y, then z. A box whose
+     * first corner is the larger one still has that corner. */
+    private abstract static class BoxWalk<T extends BlockPos> implements java.util.Iterator<T> {
+        private final int x1, y1, x2, y2, z2;
+        private int x, y, z;
+        private boolean more = true;
+
+        BoxWalk(int x1, int y1, int z1, int x2, int y2, int z2) {
+            this.x = this.x1 = x1;
+            this.y = this.y1 = y1;
+            this.z = z1;
+            this.x2 = x2;
+            this.y2 = y2;
+            this.z2 = z2;
+        }
+
+        abstract T at(int x, int y, int z);
+
+        @Override
+        public boolean hasNext() {
+            return more;
+        }
+
+        @Override
+        public T next() {
+            if (!more) throw new java.util.NoSuchElementException();
+            T out = at(x, y, z);
+            if (x < x2) {
+                x++;
+            } else if (y < y2) {
+                x = x1;
+                y++;
+            } else if (z < z2) {
+                x = x1;
+                y = y1;
+                z++;
+            } else {
+                more = false;
+            }
+            return out;
+        }
     }
 
     public net.minecraft.core.BlockPos mcc$modern() {
@@ -234,6 +283,28 @@ public class BlockPos extends Vec3i {
 
         public void setY(int yIn) {
             this.y = yIn;
+        }
+
+        // the base class answers "this" when nothing changes; what a mod keeps from here must not move with this position
+
+        @Override
+        public BlockPos add(double x, double y, double z) {
+            return super.add(x, y, z).toImmutable();
+        }
+
+        @Override
+        public BlockPos add(int x, int y, int z) {
+            return super.add(x, y, z).toImmutable();
+        }
+
+        @Override
+        public BlockPos offset(EnumFacing facing, int n) {
+            return super.offset(facing, n).toImmutable();
+        }
+
+        @Override
+        public BlockPos rotate(Rotation rotationIn) {
+            return super.rotate(rotationIn).toImmutable();
         }
 
         @Override

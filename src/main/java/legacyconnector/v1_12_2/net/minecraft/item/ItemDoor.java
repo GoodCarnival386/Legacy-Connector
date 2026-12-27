@@ -23,6 +23,7 @@ public class ItemDoor extends Item {
 
     @Override
     public EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        if (mcc$vanillaModern != null) return super.onItemUse(player, worldIn, pos, hand, facing, hitX, hitY, hitZ); // the game's own item
         if (facing != EnumFacing.UP) return EnumActionResult.FAIL;
         IBlockState iblockstate = worldIn.getBlockState(pos);
         if (!iblockstate.getBlock().isReplaceable(worldIn, pos)) pos = pos.offset(facing);

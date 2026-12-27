@@ -14,7 +14,7 @@ class OwnSkinVersionTest {
     void jarsBeforeResourceLocationsNameTheirSkin() {
         assertTrue(Textures152.namesOwnSkin("1.5.2"));
         assertTrue(Textures152.namesOwnSkin("1.4.7"));
-        assertTrue(Textures152.namesOwnSkin("1.2.5"));
+        for (String hosted : new String[] {"1.3.2", "1.2.5", "1.1", "1.0"}) assertTrue(Textures152.namesOwnSkin(hosted), hosted);
     }
 
     @Test

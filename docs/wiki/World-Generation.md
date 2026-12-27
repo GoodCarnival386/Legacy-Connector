@@ -27,7 +27,7 @@ gets the decoration events from its own decorator, a mod dimension from its own 
 a denied `Populate` `DUNGEON`, `LAVA` or `ICE` and a denied `Decorate` kind (trees, big mushrooms, flowers, grass, dead bushes, lily pads,
 mushrooms, reeds, pumpkins, cacti, springs, sand, clay and gravel disks, mossy rocks, ice spikes, desert wells, fossils) stop the game's features of that
 kind, in 1.7.10 and the versions on it and in 1.8.9 to 1.12.2 (`core/worldgen/DeniedKinds`, which tells trees and huge mushrooms by what a feature builds, whatever the biome, and the other kinds by the name of the `minecraft:` placed feature; switch
-`worldgen.deniedKinds`). Each event goes out once per chunk: when the first feature of its kind is about to be placed, which is before `Populate.Pre`,
+`worldgen.deniedKinds`). 1.12.2 also asked from the classes of some biomes: sixteen times for a tree in a roofed forest (one time in twenty for a big mushroom), once more for flowers in forests and taigas, for grass in plains and savannas, for grass and pumpkins in jungles. Otherwise each event goes out once per chunk: when the first feature of its kind is about to be placed, which is before `Populate.Pre`,
 or else with the other population events. A chunk of a legacy biome is not asked for decoration kinds (its own decorator does). A handler that
 throws has not denied. `ANIMALS` and water lakes (`LAKE`, which the game no longer has) and the Nether's and End's kinds that are denied change nothing.
 Failures of legacy code on these paths are logged through `core/worldgen/GenerationFailures`: mod, place and stack once per failing thing, then at
@@ -290,7 +290,10 @@ and only during the shifted pass of a generator that is not spread (`deepLayer.s
 The probe `tools/dev/ore-probe.sh` (with `tools/dev/server-scripts/ore-connectivity.js`, `tools/dev/render_ore_slice.py`) counts ores and
 measures vein connectivity over 11x11 chunks of one seed, for before/after comparisons.
 
-**Deepslate ore variants.** A legacy ore written into deepslate during generation becomes a deepslate variant, `<modid>:<ore>_deepslate`, the same
+**One biome per column.** Up to 1.12.2 a column had one biome, and mods ask for it at any height, mostly y 0. The layers of 1.7.10 and 1.12.2 answer with the biome
+at the surface (`core/worldgen/ColumnBiome`), not with a cave biome below, which old mods would read as plains. A dimension with a ceiling answers at the height asked for.
+
+**Deepslate ore variants.** A legacy ore written into deepslate or tuff during generation becomes a deepslate variant, `<modid>:<ore>_deepslate`, the same
 legacy block (and metadata) with deepslate textures. A dimension or flat world without deepslate gets none, also below y=0: its ores keep their stone form. Variants (1.12.2 `TwinOres1122`, 1.7.10 and older `TwinOreItems1710`: ore-named or
 ore-dictionary rock blocks) have one item per ore metadata, listed after the ore in creative tabs, in the ore's recipes and `c:ores` tags; legacy
 code sees the ore's own item, but the two do not stack. The game's own deepslate ores are read the same way, as the stone ore. Only newly generated

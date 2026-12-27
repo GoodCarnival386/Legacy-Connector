@@ -6,6 +6,7 @@ public class MinecraftDummyContainer extends DummyModContainer {
 
     public MinecraftDummyContainer(String actualMCVersion) {
         super(mcc$metadata(actualMCVersion));
+        mcc$source = org.kylebeep.legacyconnector.core.ForgeContainers.source("minecraft");
         staticRange = legacyconnector.v1_12_2.net.minecraftforge.fml.common.versioning.VersionParser.parseRange("[" + actualMCVersion + "]");
     }
 
@@ -15,6 +16,12 @@ public class MinecraftDummyContainer extends DummyModContainer {
         md.name = "Minecraft";
         md.version = version;
         return md;
+    }
+
+    /** FML named a file that need not exist. */
+    @Override
+    public java.io.File getSource() {
+        return new java.io.File("minecraft.jar");
     }
 
     /** Version ranges of Minecraft that mods declared they accept ("[1.12,1.12.2]" ...): this one is the container's version alone. */

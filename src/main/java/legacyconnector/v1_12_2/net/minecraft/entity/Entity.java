@@ -244,8 +244,12 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     @Deprecated
     public int chunkCoordZ;
     private int mcc$local_chunkCoordX, mcc$local_chunkCoordY, mcc$local_chunkCoordZ;
+    /** Phantom: where the server last said the entity is, in 4096ths of a block ({@link #mcc$get$serverPosX} and the two others). */
+    @Deprecated
     public long serverPosX;
+    @Deprecated
     public long serverPosY;
+    @Deprecated
     public long serverPosZ;
     /** Forge: while set, dropped items are collected in {@link #capturedDrops} instead of being spawned. */
     public boolean captureDrops;
@@ -680,8 +684,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public static void mcc$set$isDead(Entity e, boolean v) {
         // never the virtual setDead(): a mod's setDead() override ends with `isDead = true` (vanilla's own body), which would recurse forever
-        if (v) e.mcc$markDead();
-        else e.mcc$local_isDead = false;
+        if (v) {
+            e.mcc$markDead();
+            return;
+        }
+        e.mcc$local_isDead = false;
+        // an entity the mod kept after its removal and spawns again; a player's return is the game's own matter
+        var m = e.mcc$entity;
+        if (m != null && m.isRemoved() && !(m instanceof net.minecraft.world.entity.player.Player)) m.revive();
     }
 
     public static float mcc$get$width(Entity e) {
@@ -1763,14 +1773,16 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public final void mcc$markDead() {
         mcc$local_isDead = true;
         var m = mcc$entity;
-        if (m == null || m instanceof net.minecraft.world.entity.player.Player) return;
+        if (m == null || m instanceof net.minecraft.world.entity.player.Player || m.isRemoved()) return;
         // 1.12 removes a dead entity at the end of the tick, so a mod may send its status event (setEntityState) AFTER setDead(); a modern
         // discard is immediate and drops such an event. A mod-defined projectile-like entity therefore leaves at the end of the tick.
         if (!(m instanceof net.minecraft.world.entity.LivingEntity) && !getClass().getName().startsWith("legacyconnector.")
                 && m.level() instanceof net.minecraft.server.level.ServerLevel sl && !m.isRemoved()) {
             var server = sl.getServer();
             if (server != null) {
-                server.tell(new net.minecraft.server.TickTask(server.getTickCount(), m::discard));
+                server.tell(new net.minecraft.server.TickTask(server.getTickCount(), () -> {
+                    if (mcc$local_isDead) m.discard(); // a mod may have taken it back until then
+                }));
                 return;
             }
         }
@@ -3649,5 +3661,34 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     /** 1.8: the numbered view of the data manager. */
     public DataWatcher getDataWatcher() {
         return org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.dataWatcher(this);
+    }
+
+    private long mcc$local_serverPosX, mcc$local_serverPosY, mcc$local_serverPosZ;
+
+    public static long mcc$get$serverPosX(Entity e) {
+        return (e.mcc$entity == null ? e.mcc$local_serverPosX : org.kylebeep.legacyconnector.core.SentPosition.get(e.mcc$entity, 0, 4096));
+    }
+
+    public static void mcc$set$serverPosX(Entity e, long v) {
+        if (e.mcc$entity == null) e.mcc$local_serverPosX = v;
+        else org.kylebeep.legacyconnector.core.SentPosition.set(e.mcc$entity, 0, 4096, v);
+    }
+
+    public static long mcc$get$serverPosY(Entity e) {
+        return (e.mcc$entity == null ? e.mcc$local_serverPosY : org.kylebeep.legacyconnector.core.SentPosition.get(e.mcc$entity, 1, 4096));
+    }
+
+    public static void mcc$set$serverPosY(Entity e, long v) {
+        if (e.mcc$entity == null) e.mcc$local_serverPosY = v;
+        else org.kylebeep.legacyconnector.core.SentPosition.set(e.mcc$entity, 1, 4096, v);
+    }
+
+    public static long mcc$get$serverPosZ(Entity e) {
+        return (e.mcc$entity == null ? e.mcc$local_serverPosZ : org.kylebeep.legacyconnector.core.SentPosition.get(e.mcc$entity, 2, 4096));
+    }
+
+    public static void mcc$set$serverPosZ(Entity e, long v) {
+        if (e.mcc$entity == null) e.mcc$local_serverPosZ = v;
+        else org.kylebeep.legacyconnector.core.SentPosition.set(e.mcc$entity, 2, 4096, v);
     }
 }

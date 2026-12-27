@@ -247,10 +247,9 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         }
     }
 
+    /** Every item has some in 1.12.2 (the game gives each "lefthanded" and "cooldown"). */
     public boolean hasCustomProperties() {
-        synchronized (properties) {
-            return !properties.isEmpty();
-        }
+        return true;
     }
 
     /** The registered model properties (client model bridging reads them). */
@@ -410,11 +409,22 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         }
 
         public ItemStack getRepairItemStack() {
+            if (!repairMaterial.isEmpty()) return repairMaterial;
+            Item own = getRepairItem();
+            if (own != null) repairMaterial = new ItemStack(own, 1, 32767);
             return repairMaterial;
         }
 
+        /** The game's own tiers name their material here, a mod's tier has none (null). */
         public Item getRepairItem() {
-            return repairMaterial.getItem();
+            return switch (name()) {
+                case "WOOD" -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.gamesItem("planks");
+                case "STONE" -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.gamesItem("cobblestone");
+                case "IRON" -> legacyconnector.v1_12_2.net.minecraft.init.Items.IRON_INGOT;
+                case "DIAMOND" -> legacyconnector.v1_12_2.net.minecraft.init.Items.DIAMOND;
+                case "GOLD" -> legacyconnector.v1_12_2.net.minecraft.init.Items.GOLD_INGOT;
+                default -> null;
+            };
         }
     }
 
@@ -491,9 +501,8 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         // what CoFH's ItemHelper.getItemDamage reads through Items.DIAMOND to tell one subtype of a stack from another
         // the stored value, not getItemDamage(): that asks Item.getDamage, which an item may define through getMetadata(stack) (Chisels & Bits'
         // ItemChisel.getDamage = max(getMetadata(stack), nbt damage)), a StackOverflowError that crashed the server on the first tick
-        int damage = stack.mcc$rawDamage();
-        int meta = getMetadata(damage);
-        return meta == 0 ? damage : meta;
+        // and not what getMetadata(int) makes of it: that is the metadata of the block it places (leaves add 4, an anvil shifts, a piston says 7)
+        return stack.mcc$rawDamage();
     }
 
     public EnumRarity getRarity(ItemStack stack) {

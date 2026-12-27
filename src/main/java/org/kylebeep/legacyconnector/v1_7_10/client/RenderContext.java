@@ -158,6 +158,9 @@ public final class RenderContext {
         /** While a display list is baked: the light directions in the list's own space, and whether a colour was made for them ({@link LitTint}). */
         org.joml.Vector3f[] bakeLights;
         boolean bakeLit;
+        /** While a list called under a projective texture is baked: the projection at its start, and whether a draw used another or none that can be moved. */
+        LegacyFixedFunction.TexProj bakeProj;
+        boolean bakeProjLost;
         /** Matrices pushed by legacy code outside any context (should be rare): count only, so pops stay balanced. */
         int strayPushes;
         boolean texture2d = true;
@@ -222,6 +225,11 @@ public final class RenderContext {
         boolean noOwnNormal;
         /** Set while RenderBlocks draws a standard block's faces (see {@link Capture#smooth}). */
         boolean armorLayering;
+        /** The buffers of the glint pass over a piece of legacy armor ({@link #drawArmorGlint}), else null. */
+        MultiBufferSource armorGlint;
+        /** Set while a model is drawn whose layers are known to lie on each other ({@link #setLayersMatch}). */
+        boolean layersMatch;
+        final PartLayers.Watch layers = new PartLayers.Watch();
         final ArrayDeque<Attribs> attribs = new ArrayDeque<>();
         int matrixMode = GL_MODELVIEW;
         /** The emulated texture matrix applied to legacy texture coordinates; null is the identity. */
@@ -544,6 +552,7 @@ public final class RenderContext {
         if (s.held.held()) drawHeld(s);
         Frame f = s.frames.pop();
         f.order.end();
+        if (s.frames.isEmpty()) s.layers.end();
         GuiMatrices guiMatrices = f.isolated ? s.guiMatrices.pop() : null;
         try {
             try {
@@ -1838,6 +1847,23 @@ public final class RenderContext {
     }
 
     /**
+     * A mod's own font starts drawing a text of the game (an item's tooltip or count). The old game had switched GL lighting off for those; the letters are
+     * geometry here, and lit they took the brightness of a face of the last block drawn (tooltips at 55 %, #293). {@link #endFont} ends it
+     * with what this returns.
+     */
+    public static boolean beginFont(PoseStack pose, MultiBufferSource buffers, int light) {
+        beginWorld(pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        boolean before = isLightingEnabled();
+        setLighting(false);
+        return before;
+    }
+
+    public static void endFont(boolean lighting) {
+        setLighting(lighting);
+        end();
+    }
+
+    /**
      * What {@code glIsEnabled} answers for GL_LIGHTING, GL_FOG and GL_ALPHA_TEST: renderers ask, switch it off for an effect and switch it back
      * on only if it was on. Screens began with lighting and fog off in the old game.
      */
@@ -2176,12 +2202,12 @@ public final class RenderContext {
     }
 
     /** {@link #modelBuffer} for boxes without thickness and blended ones: only the faces turned to the viewer are drawn. Ends the use of a buffer taken before. */
-    public static VertexConsumer flatModelBuffer() {
+    public static VertexConsumer flatModelBuffer(PartLayers part, PoseStack.Pose pose) {
         State s = st();
         boolean cull = s.cull;
         s.cull = true;
         try {
-            return modelBuffer();
+            return modelBuffer(part, pose);
         } finally {
             s.cull = cull;
         }
@@ -2476,6 +2502,7 @@ public final class RenderContext {
             }
             return;
         }
+        if (s.bakeProj != null && !gpuTex && s.texture2d) s.bakeProjLost = true; // the caller's camera would be in the corners
         if (gpuTex) {
             // UVs stay the corners' own: LegacyFixedFunction applies the planes and the texture matrix per fragment
         } else if (s.texture2d && s.texGenMask != 0) {
@@ -2542,6 +2569,7 @@ public final class RenderContext {
         VertexConsumer buffer = s.drawBuffer;
         if (buffer == null) {
             s.texProj = gpuTex ? texProj(s, p) : null;
+            if (s.bakeProj != null && gpuTex && !s.bakeProj.equals(s.texProj)) s.bakeProjLost = true;
             try {
                 buffer = geometryBuffer(s);
             } finally {
@@ -2618,9 +2646,15 @@ public final class RenderContext {
         return (long) x[5];
     }
 
+    private static boolean inSky(State s) {
+        Frame f = s.frames.peek();
+        return f != null && f.kind == KIND_SKY;
+    }
+
     private static void emitCorner(State s, VertexConsumer buffer, PoseStack.Pose last, boolean entity, int overlay, double[] x, float nx, float ny, float nz) {
         int argb = (int) (s.flat ? s.flatColor : color(s, x));
-        if (entity && s.lighting && LitTint.tinted(argb) && gui(s) == null && s.slotLight == null) {
+        // the sky types have the entity format but no light: nothing was cut off that the colour would have to make up for
+        if (entity && s.lighting && !inSky(s) && LitTint.tinted(argb) && gui(s) == null && s.slotLight == null) {
             org.joml.Vector3f[] lights = tintLights(s);
             if (lights != null) {
                 org.joml.Vector3f n = last.transformNormal(nx, ny, nz, new org.joml.Vector3f());
@@ -2900,9 +2934,15 @@ public final class RenderContext {
 
     /** Entity-style buffer for the bound texture, used by legacy models. */
     public static VertexConsumer modelBuffer() {
+        return modelBuffer(null, null);
+    }
+
+    /** {@link #modelBuffer()} for the boxes of a part drawn at {@code pose}: they take the way of the layers that lie on them ({@link PartLayers}). */
+    public static VertexConsumer modelBuffer(PartLayers part, PoseStack.Pose pose) {
         State s = st();
-        if (s.startCulled && !s.cull && s.blend && gui(s) == null) return flatModelBuffer(); // see startCulled
-        VertexConsumer buffer = modelBuffer(s);
+        if (s.armorGlint != null) return CornerByCorner.of(s.armorGlint.getBuffer(RenderType.armorEntityGlint()));
+        if (s.startCulled && !s.cull && s.blend && gui(s) == null) return flatModelBuffer(part, pose); // see startCulled
+        VertexConsumer drawn = modelBuffer(s), buffer = drawn;
         if (buffer == DISCARD) return buffer;
         // GL_LIGHTING off in the world: the boxes take the unlit normal raw geometry takes there (vertex emission above), not their face
         // normals, which the entity shader shaded (a blade core drawn white with lighting off showed a grey side)
@@ -2916,7 +2956,12 @@ public final class RenderContext {
         // while the square skin itself is bound: 64x32 boxes find their parts in its upper half (a part that binds a texture of its own keeps its UVs)
         if (s.squareSkin != null && s.squareSkin.equals(s.texture)) buffer = new TextureMatrixConsumer(buffer, UPPER_HALF);
         // a legacy texture matrix (a model's 0-1 UVs mapped onto an atlas sprite by translate and scale in GL_TEXTURE mode) moves the UVs of the boxes
-        return s.textureMatrix != null && s.texture2d ? new TextureMatrixConsumer(buffer, s.textureMatrix) : buffer;
+        if (s.bakeProj != null) s.bakeProjLost = true; // a model's boxes take the matrix per corner
+        if (s.textureMatrix != null && s.texture2d) buffer = new TextureMatrixConsumer(buffer, s.textureMatrix);
+        if (part == null || !s.layers.ownWay(drawn)) return buffer;
+        if (s.layersMatch) return CornerByCorner.of(buffer);
+        if (!part.cornerByCorner()) s.layers.drawn(part, pose.pose(), buffer == drawn);
+        return part.cornerByCorner() ? CornerByCorner.of(buffer) : buffer;
     }
 
     /** The V of a 64x32 sheet on a 64x64 one whose upper half has the same layout. */
@@ -2972,6 +3017,7 @@ public final class RenderContext {
     }
 
     private static VertexConsumer modelBuffer(State s) {
+        s.carriesMasks = false; // not every type below asks statedState: one that sets no mask must not wait over glDepthMask like the one before it
         // model boxes count as drawn geometry too (an inventory block handler drawing a TESR model: Thaumcraft's crystals)
         s.quadCount++;
         MultiBufferSource ordered = orderedBuffers(s);
@@ -3048,6 +3094,31 @@ public final class RenderContext {
         st().armorLayering = on;
     }
 
+    /**
+     * For a model that is drawn in several layers at the same place, known before the first is drawn: a dyed piece of armor with its overlay, the
+     * enchantment glint. All of them are computed alike, or they flicker through each other ({@link CornerByCorner}).
+     */
+    public static void setLayersMatch(boolean on) {
+        st().layersMatch = on;
+    }
+
+    /**
+     * Runs {@code model} once more as the enchantment glint over the legacy armor just drawn: its boxes go to the game's own armor glint, whatever texture
+     * and blending the model sets. That type draws at equal depth with the armor type's offset, so what a model draws without boxes, which has no such
+     * offset, is left out instead of being drawn a second time.
+     */
+    static void drawArmorGlint(PoseStack pose, MultiBufferSource buffers, int light, int overlay, Runnable model) {
+        beginWorld(pose, type -> DISCARD, light, overlay);
+        State s = st();
+        s.armorGlint = buffers;
+        try {
+            model.run();
+        } finally {
+            s.armorGlint = null;
+            end();
+        }
+    }
+
     // ------------------------------------------------------------------ baked display lists (see BakedLists)
 
     /** Everything a display list's output depends on that it does not set itself: the emulated state at the call and the frame's light. */
@@ -3056,7 +3127,7 @@ public final class RenderContext {
             boolean armorLayering, boolean exactDepthState, boolean compatPack, int forcedLight, int blendSrc, int blendDst, int depthFunc,
             int colorWrite, int light, int overlay, int kind, float r, float g, float b, float a, boolean alphaTest, int alphaFunc, float alphaRef,
             boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat, LegacyFog.WorldFog worldFog,
-            LegacyFog.SkyFog skyFog) {}
+            LegacyFog.SkyFog skyFog, boolean projected) {}
 
     /** Calls that could not be baked by reason (1 no frame, 2 screen, 3 no buffers, 4 capture, 5 projection, 6 texture matrix, 7 texgen, 8 bounds, 9 matrix mode, 10 texture unit, 11 glBegin open, 12 item, 13 nested frames, 14 shadow pass); racy counts for logs. */
     static final int[] NOT_ELIGIBLE = new int[15];
@@ -3083,6 +3154,11 @@ public final class RenderContext {
             this.cullSet = s.cullSet;
         }
 
+        /** Whether every draw used the texture projection the list was called under, and the list left it as it was. */
+        boolean projectionKept() {
+            return s.bakeProj == null || !s.bakeProjLost && s.bakeProj.equals(texProj(s, pose));
+        }
+
         /** Whether the list left the caller's GL as it found it: no real GL change, attribute stack balanced. */
         boolean clean() {
             return s.gl.changes == glChanges && s.attribs.size() == attribs;
@@ -3103,8 +3179,8 @@ public final class RenderContext {
         if (!RenderSystem.isOnRenderThread()) return null;
         State s = st();
         Frame f = s.frames.peek();
-        int no = f == null ? 1 : f.gui != null ? 2 : f.buffers == null ? 3 : s.capture != null ? 4 : s.projection != null ? 5
-                : s.textureMatrix != null ? 6 : s.texGenMask != 0 || s.lineStipple || s.logic ? 7 : s.bounds != null ? 8 : s.matrixMode != GL_MODELVIEW ? 9
+        int no = f == null ? 1 : f.gui != null ? 2 : f.buffers == null || s.armorGlint != null ? 3 : s.capture != null ? 4 : s.projection != null ? 5
+                : s.textureMatrix != null && !projected(s) ? 6 : s.texGenMask != 0 && !projected(s) || s.lineStipple || s.logic ? 7 : s.bounds != null ? 8 : s.matrixMode != GL_MODELVIEW ? 9
                 : s.activeUnit != 0 ? 10 : s.immediate.isDrawing() ? 11 : !s.itemBrightness.isEmpty() || s.slotLight != null ? 12 : s.frames.size() > 4 ? 13
                 : IrisState.compatShadowPass() ? 14 : 0;
         if (no != 0) {
@@ -3114,7 +3190,25 @@ public final class RenderContext {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
                 s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
-                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog(), bakeSkyFog(s, f));
+                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog(), bakeSkyFog(s, f), projected(s));
+    }
+
+    /**
+     * Whether the draws of a world frame now take projective texture coordinates that the fixed-function program works out ({@link #texProj}): a baked list then
+     * leaves them to the draw, which hands the program the projection of that call. A mask projected from the camera is another one in every frame.
+     */
+    private static boolean projected(State s) {
+        return projectiveTexture(s) && s.capture == null && LegacyFixedFunction.projectiveAvailable(true);
+    }
+
+    /**
+     * The texture projection of a call for geometry in the called list's own space: {@link #texProj} takes positions the caller's pose has been
+     * applied to, so the pose goes into its position part.
+     */
+    static LegacyFixedFunction.TexProj callerProjection() {
+        State s = st();
+        PoseStack p = pose(s);
+        return p == null ? null : texProj(s, p).under(p.last().pose());
     }
 
     /** What an item in a slot is drawn under: the state, the slot's light and how the item is turned and sized (not where it is). */
@@ -3168,6 +3262,8 @@ public final class RenderContext {
         s.frames.push(f);
         s.bakeColor = 1;
         s.bakeColorDep = false;
+        s.bakeProj = slot == null && projected(s) ? texProj(s, pose) : null;
+        s.bakeProjLost = false;
         return r;
     }
 
@@ -3196,7 +3292,7 @@ public final class RenderContext {
         return new BakeState(k.texture(), k.sheet(), k.texture2d(), k.blend(), k.depthTest(), k.additive(), k.additiveAlpha(), k.lighting(), k.lightmap(),
                 k.legacyDepthTest(), k.depthWrite(), k.lineMode(), k.armorLayering(), k.exactDepthState(), k.compatPack(), k.forcedLight(), k.blendSrc(),
                 k.blendDst(), k.depthFunc(), k.colorWrite(), k.light(), k.overlay(), k.kind(), 0, 0, 0, 0, k.alphaTest(), k.alphaFunc(), k.alphaRef(),
-                k.fog(), k.cull(), k.startCulled(), k.cullFace(), k.frontFace(), k.flat(), k.worldFog(), k.skyFog());
+                k.fog(), k.cull(), k.startCulled(), k.cullFace(), k.frontFace(), k.flat(), k.worldFog(), k.skyFog(), k.projected());
     }
 
     /** Ends a baking run and puts the emulated state back as it was at the call (the list ran against it only to be recorded). */
@@ -3206,6 +3302,7 @@ public final class RenderContext {
         if (f == run.frame) s.frames.pop();
         s.bakeColor = 0;
         s.bakeLights = null;
+        s.bakeProj = null;
         s.texture = before.texture();
         s.sheet = before.sheet();
         s.texture2d = before.texture2d();
@@ -3287,7 +3384,7 @@ public final class RenderContext {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
                 s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
-                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog(), bakeSkyFog(s, f));
+                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog(), bakeSkyFog(s, f), projected(s));
     }
 
     // ------------------------------------------------------------------ matrix stack
@@ -3318,7 +3415,7 @@ public final class RenderContext {
             if (s.activeUnit != 0) return;
             GuiMatrices scope = s.guiMatrices.peek();
             int floor = scope == null ? 0 : scope.textureStack.size();
-            if (s.textureStack.size() > floor) s.textureMatrix = s.textureStack.pop();
+            if (s.textureStack.size() > floor) s.textureMatrix = unlessIdentity(s.textureStack.pop());
             return;
         }
         if (s.matrixMode == GL_PROJECTION) {
@@ -3400,11 +3497,16 @@ public final class RenderContext {
         loadMatrix(new org.joml.Matrix4f());
     }
 
+    /** No texture matrix at all for one that changes nothing: a list called after glPopMatrix or glLoadIdentity is one without, which is drawn from its mesh. */
+    static org.joml.Matrix4f unlessIdentity(org.joml.Matrix4f m) {
+        return m.equals(new org.joml.Matrix4f()) ? null : m;
+    }
+
     public static void loadMatrix(org.joml.Matrix4f m) {
         State s = st();
         if (s.matrixMode == GL_TEXTURE) {
             if (s.activeUnit != 0) return;
-            s.textureMatrix = new org.joml.Matrix4f(m);
+            s.textureMatrix = unlessIdentity(new org.joml.Matrix4f(m));
         } else if (s.matrixMode == GL_PROJECTION) {
             if (!beginProjection(s)) return;
             // also after glPushMatrix, which begins the projection without replacing it; not once the code has set up a model-view of its own

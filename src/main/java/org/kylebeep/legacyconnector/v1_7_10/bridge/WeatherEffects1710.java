@@ -3,7 +3,7 @@ package org.kylebeep.legacyconnector.v1_7_10.bridge;
 import java.util.ArrayList;
 import java.util.List;
 import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -26,16 +26,16 @@ public final class WeatherEffects1710 {
 
     private static final class Effect {
         final Entity entity;
-        final ServerLevel level;
+        final Level level;
         int ticks;
 
-        Effect(Entity entity, ServerLevel level) {
+        Effect(Entity entity, Level level) {
             this.entity = entity;
             this.level = level;
         }
     }
 
-    public static synchronized void add(ServerLevel level, Entity entity) {
+    public static synchronized void add(Level level, Entity entity) {
         if (!listening) {
             listening = true;
             NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> tick(event));

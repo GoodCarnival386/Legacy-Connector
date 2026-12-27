@@ -33,8 +33,8 @@ public final class LegacyPlayerRendererOverride {
     /** The renderer a mod registered for players, or null (vanilla's own, none, or one that failed repeatedly). */
     public static Render registered() {
         if (failures >= MAX_FAILURES) return null;
-        return resolveRenderer(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer.class,
-                RenderManager.instance::registeredRenderer);
+        return orRemodelled(resolveRenderer(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer.class,
+                RenderManager.instance::registeredRenderer));
     }
 
     /**
@@ -44,9 +44,19 @@ public final class LegacyPlayerRendererOverride {
     public static Render registered(Player player) {
         if (failures >= MAX_FAILURES) return null;
         if (player != null && EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer legacy) {
-            return resolveRenderer(legacy.getClass(), RenderManager.instance::registeredRenderer);
+            return orRemodelled(resolveRenderer(legacy.getClass(), RenderManager.instance::registeredRenderer));
         }
         return registered();
+    }
+
+    /**
+     * With no other renderer registered: the game's own, when a mod's class transformer gave it a model of its own (Render Player API's model, which its bases
+     * pose: a crawling or climbing player), as 1.7.10 then drew every player with that one.
+     */
+    private static Render orRemodelled(Render registered) {
+        if (registered != null) return registered;
+        RenderPlayer own = RenderManager.instance.mcc$playerRenderer();
+        return own.mcc$stockModel() ? null : own;
     }
 
     static Render resolveRenderer(Class<?> legacyClass, java.util.function.Function<Class<?>, Render> lookup) {

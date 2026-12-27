@@ -26,10 +26,14 @@ final class IsbrhQuads {
     }
 
     static List<BakedQuad> bake(RenderContext.Capture capture, int bx, int by, int bz, TextureAtlasSprite sprite) {
+        return bake(capture, 0, capture.size(), bx, by, bz, sprite);
+    }
+
+    /** The quads {@code from} (inclusive) to {@code to} (exclusive) only: quads of several blocks in one capture. */
+    static List<BakedQuad> bake(RenderContext.Capture capture, int from, int to, int bx, int by, int bz, TextureAtlasSprite sprite) {
         LAST.set(capture);
-        int count = capture.size();
-        List<BakedQuad> out = new ArrayList<>(count);
-        for (int q = 0; q < count; q++) {
+        List<BakedQuad> out = new ArrayList<>(to - from);
+        for (int q = from; q < to; q++) {
             if (degenerate(capture, q)) continue;
             // 1.4.7: the renderer bound a sprite sheet image and its UVs are positions in that image; they go to the tile the pack cut from it
             TextureAtlasSprite quadSprite = sprite;

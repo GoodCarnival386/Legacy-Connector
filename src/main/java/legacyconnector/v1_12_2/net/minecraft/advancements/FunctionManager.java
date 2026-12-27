@@ -31,7 +31,7 @@ public class FunctionManager {
     public FunctionObject getFunction(ResourceLocation id) {
         var m = modern();
         if (m == null || id == null) return null;
-        var modernId = net.minecraft.resources.ResourceLocation.tryBuild(id.getNamespace(), id.getPath());
+        var modernId = net.minecraft.resources.ResourceLocation.tryBuild(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(id.getNamespace()), id.getPath());
         if (modernId == null || m.getFunctions().get(modernId).isEmpty()) return null;
         return mcc$modernFunction(id);
     }
@@ -70,7 +70,7 @@ public class FunctionManager {
         if (m == null || function == null) return 0;
         ResourceLocation id = function.mcc$id();
         if (id != null) {
-            var f = m.getFunctions().get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath()));
+            var f = m.getFunctions().get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(id.getNamespace()), id.getPath()));
             if (f.isEmpty()) return 0;
             m.getFunctions().execute(f.get(), mcc$source(sender));
             return 1;

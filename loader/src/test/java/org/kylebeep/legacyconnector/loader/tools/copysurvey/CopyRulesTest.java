@@ -288,6 +288,16 @@ class CopyRulesTest {
     }
 
     @Test
+    void aHandWrittenStubIsComparedWithTheOldBody() throws IOException {
+        CopyRules rules = rules(40);
+        assertEquals(CopyRules.Outcome.STUB_RIGHT, rules.judgeStub(key("Stack", "limit()I")).outcome(), "both 64");
+        CopyRules.Verdict other = rules.judgeStub(key("Stack", "twice()I"));
+        assertEquals(CopyRules.Outcome.COPYABLE, other.outcome(), other.detail());
+        assertEquals(CopyRules.Reason.INSTANCE_STATE, rules.judgeStub(key("Stack", "hollow()I")).reason(), "the old body reads a field the shim lacks");
+        assertEquals(CopyRules.Outcome.NOT_FOUND, rules.judgeStub(key("Stack", "absent()I")).outcome());
+    }
+
+    @Test
     void otherReasons() throws IOException {
         assertRefused(CopyRules.Reason.LOCKS, "Helper", "locked(I)I");
         assertRefused(CopyRules.Reason.LOCKS, "Helper", "block(Ljava/lang/Object;)I");
@@ -402,6 +412,7 @@ class CopyRulesTest {
         assertTrue(old.size() > 6);
         ShimLiveness liveness = new ShimLiveness();
         liveness.stubs.put(place("Stack") + ".hollow()I", "C:0");
+        liveness.stubs.put(place("Stack") + ".limit()I", "C:64");
         return new CopyRules(new OldGame(old), V, new ShimIndex(shim), CopyRulesTest.class.getClassLoader(), liveness, limit);
     }
 }

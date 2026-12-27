@@ -9,28 +9,28 @@ public class NoiseGeneratorSimplex {
     public static final double field_151614_a = Math.sqrt(3.0D);
     private static final double F2 = 0.5D * (field_151614_a - 1.0D);
     private static final double G2 = (3.0D - field_151614_a) / 6.0D;
-    private final int[] perm = new int[512];
-    public double xo;
-    public double yo;
-    public double zo;
+    private final int[] field_151608_f = new int[512];
+    public double field_151612_b;
+    public double field_151613_c;
+    public double field_151610_d;
 
     public NoiseGeneratorSimplex() {
         this(new Random());
     }
 
     public NoiseGeneratorSimplex(Random random) {
-        xo = random.nextDouble() * 256.0D;
-        yo = random.nextDouble() * 256.0D;
-        zo = random.nextDouble() * 256.0D;
-        for (int i = 0; i < 256; perm[i] = i++) {
+        field_151612_b = random.nextDouble() * 256.0D;
+        field_151613_c = random.nextDouble() * 256.0D;
+        field_151610_d = random.nextDouble() * 256.0D;
+        for (int i = 0; i < 256; field_151608_f[i] = i++) {
             // identity
         }
         for (int i = 0; i < 256; i++) {
             int j = random.nextInt(256 - i) + i;
-            int k = perm[i];
-            perm[i] = perm[j];
-            perm[j] = k;
-            perm[i + 256] = perm[i];
+            int k = field_151608_f[i];
+            field_151608_f[i] = field_151608_f[j];
+            field_151608_f[j] = k;
+            field_151608_f[i + 256] = field_151608_f[i];
         }
     }
 
@@ -52,20 +52,20 @@ public class NoiseGeneratorSimplex {
         double x1 = x0 - i1 + G2, y1 = y0 - j1 + G2;
         double x2 = x0 - 1.0D + 2.0D * G2, y2 = y0 - 1.0D + 2.0D * G2;
         int ii = i & 255, jj = j & 255;
-        int g0 = perm[ii + perm[jj]] % 12, g1 = perm[ii + i1 + perm[jj + j1]] % 12, g2 = perm[ii + 1 + perm[jj + 1]] % 12;
+        int g0 = field_151608_f[ii + field_151608_f[jj]] % 12, g1 = field_151608_f[ii + i1 + field_151608_f[jj + j1]] % 12, g2 = field_151608_f[ii + 1 + field_151608_f[jj + 1]] % 12;
         double n0 = 0.0D, n1 = 0.0D, n2 = 0.0D;
         double t0 = 0.5D - x0 * x0 - y0 * y0;
-        if (t0 >= 0.0D) {
+        if (!(t0 < 0.0D)) { // no number stays none
             t0 *= t0;
             n0 = t0 * t0 * dot(GRAD[g0], x0, y0);
         }
         double t1 = 0.5D - x1 * x1 - y1 * y1;
-        if (t1 >= 0.0D) {
+        if (!(t1 < 0.0D)) {
             t1 *= t1;
             n1 = t1 * t1 * dot(GRAD[g1], x1, y1);
         }
         double t2 = 0.5D - x2 * x2 - y2 * y2;
-        if (t2 >= 0.0D) {
+        if (!(t2 < 0.0D)) {
             t2 *= t2;
             n2 = t2 * t2 * dot(GRAD[g2], x2, y2);
         }
@@ -76,8 +76,8 @@ public class NoiseGeneratorSimplex {
     public void func_151606_a(double[] out, double x, double z, int sizeX, int sizeZ, double scaleX, double scaleZ, double strength) {
         int index = 0;
         for (int j = 0; j < sizeZ; j++) {
-            double zin = (z + j) * scaleZ + yo;
-            for (int i = 0; i < sizeX; i++) out[index++] += func_151605_a((x + i) * scaleX + xo, zin) * strength;
+            double zin = (z + j) * scaleZ + field_151613_c;
+            for (int i = 0; i < sizeX; i++) out[index++] += func_151605_a((x + i) * scaleX + field_151612_b, zin) * strength;
         }
     }
 }

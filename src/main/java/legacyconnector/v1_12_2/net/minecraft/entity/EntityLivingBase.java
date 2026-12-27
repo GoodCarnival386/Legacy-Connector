@@ -132,8 +132,14 @@ public abstract class EntityLivingBase extends Entity {
     /** Phantom field: the score a player gets for the kill, {@link #mcc$get$scoreValue}. */
     @Deprecated
     protected int scoreValue;
+    /** Phantom: the damage of the last hit ({@link #mcc$get$lastDamage}); the next one counts only for what it does more. */
+    @Deprecated
     protected float lastDamage;
-    protected ItemStack activeItemStack = ItemStack.EMPTY;
+    /** Phantom: {@link #getActiveItemStack}. */
+    @Deprecated
+    protected ItemStack activeItemStack;
+    /** Phantom: the ticks left of the item use ({@link #mcc$get$activeItemStackUseCount}). */
+    @Deprecated
     protected int activeItemStackUseCount;
 
     private legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AbstractAttributeMap mcc$attributeMap;
@@ -2278,5 +2284,83 @@ public abstract class EntityLivingBase extends Entity {
     /** 1.8: there was one hand. */
     public ItemStack getHeldItem() {
         return getHeldItemMainhand();
+    }
+
+    private org.kylebeep.legacyconnector.core.CameraPitch mcc$cameraPitch;
+
+    /** Only players have it, here as in the old game. */
+    private org.kylebeep.legacyconnector.core.CameraPitch mcc$cameraPitch() {
+        if (mcc$cameraPitch == null) mcc$cameraPitch = new org.kylebeep.legacyconnector.core.CameraPitch();
+        if (mcc$entity instanceof net.minecraft.world.entity.player.Player p) {
+            mcc$cameraPitch.at(p.tickCount, p.getDeltaMovement().y, p.onGround() || p.getHealth() <= 0.0F);
+        }
+        return mcc$cameraPitch;
+    }
+
+    public static float mcc$get$cameraPitch(EntityLivingBase e) {
+        return e.mcc$cameraPitch().now();
+    }
+
+    public static void mcc$set$cameraPitch(EntityLivingBase e, float v) {
+        e.mcc$cameraPitch().now(v);
+    }
+
+    public static float mcc$get$prevCameraPitch(EntityLivingBase e) {
+        return e.mcc$cameraPitch().before();
+    }
+
+    public static void mcc$set$prevCameraPitch(EntityLivingBase e, float v) {
+        e.mcc$cameraPitch().before(v);
+    }
+
+    private int mcc$local_arrowHitTimer;
+
+    public static int mcc$get$arrowHitTimer(EntityLivingBase e) {
+        var m = e.mcc$living();
+        return m != null ? m.removeArrowTime : e.mcc$local_arrowHitTimer;
+    }
+
+    public static void mcc$set$arrowHitTimer(EntityLivingBase e, int v) {
+        var m = e.mcc$living();
+        if (m != null) m.removeArrowTime = v;
+        else e.mcc$local_arrowHitTimer = v;
+    }
+
+    private float mcc$local_lastDamage;
+
+    public static float mcc$get$lastDamage(EntityLivingBase e) {
+        var m = e.mcc$living();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.lastHurt(m) : e.mcc$local_lastDamage;
+    }
+
+    public static void mcc$set$lastDamage(EntityLivingBase e, float v) {
+        var m = e.mcc$living();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.setLastHurt(m, v);
+        else e.mcc$local_lastDamage = v;
+    }
+
+    private ItemStack mcc$local_activeItemStack = ItemStack.EMPTY;
+
+    public static ItemStack mcc$get$activeItemStack(EntityLivingBase e) {
+        var m = e.mcc$living();
+        if (m == null) return e.mcc$local_activeItemStack;
+        return m.isUsingItem() ? e.getHeldItem(e.getActiveHand()) : ItemStack.EMPTY; // not getActiveItemStack: a mod's override may read this field
+    }
+
+    public static void mcc$set$activeItemStack(EntityLivingBase e, ItemStack v) {
+        e.mcc$local_activeItemStack = v;
+    }
+
+    private int mcc$local_activeItemStackUseCount;
+
+    public static int mcc$get$activeItemStackUseCount(EntityLivingBase e) {
+        var m = e.mcc$living();
+        return m != null ? m.getUseItemRemainingTicks() : e.mcc$local_activeItemStackUseCount;
+    }
+
+    public static void mcc$set$activeItemStackUseCount(EntityLivingBase e, int v) {
+        var m = e.mcc$living();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_USE_LEFT.set(m, v);
+        else e.mcc$local_activeItemStackUseCount = v;
     }
 }

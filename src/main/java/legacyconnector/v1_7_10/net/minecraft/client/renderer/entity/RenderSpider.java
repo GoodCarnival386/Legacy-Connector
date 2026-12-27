@@ -6,7 +6,7 @@ import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
 
 /** Spider renderer (also the base of mod spiders). */
 public class RenderSpider extends RenderLiving {
-    private static final ResourceLocation SPIDER = new ResourceLocation("textures/entity/spider/spider.png");
+    private static final ResourceLocation spiderTextures = new ResourceLocation("textures/entity/spider/spider.png");
 
     public RenderSpider() {
         super(new ModelSpider(), 1.0F);
@@ -24,12 +24,12 @@ public class RenderSpider extends RenderLiving {
 
     /** 1.7.10's typed overload, the one a mod's subclass overrides to give its mob its own skin. */
     protected ResourceLocation getEntityTexture(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySpider spider) {
-        return SPIDER;
+        return spiderTextures;
     }
 
     @Override
     protected ResourceLocation getEntityTexture(Entity entity) {
-        return entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySpider spider ? getEntityTexture(spider) : SPIDER;
+        return entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySpider spider ? getEntityTexture(spider) : spiderTextures;
     }
 
     protected float getDeathMaxRotation(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySpider spider) {
