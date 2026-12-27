@@ -88,12 +88,138 @@ public class Chunk {
         }
         return out;
     }
+    /** Phantom: the entities in this chunk by 16 blocks of height; of a chunk of the world a snapshot. */
+    @Deprecated
+    public List<Object>[] entityLists;
+    /** What was added to a chunk that is not in the world. */
     @SuppressWarnings("unchecked")
-    public List<Object>[] entityLists = new List[16];
-    public int[] heightMap = new int[256];
-    public int[] precipitationHeightMap = new int[256];
+    private List<Object>[] mcc$ownEntities = new List[16];
+    /** Phantom: the height of every column (z * 16 + x), a snapshot. */
+    @Deprecated
+    public int[] heightMap;
+    /** Phantom: where rain and snow land in every column, a snapshot. */
+    @Deprecated
+    public int[] precipitationHeightMap;
     public boolean[] updateSkylightColumns = new boolean[256];
-    public int heightMapMinimum = Integer.MAX_VALUE;
+    /** Phantom: the lowest of the column heights. */
+    @Deprecated
+    public int heightMapMinimum;
+
+    private boolean mcc$ofWorld() {
+        return mcc$blocks == null && modern != null && worldObj != null;
+    }
+
+    /** Which of the sixteen lists an entity at {@code y} is in; the first and the last take what is below and above. */
+    private static int mcc$listOf(double y) {
+        return Math.max(0, Math.min(15, (int) Math.floor(y / 16.0D)));
+    }
+
+    public static List<Object>[] mcc$get$entityLists(Chunk c) {
+        if (!c.mcc$ofWorld()) return c.mcc$ownEntities;
+        @SuppressWarnings("unchecked")
+        List<Object>[] out = new List[16];
+        for (int i = 0; i < 16; i++) out[i] = new ArrayList<>();
+        var box = legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.getBoundingBox(c.xPosition << 4, -4096.0D, c.zPosition << 4, (c.xPosition << 4) + 16, 4096.0D, (c.zPosition << 4) + 16);
+        for (Object o : c.worldObj.getEntitiesWithinAABB(legacyconnector.v1_7_10.net.minecraft.entity.Entity.class, box)) {
+            if (o instanceof legacyconnector.v1_7_10.net.minecraft.entity.Entity e && c.mcc$holds(e)) {
+                out[mcc$listOf(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posY(e))].add(e);
+            }
+        }
+        return out;
+    }
+
+    public static void mcc$set$entityLists(Chunk c, List<Object>[] lists) {
+        c.mcc$ownEntities = lists;
+    }
+
+    private boolean mcc$holds(legacyconnector.v1_7_10.net.minecraft.entity.Entity e) {
+        return legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(e)) >> 4 == xPosition
+                && legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posZ(e)) >> 4 == zPosition;
+    }
+
+    private int[] mcc$ownHeights;
+
+    /** For a view nobody else has: its height map is this one, whatever stands in the chunk. */
+    public int[] mcc$ownHeights() {
+        if (mcc$ownHeights == null) mcc$ownHeights = new int[256];
+        return mcc$ownHeights;
+    }
+
+    /** For a chunk that is not of the world: a mod built it, and its height fields are its own. */
+    private org.kylebeep.legacyconnector.core.worldgen.OwnHeights mcc$built;
+
+    private org.kylebeep.legacyconnector.core.worldgen.OwnHeights mcc$built() {
+        if (mcc$built != null) return mcc$built;
+        return mcc$built = new org.kylebeep.legacyconnector.core.worldgen.OwnHeights(new org.kylebeep.legacyconnector.core.worldgen.OwnHeights.Blocks() {
+            private Block at(int x, int y, int z) {
+                return mcc$blocks == null ? null : mcc$blocks[index(x, y, z)];
+            }
+
+            @Override
+            public int height() {
+                return mcc$height;
+            }
+
+            @Override
+            public boolean isAir(int x, int y, int z) {
+                Block block = at(x, y, z);
+                return block == null || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
+            }
+
+            @Override
+            public boolean dimsLight(int x, int y, int z) {
+                Block block = at(x, y, z);
+                return block != null && block.getLightOpacity() != 0;
+            }
+
+            @Override
+            public boolean stopsRain(int x, int y, int z) {
+                Block block = at(x, y, z);
+                return block != null && (block.getMaterial().blocksMovement() || block.getMaterial().isLiquid());
+            }
+
+            @Override
+            public void collect() {
+                mcc$mergeStorage();
+            }
+        }, 1);
+    }
+
+    public static int[] mcc$get$heightMap(Chunk c) {
+        if (c.mcc$ownHeights != null) return c.mcc$ownHeights;
+        if (!c.mcc$ofWorld()) return c.mcc$built().heights();
+        int[] out = new int[256];
+        for (int i = 0; i < 256; i++) out[i] = c.getHeightValue(i & 15, i >> 4);
+        return out;
+    }
+
+    /** In a chunk of the world the game keeps the heights itself, with every block that is set. */
+    public static void mcc$set$heightMap(Chunk c, int[] heights) {
+        if (!c.mcc$ofWorld()) c.mcc$built().heights(heights);
+    }
+
+    public static int[] mcc$get$precipitationHeightMap(Chunk c) {
+        if (!c.mcc$ofWorld()) return c.mcc$built().rain();
+        int[] out = new int[256];
+        for (int i = 0; i < 256; i++) out[i] = c.getPrecipitationHeight(i & 15, i >> 4);
+        return out;
+    }
+
+    public static void mcc$set$precipitationHeightMap(Chunk c, int[] heights) {
+        if (!c.mcc$ofWorld()) c.mcc$built().rain(heights);
+    }
+
+    public static int mcc$get$heightMapMinimum(Chunk c) {
+        if (!c.mcc$ofWorld()) return c.mcc$built().lowest();
+        int lowest = Integer.MAX_VALUE;
+        for (int i = 0; i < 256; i++) lowest = Math.min(lowest, c.getHeightValue(i & 15, i >> 4));
+        return lowest;
+    }
+
+    public static void mcc$set$heightMapMinimum(Chunk c, int lowest) {
+        if (!c.mcc$ofWorld()) c.mcc$built().lowest(lowest);
+    }
+
     public boolean isLit;
     public boolean sendUpdates;
     public boolean isGapLightingUpdated;
@@ -320,7 +446,7 @@ public class Chunk {
         this.xPosition = x;
         this.zPosition = z;
         this.modern = modern;
-        for (int i = 0; i < entityLists.length; i++) entityLists[i] = new ArrayList<>();
+        for (int i = 0; i < 16; i++) mcc$ownEntities[i] = new ArrayList<>();
     }
 
     public ChunkAccess mcc$modern() {
@@ -423,6 +549,7 @@ public class Chunk {
     public void mcc$rawStorageWrite(int x, int y, int z, Block block, int meta) {
         if (mcc$blocks != null) {
             if (y < 0 || y >= mcc$height) return;
+            mcc$built().raw(y);
             int i = index(x, y, z);
             if (block != null) mcc$blocks[i] = block;
             if (meta >= 0) mcc$meta[i] = (byte) meta;
@@ -460,25 +587,26 @@ public class Chunk {
         if (mcc$blocks != null) {
             if (y < 0 || y >= mcc$height) return false;
             int i = index(x, y, z);
+            Block old = mcc$blocks[i] == null ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.air : mcc$blocks[i];
+            var change = mcc$built().placing(x & 15, y, z & 15, block == null || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.air, old == block && (mcc$meta[i] & 15) == meta);
             mcc$blocks[i] = block;
             mcc$meta[i] = (byte) meta;
+            mcc$built().placed(x & 15, y, z & 15, change);
             return true;
         }
         return World.mcc$ownSetBlock(worldObj, wx(x), y, wz(z), block, meta, 2);
     }
 
     public int getHeightValue(int x, int z) {
-        if (mcc$blocks != null) {
-            for (int y = mcc$height - 1; y >= 0; y--) {
-                Block b = mcc$blocks[index(x, y, z)];
-                if (b != null && b.getLightOpacity() != 0) return y + 1;
-            }
-            return 0;
-        }
+        if (mcc$blocks != null) return mcc$built().height(x & 15, z & 15);
         return worldObj.getHeightValue(wx(x), wz(z));
     }
 
     public int getTopFilledSegment() {
+        if (mcc$blocks != null) {
+            mcc$mergeStorage();
+            return mcc$built().topSection();
+        }
         if (modern == null) return 0;
         int top = modern.getHighestFilledSectionIndex();
         return top < 0 ? 0 : modern.getSectionYFromSectionIndex(top) << 4;
@@ -710,10 +838,7 @@ public class Chunk {
 
     /** The height rain and snow fall to in the column (local coordinates). */
     public int getPrecipitationHeight(int x, int z) {
-        if (mcc$blocks != null || worldObj == null) {
-            int top = getHeightValue(x, z);
-            return top == 0 ? org.kylebeep.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK : top;
-        }
+        if (mcc$blocks != null || worldObj == null) return mcc$built().rain(x & 15, z & 15);
         return worldObj.getPrecipitationHeight(wx(x), wz(z));
     }
 
@@ -805,14 +930,20 @@ public class Chunk {
     }
 
     public boolean canBlockSeeTheSky(int x, int y, int z) {
+        if (mcc$blocks != null) return y >= getHeightValue(x, z);
         return worldObj.canBlockSeeTheSky(wx(x), y, wz(z));
     }
 
-    /** Nothing to compute: every write into the chunk already updates heights, sky light sources and light of the modern chunk ({@code RawStorageWrites} for sections). */
+    /**
+     * In a chunk of the world nothing to compute: every write into it already updates heights, sky light sources and light of the modern chunk
+     * ({@code RawStorageWrites} for sections). A mod's own chunk gets its heights.
+     */
     public void generateSkylightMap() {
+        if (mcc$blocks != null) mcc$built().generate();
     }
 
     public void generateHeightMap() {
+        if (mcc$blocks != null) mcc$built().generate();
     }
 
     public void resetRelightChecks() {
@@ -839,12 +970,12 @@ public class Chunk {
 
     /** Takes the entity out of the chunk's legacy lists; the world keeps it (mods move one between chunks this way). */
     public void removeEntity(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
-        for (List<Object> list : entityLists) list.remove(entity);
+        for (List<Object> list : mcc$ownEntities) list.remove(entity);
     }
 
     /** Takes the entity out of the list of a height section; the nearest one when the chunk has no such section. */
     public void removeEntityAtIndex(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, int section) {
-        entityLists[Math.max(0, Math.min(entityLists.length - 1, section))].remove(entity);
+        mcc$ownEntities[Math.max(0, Math.min(15, section))].remove(entity);
     }
 
     /** How much light the block at local coordinates absorbs ({@code func_150808_b}). */
@@ -862,9 +993,8 @@ public class Chunk {
     public void addEntity(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
         if (entity == null) return;
         hasEntities = true;
-        int section = (int) Math.floor(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posY(entity) / 16.0D);
-        entityLists[Math.max(0, Math.min(entityLists.length - 1, section))].add(entity);
-        if (mcc$blocks == null && modern != null && worldObj != null) worldObj.mcc$addWithoutEvent(entity);
+        if (mcc$ofWorld()) worldObj.mcc$addWithoutEvent(entity);
+        else mcc$ownEntities[mcc$listOf(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posY(entity))].add(entity);
     }
 
     public int getSavedLightValue(legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock type, int x, int y, int z) {

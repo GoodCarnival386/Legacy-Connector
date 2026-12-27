@@ -32,7 +32,8 @@ public class ModelMagmaCube extends ModelBase {
         if (slime.mcc$entity instanceof net.minecraft.world.entity.monster.Slime modern) {
             return net.minecraft.util.Mth.lerp(partialTicks, modern.oSquish, modern.squish);
         }
-        return slime.prevSquishFactor + (slime.squishFactor - slime.prevSquishFactor) * partialTicks;
+        float before = EntitySlime.mcc$get$prevSquishFactor(slime);
+        return before + (EntitySlime.mcc$get$squishFactor(slime) - before) * partialTicks;
     }
 
     @Override
