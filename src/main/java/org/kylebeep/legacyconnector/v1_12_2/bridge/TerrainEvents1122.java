@@ -7,6 +7,11 @@ import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import legacyconnector.v1_12_2.net.minecraft.world.biome.Biome;
+import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeForest;
+import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeJungle;
+import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomePlains;
+import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeSavanna;
+import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeTaiga;
 import legacyconnector.v1_12_2.net.minecraft.world.chunk.ChunkPrimer;
 import legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkGenerator;
 import legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge;
@@ -186,7 +191,8 @@ public final class TerrainEvents1122 {
     /**
      * What {@code ChunkGeneratorOverworld.populate} and the biome decorator it runs posted, with 1.12.2's default generator settings: a water lake was
      * asked for in one of four chunks and never in a desert, a lava lake in one of eight. The decorator gave no placement position. Ice spikes, rocks,
-     * wells and fossils were asked for in their own biomes only; a kind in {@code asked} already went out with its modern feature; the second FLOWERS and GRASS of the forest and plains classes are left out.
+     * wells and fossils were asked for in their own biomes only; a kind in {@code asked} already went out with its modern feature.
+     * The kinds a biome's own class asked for once more ({@link #before}, {@link #roof}, a jungle's melon and vines) went out besides the decorator's.
      */
     static void overworld(World world, Random rand, int chunkX, int chunkZ, IChunkGenerator generator, Biome biome, boolean decorate,
             java.util.function.Predicate<Object> asked) {
@@ -206,17 +212,54 @@ public final class TerrainEvents1122 {
     private static void decoration(World world, Random rand, int chunkX, int chunkZ, Biome biome,
             java.util.function.Predicate<Object> asked) {
         ChunkPos chunk = new ChunkPos(chunkX, chunkZ);
+        BlockPos corner = chunk.getBlock(0, 0, 0);
         if (biome == Biomes.MUTATED_ICE_FLATS) decorate(world, rand, chunk, DecorateBiomeEvent.Decorate.EventType.ICE, asked);
         if (biome == Biomes.REDWOOD_TAIGA || biome == Biomes.REDWOOD_TAIGA_HILLS || biome == Biomes.MUTATED_REDWOOD_TAIGA
                 || biome == Biomes.MUTATED_REDWOOD_TAIGA_HILLS) decorate(world, rand, chunk, DecorateBiomeEvent.Decorate.EventType.ROCK, asked);
+        if (biome == Biomes.ROOFED_FOREST || biome == Biomes.MUTATED_ROOFED_FOREST) roof(world, rand, chunk);
+        for (var type : before(biome, corner)) TerrainGen.decorate(world, rand, chunk, type);
         MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Pre(world, rand, chunk));
         ores(world, rand, chunkX, chunkZ);
         for (var type : DECORATIONS) decorate(world, rand, chunk, type, asked);
         MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Post(world, rand, chunk));
+        if (biome instanceof BiomeJungle) { // its melon and its vines
+            int x = rand.nextInt(16) + 8, z = rand.nextInt(16) + 8;
+            BlockPos at = corner.add(x, rand.nextInt(Math.max(1, world.getHeight(corner.add(x, 0, z)).getY() * 2)), z);
+            TerrainGen.decorate(world, rand, chunk, at, DecorateBiomeEvent.Decorate.EventType.PUMPKIN);
+            TerrainGen.decorate(world, rand, chunk, DecorateBiomeEvent.Decorate.EventType.GRASS);
+        }
         boolean desert = biome == Biomes.DESERT || biome == Biomes.DESERT_HILLS || biome == Biomes.MUTATED_DESERT;
         if (desert) decorate(world, rand, chunk, DecorateBiomeEvent.Decorate.EventType.DESERT_WELL, asked);
         if (desert || biome == Biomes.SWAMPLAND || biome == Biomes.MUTATED_SWAMPLAND) {
             decorate(world, rand, chunk, DecorateBiomeEvent.Decorate.EventType.FOSSIL, asked);
+        }
+    }
+
+    /** The questions a biome's class asked for its tall plants before its decorator asked for the same kinds again: mods that build on them had two tries there. */
+    private static java.util.List<DecorateBiomeEvent.Decorate.EventType> before(Biome biome, BlockPos corner) {
+        var flowers = DecorateBiomeEvent.Decorate.EventType.FLOWERS;
+        var grass = DecorateBiomeEvent.Decorate.EventType.GRASS;
+        if (biome instanceof BiomeForest || biome instanceof BiomeTaiga) return java.util.List.of(flowers);
+        if (biome instanceof BiomeSavanna) return java.util.List.of(grass);
+        if (!(biome instanceof BiomePlains)) return java.util.List.of();
+        boolean sunflowers = biome == Biomes.MUTATED_PLAINS;
+        if (BiomePlains.mcc$tulips(corner)) return sunflowers ? java.util.List.of(flowers) : java.util.List.of();
+        return sunflowers ? java.util.List.of(grass, flowers) : java.util.List.of(grass);
+    }
+
+    /**
+     * The roof of the roofed forest ({@code BiomeForest.addMushrooms}), before its decorator: for each of the chunk's sixteen squares a tree was asked for, one
+     * time in twenty a big mushroom and the tree only when that was denied. A mod that plants its own trees when asked got sixteen more tries here than elsewhere.
+     */
+    private static void roof(World world, Random rand, ChunkPos chunk) {
+        BlockPos corner = chunk.getBlock(0, 0, 0);
+        for (int i = 0; i < 4; i++) {
+            for (int j = 0; j < 4; j++) {
+                int x = i * 4 + 9 + rand.nextInt(3), z = j * 4 + 9 + rand.nextInt(3);
+                BlockPos at = world.getHeight(corner.add(x, 0, z));
+                if (rand.nextInt(20) == 0 && TerrainGen.decorate(world, rand, chunk, at, DecorateBiomeEvent.Decorate.EventType.BIG_SHROOM)) continue;
+                TerrainGen.decorate(world, rand, chunk, at, DecorateBiomeEvent.Decorate.EventType.TREE);
+            }
         }
     }
 

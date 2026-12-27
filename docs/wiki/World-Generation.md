@@ -27,7 +27,7 @@ gets the decoration events from its own decorator, a mod dimension from its own 
 a denied `Populate` `DUNGEON`, `LAVA` or `ICE` and a denied `Decorate` kind (trees, big mushrooms, flowers, grass, dead bushes, lily pads,
 mushrooms, reeds, pumpkins, cacti, springs, sand, clay and gravel disks, mossy rocks, ice spikes, desert wells, fossils) stop the game's features of that
 kind, in 1.7.10 and the versions on it and in 1.8.9 to 1.12.2 (`core/worldgen/DeniedKinds`, which tells trees and huge mushrooms by what a feature builds, whatever the biome, and the other kinds by the name of the `minecraft:` placed feature; switch
-`worldgen.deniedKinds`). Each event goes out once per chunk: when the first feature of its kind is about to be placed, which is before `Populate.Pre`,
+`worldgen.deniedKinds`). 1.12.2 also asked from the classes of some biomes: sixteen times for a tree in a roofed forest (one time in twenty for a big mushroom), once more for flowers in forests and taigas, for grass in plains and savannas, for grass and pumpkins in jungles. Otherwise each event goes out once per chunk: when the first feature of its kind is about to be placed, which is before `Populate.Pre`,
 or else with the other population events. A chunk of a legacy biome is not asked for decoration kinds (its own decorator does). A handler that
 throws has not denied. `ANIMALS` and water lakes (`LAKE`, which the game no longer has) and the Nether's and End's kinds that are denied change nothing.
 Failures of legacy code on these paths are logged through `core/worldgen/GenerationFailures`: mod, place and stack once per failing thing, then at
