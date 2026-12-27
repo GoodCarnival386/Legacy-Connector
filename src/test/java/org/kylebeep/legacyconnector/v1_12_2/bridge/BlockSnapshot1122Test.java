@@ -104,6 +104,7 @@ class BlockSnapshot1122Test {
             var own = new net.minecraft.nbt.CompoundTag();
             own.putString("id", "snapshots:machine");
             own.putInt("side", 4);
+            for (String axis : new String[] {"x", "y", "z"}) own.putInt(axis, 200); // saved with the place the snapshot was taken at, restored elsewhere
             var full = new net.minecraft.nbt.CompoundTag();
             full.put("legacy", own);
             var modern = net.neoforged.neoforge.common.util.BlockSnapshot.create(net.minecraft.world.level.Level.OVERWORLD, stone(), AT);
@@ -111,7 +112,7 @@ class BlockSnapshot1122Test {
             assertTrue(BlockSnapshot.mcc$of(modern).restoreToLocation(WorldBridge1122.wrap(level), OLD, false, true));
             var kept = host.saveWithoutMetadata(level.registryAccess()).getCompound("legacy");
             assertEquals(4, kept.getInt("side"));
-            assertEquals(AT.getY(), kept.getInt("y"));
+            assertEquals(java.util.List.of(AT.getX(), AT.getY(), AT.getZ()), java.util.List.of(kept.getInt("x"), kept.getInt("y"), kept.getInt("z")));
         } finally {
             type.set(null, before);
         }
