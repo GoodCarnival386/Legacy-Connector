@@ -12,12 +12,12 @@ public class CreativeTabs {
     @Deprecated
     public static CreativeTabs[] CREATIVE_TAB_ARRAY;
     // in 1.12.2's order, whose places are their numbers
-    public static final CreativeTabs BUILDING_BLOCKS = new CreativeTabs("buildingBlocks", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.BRICK_BLOCK));
-    public static final CreativeTabs DECORATIONS = new CreativeTabs("decorations", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.DOUBLE_PLANT, 1, 5));
+    public static final CreativeTabs BUILDING_BLOCKS = new CreativeTabs("buildingBlocks", () -> new ItemStack(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.gamesItem("brick_block")));
+    public static final CreativeTabs DECORATIONS = new CreativeTabs("decorations", () -> new ItemStack(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.gamesItem("double_plant"), 1, 5));
     public static final CreativeTabs REDSTONE = new CreativeTabs("redstone", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.REDSTONE));
-    public static final CreativeTabs TRANSPORTATION = new CreativeTabs("transportation", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.GOLDEN_RAIL));
+    public static final CreativeTabs TRANSPORTATION = new CreativeTabs("transportation", () -> new ItemStack(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.gamesItem("golden_rail")));
     /** The saved hotbars tab and (last) the survival inventory tab: the modern game's own, nothing is listed in them. */
-    public static final CreativeTabs HOTBAR = new CreativeTabs("hotbar", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.BOOKSHELF));
+    public static final CreativeTabs HOTBAR = new CreativeTabs("hotbar", () -> new ItemStack(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.gamesItem("bookshelf")));
     public static final CreativeTabs SEARCH = new CreativeTabs("search", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.COMPASS)).setBackgroundImageName("item_search.png");
     public static final CreativeTabs MISC = new CreativeTabs("misc", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.LAVA_BUCKET));
     public static final CreativeTabs FOOD = new CreativeTabs("food", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.APPLE));
@@ -25,7 +25,7 @@ public class CreativeTabs {
     public static final CreativeTabs COMBAT = new CreativeTabs("combat", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.GOLDEN_SWORD));
     public static final CreativeTabs BREWING = new CreativeTabs("brewing", () -> legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.addPotionToItemStack(new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.POTIONITEM),
             legacyconnector.v1_12_2.net.minecraft.init.PotionTypes.WATER));
-    public static final CreativeTabs INVENTORY = new CreativeTabs("inventory", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.CHEST)).setBackgroundImageName("inventory.png").setNoScrollbar().setNoTitle();
+    public static final CreativeTabs INVENTORY = new CreativeTabs("inventory", () -> new ItemStack(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.gamesItem("chest"))).setBackgroundImageName("inventory.png").setNoScrollbar().setNoTitle();
     public static final CreativeTabs MATERIALS = MISC;
 
     private final int index;
@@ -159,7 +159,7 @@ public class CreativeTabs {
     }
 
     public final void mcc$defaultDisplay(NonNullList<ItemStack> items) {
-        for (Item item : org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS.getValues()) {
+        for (Item item : org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS.mcc$shownOrder()) {
             try {
                 item.getSubItems(this, items);
             } catch (RuntimeException | LinkageError e) {

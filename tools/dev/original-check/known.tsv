@@ -107,6 +107,8 @@
 1.12.2	net.minecraft.item.ItemStack.getDisplayName()	.	names come from today's language file	23
 1.12.2	net.minecraft.item.ItemStack.getTextComponent()	.	names come from today's language file	17
 1.12.2	net.minecraft.item.ItemStack.onItemUse(EntityPlayer,World,BlockPos,EnumHand,EnumFacing,float,float,float)	.	without a world the original answers before it asks for one	5
+1.12.2	net.minecraft.block.Block.REGISTRY	.	the same entries in the order they joined: an item of a block joins when it is first asked for, so a walk of the blocks decides the numbers of worlds of earlier builds	1
+1.12.2	net.minecraft.item.Item.REGISTRY	.	the same entries in the order they joined: an item of a block joins when it is first asked for, so a walk of the blocks decides the numbers of worlds of earlier builds	1
 1.12.2	net.minecraft.item.crafting.CraftingManager.REGISTRY	.	the recipes of today's game, which the player crafts with
 1.12.2	net.minecraft.item.crafting.CraftingManager.findMatchingRecipe(InventoryCrafting,World)	.	the recipes of today's game, which the player crafts with	5
 1.12.2	net.minecraft.item.crafting.CraftingManager.getRecipeById(int)	.	the recipes of today's game, which the player crafts with	84
