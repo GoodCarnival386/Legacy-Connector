@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import java.lang.ref.SoftReference;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.resources.model.BlockStateModelLoader;
@@ -17,12 +18,17 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /**
  * 1.20.1's bakery kept the block state files in a field ({@code blockStateResources}), which hooks at its first model read (a connected-textures library
- * finds its own entries in them). 1.21.1 only passes them through the constructor: they are kept before the first model, the missing one, is registered.
+ * finds its own entries in them). 1.21.1 only passes them through the constructor: they are kept before the first model, the missing one, is registered,
+ * and let go when the models are in use (the manager keeps its bakery). Who asks after that gets them read again.
  */
 @Mixin(ModelBakery.class)
 public abstract class ModelBakeryBlockStateFiles1201Mixin implements ModelBakeryCompat.BlockStateFiles {
     @Unique
-    private Map<ResourceLocation, List<BlockStateModelLoader.LoadedJson>> legacyconnector$blockStateFiles = Map.of();
+    private Map<ResourceLocation, List<BlockStateModelLoader.LoadedJson>> legacyconnector$blockStateFiles;
+    @Unique
+    private boolean legacyconnector$blockStateFilesGone;
+    @Unique
+    private SoftReference<Map<ResourceLocation, List<BlockStateModelLoader.LoadedJson>>> legacyconnector$readAgain;
 
     @WrapOperation(method = "<init>", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/resources/model/ModelBakery;registerModel(Lnet/minecraft/client/resources/model/ModelResourceLocation;Lnet/minecraft/client/resources/model/UnbakedModel;)V"))
@@ -34,6 +40,17 @@ public abstract class ModelBakeryBlockStateFiles1201Mixin implements ModelBakery
 
     @Override
     public Map<ResourceLocation, List<BlockStateModelLoader.LoadedJson>> legacyconnector$blockStateResources() {
-        return this.legacyconnector$blockStateFiles;
+        var files = this.legacyconnector$blockStateFiles;
+        if (files != null) return files;
+        if (!this.legacyconnector$blockStateFilesGone) return Map.of();
+        files = this.legacyconnector$readAgain == null ? null : this.legacyconnector$readAgain.get();
+        if (files == null) this.legacyconnector$readAgain = new SoftReference<>(files = ModelBakeryCompat.readBlockStateFiles());
+        return files;
+    }
+
+    @Override
+    public void legacyconnector$letGoOfBlockStateFiles() {
+        this.legacyconnector$blockStateFilesGone = this.legacyconnector$blockStateFiles != null;
+        this.legacyconnector$blockStateFiles = null;
     }
 }

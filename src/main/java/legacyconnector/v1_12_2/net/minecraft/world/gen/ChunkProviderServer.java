@@ -122,8 +122,8 @@ public class ChunkProviderServer implements IChunkProvider {
         if (access() instanceof net.minecraft.server.level.ServerLevel sl) World.mcc$loadForAction(sl, x, z);
         Chunk loaded = mcc$chunkInView(x, z);
         if (loaded != null) return loaded;
-        // A stand-in owns a 1.5 MB block buffer: a mod that probes the same unloaded chunks again and again (an explosion that walks a whole
-        // radius asks per block) froze the server for a minute allocating them, so the most recent ones are kept.
+        // Mods probe the same unloaded chunks again and again (an explosion that walks a whole radius asks per block), and a mod that writes into a
+        // stand-in reads its blocks back: the most recent ones are kept. One nobody wrote to has no block buffer.
         long key = legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos.asLong(x, z);
         synchronized (mcc$standIns) {
             Chunk stand = mcc$standIns.get(key);

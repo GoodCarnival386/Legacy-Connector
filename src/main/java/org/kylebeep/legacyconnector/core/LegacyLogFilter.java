@@ -13,9 +13,24 @@ import org.apache.logging.log4j.core.filter.AbstractFilter;
  * only (Immersive Engineering's ores share a class with its machines) is one modern entity block; world generation queues a
  * placeholder block entity for every placement and the chunk warns, once per block, when the metadata has none. That is
  * hundreds of lines per generated chunk; for any other block the warning still shows.
+ *
+ * <p>Also NeoForge's line for a client class a dedicated server refused, from the second time on once the log has said whose handler asks for it: such a
+ * handler asks on every tick (about 40 lines a second while a player rides, #724).
  */
 public final class LegacyLogFilter extends AbstractFilter {
     private static final String FAILED = "Tried to load a block entity for block Block{";
+
+    private static final java.util.Set<String> REFUSED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** The log has explained that a mod asks for this client class ({@code net.minecraft.client.X}) on a dedicated server. */
+    public static void explained(String clientClass) {
+        REFUSED.add("Attempted to load class " + clientClass.replace('.', '/') + " for invalid dist DEDICATED_SERVER");
+    }
+
+    /** Whether this line of NeoForge's side check only repeats what {@link #explained} was told. */
+    static boolean repeats(String logger, String text) {
+        return !REFUSED.isEmpty() && logger != null && logger.endsWith(".RuntimeDistCleaner") && REFUSED.contains(text);
+    }
 
     private LegacyLogFilter() {
         super(Filter.Result.NEUTRAL, Filter.Result.NEUTRAL);
@@ -33,6 +48,7 @@ public final class LegacyLogFilter extends AbstractFilter {
 
     @Override
     public Filter.Result filter(LogEvent event) {
+        if (!REFUSED.isEmpty() && repeats(event.getLoggerName(), event.getMessage().getFormattedMessage())) return Filter.Result.DENY;
         if (!"net.minecraft.world.level.chunk.LevelChunk".equals(event.getLoggerName())) return Filter.Result.NEUTRAL;
         String text = event.getMessage().getFormattedMessage();
         if (!text.startsWith(FAILED)) return Filter.Result.NEUTRAL;

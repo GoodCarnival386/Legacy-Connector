@@ -94,6 +94,13 @@ class Mc1161JarsTest {
         assertEquals(LegacyVersion.V1_16_5, source("e.jar", "[32.0,)", "[1.16.1,)", "net/minecraft/world/biome/MobSpawnInfo"));
     }
 
+    /** A range open to the front ({@code [1.15.2,)}) and a Forge 31 bound: a class name only 1.16.1's MCP names have decides. */
+    @Test
+    void anOpenRangeWithA1161ClassNameIsA1161Jar() throws IOException {
+        org.junit.jupiter.api.Assumptions.assumeTrue(org.kylebeep.legacyconnector.loader.transform.Mcp1165Names.get("1.16.1").available());
+        assertEquals(LegacyVersion.V1_16_1, source("i.jar", "[31,)", "[1.15.2,)", "net/minecraft/util/text/TextProcessing$ICharacterConsumer"));
+    }
+
     @Test
     void later116IsNot() throws IOException {
         assertEquals(LegacyVersion.V1_16_5, source("f.jar", "[36,)", "[1.16.5]", null));

@@ -751,6 +751,7 @@ public final class EventBridge1710 {
             if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel sl
                     && sl.getChunkSource().getGenerator() instanceof org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator g) g.bind(sl);
         });
+        org.kylebeep.legacyconnector.core.WeatherStep.register(gameBus, new OwnWeather1710());
         gameBus.addListener((LevelEvent.Load e) -> worldEvent(e.getLevel(), WorldEvent.Load::new));
         gameBus.addListener((LevelEvent.Unload e) -> {
             worldEvent(e.getLevel(), WorldEvent.Unload::new);
@@ -1736,12 +1737,16 @@ public final class EventBridge1710 {
         e.getAffectedEntities().removeIf(entity -> !keptEntities.contains(entity));
     }
 
-    /** Provider classes that declare their own {@code updateWeather} (a mod's dimension), by class. */
-    private static final ClassValue<Boolean> OWN_WEATHER = new ClassValue<>() {
+    /** Provider classes that declare their own {@code updateWeather} and {@code calculateInitialWeather} (a mod's dimension), by class. */
+    private static final ClassValue<boolean[]> OWN_WEATHER = new ClassValue<>() {
         @Override
-        protected Boolean computeValue(Class<?> type) {
+        protected boolean[] computeValue(Class<?> type) {
+            return new boolean[] {declares(type, "updateWeather"), declares(type, "calculateInitialWeather")};
+        }
+
+        private static boolean declares(Class<?> type, String method) {
             for (Class<?> c = type; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
-                if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "updateWeather")) return true;
+                if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, method)) return true;
             }
             return false;
         }
@@ -1751,22 +1756,43 @@ public final class EventBridge1710 {
     /**
      * 1.7.10's World.tick called {@code provider.updateWeather()} every tick on both sides, and mods' dimensions keep their state
      * there: Witchery's dream world finds out there whether a sleeper has a nightmare (dark sky, disturbed cotton drops instead of
-     * wispy cotton). The modern level runs the weather itself, so only providers that declare their own are called.
+     * wispy cotton). Only providers that declare their own are called; on the server theirs is the weather step ({@code WeatherStep}).
      */
-    private static void providerWeather(net.minecraft.world.level.Level level) {
+    static boolean providerWeather(net.minecraft.world.level.Level level, boolean start) {
+        if (level instanceof net.minecraft.server.level.ServerLevel sl && org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions.emptyPlaceholder(sl)) return false;
         World world = World.mcc$wrap(level);
         var provider = world == null ? null : World.mcc$get$provider(world);
-        if (provider == null || !OWN_WEATHER.get(provider.getClass())) return;
+        if (provider == null || !OWN_WEATHER.get(provider.getClass())[start ? 1 : 0]) return false;
         try {
-            provider.updateWeather();
+            if (start) {
+                org.kylebeep.legacyconnector.core.WeatherStep.clear(level);
+                provider.calculateInitialWeather();
+            } else {
+                provider.updateWeather();
+            }
+            return true;
         } catch (RuntimeException | LinkageError e) {
-            if (WEATHER_FAILURES.add(provider.getClass())) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Events").warn("updateWeather of {} failed (logged once)", provider.getClass().getName(), e);
+            if (WEATHER_FAILURES.add(provider.getClass())) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Events").warn("The weather of {} failed (logged once)", provider.getClass().getName(), e);
+            return false;
+        }
+    }
+
+    /** The 1.7.10 dimensions' own weather. */
+    static final class OwnWeather1710 implements org.kylebeep.legacyconnector.core.WeatherStep.Own {
+        @Override
+        public boolean step(net.minecraft.server.level.ServerLevel level) {
+            return providerWeather(level, false);
+        }
+
+        @Override
+        public void start(net.minecraft.world.level.Level level) {
+            providerWeather(level, true);
         }
     }
 
     private static void worldTick(net.minecraft.world.level.Level level, TickEvent.Phase phase) {
         if (level instanceof net.minecraft.server.level.ServerLevel sl && org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions.emptyPlaceholder(sl)) return; // no world of 1.7.10's
-        if (phase == TickEvent.Phase.START) providerWeather(level);
+        if (phase == TickEvent.Phase.START && level.isClientSide) providerWeather(level, false);
         // 1.7.10 posted WorldTickEvent for server worlds only (the client had ClientTickEvent); handlers cast event.world to
         // WorldServer without checking the side (Galacticraft's TickHandlerServer).
         if (level.isClientSide) return;
