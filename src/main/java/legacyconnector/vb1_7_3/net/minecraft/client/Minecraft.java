@@ -40,8 +40,14 @@ public class Minecraft {
     private volatile World mcc$clientWorld, mcc$serverWorld;
     static {
         // mods keep the shared instance for good, and with it the last world a callback ran on
-        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(()->INSTANCE.mcc$serverWorld=null);
-        org.kylebeep.legacyconnector.core.WorldStateReset.onWorldLeft(()->INSTANCE.mcc$clientWorld=null);
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(()->{
+            INSTANCE.mcc$serverWorld=null;
+            INSTANCE.cameraEntity=null;
+        });
+        org.kylebeep.legacyconnector.core.WorldStateReset.onWorldLeft(()->{
+            INSTANCE.mcc$clientWorld=null;
+            INSTANCE.clientCamera=null;
+        });
     }
     /** True on the client's render thread; tests substitute it ({@link #mcc$clientThreadCheck}). */
     private static volatile java.util.function.BooleanSupplier CLIENT_THREAD=Minecraft::mcc$renderThread;
@@ -181,6 +187,12 @@ public class Minecraft {
     public volatile boolean paused;
     public TextureManager textureManager = TextureManager.mcc$instance();
     public legacyconnector.vb1_7_3.net.minecraft.client.particle.ParticleManager particleManager=new legacyconnector.vb1_7_3.net.minecraft.client.particle.ParticleManager();
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            var particles = mcc$instance().particleManager;
+            if (particles != null) particles.setWorld(null);
+        });
+    }
     public TextRenderer textRenderer = TextRenderer.mcc$instance();
     public legacyconnector.vb1_7_3.net.minecraft.client.sound.SoundManager soundManager = new legacyconnector.vb1_7_3.net.minecraft.client.sound.SoundManager();
     /** The legacy screen shown, if any. */

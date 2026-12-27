@@ -88,6 +88,13 @@ public final class LegacyAccessTransformers {
         byClass.computeIfAbsent(owner, k -> new ArrayList<>()).add(new Entry(access, finalChange, member, desc));
     }
 
+    /** What the entries say, as part of a cache key: the same text whatever order the jars were found in. */
+    public String key() {
+        StringBuilder out = new StringBuilder();
+        new java.util.TreeMap<>(byClass).forEach((owner, entries) -> out.append(owner).append(entries.stream().map(Entry::toString).sorted().toList()).append('\n'));
+        return out.toString();
+    }
+
     public boolean isEmpty() {
         return byClass.isEmpty();
     }

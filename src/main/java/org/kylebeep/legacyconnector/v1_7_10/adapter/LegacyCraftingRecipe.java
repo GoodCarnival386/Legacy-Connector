@@ -57,6 +57,7 @@ public final class LegacyCraftingRecipe implements CraftingRecipe {
      * recipes that ask its size (4 or 9 slots) or read fixed slots matched nothing smaller: the view is at least 3x3, the input in its upper left (#665).
      */
     static InventoryCrafting view(CraftingInput input) {
+        long generation = LAST_VIEW.generation();
         View last = LAST_VIEW.get();
         int width = gridSide(input.width()), size = width * gridSide(input.height());
         if (last != null && last.input() == input && last.items().size() == size) {
@@ -66,7 +67,7 @@ public final class LegacyCraftingRecipe implements CraftingRecipe {
         }
         NonNullList<ItemStack> items = gridItems(input);
         InventoryCrafting inventory = newView(input, items);
-        LAST_VIEW.set(new View(input, items, inventory));
+        LAST_VIEW.setIfCurrent(generation, new View(input, items, inventory));
         return inventory;
     }
 

@@ -1282,7 +1282,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             transformer.modernLibraries(modernLibs);
             MixinOnlyJars.adopt(legacy, List.of(modsDir, modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
             phases.end("links between versions");
-            Map<LegacyVersion, byte[]> fullSet = modSetDigests(legacy, loading, bridges, crossVersion, bundledElsewhere, modernLibs, fit.fingerprint());
+            Map<LegacyVersion, byte[]> fullSet = modSetDigests(legacy, loading, bridges, crossVersion, bundledElsewhere, modernLibs, fit.owners().isEmpty() ? "" : fit.fingerprint());
             listsOf.sets(listKeys(fullSet));
             // 1.20.1 translations are keyed on the jar and the launch-wide inputs only; what each asked about the other jars is in its dependency file
             // (TranslationDeps), so a changed mod set re-translates the jars whose answers changed, not all of them
@@ -1370,7 +1370,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             if (!donatedLibs.isEmpty()) {
                 for (var e : donatedLibs.entrySet()) modernLibs = modernLibs.withJar(e.getKey(), e.getValue());
                 transformer.modernLibraries(modernLibs);
-                fullSet.putAll(modSetDigests(legacy, loading, bridges, crossVersion, bundledElsewhere, modernLibs, fit.fingerprint()));
+                fullSet.putAll(modSetDigests(legacy, loading, bridges, crossVersion, bundledElsewhere, modernLibs, fit.owners().isEmpty() ? "" : fit.fingerprint()));
                 modSet = new EnumMap<>(fullSet);
                 if (recordDeps) modSet.put(LegacyVersion.V1_20_1, baseDigest1201(bridges)); // the donated libraries are for the other versions
                 for (LegacyVersion v : PER_JAR) modSet.put(v, hostedKey);
@@ -2251,14 +2251,23 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         // calls into other versions' classes are rewritten only while the cross-version bridge is on
         byte[] bridge = ("|crossVersion=" + !"false".equalsIgnoreCase(LoaderFlags.CROSS_VERSION.get()) + "|" + crossFit).getBytes(StandardCharsets.UTF_8);
         digests.forEach((v, md) -> md.update(bridge));
+        // a jar of any version widens classes of all of them, also without a coremod; the in-place versions' classes are not touched
+        byte[] access = ("|access=" + org.kylebeep.legacyconnector.loader.transform.LegacyAccessTransformers.of(loading).key()).getBytes(StandardCharsets.UTF_8);
+        digests.forEach((v, md) -> {
+            if (v != LegacyVersion.V1_20_1) md.update(access);
+        });
         Map<LegacyVersion, byte[]> out = new EnumMap<>(LegacyVersion.class);
         digests.forEach((v, md) -> out.put(v, md.digest()));
         saveDigestStore();
-        return withOtherCoremodInputs(out, loading);
+        return withOtherCoremodInputs(out, loading, !crossFit.isEmpty());
     }
 
-    /** Coremod APIs are shared by some versions, and ForeignCoremods can run a different API's transformers over these classes too. */
-    private static Map<LegacyVersion, byte[]> withOtherCoremodInputs(Map<LegacyVersion, byte[]> local, List<LegacyJar> loading) {
+    /**
+     * Coremod APIs are shared by some versions, and ForeignCoremods can run a different API's transformers over these classes too. With {@code crossCalls} the
+     * jars of the other families count as well: calls into their classes are written after what those declare (CrossVersionCalls), which can change
+     * while every class name stays.
+     */
+    private static Map<LegacyVersion, byte[]> withOtherCoremodInputs(Map<LegacyVersion, byte[]> local, List<LegacyJar> loading, boolean crossCalls) {
         Set<LegacyVersion> activeApis = java.util.EnumSet.noneOf(LegacyVersion.class);
         for (LegacyJar jar : loading) {
             if (jar.coreModClass != null && !jar.coreModClass.isBlank() && LegacyCoreModTransformers.supports(jar.version)) {
@@ -2267,11 +2276,14 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
         Map<LegacyVersion, byte[]> out = new EnumMap<>(local);
         for (LegacyVersion target : local.keySet()) {
-            if (!LegacyCoreModTransformers.supports(target)) continue;
+            if (target == LegacyVersion.V1_20_1) continue; // translated in place: no legacy coremod and no bridged call in it
             MessageDigest md = null;
             for (var foreign : local.entrySet()) {
                 LegacyVersion source = foreign.getKey();
-                if (source == target || !LegacyCoreModTransformers.supports(source) || !activeApis.contains(LegacyCoreModTransformers.apiFor(source))) continue;
+                if (source == target) continue;
+                boolean patches = LegacyCoreModTransformers.supports(target) && LegacyCoreModTransformers.supports(source)
+                        && activeApis.contains(LegacyCoreModTransformers.apiFor(source));
+                if (!patches && !(crossCalls && source.family() != target.family())) continue;
                 if (md == null) {
                     md = SplitPackageResolver.sha256();
                     md.update(local.get(target));

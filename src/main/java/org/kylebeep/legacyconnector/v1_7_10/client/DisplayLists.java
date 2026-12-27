@@ -53,6 +53,8 @@ public final class DisplayLists {
         RenderContext.SlotState slot;
         /** Copies per state of a list that is called under several, null until {@link BakedLists} finds that out; render thread only. */
         KeptDraw.Store<RenderContext.BakeState, Entry> kept;
+        /** The passes over it that no copy can draw, null until there was one. */
+        KeptDraw.Layers layers;
 
         Entry(Runnable[] actions) {
             this.actions = actions;
@@ -203,7 +205,18 @@ public final class DisplayLists {
         try {
             if (bake && depth[0] == 1 && !e.off && BakedLists.tryCall(e)) return;
             if (e.kept != null && depth[0] == 1 && BakedLists.drawKept(e.kept)) return;
-            for (Runnable a : e.actions) a.run();
+            KeptDraw.Layers layers = depth[0] != 1 ? null : e.layers != null ? e.layers : e.kept != null ? e.kept.layers : null;
+            if (layers == null || !layers.wantsBox() || !KeptDraw.Layers.watching(KeptDraw.frame()) || !RenderContext.measure()) {
+                for (Runnable a : e.actions) a.run();
+                return;
+            }
+            float[] box = null;
+            try {
+                for (Runnable a : e.actions) a.run();
+            } finally {
+                box = RenderContext.measured();
+            }
+            layers.box(box);
         } finally {
             depth[0]--;
         }
@@ -216,7 +229,7 @@ public final class DisplayLists {
 
     /** Baked list counts for logs and probes. */
     public static String bakeStats() {
-        return BakedLists.stats();
+        return BakedLists.stats() + ", " + KeptDraw.Layers.writtenOut + " written out for another pass";
     }
 
     /** Drops every baked mesh (the atlas was stitched again: the baked texture coordinates are stale). */

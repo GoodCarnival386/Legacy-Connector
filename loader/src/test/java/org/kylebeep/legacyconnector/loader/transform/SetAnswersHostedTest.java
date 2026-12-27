@@ -115,6 +115,33 @@ class SetAnswersHostedTest {
         assertEquals("self ", changed(file, List.of(taken)), "a declaration there or taken out");
     }
 
+    /** The access transformer of any jar of the set, also of another version's and without a coremod, is applied to every jar's classes. */
+    @Test
+    void anotherJarsAccessTransformerCounts() throws Exception {
+        ClassWriter w = new ClassWriter(0);
+        w.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, "mod/User", null, "java/lang/Object", null);
+        w.visitField(Opcodes.ACC_PRIVATE, "hidden", "I", null, null).visitEnd();
+        w.visitEnd();
+        Path file = translated(w.toByteArray(), List.of());
+        assertNull(widened(file, w.toByteArray(), "public other.Thing x"));
+        assertEquals("self ", widened(file, w.toByteArray(), "public mod.User hidden"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private String widened(Path file, byte[] mod, String line) throws Exception {
+        Path other = dir.resolve("other" + n++ + ".jar");
+        try (var out = new JarOutputStream(Files.newOutputStream(other))) {
+            out.putNextEntry(new JarEntry("META-INF/other_at.cfg"));
+            out.write(line.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        LegacyJar widens = new LegacyJar(other);
+        widens.version = LegacyVersion.V1_12_2;
+        widens.accessTransformer = "other_at.cfg";
+        LegacyJarTransformer transformer = transformer().accessTransformers(LegacyAccessTransformers.of(List.of(widens)));
+        return TranslationDeps.mismatch(file, launch(transformer, List.of(jar("mod.jar", mod)), new Map[1]), new byte[] {9});
+    }
+
     @Test
     void aFieldACoremodAddsCountsForTheClassesThatNameIt() throws Exception {
         String game = "net/minecraft/block/Block", version = LegacyVersion.V1_7_10.id();

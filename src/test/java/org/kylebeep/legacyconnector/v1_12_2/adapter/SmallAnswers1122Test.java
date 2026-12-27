@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.v1_12_2.adapter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -21,6 +23,23 @@ class SmallAnswers1122Test {
     @BeforeAll
     static void boot() {
         GameForTests.boot();
+    }
+
+    @Test
+    void tileDispatcherDropsItsFrameButKeepsRendererRegistrations() throws Exception {
+        var dispatcher = TileEntityRendererDispatcher.instance;
+        var renderer = dispatcher.getRenderer(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySign.class);
+        dispatcher.world = Allocated.of(legacyconnector.v1_12_2.net.minecraft.client.multiplayer.WorldClient.class);
+        dispatcher.entity = Allocated.of(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem.class);
+        var hit = TileEntityRendererDispatcher.class.getDeclaredField("mcc$local_cameraHitResult");
+        hit.setAccessible(true);
+        TileEntityRendererDispatcher.mcc$set$cameraHitResult(dispatcher,
+                new RayTraceResult(new Vec3d(0, 0, 0), EnumFacing.UP, BlockPos.ORIGIN));
+        org.kylebeep.legacyconnector.core.WorldStateReset.clientLoggedOut();
+        assertNull(dispatcher.world);
+        assertNull(dispatcher.entity);
+        assertNull(hit.get(dispatcher));
+        assertSame(renderer, dispatcher.getRenderer(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySign.class));
     }
 
     @Test
