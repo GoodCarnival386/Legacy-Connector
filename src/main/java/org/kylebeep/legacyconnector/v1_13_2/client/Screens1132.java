@@ -5,9 +5,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 
 /** Screens and their lists: members 1.14 dropped (forward stage Y0, forward/1.13.2/mc-calls.tsv names each). Client only. */
 public final class Screens1132 {
@@ -43,5 +46,15 @@ public final class Screens1132 {
     /** {@code GuiSlot.getAmountScrolled()}. */
     public static int scrolled(AbstractSelectionList<?> list) {
         return (int) list.getScrollAmount();
+    }
+
+    /** Forge 25's {@code DrawBlockHighlightEvent.getPlayer()}: whose view is drawn. */
+    public static Player highlightPlayer(RenderHighlightEvent event) {
+        return event.getCamera().getEntity() instanceof Player player ? player : Minecraft.getInstance().player;
+    }
+
+    /** Forge 25's {@code DrawBlockHighlightEvent.getSubID()}, always 0. */
+    public static int highlightPart(RenderHighlightEvent event) {
+        return 0;
     }
 }

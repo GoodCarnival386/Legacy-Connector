@@ -412,3 +412,13 @@ legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper	regist
 # who opened or was looted (parameters with a name since 1.14)
 org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192	func_186470_a	(Lnet/minecraft/world/entity/player/Player;)Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	lootPlayer	-
 org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192	func_186472_a	(Lnet/minecraft/world/entity/Entity;)Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyLootContextBuilder1192;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	lootEntity	-
+# moving, looking, blasts, loot conditions and Forge event getters of that time (Asked1132)
+net/minecraft/world/entity/Entity	func_70091_d	(Lnet/minecraft/world/entity/MoverType;DDD)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Asked1132	move	-
+net/minecraft/world/entity/Entity	func_174822_a	(DFLnet/minecraft/world/level/ClipContext$Fluid;)Lnet/minecraft/world/phys/HitResult;	org/kylebeep/legacyconnector/v1_13_2/migrate/Asked1132	rayTrace	-
+net/minecraft/world/level/Level	func_72842_a	(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;)F	org/kylebeep/legacyconnector/v1_13_2/migrate/Asked1132	blockDensity	-
+net/minecraft/world/level/block/state/BlockState	func_196941_a	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;FI)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Asked1132	dropWithChance	-
+net/minecraft/world/level/storage/loot/predicates/LootItemCondition	func_186618_a	(Ljava/util/Random;Lnet/minecraft/world/level/storage/loot/LootContext;)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/Asked1132	test	-
+net/minecraft/world/item/Item	isRepairable	()Z	org/kylebeep/legacyconnector/v1_13_2/migrate/Asked1132	isRepairable	-
+net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$RightClickBlock	getHitVec	()Lnet/minecraft/world/phys/Vec3;	org/kylebeep/legacyconnector/v1_13_2/migrate/Asked1132	hitPoint	-
+net/neoforged/neoforge/client/event/RenderHighlightEvent	getPlayer	()Lnet/minecraft/world/entity/player/Player;	org/kylebeep/legacyconnector/v1_13_2/client/Screens1132	highlightPlayer	-
+net/neoforged/neoforge/client/event/RenderHighlightEvent	getSubID	()I	org/kylebeep/legacyconnector/v1_13_2/client/Screens1132	highlightPart	-
