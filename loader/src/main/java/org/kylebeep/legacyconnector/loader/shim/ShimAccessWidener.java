@@ -340,6 +340,8 @@ public final class ShimAccessWidener {
         return type.startsWith("java/") || type.startsWith("com/google/") || type.startsWith("org/apache/") ? desc : null;
     }
 
+    private static final java.util.regex.Pattern UNNAMED_METHOD = java.util.regex.Pattern.compile("func_\\d+_[A-Za-z]+_?");
+
     /** MCP method names of 1.7.10 and 1.12.2 (vanilla's, private ones included); empty when the tables are not on the classpath. */
     private static java.util.Set<String> vanillaMethodNames;
 
@@ -364,8 +366,10 @@ public final class ShimAccessWidener {
      * methods with access transformers (an AI mod's look helper calls {@code EntityLookHelper.updateRotation}, private in 1.12) and the
      * shim, written to match vanilla, keeps them private: the call failed with IllegalAccessError on every mob tick. The shim's own helpers
      * (no vanilla name) stay private. javac already calls private methods with invokevirtual, so a mod's override of an opened method
-     * now takes part, as it did with FML's access transformers. Constructors the same way (CodeChickenLib opens
-     * {@code ItemOverrideList()}, ChickenChunks subclasses through it).
+     * now takes part, as it did with FML's access transformers.
+     *
+     * <p>A method MCP never named stands in the shim under its raw id ({@code func_149807_p}), which only the original's own methods have: it opens
+     * too. So does a private constructor made of the old game's types alone; one that takes a modern object is the shim's own.
      */
     static int openVanillaPrivates(ClassNode node) {
         if ((node.access & Opcodes.ACC_INTERFACE) != 0) return 0;
@@ -374,8 +378,9 @@ public final class ShimAccessWidener {
         int n = 0;
         for (MethodNode m : node.methods) {
             if ((m.access & Opcodes.ACC_PRIVATE) == 0 || (m.access & (Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE)) != 0) continue;
-            boolean constructor = m.name.equals("<init>") && (node.access & Opcodes.ACC_ENUM) == 0;
-            if (!constructor && (m.name.startsWith("<") || m.name.startsWith("lambda$") || m.name.startsWith("mcc$") || !names.contains(m.name))) continue;
+            boolean open = m.name.equals("<init>") ? (node.access & Opcodes.ACC_ENUM) == 0 && !m.desc.contains("Lnet/minecraft/")
+                    : names.contains(m.name) || UNNAMED_METHOD.matcher(m.name).matches();
+            if (!open || m.name.startsWith("lambda$") || m.name.startsWith("mcc$")) continue;
             m.access = (m.access & ~Opcodes.ACC_PRIVATE) | Opcodes.ACC_PUBLIC;
             n++;
         }
