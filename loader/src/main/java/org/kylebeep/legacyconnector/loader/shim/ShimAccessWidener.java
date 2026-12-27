@@ -364,7 +364,8 @@ public final class ShimAccessWidener {
      * methods with access transformers (an AI mod's look helper calls {@code EntityLookHelper.updateRotation}, private in 1.12) and the
      * shim, written to match vanilla, keeps them private: the call failed with IllegalAccessError on every mob tick. The shim's own helpers
      * (no vanilla name) stay private. javac already calls private methods with invokevirtual, so a mod's override of an opened method
-     * now takes part, as it did with FML's access transformers.
+     * now takes part, as it did with FML's access transformers. Constructors the same way (CodeChickenLib opens
+     * {@code ItemOverrideList()}, ChickenChunks subclasses through it).
      */
     static int openVanillaPrivates(ClassNode node) {
         if ((node.access & Opcodes.ACC_INTERFACE) != 0) return 0;
@@ -373,7 +374,8 @@ public final class ShimAccessWidener {
         int n = 0;
         for (MethodNode m : node.methods) {
             if ((m.access & Opcodes.ACC_PRIVATE) == 0 || (m.access & (Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE)) != 0) continue;
-            if (m.name.startsWith("<") || m.name.startsWith("lambda$") || m.name.startsWith("mcc$") || !names.contains(m.name)) continue;
+            boolean constructor = m.name.equals("<init>") && (node.access & Opcodes.ACC_ENUM) == 0;
+            if (!constructor && (m.name.startsWith("<") || m.name.startsWith("lambda$") || m.name.startsWith("mcc$") || !names.contains(m.name))) continue;
             m.access = (m.access & ~Opcodes.ACC_PRIVATE) | Opcodes.ACC_PUBLIC;
             n++;
         }
