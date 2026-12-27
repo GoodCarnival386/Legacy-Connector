@@ -47,6 +47,28 @@ public class BlockFalling extends Block {
         if (!world.isRemote) mcc$tryToFall(this, world, x, y, z);
     }
 
+    /** The block that began to fall in the running update tick, where from and when. */
+    private record Leaving(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos from, net.minecraft.world.entity.Entity falling, long tick) {}
+
+    private static Leaving mcc$leaving;
+
+    /**
+     * A write of legacy code to the live level. 1.7.10's falling entity took its block away on its own first tick, and died when the block was no longer there: a mod's
+     * marker block that calls the game's {@code updateTick} and then builds in its own place never fell. The modern entity takes the block at once, fell all the same,
+     * and the marker built a second time where it landed (#788).
+     */
+    public static void mcc$wrote(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
+        Leaving l = mcc$leaving;
+        if (l == null || l.level != level || !l.from.equals(pos)) return;
+        mcc$leaving = null;
+        if (l.tick == l.level.getGameTime()) l.falling.discard();
+    }
+
+    /** The update tick is over: what is written there from now on does not concern the falling block. */
+    public static void mcc$updateTickOver() {
+        mcc$leaving = null;
+    }
+
     /** {@code func_149830_m}: starts falling (or, in generation, drops straight to the ground) when the block below is free. */
     static void mcc$tryToFall(Block self, World world, int x, int y, int z) {
         if (!canFallBelow(world, x, y - 1, z) || y < world.mcc$buildBottom()) return;
@@ -61,6 +83,7 @@ public class BlockFalling extends Block {
                 var data = be != null ? be.saveWithoutMetadata(level.registryAccess()) : null;
                 var falling = net.minecraft.world.entity.item.FallingBlockEntity.fall(level, pos, state);
                 if (data != null && falling.blockData == null) falling.blockData = data;
+                mcc$leaving = new Leaving(level, pos.immutable(), falling, level.getGameTime());
                 if (self instanceof BlockFalling own && org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(falling) instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityFallingBlock legacy) {
                     try {
                         own.onStartFalling(legacy);

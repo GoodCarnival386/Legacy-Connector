@@ -1512,6 +1512,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (meta == 0) state = mcc$attachTorch(p, state);
         // a waterloggable block written into water holds it (a generator's stairs in the sea, a mod's ladder placed underwater), as modern placement does
         state = org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyWaterlogging.inWater(state, genLevel, p);
+        legacyconnector.v1_7_10.net.minecraft.block.BlockFalling.mcc$wrote(genLevel, p);
         // 1.7.10 (Chunk.func_150807_a) did nothing and returned false for the block and metadata already there. The modern call would get the
         // same answer, but under NeoForge's block snapshot capture (bone meal, item use) it adds a snapshot and removes it again with a linear
         // search, so a generator rewriting its own blocks (a huge tree laying leaves over leaves) turned quadratic and stalled the server.
