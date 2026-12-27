@@ -55,9 +55,14 @@ public final class Occlusion1144 {
     private static final int FULL_BRIGHT = 0xF000F0;
 
     /** Whether the class comes from a mod whose blocks still answered the 1.14 way. */
-    static boolean oldBlock(Class<?> c) {
-        if (c.getName().startsWith("net.minecraft.")) return false;
+    static boolean oldBlock(Block block) {
+        return oldBlock(block.getClass(), BuiltInRegistries.BLOCK.getKey(block).getNamespace());
+    }
+
+    /** A block of a 1.14.4 or 1.13.2 mod: its class is from the mod's jar, or the mod made it right from a class of the game ({@code new DoorBlock(...)}) and owns its name. */
+    static boolean oldBlock(Class<?> c, String namespace) {
         String v = LegacyCallers.sourceVersion(c);
+        if (v.isEmpty()) v = LegacyCallers.registeredBy(namespace);
         return v.startsWith("1.14") || v.startsWith("1.13");
     }
 
@@ -65,7 +70,7 @@ public final class Occlusion1144 {
     public static void apply() {
         int changed = 0;
         for (Block block : BuiltInRegistries.BLOCK) {
-            if (!oldBlock(block.getClass())) continue;
+            if (!oldBlock(block)) continue;
             try {
                 if (block instanceof LightSource s) emissive(block, s);
                 if (apply(block)) changed++;

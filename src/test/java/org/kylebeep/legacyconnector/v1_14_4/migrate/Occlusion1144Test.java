@@ -145,6 +145,26 @@ class Occlusion1144Test {
                 BlockBehaviour.Properties.of()) {}), "stairs answer for the block they are made of");
     }
 
+    /** {@code new DoorBlock(...)} in a mod: the class is the game's, the name tells whose block it is. */
+    @Test
+    void aBlockMadeFromTheGamesClassIsItsModsByName() throws Exception {
+        var field = org.kylebeep.legacyconnector.util.LegacyCallers.class.getDeclaredField("REGISTERED_BY");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var owners = (Map<String, String>) field.get(null);
+        owners.put("oldglass", "1.14.4");
+        owners.put("olderglass", "1.13.2");
+        owners.put("newerglass", "1.15.2");
+        try {
+            assertTrue(Occlusion1144.oldBlock(TransparentBlock.class, "oldglass"));
+            assertTrue(Occlusion1144.oldBlock(TransparentBlock.class, "olderglass"));
+            assertFalse(Occlusion1144.oldBlock(TransparentBlock.class, "newerglass"));
+            assertFalse(Occlusion1144.oldBlock(Blocks.GLASS));
+        } finally {
+            owners.keySet().removeAll(List.of("oldglass", "olderglass", "newerglass"));
+        }
+    }
+
     /** What a stone at the origin sees: {@code neighbour} on every side. */
     private record Beside(BlockState neighbour) implements BlockGetter {
         @Override
