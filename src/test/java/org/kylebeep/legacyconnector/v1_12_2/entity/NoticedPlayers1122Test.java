@@ -51,13 +51,19 @@ class NoticedPlayers1122Test {
         var view = (legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer) org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(player);
         double[] factor = {0.5D};
         java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingEvent.LivingVisibilityEvent> handler = e -> e.modifyVisibility(factor[0]);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(handler);
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        var shutdown = bus.getClass().getDeclaredField("shutdown");
+        shutdown.setAccessible(true);
+        boolean wasShutDown = shutdown.getBoolean(bus);
+        bus.start(); // the game starts it once the mods are loaded
+        bus.addListener(net.neoforged.neoforge.event.entity.living.LivingEvent.LivingVisibilityEvent.class, handler);
         try {
             assertEquals(4.0D, legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.getPlayerVisibilityDistance(view, 8.0D, 16.0D));
             factor[0] = 3.0D;
             assertEquals(16.0D, legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.getPlayerVisibilityDistance(view, 8.0D, 16.0D));
         } finally {
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(handler);
+            bus.unregister(handler);
+            shutdown.setBoolean(bus, wasShutDown);
         }
     }
 }
