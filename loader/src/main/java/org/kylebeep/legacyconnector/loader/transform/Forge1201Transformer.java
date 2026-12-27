@@ -1782,7 +1782,8 @@ public final class Forge1201Transformer {
             viaCalls += GenericListenerType1201.apply(node);
             // Forge's EventAccessTransformer: non-private @SubscribeEvent methods (and their class) were public at load, so its bus registered them
             viaCalls += SubscriberAccess1201.apply(node);
-            int forgeBusDefaults = ForgeBusDefault1201.apply(node, hierarchy, shim);
+            int forgeBusDefaults = ForgeBusDefault1201.apply(node, hierarchy, shim,
+                    ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132) ? ForgeBusDefault1201.MAIN_BUS_1132 : java.util.Set.of());
             int containedHandlers = ContainHandlers1201.apply(node, hierarchy, shim);
             int vertexBridges = VertexConsumerBridge1201.apply(node);
             rewrites += RegistryBufBridge1201.apply(node, hierarchy);
