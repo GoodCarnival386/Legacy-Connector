@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.List;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.kylebeep.legacyconnector.client.LegacyArmorPose;
 import org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists;
 import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 
@@ -11,7 +13,7 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
  * 1.7.10 model part. Rendering applies the legacy transform (rotation point, Z-Y-X rotation, offsets) to the active
  * {@link PoseStack} and emits the boxes into an entity buffer for the currently bound texture.
  */
-public class ModelRenderer implements org.kylebeep.legacyconnector.client.LegacyArmorPose.Part {
+public class ModelRenderer implements LegacyArmorPose.Part {
     public float textureWidth;
     public float textureHeight;
     private int textureOffsetX;
@@ -166,12 +168,16 @@ public class ModelRenderer implements org.kylebeep.legacyconnector.client.Legacy
     }
 
     @Override
-    public float mcc$reach(int side) {
+    public float mcc$reach(Vector3f direction, float scale) {
         float reach = Float.NEGATIVE_INFINITY;
-        for (Object o : cubeList) if (o instanceof ModelBox box) reach = Math.max(reach, Math.max(box.posX1 * side, box.posX2 * side));
+        for (Object o : cubeList) if (o instanceof ModelBox box) {
+            reach = Math.max(reach, LegacyArmorPose.boxReach(direction, box.posX1, box.posY1, box.posZ1, box.posX2, box.posY2, box.posZ2));
+        }
         if (childModels != null) for (Object o : childModels) {
             ModelRenderer child = (ModelRenderer) o;
-            if (child.showModel && !child.isHidden) reach = Math.max(reach, (child.rotationPointX + child.offsetX * 16.0F) * side + child.mcc$reach(side));
+            if (child.showModel && !child.isHidden) reach = Math.max(reach, LegacyArmorPose.childReach(child, direction, scale,
+                    child.rotationPointX, child.rotationPointY, child.rotationPointZ, child.offsetX, child.offsetY, child.offsetZ,
+                    child.rotateAngleX, child.rotateAngleY, child.rotateAngleZ));
         }
         return reach;
     }

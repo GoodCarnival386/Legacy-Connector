@@ -4,6 +4,8 @@ import com.google.common.collect.Lists;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.kylebeep.legacyconnector.client.LegacyArmorPose;
 import org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists;
 import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 
@@ -12,7 +14,7 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
  * stack and emits the boxes as modern cubes into an entity buffer for the bound texture, with the current colour and lightmap
  * coordinates. Inside a display list being compiled the draw is recorded and replayed with each call of the list.
  */
-public class ModelRenderer implements org.kylebeep.legacyconnector.client.LegacyArmorPose.Part {
+public class ModelRenderer implements LegacyArmorPose.Part {
     public float textureWidth;
     public float textureHeight;
     private int textureOffsetX;
@@ -173,11 +175,15 @@ public class ModelRenderer implements org.kylebeep.legacyconnector.client.Legacy
     }
 
     @Override
-    public float mcc$reach(int side) {
+    public float mcc$reach(Vector3f direction, float scale) {
         float reach = Float.NEGATIVE_INFINITY;
-        for (ModelBox box : cubeList) reach = Math.max(reach, Math.max(box.posX1 * side, box.posX2 * side));
+        for (ModelBox box : cubeList) {
+            reach = Math.max(reach, LegacyArmorPose.boxReach(direction, box.posX1, box.posY1, box.posZ1, box.posX2, box.posY2, box.posZ2));
+        }
         if (childModels != null) for (ModelRenderer child : childModels) {
-            if (child.showModel && !child.isHidden) reach = Math.max(reach, (child.rotationPointX + child.offsetX * 16.0F) * side + child.mcc$reach(side));
+            if (child.showModel && !child.isHidden) reach = Math.max(reach, LegacyArmorPose.childReach(child, direction, scale,
+                    child.rotationPointX, child.rotationPointY, child.rotationPointZ, child.offsetX, child.offsetY, child.offsetZ,
+                    child.rotateAngleX, child.rotateAngleY, child.rotateAngleZ));
         }
         return reach;
     }
