@@ -526,4 +526,26 @@ class Notch125To147Test {
         assertTrue(m.contains("y3.g:Ljava/util/List;"), m.toString());
         assertTrue(m.contains("MazeData.g:Ljava/util/List;"), m.toString());
     }
+
+    /** The new letter with the old signature is another 1.4.7 method (the icon of a render pass): the mod's method must not become an override of that one. */
+    @Test
+    void overrideWhoseOldSignatureIsAnotherMethodToday() throws IOException {
+        String table = "C\tc\tbbb\tup\nC\tc\tccc\tur\nB\tc\tbbb\ta\t(II)I\tup\ta\t(Lur;I)I\n";
+        Notch125To147.Table t = Notch125To147.parse(new BufferedReader(new StringReader(table)))[0];
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, "ItemX", null, "bbb", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "a", "(II)I", null, null);
+        mv.visitCode();
+        mv.visitInsn(Opcodes.ICONST_1);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        Map<String, byte[]> classes = new LinkedHashMap<>();
+        classes.put("ItemX", cw.toByteArray());
+        Notch125To147.apply(t, NotchNames.get("1.4.7"), classes);
+        List<String> m = members(classes.get("ItemX"));
+        assertFalse(m.contains("decl a(II)I"), "the colour is not the icon: " + m);
+        assertTrue(m.contains("decl a(Lur;I)I"), "the 1.4.7 shaped bridge: " + m);
+        assertTrue(m.contains("ItemX.mcc125$was$a$a(II)I"), "the bridge calls the original: " + m);
+    }
 }

@@ -37,6 +37,7 @@ public class ModelRenderer {
     public float offsetX;
     public float offsetY;
     public float offsetZ;
+    private final org.kylebeep.legacyconnector.v1_7_10.client.PartLayers mcc$layers = new org.kylebeep.legacyconnector.v1_7_10.client.PartLayers(this::mcc$boxes);
 
     public ModelRenderer(ModelBase model, String boxNameIn) {
         textureWidth = 64.0F;
@@ -183,6 +184,10 @@ public class ModelRenderer {
         if (rotateAngleX != 0 || rotateAngleY != 0 || rotateAngleZ != 0) pose.mulPose(new Quaternionf().rotationZYX(rotateAngleZ, rotateAngleY, rotateAngleX));
     }
 
+    private void mcc$boxes(org.kylebeep.legacyconnector.v1_7_10.client.PartLayers.Boxes to) {
+        for (ModelBox b : cubeList) to.box(b.posX1, b.posY1, b.posZ1, b.posX2, b.posY2, b.posZ2, b.mcc$grow);
+    }
+
     private void draw(PoseStack pose, float scale) {
         if (cubeList.isEmpty()) return;
         // modern cubes are emitted in 1/16 units; legacy code passes the unit scale explicitly (almost always 1/16)
@@ -191,7 +196,7 @@ public class ModelRenderer {
             pose.pushPose();
             pose.scale(scale * 16.0F, scale * 16.0F, scale * 16.0F);
         }
-        var buffer = RenderContext.modelBuffer();
+        var buffer = RenderContext.modelBuffer(mcc$layers, pose.last());
         int light = RenderContext.vertexLight(), overlay = RenderContext.overlay(), color = RenderContext.argb();
         boolean ownDraw = false, apart = RenderContext.flatBoxesApart(), flat = false;
         for (ModelBox box : cubeList) {
@@ -200,7 +205,7 @@ public class ModelRenderer {
             else if (box.mcc$cube != null) box.mcc$cube.compile(pose.last(), buffer, light, overlay, color);
         }
         if (flat) { // after the others: it ends the buffer they were written to
-            var flats = RenderContext.flatModelBuffer();
+            var flats = RenderContext.flatModelBuffer(mcc$layers, pose.last());
             for (ModelBox box : cubeList) {
                 if (box.mcc$flat && box.mcc$cube != null && !ModelBox.mcc$drawsItself(box)) box.mcc$cube.compile(pose.last(), flats, light, overlay, color);
             }

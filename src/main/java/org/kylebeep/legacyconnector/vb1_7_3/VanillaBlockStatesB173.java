@@ -9,10 +9,14 @@ import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.RailShape;
 
 /** Beta metadata fields on native states; placement and paired-block updates belong to the World bridge. */
 public final class VanillaBlockStatesB173 {
     private VanillaBlockStatesB173(){}
+
+    private static final RailShape[] RAIL_SHAPES={RailShape.NORTH_SOUTH,RailShape.EAST_WEST,RailShape.ASCENDING_EAST,RailShape.ASCENDING_WEST,
+            RailShape.ASCENDING_NORTH,RailShape.ASCENDING_SOUTH,RailShape.SOUTH_EAST,RailShape.SOUTH_WEST,RailShape.NORTH_WEST,RailShape.NORTH_EAST};
 
     /** Null means this utility does not handle the id. Existing unrelated state properties are retained. */
     public static BlockState modernState(int id,int meta,BlockState base){
@@ -32,6 +36,12 @@ public final class VanillaBlockStatesB173 {
         if(id==96&&base.is(Blocks.OAK_TRAPDOOR))return base.setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,
                 switch(meta&3){case 1->Direction.SOUTH;case 2->Direction.WEST;case 3->Direction.EAST;default->Direction.NORTH;})
                 .setValue(net.minecraft.world.level.block.TrapDoorBlock.HALF,Half.BOTTOM).setValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN,(meta&4)!=0);
+        // rails: the shapes are in Beta's order; the powered and the detector rail are always straight and keep their state in bit 8
+        if(id==66&&base.is(Blocks.RAIL))return base.setValue(net.minecraft.world.level.block.RailBlock.SHAPE,RAIL_SHAPES[Math.min(meta&15,9)]);
+        if(id==27&&base.is(Blocks.POWERED_RAIL))return base.setValue(net.minecraft.world.level.block.PoweredRailBlock.SHAPE,RAIL_SHAPES[Math.min(meta&7,5)])
+                .setValue(net.minecraft.world.level.block.PoweredRailBlock.POWERED,(meta&8)!=0);
+        if(id==28&&base.is(Blocks.DETECTOR_RAIL))return base.setValue(net.minecraft.world.level.block.DetectorRailBlock.SHAPE,RAIL_SHAPES[Math.min(meta&7,5)])
+                .setValue(net.minecraft.world.level.block.DetectorRailBlock.POWERED,(meta&8)!=0);
         if(isTorch(id,base)){
             meta&=15;
             var torch=id==50?(meta>=1&&meta<=4?Blocks.WALL_TORCH:Blocks.TORCH)
@@ -87,6 +97,8 @@ public final class VanillaBlockStatesB173 {
                 ||(id==75||id==76)&&(state.is(Blocks.REDSTONE_TORCH)||state.is(Blocks.REDSTONE_WALL_TORCH));
     }
 
+    private static int railMeta(RailShape shape){return java.util.Arrays.asList(RAIL_SHAPES).indexOf(shape);}
+
     /** Null means unsupported. Do not interpret modern upper-door hinge bits as Beta metadata. */
     public static Integer legacyMeta(BlockState state){
         if(state.is(Blocks.JUKEBOX))return state.getValue(net.minecraft.world.level.block.JukeboxBlock.HAS_RECORD)?1:0;
@@ -98,6 +110,11 @@ public final class VanillaBlockStatesB173 {
         if(state.is(Blocks.CARVED_PUMPKIN)||state.is(Blocks.JACK_O_LANTERN))return state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).get2DDataValue();
         if(state.is(Blocks.REPEATER))return state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).get2DDataValue()|state.getValue(net.minecraft.world.level.block.RepeaterBlock.DELAY)-1<<2;
         if(state.is(Blocks.OAK_TRAPDOOR))return (state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).get3DDataValue()-2)|(state.getValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN)?4:0);
+        if(state.is(Blocks.RAIL))return railMeta(state.getValue(net.minecraft.world.level.block.RailBlock.SHAPE));
+        if(state.is(Blocks.POWERED_RAIL))return railMeta(state.getValue(net.minecraft.world.level.block.PoweredRailBlock.SHAPE))
+                |(state.getValue(net.minecraft.world.level.block.PoweredRailBlock.POWERED)?8:0);
+        if(state.is(Blocks.DETECTOR_RAIL))return railMeta(state.getValue(net.minecraft.world.level.block.DetectorRailBlock.SHAPE))
+                |(state.getValue(net.minecraft.world.level.block.DetectorRailBlock.POWERED)?8:0);
         if(state.is(Blocks.TORCH)||state.is(Blocks.REDSTONE_TORCH))return 5;
         if(state.is(Blocks.WALL_TORCH)||state.is(Blocks.REDSTONE_WALL_TORCH))
             return switch(state.getValue(WallTorchBlock.FACING)){case EAST->1;case WEST->2;case SOUTH->3;case NORTH->4;default->throw new IllegalStateException("Nonhorizontal torch facing");};

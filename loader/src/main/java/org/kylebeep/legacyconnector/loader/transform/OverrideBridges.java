@@ -206,6 +206,11 @@ public final class OverrideBridges {
 
     /** Adds {@code public name newDesc} to the class, calling {@code owner.name oldDesc} on this. */
     public static void emit(ClassVisitor cv, String owner, String name, String oldDesc, String newDesc, Plan plan) {
+        emit(cv, owner, name, name, oldDesc, newDesc, plan);
+    }
+
+    /** The same for a mod's method that is called {@code own}. */
+    static void emit(ClassVisitor cv, String owner, String name, String own, String oldDesc, String newDesc, Plan plan) {
         Type[] o = Type.getArgumentTypes(oldDesc), n = Type.getArgumentTypes(newDesc);
         Type ro = Type.getReturnType(oldDesc), rn = Type.getReturnType(newDesc);
         MethodVisitor mv = cv.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, name, newDesc, null, null);
@@ -235,7 +240,7 @@ public final class OverrideBridges {
             }
             stack += o[i].getSize();
         }
-        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner, name, oldDesc, false);
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner, own, oldDesc, false);
         if (rn.getSort() == Type.VOID) {
             if (ro.getSort() != Type.VOID) mv.visitInsn(ro.getSize() == 2 ? Opcodes.POP2 : Opcodes.POP);
             mv.visitInsn(Opcodes.RETURN);
