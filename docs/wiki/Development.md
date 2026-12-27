@@ -157,7 +157,9 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   another jar it looked up (`peer`), names it asked for (`SetView`), installed mods, classes of other legacy versions. Only the translation itself is saved
   then, for every jar whose answers are all the same; the entry is noted for the new set. In shared code a new look at the set goes through `SetView`,
   `TranslationDeps.asked` or `TranslationDeps.record`, with its answer in `SetAnswersHosted` or `LegacyJarTransformer.answer`. The shared cache and the
-  donors' copies keep the whole set in their names. Check with `tools/dev/perf/translation-changes.sh <jars> <mc> <heap> <step ...>`: it takes jars out,
+  donors' copies keep the whole set in their names. Other versions served by an active legacy coremod API are part of the fast-path key: both the
+  transformer code and references from its peers can change how it patches this version's classes. Check with
+  `tools/dev/perf/translation-changes.sh <jars> <mc> <heap> <step ...>`: it takes jars out,
   puts them back or changes them, starts a server with the cache as it was left and with an empty one, and compares the two caches byte for byte.
 - **API-only libraries beside native 1.12.2 replacements.** Put the original Forge 1.12.2 API jar under `mods/1.12.2/api/` and set
   `mods.alias.<legacy-id>=<native-id>` in `config/legacyconnector.properties` (for example, `mods.alias.tconstruct=modernfoundry`). The
