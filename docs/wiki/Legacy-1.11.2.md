@@ -8,7 +8,8 @@ Status: **alpha, on by default (`versions.minecraft1112=false` turns it off)**. 
 
 Not a new shim. A 1.11.2 jar is a **source version** (`LegacyVersion.V1_11_2`, `LegacyJar.sourceVersion`): it is translated and hosted as a 1.12.2 jar (`LegacyJar.version`
 stays `V1_12_2`, same shim, same platform), with the 1.11.2 names, signatures and calls rewritten first. Recognition (`Mc1112Jars`): the folder `mods/1.11.2/`, a declared
-version (`mcmod.info` `mcversion`, `@Mod(acceptedMinecraftVersions)`), or class evidence when nothing is declared.
+version (`mcmod.info` `mcversion`, `@Mod(acceptedMinecraftVersions)`), or class evidence when nothing is declared. When the accepted versions span several
+(`[1.11.2,)`), the one version `mcmod.info` or the folder names counts, for 1.8.9 to 1.11.2 alike (`BuiltFor1122`), unless the classes use later names.
 
 ## What the forward layer translates
 
