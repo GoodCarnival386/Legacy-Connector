@@ -13,6 +13,10 @@
 - **Content packs of 1.7.10 mods load with their mod.**
 - **Spell-casting mobs of 1.12.2 mods cast their spells again,** and thorns armor answers the attacks of old mods' mobs (1.7.10 and 1.12.2; by maxgamer134).
 - **1.12.2 mods recognize the game's own items again,** such as wool, redstone and skulls: a mod that placed or painted with orange wool got white (by maxgamer134).
+- **About 160 old game functions give the original answers again** for 1.7.10 and 1.12.2 mods, such as the map colors of dyes, compass directions and terrain noise. They were found by running the original game's functions beside ours.
+- **PortalMod's portals (1.16.5) are still there when you come back,** and so are other things of 1.13.2 to 1.16.5 mods that come and go with the land around them.
+- **1.12.2 packs with SuperMartijn642's Core Lib no longer break when mining,** Decocraft props no longer freeze the server, and turned buildings keep their stairs and doors the right way round.
+- **Dimensions of Beta 1.7.3 mods have only their own land:** no more End towers in the Skylands. Land that already exists stays as it is.
 - **Mobs of 1.3.2, 1.1 and 1.0 mods wear their own skins.**
 - **Joining a world with Dragon Mounts (1.19.2) no longer ends in a network error;** other 1.18.2 and 1.19.2 mods that bring their own kind of data benefit too.
 - **Tools of Tinkers' Construct (1.16.5) can be made,** from the part to the finished pickaxe.

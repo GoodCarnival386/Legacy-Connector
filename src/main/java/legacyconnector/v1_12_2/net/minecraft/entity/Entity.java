@@ -680,8 +680,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public static void mcc$set$isDead(Entity e, boolean v) {
         // never the virtual setDead(): a mod's setDead() override ends with `isDead = true` (vanilla's own body), which would recurse forever
-        if (v) e.mcc$markDead();
-        else e.mcc$local_isDead = false;
+        if (v) {
+            e.mcc$markDead();
+            return;
+        }
+        e.mcc$local_isDead = false;
+        // an entity the mod kept after its removal and spawns again; a player's return is the game's own matter
+        var m = e.mcc$entity;
+        if (m != null && m.isRemoved() && !(m instanceof net.minecraft.world.entity.player.Player)) m.revive();
     }
 
     public static float mcc$get$width(Entity e) {
@@ -1770,7 +1776,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
                 && m.level() instanceof net.minecraft.server.level.ServerLevel sl && !m.isRemoved()) {
             var server = sl.getServer();
             if (server != null) {
-                server.tell(new net.minecraft.server.TickTask(server.getTickCount(), m::discard));
+                server.tell(new net.minecraft.server.TickTask(server.getTickCount(), () -> {
+                    if (mcc$local_isDead) m.discard(); // a mod may have taken it back until then
+                }));
                 return;
             }
         }

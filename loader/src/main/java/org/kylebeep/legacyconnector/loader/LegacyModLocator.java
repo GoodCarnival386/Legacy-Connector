@@ -1812,6 +1812,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LOG.warn("Legacy Connector: {}", need.message().replace("{0}", list));
             if ("CLIENT".equals(side())) pipeline.addIssue(ModLoadingIssue.warning(need.message(), list));
         });
+        org.kylebeep.legacyconnector.loader.compat.LibraryNotices1122.find(modsDir, modern, jars).forEach((message, names) -> {
+            String list = String.join(", ", names);
+            LOG.warn("Legacy Connector: {}", message.replace("{0}", list));
+            if ("CLIENT".equals(side())) pipeline.addIssue(ModLoadingIssue.warning(message, list));
+        });
     }
 
     /**

@@ -20,19 +20,17 @@ public final class FlatBoxes {
      * both sides. One without extent in two axes or more stays empty, as mods say "nothing" with it.
      */
     public static VoxelShape collision(double x1, double y1, double z1, double x2, double y2, double z2) {
+        double[] held = held(x1, y1, z1, x2, y2, z2);
+        return held == null ? Shapes.create(x1, y1, z1, x2, y2, z2) : Shapes.create(held[0], held[1], held[2], held[3], held[4], held[5]);
+    }
+
+    /** A box that is flat in exactly one axis with its hair of thickness, as its six edges; null for any other box. */
+    static double[] held(double x1, double y1, double z1, double x2, double y2, double z2) {
         boolean x = flat(x1, x2), y = flat(y1, y2), z = flat(z1, z2);
-        if (x ? !y && !z : y != z) {
-            if (y) {
-                y1 = y2 - THIN;
-            } else if (x) {
-                x1 -= THIN / 2;
-                x2 += THIN / 2;
-            } else {
-                z1 -= THIN / 2;
-                z2 += THIN / 2;
-            }
-        }
-        return Shapes.create(x1, y1, z1, x2, y2, z2);
+        if (!(x ? !y && !z : y != z)) return null;
+        if (y) return new double[] {x1, y2 - THIN, z1, x2, y2, z2};
+        if (x) return new double[] {x1 - THIN / 2, y1, z1, x2 + THIN / 2, y2, z2};
+        return new double[] {x1, y1, z1 - THIN / 2, x2, y2, z2 + THIN / 2};
     }
 
     public static VoxelShape collision(AABB box) {

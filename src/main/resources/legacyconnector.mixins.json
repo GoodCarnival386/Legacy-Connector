@@ -7,6 +7,7 @@
   "mixins": [
     "BlockableEventLoopReceiverTasksMixin", "PackFilterSectionMixin", "WorldGenSettingsStableLegacy1182Mixin", "WorldDimensionsStableLegacy1182Mixin", "DustParticleOptionsColorAccess", "DustColorTransitionOptionsColorAccess", "PlayerDisplayNameAccess",
     "PassengerTickMixin",
+    "ScoreboardNamedTeamMixin",
     "BlockStateMaterialAccess1192", "BlockStateFluidInitGuardMixin", "BlockStateSolidLegacy1192Mixin", "FlowingFluidMaterial1192Mixin", "SpawnUtilGolemMaterial1192Mixin",
     "FolderSourceLegacy1192Mixin",
     "MobCategoryNamesLegacy1201Mixin", "BiomeSpawnersLegacy1201Mixin", "StructureSpawnOverridesLegacy1201Mixin",
@@ -124,7 +125,7 @@
     "IngredientSerializerLegacy1201Mixin",
     "ServerPlayerExitPortalLegacy1201Mixin", "ServerPlayerTravelEventLegacy1201Mixin",
     "ServerLevelChunkPosLegacy1165Mixin", "EntitySectionCallbackLegacy1165Mixin",
-    "ServerLevelEntityRemovedLegacy1165Mixin", "ServerEntityCallbacksLegacy1165Mixin",
+    "ServerLevelEntityRemovedLegacy1165Mixin", "PersistentEntitySectionManagerUnsavedLegacy1165Mixin", "ServerEntityCallbacksLegacy1165Mixin",
     "BaseContainerCapabilitiesLegacy1201Mixin",
     "FurnaceCapabilitiesLegacy1201Mixin",
     "BlockSoilLegacy1201Mixin", "BlockStateSoilLegacy1201Mixin",
