@@ -778,12 +778,12 @@ public final class DeferredGenWrites {
         server.tell(new net.minecraft.server.TickTask(server.getTickCount(), task));
     }
 
-    /** The key of an unloaded chunk next to a block near a chunk border (diagonals included), else Long.MIN_VALUE. */
-    private static long missingNeighbour(ServerLevel level, BlockPos pos) {
+    /** The key of an unloaded chunk in the reach of {@code block} at this place (diagonals included), else Long.MIN_VALUE. */
+    private static long missingNeighbour(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.Block block) {
         int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
-        int lx = pos.getX() & 15, lz = pos.getZ() & 15;
-        // onPlace and neighbour checks reach two blocks out (a hopper reads the signal of its neighbours' neighbours)
-        int dx0 = lx <= 1 ? -1 : 0, dx1 = lx >= 14 ? 1 : 0, dz0 = lz <= 1 ? -1 : 0, dz1 = lz >= 14 ? 1 : 0;
+        // onPlace and neighbour checks reach two blocks out, some blocks were seen to look further
+        int reach = org.kylebeep.legacyconnector.core.worldgen.WaitingBlockReach.of(block);
+        int dx0 = (pos.getX() - reach >> 4) - cx, dx1 = (pos.getX() + reach >> 4) - cx, dz0 = (pos.getZ() - reach >> 4) - cz, dz1 = (pos.getZ() + reach >> 4) - cz;
         for (int dx = dx0; dx <= dx1; dx++) {
             for (int dz = dz0; dz <= dz1; dz++) {
                 if ((dx | dz) != 0 && level.getChunkSource().getChunkNow(cx + dx, cz + dz) == null) return ChunkPos.asLong(cx + dx, cz + dz);
@@ -1279,7 +1279,7 @@ public final class DeferredGenWrites {
             try {
                 // a block on a chunk border whose neighbouring chunk is not loaded (onPlace of hoppers, rails, redstone reads the
                 // neighbours, and waits on the main thread for that chunk): wait for the neighbour's load instead
-                if (waitsForNeighbour(level, pos, key)) {
+                if (waitsForNeighbour(level, pos, key, value >= 0 ? stateOf(value).getBlock() : level.getBlockState(pos).getBlock())) {
                     putBack(level, key, x, y, z, value, source);
                     return;
                 }
@@ -1288,7 +1288,9 @@ public final class DeferredGenWrites {
                 BlockState next = value >= 0 ? settle(level, pos, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(level, stateOf(value), pos, true), (value & FROM_WALLS) != 0)
                         : BlockBridge.withMeta(current, -1 - value);
                 if (next == current) return;
-                if (level.setBlock(pos, next, WRITE_FLAGS) || value >= 0) refreshShapes(level, pos);
+                org.kylebeep.legacyconnector.core.worldgen.WaitingBlockReach.placing(next.getBlock(), pos.getX(), pos.getZ(), () -> {
+                    if (level.setBlock(pos, next, WRITE_FLAGS) || value >= 0) refreshShapes(level, pos);
+                });
                 if (value >= 0 && (value & SET_AGAIN) != 0) keepSetAgain(level, pos, next, WRITE_FLAGS);
             } catch (RuntimeException e) {
                 LOG.debug("Deferred legacy generation write at {} failed", pos, e);
@@ -1296,14 +1298,15 @@ public final class DeferredGenWrites {
         });
         for (Write w : waiting.others) {
             try {
-                if (waitsForNeighbour(level, w.pos, key)) {
+                if (waitsForNeighbour(level, w.pos, key, (w.state != null ? w.state : level.getBlockState(w.pos)).getBlock())) {
                     queue(level, key, there -> there.others.add(w), false);
                     continue;
                 }
                 if(w.durable!=0){applyIntercepted(level,level,w,key);continue;}
                 if (w.meta == REDSTONE_UPDATE) {
                     BlockState there = level.getBlockState(w.pos);
-                    there.handleNeighborChanged(level, w.pos, there.getBlock(), w.pos, false);
+                    org.kylebeep.legacyconnector.core.worldgen.WaitingBlockReach.placing(there.getBlock(), w.pos.getX(), w.pos.getZ(),
+                            () -> there.handleNeighborChanged(level, w.pos, there.getBlock(), w.pos, false));
                     continue;
                 }
                 if (w.attach != null) {
@@ -1317,8 +1320,10 @@ public final class DeferredGenWrites {
                 BlockState next = w.state != null ? settle(level, w.pos, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deepslateOre(level, w.state, w.pos, true), w.meta == META_FROM_WALLS)
                         : BlockBridge.withMeta(level.getBlockState(w.pos), w.meta);
                 forget(level, w);
-                level.setBlock(w.pos, next, WRITE_FLAGS);
-                refreshShapes(level, w.pos);
+                org.kylebeep.legacyconnector.core.worldgen.WaitingBlockReach.placing(next.getBlock(), w.pos.getX(), w.pos.getZ(), () -> {
+                    level.setBlock(w.pos, next, WRITE_FLAGS);
+                    refreshShapes(level, w.pos);
+                });
             } catch (RuntimeException e) {
                 if(w.durable!=0)retain(level,w,key);
                 LOG.debug("Deferred legacy generation write at {} failed", w.pos, e);
@@ -1327,14 +1332,16 @@ public final class DeferredGenWrites {
         if (waiting.told != null) waiting.told.long2ObjectEntrySet().forEach(e -> {
             BlockPos pos = BlockPos.of(e.getLongKey());
             try {
-                if (waitsForNeighbour(level, pos, key)) {
+                if (waitsForNeighbour(level, pos, key, level.getBlockState(pos).getBlock())) {
                     queue(level, key, there -> {
                         there.tell(e.getLongKey(), e.getValue());
                         return true;
                     }, false);
                     return;
                 }
-                level.getBlockState(pos).handleNeighborChanged(level, pos, e.getValue().getBlock(), pos, false);
+                BlockState there = level.getBlockState(pos);
+                org.kylebeep.legacyconnector.core.worldgen.WaitingBlockReach.placing(there.getBlock(), pos.getX(), pos.getZ(),
+                        () -> there.handleNeighborChanged(level, pos, e.getValue().getBlock(), pos, false));
                 refreshShapes(level, pos); // a fence connects to the one beside it
             } catch (RuntimeException x) {
                 LOG.debug("Deferred neighbour update at {} failed", pos, x);
@@ -1343,8 +1350,8 @@ public final class DeferredGenWrites {
     }
 
     /** Whether a write must wait for a chunk beside its own, whose load then looks at this chunk again. */
-    private static boolean waitsForNeighbour(ServerLevel level, BlockPos pos, long key) {
-        long missing = missingNeighbour(level, pos);
+    private static boolean waitsForNeighbour(ServerLevel level, BlockPos pos, long key, net.minecraft.world.level.block.Block block) {
+        long missing = missingNeighbour(level, pos, block);
         if (missing == Long.MIN_VALUE) return false;
         NEIGHBOURS.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).computeIfAbsent(missing, k -> ConcurrentHashMap.newKeySet()).add(key);
         return true;
