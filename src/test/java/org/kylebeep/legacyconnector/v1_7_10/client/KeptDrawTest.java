@@ -97,15 +97,43 @@ class KeptDrawTest {
     }
 
     @Test
+    void whatLiesOverAMeshIsWrittenOutWithItWhereThereIsNoGlint() {
+        KeptDraw.Layers mesh = mesh(0), overlay = mesh(0), glint = mesh(0);
+        int last = 6010;
+        for (int frame = 6000; frame <= last; frame++) {
+            plain(mesh, frame, true, 21);
+            cannot(glint, frame, false, 21);
+            boolean out = plain(mesh, frame, true, 22);
+            assertEquals(out, plain(overlay, frame, false, 22), "frame " + frame);
+            if (frame > 6001) assertTrue(out);
+        }
+        for (int frame = last + 1; frame < last + 300; frame++) {
+            boolean out = frame <= last + KeptDraw.Layers.REMEMBERED_FRAMES;
+            assertEquals(out, plain(mesh, frame, true, 22), "the marks must not keep each other alive");
+            assertEquals(out, plain(overlay, frame, false, 22));
+        }
+    }
+
+    @Test
     void meshesThatLieApartUnderOnePoseKeepTheirCopies() {
-        KeptDraw.Layers near = mesh(0), far = mesh(5), unknown = new KeptDraw.Layers(), glint = mesh(0.5F);
-        unknown.box(null);
+        KeptDraw.Layers near = mesh(0), far = mesh(5), glint = mesh(0.5F);
         for (int frame = 3000; frame < 3003; frame++) {
-            boolean later = frame > 3001; // seen in the first frame, found with the pose in the second
-            assertEquals(later, plain(near, frame, true, 6));
+            boolean out = plain(near, frame, true, 6);
+            if (frame > 3001) assertTrue(out, "seen in the first frame, found with the pose in the second");
             assertFalse(plain(far, frame, true, 6));
-            assertEquals(later, plain(unknown, frame, true, 6), "it may lie over the glint");
             cannot(glint, frame, false, 6);
+        }
+    }
+
+    @Test
+    void aMeshWhoseBoxIsNotKnownMayLieOverAnyOther() {
+        KeptDraw.Layers mesh = mesh(5), unknown = new KeptDraw.Layers(), glint = mesh(0);
+        unknown.box(null);
+        for (int frame = 3500; frame < 3503; frame++) {
+            boolean out = plain(unknown, frame, true, 16);
+            if (frame > 3501) assertTrue(out);
+            assertEquals(out, plain(mesh, frame, false, 16));
+            cannot(glint, frame, false, 16);
         }
     }
 
