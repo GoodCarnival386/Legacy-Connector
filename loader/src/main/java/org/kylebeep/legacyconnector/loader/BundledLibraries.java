@@ -214,6 +214,7 @@ final class BundledLibraries {
             for (LegacyJar j : legacy) {
                 legacyPaths.add(j.path.toAbsolutePath().normalize());
                 legacyPaths.add(j.existing().toAbsolutePath().normalize());
+                if (j.sourceDir != null) legacyPaths.add(j.sourceDir.toAbsolutePath().normalize()); // the player's file behind a jar made from it
             }
             Map<String, String> providers = scanProviders(scanDirs, legacyPaths);
 

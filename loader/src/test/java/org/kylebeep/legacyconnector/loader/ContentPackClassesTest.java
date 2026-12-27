@@ -161,4 +161,12 @@ class ContentPackClassesTest {
         zip(game.resolve("Backups/a.zip"), Map.of("cars/model/ModelCar.class", type("cars/model/ModelCar", 0)));
         assertEquals(mod, merge().get(0).path);
     }
+
+    @Test
+    void theModItselfIsNoModernModThatSharesItsPackages() throws Exception {
+        zip(game.resolve("Vehicles/Pack.zip"), Map.of("cars/model/ModelVan.class", type("cars/model/ModelVan", 1)));
+        List<LegacyJar> list = merge();
+        assertTrue(!mod.equals(list.get(0).path), "the pack's class is merged in");
+        assertEquals(java.util.Set.of(), LegacyModLocator.crossVersionPackages(list, list, List.of(game.resolve("mods"))).modernClashes());
+    }
 }
