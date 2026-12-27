@@ -83,11 +83,11 @@ public class Mouse {
         }
     }
 
-    /** LWJGL 2's origin is the bottom left. */
     private static legacyconnector.v1_7_10.net.minecraft.client.gui.ScaledResolution scaledScreen() {
         return new legacyconnector.v1_7_10.net.minecraft.client.gui.ScaledResolution((legacyconnector.v1_7_10.net.minecraft.client.Minecraft) null, 0, 0);
     }
 
+    /** LWJGL 2's origin is the bottom left. */
     public static int getY() {
         try {
             var mc = net.minecraft.client.Minecraft.getInstance();
