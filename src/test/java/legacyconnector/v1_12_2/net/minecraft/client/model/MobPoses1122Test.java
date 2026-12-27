@@ -15,7 +15,9 @@ import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityRabbit;
 import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntitySheep;
 import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityWolf;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.GameForTests;
 
 /**
  * A mod's own wolf, golem or bear is no modern Wolf, IronGolem or PolarBear: its model has to ask the mob itself how it stands, as 1.12.2's did.
@@ -23,6 +25,12 @@ import org.junit.jupiter.api.Test;
  */
 class MobPoses1122Test {
     private static final float PI = (float) Math.PI;
+
+    /** A parrot reaches the game's registries: read before the game is up, they stay broken for every later test of the run. */
+    @BeforeAll
+    static void boot() {
+        GameForTests.boot();
+    }
 
     /** A mob nobody put into a world: only what the model asks is answered. */
     private static <T extends Entity> T mob(Class<T> type) throws ReflectiveOperationException {
