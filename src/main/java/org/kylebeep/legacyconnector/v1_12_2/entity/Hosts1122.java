@@ -135,8 +135,9 @@ public final class Hosts1122 {
         if ("minecraft".equals(ns)) ns = org.kylebeep.legacyconnector.v1_12_2.bridge.GameNamed1122.owner(ns,
                 legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId());
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(UnitIds1122.modernModId(ns), modernPath);
+        String second = modernPath + "_" + Integer.toHexString(cls.getName().hashCode()); // the name while another entity has the first
         if (BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
-            id = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_" + Integer.toHexString(cls.getName().hashCode()));
+            id = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), second);
         }
         EntityType.Builder<?> builder = builder(kind, categoryOf(cls))
                 .clientTrackingRange(Math.max(4, (entry.trackingRange + 15) / 16))
@@ -162,6 +163,8 @@ public final class Hosts1122 {
         BY_CLASS.put(cls, info);
         BY_TYPE.put(type, info);
         LegacyRegistrar.register(BuiltInRegistries.ENTITY_TYPE, id, type);
+        // a world saved while a newer version of the mod had the first name (UnitIds1122)
+        org.kylebeep.legacyconnector.core.MissingContent.alias(BuiltInRegistries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(Ids.modernModId(ns), second), id);
         String regName = entry.getRegistryName().getNamespace() + ":" + entry.getRegistryName().getPath();
         EGG_TARGETS.put(regName, new Object[] {id, type, kind});
         registerSpawnEgg(entry.getEgg() != null ? entry.getEgg() : legacyconnector.v1_12_2.net.minecraft.entity.EntityList.ENTITY_EGGS.get(entry.getRegistryName()),
