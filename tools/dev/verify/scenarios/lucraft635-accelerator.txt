@@ -139,7 +139,8 @@ cmd /tp @s 7.0 149 2.5 90 15
 wait 20
 expect ^drawn$ :: lcSeen("east")>=30?"drawn":"seen "+lcSeen("east")
 shot acc635-full-east
-# the chunk unloads and comes back
+# the chunk unloads and comes back (the machine stands in the spawn chunks, which stay loaded otherwise)
+cmd /gamerule spawnChunkRadius 0
 cmd /tp @s 1200.5 150 1200.5
 expect within 60 ^gone$ :: mc.level.getBlockEntity(new lcP(0,149,0))==null?"gone":"there"
 expect within 60 ^unloaded$ :: lcOn(function(l){return l.getChunkSource().getChunkNow(0,0)==null?"unloaded":"loaded";})
