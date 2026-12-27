@@ -21,11 +21,40 @@ public final class StaticTagHelper1171<T> {
     private final Class<?> owner;
 
     private final String directory;
+    /** A helper a mod made itself (1.16.1, for a registry of its own): no registry here, its tags are the collection it was last reset with. */
+    private volatile TagCollection1171<T> own;
+    private final java.util.Map<ResourceLocation, Tag1171.Named<T>> ownNames = new java.util.concurrent.ConcurrentHashMap<>();
 
     private StaticTagHelper1171(ResourceKey<? extends Registry<T>> registry, Class<?> owner, String directory) {
         this.registry = registry;
         this.owner = owner;
         this.directory = directory;
+    }
+
+    /** 1.16.1's {@code new TagRegistry<>()}. */
+    public StaticTagHelper1171() {
+        this(null, null, null);
+    }
+
+    private Tag1171.Named<T> ownNamed(ResourceLocation id) {
+        return ownNames.computeIfAbsent(id, name -> new Tag1171.Named<T>() {
+            @Override
+            public ResourceLocation getName() {
+                return name;
+            }
+
+            @Override
+            public boolean contains(T value) {
+                Tag1171<T> tag = getAllTags().getTag(name);
+                return tag != null && tag.contains(value);
+            }
+
+            @Override
+            public List<T> getValues() {
+                Tag1171<T> tag = getAllTags().getTag(name);
+                return tag == null ? List.of() : tag.getValues();
+            }
+        });
     }
 
     public static final StaticTagHelper1171<net.minecraft.world.level.block.Block> BLOCKS = new StaticTagHelper1171<>(Registries.BLOCK, net.minecraft.tags.BlockTags.class, "tags/blocks");
@@ -61,10 +90,12 @@ public final class StaticTagHelper1171<T> {
     }
 
     public Tag1171.Named<T> bind(String id) {
+        if (registry == null) return ownNamed(ResourceLocation.parse(id));
         return Tags1171.bound(Tags1171.named(registry, id));
     }
 
     public Tag1171.Named<T> createOptional(ResourceLocation id) {
+        if (registry == null) return ownNamed(id);
         return Tags1171.bound(NamedTag1171.of(registry, id));
     }
 
@@ -73,6 +104,7 @@ public final class StaticTagHelper1171<T> {
     }
 
     public List<Tag1171.Named<T>> getWrappers() {
+        if (registry == null) return List.copyOf(ownNames.values());
         return Tags1171.wrappers(owner, registry);
     }
 
@@ -81,6 +113,7 @@ public final class StaticTagHelper1171<T> {
     }
 
     public TagCollection1171<T> getAllTags() {
+        if (registry == null) return own != null ? own : TagCollection1171.empty();
         return TagCollection1171.of(registry);
     }
 
@@ -89,6 +122,12 @@ public final class StaticTagHelper1171<T> {
     }
 
     public void resetToEmpty() {
+    }
+
+    /** 1.16.1 passed the registry's own collection. */
+    public void reset(TagCollection1171<T> collection) {
+        if (registry == null) own = collection;
+        reset((Object) collection);
     }
 
     public void reset(Object container) {

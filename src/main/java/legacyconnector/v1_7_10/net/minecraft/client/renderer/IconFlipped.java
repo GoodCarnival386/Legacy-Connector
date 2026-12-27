@@ -4,34 +4,34 @@ import legacyconnector.v1_7_10.net.minecraft.util.IIcon;
 
 /** An icon read mirrored horizontally and/or vertically (doors, beds, pistons use it). */
 public class IconFlipped implements IIcon {
-    private final IIcon icon;
+    public IIcon baseIcon;
     private final boolean flipU;
     private final boolean flipV;
 
     public IconFlipped(IIcon icon, boolean flipU, boolean flipV) {
-        this.icon = icon;
+        this.baseIcon = icon;
         this.flipU = flipU;
         this.flipV = flipV;
     }
 
     @Override
     public int getIconWidth() {
-        return icon.getIconWidth();
+        return baseIcon.getIconWidth();
     }
 
     @Override
     public int getIconHeight() {
-        return icon.getIconHeight();
+        return baseIcon.getIconHeight();
     }
 
     @Override
     public float getMinU() {
-        return flipU ? icon.getMaxU() : icon.getMinU();
+        return flipU ? baseIcon.getMaxU() : baseIcon.getMinU();
     }
 
     @Override
     public float getMaxU() {
-        return flipU ? icon.getMinU() : icon.getMaxU();
+        return flipU ? baseIcon.getMinU() : baseIcon.getMaxU();
     }
 
     @Override
@@ -42,12 +42,12 @@ public class IconFlipped implements IIcon {
 
     @Override
     public float getMinV() {
-        return flipV ? icon.getMaxV() : icon.getMinV();
+        return flipV ? baseIcon.getMaxV() : baseIcon.getMinV();
     }
 
     @Override
     public float getMaxV() {
-        return flipV ? icon.getMinV() : icon.getMaxV();
+        return flipV ? baseIcon.getMinV() : baseIcon.getMaxV();
     }
 
     @Override
@@ -58,11 +58,11 @@ public class IconFlipped implements IIcon {
 
     @Override
     public String getIconName() {
-        return icon.getIconName();
+        return baseIcon.getIconName();
     }
 
     @Override
     public String mcc$modernName() {
-        return icon.mcc$modernName();
+        return baseIcon.mcc$modernName();
     }
 }

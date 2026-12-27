@@ -67,7 +67,7 @@ public final class Goals1171 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             return switch (org.kylebeep.legacyconnector.util.LegacyCallers.writtenFor(type)) {
-                case "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1" -> declaresTick(type);
+                case "1.13.2", "1.14.4", "1.15.2", "1.16.1", "1.16.5", "1.17.1" -> declaresTick(type);
                 default -> false;
             };
         }

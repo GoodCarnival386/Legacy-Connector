@@ -880,4 +880,21 @@ public abstract class EntityLiving extends EntityLivingBase {
     public boolean isWithinHomeDistanceCurrentPosition() {
         return isWithinHomeDistance((int) Math.floor(mcc$get$posX(this)), (int) Math.floor(mcc$get$posY(this)), (int) Math.floor(mcc$get$posZ(this)));
     }
+
+    /** Phantom: whether the mob never despawns. */
+    @Deprecated
+    public boolean persistenceRequired;
+
+    private boolean mcc$local_persistenceRequired;
+
+    public static boolean mcc$get$persistenceRequired(EntityLiving e) {
+        var m = e.mcc$mob();
+        return m != null ? m.persistenceRequired : e.mcc$local_persistenceRequired;
+    }
+
+    public static void mcc$set$persistenceRequired(EntityLiving e, boolean v) {
+        var m = e.mcc$mob();
+        if (m != null) m.persistenceRequired = v;
+        else e.mcc$local_persistenceRequired = v;
+    }
 }

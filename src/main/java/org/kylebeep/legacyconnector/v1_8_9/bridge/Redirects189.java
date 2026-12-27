@@ -892,36 +892,27 @@ public final class Redirects189 {
      * on a server's own entities that is 0, as 1.8's field was.
      */
     public static int serverPosX(Entity entity) {
-        return entity.mcc$entity == null ? (int) (entity.serverPosX >> 7) : serverPos(entity.mcc$entity.getPositionCodec().getBase().x);
+        return (int) (Entity.mcc$get$serverPosX(entity) >> 7); // 1/4096 to 1/32
     }
 
     public static int serverPosY(Entity entity) {
-        return entity.mcc$entity == null ? (int) (entity.serverPosY >> 7) : serverPos(entity.mcc$entity.getPositionCodec().getBase().y);
+        return (int) (Entity.mcc$get$serverPosY(entity) >> 7); // 1/4096 to 1/32
     }
 
     public static int serverPosZ(Entity entity) {
-        return entity.mcc$entity == null ? (int) (entity.serverPosZ >> 7) : serverPos(entity.mcc$entity.getPositionCodec().getBase().z);
+        return (int) (Entity.mcc$get$serverPosZ(entity) >> 7); // 1/4096 to 1/32
     }
 
     public static void setServerPosX(Entity entity, int value) {
-        entity.serverPosX = (long) value << 7; // 1/32 to 1/4096
-        if (entity.mcc$entity == null) return;
-        var base = entity.mcc$entity.getPositionCodec().getBase();
-        entity.mcc$entity.syncPacketPositionCodec(value / 32.0D, base.y, base.z);
+        Entity.mcc$set$serverPosX(entity, (long) value << 7);
     }
 
     public static void setServerPosY(Entity entity, int value) {
-        entity.serverPosY = (long) value << 7;
-        if (entity.mcc$entity == null) return;
-        var base = entity.mcc$entity.getPositionCodec().getBase();
-        entity.mcc$entity.syncPacketPositionCodec(base.x, value / 32.0D, base.z);
+        Entity.mcc$set$serverPosY(entity, (long) value << 7);
     }
 
     public static void setServerPosZ(Entity entity, int value) {
-        entity.serverPosZ = (long) value << 7;
-        if (entity.mcc$entity == null) return;
-        var base = entity.mcc$entity.getPositionCodec().getBase();
-        entity.mcc$entity.syncPacketPositionCodec(base.x, base.y, value / 32.0D);
+        Entity.mcc$set$serverPosZ(entity, (long) value << 7);
     }
 
     static int serverPos(double coordinate) {
