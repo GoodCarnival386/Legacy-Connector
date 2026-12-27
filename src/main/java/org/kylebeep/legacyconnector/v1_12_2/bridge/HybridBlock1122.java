@@ -76,7 +76,7 @@ public final class HybridBlock1122 extends Block implements Hybrid.View {
     boolean register(ResourceLocation name) {
         Hybrid.Host host = CrossVersion.hybridHost(hybrid);
         if (host == null) return false;
-        Object modern = host.register(hybrid, name.getNamespace(), name.getPath());
+        Object modern = host.register(hybrid, org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(name.getNamespace()), name.getPath());
         if (!(modern instanceof net.minecraft.world.level.block.Block block)) return false;
         mcc$modern = block;
         BlockBridge1122.bindModern(this, block);

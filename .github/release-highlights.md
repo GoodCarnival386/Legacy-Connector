@@ -26,6 +26,7 @@
 - **Tools of Tinkers' Construct (1.16.5) can be made,** from the part to the finished pickaxe.
 - **Chests, beds and signs of 1.20.1 mods have their textures again,** and lights of Aperture Props (1.16.5) sit in the wall as they should, with and without Sodium.
 - **Falling blocks of 1.12.2 mods that build something where they land build it once,** not twice.
+- **A 1.12.2 mod and its 1.20.1 version can run together** (Blood Magic for example): both keep all their blocks, items and saved data, and a world made with only the older one keeps its things when the newer one is added.
 - **Worlds with Recurrent Complex (1.7.10) no longer stop while they are created,** and when a mod's world generation does get stuck, the log says where.
 - **Hero packs of Fisk's Superheroes (1.7.10) keep their textures** when a world starts.
 - **Creatures and lit TNT that carry a mod's block no longer throw you out of the world** (1.13.2 to 1.19.2, XPlosives for example), and a world that could not be opened because of one can be opened again.

@@ -32,7 +32,6 @@ public class BlockWoodSlab extends BlockSlab {
 
     @Override
     public String getFullSlabName(int meta) {
-        if (mcc$vanilla != null) return super.getFullSlabName(meta);
         return getUnlocalizedName() + "." + field_150005_b[meta < 0 || meta >= field_150005_b.length ? 0 : meta];
     }
 

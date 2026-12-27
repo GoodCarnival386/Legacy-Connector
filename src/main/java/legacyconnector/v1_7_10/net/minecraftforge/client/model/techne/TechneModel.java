@@ -70,9 +70,9 @@ public class TechneModel extends ModelBase implements IModelCustom {
         NodeList shapes = doc.getElementsByTagName("Shape");
         for (int i = 0; i < shapes.getLength(); i++) {
             Element shape = (Element) shapes.item(i);
-            String type = shape.getAttribute("Type");
+            String type = attribute(shape, "Type");
             if (!type.equals(CUBE_TYPE)) continue;
-            String name = shape.getAttribute("Name");
+            String name = attribute(shape, "Name");
             float[] position = floats(child(shape, "Position"));
             float[] offset = floats(child(shape, "Offset"));
             float[] rotation = floats(child(shape, "Rotation"));
@@ -93,6 +93,16 @@ public class TechneModel extends ModelBase implements IModelCustom {
             }
             parts.put(name, cube);
         }
+    }
+
+    /** The attribute of that name in any case ("" when the element has none): some mods' models write {@code type} and {@code name}. */
+    public static String attribute(Element element, String name) {
+        var attributes = element.getAttributes();
+        for (int i = 0; i < attributes.getLength(); i++) {
+            Node a = attributes.item(i);
+            if (name.equalsIgnoreCase(a.getNodeName())) return a.getNodeValue();
+        }
+        return "";
     }
 
     private static Node child(Element parent, String tag) {

@@ -66,7 +66,7 @@ public abstract class BlockFlower extends BlockBush {
     @Override
     public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB getBoundingBox(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess source, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
         legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB box = super.getBoundingBox(state, source, pos);
-        return mcc$vanilla != null ? box : box.offset(state.getOffset(source, pos));
+        return box.offset(state.getOffset(source, pos));
     }
 
     public enum EnumFlowerColor {

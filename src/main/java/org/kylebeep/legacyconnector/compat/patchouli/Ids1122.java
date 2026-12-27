@@ -166,7 +166,7 @@ public final class Ids1122 {
         var rl = Ids.location(id, "minecraft");
         String path = rl.getPath().replace('/', '_');
         if (rl.getNamespace().equals("minecraft")) return "minecraft:" + legacyconnector.v1_12_2.net.minecraft.entity.EntityList.modernVanillaPath(rl.getPath());
-        return Ids.modernModId(rl.getNamespace()) + ":" + path;
+        return org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.modernModId(rl.getNamespace()) + ":" + path;
     }
 
     /**

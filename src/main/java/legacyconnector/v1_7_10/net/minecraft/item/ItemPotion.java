@@ -97,7 +97,7 @@ public class ItemPotion extends legacyconnector.v1_7_10.net.minecraft.item.Item 
 
     @Override
     public boolean requiresMultipleRenderPasses() {
-        return mcc$drinkable != null || super.requiresMultipleRenderPasses();
+        return mcc$drinkable != null || mcc$vanillaShell() || super.requiresMultipleRenderPasses();
     }
 
     @Override
