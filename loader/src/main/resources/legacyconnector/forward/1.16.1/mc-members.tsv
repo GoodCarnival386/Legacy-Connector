@@ -37,3 +37,4 @@ org/kylebeep/legacyconnector/v1_18_2/world/structure/JigsawConfiguration1182	get
 net/minecraft/world/level/pathfinder/Path	currentNode	()Lnet/minecraft/world/level/pathfinder/Node;	getNextNode	gen
 # --- hand: methods only 1.16.1 had
 net/minecraft/client/StringDecomposer$ICharacterConsumer	onChar(ILnet/minecraft/network/chat/Style;I)Z	accept	hand
+net/minecraft/util/StringDecomposer$ICharacterConsumer	onChar(ILnet/minecraft/network/chat/Style;I)Z	accept	hand

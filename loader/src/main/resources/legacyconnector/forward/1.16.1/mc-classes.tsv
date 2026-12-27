@@ -65,3 +65,4 @@ net/minecraft/world/level/levelgen/feature/BastionTreasureRoomPools	net/minecraf
 # --- hand: classes only 1.16.1 had
 net/minecraft/tags/SerializationTags	org/kylebeep/legacyconnector/v1_16_1/migrate/SerializationTags1161	hand
 net/minecraft/client/StringDecomposer$ICharacterConsumer	net/minecraft/util/FormattedCharSink	hand
+net/minecraft/util/StringDecomposer$ICharacterConsumer	net/minecraft/util/FormattedCharSink	hand
