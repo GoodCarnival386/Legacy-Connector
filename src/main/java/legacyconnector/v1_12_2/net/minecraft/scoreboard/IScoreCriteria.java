@@ -32,6 +32,9 @@ public interface IScoreCriteria {
         if (criteria == null) return DUMMY;
         IScoreCriteria known = INSTANCES.get(criteria.getName());
         if (known != null) return known;
+        if (criteria instanceof net.minecraft.stats.Stat<?>) {
+            for (IScoreCriteria c : INSTANCES.values()) if (c instanceof ScoreCriteriaStat && c.mcc$modern() == criteria) return c;
+        }
         return criteria.isReadOnly() ? new ScoreCriteriaReadOnly(criteria.getName()) : new ScoreCriteria(criteria.getName());
     }
 

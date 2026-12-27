@@ -12,8 +12,10 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
         return EntityPlayer.EnumChatVisibility.mcc$of(info == null ? null : info.chatVisibility());
     }
 
-    /** Resets the idle timer (nothing to do: the modern server tracks activity itself). */
+    /** Resets the idle timer. */
     public void markPlayerActive() {
+        var player = mcc$serverPlayer();
+        if (player != null) player.resetLastActionTime();
     }
 
     public final MinecraftServer mcServer;
@@ -205,7 +207,7 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
 
     public static void mcc$set$playerNetServerHandler(EntityPlayerMP p, legacyconnector.v1_7_10.net.minecraft.network.NetHandlerPlayServer handler) {
         p.mcc$netHandler = handler;
-        // a mod's handler subclass that overrides a packet method gets the host's packets (1.6.4 mods; HandlerOverrides164)
+        // a mod's handler subclass that overrides a packet method gets the host's packets (HandlerOverrides164, HandlerOverrides1710)
         org.kylebeep.legacyconnector.v1_6_4.bridge.HandlerOverrides164.track(p.mcc$serverPlayer(), handler);
     }
 

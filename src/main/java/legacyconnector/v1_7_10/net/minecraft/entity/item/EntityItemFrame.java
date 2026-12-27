@@ -16,8 +16,6 @@ import net.minecraft.world.entity.decoration.ItemFrame;
  */
 public class EntityItemFrame extends EntityHanging {
     private float itemDropChance = 1.0F;
-    private ItemStack displayed;
-    private int itemRotation;
 
     public EntityItemFrame(World world) {
         super(world);
@@ -33,6 +31,13 @@ public class EntityItemFrame extends EntityHanging {
         super(modern);
     }
 
+    /** What a mod's frame shows (slot 2) and how far it is turned (3): the clients learn it from here. */
+    @Override
+    protected void entityInit() {
+        getDataWatcher().addObjectByDataType(2, 5);
+        getDataWatcher().addObject(3, Byte.valueOf((byte) 0));
+    }
+
     private ItemFrame mcc$frame() {
         return mcc$attached() instanceof ItemFrame f ? f : null;
     }
@@ -40,7 +45,7 @@ public class EntityItemFrame extends EntityHanging {
     public ItemStack getDisplayedItem() {
         var frame = mcc$frame();
         if (frame != null) return frame.getItem().isEmpty() ? null : ItemStack.mcc$wrap(frame.getItem());
-        return displayed;
+        return getDataWatcher().getWatchableObjectItemStack(2);
     }
 
     /** Shows one of the stack (a copy). */
@@ -55,18 +60,20 @@ public class EntityItemFrame extends EntityHanging {
             frame.setItem(ItemStack.mcc$toModern(one), update);
             return;
         }
-        this.displayed = one;
+        if (one != null) one.setItemFrame(this);
+        getDataWatcher().updateObject(2, one);
+        getDataWatcher().setObjectWatched(2);
     }
 
     public int getRotation() {
         var frame = mcc$frame();
-        return frame != null ? frame.getRotation() / 2 : itemRotation;
+        return frame != null ? frame.getRotation() / 2 : getDataWatcher().getWatchableObjectByte(3);
     }
 
     public void setItemRotation(int rotation) {
         var frame = mcc$frame();
         if (frame != null) frame.setRotation((rotation % 4) * 2);
-        else this.itemRotation = rotation % 4;
+        else getDataWatcher().updateObject(3, Byte.valueOf((byte) (rotation % 4)));
     }
 
     @Override
@@ -108,9 +115,27 @@ public class EntityItemFrame extends EntityHanging {
     /** Drops the frame (when {@code dropFrame}) and its item; a creative player gets nothing. */
     public void func_146065_b(Entity breaker, boolean dropFrame) {
         ItemStack item = getDisplayedItem();
-        if (breaker instanceof EntityPlayer p && PlayerCapabilities.mcc$get$isCreativeMode(p.capabilities)) return;
+        if (breaker instanceof EntityPlayer p && PlayerCapabilities.mcc$get$isCreativeMode(p.capabilities)) {
+            mcc$unframe(item);
+            return;
+        }
         if (dropFrame) entityDropItem(new ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.item_frame), 0.0F);
-        if (item != null && rand.nextFloat() < itemDropChance) entityDropItem(item.copy(), 0.0F);
+        if (item != null && rand.nextFloat() < itemDropChance) {
+            item = item.copy();
+            mcc$unframe(item);
+            entityDropItem(item, 0.0F);
+        }
+    }
+
+    /** The stack is in no frame any more, and a map loses the frame's marker. */
+    private void mcc$unframe(ItemStack stack) {
+        if (stack == null) return;
+        if (mcc$frame() == null && stack.getItem() == legacyconnector.v1_7_10.net.minecraft.init.Items.filled_map
+                && stack.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemMap map) {
+            var data = map.getMapData(stack, mcc$world());
+            if (data != null) data.playersVisibleOnMap.remove("frame-" + getEntityId());
+        }
+        stack.setItemFrame(null);
     }
 
     /** An empty frame takes the held item; a full one turns its item a quarter. */
@@ -153,5 +178,10 @@ public class EntityItemFrame extends EntityHanging {
             tag.setFloat("ItemDropChance", itemDropChance);
         }
         super.writeEntityToNBT(tag);
+    }
+
+    @Override
+    public boolean mcc$answers(String method) {
+        return method.equals("isInRangeToRenderDist") || super.mcc$answers(method);
     }
 }

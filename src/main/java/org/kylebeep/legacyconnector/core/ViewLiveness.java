@@ -40,7 +40,7 @@ public final class ViewLiveness {
         return be.isRemoved() || LevelReleases.isDead(be.getLevel()) || ViewSweeper.twice(be, be.getLevel() == null);
     }
 
-    /** Whether views of connections and inventories are swept ({@code perf.sweepDeadViews}). */
+    /** Whether views of connections and of the game's block entities (1.12.2) are swept ({@code perf.sweepDeadViews}). */
     public static boolean sweepDeadViews() {
         return SWEEP_DEAD_VIEWS;
     }

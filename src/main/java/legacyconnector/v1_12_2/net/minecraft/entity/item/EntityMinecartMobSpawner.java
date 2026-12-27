@@ -1,9 +1,36 @@
 package legacyconnector.v1_12_2.net.minecraft.entity.item;
 
+import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
+import legacyconnector.v1_12_2.net.minecraft.tileentity.MobSpawnerBaseLogic;
+import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 
-/** 1.12.2 spawner minecart. */
+/** 1.12.2 spawner minecart. The game's spawns by itself; a mod's subclass carries its own spawner. */
 public class EntityMinecartMobSpawner extends EntityMinecart {
+    private final MobSpawnerBaseLogic mobSpawnerLogic = new MobSpawnerBaseLogic() {
+        @Override
+        public void broadcastEvent(int id) {
+            World at = getSpawnerWorld();
+            if (at != null) at.setEntityState(EntityMinecartMobSpawner.this, (byte) id);
+        }
+
+        @Override
+        public World getSpawnerWorld() {
+            return mcc$get$world(EntityMinecartMobSpawner.this);
+        }
+
+        @Override
+        public BlockPos getSpawnerPosition() {
+            return new BlockPos(EntityMinecartMobSpawner.this);
+        }
+
+        @Override
+        public Entity getSpawnerEntity() {
+            return EntityMinecartMobSpawner.this;
+        }
+    };
+
     public EntityMinecartMobSpawner(World world) {
         super(world);
     }
@@ -16,6 +43,8 @@ public class EntityMinecartMobSpawner extends EntityMinecart {
         super(modern);
     }
 
+    public static void registerFixesMinecartMobSpawner(legacyconnector.v1_12_2.net.minecraft.util.datafix.DataFixer fixer) {}
+
     @Override
     public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState getDefaultDisplayTile() {
         return legacyconnector.v1_12_2.net.minecraft.init.Blocks.MOB_SPAWNER.getDefaultState();
@@ -24,5 +53,30 @@ public class EntityMinecartMobSpawner extends EntityMinecart {
     @Override
     public Type getType() {
         return Type.SPAWNER;
+    }
+
+    @Override
+    protected void readEntityFromNBT(NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        // a cart saved before its spawner was kept has nothing of one to read: it stays at the default
+        if (mcc$cart() == null && tag.hasKey("Delay", 99)) mobSpawnerLogic.readFromNBT(tag);
+    }
+
+    @Override
+    protected void writeEntityToNBT(NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$cart() == null) mobSpawnerLogic.writeToNBT(tag);
+    }
+
+    @Override
+    public void handleStatusUpdate(byte id) {
+        if (mcc$cart() == null) mobSpawnerLogic.setDelayToMin(id);
+        else super.handleStatusUpdate(id);
+    }
+
+    @Override
+    public void onUpdate() {
+        super.onUpdate();
+        if (mcc$cart() == null) mobSpawnerLogic.updateSpawner();
     }
 }

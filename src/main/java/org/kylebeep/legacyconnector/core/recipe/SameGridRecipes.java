@@ -137,21 +137,28 @@ public final class SameGridRecipes {
         manager.replaceRecipes(all);
 
         Set<ResourceLocation> second = new HashSet<>();
+        int asBefore = 0;
         for (EqualGrids.Clash c : plan.clashes()) {
             if (c.first().family() == null) second.add(ResourceLocation.parse(c.second().id()));
+            // a large pack has tens of thousands of these, and nothing about them is new to its player: counted, each one only in the debug log
+            if (c.left() == EqualGrids.Left.AS_BEFORE) {
+                asBefore++;
+                if (LOG.isDebugEnabled()) LOG.debug("Same crafting grid: {} goes before {}; the old game had the same clash", c.first().id(), c.second().id());
+                continue;
+            }
             if (LOGGED.add(c.first().id() + ">" + c.second().id())) {
                 LOG.info("Same crafting grid: {} (makes {}) goes before {} (makes {}); {}", c.first().id(), describe(c.first()), c.second().id(), describe(c.second()),
                         switch (c.left()) {
                             case OTHER_INGREDIENTS -> "the second still takes other ingredients";
                             case OTHER_RECIPE -> "its item has another recipe";
                             case EXCHANGE -> "its item is made from the first one's";
-                            case AS_BEFORE -> "the old game had the same clash";
+                            case AS_BEFORE -> throw new IllegalStateException(); // counted above
                             case NOTHING -> "NO recipe makes its item (an exchange would clash with another recipe or make items from nothing)";
                         });
             }
         }
         behind = Set.copyOf(second);
-        LOG.info("{} pair(s) of recipes with the same crafting grid put in a fixed order, {} exchange recipe(s) added", plan.clashes().size(), added.size());
+        LOG.info("{} pair(s) of recipes with the same crafting grid put in a fixed order ({} of them the old game had too), {} exchange recipe(s) added", plan.clashes().size(), asBefore, added.size());
     }
 
     private static String describe(EqualGrids.Grid g) {

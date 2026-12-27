@@ -1,12 +1,13 @@
 package legacyconnector.v1_12_2.net.minecraft.world.gen.structure;
 
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
+import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 
 /**
- * 1.12.2 generator of mineshafts. The modern game places these structures itself, so this one starts none of its own; the queries
- * legacy code makes ({@code getNearestStructurePos}, {@code isInsideStructure}) answer from the modern structures (see
- * {@code Structures1122}).
+ * 1.12.2 generator of mineshafts, for the dimensions whose terrain a mod's chunk generator makes and for a mod's own generator that extends it. In an overworld
+ * the modern game generates they are the modern game's: there this one starts none, and {@code getNearestStructurePos} and
+ * {@code isInsideStructure} answer from the modern structures (see {@code Structures1122}).
  */
 public class MapGenMineshaft extends MapGenStructure {
     /** The kind of mineshaft: the ordinary one (oak) or the badlands one (dark oak, rails). */
@@ -19,6 +20,7 @@ public class MapGenMineshaft extends MapGenStructure {
     }
 
     private Type mcc$type = Type.NORMAL;
+    private double chance = 0.004D;
 
     public MapGenMineshaft() {
     }
@@ -31,7 +33,9 @@ public class MapGenMineshaft extends MapGenStructure {
         mcc$type = type == null ? Type.NORMAL : type;
     }
 
+    /** {@code chance}, as the superflat settings give it. */
     public MapGenMineshaft(java.util.Map<String, String> options) {
+        if (options != null && options.get("chance") != null) this.chance = MathHelper.getDouble(options.get("chance"), this.chance);
     }
 
     @Override
@@ -41,22 +45,28 @@ public class MapGenMineshaft extends MapGenStructure {
 
     @Override
     protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
-        return false;
+        if (mcc$gamesOwn(MapGenMineshaft.class, 0)) return false;
+        return this.rand.nextDouble() < this.chance && this.rand.nextInt(80) < Math.max(Math.abs(chunkX), Math.abs(chunkZ));
     }
 
     @Override
     protected StructureStart getStructureStart(int chunkX, int chunkZ) {
-        return StructureStart.mcc$empty(chunkX, chunkZ);
+        if (mcc$gamesOwn(MapGenMineshaft.class, 0)) return StructureStart.mcc$empty(chunkX, chunkZ);
+        var biome = this.world.getBiome(new BlockPos((chunkX << 4) + 8, 64, (chunkZ << 4) + 8));
+        Type type = biome instanceof legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeMesa ? Type.MESA : mcc$type;
+        return new StructureMineshaftStart(this.world, this.rand, chunkX, chunkZ, type);
     }
 
     @Override
     public BlockPos getNearestStructurePos(World worldIn, BlockPos pos, boolean findUnexplored) {
         this.world = worldIn;
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.nearest(worldIn, "Mineshaft", pos, findUnexplored);
+        if (mcc$gamesOwn(MapGenMineshaft.class, 0)) return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.nearest(worldIn, "Mineshaft", pos, findUnexplored);
+        return mcc$search(worldIn, pos, findUnexplored, true);
     }
 
     @Override
     public boolean isInsideStructure(BlockPos pos) {
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.inside(this.world, "Mineshaft", pos) || super.isInsideStructure(pos);
+        if (mcc$gamesOwn(MapGenMineshaft.class, 0)) return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.inside(this.world, "Mineshaft", pos);
+        return super.isInsideStructure(pos);
     }
 }

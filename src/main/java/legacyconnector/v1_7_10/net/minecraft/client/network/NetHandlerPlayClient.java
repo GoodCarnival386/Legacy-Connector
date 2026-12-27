@@ -45,7 +45,8 @@ public class NetHandlerPlayClient implements legacyconnector.v1_7_10.net.minecra
             org.kylebeep.legacyconnector.v1_7_10.bridge.FmlChannelBridge.send(fml,
                     legacyconnector.v1_7_10.cpw.mods.fml.common.network.FMLOutboundHandler.OutboundTarget.TOSERVER, null);
         } else if (packet != null) {
-            packet.mcc$sendToServer();
+            // while a click runs: after the client's own packet, as 1.7.10 ordered them
+            if (!org.kylebeep.legacyconnector.core.AfterClick.later(packet::mcc$sendToServer)) packet.mcc$sendToServer();
         }
     }
 

@@ -87,9 +87,28 @@ public class BlockEnderChest extends BlockContainer {
         return new TileEntityEnderChest();
     }
 
-    /** Client-only particles around the chest in vanilla; the modern ender chest draws its own, so nothing is added here. */
+    /** Three portal particles drawn towards the chest from its corners; the game's own chest makes them itself. */
     @Override
     public void randomDisplayTick(World world, int x, int y, int z, Random random) {
+        if (mcc$vanilla != null) {
+            super.randomDisplayTick(world, x, y, z, random);
+            return;
+        }
+        for (int i = 0; i < 3; i++) {
+            random.nextFloat(); // the original threw one die for a place it did not use
+            double py = y + random.nextFloat();
+            random.nextFloat();
+            int sideX = random.nextInt(2) * 2 - 1;
+            int sideZ = random.nextInt(2) * 2 - 1;
+            random.nextFloat();
+            double vy = (random.nextFloat() - 0.5D) * 0.125D;
+            random.nextFloat();
+            double pz = z + 0.5D + 0.25D * sideZ;
+            double vz = random.nextFloat() * sideZ;
+            double px = x + 0.5D + 0.25D * sideX;
+            double vx = random.nextFloat() * sideX;
+            world.spawnParticle("portal", px, py, pz, vx, vy, vz);
+        }
     }
 
     @Override

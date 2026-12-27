@@ -47,4 +47,12 @@ public class EntityMinecartChest extends EntityMinecartContainer {
         addLoot(playerIn);
         return new legacyconnector.v1_12_2.net.minecraft.inventory.ContainerChest(playerInventory, this, playerIn);
     }
+
+    @Override
+    public void killMinecart(legacyconnector.v1_12_2.net.minecraft.util.DamageSource source) {
+        super.killMinecart(source);
+        if (mcc$cart() == null && mcc$get$world(this).getGameRules().getBoolean("doEntityDrops")) {
+            entityDropItem(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.CHEST, 1), 0.0F);
+        }
+    }
 }

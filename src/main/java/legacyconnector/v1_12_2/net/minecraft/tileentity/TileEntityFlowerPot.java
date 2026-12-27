@@ -80,4 +80,14 @@ public class TileEntityFlowerPot extends TileEntity implements org.kylebeep.lega
     public void setFlowerPotData(Item item, int data) {
         setItemStack(item == null ? ItemStack.EMPTY : new ItemStack(item, 1, data));
     }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity getUpdatePacket() {
+        return new legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity(pos, 5, getUpdateTag());
+    }
+
+    @Override
+    public boolean mcc$loadsPacket(int type) {
+        return type == 5;
+    }
 }

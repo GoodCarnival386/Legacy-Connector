@@ -54,7 +54,7 @@ final class DirectoryMods {
         List<Path> packages = new ArrayList<>();
         List<Path> folders;
         try (Stream<Path> files = Files.list(dir)) {
-            folders = files.filter(Files::isDirectory).filter(f -> !VERSION_FOLDERS.contains(f.getFileName().toString()))
+            folders = files.filter(Files::isDirectory).filter(f -> !VERSION_FOLDERS.contains(f.getFileName().toString()) && !LegacyModLocator.RELEASES.contains(f.getFileName().toString()))
                     .sorted(Comparator.comparing(f -> f.getFileName().toString().toLowerCase())).toList();
         } catch (IOException e) {
             return out;

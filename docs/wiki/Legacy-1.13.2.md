@@ -62,6 +62,7 @@ animation hooks) are in `Members1132`/`ClientMembers1132`; not run in a game.
   still open), so that Colytra's modifier reaches the client; and, in place of the three coremod hooks (which name 1.13's methods), an answer of
   "this entity can elytra fly" from that attribute to NeoForge's `canElytraFly` and `elytraFlightTick`, which the game asks of the worn item, here a
   vanilla chestplate (a compat mixin). Caelus jars of 1.14.4 to 1.16.5 are translated the same way and have no handling of their own (not tested).
+- **Chunk unload events.** A 1.13.2 mod's `ChunkEvent.Unload` and `ChunkDataEvent.Save` handlers are listeners of the game's own events, with no event bridge around them as for 1.7.10 and 1.12.2 (`core/UnloadingChunk`, `legacy.unloadEventChunk`). A handler that asks the world for a block or tile entity of the very chunk that is unloaded makes the server read an older copy of it, which can later be saved over the newer one. Found by reading, not tried. None of the 79 most downloaded 1.13.2 Forge mods on Modrinth (2026-12-26) names either event. A tile entity that asks while it is written is covered.
 
 ## Testing
 

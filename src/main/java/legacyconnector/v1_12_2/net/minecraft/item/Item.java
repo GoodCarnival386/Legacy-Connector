@@ -468,7 +468,8 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     }
 
     public void setHarvestLevel(String toolClass, int level) {
-        toolClasses.put(toolClass, level);
+        if (level < 0) toolClasses.remove(toolClass);
+        else toolClasses.put(toolClass, level);
     }
 
     public int getHarvestLevel(ItemStack stack, String toolClass, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
@@ -560,6 +561,12 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
 
     public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult onItemUse(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand,
             legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY, float hitZ) {
+        // one of the game's own items that has no class of its own here (a dye): it does what the modern item does
+        if (mcc$vanillaModern != null && world != null && world.mcc$liveLevel() != null) {
+            ItemStack held = mcc$held(player, hand);
+            var modern = held.getItem() == this ? org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.modernVariant(this, held.getMetadata()) : mcc$vanillaModern;
+            return mcc$useOnModern(modern, player, world, pos, hand, facing, hitX, hitY, hitZ);
+        }
         return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
     }
 

@@ -82,6 +82,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 return false;
             }
         }
+        if (simple.startsWith(NATIVE_KUBEJS_ONLY) && !classExists("dev.latvian.mods.kubejs.script.KubeJSContext")) return false; // the hosted old KubeJS runs its scripts itself
         if (sourceMissing(simple)) return false; // no mod of the versions it serves
         if (hookMissing(simple)) return false; // no coremod hooks that place: its per-face method is not wrapped for nothing
         String[] mods = onlyWithMod(mixinClassName);
@@ -252,6 +253,17 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     static final String[][] REQUIRES_FIELD = {
         {"KubeJSLegacyScriptTagsMixin", "lines"},
     };
+
+    /** The mixins that let KubeJS for 1.21.1 run the scripts of older versions; a hosted KubeJS of an older version has the same class names and needs none. */
+    static final String NATIVE_KUBEJS_ONLY = "KubeJSOldScripts";
+
+    static boolean classExists(String className) {
+        try {
+            return org.spongepowered.asm.service.MixinService.getService().getBytecodeProvider().getClassNode(className.replace('.', '/')) != null;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
 
     static boolean targetHasField(String className, String field) {
         try {
@@ -529,6 +541,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         private java.lang.reflect.Field mixinsField;
         /** Lets the layer's hooks stand where a mod replaces the hooked method ({@link ReplacedTargets}). */
         private final ReplacedTargets replacedTargets = new ReplacedTargets();
+        /** Lets a mod's overwrite be narrower than a method an old mod's access transformer widened. */
+        private final NarrowOverwrites narrowOverwrites = new NarrowOverwrites();
 
         @Override
         public boolean checkActive(MixinEnvironment environment) {
@@ -607,6 +621,9 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 // a translated mod's local captures must see every local in scope (Mixin miscounts CHOP frames: LocalCaptureFrames)
                 LocalCaptureFrames.prepare(context.getClassInfo(), context.getClassNode(), capturing);
                 replacedTargets.prepare(context.getClassNode(), mixins);
+                List<ClassNode> nodes = new ArrayList<>();
+                for (Object entry : mixins) nodes.add(((IMixinInfo) entry).getClassNode(0));
+                narrowOverwrites.prepare(context.getClassNode(), nodes);
                 if (mixins.size() != before) {
                     System.out.println("[LegacyConnector] skipped " + (before - mixins.size()) + " unrelated mixin(s) on "
                             + (legacy ? "legacy" : "non-legacy") + " class " + name.replace('/', '.'));
@@ -753,6 +770,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         public void postApply(ITargetClassContext context) {
             try {
                 replacedTargets.restore();
+                narrowOverwrites.restore(context.getClassNode());
                 if (mixinsField == null) return;
                 List<String> ours = null;
                 for (Object m : (Collection<?>) mixinsField.get(context)) {

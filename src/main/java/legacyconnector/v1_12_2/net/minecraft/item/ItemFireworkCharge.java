@@ -46,4 +46,20 @@ public class ItemFireworkCharge extends Item {
         }
         return out.toString();
     }
+
+    /** 1.8: the second layer has the mean of the explosion's colours, grey without any. */
+    @Override
+    public int getColorFromItemStack(ItemStack stack, int renderPass) {
+        if (renderPass != 1) return super.getColorFromItemStack(stack, renderPass);
+        if (!(getExplosionTag(stack, "Colors") instanceof legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagIntArray tag)) return 9079434;
+        int[] colours = tag.getIntArray();
+        if (colours.length == 1) return colours[0];
+        int r = 0, g = 0, b = 0;
+        for (int c : colours) {
+            r += (c & 16711680) >> 16;
+            g += (c & 65280) >> 8;
+            b += c & 255;
+        }
+        return colours.length == 0 ? 9079434 : r / colours.length << 16 | g / colours.length << 8 | b / colours.length; // (none: the original divided by zero)
+    }
 }

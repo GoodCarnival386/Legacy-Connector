@@ -42,24 +42,24 @@ public final class EnergyBridge {
     private record TileStorage(TileEntity tile, ForgeDirection from) implements IEnergyStorage {
         @Override
         public int receiveEnergy(int amount, boolean simulate) {
-            return amount > 0 && tile instanceof IEnergyReceiver r ? org.kylebeep.legacyconnector.api.internal.BuiltinAdapters.clampTransfer(amount, r.receiveEnergy(from, amount, simulate)) : 0;
+            return amount > 0 && tile instanceof IEnergyReceiver r ? org.kylebeep.legacyconnector.api.internal.BuiltinAdapters.clampTransfer(amount, Unsided1710.amount(from, d -> r.receiveEnergy(d, amount, simulate))) : 0;
         }
 
         @Override
         public int extractEnergy(int amount, boolean simulate) {
-            return amount > 0 && tile instanceof IEnergyProvider p ? org.kylebeep.legacyconnector.api.internal.BuiltinAdapters.clampTransfer(amount, p.extractEnergy(from, amount, simulate)) : 0;
+            return amount > 0 && tile instanceof IEnergyProvider p ? org.kylebeep.legacyconnector.api.internal.BuiltinAdapters.clampTransfer(amount, Unsided1710.amount(from, d -> p.extractEnergy(d, amount, simulate))) : 0;
         }
 
         @Override
         public int getEnergyStored() {
-            if (tile instanceof IEnergyReceiver r) return r.getEnergyStored(from);
-            return tile instanceof IEnergyProvider p ? p.getEnergyStored(from) : 0;
+            if (tile instanceof IEnergyReceiver r) return Unsided1710.amount(from, d -> r.getEnergyStored(d));
+            return tile instanceof IEnergyProvider p ? Unsided1710.amount(from, d -> p.getEnergyStored(d)) : 0;
         }
 
         @Override
         public int getMaxEnergyStored() {
-            if (tile instanceof IEnergyReceiver r) return r.getMaxEnergyStored(from);
-            return tile instanceof IEnergyProvider p ? p.getMaxEnergyStored(from) : 0;
+            if (tile instanceof IEnergyReceiver r) return Unsided1710.amount(from, d -> r.getMaxEnergyStored(d));
+            return tile instanceof IEnergyProvider p ? Unsided1710.amount(from, d -> p.getMaxEnergyStored(d)) : 0;
         }
 
         @Override

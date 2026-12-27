@@ -1,23 +1,35 @@
 package org.kylebeep.legacyconnector.v1_6_4.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.function.Predicate;
+import legacyconnector.v1_7_10.net.minecraft.client.multiplayer.WorldClient;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.GameForTests;
 
-/** What the client's tile entity of a 1.2.5 mod takes over from the server's. */
+/** What the client's tile entity of a 1.2.5 mod takes over from the server's, and whether its world is remote for the mod's GUI. */
 class SingleWorldTilesTest {
     @BeforeAll
     static void boot() throws Exception {
         GameForTests.boot();
+    }
+
+    @AfterEach
+    void noServer() throws Exception {
+        server(null);
     }
 
     public static class Engine {
@@ -65,5 +77,26 @@ class SingleWorldTilesTest {
         server.inventory[0] = null;
         SingleWorldTiles.copy(server, client, MOD);
         assertNull(client.inventory[0]);
+    }
+
+    @Test
+    void aGuiOfTheModRunsInAWorldThatIsNotRemote() throws Exception {
+        WorldClient world = Allocated.of(WorldClient.class);
+        var remoteField = legacyconnector.v1_7_10.net.minecraft.world.World.class.getDeclaredField("isRemote");
+        remoteField.setAccessible(true);
+        remoteField.setBoolean(world, true);
+        boolean[] remote = new boolean[1];
+        SingleWorldUse.asGui(() -> remote[0] = Mc125Host.isRemote(world));
+        assertTrue(remote[0], "on another computer's server it is remote");
+        server(Allocated.of(IntegratedServer.class));
+        SingleWorldUse.asGui(() -> remote[0] = Mc125Host.isRemote(world));
+        assertFalse(remote[0], "in single player there was one world");
+        assertTrue(Mc125Host.isRemote(world), "outside the GUI the client's copy does not run the machine a second time");
+    }
+
+    private static void server(MinecraftServer server) throws Exception {
+        var current = ServerLifecycleHooks.class.getDeclaredField("currentServer");
+        current.setAccessible(true);
+        current.set(null, server);
     }
 }

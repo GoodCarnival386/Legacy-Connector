@@ -29,6 +29,8 @@ public class NetHandlerPlayServer implements legacyconnector.v1_7_10.net.minecra
         this.playerEntity = player;
         this.serverController = server;
         this.netManager = manager;
+        // the constructor itself made the handler the player's
+        if (player != null) EntityPlayerMP.mcc$set$playerNetServerHandler(player, this);
     }
 
     /**
@@ -57,6 +59,76 @@ public class NetHandlerPlayServer implements legacyconnector.v1_7_10.net.minecra
     /** 1.6.4 {@code NetServerHandler.handleAnimation}: as {@link #handleFlying}, for the arm swing packet. */
     public void handleAnimation(legacyconnector.v1_6_4.net.minecraft.network.packet.Packet18Animation packet) {
         org.kylebeep.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet);
+    }
+
+    /**
+     * What follows is what a mod's handler subclass reaches with {@code super.processInput(packet)} and the like: the host's own handling of the packet
+     * that is being passed to the override ({@code HandlerOverrides1710}). A packet a mod made itself is handled as if the client had sent it.
+     */
+    private void mcc$handle(java.util.function.Consumer<net.minecraft.server.network.ServerGamePacketListenerImpl> how) {
+        var listener = mcc$connection();
+        if (listener == null) return;
+        Runnable run = () -> org.kylebeep.legacyconnector.v1_6_4.bridge.HandlerOverrides164.asHost(() -> how.accept(listener));
+        var server = listener.player.server;
+        if (server.isSameThread()) run.run();
+        else server.execute(run);
+    }
+
+    /** The keys of a riding player. */
+    public void processInput(legacyconnector.v1_7_10.net.minecraft.network.play.client.C0CPacketInput packet) {
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet)) return;
+        mcc$handle(l -> l.handlePlayerInput(new net.minecraft.network.protocol.game.ServerboundPlayerInputPacket(packet.getStrafeSpeed(), packet.getForwardSpeed(),
+                packet.isJumping(), packet.isSneaking())));
+    }
+
+    /** A movement. */
+    public void processPlayer(legacyconnector.v1_7_10.net.minecraft.network.play.client.C03PacketPlayer packet) {
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet)) return;
+        mcc$handle(l -> l.handleMovePlayer(packet.mcc$toModern()));
+    }
+
+    /** A click on an entity. */
+    public void processUseEntity(legacyconnector.v1_7_10.net.minecraft.network.play.client.C02PacketUseEntity packet) {
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet)) return;
+        mcc$handle(l -> {
+            var target = packet.getEntityFromWorld(playerEntity.getServerForPlayer());
+            if (target == null || target.mcc$entity == null) return;
+            boolean sneaking = l.player.isShiftKeyDown();
+            l.handleInteract(packet.getAction() == legacyconnector.v1_7_10.net.minecraft.network.play.client.C02PacketUseEntity.Action.ATTACK
+                    ? net.minecraft.network.protocol.game.ServerboundInteractPacket.createAttackPacket(target.mcc$entity, sneaking)
+                    : net.minecraft.network.protocol.game.ServerboundInteractPacket.createInteractionPacket(target.mcc$entity, sneaking,
+                            net.minecraft.world.InteractionHand.MAIN_HAND));
+        });
+    }
+
+    /** The selected hotbar slot. */
+    public void processHeldItemChange(legacyconnector.v1_7_10.net.minecraft.network.play.client.C09PacketHeldItemChange packet) {
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet)) return;
+        mcc$handle(l -> l.handleSetCarriedItem(new net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket(packet.getSlotId())));
+    }
+
+    /** Sneaking, sprinting, leaving the bed, a horse jump or a horse inventory. */
+    public void processEntityAction(legacyconnector.v1_7_10.net.minecraft.network.play.client.C0BPacketEntityAction packet) {
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet)) return;
+        var action = packet.mcc$modernAction();
+        if (action != null) mcc$handle(l -> l.handlePlayerCommand(new net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket(l.player, action, packet.func_149512_e())));
+    }
+
+    /** A respawn, or a request for the statistics. */
+    public void processClientStatus(legacyconnector.v1_7_10.net.minecraft.network.play.client.C16PacketClientStatus packet) {
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet)) return;
+        var action = switch (packet.getStatus()) {
+            case PERFORM_RESPAWN -> net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.PERFORM_RESPAWN;
+            case REQUEST_STATS -> net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.REQUEST_STATS;
+            default -> null;
+        };
+        if (action != null) mcc$handle(l -> l.handleClientCommand(new net.minecraft.network.protocol.game.ServerboundClientCommandPacket(action)));
+    }
+
+    /** A closed window. */
+    public void processCloseWindow(legacyconnector.v1_7_10.net.minecraft.network.play.client.C0DPacketCloseWindow packet) {
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet)) return;
+        mcc$handle(l -> l.handleContainerClose(new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(packet.windowId)));
     }
 
     /** 1.6.4 {@code NetServerHandler.handleEntityAction}: as {@link #handleFlying}, for the entity action packet. */
@@ -200,6 +272,7 @@ public class NetHandlerPlayServer implements legacyconnector.v1_7_10.net.minecra
      * 5 release the used item): the modern player listener does the work.
      */
     public void processPlayerDigging(legacyconnector.v1_7_10.net.minecraft.network.play.client.C07PacketPlayerDigging packet) {
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet)) return;
         var sp = playerEntity.mcc$serverPlayer();
         var action = switch (packet.status) {
             case 0 -> net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK;
@@ -227,10 +300,11 @@ public class NetHandlerPlayServer implements legacyconnector.v1_7_10.net.minecra
             else sp.server.execute(dig);
             return;
         }
-        sp.connection.handlePlayerAction(new net.minecraft.network.protocol.game.ServerboundPlayerActionPacket(action, pos, face));
+        mcc$handle(l -> l.handlePlayerAction(new net.minecraft.network.protocol.game.ServerboundPlayerActionPacket(action, pos, face)));
     }
 
     public void processPlayerBlockPlacement(legacyconnector.v1_7_10.net.minecraft.network.play.client.C08PacketPlayerBlockPlacement packet) {
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.HandlerOverrides164.superCall(packet)) return;
         var sp = playerEntity.mcc$serverPlayer();
         var manager = EntityPlayerMP.mcc$get$theItemInWorldManager(playerEntity);
         var world = playerEntity.getServerForPlayer();

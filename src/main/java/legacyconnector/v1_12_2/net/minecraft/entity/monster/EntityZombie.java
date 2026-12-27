@@ -50,7 +50,7 @@ public class EntityZombie extends EntityMob {
 
     public EntityZombie(World world) {
         super(world);
-        setSize(0.6F, 1.95F);
+        mcc$kindSize(0.6F, 1.95F);
     }
 
     protected EntityZombie(net.minecraft.world.entity.LivingEntity modern) {

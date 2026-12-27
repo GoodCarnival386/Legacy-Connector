@@ -1,6 +1,6 @@
 # A 1.7.10 mod's player class with an onLivingUpdate of its own asks movementInput to read the keys, and lets updateEntityActionState pass them on (#666, the space
 # station of Galacticraft, which GitHub cannot fetch for 1.7.10). Here both are called on the game's own player while the forward key is held.
-# judge: movement-keys-1710: plain superflat grass.
+# judge: movement-keys-1710: the measure is the step before it; the picture shows only sky.
 mods: 1.7.10 IronChest-6.2.0
 world: minecraft:flat
 failures: all

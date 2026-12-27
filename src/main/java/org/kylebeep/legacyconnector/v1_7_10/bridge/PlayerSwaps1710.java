@@ -25,6 +25,11 @@ public final class PlayerSwaps1710 extends AbstractPlayerSwaps {
         if (!ClassSwaps.ACTIVE) return;
         PlayerSwapRuntime.register(INSTANCE);
         gameBus.addListener((net.neoforged.neoforge.event.server.ServerStartingEvent e) -> INSTANCE.report());
+        gameBus.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e) -> {
+            if (!e.getEntity().level().isClientSide() || !handles(e.getEntity(), SwapSlot.MOVE)) return;
+            Entity view = EntityBridge.wrap(e.getEntity());
+            if (view != null) view.mcc$eyeFromPosY();
+        });
         if (ClassSwaps.NON_PLAYER) {
             // a swapped entity class needs its view before the first dispatch: make it when the entity joins (the view is the mod subclass)
             gameBus.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {

@@ -92,13 +92,23 @@ public final class CoreModPlugins {
         }
     }
 
+    /** What the coremods listed: {@code <config> <mixin>}. */
+    private static final Set<String> MIXINS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     /**
-     * GTNH Mixins asked each coremod for its mixins as the first thing after the coremods were made. The layer applies none of them, but mods set themselves up in
-     * that call: one reads all its config files there and nowhere else, and without it ran with every switch off.
+     * GTNH Mixins asked each coremod for its mixins as the first thing after the coremods were made. Mods set themselves up in that call: one reads all its config
+     * files there and nowhere else, and without it ran with every switch off. The answer decides which handlers of those mixins on Minecraft's classes the
+     * places of {@link CoremodSites} call ({@link #listsMixin}): it depends on the side, the mod's config and the other coremods.
      */
     static void askForMixins(IEarlyMixinLoader plugin, Set<String> loadedCoreMods) {
-        plugin.getMixinConfig();
-        plugin.getMixins(loadedCoreMods);
+        String config = plugin.getMixinConfig();
+        List<String> mixins = plugin.getMixins(loadedCoreMods);
+        if (config != null && mixins != null) for (String mixin : mixins) MIXINS.add(config + " " + mixin);
+    }
+
+    /** Whether a coremod's own list names the mixin ({@code <config> <mixin>}); not for a coremod that could not be asked. */
+    static boolean listsMixin(String configAndMixin) {
+        return MIXINS.contains(configAndMixin);
     }
 
     /** The names GTNH Mixins gave: what each plugin's toString has in front of "@" (its class name), and a library it knew by one of its classes. */

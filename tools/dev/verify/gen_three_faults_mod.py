@@ -8,7 +8,8 @@ Faults (lctest.faults.Faults), each done once when a scenario calls it:
   Handler     a handler of PlayerEvent.ItemPickupEvent, which does not come until the player picks something up
 Hooks (package lctest.faults.mixin, none required):
   AppliedMixin   Entity.getMaxAirSupply: applies, and answers Faults.air when a scenario set it
-  WaitingMixin   EditGameRulesScreen.onClose: a class the game loads when that screen opens (not one the title screen names, it is loaded with that); until then the hook is neither applied nor lost
+  WaitingMixin   EditServerScreen.onClose: a class the game loads when that screen opens (only the server list names it; what the title screen
+                 or the screen that makes a world names is loaded with those); until then the hook is neither applied nor lost
   LostMixin      two hooks into methods that Entity does not have: a plain name, and a compiler's lambda name
 The mixin plugin writes every class a mixin was applied to into the system property lctestfaults.applied.
 
@@ -105,7 +106,7 @@ public abstract class AppliedMixin {
     "lctest/faults/mixin/WaitingMixin.java": """package lctest.faults.mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-@org.spongepowered.asm.mixin.Mixin(net.minecraft.client.gui.screens.worldselection.EditGameRulesScreen.class)
+@org.spongepowered.asm.mixin.Mixin(net.minecraft.client.gui.screens.EditServerScreen.class)
 public abstract class WaitingMixin {
     @Inject(method = "onClose", at = @At("HEAD"))
     private void lctestfaults$close(CallbackInfo ci) {
@@ -153,7 +154,7 @@ public class FaultsPlugin implements org.spongepowered.asm.mixin.extensibility.I
 MIXINS = {"required": True, "minVersion": "0.8", "package": "lctest.faults.mixin", "compatibilityLevel": "JAVA_17", "plugin": "lctest.faults.FaultsPlugin",
           "refmap": "lctestfaults.refmap.json", "mixins": ["AppliedMixin", "LostMixin"], "client": ["WaitingMixin"], "injectors": {"defaultRequire": 0}}
 REFMAP = {"lctest/faults/mixin/AppliedMixin": {"getMaxAirSupply": "Lnet/minecraft/world/entity/Entity;m_6062_()I"},
-          "lctest/faults/mixin/WaitingMixin": {"onClose": "Lnet/minecraft/client/gui/screens/worldselection/EditGameRulesScreen;m_7379_()V"}}
+          "lctest/faults/mixin/WaitingMixin": {"onClose": "Lnet/minecraft/client/gui/screens/EditServerScreen;m_7379_()V"}}
 
 
 def cached(group, name):

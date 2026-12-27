@@ -240,7 +240,7 @@ public final class Hierarchy {
         while (!todo.isEmpty()) {
             String n = todo.poll();
             if (!seen.add(n)) continue;
-            ClassInfo c = find(n);
+            ClassInfo c = findParent(n);
             if (c == null) continue;
             Integer access = c.methods.get(name + desc);
             if (access != null) return access;
@@ -269,6 +269,12 @@ public final class Hierarchy {
         return added != null && added.contains(nameAndDesc) || CoremodAdditionMixins.addedThroughInterface(owner, nameAndDesc);
     }
 
+    /** A class above another one. The game's own are not to be seen while mods are translated: those above the shim classes are in its index. */
+    private ClassInfo findParent(String name) {
+        ClassInfo info = find(name);
+        return info != null ? info : shim.parent(name);
+    }
+
     private Lookup searchMethod(ClassInfo c, String name, String desc, java.util.Set<String> seen) {
         if (!seen.add(c.name)) return Lookup.MISSING_MEMBER;
         if (c.hasMethod(name, desc) || mixinAdds(c.name, name + desc)) return Lookup.FOUND;
@@ -279,7 +285,7 @@ public final class Hierarchy {
         }
         boolean unknown = false;
         if (c.superName != null) {
-            ClassInfo sup = find(c.superName);
+            ClassInfo sup = findParent(c.superName);
             if (sup == null) unknown = true;
             else {
                 Lookup l = searchMethod(sup, name, desc, seen);
@@ -288,7 +294,7 @@ public final class Hierarchy {
             }
         }
         for (String iface : c.interfaces) {
-            ClassInfo i = find(iface);
+            ClassInfo i = findParent(iface);
             if (i == null) unknown = true;
             else {
                 Lookup l = searchMethod(i, name, desc, seen);
@@ -316,7 +322,7 @@ public final class Hierarchy {
             if (!seen.add(c.name)) continue;
             if (c.hasField(name, desc)) return Lookup.FOUND;
             for (String parent : parents(c)) {
-                ClassInfo p = find(parent);
+                ClassInfo p = findParent(parent);
                 if (p == null) unknown = true;
                 else queue.add(p);
             }

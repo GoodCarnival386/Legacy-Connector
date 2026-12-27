@@ -53,6 +53,14 @@ class EnchantmentRules1122Test {
 
     private static final EnumEnchantmentType NONE = legacyconnector.v1_12_2.net.minecraftforge.common.util.EnumHelper.addEnchantmentType("rules_test_none", i -> false);
 
+    /** Thaumic Bases registers {@code new ResourceLocation("tb.tainted")}, which is in the game's namespace. */
+    @Test
+    void anEnchantmentNamedWithoutTheModsIdIsNotTheGames() {
+        assertFalse(Enchantments1122.ofGame("minecraft", "tb.tainted"));
+        assertFalse(Enchantments1122.ofGame("thaumicbases", "sharpness"));
+        for (String own : new String[] {"sharpness", "sweeping", "sweeping_edge", "mending", "wind_burst"}) assertTrue(Enchantments1122.ofGame("minecraft", own), own);
+    }
+
     @Test
     void theTypeDecidesByDefault() {
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD), bow = new ItemStack(Items.BOW);

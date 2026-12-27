@@ -188,6 +188,49 @@ class OwnKeys1122Test {
         assertSame(lingering, potion.getPotion().getItem());
     }
 
+    /** EntityPotion.writeEntityToNBT of 1.12.2 saves getPotion(), which a mod's class may answer itself. */
+    @Test
+    void whatIsSavedIsWhatGetPotionAnswers() {
+        var tag = new NBTTagCompound();
+        ((Entity) new legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityPotion((World) null)).writeEntityToNBT(tag);
+        assertEquals("minecraft:splash_potion", tag.getCompoundTag("Potion").getString("id"), "a bottle without a potion comes back as an empty one");
+        var own = new NBTTagCompound();
+        ((Entity) new legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityPotion((World) null) {
+            @Override
+            public legacyconnector.v1_12_2.net.minecraft.item.ItemStack getPotion() {
+                return new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.STICK);
+            }
+        }).writeEntityToNBT(own);
+        assertEquals("minecraft:stick", own.getCompoundTag("Potion").getString("id"));
+    }
+
+    /** EntityPotion.makeAreaOfEffectCloud: the cloud has the potion (its effects last a quarter), the bottle's own effects and its colour. */
+    @Test
+    void aLingeringBottleLeavesACloudOfItsPotion() throws Exception {
+        var level = BlocksLevel.of(Map.of()).withWorldData();
+        level.added = new ArrayList<>();
+        var stack = new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.LINGERING_POTION);
+        stack.setTagCompound(new NBTTagCompound(TagParser.parseTag("{Potion:\"minecraft:poison\",CustomPotionColor:255,CustomPotionEffects:[{Id:1b,Amplifier:1b,Duration:50}]}")));
+        var bottle = seen(EntityType.POTION.create(level), legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityPotion.class);
+        var potion = (legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityPotion) bottle;
+        potion.setItem(stack);
+        var leave = legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityPotion.class.getDeclaredMethod("mcc$leaveCloud",
+                legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class, legacyconnector.v1_12_2.net.minecraft.potion.PotionType.class);
+        leave.setAccessible(true);
+        leave.invoke(potion, stack, legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getPotionFromItem(stack));
+        assertEquals(1, level.added.size());
+        var saved = new CompoundTag();
+        level.added.get(0).saveWithoutId(saved);
+        var contents = saved.getCompound("potion_contents");
+        assertEquals("minecraft:poison", contents.getString("potion"));
+        assertEquals(255, contents.getInt("custom_color"));
+        var own = contents.getList("custom_effects", Tag.TAG_COMPOUND);
+        assertEquals(1, own.size(), "the potion's own effects are not given again at full length: " + own);
+        assertEquals("minecraft:speed", own.getCompound(0).getString("id"));
+        assertEquals(3.0F, saved.getFloat("Radius"));
+        assertEquals(10, saved.getInt("WaitTime"));
+    }
+
     @Test
     void waterHurtsEndermenAndBlazes() throws ReflectiveOperationException {
         assertTrue(waterHurts(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityEnderman.class));

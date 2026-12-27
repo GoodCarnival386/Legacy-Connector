@@ -31,6 +31,14 @@ public class GuiContainerManager {
 
     private static final java.util.Map<GuiContainer, GuiContainerManager> MANAGERS = new java.util.WeakHashMap<>();
 
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(GuiContainerManager::mcc$left); // a manager holds its window, and that its player
+    }
+
+    private static synchronized void mcc$left() {
+        MANAGERS.clear();
+    }
+
     /** NEI: the screen this manager belongs to. */
     public GuiContainer window;
     /** The mouse in GUI coordinates when a caller fixes it (the JEI tooltip, which asks the handler in the recipe's own frame); null reads the real mouse. */

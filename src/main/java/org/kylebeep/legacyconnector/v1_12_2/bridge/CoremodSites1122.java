@@ -704,7 +704,8 @@ public final class CoremodSites1122 {
                 secondary == null ? null : legacyPotion(secondary), duration, amplifier);
     }
 
-    private static legacyconnector.v1_12_2.net.minecraft.potion.Potion legacyPotion(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
+    /** The 1.12.2 effect of a modern one: a mod's own, or the game's of the same name (null when 1.12.2 has none). */
+    public static legacyconnector.v1_12_2.net.minecraft.potion.Potion legacyPotion(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
         legacyconnector.v1_12_2.net.minecraft.potion.Potion mod = org.kylebeep.legacyconnector.v1_12_2.entity.Effects1122.legacy(effect.value());
         if (mod != null) return mod;
         net.minecraft.resources.ResourceLocation key = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getKey(effect.value());

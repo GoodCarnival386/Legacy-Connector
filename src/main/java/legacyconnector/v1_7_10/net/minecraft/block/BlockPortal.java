@@ -67,8 +67,19 @@ public class BlockPortal extends legacyconnector.v1_7_10.net.minecraft.block.Blo
 
     /** Fills an obsidian frame around the position with portal blocks (either axis); false when there is no valid frame. */
     public boolean tryToCreatePortal(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
-        net.minecraft.world.level.LevelAccessor level = world == null ? null : world.mcc$level(); // the region while a chunk generates
-        if (level == null) return false;
+        if (world == null) return false;
+        net.minecraft.world.level.Level level = world.mcc$liveLevel();
+        if (level == null) {
+            // a chunk being generated: the frame is looked for in the blocks of the region
+            for (int axis = 1; axis <= 2; axis++) {
+                Size size = new Size(world, x, y, z, axis);
+                if (size.func_150860_b() && size.portals == 0) {
+                    size.func_150859_c();
+                    return true;
+                }
+            }
+            return false;
+        }
         net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(x, y, z);
         for (net.minecraft.core.Direction.Axis axis : new net.minecraft.core.Direction.Axis[] {
                 net.minecraft.core.Direction.Axis.X, net.minecraft.core.Direction.Axis.Z}) {
@@ -79,6 +90,95 @@ public class BlockPortal extends legacyconnector.v1_7_10.net.minecraft.block.Blo
             }
         }
         return false;
+    }
+
+    /** The opening of an obsidian frame around a position along one axis (1 = x, 2 = z), measured block by block as 1.7.10 did. */
+    public static class Size {
+        private final legacyconnector.v1_7_10.net.minecraft.world.World world;
+        private final int axis;
+        /** The directions towards the corner the opening is measured from, and away from it. */
+        private final int back, along;
+        private int portals;
+        private int cornerX, cornerY, cornerZ;
+        private boolean found;
+        private int height, width;
+
+        public Size(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int axis) {
+            this.world = world;
+            this.axis = axis;
+            this.back = field_150001_a[axis][0];
+            this.along = field_150001_a[axis][1];
+            int from = y, bottom = world.mcc$buildBottom();
+            while (y > from - 21 && y > bottom && func_150857_a(world.getBlock(x, y - 1, z))) y--;
+            int left = func_150853_a(x, y, z, back) - 1;
+            if (left >= 0) {
+                cornerX = x + left * legacyconnector.v1_7_10.net.minecraft.util.Direction.offsetX[back];
+                cornerY = y;
+                cornerZ = z + left * legacyconnector.v1_7_10.net.minecraft.util.Direction.offsetZ[back];
+                width = func_150853_a(cornerX, cornerY, cornerZ, along);
+                found = width >= 2 && width <= 21;
+                if (!found) width = 0;
+            }
+            if (found) height = func_150858_a();
+        }
+
+        /** Steps over a floor of obsidian until the obsidian of the side; 0 when it does not come within 22. */
+        protected int func_150853_a(int x, int y, int z, int direction) {
+            int dx = legacyconnector.v1_7_10.net.minecraft.util.Direction.offsetX[direction], dz = legacyconnector.v1_7_10.net.minecraft.util.Direction.offsetZ[direction];
+            int i = 0;
+            while (i < 22 && func_150857_a(world.getBlock(x + dx * i, y, z + dz * i)) && obsidian(x + dx * i, y - 1, z + dz * i)) i++;
+            return obsidian(x + dx * i, y, z + dz * i) ? i : 0;
+        }
+
+        protected int func_150858_a() {
+            int dx = legacyconnector.v1_7_10.net.minecraft.util.Direction.offsetX[along], dz = legacyconnector.v1_7_10.net.minecraft.util.Direction.offsetZ[along];
+            height = 0;
+            rows:
+            for (; height < 21; height++) {
+                int y = cornerY + height;
+                for (int i = 0; i < width; i++) {
+                    int x = cornerX + i * dx, z = cornerZ + i * dz;
+                    Block block = world.getBlock(x, y, z);
+                    if (!func_150857_a(block)) break rows;
+                    if (block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.portal) portals++;
+                    if (i == 0 && !obsidian(x - dx, y, z - dz) || i == width - 1 && !obsidian(x + dx, y, z + dz)) break rows;
+                }
+            }
+            for (int i = 0; i < width; i++) {
+                if (!obsidian(cornerX + i * dx, cornerY + height, cornerZ + i * dz)) {
+                    height = 0;
+                    break;
+                }
+            }
+            if (height >= 3 && height <= 21) return height;
+            found = false;
+            width = 0;
+            height = 0;
+            return 0;
+        }
+
+        /** What an opening may hold: air, fire and portal. */
+        protected boolean func_150857_a(Block block) {
+            return block.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.air || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.fire
+                    || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.portal;
+        }
+
+        private boolean obsidian(int x, int y, int z) {
+            return world.getBlock(x, y, z) == legacyconnector.v1_7_10.net.minecraft.init.Blocks.obsidian;
+        }
+
+        /** Whether there is a frame of a portal's size. */
+        public boolean func_150860_b() {
+            return found && width >= 2 && width <= 21 && height >= 3 && height <= 21;
+        }
+
+        /** Fills it. */
+        public void func_150859_c() {
+            for (int i = 0; i < width; i++) {
+                int x = cornerX + legacyconnector.v1_7_10.net.minecraft.util.Direction.offsetX[along] * i, z = cornerZ + legacyconnector.v1_7_10.net.minecraft.util.Direction.offsetZ[along] * i;
+                for (int up = 0; up < height; up++) world.setBlock(x, cornerY + up, z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.portal, axis, 2);
+            }
+        }
     }
 
     /** MCP name of {@link #tryToCreatePortal}. */
@@ -159,5 +259,15 @@ public class BlockPortal extends legacyconnector.v1_7_10.net.minecraft.block.Blo
     @Override
     public legacyconnector.v1_7_10.net.minecraft.item.Item getItem(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
         return mcc$vanilla != null ? super.getItem(world, x, y, z) : null;
+    }
+
+    /**
+     * 1.7.10 looked for a whole frame filled with fire and the nether portal's own block, which a mod's portal is not: one that leaves this method to the
+     * game goes out at the next change beside it, unless its metadata names no direction the game knows. (Up to 1.6.4 the game counted the block itself.)
+     */
+    @Override
+    public void onNeighborBlockChange(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, Block block) {
+        if (mcc$vanilla != null || legacyconnector.v1_6_4.net.minecraft.util.Ids.idEraClass(getClass())) super.onNeighborBlockChange(world, x, y, z, block);
+        else if (func_149999_b(world.getBlockMetadata(x, y, z)) != 3) world.setBlock(x, y, z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.air);
     }
 }

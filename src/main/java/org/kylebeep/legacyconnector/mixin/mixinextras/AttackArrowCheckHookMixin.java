@@ -1,15 +1,14 @@
 package org.kylebeep.legacyconnector.mixin.mixinextras;
 
-import com.llamalad7.mixinextras.expression.Definition;
-import com.llamalad7.mixinextras.expression.Expression;
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.Entity;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.kylebeep.legacyconnector.mixinplugin.CoremodHook;
 
 /**
@@ -23,11 +22,10 @@ public abstract class AttackArrowCheckHookMixin {
     @Shadow(aliases = "val$entity", remap = false)
     private Entity val$entity;
 
-    // An expression on the instanceof itself: the CONSTANT/classValue target is typed Class by MixinExtras, so a boolean handler there failed at class load.
-    @Definition(id = "arrow", type = AbstractArrow.class)
-    @Expression("? instanceof arrow")
-    @ModifyExpressionValue(method = "onAttack", at = @At("MIXINEXTRAS:EXPRESSION"), require = 0)
-    private boolean legacyconnector$coremodAttackArrow(boolean arrow) {
-        return arrow && !(CoremodSites.ARROW_TARGET.listed() && !CoremodSites.isArrowTarget(val$entity));
+    // The instanceof itself is wrapped: @ModifyExpressionValue types this target Class, so a boolean handler failed at class load. Not an @Expression:
+    // MixinExtras 0.4.1 (NeoForge 21.1.172 and older) does not know them. The first of two: the second is the cast behind it, which cannot be wrapped.
+    @WrapOperation(method = "onAttack", constant = @Constant(classValue = AbstractArrow.class, ordinal = 0), require = 0)
+    private boolean legacyconnector$coremodAttackArrow(Object target, Operation<Boolean> original) {
+        return original.call(target) && !(CoremodSites.ARROW_TARGET.listed() && !CoremodSites.isArrowTarget(val$entity));
     }
 }

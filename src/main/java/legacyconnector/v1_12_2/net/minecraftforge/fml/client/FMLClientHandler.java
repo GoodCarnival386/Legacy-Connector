@@ -180,8 +180,7 @@ public class FMLClientHandler {
 
     /** Rebuilds the world's chunk meshes (after a mod changed how its blocks render). */
     public void reloadRenderers() {
-        var mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.levelRenderer != null) mc.levelRenderer.allChanged();
+        org.kylebeep.legacyconnector.client.RendererReload.request();
     }
 
     // ------------------------------------------------------------------ area R2b
@@ -212,7 +211,8 @@ public class FMLClientHandler {
         for (var container : legacyconnector.v1_12_2.net.minecraftforge.fml.common.Loader.instance().getIndexedModList().values()) {
             String modId = container.getModId();
             try {
-                if (container.getSource() == null || !container.getSource().exists()) continue; // Forge itself, or a mod another version of the layer runs and serves
+                if (container.getSource() == null || !container.getSource().exists()
+                        || org.kylebeep.legacyconnector.core.ForgeContainers.isForge(container.getSource())) continue; // Forge itself, or a mod another version of the layer runs and serves
                 var pack = handler.getResourcePackFor(modId);
                 if (pack == null) continue;
                 pack.getResourceDomains(); // opens a jar's ZipFile, which 1.12's first resource load had done before a mod could read the field

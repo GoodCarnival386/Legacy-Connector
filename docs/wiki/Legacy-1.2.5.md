@@ -503,3 +503,10 @@ The rest: `ItemArmor.damageReduceAmount` (SDK zeroes it for its utility armor) i
 Server's server-side name for another class. Not fixed: Zeppelin draws a piston frozen mid-move inside an airship with the piston tile renderer's
 `RenderBlocks`, and the layer has no legacy piston tile renderer, so that one block fails to draw. The live views are checked in the scenario
 `rp125-covers` (in a client, not with these mods).
+
+## 1.2.1 to 1.2.4
+
+1.2.4 has 1.2.5's letters except for about thirty members and is read as 1.2.5. 1.2.1, 1.2.2 and 1.2.3 share one obfuscation, which has 5% of its members in common with 1.2.5's: they are read with
+the table of 1.2.3 (`:loader:genMappings123`, the same join from Calamus and Feather `1.2.3-client` and `1.2.3-server`, pinned and never committed) and hosted as 1.2.5 (`Notch125To147.NEIGHBOURS`,
+`LegacyJar.neighbour`). The names decide which of the two a jar is; a jar with too few goes by its folder, `mods/1.2.1/` to `mods/1.2.4/`. Everything behind the renaming is the 1.2.5 layer, so its
+limits apply. The report names the release ("Minecraft 1.2.3, obfuscated names match ...").

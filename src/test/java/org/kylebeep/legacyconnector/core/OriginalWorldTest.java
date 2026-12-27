@@ -193,4 +193,14 @@ class OriginalWorldTest {
                 net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue();
         assertEquals("somemod:ingot", ((CompoundTag) named).getString("id"), named.toString());
     }
+
+    @org.junit.jupiter.api.Test
+    void aModdedWorldFromBeforeComponentsIsAskedAbout() throws Exception {
+        String mods = "fml:{LoadingModList:[{ModId:\"minecraft\"},{ModId:\"forge\"},{ModId:\"some\"}]}";
+        org.junit.jupiter.api.Assertions.assertEquals("1.16.5", OriginalWorld.olderModded(net.minecraft.nbt.TagParser.parseTag(
+                "{Data:{DataVersion:2586,Version:{Name:\"1.16.5\"}}," + mods + "}")));
+        org.junit.jupiter.api.Assertions.assertNull(OriginalWorld.olderModded(net.minecraft.nbt.TagParser.parseTag("{Data:{DataVersion:3955}," + mods + "}")));
+        org.junit.jupiter.api.Assertions.assertNull(OriginalWorld.olderModded(net.minecraft.nbt.TagParser.parseTag(
+                "{Data:{DataVersion:3465},fml:{LoadingModList:[{ModId:\"minecraft\"},{ModId:\"forge\"}]}}")));
+    }
 }

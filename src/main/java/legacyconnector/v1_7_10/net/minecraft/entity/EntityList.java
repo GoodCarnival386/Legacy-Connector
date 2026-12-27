@@ -131,6 +131,12 @@ public class EntityList {
 
     public static Entity createEntityByName(String name, World world) {
         Class<?> type = stringToClassMapping.get(name);
+        String id = type == null ? mcc$presentId(name) : null;
+        if (id != null) {
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setString("id", id);
+            return mcc$createModern(tag, world);
+        }
         if (type == null) org.kylebeep.legacyconnector.core.degraded.Ledgers.missName("entity", String.valueOf(name));
         return mcc$create(type, world);
     }
@@ -147,9 +153,29 @@ public class EntityList {
             Entity modern = mcc$createModern(tag, world);
             if (modern != null) return modern;
         }
+        String present = stringToClassMapping.containsKey(id) ? org.kylebeep.legacyconnector.core.entity.SavedKind.id(tag.mcc$modern(), id) : mcc$presentId(id);
+        if (present != null) { // the name getEntityString gave a mob the old game did not have (soul vials put it in the tag as the id), or a husk named "Zombie"
+            NBTTagCompound named = (NBTTagCompound) tag.copy();
+            named.setString("id", present);
+            Entity modern = mcc$createModern(named, world);
+            if (modern != null) return modern;
+        }
         Entity e = createEntityByName(id, world);
         if (e != null) e.readFromNBT(tag);
         return e;
+    }
+
+    /** Notes in the tag of a saved mob what it is, where its old name says less (a husk, a stray, another mod's zombie). */
+    static void mcc$noteKind(Entity entity, NBTTagCompound tag) {
+        String name = classToStringMapping.get(entity.getClass());
+        org.kylebeep.legacyconnector.core.entity.SavedKind.note(tag.mcc$modern(), name,
+                name == null ? null : legacyconnector.v1_7_10.net.minecraft.tileentity.MobSpawnerBaseLogic.typeFor(name), entity.mcc$entity.getType());
+    }
+
+    /** The id of the present entity a name 1.7.10 had no class for stands for, or null. */
+    private static String mcc$presentId(String name) {
+        net.minecraft.world.entity.EntityType<?> type = org.kylebeep.legacyconnector.core.entity.MobNames.type(name);
+        return type == null ? null : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type).toString();
     }
 
     private static Entity mcc$createModern(NBTTagCompound tag, World world) {
@@ -200,9 +226,8 @@ public class EntityList {
         if (entity == null) return null;
         String name = classToStringMapping.get(entity.getClass());
         if (name == null && entity.mcc$entity != null && !(entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer)) {
-            // views of modern entities 1.7.10 had no class for: the modern type's path stands in for the name
-            var key = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.mcc$entity.getType());
-            name = key == null ? null : key.getPath();
+            // views of modern entities 1.7.10 had no class for
+            name = org.kylebeep.legacyconnector.core.entity.MobNames.of(entity.mcc$entity.getType());
         }
         return name;
     }

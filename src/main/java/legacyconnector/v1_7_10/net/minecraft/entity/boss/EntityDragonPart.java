@@ -30,6 +30,12 @@ public class EntityDragonPart extends Entity {
         return !isEntityInvulnerable() && entityDragonObj.attackEntityFromPart(this, source, amount);
     }
 
+    /** A part is also its owner. */
+    @Override
+    public boolean isEntityEqual(Entity other) {
+        return this == other || entityDragonObj == other;
+    }
+
     @Override
     protected void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
     }

@@ -34,6 +34,16 @@ public final class Entity1132 {
         return new net.minecraft.world.InteractionResultHolder<>(result, value);
     }
 
+    /** 1.13 {@code enchantment.getEntityEquipment(entity)}: what the entity has in the enchantment's slots, in their order, without the empty ones. */
+    public static java.util.List<ItemStack> enchantedGear(org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantment enchantment, LivingEntity entity) {
+        java.util.List<ItemStack> out = new java.util.ArrayList<>();
+        for (EquipmentSlot slot : enchantment.mcc$slots()) {
+            ItemStack stack = entity.getItemBySlot(slot);
+            if (!stack.isEmpty()) out.add(stack);
+        }
+        return out;
+    }
+
     // ------------------------------------------------------------------ motionX/Y/Z (one vector since 1.14)
 
     public static double motionX(Entity entity) {
@@ -169,9 +179,26 @@ public final class Entity1132 {
         return entity -> entity instanceof Enemy && !entity.isInvisible();
     }
 
-    /** {@code new Potion(isBadEffect, color)}. */
+    /** {@code new Potion(isBadEffect, color)}: one that is not bad counted as beneficial (the upper row of the HUD) only after {@link #beneficial}. */
     public static MobEffectCategory effectCategory(boolean bad) {
-        return bad ? MobEffectCategory.HARMFUL : MobEffectCategory.BENEFICIAL;
+        return bad ? MobEffectCategory.HARMFUL : MobEffectCategory.NEUTRAL;
+    }
+
+    /** {@code potion.setBeneficial()}. A bad effect stays bad: 1.13 kept two flags, and the red text goes by that one. */
+    public static net.minecraft.world.effect.MobEffect beneficial(net.minecraft.world.effect.MobEffect effect) {
+        if (effect.category == MobEffectCategory.NEUTRAL) effect.category = MobEffectCategory.BENEFICIAL;
+        return effect;
+    }
+
+    /** {@code potion.isBadEffect()}. */
+    public static boolean isBadEffect(net.minecraft.world.effect.MobEffect effect) {
+        return effect.getCategory() == MobEffectCategory.HARMFUL;
+    }
+
+    /** {@code potion.registerPotionAttributeModifier(attribute, uuid, amount, operation)}: the operation was a number. */
+    public static net.minecraft.world.effect.MobEffect effectModifier(net.minecraft.world.effect.MobEffect effect,
+            net.minecraft.world.entity.ai.attributes.Attribute attribute, String id, double amount, int operation) {
+        return HolderCompat.addEffectModifier(effect, attribute, id, amount, AttributeModifier.Operation.values()[operation]);
     }
 
     /** {@code horse.getHorseSize()} of 1.13: the scale its model and seat are drawn with. */

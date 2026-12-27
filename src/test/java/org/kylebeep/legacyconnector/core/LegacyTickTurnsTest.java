@@ -123,4 +123,44 @@ public class LegacyTickTurnsTest {
         assertTrue(LegacyTickTurns.runNow(LegacyTickTurnsTest.class, () -> calls[0]++));
         assertEquals(1, calls[0]);
     }
+
+    /** Work the game can do without for now has the mod's turn for longer than a callback waits for a chunk: the server thread goes on, the work is told to end. */
+    @Test
+    void aTickNeverWaitsForSpareTimeWork() throws InterruptedException {
+        List<Integer> calls = new ArrayList<>();
+        var started = new CountDownLatch(1);
+        var goOn = new CountDownLatch(1);
+        boolean[] over = {true, false};
+        ReentrantLock lock = LegacyModLocks.of(this);
+        var worker = new Thread(() -> LegacyModLocks.inSpareTime(() -> {
+            lock.lock();
+            try {
+                over[0] = LegacyModLocks.spareTimeOver();
+                started.countDown();
+                goOn.await(10, TimeUnit.SECONDS);
+                over[1] = LegacyModLocks.spareTimeOver();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } finally {
+                lock.unlock();
+            }
+        }));
+        worker.start();
+        assertTrue(started.await(5, TimeUnit.SECONDS));
+        LegacyTickTurns.run(LegacyTickTurnsTest.class, () -> calls.add(1));
+        assertFalse(LegacyTickTurns.runNow(LegacyTickTurnsTest.class, () -> calls.add(-1)));
+        Thread.sleep(300);
+        long begun = System.nanoTime();
+        LegacyTickTurns.run(LegacyTickTurnsTest.class, () -> calls.add(2));
+        assertFalse(LegacyTickTurns.runNow(LegacyTickTurnsTest.class, () -> calls.add(-1)));
+        assertTrue(System.nanoTime() - begun < 1_000_000_000L, "stood in line");
+        assertEquals(List.of(), calls);
+        assertFalse(LegacyModLocks.spareTimeOver(), "asked by a thread that does no such work");
+        goOn.countDown();
+        worker.join(5000);
+        assertFalse(over[0], "nobody asked yet");
+        assertTrue(over[1], "not told to end");
+        LegacyTickTurns.run(LegacyTickTurnsTest.class, () -> calls.add(3));
+        assertEquals(List.of(1, 2, 3), calls);
+    }
 }

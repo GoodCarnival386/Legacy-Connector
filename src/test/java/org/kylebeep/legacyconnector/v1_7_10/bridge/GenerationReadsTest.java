@@ -108,6 +108,7 @@ class GenerationReadsTest {
         });
         region = (WorldGenRegion) unsafe.allocateInstance(AskedRegion.class);
         set(WorldGenRegion.class, region, "level", level);
+        set(WorldGenRegion.class, region, "dimensionType", level.dimensionType());
         set(WorldGenRegion.class, region, "cache", holders);
         set(WorldGenRegion.class, region, "generatingStep", ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.FEATURES));
         set(WorldGenRegion.class, region, "center", chunk(CX, CZ));
@@ -117,6 +118,22 @@ class GenerationReadsTest {
     /** Counts the requests the game answers with a crash report. */
     private static final class AskedRegion extends WorldGenRegion {
         int thrown;
+
+        @Override
+        public net.minecraft.world.level.lighting.LevelLightEngine getLightEngine() {
+            // no block light and no sky light: every place is dark, as before the lighting step
+            return new net.minecraft.world.level.lighting.LevelLightEngine(new net.minecraft.world.level.chunk.LightChunkGetter() {
+                @Override
+                public net.minecraft.world.level.chunk.LightChunk getChunkForLighting(int x, int z) {
+                    return null;
+                }
+
+                @Override
+                public net.minecraft.world.level.BlockGetter getLevel() {
+                    return net.minecraft.world.level.EmptyBlockGetter.INSTANCE;
+                }
+            }, false, false);
+        }
 
         private AskedRegion() {
             super(null, null, null, null);
@@ -130,6 +147,29 @@ class GenerationReadsTest {
                 thrown++;
                 throw e;
             }
+        }
+    }
+
+    /** Mushrooms want less than 13 and flowers 8: the modern game has not lit a new chunk yet and answers daylight in its caves too. */
+    @Test
+    void aNewChunkHasTheSkyLightOfItsColumns() {
+        int x = CX * 16 + 3, z = CZ * 16 + 3;
+        var chunk = chunk(CX, CZ);
+        for (int y = 90; y < 320; y++) {
+            var block = y == 99 || y == 98 ? Blocks.OAK_LEAVES : y == 94 ? Blocks.WATER : y == 93 ? Blocks.STONE : Blocks.AIR;
+            chunk.getSection(chunk.getSectionIndex(y)).setBlockState(3, y & 15, 3, block.defaultBlockState());
+        }
+        var newer = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(region);
+        int[] light = {0, 0, 7, 10, 11, 12, 13, 14, 15, 15}; // from 92, a cave under the stone, up to 101, the open
+        for (int i = 0; i < light.length; i++) {
+            int y = 92 + i;
+            assertEquals(light[i], world.getFullBlockLightValue(x, y, z), "1.7.10 at " + y);
+            assertEquals(light[i], world.getBlockLightValue(x, y, z), "1.7.10 at " + y);
+            assertEquals(light[i], world.getSavedLightValue(legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.Sky, x, y, z), "1.7.10 at " + y);
+            var at = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(x, y, z);
+            assertEquals(light[i], newer.getLight(at), "1.12.2 at " + y);
+            assertEquals(light[i], newer.getLightFor(legacyconnector.v1_12_2.net.minecraft.world.EnumSkyBlock.SKY, at), "1.12.2 at " + y);
+            assertEquals(0, newer.getLightFor(legacyconnector.v1_12_2.net.minecraft.world.EnumSkyBlock.BLOCK, at));
         }
     }
 

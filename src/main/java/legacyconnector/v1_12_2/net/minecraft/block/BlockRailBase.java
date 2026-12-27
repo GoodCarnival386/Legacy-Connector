@@ -470,4 +470,10 @@ public abstract class BlockRailBase extends Block {
             default -> shape;
         };
     }
+
+    /** Forge: the next shape. */
+    @Override
+    public boolean rotateBlock(World world, BlockPos pos, EnumFacing axis) {
+        return mcc$cycles(world, pos, axis, "shape");
+    }
 }

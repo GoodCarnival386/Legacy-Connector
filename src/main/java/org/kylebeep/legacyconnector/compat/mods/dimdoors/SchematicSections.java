@@ -46,7 +46,8 @@ public final class SchematicSections {
                     throw new IllegalStateException("Dimensional Doors schematic exceeds the generation height");
             }
             for (int cx = minChunkX; cx <= maxChunkX; cx++) for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
-                if (Math.abs(cx - center.x) > radius || Math.abs(cz - center.z) > radius || !region.hasChunk(cx, cz))
+                if (Math.abs(cx - center.x) > radius || Math.abs(cz - center.z) > radius || !region.hasChunk(cx, cz)
+                        || !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.writable(region, cx, cz))
                     throw new IllegalStateException("Dimensional Doors schematic extends beyond the generation write radius");
             }
         } else {

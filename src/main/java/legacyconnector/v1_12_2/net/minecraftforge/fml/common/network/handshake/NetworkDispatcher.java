@@ -68,6 +68,19 @@ public class NetworkDispatcher {
         return netHandler;
     }
 
+    /** Sends a payload to the other end: to the player of a server's connection, else to the server. */
+    public void mcc$send(org.kylebeep.legacyconnector.core.network.LegacyPayload payload) {
+        if (netHandler == null) { // a connection a mod made up: over that one, as sendProxy
+            var connection = manager.mcc$modern();
+            if (connection.isConnected()) connection.send(new net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket(payload));
+            return;
+        }
+        boolean player = side == Side.SERVER && netHandler instanceof legacyconnector.v1_12_2.net.minecraft.network.NetHandlerPlayServer;
+        org.kylebeep.legacyconnector.v1_12_2.bridge.FmlChannelBridge1122.send(payload,
+                player ? FMLOutboundHandler.OutboundTarget.PLAYER : FMLOutboundHandler.OutboundTarget.TOSERVER,
+                player ? ((legacyconnector.v1_12_2.net.minecraft.network.NetHandlerPlayServer) netHandler).player : null);
+    }
+
     public void sendProxy(FMLProxyPacket packet) {
         if (packet == null) return;
         if (netHandler == null) { // a connection a mod made up

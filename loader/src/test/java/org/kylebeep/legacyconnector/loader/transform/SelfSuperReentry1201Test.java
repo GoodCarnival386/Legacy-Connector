@@ -76,7 +76,7 @@ class SelfSuperReentry1201Test implements Opcodes {
         apply(node);
 
         assertEquals(2, count(replace, CALLS, "enter"), "each redirected super call is marked");
-        assertEquals(2, count(replace, CALLS, "exit"));
+        assertEquals(4, count(replace, CALLS, "exit"), "each mark ends on return and on a throw");
         assertEquals(1, count(replace, CALLS, "reentered"), "one guard per method");
         assertEquals(1, count(replace, CALLS, "invokeSuper"));
         assertTrue(replace.instructions.getFirst() instanceof VarInsnNode, "the guard is the first thing the method does");

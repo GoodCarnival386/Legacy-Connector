@@ -111,18 +111,18 @@ class LegacyTagEntry1182Test {
         JsonElement json = JsonParser.parseString("{\"replace\":true,\"values\":[\"ns:own\",\"#ns:base\","
                 + "{\"type\":\"lib:namespace\",\"namespace\":\"ns\"}],\"remove\":[\"ns:gone\"]}");
         assertTrue(TagFile.CODEC.parse(JsonOps.INSTANCE, json).isError(), "1.21.1 cannot read it");
-        assertTrue(TagBuilder1182.parseTagFile(json).isError(), "without a mod's parseEntry hook the kind is unknown");
+        assertTrue(TagBuilder1182.parseTagFile(json, id -> java.util.Optional.empty()).isError(), "without a mod's parseEntry hook the kind is unknown");
 
         // a mod's mixin at the head of Tag.Builder.parseEntry returns its entry for its type
         Function<JsonElement, TagEntry> hooked = e -> e.isJsonObject() && e.getAsJsonObject().has("type") ? new ModEntry() : TagBuilder1182.parseEntry(e);
-        TagFile file = TagBuilder1182.parseTagFile(json, hooked).getOrThrow();
+        TagFile file = TagBuilder1182.parseTagFileWith(json, hooked).getOrThrow();
         assertTrue(file.replace());
         assertEquals(3, file.entries().size());
         assertEquals("ns:own", file.entries().get(0).toString());
         assertEquals("#ns:base", file.entries().get(1).toString());
         assertInstanceOf(ModEntry.class, file.entries().get(2));
         assertEquals(1, file.remove().size());
-        assertTrue(TagBuilder1182.parseTagFile(JsonParser.parseString("{\"replace\":false}"), hooked).isError(), "values are required");
+        assertTrue(TagBuilder1182.parseTagFileWith(JsonParser.parseString("{\"replace\":false}"), hooked).isError(), "values are required");
     }
 
     @Test

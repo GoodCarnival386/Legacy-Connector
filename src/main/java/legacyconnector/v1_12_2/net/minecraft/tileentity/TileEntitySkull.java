@@ -155,4 +155,14 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
             skullRotation = rotationIn.rotate(skullRotation, 16);
         }
     }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity getUpdatePacket() {
+        return new legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity(pos, 4, getUpdateTag());
+    }
+
+    @Override
+    public boolean mcc$loadsPacket(int type) {
+        return type == 4;
+    }
 }

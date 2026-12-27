@@ -4,7 +4,7 @@ import legacyconnector.v1_12_2.net.minecraft.client.renderer.BufferBuilder;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity;
+import legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBeacon;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
 
@@ -12,8 +12,34 @@ import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
  * 1.12.2 beacon renderer's beam helper, which mods use for their own beams (waypoint beacons, totems): a rotating inner beam and a
  * translucent outer glow with the bound texture (normally {@link #TEXTURE_BEACON_BEAM}) scrolling along it.
  */
-public class TileEntityBeaconRenderer extends TileEntitySpecialRenderer<TileEntity> {
+public class TileEntityBeaconRenderer extends TileEntitySpecialRenderer<TileEntityBeacon> {
     public static final ResourceLocation TEXTURE_BEACON_BEAM = new ResourceLocation("textures/entity/beacon_beam.png");
+
+    @Override
+    public void render(TileEntityBeacon te, double x, double y, double z, float partialTicks, int destroyStage, float alpha) {
+        if (te.getWorld() == null) return;
+        renderBeacon(x, y, z, partialTicks, te.shouldBeamRender(), te.getBeamSegments(), te.getWorld().getTotalWorldTime());
+    }
+
+    /** The coloured parts of a beam, one over the other. */
+    public void renderBeacon(double x, double y, double z, double partialTicks, double textureScale, java.util.List<TileEntityBeacon.BeamSegment> beamSegments,
+            double totalWorldTime) {
+        GlStateManager.alphaFunc(516, 0.1F);
+        bindTexture(TEXTURE_BEACON_BEAM);
+        if (textureScale <= 0.0D) return;
+        GlStateManager.disableFog();
+        int bottom = 0;
+        for (TileEntityBeacon.BeamSegment segment : beamSegments) {
+            renderBeamSegment(x, y, z, partialTicks, textureScale, totalWorldTime, bottom, segment.getHeight(), segment.getColors());
+            bottom += segment.getHeight();
+        }
+        GlStateManager.enableFog();
+    }
+
+    @Override
+    public boolean isGlobalRenderer(TileEntityBeacon te) {
+        return true;
+    }
 
     public static void renderBeamSegment(double x, double y, double z, double partialTicks, double textureScale, double totalWorldTime, int yOffset, int height,
             float[] colors) {
