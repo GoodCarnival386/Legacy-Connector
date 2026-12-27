@@ -12,6 +12,7 @@ import legacyconnector.v1_7_10.net.minecraft.util.MathHelper;
 import legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition;
 import legacyconnector.v1_7_10.net.minecraft.util.Vec3;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
+import org.kylebeep.legacyconnector.core.entity.OldFireball;
 
 /**
  * 1.7.10 EntityFireball (ghast and blaze fireballs, wither skulls and many mods' bolts): flies straight, adding its acceleration to its motion every
@@ -25,12 +26,61 @@ public abstract class EntityFireball extends Entity {
     private int field_145794_g = -1;
     private Block field_145796_h;
     private boolean inGround;
+    /** Phantom: who shot it (the owner of the game's own fireball). */
+    @Deprecated
     public EntityLivingBase shootingEntity;
+    private EntityLivingBase mcc$shooter;
     private int ticksAlive;
     private int ticksInAir;
+    /** Phantoms: what is added to the motion each tick; the game's own fireball speeds up along its motion ({@link OldFireball}). */
+    @Deprecated
     public double accelerationX;
+    @Deprecated
     public double accelerationY;
+    @Deprecated
     public double accelerationZ;
+    private final OldFireball mcc$push = new OldFireball();
+
+    private net.minecraft.world.entity.projectile.AbstractHurtingProjectile mcc$games() {
+        return mcc$standsForGames() && mcc$entity instanceof net.minecraft.world.entity.projectile.AbstractHurtingProjectile p ? p : null;
+    }
+
+    public static EntityLivingBase mcc$get$shootingEntity(EntityFireball f) {
+        var m = f.mcc$games();
+        if (m != null) return org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(m.getOwner()) instanceof EntityLivingBase living ? living : null;
+        return f.mcc$shooter;
+    }
+
+    public static void mcc$set$shootingEntity(EntityFireball f, EntityLivingBase shooter) {
+        f.mcc$shooter = shooter;
+        var m = f.mcc$games();
+        if (m != null) org.kylebeep.legacyconnector.core.entity.ProjectileOwner.set(m, shooter == null ? null : shooter.mcc$entity);
+    }
+
+    public static double mcc$get$accelerationX(EntityFireball f) {
+        return f.mcc$push.x(f.mcc$games());
+    }
+
+    public static double mcc$get$accelerationY(EntityFireball f) {
+        return f.mcc$push.y(f.mcc$games());
+    }
+
+    public static double mcc$get$accelerationZ(EntityFireball f) {
+        return f.mcc$push.z(f.mcc$games());
+    }
+
+    public static void mcc$set$accelerationX(EntityFireball f, double v) {
+        f.mcc$push.x(f.mcc$games(), v);
+    }
+
+    public static void mcc$set$accelerationY(EntityFireball f, double v) {
+        f.mcc$push.y(f.mcc$games(), v);
+    }
+
+    public static void mcc$set$accelerationZ(EntityFireball f, double v) {
+        f.mcc$push.z(f.mcc$games(), v);
+    }
+
 
     public EntityFireball(World world) {
         super(world);
@@ -44,15 +94,15 @@ public abstract class EntityFireball extends Entity {
         setPosition(x, y, z);
         double length = MathHelper.sqrt_double(ax * ax + ay * ay + az * az);
         if (length > 0) {
-            this.accelerationX = ax / length * 0.1D;
-            this.accelerationY = ay / length * 0.1D;
-            this.accelerationZ = az / length * 0.1D;
+            mcc$set$accelerationX(this, ax / length * 0.1D);
+            mcc$set$accelerationY(this, ay / length * 0.1D);
+            mcc$set$accelerationZ(this, az / length * 0.1D);
         }
     }
 
     public EntityFireball(World world, EntityLivingBase shooter, double ax, double ay, double az) {
         super(world);
-        this.shootingEntity = shooter;
+        mcc$set$shootingEntity(this, shooter);
         mcc$kindSize(1.0F, 1.0F);
         setLocationAndAngles(mcc$get$posX(shooter), mcc$get$posY(shooter), mcc$get$posZ(shooter), mcc$get$rotationYaw(shooter), mcc$get$rotationPitch(shooter));
         setPosition(mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this));
@@ -65,9 +115,9 @@ public abstract class EntityFireball extends Entity {
         az += rand.nextGaussian() * 0.4D;
         double length = MathHelper.sqrt_double(ax * ax + ay * ay + az * az);
         if (length > 0) {
-            this.accelerationX = ax / length * 0.1D;
-            this.accelerationY = ay / length * 0.1D;
-            this.accelerationZ = az / length * 0.1D;
+            mcc$set$accelerationX(this, ax / length * 0.1D);
+            mcc$set$accelerationY(this, ay / length * 0.1D);
+            mcc$set$accelerationZ(this, az / length * 0.1D);
         }
     }
 
@@ -98,8 +148,12 @@ public abstract class EntityFireball extends Entity {
 
     @Override
     public void onUpdate() {
+        if (mcc$standsForGames()) { // the game flies its own
+            super.onUpdate();
+            return;
+        }
         World world = mcc$world();
-        if (!world.isRemote && (shootingEntity != null && mcc$get$isDead(shootingEntity)
+        if (!world.isRemote && (mcc$get$shootingEntity(this) != null && mcc$get$isDead(mcc$get$shootingEntity(this))
                 || !world.blockExists((int) mcc$get$posX(this), (int) mcc$get$posY(this), (int) mcc$get$posZ(this)))) {
             setDead();
             return;
@@ -132,7 +186,7 @@ public abstract class EntityFireball extends Entity {
         double nearest = 0.0D;
         for (Object o : list) {
             Entity candidate = (Entity) o;
-            if (!candidate.canBeCollidedWith() || (candidate.isEntityEqual(shootingEntity) && ticksInAir < 25)) continue;
+            if (!candidate.canBeCollidedWith() || (candidate.isEntityEqual(mcc$get$shootingEntity(this)) && ticksInAir < 25)) continue;
             AxisAlignedBB box = mcc$get$boundingBox(candidate).expand(0.3D, 0.3D, 0.3D);
             MovingObjectPosition intercept = box.calculateIntercept(from, to);
             if (intercept == null) continue;
@@ -167,9 +221,9 @@ public abstract class EntityFireball extends Entity {
             }
             factor = 0.8F;
         }
-        mcc$set$motionX(this, (mx + accelerationX) * factor);
-        mcc$set$motionY(this, (my + accelerationY) * factor);
-        mcc$set$motionZ(this, (mz + accelerationZ) * factor);
+        mcc$set$motionX(this, (mx + mcc$get$accelerationX(this)) * factor);
+        mcc$set$motionY(this, (my + mcc$get$accelerationY(this)) * factor);
+        mcc$set$motionZ(this, (mz + mcc$get$accelerationZ(this)) * factor);
         world.spawnParticle("smoke", px, py + 0.5D, pz, 0.0D, 0.0D, 0.0D);
         setPosition(px, py, pz);
     }
@@ -187,10 +241,10 @@ public abstract class EntityFireball extends Entity {
 
     @Override
     public void mcc$writeSpawnExtra(io.netty.buffer.ByteBuf buf) {
-        buf.writeInt(shootingEntity == null ? -1 : shootingEntity.getEntityId());
-        buf.writeDouble(accelerationX);
-        buf.writeDouble(accelerationY);
-        buf.writeDouble(accelerationZ);
+        buf.writeInt(mcc$get$shootingEntity(this) == null ? -1 : mcc$get$shootingEntity(this).getEntityId());
+        buf.writeDouble(mcc$get$accelerationX(this));
+        buf.writeDouble(mcc$get$accelerationY(this));
+        buf.writeDouble(mcc$get$accelerationZ(this));
         buf.writeDouble(mcc$get$motionX(this));
         buf.writeDouble(mcc$get$motionY(this));
         buf.writeDouble(mcc$get$motionZ(this));
@@ -199,17 +253,18 @@ public abstract class EntityFireball extends Entity {
     @Override
     public void mcc$readSpawnExtra(io.netty.buffer.ByteBuf buf) {
         int shooter = buf.readInt();
-        accelerationX = buf.readDouble();
-        accelerationY = buf.readDouble();
-        accelerationZ = buf.readDouble();
+        mcc$set$accelerationX(this, buf.readDouble());
+        mcc$set$accelerationY(this, buf.readDouble());
+        mcc$set$accelerationZ(this, buf.readDouble());
         mcc$set$motionX(this, buf.readDouble());
         mcc$set$motionY(this, buf.readDouble());
         mcc$set$motionZ(this, buf.readDouble());
-        if (shooter >= 0 && mcc$world() != null && mcc$world().getEntityByID(shooter) instanceof EntityLivingBase living) shootingEntity = living;
+        if (shooter >= 0 && mcc$world() != null && mcc$world().getEntityByID(shooter) instanceof EntityLivingBase living) mcc$set$shootingEntity(this, living);
     }
 
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
+        if (mcc$keepsOwn(tag)) return;
         tag.setShort("xTile", (short) field_145795_e);
         tag.setShort("yTile", (short) field_145793_f);
         tag.setShort("zTile", (short) field_145794_g);
@@ -220,6 +275,7 @@ public abstract class EntityFireball extends Entity {
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
+        if (mcc$keepsOwn(tag)) return;
         field_145795_e = tag.getShort("xTile");
         field_145793_f = tag.getShort("yTile");
         field_145794_g = tag.getShort("zTile");
@@ -257,11 +313,11 @@ public abstract class EntityFireball extends Entity {
             mcc$set$motionX(this, look.xCoord);
             mcc$set$motionY(this, look.yCoord);
             mcc$set$motionZ(this, look.zCoord);
-            accelerationX = look.xCoord * 0.1D;
-            accelerationY = look.yCoord * 0.1D;
-            accelerationZ = look.zCoord * 0.1D;
+            mcc$set$accelerationX(this, look.xCoord * 0.1D);
+            mcc$set$accelerationY(this, look.yCoord * 0.1D);
+            mcc$set$accelerationZ(this, look.zCoord * 0.1D);
         }
-        if (attacker instanceof EntityLivingBase living) shootingEntity = living;
+        if (attacker instanceof EntityLivingBase living) mcc$set$shootingEntity(this, living);
         return true;
     }
 

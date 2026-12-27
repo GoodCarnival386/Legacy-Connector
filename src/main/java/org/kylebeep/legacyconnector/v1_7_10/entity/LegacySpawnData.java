@@ -55,7 +55,7 @@ final class LegacySpawnData {
     private static net.minecraft.world.entity.Entity ownerOf(Entity legacy) {
         Entity o = null;
         if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow a) o = legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow.mcc$get$shootingEntity(a);
-        else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball f) o = f.shootingEntity;
+        else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball f) o = legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball.mcc$get$shootingEntity(f);
         else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityThrowable t) o = t.getThrower();
         else if (legacy instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.registry.IThrowableEntity t) o = t.getThrower(); // FML's spawn message named it too
         return o == null ? null : o.mcc$entity;
@@ -68,7 +68,7 @@ final class LegacySpawnData {
         Entity owner = org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(modern);
         if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow a) legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow.mcc$set$shootingEntity(a, owner);
         else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball f) {
-            if (owner instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase l) f.shootingEntity = l;
+            if (owner instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase l) legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball.mcc$set$shootingEntity(f, l);
         } else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityThrowable t) {
             if (owner instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase l) t.mcc$setThrower(l);
         } else if (legacy instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.registry.IThrowableEntity t) {

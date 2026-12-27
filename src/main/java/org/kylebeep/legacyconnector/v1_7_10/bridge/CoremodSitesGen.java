@@ -260,8 +260,7 @@ public final class CoremodSitesGen {
 
     /**
      * {@link #CAN_SEE_SKY}: the hook's answer, its default ({@code y >= heightMap[...]}, 1.7.10's own check) being the layer's answer {@code sky}: the hook
-     * gets a private view of the chunk whose height-map entry for the column says so (a modern chunk's view keeps no legacy height map, and the shared view
-     * is never written to).
+     * gets a private view of the chunk whose height-map entry for the column says so (the shared view's is a snapshot of the real heights).
      */
     public static boolean canSeeSky(legacyconnector.v1_7_10.net.minecraft.world.World world, legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk chunk,
             int x, int y, int z, boolean sky) {
@@ -275,7 +274,7 @@ public final class CoremodSitesGen {
         }
         legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk view = own.view();
         int lx = x & 15, lz = z & 15;
-        view.heightMap[lz << 4 | lx] = sky ? y : y + 1;
+        view.mcc$ownHeights()[lz << 4 | lx] = sky ? y : y + 1;
         Boolean hooked = locked(() -> bool(CAN_SEE_SKY.answer(view, lx, y, lz)));
         return hooked != null ? hooked : sky;
     }
