@@ -208,6 +208,12 @@ public final class Worldgen1192 {
         return codeRegistered(net.minecraft.core.registries.Registries.PLACED_FEATURE, name, new PlacedFeature(feature, List.copyOf(modifiers)));
     }
 
+    /** {@code PlacementUtils.register(name, placed)} of 1.18 and 1.18.1, which answered the object. */
+    public static PlacedFeature registerPlaced(String name, PlacedFeature placed) {
+        codeRegistered(net.minecraft.core.registries.Registries.PLACED_FEATURE, name, placed);
+        return placed;
+    }
+
     // ---- ore targets (1.19.2 static fields of OreFeatures; 1.19.3 made them locals of the data bootstrap) ------------------------------
 
     public static RuleTest naturalStone() {

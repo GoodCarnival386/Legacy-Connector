@@ -7,11 +7,13 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.configurations.RandomPatchConfiguration;
 import net.minecraft.world.level.levelgen.placement.BlockPredicateFilter;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Placed features as 1.18 and 1.18.1 made them: from the configured feature itself, which 1.18.2 replaced by its registry holder. The holders are
@@ -38,6 +40,11 @@ public final class Placed1181 {
 
     public static PlacedFeature onlyWhenEmpty(ConfiguredFeature<?, ?> feature) {
         return filtered(feature, BlockPredicate.ONLY_IN_AIR_PREDICATE);
+    }
+
+    /** {@code new RandomPatchConfiguration(tries, xzSpread, ySpread, () -> placed)}. */
+    public static RandomPatchConfiguration randomPatch(int tries, int xzSpread, int ySpread, Supplier<PlacedFeature> feature) {
+        return new RandomPatchConfiguration(tries, xzSpread, ySpread, Holder.direct(feature.get()));
     }
 
     public static BiomeGenerationSettings.Builder addFeature(BiomeGenerationSettings.PlainBuilder builder, GenerationStep.Decoration step, PlacedFeature feature) {
