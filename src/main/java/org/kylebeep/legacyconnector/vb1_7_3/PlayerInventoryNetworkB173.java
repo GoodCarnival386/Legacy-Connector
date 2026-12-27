@@ -59,7 +59,10 @@ public final class PlayerInventoryNetworkB173 {
         Screen previous=minecraft.currentScreen;
         Discovery prior=DISCOVERY.get();
         boolean active=screen&&context.epoch()>0&&context.token()>0&&(context.kind()==1||context.kind()==2);
-        if(active){minecraft.currentScreen=new legacyconnector.vb1_7_3.net.minecraft.client.gui.screen.ingame.InventoryScreen(player);DISCOVERY.set(new Discovery(player,session));}
+        if(active){
+            if(!(previous instanceof legacyconnector.vb1_7_3.net.minecraft.client.gui.screen.ingame.InventoryScreen))
+                minecraft.currentScreen=new legacyconnector.vb1_7_3.net.minecraft.client.gui.screen.ingame.InventoryScreen(player);
+            DISCOVERY.set(new Discovery(player,session));}
         else DISCOVERY.remove();
         try{action.run();}
         finally{minecraft.currentScreen=previous;if(prior==null)DISCOVERY.remove();else DISCOVERY.set(prior);}

@@ -12,6 +12,8 @@ mods: . jei-1.21.1-neoforge-19.76
 mods: . mezz_config-1.21.1-neoforge
 world: minecraft:flat
 failures: all
+cmd /gamerule fallDamage false
+cmd /tp @s 0.5 -60 0.5 0 0
 wait 60
 inv
 wait 20

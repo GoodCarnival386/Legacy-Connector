@@ -16,6 +16,9 @@ public class FurnaceRecipes {
 
     /** The input keys of the vanilla entries: modern recipes already, so never translated again. */
     private final java.util.Set<ItemStack> vanilla = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    /** The vanilla entries as they were seeded, and which of them 1.12.2 did not have. */
+    private final java.util.Map<ItemStack, ItemStack> vanillaResult = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+    private final java.util.Set<ItemStack> modern = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
     private final java.util.concurrent.atomic.AtomicBoolean seeded = new java.util.concurrent.atomic.AtomicBoolean();
 
     public static FurnaceRecipes instance() {
@@ -24,9 +27,88 @@ public class FurnaceRecipes {
 
     public void addSmeltingRecipe(ItemStack input, ItemStack stack, float experience) {
         input = org.kylebeep.legacyconnector.v1_10_2.bridge.ZeroSizeStacks1102.ingredient(input);
+        if (mcc$conflicts(input)) {
+            legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLLog.log.info("Ignored smelting recipe with conflicting input: {} = {}", input, stack);
+            return;
+        }
         smeltingList.put(input, stack);
         experienceList.put(stack, experience);
         RecipeBridge1122.addSmelting(input, stack, experience);
+    }
+
+    /**
+     * Whether the list already smelts this input: the first recipe stays, as in 1.12.2. An entry of the game's that 1.12.2 did not have (stone to smooth
+     * stone) was in no mod's way, so it goes instead.
+     */
+    private boolean mcc$conflicts(ItemStack input) {
+        seedVanilla();
+        synchronized (smeltingList) {
+            for (ItemStack in : new java.util.ArrayList<>(smeltingList.keySet())) {
+                if (in.getItem() != input.getItem() || in.mcc$rawDamage() != 32767 && in.mcc$rawDamage() != input.mcc$rawDamage()) continue;
+                if (!modern.contains(in)) return true;
+                smeltingList.remove(in);
+            }
+        }
+        return false;
+    }
+
+    /** A vanilla input a mod gave another result: the ids of the modern inputs the key takes, and the new result. */
+    public record ChangedVanilla(java.util.Set<String> inputs, net.minecraft.world.item.ItemStack result, float experience) {}
+
+    /** The ids of the modern items whose vanilla entry a mod took out of the list or gave another result: the game must not smelt them its own way. */
+    public java.util.Set<String> mcc$removedVanillaInputs() {
+        if (!seeded.get()) return java.util.Set.of();
+        java.util.List<ItemStack> gone = new java.util.ArrayList<>();
+        synchronized (smeltingList) {
+            for (var was : java.util.List.copyOf(vanillaResult.entrySet())) {
+                ItemStack now = smeltingList.get(was.getKey());
+                if (now == null || mcc$differs(now, was.getValue())) gone.add(was.getKey());
+            }
+        }
+        return mcc$modernInputs(gone);
+    }
+
+    /** The vanilla entries a mod gave another result (it put one for the vanilla key). */
+    public java.util.List<ChangedVanilla> mcc$changedVanilla() {
+        java.util.List<ChangedVanilla> out = new java.util.ArrayList<>();
+        if (!seeded.get()) return out;
+        java.util.Map<ItemStack, ItemStack> changed = new java.util.IdentityHashMap<>();
+        synchronized (smeltingList) {
+            for (var was : java.util.List.copyOf(vanillaResult.entrySet())) {
+                ItemStack now = smeltingList.get(was.getKey());
+                if (now != null && mcc$differs(now, was.getValue())) changed.put(was.getKey(), now);
+            }
+        }
+        for (var e : changed.entrySet()) {
+            var result = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(e.getValue());
+            var inputs = mcc$modernInputs(java.util.List.of(e.getKey()));
+            if (result.isEmpty() || inputs.isEmpty()) continue;
+            out.add(new ChangedVanilla(inputs, result, mcc$experience(e.getValue(), experienceList.getOrDefault(e.getValue(), 0.0F))));
+        }
+        out.sort(java.util.Comparator.comparing(c -> c.inputs().toString()));
+        return out;
+    }
+
+    private static boolean mcc$differs(ItemStack now, ItemStack was) {
+        return now != was && (now.getItem() != was.getItem() || now.mcc$rawDamage() != was.mcc$rawDamage() || now.getCount() != was.getCount());
+    }
+
+    /** The ids of the game's smelting inputs that the legacy {@code keys} take. */
+    private static java.util.Set<String> mcc$modernInputs(java.util.List<ItemStack> keys) {
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        if (keys.isEmpty()) return out;
+        for (var e : org.kylebeep.legacyconnector.core.ModernSmelting.entries()) {
+            String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.input()).toString();
+            ItemStack in = modern(id);
+            if (in.isEmpty()) continue;
+            for (ItemStack key : keys) {
+                if (key.getItem() == in.getItem() && (key.mcc$rawDamage() == 32767 || key.mcc$rawDamage() == in.mcc$rawDamage())) {
+                    out.add(id);
+                    break;
+                }
+            }
+        }
+        return out;
     }
 
     public void addSmeltingRecipeForBlock(Block input, ItemStack stack, float experience) {
@@ -111,6 +193,7 @@ public class FurnaceRecipes {
                 smeltingList.put(in, out);
                 experienceList.put(out, Float.parseFloat(r[6]));
                 vanilla.add(in);
+                vanillaResult.put(in, out);
             } catch (ReflectiveOperationException | RuntimeException e) {
                 // an entry the host cannot resolve is left out
             }
@@ -133,6 +216,8 @@ public class FurnaceRecipes {
                 smeltingList.put(in, out);
                 experienceList.put(out, e.experience());
                 vanilla.add(in);
+                vanillaResult.put(in, out);
+                modern.add(in);
             }
         } catch (RuntimeException | LinkageError e) {
             // without the vanilla pack the 1.12 entries stay

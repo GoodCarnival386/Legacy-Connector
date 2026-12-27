@@ -342,4 +342,33 @@ class SideOnlyStripperTest implements Opcodes {
         assertEquals(Set.of("getSubBlocks", "registerBlockIcons"), names(node));
         assertEquals(Set.of("icons"), node.fields.stream().map(f -> f.name).collect(Collectors.toSet()));
     }
+
+    /** Two handlers of one event, one a side, as Open Terrain Generator has them: a client keeps its own only. */
+    @Test
+    void aDedicatedServersMethodsAreGoneOnA1122Client() {
+        String prefix = "legacyconnector/v1_12_2/";
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(V21, ACC_PUBLIC, OWNER, null, "java/lang/Object", null);
+        for (String[] m : new String[][] {{"onLoadServer", "SERVER"}, {"onLoadClient", "CLIENT"}, {"usedByCommon", "SERVER"}, {"common", null}}) {
+            MethodVisitor mv = cw.visitMethod(ACC_PUBLIC, m[0], "()V", null, null);
+            if (m[1] != null) {
+                var av = mv.visitAnnotation("L" + prefix + "net/minecraftforge/fml/relauncher/SideOnly;", true);
+                av.visitEnum("value", "L" + prefix + "net/minecraftforge/fml/relauncher/Side;", m[1]);
+                av.visitEnd();
+            }
+            mv.visitCode();
+            if (m[0].equals("common")) {
+                mv.visitVarInsn(ALOAD, 0);
+                mv.visitMethodInsn(INVOKEVIRTUAL, OWNER, "usedByCommon", "()V", false);
+            }
+            mv.visitInsn(RETURN);
+            mv.visitMaxs(1, 1);
+            mv.visitEnd();
+        }
+        cw.visitEnd();
+        ClassNode node = new ClassNode();
+        new ClassReader(cw.toByteArray()).accept(node, 0);
+        assertEquals(1, SideOnlyStripper.apply(node, prefix, "CLIENT"));
+        assertEquals(Set.of("onLoadClient", "usedByCommon", "common"), names(node));
+    }
 }

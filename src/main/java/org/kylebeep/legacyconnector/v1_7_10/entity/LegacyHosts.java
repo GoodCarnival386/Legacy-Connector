@@ -607,7 +607,7 @@ public final class LegacyHosts {
         }
     }
 
-    /** Runs the mod's setDead() override of a killed host; a failure is logged once per class and the removal goes on. */
+    /** Runs the mod's setDead() override of a killed host, or of one the server took from the client; a failure is logged once per class and the removal goes on. */
     static void killedSetDead(legacyconnector.v1_7_10.net.minecraft.entity.Entity legacy) {
         try {
             legacy.setDead();

@@ -106,6 +106,13 @@ public class LegacyItemHost extends net.minecraft.world.entity.item.ItemEntity i
         if (level() != null && level().isClientSide()) notifyClientRemoved();
     }
 
+    /** The server took the entity away: the game's client sets it removed without {@link #remove}, where the old one called {@code setDead()}. */
+    @Override
+    public void onClientRemoval() {
+        super.onClientRemoval();
+        notifyClientRemoved();
+    }
+
     /** 1.7.10's WorldClient.removeEntityFromWorld called entity.setDead(), where entities stop looping sounds and client helpers. */
     void notifyClientRemoved() {
         if (legacy == null || notifyingDead) return;

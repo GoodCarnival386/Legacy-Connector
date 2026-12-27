@@ -37,6 +37,8 @@ The numbers are read from the world itself, so it does not matter that a server 
 Maps and the game's own saved data are upgraded by the game; this has not been checked here. Land that nobody has visited is made by today's game
 with the world's seed and the mods' generators, so its edges need not fit the old land. Below the old bedrock (y 0) today's game adds the
 new deep underground, ores of the mods included.
+The mods' generators leave finished chunks beside new land alone. Minecraft's own ore veins (also dirt, gravel, granite) can reach a few blocks from a
+new chunk into the old one beside it and replace stone there: the game does that in every world that is continued, with or without mods.
 
 **ID extenders:** the chunks of NotEnoughIDs and EndlessIDs (1.7.10) and of JustEnoughIDs and RoughlyEnoughIDs (1.12.2) are read, and such a
 world opens like any other (NotEnoughIDs, EndlessIDs and RoughlyEnoughIDs are tested with worlds of the original server running them; JustEnoughIDs
@@ -184,11 +186,15 @@ them), mods that are not on Modrinth, and numbers inside NBT that only mean some
 
 ### World data and entities
 
+Files a mod keeps itself (per-player files in `playerdata/`, folders in the world's folder or a dimension's) are used where they lie: a mod dimension's
+folder is `DIM<n>` for the mod as well as for the game. Chunk loaders' tickets (`forcedchunks.dat`) are not read, so a chunk loader may stay off until it is
+placed again.
+
 The world is opened where it lies, so what mods keep in folders and files of their own in it stays there. What a mod saved for the whole world in the game's way
 (`data/<name>.dat`: networks, teams, quests) is read, and so are the game's counters mods number their own data files with (`idcounts.dat`); not checked
 mod by mod. A world converted with an earlier build lost that data: the mods started empty and the first save replaced the files. The zip file made
 before the conversion still holds them. `data/<name>.dat` with a name the layer spells
-another way (a space, or a name a modern mod shares) is copied to that spelling once (not seen in a game). `original-data-forge1122` checks Immersive Engineering's mineral veins (that kind of data) before and after a save, and compared Ender
+another way (a space, or a name a modern mod shares) is copied to that spelling once (not seen in a game). `original-data-forge1710` checks Blood Magic's soul network and the map counter the same way. `original-data-forge1122` checks Immersive Engineering's mineral veins (that kind of data) before and after a save, and compared Ender
 Storage's storage (a file of its own) and the entities an original server saved: minecarts with chests, a donkey with a chest, an armour stand, a
 dropped item and a zombie kept their stacks, the items' capabilities and `ForgeData`.
 

@@ -119,7 +119,10 @@ public final class ClientEvents1122 {
         bus.addListener(ClientEvents1122::onLivingPost);
         bus.addListener(ClientEvents1122::onPlayerPre);
         bus.addListener(ClientEvents1122::onPlayerPost);
-        bus.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> frame++);
+        bus.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> {
+            frame++;
+            org.kylebeep.legacyconnector.core.client.ReplacedInput.drain(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$replacedTasks());
+        });
         bus.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) -> Minecraft1122.recordFrame());
         bus.addListener(ClientEvents1122::onHand);
         bus.addListener(ClientEvents1122::onBlockOverlay);
@@ -289,7 +292,7 @@ public final class ClientEvents1122 {
         if (!wantsHud(RenderGameOverlayEvent.Pre.class)) return false;
         RenderContext.beginGui(graphics);
         try {
-            return post(new RenderGameOverlayEvent.Pre(root(partial), ElementType.ALL), "HUD");
+            return withRows(ElementType.ALL, new RenderGameOverlayEvent.Pre(root(partial), ElementType.ALL));
         } finally {
             RenderContext.end();
         }
@@ -420,7 +423,7 @@ public final class ClientEvents1122 {
         RenderContext.beginGui(graphics);
         try {
             bindIcons(layer);
-            if (type != ElementType.CHAT) return post(new RenderGameOverlayEvent.Pre(root(partial), type), "HUD");
+            if (type != ElementType.CHAT) return withRows(type, new RenderGameOverlayEvent.Pre(root(partial), type));
             // 1.12.2 names the place 48 above the bottom edge, from which its chat goes 8 down; the modern event names the lower edge of the lines
             int y = graphics.guiHeight() - 48;
             var chat = new RenderGameOverlayEvent.Chat(root(partial), 0, y);
@@ -431,6 +434,11 @@ public final class ClientEvents1122 {
         } finally {
             RenderContext.end();
         }
+    }
+
+    /** What handlers add to the rows' heights moves the game's rows too. */
+    private static boolean withRows(ElementType type, RenderGameOverlayEvent event) {
+        return org.kylebeep.legacyconnector.core.client.ModRows.post(type.name(), () -> GuiIngameForge.left_height, () -> GuiIngameForge.right_height, () -> post(event, "HUD"));
     }
 
     /** How far handlers moved the chat in this frame. */
@@ -449,7 +457,7 @@ public final class ClientEvents1122 {
         RenderContext.beginGui(graphics);
         try {
             if (type != ElementType.EXPERIENCE) bindIcons(layer); // the level number left the font bound
-            post(new RenderGameOverlayEvent.Post(root(partial), type), "HUD");
+            withRows(type, new RenderGameOverlayEvent.Post(root(partial), type));
         } finally {
             RenderContext.end();
         }

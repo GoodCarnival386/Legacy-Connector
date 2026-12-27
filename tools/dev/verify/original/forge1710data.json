@@ -8,6 +8,14 @@
   4,
   8
  ],
+ "player": {
+  "name": "Alex",
+  "commands": [
+   "give Alex AWWayofTime:weakBloodOrb",
+   "use",
+   "give Alex minecraft:filled_map 1 50"
+  ]
+ },
  "commands": [
   "gamerule doDaylightCycle false",
   "gamerule doMobSpawning false",

@@ -180,6 +180,49 @@ final class CopyRules {
         }
     }
 
+    /**
+     * The same question for a method the shim has by hand but with a stub for a body ({@link ShimLiveness#stubs}: empty, a constant, a throw): could the old code
+     * stand in for it? {@link Outcome#STUB_RIGHT} when the old body gives the same answer.
+     */
+    Verdict judgeStub(String member) {
+        String stub = liveness.stub(member);
+        String owner = member.substring(0, member.indexOf('.'));
+        String rest = member.substring(member.indexOf('.') + 1);
+        int paren = rest.indexOf('(');
+        OldGame.OldMethod m = old.get(owner) == null ? null : old.method(owner, rest.substring(0, paren), rest.substring(paren));
+        if (m == null) return Verdict.of(Outcome.NOT_FOUND, "method");
+        if ((m.method().access & Opcodes.ACC_ABSTRACT) != 0) return Verdict.of(Outcome.NO_BODY, "");
+        String was = stubValue(m.method());
+        if (was != null && was.equals(stub)) return Verdict.of(Outcome.STUB_RIGHT, "");
+        try {
+            if (client(owner) || clientOnly(m.method())) refuse(Reason.CLIENT, "client class or client-only method");
+            boolean exact = (m.method().access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) != 0;
+            return closure(new Need(exact ? 'S' : 'M', owner, rest.substring(0, paren), rest.substring(paren)));
+        } catch (Refusal r) {
+            return Verdict.refused(r.reason, r.getMessage());
+        }
+    }
+
+    /** A body that is empty or returns a constant, written as {@link ShimLiveness} writes it ({@code E}, {@code C:value}); null for any other. */
+    static String stubValue(MethodNode m) {
+        List<AbstractInsnNode> code = new ArrayList<>();
+        for (AbstractInsnNode i : m.instructions) if (i.getOpcode() >= 0) code.add(i);
+        if (code.size() == 1 && code.get(0).getOpcode() == Opcodes.RETURN) return "E";
+        if (code.size() != 2 || code.get(1).getOpcode() < Opcodes.IRETURN || code.get(1).getOpcode() > Opcodes.ARETURN) return null;
+        AbstractInsnNode v = code.get(0);
+        int op = v.getOpcode();
+        String value;
+        if (op == Opcodes.ACONST_NULL) value = "null";
+        else if (v instanceof IntInsnNode n && op != Opcodes.NEWARRAY) value = "" + n.operand;
+        else if (v instanceof LdcInsnNode l) value = "" + l.cst;
+        else if (op >= Opcodes.ICONST_M1 && op <= Opcodes.ICONST_5) value = "" + (op - Opcodes.ICONST_0);
+        else if (op >= Opcodes.LCONST_0 && op <= Opcodes.LCONST_1) value = "" + (op - Opcodes.LCONST_0);
+        else if (op >= Opcodes.FCONST_0 && op <= Opcodes.FCONST_2) value = "" + (op - Opcodes.FCONST_0);
+        else if (op >= Opcodes.DCONST_0 && op <= Opcodes.DCONST_1) value = "" + (op - Opcodes.DCONST_0);
+        else return null;
+        return "C:" + value.replace(' ', '_');
+    }
+
     private Verdict judgeField(ClassNode cls, String name, String desc) {
         OldGame.OldField f = old.field(cls.name, name, desc);
         if (f == null) return Verdict.of(Outcome.NOT_FOUND, "field");

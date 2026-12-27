@@ -250,8 +250,8 @@ public final class Notch125To147 {
         return t == null ? null : t[0];
     }
 
-    /** Local view of a class of the jar: supertypes. */
-    private record Local(String superName, String[] interfaces, Set<String> methods) {}
+    /** Local view of a class of the jar: supertypes, declared methods (name and descriptor) and fields (name). */
+    private record Local(String superName, String[] interfaces, Set<String> methods, Set<String> fields) {}
 
     /** Per source version (each has an obfuscation of its own): the classes of the OTHER jars of that version in the mod set (a mod class extending a class of another jar: BuildCraft's tile entities in the addons), see {@link #registerSet}. */
     private static volatile Map<String, Map<String, Map<String, Local>>> setClasses = Map.of();
@@ -274,15 +274,21 @@ public final class Notch125To147 {
                     if (jar.droppedClasses.contains(cn)) continue;
                     try (InputStream in = zip.getInputStream(e)) {
                         ClassReader r = new ClassReader(in);
-                        Set<String> declared = new HashSet<>();
+                        Set<String> declared = new HashSet<>(), fields = new HashSet<>();
                         r.accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                            @Override
+                            public org.objectweb.asm.FieldVisitor visitField(int access, String fname, String fdesc, String sig, Object value) {
+                                fields.add(fname);
+                                return null;
+                            }
+
                             @Override
                             public org.objectweb.asm.MethodVisitor visitMethod(int access, String mname, String mdesc, String sig, String[] ex) {
                                 declared.add(mname + mdesc);
                                 return null;
                             }
                         }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-                        mine.put(cn, new Local(r.getSuperName(), r.getInterfaces(), declared));
+                        mine.put(cn, new Local(r.getSuperName(), r.getInterfaces(), declared, fields));
                     }
                 }
             } catch (IOException | RuntimeException e) {
@@ -398,15 +404,21 @@ public final class Notch125To147 {
                 continue;
             }
             ClassReader r = new ClassReader(classes.get(name));
-            Set<String> declared = new HashSet<>();
+            Set<String> declared = new HashSet<>(), fields = new HashSet<>();
             r.accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                @Override
+                public org.objectweb.asm.FieldVisitor visitField(int access, String fname, String fdesc, String sig, Object value) {
+                    fields.add(fname);
+                    return null;
+                }
+
                 @Override
                 public org.objectweb.asm.MethodVisitor visitMethod(int access, String mname, String mdesc, String sig, String[] ex) {
                     declared.add(mname + mdesc);
                     return null;
                 }
             }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-            local.put(name, new Local(r.getSuperName(), r.getInterfaces(), declared));
+            local.put(name, new Local(r.getSuperName(), r.getInterfaces(), declared, fields));
         }
         Map<String, Local> own = local;
         Map<String, Local> localAll = withPeers(jar, own, table);
@@ -649,7 +661,19 @@ public final class Notch125To147 {
 
         @Override
         public String mapFieldName(String owner, String name, String descriptor) {
-            return resolve("F", owner, name, descriptor);
+            return ownField(owner, name) ? name : resolve("F", owner, name, descriptor);
+        }
+
+        /** Whether a class of the mods, {@code owner} or one it extends, declares the field itself: it hides the game's of the same letters. */
+        private boolean ownField(String owner, String name) {
+            String c = owner;
+            for (int i = 0; i < 64 && c != null && !table.classes.containsKey(c); i++) {
+                Local l = local.get(c);
+                if (l == null) return false;
+                if (l.fields().contains(name)) return true;
+                c = l.superName();
+            }
+            return false;
         }
 
         private static boolean isModLoader(String owner) {

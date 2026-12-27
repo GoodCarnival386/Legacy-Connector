@@ -38,6 +38,10 @@ class InheritedRedirectsTest implements Opcodes {
 
     /** The call after the pass, as "opcode owner.name". */
     private static String redirected(Hierarchy h, int opcode, String owner, String name, String desc) {
+        return redirected(LegacyVersion.V1_8_9, h, opcode, owner, name, desc);
+    }
+
+    private static String redirected(LegacyVersion version, Hierarchy h, int opcode, String owner, String name, String desc) {
         ClassNode node = new ClassNode();
         node.name = "mod/Caller";
         node.superName = "java/lang/Object";
@@ -45,9 +49,20 @@ class InheritedRedirectsTest implements Opcodes {
         MethodInsnNode call = new MethodInsnNode(opcode, owner, name, desc, opcode == INVOKEINTERFACE);
         m.instructions.add(call);
         node.methods.add(m);
-        int n = ForwardRedirects.apply(node, LegacyVersion.V1_8_9, h);
+        int n = ForwardRedirects.apply(node, version, h);
         assertEquals(call.name.equals(name) && call.owner.equals(owner) ? 0 : 1, n);
         return call.getOpcode() + " " + call.owner.substring(call.owner.lastIndexOf('/') + 1) + "." + call.name;
+    }
+
+    /** Up to 1.10.2 a stack without a tag had no enchantment list (null), since 1.11 an empty one. */
+    @Test
+    void theEnchantmentListOfAStackIsTheReleasesOwn() {
+        String stack = "legacyconnector/v1_12_2/net/minecraft/item/ItemStack";
+        String desc = "()Llegacyconnector/v1_12_2/net/minecraft/nbt/NBTTagList;";
+        for (LegacyVersion v : List.of(LegacyVersion.V1_8_9, LegacyVersion.V1_9_4, LegacyVersion.V1_10_2))
+            assertEquals(INVOKESTATIC + " Redirects1102.getEnchantmentTagList", redirected(v, hierarchy(), INVOKEVIRTUAL, stack, "getEnchantmentTagList", desc), v.toString());
+        assertEquals(INVOKEVIRTUAL + " ItemStack.getEnchantmentTagList",
+                redirected(LegacyVersion.V1_11_2, hierarchy(), INVOKEVIRTUAL, stack, "getEnchantmentTagList", desc));
     }
 
     @Test

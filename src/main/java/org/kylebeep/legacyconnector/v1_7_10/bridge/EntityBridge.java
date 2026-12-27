@@ -249,7 +249,12 @@ public final class EntityBridge {
             Entity typed = VanillaMobViews.create(living);
             return typed != null ? typed : new LivingView(living);
         }
-        return new View(modern);
+        if (modern instanceof net.minecraft.world.entity.boss.EnderDragonPart part && wrap(part.parentMob) instanceof legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon dragon) {
+            var known = dragon.mcc$part(part);
+            if (known != null) return known;
+        }
+        Entity thing = org.kylebeep.legacyconnector.v1_7_10.entity.VanillaThings1710.create(modern);
+        return thing != null ? thing : new View(modern);
     }
 
     /** Registers an existing legacy object as the view of a freshly created modern entity. */

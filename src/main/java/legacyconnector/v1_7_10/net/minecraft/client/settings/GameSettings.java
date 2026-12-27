@@ -781,8 +781,9 @@ public class GameSettings {
         return keys;
     }
 
-    /** Sends the language and view distance to the server; the modern client does this itself. */
+    /** Sends the settings a server knows (language, view distance, chat, skin layers); nothing outside a world. */
     public void sendSettingsToServer() {
+        modern().broadcastOptions();
     }
 
     private static net.minecraft.client.Options modern() {

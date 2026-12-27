@@ -38,7 +38,8 @@ import org.objectweb.asm.util.TraceMethodVisitor;
  * ({@link CopyRules}). Copies nothing and changes nothing in the game; the output holds names and counts only.
  *
  * <pre>CopySurvey &lt;shim-index.txt&gt; &lt;Minecraft version&gt; &lt;client.jar&gt; &lt;forge universal jar, or -&gt; &lt;runtime classes&gt; &lt;members.txt&gt; &lt;out.tsv&gt; [limit]</pre>
- * {@code members.txt} has one stubbed member per line, as in the check's JSON; a leading {@code ~} marks one that mods only reach through {@code super}.
+ * {@code members.txt} has one stubbed member per line, as in the check's JSON; a leading {@code ~} marks one that mods only reach through {@code super}, a leading
+ * {@code =} a hand-written shim method with a stub for a body, under its key in {@code shim-liveness.txt}.
  * {@code tools/compat/copy_survey.py} makes that list and the report.
  */
 public final class CopySurvey {
@@ -87,13 +88,14 @@ public final class CopySurvey {
         StringBuilder out = new StringBuilder("member\toutcome\treason\tdetail\tmethods\tinstructions\tforge\tclosure\tneeds\n");
         Map<String, Integer> totals = new TreeMap<>();
         List<String> lines = Files.readAllLines(Path.of(args[5]), StandardCharsets.UTF_8).stream().filter(l -> !l.isBlank()).toList();
-        rules.used(lines.stream().map(l -> slashes(l.startsWith("~") ? l.substring(1) : l)).toList());
+        rules.used(lines.stream().filter(l -> !l.startsWith("=")).map(l -> slashes(l.startsWith("~") ? l.substring(1) : l)).toList());
         for (String line : lines) {
             boolean superOnly = line.startsWith("~");
-            String shown = superOnly ? line.substring(1) : line;
-            String member = slashes(shown);
-            CopyRules.Verdict v = rules.judge(member, superOnly, answered(member, version, rules, old, resolvers));
-            String needs = v.outcome() == CopyRules.Outcome.REFUSED ? needs(rules, member, superOnly, v.reason()) : "";
+            boolean byHand = line.startsWith("=");
+            String shown = superOnly || byHand ? line.substring(1) : line;
+            String member = byHand ? shown : slashes(shown);
+            CopyRules.Verdict v = byHand ? rules.judgeStub(member) : rules.judge(member, superOnly, answered(member, version, rules, old, resolvers));
+            String needs = v.outcome() == CopyRules.Outcome.REFUSED ? needs(rules, member, superOnly, byHand, v.reason()) : "";
             boolean needsForge = false;
             for (String k : v.closure()) if (now.containsKey(k) && !plain.isEmpty() && !now.get(k).equals(plain.get(k))) needsForge = true;
             out.append(shown).append('\t').append(v.outcome()).append('\t').append(v.reason() == null ? "" : v.reason()).append('\t').append(v.detail()).append('\t')
@@ -106,12 +108,12 @@ public final class CopySurvey {
     }
 
     /** The rules that would have to go, in the order they are met, until the member is copyable; ends with STUB or TOO_LARGE when no rule of ours is the limit. */
-    private static String needs(CopyRules rules, String member, boolean superOnly, CopyRules.Reason first) {
+    private static String needs(CopyRules rules, String member, boolean superOnly, boolean byHand, CopyRules.Reason first) {
         Set<CopyRules.Reason> off = new java.util.LinkedHashSet<>();
         CopyRules.Reason next = first;
         while (next != null && next != CopyRules.Reason.STUB && next != CopyRules.Reason.TOO_LARGE && off.add(next)) {
             rules.relax(off);
-            next = rules.judge(member, superOnly, false).reason();
+            next = (byHand ? rules.judgeStub(member) : rules.judge(member, superOnly, false)).reason();
         }
         rules.relax(Set.of());
         StringBuilder out = new StringBuilder();

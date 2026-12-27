@@ -9,4 +9,5 @@ public class WidgetFloat extends WidgetSetting implements Runnable {
     public String userString(){return nicename+": "+value.get(ModSettingScreen.guicontext);}
     public void update(){updating=true;try{slider.setValue(value.get(ModSettingScreen.guicontext));slider.setFormat(userString());}finally{updating=false;}}
     public void run(){if(!updating)value.set(slider.getValue(),ModSettingScreen.guicontext);}
+    @Override public void addCallback(Runnable callback){slider.addCallback(callback);}@Override public void removeCallback(Runnable callback){slider.removeCallback(callback);}
 }

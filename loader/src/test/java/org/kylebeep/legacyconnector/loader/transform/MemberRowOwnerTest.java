@@ -33,7 +33,10 @@ class MemberRowOwnerTest {
                     int end = 1;
                     while (end < rest.length() && "(:*".indexOf(rest.charAt(end)) < 0) end++;
                     String old = stage.dir() + " " + c.getKey() + rest.substring(0, end);
-                    if (!t.members.containsKey(c.getKey() + rest) && !COVERED.contains(old)) bad.add(old + rest.substring(end));
+                    // a row from the tables a stage shares is covered where it is covered for the stage that owns them
+                    boolean covered = COVERED.contains(old)
+                            || stage.shared() != null && COVERED.contains(stage.shared() + " " + c.getKey() + rest.substring(0, end));
+                    if (!t.members.containsKey(c.getKey() + rest) && !covered) bad.add(old + rest.substring(end));
                 }
             }
         }

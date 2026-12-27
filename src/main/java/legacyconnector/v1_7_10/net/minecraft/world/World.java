@@ -2403,7 +2403,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (drawOnly) mcc$tell(l -> l.markBlockForRenderUpdate(x, y, z));
         else mcc$tell(l -> l.markBlockForUpdate(x, y, z));
         BlockState s = level.getBlockState(p);
-        org.kylebeep.legacyconnector.core.BlockChangeTells.told(() -> level.sendBlockUpdated(p, s, s, 3));
+        org.kylebeep.legacyconnector.core.BlockChangeTells.told(drawOnly ? null : MCC_BLOCK_CHANGES, () -> level.sendBlockUpdated(p, s, s, 3));
         // an unchanged state brings no light check to the client, where 1.7.10 re-checked the light of every updated block
         if (!level.isClientSide() && s.getBlock() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter adapter
                 && adapter.dynamicLight()) org.kylebeep.legacyconnector.core.network.LightRecheck.check(level, p);

@@ -29,14 +29,42 @@ public class EntityFishHook extends Entity {
     public Block inTile;
     public boolean inGround;
     public int shake;
+    /** Phantom: who cast it. */
+    @Deprecated
     public EntityPlayer angler;
+    private EntityPlayer mcc$local_angler;
+
+    public static EntityPlayer mcc$get$angler(EntityFishHook e) {
+        var m = e.mcc$vanilla();
+        return m != null ? org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(m.getPlayerOwner()) instanceof EntityPlayer p ? p : null : e.mcc$local_angler;
+    }
+
+    public static void mcc$set$angler(EntityFishHook e, EntityPlayer v) {
+        var m = e.mcc$vanilla();
+        if (m != null) org.kylebeep.legacyconnector.core.entity.ProjectileOwner.set(m, v == null ? null : v.mcc$entity);
+        else e.mcc$local_angler = v;
+    }
     public int ticksInGround;
     public int ticksInAir;
     public int ticksCatchable;
     public int ticksCaughtDelay;
     public int ticksCatchableDelay;
     public float fishApproachAngle;
+    /** Phantom: what hangs on it. */
+    @Deprecated
     public Entity caughtEntity;
+    private Entity mcc$local_caughtEntity;
+
+    public static Entity mcc$get$caughtEntity(EntityFishHook e) {
+        var m = e.mcc$vanilla();
+        return m != null ? org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(m.getHookedIn()) : e.mcc$local_caughtEntity;
+    }
+
+    public static void mcc$set$caughtEntity(EntityFishHook e, Entity v) {
+        var m = e.mcc$vanilla();
+        if (m != null) ((org.kylebeep.legacyconnector.mixin.FishingHookHookedAccess) m).legacyconnector$setHookedEntity(v == null ? null : v.mcc$entity);
+        else e.mcc$local_caughtEntity = v;
+    }
     public int fishPosRotationIncrements;
     public double fishX;
     public double fishY;
@@ -56,14 +84,14 @@ public class EntityFishHook extends Entity {
     public EntityFishHook(World world, double x, double y, double z, EntityPlayer angler) {
         this(world);
         setPosition(x, y, z);
-        this.angler = angler;
+        mcc$local_angler = angler;
         if (angler != null) EntityPlayer.mcc$set$fishEntity(angler, this);
     }
 
     public EntityFishHook(World world, EntityPlayer angler) {
         super(world);
         mcc$set$ignoreFrustumCheck(this, true);
-        this.angler = angler;
+        mcc$local_angler = angler;
         EntityPlayer.mcc$set$fishEntity(angler, this);
         mcc$kindSize(0.25F, 0.25F);
         // from the angler's eyes (the modern eye height: 1.7.10's posY + 1.62 - yOffset)
@@ -82,10 +110,6 @@ public class EntityFishHook extends Entity {
     /** View of the modern hook a player cast. */
     public EntityFishHook(net.minecraft.world.entity.projectile.FishingHook modern) {
         super(modern);
-        var owner = modern.getPlayerOwner();
-        this.angler = owner == null ? null : (EntityPlayer) org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(owner);
-        var hooked = modern.getHookedIn();
-        this.caughtEntity = hooked == null ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(hooked);
     }
 
     private net.minecraft.world.entity.projectile.FishingHook mcc$vanilla() {
@@ -171,19 +195,19 @@ public class EntityFishHook extends Entity {
             return;
         }
         if (!world.isRemote) {
-            ItemStack held = angler == null ? null : angler.getCurrentEquippedItem();
-            if (angler == null || !angler.isEntityAlive() || held == null || held.getItem() != legacyconnector.v1_7_10.net.minecraft.init.Items.fishing_rod
-                    || getDistanceSqToEntity(angler) > 1024.0D) {
+            ItemStack held = mcc$local_angler == null ? null : mcc$local_angler.getCurrentEquippedItem();
+            if (mcc$local_angler == null || !mcc$local_angler.isEntityAlive() || held == null || held.getItem() != legacyconnector.v1_7_10.net.minecraft.init.Items.fishing_rod
+                    || getDistanceSqToEntity(mcc$local_angler) > 1024.0D) {
                 setDead();
-                if (angler != null) EntityPlayer.mcc$set$fishEntity(angler, null);
+                if (mcc$local_angler != null) EntityPlayer.mcc$set$fishEntity(mcc$local_angler, null);
                 return;
             }
-            if (caughtEntity != null) {
-                if (caughtEntity.isEntityAlive()) {
-                    setPosition(mcc$get$posX(caughtEntity), mcc$get$boundingBox(caughtEntity).minY + mcc$get$height(caughtEntity) * 0.8D, mcc$get$posZ(caughtEntity));
+            if (mcc$local_caughtEntity != null) {
+                if (mcc$local_caughtEntity.isEntityAlive()) {
+                    setPosition(mcc$get$posX(mcc$local_caughtEntity), mcc$get$boundingBox(mcc$local_caughtEntity).minY + mcc$get$height(mcc$local_caughtEntity) * 0.8D, mcc$get$posZ(mcc$local_caughtEntity));
                     return;
                 }
-                caughtEntity = null;
+                mcc$local_caughtEntity = null;
             }
         }
         if (shake > 0) --shake;
@@ -218,7 +242,7 @@ public class EntityFishHook extends Entity {
         double best = 0.0D;
         List<?> list = world.getEntitiesWithinAABBExcludingEntity(this, mcc$get$boundingBox(this).addCoord(mx, my, mz).expand(1.0D, 1.0D, 1.0D));
         for (Object o : list) {
-            if (!(o instanceof Entity e) || !e.canBeCollidedWith() || e == angler && ticksInAir < 5) continue;
+            if (!(o instanceof Entity e) || !e.canBeCollidedWith() || e == mcc$local_angler && ticksInAir < 5) continue;
             AxisAlignedBB box = mcc$get$boundingBox(e).expand(0.3D, 0.3D, 0.3D);
             MovingObjectPosition h = box.calculateIntercept(from, to);
             if (h == null) continue;
@@ -231,7 +255,7 @@ public class EntityFishHook extends Entity {
         if (closest != null) hit = new MovingObjectPosition(closest);
         if (hit == null) return;
         if (hit.entityHit != null) {
-            if (hit.entityHit.attackEntityFrom(DamageSource.causeThrownDamage(this, angler), 0.0F)) caughtEntity = hit.entityHit;
+            if (hit.entityHit.attackEntityFrom(DamageSource.causeThrownDamage(this, mcc$local_angler), 0.0F)) mcc$local_caughtEntity = hit.entityHit;
         } else {
             // as in 1.7.10 the tile is not recorded, so the hook only stops for this tick and then drops onto the block
             inGround = true;
@@ -329,7 +353,7 @@ public class EntityFishHook extends Entity {
             }
         } else {
             ticksCaughtDelay = MathHelper.getRandomIntegerInRange(rand, 100, 900);
-            if (angler != null) ticksCaughtDelay -= legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.func_151387_h(angler) * 20 * 5;
+            if (mcc$local_angler != null) ticksCaughtDelay -= legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.func_151387_h(mcc$local_angler) * 20 * 5;
         }
         if (ticksCatchable > 0) mcc$set$motionY(this, mcc$get$motionY(this) - rand.nextFloat() * rand.nextFloat() * rand.nextFloat() * 0.2D);
     }
@@ -374,41 +398,41 @@ public class EntityFishHook extends Entity {
         World world = mcc$world();
         if (world.isRemote) return 0;
         int damage = 0;
-        if (caughtEntity != null && angler != null) {
-            double dx = mcc$get$posX(angler) - mcc$get$posX(this), dy = mcc$get$posY(angler) - mcc$get$posY(this), dz = mcc$get$posZ(angler) - mcc$get$posZ(this);
+        if (mcc$local_caughtEntity != null && mcc$local_angler != null) {
+            double dx = mcc$get$posX(mcc$local_angler) - mcc$get$posX(this), dy = mcc$get$posY(mcc$local_angler) - mcc$get$posY(this), dz = mcc$get$posZ(mcc$local_angler) - mcc$get$posZ(this);
             double dist = MathHelper.sqrt_double(dx * dx + dy * dy + dz * dz);
-            caughtEntity.addVelocity(dx * 0.1D, dy * 0.1D + MathHelper.sqrt_double(dist) * 0.08D, dz * 0.1D);
+            mcc$local_caughtEntity.addVelocity(dx * 0.1D, dy * 0.1D + MathHelper.sqrt_double(dist) * 0.08D, dz * 0.1D);
             damage = 3;
-        } else if (ticksCatchable > 0 && angler != null) {
+        } else if (ticksCatchable > 0 && mcc$local_angler != null) {
             ItemStack caught = mcc$fishingResult();
             if (caught != null) {
                 EntityItem item = new EntityItem(world, mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this), caught);
-                double dx = mcc$get$posX(angler) - mcc$get$posX(this), dy = mcc$get$posY(angler) - mcc$get$posY(this), dz = mcc$get$posZ(angler) - mcc$get$posZ(this);
+                double dx = mcc$get$posX(mcc$local_angler) - mcc$get$posX(this), dy = mcc$get$posY(mcc$local_angler) - mcc$get$posY(this), dz = mcc$get$posZ(mcc$local_angler) - mcc$get$posZ(this);
                 double dist = MathHelper.sqrt_double(dx * dx + dy * dy + dz * dz);
                 item.setVelocity(dx * 0.1D, dy * 0.1D + MathHelper.sqrt_double(dist) * 0.08D, dz * 0.1D);
                 world.spawnEntityInWorld(item);
             }
-            World anglerWorld = mcc$get$worldObj(angler);
-            anglerWorld.spawnEntityInWorld(new EntityXPOrb(anglerWorld, mcc$get$posX(angler), mcc$get$posY(angler) + 0.5D, mcc$get$posZ(angler) + 0.5D, rand.nextInt(6) + 1));
+            World anglerWorld = mcc$get$worldObj(mcc$local_angler);
+            anglerWorld.spawnEntityInWorld(new EntityXPOrb(anglerWorld, mcc$get$posX(mcc$local_angler), mcc$get$posY(mcc$local_angler) + 0.5D, mcc$get$posZ(mcc$local_angler) + 0.5D, rand.nextInt(6) + 1));
             damage = 1;
         }
         if (inGround) damage = 2;
         setDead();
-        if (angler != null) EntityPlayer.mcc$set$fishEntity(angler, null);
+        if (mcc$local_angler != null) EntityPlayer.mcc$set$fishEntity(mcc$local_angler, null);
         return damage;
     }
 
     /** The catch, from Forge's junk/treasure/fish lists (Luck of the Sea and Lure shift the odds). */
     private ItemStack mcc$fishingResult() {
-        int luck = legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.func_151386_g(angler);
-        int lure = legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.func_151387_h(angler);
+        int luck = legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.func_151386_g(mcc$local_angler);
+        int lure = legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.func_151387_h(mcc$local_angler);
         return legacyconnector.v1_7_10.net.minecraftforge.common.FishingHooks.getRandomFishable(rand, rand.nextFloat(), luck, lure);
     }
 
     @Override
     public void setDead() {
         super.setDead();
-        if (angler != null && EntityPlayer.mcc$get$fishEntity(angler) == this) EntityPlayer.mcc$set$fishEntity(angler, null);
+        if (mcc$local_angler != null && EntityPlayer.mcc$get$fishEntity(mcc$local_angler) == this) EntityPlayer.mcc$set$fishEntity(mcc$local_angler, null);
     }
 
     @Override

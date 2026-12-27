@@ -433,6 +433,16 @@ public final class NeighbourNames {
         return null;
     }
 
+    /** The class of the jar, {@code owner} or one it extends, that declares the field itself; null when the field can only be the game's. */
+    private static String declarer(String owner, String field, Map<String, String[]> supers, Map<String, Set<String>> ownFields) {
+        for (int i = 0; owner != null && supers.containsKey(owner) && i < 64; i++) {
+            if (ownFields.getOrDefault(owner, Set.of()).contains(field)) return owner;
+            String[] up = supers.get(owner);
+            owner = up.length == 0 ? null : up[0];
+        }
+        return null;
+    }
+
     /** Whether a class of the jar with these supertypes stands in for the game class of the same letters: it extends what that one does. */
     private boolean replaces(String cls, String[] mine) {
         String inBase = classes.get(cls);
@@ -450,6 +460,22 @@ public final class NeighbourNames {
     String rename(Map<String, byte[]> jar, String baseId) {
         Map<String, String[]> supers = new HashMap<>(), refs = new HashMap<>();
         for (byte[] b : jar.values()) read(new ClassReader(b), supers, refs);
+        // a field a class of the jar declares hides the game's of the same letters: it keeps its name, and so do the reads of it
+        Map<String, Set<String>> ownFields = new HashMap<>();
+        for (byte[] b : jar.values()) {
+            ClassReader r = new ClassReader(b);
+            String[] mine = supers.get(r.getClassName());
+            if (replaces(r.getClassName(), mine)) continue;
+            Set<String> fields = new HashSet<>();
+            r.accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override
+                public org.objectweb.asm.FieldVisitor visitField(int access, String name, String desc, String sig, Object value) {
+                    fields.add(name);
+                    return null;
+                }
+            }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            ownFields.put(r.getClassName(), fields);
+        }
         List<String> otherKind = score(new HashSet<>(refs.values()), supers).otherKind();
         Remapper names = new Remapper() {
             @Override
@@ -465,13 +491,26 @@ public final class NeighbourNames {
 
             @Override
             public String mapFieldName(String owner, String name, String desc) {
-                String to = find(owner, name, "", supers);
+                String to = declarer(owner, name, supers, ownFields) != null ? null : find(owner, name, "", supers);
                 return to == null ? name : to;
             }
         };
         jar.replaceAll((name, bytes) -> {
             ClassWriter cw = new ClassWriter(0);
-            new ClassReader(bytes).accept(new ClassRemapper(cw, names), 0);
+            new ClassReader(bytes).accept(new ClassRemapper(cw, names) {
+                @Override
+                protected MethodVisitor createMethodRemapper(MethodVisitor mv) {
+                    return new org.objectweb.asm.commons.MethodRemapper(mv, remapper) {
+                        @Override
+                        public void visitFieldInsn(int op, String owner, String field, String desc) {
+                            // the new letters of a game field may be those of a field the class declares itself: then it is read from the game's class
+                            String to = remapper.mapFieldName(owner, field, desc), hiding = to.equals(field) ? null : declarer(owner, to, supers, ownFields);
+                            if (hiding == null) super.visitFieldInsn(op, owner, field, desc);
+                            else mv.visitFieldInsn(op, remapper.mapType(supers.get(hiding)[0]), to, remapper.mapDesc(desc));
+                        }
+                    };
+                }
+            }, 0);
             return cw.toByteArray();
         });
         return "Minecraft " + id + " names rewritten to " + baseId + "'s in " + jar.size() + " class(es)"
