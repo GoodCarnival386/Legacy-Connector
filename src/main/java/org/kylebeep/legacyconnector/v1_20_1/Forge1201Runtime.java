@@ -181,6 +181,8 @@ public final class Forge1201Runtime {
             NeoForge.EVENT_BUS.addListener(org.kylebeep.legacyconnector.v1_13_2.migrate.LegacyHarvestDrops1132::onDrops);
             // and the last with an event of its own for a dead player's drops
             NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, org.kylebeep.legacyconnector.v1_13_2.migrate.PlayerDrops1132::onDrops);
+            // and the last whose mobs decided themselves where they may spawn; a handler's answer goes before
+            NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, org.kylebeep.legacyconnector.v1_13_2.migrate.SpawnRules1132::onCheck);
             // and the last whose worlds had listeners, told of entities after every mod had its say
             NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, org.kylebeep.legacyconnector.v1_13_2.migrate.WorldListeners1132::onJoin);
             NeoForge.EVENT_BUS.addListener(org.kylebeep.legacyconnector.v1_13_2.migrate.WorldListeners1132::onLeave);

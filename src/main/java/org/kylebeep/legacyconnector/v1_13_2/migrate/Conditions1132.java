@@ -33,6 +33,12 @@ public final class Conditions1132 {
         return serializer;
     }
 
+    /** {@code CraftingHelper.getCondition(JsonObject)}: the mods' own as they answer, the game's and the newer ones in the context of the running reload. */
+    public static BooleanSupplier getCondition(JsonObject json) {
+        ICondition condition = CraftingHelper.getCondition(json);
+        return () -> org.kylebeep.legacyconnector.v1_18_2.migrate.Misc1182.testCondition(condition);
+    }
+
     /** A condition such a serializer read. */
     private record Parsed(ResourceLocation id, JsonObject json, BooleanSupplier answer) implements ICondition {
         @Override

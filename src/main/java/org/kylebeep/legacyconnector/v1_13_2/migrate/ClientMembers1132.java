@@ -53,4 +53,21 @@ public final class ClientMembers1132 {
     public static void copyAttributes(EntityModel model, EntityModel other) {
         other.copyPropertiesTo(model);
     }
+
+    /** {@code skullModel.render(entity, limbSwing, limbSwingAmount, age, yaw, pitch, scale)}: 1.14 dropped the entity, which was not read. */
+    public static void renderSkull(net.minecraft.client.model.SkullModel model, net.minecraft.world.entity.Entity entity, float limbSwing, float limbSwingAmount,
+            float age, float yaw, float pitch, float scale) {
+        org.kylebeep.legacyconnector.v1_14_4.migrate.ClientLeftovers1144.render(model, limbSwing, limbSwingAmount, age, yaw, pitch, scale);
+    }
+
+    /** {@code GlStateManager.clear(mask)}. */
+    public static void clear(int mask) {
+        com.mojang.blaze3d.systems.RenderSystem.clear(mask, net.minecraft.client.Minecraft.ON_OSX);
+    }
+
+    /** {@code gameSettings.ambientOcclusion}: 0 off, 1 minimum, 2 maximum; the game has only off and on now. */
+    public static int ambientOcclusion(net.minecraft.client.Options options) {
+        return options.ambientOcclusion().get() ? 2 : 0;
+    }
+
 }
