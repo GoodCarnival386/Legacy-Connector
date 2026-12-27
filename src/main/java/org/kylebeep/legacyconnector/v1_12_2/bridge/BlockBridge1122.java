@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.kylebeep.legacyconnector.core.Ids;
 import org.kylebeep.legacyconnector.core.registry.LegacyRegistrar;
 import org.kylebeep.legacyconnector.util.Declared;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block;
 
 /** Turns 1.12.2 blocks registered through {@code RegistryEvent.Register<Block>} into modern blocks. */
@@ -38,7 +39,7 @@ public final class BlockBridge1122 {
     private BlockBridge1122() {}
 
     static ResourceLocation modernId(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
-        return ResourceLocation.fromNamespaceAndPath(Ids.modernModId(name.getNamespace()), Ids.normalizePath(name.getPath()).replace('/', '_'));
+        return ResourceLocation.fromNamespaceAndPath(UnitIds1122.modernModId(name.getNamespace()), Ids.normalizePath(name.getPath()).replace('/', '_'));
     }
 
     static net.minecraft.world.phys.Vec3 ownOffset(Block block, net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter getter,

@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.function.IntSupplier;
 import legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.renderer.EffectInstance;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 
 /**
  * 1.12.2 shader program ({@code shaders/program/<name>.json} with its vertex and fragment shaders), run as a modern
@@ -39,7 +40,7 @@ public class ShaderManager {
     }
 
     private static String mcc$read(String namespace, String path) throws java.io.IOException {
-        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(org.kylebeep.legacyconnector.core.Ids.namespace(namespace),
+        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(UnitIds1122.namespace(namespace),
                 org.kylebeep.legacyconnector.core.Ids.normalizePath(path));
         try (var in = net.minecraft.client.Minecraft.getInstance().getResourceManager().getResourceOrThrow(id).open()) {
             return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);

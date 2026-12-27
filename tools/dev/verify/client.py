@@ -13,12 +13,14 @@ dedicated server with the same jars, started before the client in its own folder
 and world: one check list for two jar sets, e.g. the same mod family on two Minecraft versions; only the steps are taken, a missing or circular
 reference fails the scenario) and `prop: legacyconnector.<name>=<value>` (a system property of the layer for the client and the scenario's server,
 e.g. an experimental lane that is off by default; such a scenario runs in a client of its own) and `heap: <class> ...` (ci_client.py: a failed heap count prints who holds the old instances, HeapPaths.java) and `failures: all` (a failed expect does not end
-the scenario: the steps after it run too and every failure is reported), then one step per line:
+the scenario: the steps after it run too and every failure is reported), and `later: <jar fragment>` (one of the `mods:` lines, not installed at the first start; see `restart`), then one step per line:
   any RemoteControl verb as is (cmd /..., wait n, slot n, look yaw pitch, use, useitem, holduse n, button 0|1|2 n, creative, ...)
   expect <regex> :: <JavaScript>   evaluate the JavaScript in the game; fails unless the answer matches the regex (re.search); retried for 15 s
   expect within <s> <regex> :: <JavaScript>   the same, asked once a second for up to <s> seconds (instead of a wait for something to happen);
                                    its JavaScript must only read: a call that acts (ACTING_CALL: set*, use, place, spawn, ...) is a parse error
   shot <name>                      screenshot, copied to build/devtools/verify-client/<scenario>/<name>.png
+  restart [+<jar fragment>|-<jar fragment> ...]   saves and quits, puts the named jars of the `mods:` lines in the mods folder or takes them out, starts
+                                   the game again and opens the same world, the player where it was (a scenario with it has a client of its own)
   shot <name> chat                 the same with the chat left in the picture (it is cleared before the others)
   logabsent <regex>                fails when logs/latest.log of the game contains the pattern
   serverexpect <regex> :: <JavaScript>   an expect evaluated on the dedicated server's thread (binding `server`; needs `server:`)
@@ -41,6 +43,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import zipfile
 
@@ -116,6 +119,7 @@ class Scenario:
         self.kubejs = None  # folder under scenarios/kubejs that is the game's kubejs folder, as a player copies a pack's
         self.original = None  # spec of a world the original game's server makes first, as saves/original-<spec> (original_world.py)
         self.server_only = []  # jar fragments of `mods:` that only that original server gets: the client opens the world without them
+        self.later = []  # jar fragments of `mods:` that are not installed at the first start
         self.props = list(props)  # "legacyconnector.<name>=<value>"
         self.all_failures = all_failures  # goes on after a failed expect
         self.heap = list(heap)  # classes whose old instances a failed count of the heap (gcClassHistogram) has explained
@@ -174,7 +178,7 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
     seen = list(seen) if seen else [name]
     steps_from, all_failures, heap = [], False, []
     original = kubejs = None
-    server_only = []
+    server_only, later = [], []
     for no, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -187,6 +191,12 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
             mods.append((parts[0], parts[1].strip()))
         elif low.startswith("server-only:"):
             server_only.append(line[12:].strip())
+        elif low.startswith("later:"):
+            later.append(line[6:].strip())
+        elif low.split()[0] == "restart":
+            if any(a[0] not in "+-" or len(a) < 2 for a in line.split()[1:]):
+                raise ScenarioError("%s:%d: restart takes +<jar fragment> and -<jar fragment>" % (name, no))
+            steps.append(Step("restart", line, no, text=line))
         elif low.startswith("server:"):
             val = line[7:].strip()
             if val and not val.isdigit():
@@ -258,6 +268,12 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
             steps.append(Step("control", line, no, text=line))
     if not steps:
         raise ScenarioError("%s: no steps" % name)
+    known = {frag for _, frag in mods}
+    for frag in later + [a[1:] for st in steps if st.kind == "restart" for a in st.line.split()[1:]]:
+        if frag not in known:
+            raise ScenarioError("%s: '%s' is not the fragment of a mods: line" % (name, frag))
+    if server is not None and any(st.kind == "restart" for st in steps):
+        raise ScenarioError("%s: restart is for a singleplayer world, not with a 'server:' header" % name)
     if server is None and any(st.kind == "control" and st.text.split()[0] == "connect" and len(st.text.split()) == 1 for st in steps):
         raise ScenarioError("%s: a bare 'connect' needs a 'server:' header" % name)
     for kind in ("serverlogabsent", "serverexpect"):
@@ -271,6 +287,7 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
     scenario.original = original
     scenario.kubejs = kubejs
     scenario.server_only = server_only
+    scenario.later = later
     return scenario
 
 
@@ -883,6 +900,8 @@ def solo_reason(sc):
         return "prop"
     if sc.original:
         return "original world"
+    if sc.later or any(st.kind == "restart" for st in sc.steps):
+        return "restart"
     m = SOLO_STEPS.search("\n".join(st.line for st in sc.steps))
     return m.group(0) if m else None
 
@@ -952,6 +971,77 @@ def run_group(scs, out_root):
         print("starting again without %s" % ", ".join(sorted(out)), flush=True)
 
 
+RESTART_WORLD = "restarts"  # the folder in saves/ of a scenario that starts the game more than once
+
+
+def start_game(cl, env, glog):
+    cl.started, cl.starting, cl.broken, cl.log_checked = time.time(), True, None, 0.0
+    cl.proc = subprocess.Popen([os.environ.get("BASH_EXE", "bash"), "tools/dev/quick-shots.sh"], cwd=ROOT, env=env, stdout=glog, stderr=subprocess.STDOUT)
+    threading.Thread(target=lower_priority, args=(cl.proc.pid,), daemon=True).start()
+
+
+def wait_for_world(cl, shots):
+    """None once the player is in the world, else why not."""
+    end = time.time() + WORLD_TIMEOUT
+    late = "player not in the world after %ds" % WORLD_TIMEOUT
+    while True:
+        left = end - time.time()
+        if left <= 0:
+            return late
+        try:
+            cl.check_broken()  # the error screen may still answer the question below
+            if cl.send("js mc.player != null && mc.level != null && mc.screen == null", left) == "true":
+                break
+        except TimeoutError:
+            return late
+        except RuntimeError as e:
+            return str(e) + " before the world loaded (see %s/gradle.log)" % shots
+        time.sleep(2)
+    cl.starting = False
+    return None
+
+
+def change_mods(line, mods, jars, game_dir):
+    """The jars a `restart` line names come and go. mods: the scenario's `mods:` lines, jars: their files, in the same order."""
+    for a in line.split()[1:]:
+        for (_, frag), (ver, jar) in zip(mods, jars):
+            if frag != a[1:]:
+                continue
+            to = os.path.join(game_dir, "mods", ver, os.path.basename(jar))
+            if a[0] == "+":
+                os.makedirs(os.path.dirname(to), exist_ok=True)
+                shutil.copy2(jar, to)
+            elif os.path.isfile(to):
+                os.remove(to)
+
+
+def restart(cl, st, sc, jars, env, glog, shots):
+    """The step `restart`: what a player does who quits, changes the mods folder and opens the world again. The log of the start that ended is kept as
+    start<n>-latest.log beside the screenshots; the logabsent steps read the current one."""
+    ans = cl.send("title", 120)  # the world is saved and closed when this answers
+    if bad_control_answer(ans):
+        return "answered: " + ans[:300]
+    try:
+        cl.send("quit", 30)
+    except (TimeoutError, RuntimeError):
+        pass  # gone before it could answer
+    try:
+        cl.proc.wait(timeout=90)
+    except subprocess.TimeoutExpired:
+        pass
+    kill_client(cl.dir)
+    log = os.path.join(cl.dir, "logs", "latest.log")
+    if os.path.isfile(log):
+        shutil.copy2(log, os.path.join(shots, "start%d-latest.log" % (1 + len([f for f in os.listdir(shots) if re.match(r"start\d+-latest\.log$", f)]))))
+        os.remove(log)
+    shutil.rmtree(cl.cin, ignore_errors=True)
+    change_mods(st.line, sc.mods, jars, cl.dir)
+    print("  restart line %d: %s" % (st.no, ", ".join(sorted(os.path.relpath(os.path.join(d, f), os.path.join(cl.dir, "mods")).replace("\\", "/")
+                                                            for d, _, fs in os.walk(os.path.join(cl.dir, "mods")) for f in fs if f.endswith(EXT)))), file=sys.stderr, flush=True)
+    start_game(cl, dict(env, SCENARIO="controlkeep"), glog)
+    return wait_for_world(cl, shots)
+
+
 def run_scenarios(scs, out_root, without=()):
     """Runs scenarios that load the same mods in one client, each in a new world of its own (RemoteControl newworld, set up as the first
     world is); [(status, detail)] in their order. The first failure ends the group: the scenarios after it run alone, each in its own client,
@@ -970,7 +1060,8 @@ def run_scenarios(scs, out_root, without=()):
         shutil.rmtree(d, ignore_errors=True)
         os.makedirs(d, exist_ok=True)
     shots = shots_of[first.name]
-    prepare([j for j in jars if not any(os.path.basename(j[1]).startswith(f) for f in first.server_only)], game_dir, first.scripts, data, first.kubejs)
+    late = {jar for (_, frag), (_, jar) in zip(first.mods, jars) if frag in first.later} if first.later else set()
+    prepare([j for j in jars if j[1] not in late and not any(os.path.basename(j[1]).startswith(f) for f in first.server_only)], game_dir, first.scripts, data, first.kubejs)
     if first.original:
         try:
             original_world.write_config(first.original, game_dir)
@@ -1005,34 +1096,21 @@ def run_scenarios(scs, out_root, without=()):
     # layer's own Scala library on the development class path would otherwise clash with)
     extra = ("-PshotDir=" + shot_dir(game_dir) + " " + os.environ.get("VERIFY_EXTRA", "")).strip()
     # LC_REPO_ROOT: the checkout, for scenario JavaScript that loads its helper files (the game folder may be elsewhere: VERIFY_CLIENT_DIR)
+    restarts = any(st.kind == "restart" for st in first.steps)
+    if restarts:
+        extra += " -PshotLoadWorld=" + RESTART_WORLD  # made under this name at the first start, opened by the others
     env = dict(os.environ, SCENARIO="control", WORLD=first.world, EXTRA=extra, LC_REPO_ROOT=ROOT, QUICK_PERF_DONE="1")
-    env = with_props(env, first.props)
+    # a world opened without a mod it was saved with: the layer's question about what is missing gets a yes
+    env = with_props(env, first.props + (["fml.queryResult=confirm"] if restarts else []))
     env.setdefault("JAVA_HOME", "C:/Program Files/Java/jdk-21")
     glog = open(os.path.join(shots, "gradle.log"), "w")
-    cl.proc = subprocess.Popen([os.environ.get("BASH_EXE", "bash"), "tools/dev/quick-shots.sh"], cwd=ROOT, env=env, stdout=glog, stderr=subprocess.STDOUT)
-    import threading
-    threading.Thread(target=lower_priority, args=(cl.proc.pid,), daemon=True).start()
+    start_game(cl, env, glog)
     results, ran = [], []
     current, since = first, time.time()
     try:
-        end = time.time() + WORLD_TIMEOUT
-        while True:
-            left = end - time.time()
-            if left <= 0:
-                results.append(("FAIL", "player not in the world after %ds" % WORLD_TIMEOUT))
-                break
-            try:
-                cl.check_broken()  # the error screen may still answer the question below
-                if cl.send("js mc.player != null && mc.level != null && mc.screen == null", left) == "true":
-                    break
-            except TimeoutError:
-                results.append(("FAIL", "player not in the world after %ds" % WORLD_TIMEOUT))
-                break
-            except RuntimeError as e:
-                results.append(("FAIL", str(e) + " before the world loaded (see %s/gradle.log)" % shots))
-                break
-            time.sleep(2)
-        cl.starting = False
+        failed = wait_for_world(cl, shots)
+        if failed:
+            results.append(("FAIL", failed))
         if not results:
             cl.send("wait 40", 60)
             launch_end = len(cl.log())
@@ -1065,7 +1143,7 @@ def run_scenarios(scs, out_root, without=()):
             for st in sc.steps:
                 gone = False
                 try:
-                    bad = run_step(cl, st, server)
+                    bad = restart(cl, st, sc, jars, env, glog, shots) if st.kind == "restart" else run_step(cl, st, server)
                 except (TimeoutError, RuntimeError) as e:
                     bad, gone = str(e), True
                 if bad:

@@ -350,7 +350,7 @@ public final class CoremodSitesGame1122 {
         var holder = known == null ? null : known.get(name);
         if (holder != null) return holder;
         var registry = enchantments();
-        var id = net.minecraft.resources.ResourceLocation.tryParse(name);
+        var id = net.minecraft.resources.ResourceLocation.tryParse(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.ownName(name));
         if (registry == null || id == null) return null;
         return registry.getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, id)).orElse(null);
     }

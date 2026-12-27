@@ -5,6 +5,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import org.kylebeep.legacyconnector.core.Ids;
 import org.kylebeep.legacyconnector.core.MissingContent;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 
 /**
  * Entities and potions a mod registered under a name without its own namespace: {@code new ResourceLocation("EntityB_Bullet")} is
@@ -20,8 +21,8 @@ public final class GameNamed1122 {
 
     /** The namespace of the modern id: the name's own, or for {@code minecraft} the mod that is loading. */
     public static String owner(String namespace, String activeMod) {
-        if (!"minecraft".equals(namespace)) return Ids.modernModId(namespace);
-        return activeMod == null || "minecraft".equals(activeMod) ? "legacyconnector" : Ids.modernModId(activeMod);
+        if (!"minecraft".equals(namespace)) return UnitIds1122.modernModId(namespace);
+        return activeMod == null || "minecraft".equals(activeMod) ? "legacyconnector" : UnitIds1122.modernModId(activeMod);
     }
 
     /** When all mods have loaded: the name of each entity and potion of the legacy registry leads to its modern type. */
