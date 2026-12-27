@@ -98,6 +98,44 @@ class Mc1144JarsTest {
         assertEquals(LegacyVersion.V1_14_4, source(inspect(jar("e.jar", toml("[24,)", "[1.14,)"), "net/minecraftforge/fml/client/event/ConfigChangedEvent"))));
     }
 
+    /** 1.14.2 and 1.14.3 jars: names 1.14.4 moved; the Forge ones among them are 1.12.2's too, so an older game class beside them rules 1.14 out. */
+    @Test
+    void namesOfTheEarlierReleasesMakeA1144Jar() throws IOException {
+        for (String name : new String[] {"net/minecraft/world/ServerWorld", "net/minecraftforge/fml/client/config/GuiUtils", "net/minecraft/world/chunk/ServerChunkProvider"})
+            assertEquals(LegacyVersion.V1_14_4, source(inspect(jar("n" + name.length() + ".jar", toml("[25,)", null), name))), name);
+        assertNotEquals(LegacyVersion.V1_14_4, source(inspect(jar("moved.jar", toml("[28,)", null), "net/minecraft/world/server/ServerWorld"))));
+    }
+
+    /** A jar whose mods.toml still says [1.13.2], with class names 1.14 introduced. */
+    @Test
+    void aRangeLeftOverFrom113LeavesItToTheClasses() throws IOException {
+        assertEquals(LegacyVersion.V1_14_4, source(inspect(jar("left.jar", toml("[25,)", "[1.13.2]"), "net/minecraft/entity/LivingEntity$net/minecraft/util/BlockRenderLayer"))));
+        assertEquals(LegacyVersion.V1_13_2, source(inspect(jar("real.jar", toml("[25,)", "[1.13.2]"), "net/minecraft/entity/player/EntityPlayer"))));
+    }
+
+    /** A small client mod says its version by nothing but GL calls or a position field. */
+    @Test
+    void plainGlCallsAndPublicPositionsMakeA1144Jar() {
+        assertNotNull(Mc1152Jars.srgMember(call("com/mojang/blaze3d/platform/GlStateManager", "pushMatrix", "()V"), Mc1144Jars.MEMBER_ONLY_114));
+        assertEquals(null, Mc1152Jars.srgMember(call("com/mojang/blaze3d/systems/RenderSystem", "pushMatrix", "()V"), Mc1144Jars.MEMBER_ONLY_114));
+        assertNotNull(Mc1152Jars.srgMember(read("net/minecraft/entity/player/PlayerEntity"), Mc1144Jars.MEMBER_ONLY_114));
+        assertEquals(null, Mc1152Jars.srgMember(read("example/OwnMixin"), Mc1144Jars.MEMBER_ONLY_114));
+    }
+
+    private static byte[] read(String owner) {
+        org.objectweb.asm.ClassWriter cw = new org.objectweb.asm.ClassWriter(0);
+        cw.visit(org.objectweb.asm.Opcodes.V1_8, org.objectweb.asm.Opcodes.ACC_PUBLIC, "example/Example", null, "java/lang/Object", null);
+        org.objectweb.asm.MethodVisitor mv = cw.visitMethod(org.objectweb.asm.Opcodes.ACC_STATIC, "x", "(L" + owner + ";)D", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 0);
+        mv.visitFieldInsn(org.objectweb.asm.Opcodes.GETFIELD, owner, "field_70165_t", "D");
+        mv.visitInsn(org.objectweb.asm.Opcodes.DRETURN);
+        mv.visitMaxs(2, 1);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
     /** Names of Forge 28 that Forge 31 gave up: hosted as 1.15.2 such a jar kept them unresolved (overlay, config reload, player events). */
     @Test
     void forge28OnlyNamesMakeA1144Jar() throws IOException {
@@ -246,9 +284,4 @@ class Mc1144JarsTest {
         assertNotEquals(LegacyVersion.V1_14_4, source(inspect(jar("example-1.16-1.14.0.jar", toml("[31,)", null), null))));
     }
 
-    @Test
-    void glStateNamesThat115ChangedAreOneOfThe114Calls() {
-        assertTrue(Mc1144Jars.glCalls114().contains("com/mojang/blaze3d/platform/GlStateManager.pushMatrix()V"));
-        assertTrue(Mc1144Jars.glCalls114().stream().noneMatch(c -> c.contains("._")));
-    }
 }

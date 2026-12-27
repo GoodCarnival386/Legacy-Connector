@@ -69,6 +69,16 @@ public final class Mc1132Jars {
         return forgeMajor == 25 && Mc1144Jars.namedLine(path) == 13 ? "needs Forge 25 and the file name says Minecraft 1.13" : null;
     }
 
+    /** True when {@code mods.toml} asks for 1.13 only and the classes name what 1.14 introduced: the range of the 1.13 build, never raised. */
+    static boolean staleRange(ZipFile zip, String mc) throws IOException {
+        if (mc == null || !names113(mc) || Mc1144Jars.names114(mc) || Mc1144Jars.namesNewer(mc)) return false;
+        for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+            String refs = ClassRefs.of(zip, en.nextElement());
+            if (refs != null) for (String marker : SINCE_114) if (refs.contains(marker)) return true;
+        }
+        return false;
+    }
+
     /** True when a Maven range contains a 1.13 version, or a bare version list names one. */
     static boolean names113(String mc) {
         for (int patch = 2; patch >= 0; patch--) if (LegacyJarInspector.rangeContains(mc, new int[] {1, 13, patch})) return true;

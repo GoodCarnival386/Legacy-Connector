@@ -43,6 +43,8 @@ net/minecraftforge/client/model/ModelLoaderRegistry2	org/kylebeep/legacyconnecto
 net/minecraftforge/client/model/PerspectiveMapWrapper	org/kylebeep/legacyconnector/v1_14_4/client/model/PerspectiveMapWrapper1144	hand
 net/minecraftforge/client/model/BakedItemModel	org/kylebeep/legacyconnector/v1_14_4/client/model/BakedItemModel1144	hand
 net/minecraftforge/client/model/ItemLayerModel	org/kylebeep/legacyconnector/v1_14_4/client/model/ItemLayerModel1144	hand
+# a model of its own there, a geometry in a model from Forge 31 on
+net/minecraftforge/client/model/obj/OBJModel	org/kylebeep/legacyconnector/v1_14_4/client/model/ObjModel1144	hand
 net/minecraftforge/client/model/pipeline/UnpackedBakedQuad	org/kylebeep/legacyconnector/v1_14_4/client/model/UnpackedBakedQuad1144	hand
 net/minecraftforge/client/model/pipeline/UnpackedBakedQuad$Builder	org/kylebeep/legacyconnector/v1_14_4/client/model/UnpackedBakedQuad1144$Builder	hand
 net/minecraftforge/client/model/animation/TileEntityRendererFast	org/kylebeep/legacyconnector/v1_14_4/client/FastRenderer1144	hand
@@ -54,6 +56,8 @@ net/minecraftforge/client/model/ModelDynBucket	org/kylebeep/legacyconnector/v1_1
 # the vertex format Forge 28 baked item and block models in
 net/minecraftforge/client/model/Attributes	org/kylebeep/legacyconnector/v1_14_4/client/model/Attributes1144	hand
 # Forge 26 and 27 (1.14.2, 1.14.3) still had these in fml/common/gameevent; 1.14.4 jars do not name them
+# Forge 25 to 27 (1.13.2, 1.14.2, 1.14.3), gone from Forge 28; a 1.13.2 jar passes this table too
+# fml.common.gameevent moved into event (Forge 28)
 net/minecraftforge/fml/common/gameevent/TickEvent	net/minecraftforge/event/TickEvent	hand
 net/minecraftforge/fml/common/gameevent/TickEvent$Type	net/minecraftforge/event/TickEvent$Type	hand
 net/minecraftforge/fml/common/gameevent/TickEvent$Phase	net/minecraftforge/event/TickEvent$Phase	hand
@@ -70,3 +74,8 @@ net/minecraftforge/fml/common/gameevent/PlayerEvent$PlayerLoggedInEvent	net/mine
 net/minecraftforge/fml/common/gameevent/PlayerEvent$PlayerLoggedOutEvent	net/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedOutEvent	hand
 net/minecraftforge/fml/common/gameevent/PlayerEvent$PlayerRespawnEvent	net/minecraftforge/event/entity/player/PlayerEvent$PlayerRespawnEvent	hand
 net/minecraftforge/fml/common/gameevent/PlayerEvent$PlayerChangedDimensionEvent	net/minecraftforge/event/entity/player/PlayerEvent$PlayerChangedDimensionEvent	hand
+# Forge 25 to 27: fluids of their own, beside the game's (Fluid1143)
+net/minecraftforge/fluids/Fluid	org/kylebeep/legacyconnector/v1_14_4/migrate/Fluid1143	hand
+net/minecraftforge/fluids/FluidRegistry	org/kylebeep/legacyconnector/v1_14_4/migrate/Fluids1143$Registry	hand
+net/minecraftforge/fluids/FluidTank	org/kylebeep/legacyconnector/v1_14_4/migrate/FluidTank1143	hand
+net/minecraftforge/fluids/capability/IFluidTankProperties	org/kylebeep/legacyconnector/v1_14_4/migrate/TankProperties1143	hand

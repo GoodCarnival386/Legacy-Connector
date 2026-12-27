@@ -146,6 +146,12 @@ public final class Mc1152Jars {
                     if (ids.contains(member)) return member;
                     continue;
                 }
+                if (offset > 0 && bytes[offset - 1] == 9) {    // CONSTANT_Fieldref: owner.name:descriptor
+                    int nameAndType = cr.getItem(cr.readUnsignedShort(offset + 2));
+                    String member = cr.readClass(offset, buf) + "." + cr.readUTF8(nameAndType, buf) + ":" + cr.readUTF8(nameAndType + 2, buf);
+                    if (ids.contains(member)) return member;
+                    continue;
+                }
                 if (offset <= 0 || bytes[offset - 1] != 12) continue;   // CONSTANT_NameAndType: the member's name
                 String name = cr.readUTF8(offset, buf);
                 if (ids.contains(name)) return name;
