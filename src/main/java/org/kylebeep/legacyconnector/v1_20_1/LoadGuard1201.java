@@ -212,8 +212,15 @@ public final class LoadGuard1201 {
      * from an entity's tick it stops the server as often as the player does it again.
      */
     static boolean onlyOnClient(Throwable t) {
-        for (int i = 0; t != null && i < 16; i++, t = t.getCause()) if (clientClassOnServer(t) != null) return true;
-        return false;
+        return refusedClass(t) != null;
+    }
+
+    private static String refusedClass(Throwable t) {
+        for (int i = 0; t != null && i < 16; i++, t = t.getCause()) {
+            String name = clientClassOnServer(t);
+            if (name != null) return name;
+        }
+        return null;
     }
 
     /** What the log says about a failure in a game event. */
@@ -255,6 +262,8 @@ public final class LoadGuard1201 {
         boolean link = org.kylebeep.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t);
         LegacyProblems.record(link ? LegacyProblems.Kind.LOAD_FAILURE : LegacyProblems.Kind.RUNTIME_ERROR, modId, eventName, root.toString());
         if (!GAME_REPORTED.add(modId + "|" + eventName)) return;
+        String refused = contained ? refusedClass(t) : null;
+        if (refused != null) org.kylebeep.legacyconnector.core.LegacyLogFilter.explained(refused);
         String version = Forge1201Runtime.sourceVersion(modId);
         if (contained) LOG.error("Legacy {} mod {} threw in its {} handler ({}); the failure is contained, so this mod's part of it is missing. If it repeats, "
                 + "report it with latest.log", version, modId, eventName, gameReason(t), t);

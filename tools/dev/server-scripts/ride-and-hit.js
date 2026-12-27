@@ -37,3 +37,4 @@ if (tick == 340) {
   log.info("SERVERSCRIPT: RIDE " + G.id + " mounted " + G.clicks + " of 2, ridden " + G.ridden + ", hits " + G.hits + ", hurt " + G.hurt + ", still ticking "
       + (!G.mob.isRemoved() && G.mob.tickCount > G.last + 20));
 }
+undefined; // the value of the last line would be logged on every tick
