@@ -1033,7 +1033,7 @@ public final class RenderContext {
         MultiBufferSource buffers = buffers(s);
         Frame f = s.frames.peek();
         if (f == null || f.gui != null || f.kind != KIND_WORLD || !RenderSystem.isOnRenderThread() || IrisState.compatShadowPass()) return buffers;
-        MultiBufferSource.BufferSource source = batched(IrisState.unwrapped(buffers));
+        MultiBufferSource.BufferSource source = batched(buffers);
         return source == null ? buffers : type -> {
             RenderType given = f.order.next(type, s.blend, buffers, source, held -> {
                 s.drawBuffer = null;
@@ -3706,9 +3706,12 @@ public final class RenderContext {
     /**
      * The shared buffer behind a frame's buffers, or null when there is none to draw early. A glowing entity is drawn through an
      * {@code OutlineBufferSource}, which wraps that buffer: left unflushed, its layers were drawn later with whatever GL state came
-     * after, so a glowing legacy mob drew its layers in the wrong order and behind translucent blocks.
+     * after, so a glowing legacy mob drew its layers in the wrong order and behind translucent blocks. Under a shader pack every entity and block
+     * entity renderer gets a wrapper of Iris's around it: not looked behind, a mirror's stencil passes were drawn after the stencil test was off again.
      */
-    private static MultiBufferSource.BufferSource batched(MultiBufferSource buffers) {
+    static MultiBufferSource.BufferSource batched(MultiBufferSource buffers) {
+        if (buffers instanceof MultiBufferSource.BufferSource source) return source;
+        buffers = IrisState.unwrapped(buffers);
         if (buffers instanceof MultiBufferSource.BufferSource source) return source;
         if (buffers instanceof net.minecraft.client.renderer.OutlineBufferSource && OUTLINE_SOURCE != null) {
             try {
