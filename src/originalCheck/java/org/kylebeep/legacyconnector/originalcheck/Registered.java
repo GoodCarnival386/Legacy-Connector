@@ -109,6 +109,18 @@ final class Registered {
         return of(kind(type), all.get(Math.floorMod(turn, all.size())));
     }
 
+    /** 1.7.10's items of blocks that today's game has no item for, or one for two of them: a stack of them differs from the start, said once in known.tsv. */
+    private static final java.util.Set<String> NOT_HELD = java.util.Set.of("minecraft:flowing_water", "minecraft:water", "minecraft:flowing_lava", "minecraft:lava", "minecraft:fire", "minecraft:lit_furnace",
+            "minecraft:portal", "minecraft:end_portal", "minecraft:cocoa", "minecraft:carrots", "minecraft:potatoes", "minecraft:double_stone_slab", "minecraft:fireworks");
+
+    /** An item to put into a stack. */
+    Expr pickHeld(String type, int turn) {
+        List<Object> all = keys(type);
+        Object key = all.get(Math.floorMod(turn, all.size()));
+        while (is1710(original) && NOT_HELD.contains(key)) key = all.get(Math.floorMod(++turn, all.size()));
+        return of(kind(type), key);
+    }
+
     Expr of(String kind, Object key) {
         Expr e = find(kind, key);
         made.put(e, key);
@@ -206,6 +218,57 @@ final class Registered {
         Method m = block.getClass().getMethod("getStateFromMeta", int.class);
         m.setAccessible(true);
         return Expr.invoke(() -> m.invoke(block, meta));
+    }
+
+    /** One of the original's properties of this state, found by its name in both worlds; null for a state without any. */
+    Expr property(Expr state, Random r) {
+        try {
+            List<String> all = new ArrayList<>();
+            for (Object p : properties(original, state)) all.add((String) ask(p, "getName"));
+            java.util.Collections.sort(all);
+            if (all.isEmpty()) return null;
+            String name = all.get(r.nextInt(all.size()));
+            return Expr.expr(name, side -> {
+                for (Object p : properties(side, state)) if (name.equals(ask(p, "getName"))) return p;
+                throw new java.util.NoSuchElementException(name);
+            });
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    /** A value of such a property, by its name. */
+    Expr value(Expr property, Random r) {
+        try {
+            List<String> all = new ArrayList<>();
+            for (Object v : (java.util.Collection<?>) ask(property.in(original), "getAllowedValues")) all.add(v.toString());
+            java.util.Collections.sort(all);
+            String name = all.get(r.nextInt(all.size()));
+            return Expr.expr(name, side -> {
+                for (Object v : (java.util.Collection<?>) ask(property.in(side), "getAllowedValues")) if (name.equals(v.toString())) return v;
+                throw new java.util.NoSuchElementException(name);
+            });
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    private static java.util.Collection<?> properties(Side side, Expr state) throws Throwable {
+        Object s = state.in(side);
+        for (String m : new String[] {"getPropertyKeys", "getPropertyNames"}) {
+            try {
+                return (java.util.Collection<?>) ask(s, m);
+            } catch (NoSuchMethodException e) {
+                // the other version's name
+            }
+        }
+        return List.of();
+    }
+
+    private static Object ask(Object o, String method) throws ReflectiveOperationException {
+        Method m = o.getClass().getMethod(method);
+        m.setAccessible(true);
+        return m.invoke(o);
     }
 
     static Object meta(Side side, Object state) throws ReflectiveOperationException {

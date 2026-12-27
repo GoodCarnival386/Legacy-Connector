@@ -171,6 +171,8 @@ public class ItemBlock extends Item {
             case "tile.cloth", "tile.clayHardenedStained", "tile.stainedGlass", "tile.woolCarpet", "tile.thinStainedGlass" -> MCC$COLORS;
             case "tile.sandStone" -> new String[] {"default", "chiseled", "smooth"};
             case "tile.stonebricksmooth" -> new String[] {"default", "mossy", "cracked", "chiseled"};
+            case "tile.stoneSlab" -> new String[] {"stone", "sand", "wood", "cobble", "brick", "smoothStoneBrick", "netherBrick", "quartz"};
+            case "tile.woodSlab" -> new String[] {"oak", "spruce", "birch", "jungle", "acacia", "big_oak", "oak", "oak"};
             case "tile.cobbleWall" -> new String[] {"normal", "mossy"};
             case "tile.quartzBlock" -> new String[] {"default", "chiseled", "lines"};
             case "tile.tallgrass" -> new String[] {"shrub", "grass", "fern"};

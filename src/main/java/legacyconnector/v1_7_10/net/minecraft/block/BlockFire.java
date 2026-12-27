@@ -41,6 +41,12 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
         return 0;
     }
 
+    /** Its ticks wait their turn even while a feature is placed. */
+    @Override
+    public boolean requiresUpdates() {
+        return false;
+    }
+
     /** Never a target of the crosshair or a mod's ray trace, vanilla fire included (1.7.10's BlockFire answered false for both). */
     @Override
     public boolean isCollidable() {

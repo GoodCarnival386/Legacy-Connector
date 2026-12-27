@@ -269,7 +269,7 @@ public final class OriginalCheck {
         int calls = parameters.length == 0 && receiver == null ? 1 : inputs.calls(receiver, CALLS);
         for (int i = 0; i < calls && !Thread.currentThread().isInterrupted(); i++) {
             inputs.worldly = false;
-            Expr target = receiver == null ? null : inputs.make(receiver, random);
+            Expr target = receiver == null ? null : inputs.receiver(receiver, random);
             Expr[] args = new Expr[parameters.length];
             boolean ok = receiver == null || target != null;
             // now and then the same value for all of them: nothing but zeros, or both corners in one place
@@ -279,6 +279,16 @@ public final class OriginalCheck {
                 boolean peer = receiver != null && parameters[k].equals("java.lang.Object") && args.length == 1 && random.nextInt(5) > 0 && key.contains(".equals(");
                 if (parameters[k].equals(STATE) && target != null && inputs.registered.kind(receiver).endsWith(".Block") && inputs.registered.stateOf(target, random) != null) {
                     args[k] = inputs.registered.stateOf(target, random);
+                    continue;
+                }
+                // a property the state has, and one of its values
+                if (parameters[k].equals("net.minecraft.block.properties.IProperty") && STATE.equals(receiver)) {
+                    args[k] = inputs.registered.property(target, random);
+                    ok = args[k] != null;
+                    continue;
+                }
+                if (parameters[k].equals("java.lang.Comparable") && k == 1 && STATE.equals(receiver)) {
+                    args[k] = inputs.registered.value(args[0], random);
                     continue;
                 }
                 args[k] = peer && random.nextInt(3) == 0 ? target : inputs.make(peer ? receiver : parameters[k], same == 0 ? random : new Random(same));
@@ -361,7 +371,7 @@ public final class OriginalCheck {
         Known k = known.get(key);
         if (k != null && k.only().matcher(line).find()) return;
         r.unexplained++;
-        if (r.examples.size() < 4) r.examples.add(line.length() > 700 ? line.substring(0, 700) + "..." : line);
+        if (r.examples.size() < Integer.getInteger("originalcheck.examples", 4)) r.examples.add(line.length() > 700 ? line.substring(0, 700) + "..." : line);
     }
 
     /** Long answers from shortly before the place where they part. */
