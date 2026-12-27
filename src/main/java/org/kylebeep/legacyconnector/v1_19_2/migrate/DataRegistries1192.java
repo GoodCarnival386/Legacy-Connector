@@ -59,7 +59,8 @@ public final class DataRegistries1192 {
 
     @SuppressWarnings("unchecked")
     private static <E> void add(DataPackRegistryEvent.NewRegistry event, RegistryData<E> data) {
-        event.dataPackRegistry((ResourceKey<Registry<E>>) data.key(), data.elementCodec(), (Codec<E>) NETWORK.get(data));
+        // in full, as the event's own path: a codec made for the wire cannot read the pack's files on a client that has the same pack
+        legacyconnector.v1_20_1.ForgeApiTail1201.dataPackRegistryFullSync(event, (ResourceKey<Registry<E>>) data.key(), data.elementCodec(), (Codec<E>) NETWORK.get(data));
     }
 
     /** A vanilla {@code StructureSets} field (a holder up to 1.19.2, a key since): the world's holder while one runs, as each read asks again. */
