@@ -105,6 +105,9 @@ public final class TextureLocations {
         if (ns.equals("minecraft") && p.equals("textures/entity/zombie_pigman.png")) return LegacyEntityTextures.pigman(32);
         // the bat's 64x64 sheet of 1.7.10 and 1.12 (1.20.5 drew a new, 32x32 bat), composed from the modern one
         if (ns.equals("minecraft") && p.equals("textures/entity/bat.png")) return LegacyEntityTextures.bat();
+        // the vex's 64x64 sheets of 1.11 and 1.12 (1.19.3 drew a new, 32x32 vex), composed from the modern ones
+        if (ns.equals("minecraft") && p.equals("textures/entity/illager/vex.png")) return LegacyEntityTextures.vex(false);
+        if (ns.equals("minecraft") && p.equals("textures/entity/illager/vex_charging.png")) return LegacyEntityTextures.vex(true);
         // the 128x128 horse skins of 1.6 to 1.12 (1.21.1's under the same names are for another model), composed from the modern ones
         String horse = ns.equals("minecraft") ? org.kylebeep.legacyconnector.core.client.LegacyHorseSheets.sheetOf(p) : null;
         if (horse != null) return ResourceLocation.withDefaultNamespace(horse);

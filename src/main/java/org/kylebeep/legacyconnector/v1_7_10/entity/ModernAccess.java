@@ -63,15 +63,6 @@ public final class ModernAccess {
         if (Wolves.SET_COLLAR_COLOR != null) call(Wolves.SET_COLLAR_COLOR, wolf, null, color);
     }
 
-    private static final class HorseFlags {
-        static final Method SET_FLAG = find(net.minecraft.world.entity.animal.horse.AbstractHorse.class, "setFlag", int.class, boolean.class);
-    }
-
-    /** Shows a horse with or without a saddle (its synched flag, 4), whatever its inventory holds: for one that only exists to be drawn. */
-    public static void setHorseSaddled(net.minecraft.world.entity.animal.horse.AbstractHorse horse, boolean saddled) {
-        if (HorseFlags.SET_FLAG != null && horse.isSaddled() != saddled) call(HorseFlags.SET_FLAG, horse, null, 4, saddled);
-    }
-
     private static final class Pigs {
         static final java.lang.reflect.Field STEERING = findField(net.minecraft.world.entity.animal.Pig.class, "steering");
     }

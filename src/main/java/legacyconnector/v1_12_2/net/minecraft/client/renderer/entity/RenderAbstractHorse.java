@@ -8,12 +8,10 @@ import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityMule;
 import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntitySkeletonHorse;
 import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityZombieHorse;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
-import net.minecraft.world.entity.EntityType;
-import org.kylebeep.legacyconnector.v1_12_2.client.DrawOnly1122;
 
 /**
  * 1.12.2 renderer of donkeys, mules, skeleton and zombie horses, in the size it is made with. The game's own pictures of them have had another layout since
- * 1.14, so a horse that wears one is drawn by the game ({@link DrawOnly1122#standIn}); a mod's own picture goes on the 1.12 model.
+ * 1.14; old code gets them as sheets of the 1.12 model ({@code LegacyHorseSheets}).
  */
 public class RenderAbstractHorse extends RenderLiving<AbstractHorse> {
     private static final ResourceLocation DONKEY = new ResourceLocation("textures/entity/horse/donkey.png");
@@ -29,18 +27,6 @@ public class RenderAbstractHorse extends RenderLiving<AbstractHorse> {
     public RenderAbstractHorse(RenderManager renderManagerIn, float scaleIn) {
         super(renderManagerIn, new ModelHorse(), 0.75F);
         this.scale = scaleIn;
-    }
-
-    @Override
-    public void doRender(AbstractHorse entity, double x, double y, double z, float entityYaw, float partialTicks) {
-        var type = mcc$typeOf(getEntityTexture(entity));
-        if (type == null || !mcc$asTheGames(entity, type, x, y, z, entityYaw, partialTicks)) super.doRender(entity, x, y, z, entityYaw, partialTicks);
-    }
-
-    /** Whose picture it is, or null for a mod's. */
-    private static EntityType<?> mcc$typeOf(ResourceLocation texture) {
-        return texture == DONKEY ? EntityType.DONKEY : texture == MULE ? EntityType.MULE : texture == ZOMBIE ? EntityType.ZOMBIE_HORSE
-                : texture == SKELETON ? EntityType.SKELETON_HORSE : null;
     }
 
     @Override

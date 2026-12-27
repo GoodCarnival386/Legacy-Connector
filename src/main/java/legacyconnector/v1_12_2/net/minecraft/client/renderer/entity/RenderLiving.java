@@ -10,7 +10,6 @@ import legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.DefaultVerte
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
-import org.kylebeep.legacyconnector.v1_12_2.client.DrawOnly1122;
 
 /** 1.12.2 renderer of mobs: the living renderer plus the leash and the name of mobs with a custom name under the crosshair. */
 public abstract class RenderLiving<T extends EntityLiving> extends RenderLivingBase<T> {
@@ -37,22 +36,6 @@ public abstract class RenderLiving<T extends EntityLiving> extends RenderLivingB
     public void doRender(T entity, double x, double y, double z, float entityYaw, float partialTicks) {
         super.doRender(entity, x, y, z, entityYaw, partialTicks);
         if (!renderOutlines) renderLeash(entity, x, y, z, entityYaw, partialTicks);
-    }
-
-    /**
-     * Draws the mob as one of the game's own of {@code type}, in the scale this renderer gives it: for the few whose pictures have another layout today than
-     * the 1.12 model. False when no level is open.
-     */
-    final boolean mcc$asTheGames(T entity, net.minecraft.world.entity.EntityType<?> type, double x, double y, double z, float entityYaw, float partialTicks) {
-        GlStateManager.pushMatrix();
-        GlStateManager.translate((float) x, (float) y, (float) z);
-        preRenderCallback(entity, partialTicks);
-        boolean drawn = DrawOnly1122.standIn(entity, type, entityYaw, partialTicks);
-        GlStateManager.popMatrix();
-        if (!drawn) return false;
-        renderName(entity, x, y, z);
-        if (!renderOutlines) renderLeash(entity, x, y, z, entityYaw, partialTicks);
-        return true;
     }
 
     public void setLightmap(T entityLivingIn) {
