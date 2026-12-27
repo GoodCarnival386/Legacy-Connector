@@ -328,6 +328,7 @@ public final class Blocks1132 {
         }
         if (block instanceof CropBlock crop && crop.getAge(state) >= crop.getMaxAge()) { // a ripe one: up to 3 seeds more, and one for each fortune level
             for (int i = 0; i < 3 + fortune; i++) if (random.nextInt(2 * crop.getMaxAge()) <= crop.getAge(state)) drops.add(new ItemStack(seeds(crop)));
+            if (block instanceof net.minecraft.world.level.block.PotatoBlock && random.nextInt(50) == 0) drops.add(new ItemStack(Items.POISONOUS_POTATO));
         }
     }
 
@@ -345,7 +346,11 @@ public final class Blocks1132 {
         return own != null ? (ItemLike) org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.invoke(own, crop) : superCropItem(crop);
     }
 
+    /** What the game's own class answers: carrots, potatoes and beetroots had a class each. */
     public static ItemLike superCropItem(Object crop) {
+        if (crop instanceof net.minecraft.world.level.block.CarrotBlock) return Items.CARROT;
+        if (crop instanceof net.minecraft.world.level.block.PotatoBlock) return Items.POTATO;
+        if (crop instanceof net.minecraft.world.level.block.BeetrootBlock) return Items.BEETROOT;
         return Items.WHEAT;
     }
 

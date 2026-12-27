@@ -92,6 +92,18 @@ class BlockDrops1132Test {
     }
 
     @Test
+    void carrotsPotatoesAndBeetrootsGiveTheirOwnHarvest() {
+        assertEquals(Items.CARROT, Blocks1132.cropItem(Blocks.CARROTS));
+        assertEquals(Items.POTATO, Blocks1132.cropItem(Blocks.POTATOES));
+        assertEquals(Items.BEETROOT, Blocks1132.cropItem(Blocks.BEETROOTS));
+        assertEquals(Items.WHEAT, Blocks1132.cropItem(Blocks.WHEAT));
+        var ripe = Blocks.POTATOES.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, 7);
+        int poisonous = count(ripe, Items.POISONOUS_POTATO, 0, 20_000);
+        assertTrue(poisonous > 300 && poisonous < 500, "one in 50: " + poisonous);
+        assertEquals(0, count(Blocks.POTATOES.defaultBlockState(), Items.POISONOUS_POTATO, 0, 1000));
+    }
+
+    @Test
     void silkTouchTakesWhatTheClassAllows() {
         assertTrue(Blocks1132.silkHarvest(Blocks.STONE));
         assertTrue(Blocks1132.silkHarvest(Blocks.GLASS_PANE));
