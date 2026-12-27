@@ -37,7 +37,7 @@ Maturity differs per version (table below), so back up your worlds before you tr
 | 1.19.2 | `mods/1.19.2/` | 🧪 Alpha | Forge 1.19.2 mods translated onto the 1.20.1 pipeline (registries, creative tabs, GUIs, loot, recipes, worldgen, mixins); server-tested on ATM 8 subsets |
 | 1.18.2 | `mods/1.18.2/` | 🧪 Alpha | Forge 1.18.2 mods translated stage by stage up to 1.20.1; server-tested on ATM 7 subsets |
 | 1.17.x | `mods/1.17.1/` | 🧪 Alpha | Forge 1.17.1 mods translated stage by stage up to 1.20.1; offline link-checked |
-| 1.16.5 | `mods/1.16.5/` (also for 1.16.2 to 1.16.4) | 🧪 Alpha | Forge 1.16.5 mods translated stage by stage up to 1.20.1; a dedicated server with 133 ATM 6 jars starts and generates the world |
+| 1.16.5 | `mods/1.16.5/` (also for 1.16 to 1.16.4) | 🧪 Alpha | Forge 1.16.5 mods translated stage by stage up to 1.20.1; a dedicated server with 133 ATM 6 jars starts and generates the world |
 | 1.15.x | `mods/1.15.2/` (also for 1.15 and 1.15.1) | 🧪 Alpha (started) | Five small mods load on a test server |
 | 1.14.4 | `mods/1.14.4/` | 🧪 Alpha (started) | Six mods load on a test server |
 | 1.13.2 | `mods/1.13.2/` | 🧪 Alpha | Forge 1.13.2 mods take one stage in front of 1.14.4 |
