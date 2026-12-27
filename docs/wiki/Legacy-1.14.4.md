@@ -260,6 +260,13 @@ Left: `HashCache.oldCache`, `LootTableProblemCollector` and `HAS_SHEARS_OR_SILK_
 - Offline link check of 2026-12-23 (420 jars with the libraries they name; soft-only jars count as linking): 365 link, 44 unresolved before the members of that day, 376 and 33 after, 11 engine or library.
   Linking is no proof that a mod works; none of the newly linking mods was played.
 
+## Link rate (2026-12-27, GitHub run 52041007998)
+
+Every reference links in 36 of 43 sampled 1.14.4 jars (30 before), 31 of 32 for 1.14.3 (22) and 30 of 32 for 1.14.2 (17). `forward/1.14.4/names-early.tsv` holds the names 1.14.4
+changed, and 1.14.2 and 1.14.3 jars are recognised without a version range. An `.obj` model a mod loads in code is an `OBJModel` again, with `retexture` and `process`
+(`ObjModel1144`). Linked, not run in a game. Left for 1.14.4: WorldEdit and MiniHUD (chunk and debug render internals), Fusion (texture atlas internals), and libraries that patch
+Mixin or name a launcher that is gone.
+
 ## Not done
 
 Known: the other tree classes 1.15 removed (`MegaPineTreeFeature`, ...), `ItemTextureQuadConverter`, a mod's own `ModelState.getRotation`,

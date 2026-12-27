@@ -27,6 +27,7 @@ SINGLETON = "an enum only to be a singleton (INSTANCE): mods use its methods, no
 ALLOWED = {
     "legacyconnector/v1_20_1/net/minecraftforge/common/PlantType": "an enum in Forge 1.13.2 to 1.15.2 only, a class from Forge 1.16 on; rows give the older mods values, ordinal and name",
     "legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityManager": SINGLETON,
+    "org/kylebeep/legacyconnector/v1_13_2/client/SettingOption1132": "the option buttons of 1.14 to 1.18 hold an Option1165, so it extends that class",
     "org/kylebeep/legacyconnector/v1_16_5/client/model/obj/OBJLoader1165": SINGLETON,
     "legacyconnector/v1_12_2/net/minecraftforge/fml/common/network/NetworkRegistry": SINGLETON,
     "legacyconnector/v1_12_2/net/minecraftforge/client/model/ModelLoader$DefaultTextureGetter": SINGLETON,

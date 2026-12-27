@@ -148,7 +148,7 @@ public class ItemRenderer {
         renderItem(entity, stack, pass, legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED);
     }
 
-    private final RenderBlocks mcc$renderBlocks = new RenderBlocks();
+    private final RenderBlocks renderBlocksIr = new RenderBlocks();
 
     /**
      * As 1.7.10 (with Forge): the item in the caller's own space, which its renderer (RenderBiped.renderEquippedItems, a mod's entity renderer)
@@ -169,7 +169,7 @@ public class ItemRenderer {
                 boolean itemLock = RenderContext.holdItemLock();
                 try {
                     synchronized (custom) {
-                        legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.renderEquippedItem(type, custom, mcc$renderBlocks, entity, stack);
+                        legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.renderEquippedItem(type, custom, renderBlocksIr, entity, stack);
                     }
                 } finally {
                     RenderContext.releaseItemLock(itemLock);
@@ -285,4 +285,15 @@ public class ItemRenderer {
         t.draw();
     }
 
+    /** Phantom: the game. */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.client.Minecraft mc;
+
+    public static legacyconnector.v1_7_10.net.minecraft.client.Minecraft mcc$get$mc(ItemRenderer e) {
+        return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+    }
+
+    private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation RES_ITEM_GLINT = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/misc/enchanted_item_glint.png");
+    private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation RES_MAP_BACKGROUND = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/map/map_background.png");
+    private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation RES_UNDERWATER_OVERLAY = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/misc/underwater.png");
 }

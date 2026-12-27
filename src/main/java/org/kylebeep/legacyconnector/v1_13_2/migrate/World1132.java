@@ -4,10 +4,8 @@ import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.SettableFuture;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -22,7 +20,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
@@ -112,26 +109,6 @@ public final class World1132 {
     /** {@code createExplosion(source, x, y, z, strength, damagesTerrain)}. */
     public static Explosion explode(Level level, Entity source, double x, double y, double z, float strength, boolean damagesTerrain) {
         return level.explode(source, x, y, z, strength, damagesTerrain ? Level.ExplosionInteraction.BLOCK : Level.ExplosionInteraction.NONE);
-    }
-
-    private static final Map<String, GameRules.Key<?>> RULES = new ConcurrentHashMap<>();
-
-    /** {@code gameRules.getBoolean("doMobSpawning")}: rules had string names; an unknown or number rule answers false. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static boolean gameRule(GameRules rules, String name) {
-        GameRules.Key<?> key = RULES.get(name);
-        if (key == null) {
-            GameRules.visitGameRuleTypes(new GameRules.GameRuleTypeVisitor() {
-                @Override
-                public <T extends GameRules.Value<T>> void visit(GameRules.Key<T> rule, GameRules.Type<T> ruleType) {
-                    RULES.put(rule.getId(), rule);
-                }
-            });
-            key = RULES.get(name);
-        }
-        if (key == null) return false;
-        Object value = rules.getRule((GameRules.Key) key);
-        return value instanceof GameRules.BooleanValue flag && flag.get();
     }
 
     // ------------------------------------------------------------------ ray traces (one RayTraceResult class, null for a miss)
@@ -269,12 +246,40 @@ public final class World1132 {
         return Math.sqrt(pos.distToLowCornerSqr(x, y, z));
     }
 
+    /** 1.13 {@code pos.getDistance(other)}. */
+    public static double distance(net.minecraft.core.Vec3i pos, net.minecraft.core.Vec3i other) {
+        return distance(pos, other.getX(), other.getY(), other.getZ());
+    }
+
+    /** 1.13 {@code world.isAreaLoaded(x, y, z, toX, toY, toZ, allowEmpty)}. */
+    @SuppressWarnings("deprecation")
+    public static boolean areaLoaded(Level level, int x, int y, int z, int toX, int toY, int toZ, boolean allowEmpty) {
+        return level.hasChunksAt(x, y, z, toX, toY, toZ);
+    }
+
+    /** 1.13 {@code table.generateLootForPools(random, context)}: the context has its own random. */
+    public static List<ItemStack> loot(net.minecraft.world.level.storage.loot.LootTable table, java.util.Random random, LootContext context) {
+        List<ItemStack> out = new ArrayList<>();
+        table.getRandomItems(context, out::add);
+        return out;
+    }
+
     /** 1.13 {@code world.checkLight(pos)}: the light there is worked out again; false when the 17 blocks around are not all loaded. */
     @SuppressWarnings("deprecation")
     public static boolean checkLight(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
         if (!level.hasChunksAt(pos.offset(-17, -17, -17), pos.offset(17, 17, 17))) return false;
         level.getLightEngine().checkBlock(pos);
         return true;
+    }
+
+    /** {@code lootContextBuilder.withPlayer(player)}: who killed or opened it, for the conditions and tables that ask. */
+    public static LegacyLootContextBuilder1192 lootPlayer(LegacyLootContextBuilder1192 builder, Player player) {
+        return builder.withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.LAST_DAMAGE_PLAYER, player);
+    }
+
+    /** {@code lootContextBuilder.withLootedEntity(entity)}. */
+    public static LegacyLootContextBuilder1192 lootEntity(LegacyLootContextBuilder1192 builder, Entity entity) {
+        return builder.withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, entity);
     }
 
     private static volatile LootContextParamSet anyParams;

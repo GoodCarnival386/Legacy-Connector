@@ -67,7 +67,7 @@ public class AttributeModifier {
 
     @Override
     public String toString() {
-        return "AttributeModifier{amount=" + amount + ", operation=" + operation + ", name='" + name + "', id=" + id + "}";
+        return "AttributeModifier{amount=" + amount + ", operation=" + operation + ", name='" + name + "', id=" + id + ", serialize=" + isSaved + "}";
     }
 
     // ------------------------------------------------------------------ modern conversion

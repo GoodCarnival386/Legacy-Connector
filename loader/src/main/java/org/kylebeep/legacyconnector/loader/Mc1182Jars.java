@@ -96,6 +96,30 @@ public final class Mc1182Jars {
         return classes;
     }
 
+    /** Classes and interfaces 1.18.2 removed from 1.18.1: a jar that names one was built before 1.18.2. */
+    private static final String[] REMOVED_IN_1182 = {
+            "net/minecraft/tags/Tag$Named", "net/minecraft/tags/TagCollection", "net/minecraft/tags/TagContainer", "net/minecraft/tags/SerializationTags",
+            "net/minecraftforge/common/Tags$IOptionalNamedTag", "net/minecraft/resources/RegistryReadOps", "net/minecraft/world/level/levelgen/StructureSettings"};
+
+    /**
+     * {@code "1.18.1"} for a 1.18.x jar built for 1.18 or 1.18.1 (stage {@code ForwardStage.B0_1181}), else null: the file sits in {@code mods/1.18/} or
+     * {@code mods/1.18.1/}, its {@code minecraft} range ends before 1.18.2, or its classes use what 1.18.2 removed (a class, or an SRG id).
+     */
+    static String release(ZipFile zip, Path path, String mc) throws IOException {
+        Path folder = path == null || path.getParent() == null ? null : path.getParent().getFileName();
+        if (folder != null && (folder.toString().equals("1.18") || folder.toString().equals("1.18.1"))) return "1.18.1";
+        if (mc != null && !mc.contains("${") && names118(mc) && !LegacyJarInspector.rangeContains(mc, new int[] {1, 18, 2}) && mc.indexOf('[') >= 0) return "1.18.1";
+        Set<String> ids = org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable.onlyIn("1.18.1", "1.18.2");
+        java.util.regex.Pattern id = java.util.regex.Pattern.compile("(?<![A-Za-z0-9_$])[mf]_\\d+_(?![A-Za-z0-9_$])");
+        for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+            String bytes = classBytes(zip, en.nextElement());
+            if (bytes == null) continue;
+            for (String marker : REMOVED_IN_1182) if (bytes.contains(marker)) return "1.18.1";
+            if (!ids.isEmpty()) for (var m = id.matcher(bytes); m.find(); ) if (ids.contains(m.group())) return "1.18.1";
+        }
+        return null;
+    }
+
     /** Minimum supported 1.18 release declared by an inclusive dependency bound (not the jar's build version). */
     static String sourceVersionDetail(String mc) {
         if (mc == null) return null;
@@ -229,7 +253,7 @@ public final class Mc1182Jars {
      * Report text when the classes reference at least {@link #SRG_EVIDENCE} distinct SRG ids that {@code version}'s table has and neither 1.20.1's nor
      * {@code absentFrom}'s does, else null.
      */
-    static String srgIds(ZipFile zip, String version, String absentFrom) throws IOException {
+    static String srgIds(ZipFile zip, String version, String... absentFrom) throws IOException {
         Set<String> only = org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable.onlyIn(version, absentFrom);
         if (only.isEmpty()) return null;
         Set<String> found = new TreeSet<>();
