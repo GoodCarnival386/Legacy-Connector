@@ -277,6 +277,11 @@ public final class GlCompat {
         org.kylebeep.legacyconnector.core.glsl.UserAttributes.draw(mode, org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.indicesOf(count, type, offset), primcount);
     }
 
+    /** {@code glBlitFramebuffer} of GL30 and its extensions: what the emulated state batched is drawn into the framebuffer it reads first. */
+    public static void glBlitFramebuffer(int sx0, int sy0, int sx1, int sy1, int dx0, int dy0, int dx1, int dy1, int mask, int filter) {
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL30.glBlitFramebuffer(sx0, sy0, sx1, sy1, dx0, dy0, dx1, dy1, mask, filter);
+    }
+
     /** EXT_framebuffer_object: the status check of a framebuffer that was never created reads as complete. */
     public static int glCheckFramebufferStatusEXT(int target) {
         return 36053;

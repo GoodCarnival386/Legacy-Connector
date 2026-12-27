@@ -89,4 +89,21 @@ class ForgeOneApiTest {
     void aModWithoutLoad() throws ReflectiveOperationException {
         assertFalse(java.lang.reflect.Modifier.isAbstract(legacyconnector.v1_6_4.net.minecraft.src.BaseMod.class.getMethod("load").getModifiers()));
     }
+
+    /** A mod of 1.3.2 puts a category in as the plain map it was then; saving the file must find a category. */
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void aPlainMapPutIntoTheCategoriesBecomesACategory(@TempDir Path dir) throws ReflectiveOperationException {
+        var file = new legacyconnector.v1_7_10.net.minecraftforge.common.config.Configuration(dir.resolve("map.cfg").toFile());
+        var type = Class.forName(legacyconnector.v1_6_4.facade.net.minecraftforge.common.config.Configuration.class.getName() + "$CategoryMap");
+        var made = type.getDeclaredConstructor(legacyconnector.v1_7_10.net.minecraftforge.common.config.Configuration.class);
+        made.setAccessible(true);
+        java.util.Map categories = (java.util.Map) made.newInstance(file);
+        java.util.TreeMap own = new java.util.TreeMap();
+        own.put("x", file.get("general", "x", 7));
+        categories.put("allowed ids", own);
+        assertEquals(7, file.get("allowed ids", "x", 1).getInt());
+        file.save();
+        assertEquals(java.util.Set.of("general", "allowed ids"), categories.keySet());
+    }
 }

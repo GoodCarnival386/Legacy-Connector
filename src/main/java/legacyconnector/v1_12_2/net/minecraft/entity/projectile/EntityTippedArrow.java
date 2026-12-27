@@ -44,7 +44,12 @@ public class EntityTippedArrow extends EntityArrow {
         var contents = modern.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
         var a = mcc$modernArrow();
         if (a != null) {
-            if (contents != null) for (var e : contents.getAllEffects()) a.addEffect(new net.minecraft.world.effect.MobEffectInstance(e));
+            // its item, as the game's own tipped arrow has: the potion works for an eighth of its time, and the arrow picked up is tipped again
+            boolean tipped = contents != null && modern.is(net.minecraft.world.item.Items.TIPPED_ARROW);
+            if (!tipped && !modern.is(net.minecraft.world.item.Items.ARROW)) return;
+            var item = tipped ? modern.copyWithCount(1) : new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW);
+            if (net.minecraft.world.item.ItemStack.matches(item, a.getPickupItemStackOrigin())) return;
+            mcc$reload(saved -> saved.put("item", item.save(a.registryAccess())));
             return;
         }
         if (modern.is(net.minecraft.world.item.Items.TIPPED_ARROW)) {

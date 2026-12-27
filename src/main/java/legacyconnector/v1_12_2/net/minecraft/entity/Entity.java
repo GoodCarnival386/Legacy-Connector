@@ -1172,7 +1172,11 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     protected final void mcc$reload(java.util.function.Consumer<net.minecraft.nbt.CompoundTag> change) {
         var saved = mcc$saved();
         change.accept(saved);
+        // a save names the shooter only: one the level does not hold (a machine's stand-in player) would be forgotten
+        var shooter = mcc$entity instanceof net.minecraft.world.entity.projectile.Projectile p ? p.cachedOwner : null;
         mcc$entity.load(saved);
+        if (shooter != null && mcc$entity instanceof net.minecraft.world.entity.projectile.Projectile p && p.cachedOwner == null
+                && shooter.getUUID().equals(p.ownerUUID)) p.cachedOwner = shooter;
     }
 
     /** Copies keys the modern save has under the same name into a mod's tag. */
@@ -2407,12 +2411,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return null;
     }
 
+    private org.kylebeep.legacyconnector.core.LandBreath mcc$landBreath;
+
     public int getAir() {
-        return mcc$entity != null ? mcc$entity.getAirSupply() : 300;
+        return mcc$entity != null ? org.kylebeep.legacyconnector.core.LandBreath.read(mcc$landBreath, mcc$entity) : 300;
     }
 
     public void setAir(int air) {
-        if (mcc$entity != null) mcc$entity.setAirSupply(air);
+        if (mcc$entity != null) mcc$landBreath = org.kylebeep.legacyconnector.core.LandBreath.put(mcc$entity, air, () -> isInsideOfMaterial(legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER));
     }
 
     public boolean isInWater() {

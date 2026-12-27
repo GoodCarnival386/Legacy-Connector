@@ -162,6 +162,25 @@ public class VillageCollection extends legacyconnector.v1_12_2.net.minecraft.wor
         return out;
     }
 
+    /** Chunk sections with no bell far around: how far, and until when that is believed. Idle zombies ask every few ticks. */
+    private record NoBell(int radius, long until) {}
+
+    private final java.util.Map<Long, NoBell> mcc$noBells = new java.util.HashMap<>();
+
+    /** Whether no bell is within the radius of any place in the position's chunk section; looked up again after five seconds. */
+    private boolean mcc$noBellNear(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, int radius) {
+        var section = net.minecraft.core.SectionPos.of(pos);
+        long now = level.getGameTime();
+        NoBell known = mcc$noBells.get(section.asLong());
+        if (known != null && known.radius >= radius && now < known.until && known.until - now <= 100) return true;
+        // the farthest corner of a section is 14 blocks from its middle
+        if (level.getPoiManager().findClosest(h -> h.is(net.minecraft.world.entity.ai.village.poi.PoiTypes.MEETING), section.center(), radius + 14,
+                net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).isPresent()) return false;
+        if (mcc$noBells.size() > 1024) mcc$noBells.clear();
+        mcc$noBells.put(section.asLong(), new NoBell(radius, now + 100));
+        return true;
+    }
+
     /** The village whose center is nearest {@code pos} within {@code radius} of its edge, or null. */
     public Village getNearestVillage(BlockPos pos, int radius) {
         if (pos == null) return null;
@@ -176,7 +195,7 @@ public class VillageCollection extends legacyconnector.v1_12_2.net.minecraft.wor
             }
         }
         var level = mcc$level();
-        if (level == null) return best;
+        if (level == null || mcc$noBellNear(level, pos.mcc$modern(), radius + 32)) return best;
         var found = level.getPoiManager().findClosest(h -> h.is(net.minecraft.world.entity.ai.village.poi.PoiTypes.MEETING), pos.mcc$modern(), radius + 32,
                 net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY);
         return found.isPresent() && found.get().distSqr(pos.mcc$modern()) < nearest ? mcc$village(BlockPos.mcc$of(found.get())) : best;

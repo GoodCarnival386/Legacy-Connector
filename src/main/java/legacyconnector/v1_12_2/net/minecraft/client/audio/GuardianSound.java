@@ -18,12 +18,11 @@ public class GuardianSound extends MovingSound {
 
     @Override
     public void update() {
-        var modern = guardian == null ? null : guardian.mcc$entity;
-        if (modern instanceof net.minecraft.world.entity.monster.Guardian g && g.isAlive() && g.hasActiveAttackTarget()) {
-            this.xPosF = (float) g.getX();
-            this.yPosF = (float) g.getY();
-            this.zPosF = (float) g.getZ();
-            float f = g.getAttackAnimationScale(0.0F);
+        if (guardian != null && guardian.isEntityAlive() && guardian.hasTargetedEntity()) {
+            this.xPosF = (float) guardian.mcc$x();
+            this.yPosF = (float) guardian.mcc$y();
+            this.zPosF = (float) guardian.mcc$z();
+            float f = guardian.getAttackAnimationScale(0.0F);
             this.volume = 0.0F + 1.0F * f * f;
             this.pitch = 0.7F + 0.5F * f;
         } else {

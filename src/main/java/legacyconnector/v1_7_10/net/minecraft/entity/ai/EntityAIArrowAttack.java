@@ -1,12 +1,25 @@
 package legacyconnector.v1_7_10.net.minecraft.entity.ai;
 
+import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving;
+import legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase;
 import legacyconnector.v1_7_10.net.minecraft.entity.IRangedAttackMob;
-import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
-import net.minecraft.world.entity.monster.RangedAttackMob;
+import legacyconnector.v1_7_10.net.minecraft.util.MathHelper;
 
-/** Ranged attack at an interval while the target is in range (the host forwards to attackEntityWithRangedAttack). */
+/** Ranged attack at an interval while the target is in range. */
 public class EntityAIArrowAttack extends GoalTask {
+    private final EntityLiving entityHost;
+    private final IRangedAttackMob rangedAttackEntityHost;
+    private EntityLivingBase attackTarget;
+    private int rangedAttackTime = -1;
+    private double entityMoveSpeed;
+    private boolean mcc$absolute;
+    private int field_75318_f;
+    private int field_96561_g;
+    private int maxRangedAttackTime;
+    private float field_96562_i;
+    private float maxAttackDistance;
+
     public EntityAIArrowAttack(IRangedAttackMob attacker, double speed, int interval, float range) {
         this(attacker, speed, interval, interval, range);
     }
@@ -17,32 +30,38 @@ public class EntityAIArrowAttack extends GoalTask {
     }
 
     public EntityAIArrowAttack(IRangedAttackMob attacker, float speed, int minInterval, int maxInterval, float range) {
-        super((EntityLiving) attacker, 3, m -> m instanceof RangedAttackMob r ? new RangedAttackGoal(r, mcc$multiplier(m, speed), minInterval, maxInterval, range) : null);
-        mcc$values(attacker, speed, minInterval, maxInterval, range);
+        this(attacker, (double) speed, minInterval, maxInterval, range);
+        this.mcc$absolute = true;
     }
 
     public EntityAIArrowAttack(IRangedAttackMob attacker, double speed, int minInterval, int maxInterval, float range) {
-        super((EntityLiving) attacker, 3, m -> m instanceof RangedAttackMob r ? new RangedAttackGoal(r, speed, minInterval, maxInterval, range) : null);
-        mcc$values(attacker, speed, minInterval, maxInterval, range);
+        super((EntityLiving) attacker, 3);
+        this.entityHost = (EntityLiving) attacker;
+        this.rangedAttackEntityHost = attacker;
+        this.entityMoveSpeed = speed;
+        this.field_96561_g = minInterval;
+        this.maxRangedAttackTime = maxInterval;
+        this.field_96562_i = range;
+        this.maxAttackDistance = range * range;
     }
 
-    // What the task was made with, for mods that read it; the modern goal has its own copy.
-    private EntityLiving entityHost;
-    private IRangedAttackMob rangedAttackEntityHost;
-    private double entityMoveSpeed;
-    private int field_96561_g;
-    private int maxRangedAttackTime;
-    private float field_96562_i;
-    private float maxAttackDistance;
-
-    private void mcc$values(IRangedAttackMob attacker, double speed, int minInterval, int maxInterval, float range) {
-        entityHost = (EntityLiving) attacker;
-        rangedAttackEntityHost = attacker;
-        entityMoveSpeed = speed;
-        field_96561_g = minInterval;
-        maxRangedAttackTime = maxInterval;
-        field_96562_i = range;
-        maxAttackDistance = range * range;
+    /** Walks up until it is in range and has seen the target for a second, then shoots: the further off, the longer it draws. */
+    private void mcc$aim() {
+        EntityLivingBase target = attackTarget;
+        double distance = owner.getDistanceSq(target.mcc$x(), Entity.mcc$get$boundingBox(target).minY, target.mcc$z());
+        boolean sees = owner.getEntitySenses().canSee(target);
+        field_75318_f = sees ? field_75318_f + 1 : 0;
+        if (distance <= maxAttackDistance && field_75318_f >= 20) owner.getNavigator().clearPathEntity();
+        else owner.getNavigator().tryMoveToEntityLiving(target, mcc$pace(entityMoveSpeed, mcc$absolute));
+        owner.getLookHelper().setLookPositionWithEntity(target, 30.0F, 30.0F);
+        float part = MathHelper.sqrt_double(distance) / field_96562_i;
+        if (--rangedAttackTime == 0) {
+            if (distance > maxAttackDistance || !sees) return;
+            rangedAttackEntityHost.attackEntityWithRangedAttack(target, Math.min(Math.max(part, 0.1F), 1.0F));
+        } else if (rangedAttackTime > 0) {
+            return;
+        }
+        rangedAttackTime = MathHelper.floor_float(part * (maxRangedAttackTime - field_96561_g) + field_96561_g);
     }
 
     // ------------------------------------------------------------------ the 1.2.5 task
@@ -53,14 +72,15 @@ public class EntityAIArrowAttack extends GoalTask {
     private int mcc$delay;
     private int mcc$untilShot;
     private int mcc$seenFor;
-    private legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase mcc$target;
 
     /**
      * 1.2.5 {@code EntityAIArrowAttack(attacker, speed, projectile, delay)}: the task itself walks up to the target and shoots, at up to 10 blocks. Any mob can be
      * the attacker; there was no interface to implement.
      */
     public EntityAIArrowAttack(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase attacker, float speed, int projectile, int delay) {
-        super((EntityLiving) attacker, 3, m -> null);
+        super((EntityLiving) attacker, 3);
+        this.entityHost = (EntityLiving) attacker;
+        this.rangedAttackEntityHost = null;
         this.mcc$old = true;
         this.mcc$speed = speed;
         this.mcc$projectile = projectile;
@@ -71,42 +91,32 @@ public class EntityAIArrowAttack extends GoalTask {
 
     @Override
     public boolean shouldExecute() {
-        if (!mcc$old) return super.shouldExecute();
-        legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase target = owner.getAttackTarget();
+        EntityLivingBase target = owner == null ? null : owner.getAttackTarget();
         if (target == null) return false;
-        mcc$target = target;
+        attackTarget = target;
         return true;
     }
 
     @Override
     public boolean continueExecuting() {
-        if (!mcc$old) return super.continueExecuting();
         return shouldExecute() || !owner.getNavigator().noPath();
     }
 
     @Override
-    public boolean isInterruptible() {
-        return mcc$old || super.isInterruptible();
-    }
-
-    @Override
-    public void startExecuting() {
-        if (!mcc$old) super.startExecuting();
-    }
-
-    @Override
     public void resetTask() {
-        if (!mcc$old) super.resetTask();
-        else mcc$target = null;
+        attackTarget = null;
+        if (mcc$old) return;
+        field_75318_f = 0;
+        rangedAttackTime = -1;
     }
 
     @Override
     public void updateTask() {
         if (!mcc$old) {
-            super.updateTask();
+            mcc$aim();
             return;
         }
-        var target = mcc$target;
+        var target = attackTarget;
         double distance = owner.getDistanceSq(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(target),
                 legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$boundingBox(target).minY, legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posZ(target));
         boolean sees = owner.getEntitySenses().canSee(target);

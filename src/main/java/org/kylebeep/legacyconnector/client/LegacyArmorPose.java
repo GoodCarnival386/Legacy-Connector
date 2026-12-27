@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.world.entity.Entity;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * Poses legacy armor like modern armor. 1.7.10 and 1.12.2 armor models work out their own part angles from the legacy rules, so they ignored
@@ -17,7 +18,7 @@ import org.joml.Quaternionf;
  * same for legacy armor. While a legacy armor layer draws, it names the armor model's six main parts here, and each version's
  * {@code ModelRenderer} takes the position and rotation of the matching part of the wearer's modern model instead of its own. Parts a mod adds
  * as children follow their parent. On a player with slim arms the arm parts are also narrowed from the classic 4-pixel box to the slim 3 pixels,
- * kept against the body side. Render thread only.
+ * kept against the body side, unless the mod made them for slim arms already. Render thread only.
  */
 public final class LegacyArmorPose {
     private static final Object[] LEGACY = new Object[6];
@@ -28,6 +29,41 @@ public final class LegacyArmorPose {
     private static final float[] CLASSIC_X = {0.0F, 0.0F, -5.0F, 5.0F, -1.9F, 1.9F};
     private static boolean slim;
     private static boolean active;
+
+    /** How far from its pivot the slim arm reaches away from the body, in pixels; the classic one reaches 3. */
+    private static final float SLIM_REACH = 2.0F;
+
+    /** A legacy model part. */
+    public interface Part {
+        /**
+         * How far its boxes and those of the parts on it reach sideways from its pivot, in pixels and without what they are grown by: to the left
+         * ({@code side} 1) or to the right (-1). Negative infinity without a box.
+         */
+        default float mcc$reach(int side, float scale) {
+            return mcc$reach(new Vector3f(side, 0, 0), scale);
+        }
+
+        /** The support of the part's uninflated geometry along a direction in that part's local coordinates. */
+        float mcc$reach(Vector3f direction, float scale);
+    }
+
+    /** The furthest corner along the direction, without allocating or visiting eight vertices. */
+    public static float boxReach(Vector3f direction, float x1, float y1, float z1, float x2, float y2, float z2) {
+        return Math.max(direction.x * x1, direction.x * x2) + Math.max(direction.y * y1, direction.y * y2)
+                + Math.max(direction.z * z1, direction.z * z2);
+    }
+
+    /** Offsets are in blocks and pivots are in model units. Rotate the direction into the child's local coordinates. */
+    public static float childReach(Part child, Vector3f direction, float scale, float x, float y, float z,
+            float offsetX, float offsetY, float offsetZ, float angleX, float angleY, float angleZ) {
+        float translation = direction.dot(x, y, z);
+        if (scale != 0.0F) translation += direction.dot(offsetX, offsetY, offsetZ) / scale;
+        Vector3f local = direction;
+        if (angleX != 0 || angleY != 0 || angleZ != 0) {
+            local = new Quaternionf().rotationZYX(angleZ, angleY, angleX).transformInverse(direction, new Vector3f());
+        }
+        return translation + child.mcc$reach(local, scale);
+    }
 
     private LegacyArmorPose() {
     }
@@ -110,7 +146,7 @@ public final class LegacyArmorPose {
         pose.translate(sideways(i, m.x, ownX) * scale, m.y * scale, m.z * scale);
         if (m.xRot != 0 || m.yRot != 0 || m.zRot != 0) pose.mulPose(new Quaternionf().rotationZYX(m.zRot, m.yRot, m.xRot));
         if (m.xScale != 1.0F || m.yScale != 1.0F || m.zScale != 1.0F) pose.scale(m.xScale, m.yScale, m.zScale);
-        if (slim && (i == 2 || i == 3)) {
+        if (slim && (i == 2 || i == 3) && narrows(((Part) part).mcc$reach(i == 2 ? -1 : 1, scale))) {
             // the classic arm box spans x -3..1 (right) and -1..3 (left) around its pivot, the slim one -2..1 and -1..2
             float edge = (i == 2 ? 1.0F : -1.0F) * scale;
             pose.translate(edge, 0.0F, 0.0F);
@@ -118,6 +154,15 @@ public final class LegacyArmorPose {
             pose.translate(-edge, 0.0F, 0.0F);
         }
         return true;
+    }
+
+    /**
+     * Whether an arm that reaches so far is narrowed for a slim wearer. One that ends where the slim arm does was made for it (a suit with a second
+     * set of arm boxes, 3 pixels wide): narrowed again it was thinner than the arm in it. One without boxes is drawn by the mod itself in the classic place.
+     */
+    static boolean narrows(float reach) {
+        // Rotating a box onto the boundary can leave a small rounding error.
+        return reach > SLIM_REACH + 1.0E-5F || reach == Float.NEGATIVE_INFINITY;
     }
 
     /**

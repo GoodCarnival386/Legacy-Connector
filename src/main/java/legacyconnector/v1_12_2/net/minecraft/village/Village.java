@@ -13,7 +13,7 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
  * stopped breeding are kept here and saved with the world. As in 1.12.2 a village can also be made of wooden doors alone: the ones around a mod's
  * villagers and the ones mods add themselves ({@link #addVillageDoorInfo}); its center and radius are those of its doors.
  */
-public class Village {
+public class Village implements legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilitySerializable<legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound> {
     @Deprecated
     public World world;
     private World mcc$world;
@@ -417,6 +417,18 @@ public class Village {
 
     public boolean isAnnihilated() {
         return getNumVillageDoors() == 0;
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound serializeNBT() {
+        var tag = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+        writeVillageDataToNBT(tag);
+        return tag;
+    }
+
+    @Override
+    public void deserializeNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound nbt) {
+        readVillageDataFromNBT(nbt);
     }
 
     public <T> T getCapability(legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<T> capability,

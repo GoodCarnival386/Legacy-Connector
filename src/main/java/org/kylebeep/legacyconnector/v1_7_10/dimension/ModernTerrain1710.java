@@ -74,7 +74,7 @@ public final class ModernTerrain1710 {
         }
     };
 
-    private static final org.kylebeep.legacyconnector.core.WorldLocal<MapGenCaves> CAVES = new org.kylebeep.legacyconnector.core.WorldLocal<>(MapGenCaves::new);
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<Caves> CAVES = new org.kylebeep.legacyconnector.core.WorldLocal<>(Caves::new);
     private static final org.kylebeep.legacyconnector.core.WorldLocal<Ravine> RAVINES = new org.kylebeep.legacyconnector.core.WorldLocal<>(Ravine::new);
 
     /** A vanilla ravine generator reading the biomes of the chunk being generated, never the world (worker threads). */
@@ -83,6 +83,17 @@ public final class ModernTerrain1710 {
 
         @Override
         protected BiomeGenBase biomeAt(int x, int z, int chunkX, int chunkZ) {
+            BiomeGenBase b = biomes == null ? null : biomes[(x & 15) + (z & 15) * 16];
+            return b == null ? BiomeGenBase.plains : b;
+        }
+    }
+
+    /** The vanilla cave generator, reading the biomes as {@link Ravine} does. */
+    private static final class Caves extends MapGenCaves {
+        BiomeGenBase[] biomes;
+
+        @Override
+        protected BiomeGenBase mcc$biomeAt(int x, int z, int chunkX, int chunkZ) {
             BiomeGenBase b = biomes == null ? null : biomes[(x & 15) + (z & 15) * 16];
             return b == null ? BiomeGenBase.plains : b;
         }
@@ -561,7 +572,13 @@ public final class ModernTerrain1710 {
         if (world != null) {
             for (MapGenBase g : carvers) {
                 if (g.getClass() == MapGenCaves.class) {
-                    CAVES.get().generate(provider, world, cx, cz, blocks);
+                    Caves caves = CAVES.get();
+                    caves.biomes = biomes;
+                    try {
+                        caves.generate(provider, world, cx, cz, blocks);
+                    } finally {
+                        caves.biomes = null;
+                    }
                     normalizeAir(blocks);
                 } else if (g.getClass() == MapGenRavine.class) {
                     Ravine ravine = RAVINES.get();

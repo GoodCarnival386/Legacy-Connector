@@ -1,24 +1,22 @@
 package legacyconnector.v1_12_2.net.minecraft.entity.ai;
 
-import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityCreature;
-import legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving;
-import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
-import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
-import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
-import org.kylebeep.legacyconnector.v1_12_2.entity.EntityQueries1122;
+import legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie;
 
-/** The zombie's melee attack (arms raised while attacking). */
+/** The zombie's melee attack: its arms go up for the second half of the time between two hits. */
 public class EntityAIZombieAttack extends EntityAIAttackMelee {
+    private final EntityZombie zombie;
     private int raiseArmTicks;
 
+    /** For mobs that are no zombie (not 1.12's own): the attack alone. */
     public EntityAIZombieAttack(EntityCreature zombie, double speedIn, boolean longMemoryIn) {
         super(zombie, speedIn, longMemoryIn);
+        this.zombie = zombie instanceof EntityZombie z ? z : null;
     }
 
-    /** The 1.12 signature: the zombie itself (every zombie is a creature; same task). */
-    public EntityAIZombieAttack(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie zombie, double speedIn, boolean longMemoryIn) {
+    public EntityAIZombieAttack(EntityZombie zombie, double speedIn, boolean longMemoryIn) {
         super(zombie, speedIn, longMemoryIn);
+        this.zombie = zombie;
     }
 
     @Override
@@ -28,8 +26,15 @@ public class EntityAIZombieAttack extends EntityAIAttackMelee {
     }
 
     @Override
+    public void resetTask() {
+        super.resetTask();
+        if (zombie != null) zombie.setArmsRaised(false);
+    }
+
+    @Override
     public void updateTask() {
         super.updateTask();
         ++raiseArmTicks;
+        if (zombie != null) zombie.setArmsRaised(raiseArmTicks >= 5 && attackTick < 10);
     }
 }

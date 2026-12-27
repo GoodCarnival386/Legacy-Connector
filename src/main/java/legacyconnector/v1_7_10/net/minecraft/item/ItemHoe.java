@@ -29,6 +29,12 @@ public class ItemHoe extends Item {
     @Override
     public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ) {
         if (!player.canPlayerEdit(x, y, z, side, stack)) return false;
+        var event = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.UseHoeEvent(player, stack, world, x, y, z);
+        if (legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) return false;
+        if (event.getResult() == legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event.Result.ALLOW) {
+            stack.damageItem(1, player);
+            return true;
+        }
         Block block = world.getBlock(x, y, z);
         if (side != 0 && world.isAirBlock(x, y + 1, z) && (block == Blocks.grass || block == Blocks.dirt)) {
             Block farmland = Blocks.farmland;

@@ -2209,14 +2209,10 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     /**
      * Forge: whether a creature of the placement type may spawn on this block (the state at {@code pos} is the block it would stand
-     * on): solid on top, or any liquid for the water placement; bedrock and barriers never carry spawns.
+     * on): solid on top. Bedrock and barriers are left out by the spawner itself.
      */
     public boolean canCreatureSpawn(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.SpawnPlacementType type) {
-        if (type == legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.SpawnPlacementType.IN_WATER) {
-            return state.getMaterial() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER;
-        }
-        if (mcc$named(this, "bedrock", "barrier")) return false;
         return state.isSideSolid(world, pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP);
     }
 

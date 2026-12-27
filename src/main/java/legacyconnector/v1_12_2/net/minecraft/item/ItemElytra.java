@@ -6,6 +6,8 @@ public class ItemElytra extends Item {
         this.maxStackSize = 1;
         setMaxDamage(432);
         setCreativeTab(legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs.TRANSPORTATION);
+        addPropertyOverride(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("broken"), (stack, world, entity) -> isUsable(stack) ? 0.0F : 1.0F);
+        legacyconnector.v1_12_2.net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(this, ItemArmor.DISPENSER_BEHAVIOR);
     }
 
     /** Whether the wings still carry (they break at the last point). */

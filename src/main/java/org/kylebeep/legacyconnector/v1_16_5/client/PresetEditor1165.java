@@ -7,8 +7,7 @@ import net.minecraft.world.level.levelgen.WorldGenSettings;
 /**
  * Forward stage A1: 1.16's {@code WorldPreset.PresetEditor}, the "Customize" screen of a world type, made from the create-world screen and the world
  * settings. Mods give one per Forge world type ({@code ForgeWorldTypeScreens.registerFactory}). 1.19 replaced it with {@code PresetEditor}, which edits a
- * world creation context and is keyed by a data world preset; Forge 36 world types are kept but not offered ({@code ForgeWorldType1165}), so a 1.16
- * editor links but is never opened.
+ * world creation context and is keyed by a data world preset; {@link WorldTypeEditors1165} opens a 1.16 editor from the preset of its type.
  */
 @FunctionalInterface
 public interface PresetEditor1165 {

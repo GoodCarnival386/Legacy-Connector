@@ -53,4 +53,10 @@ public abstract class SimpleTicket<T> {
     protected final ITicketManager<T> getMasterManager() {
         return masterManager;
     }
+
+    /** The older name of {@link #setManager}. */
+    @SuppressWarnings("unchecked")
+    public final void setBackend(ITicketManager<T> ticketManager) {
+        setManager(ticketManager);
+    }
 }

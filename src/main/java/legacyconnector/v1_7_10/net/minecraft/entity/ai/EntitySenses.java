@@ -21,7 +21,9 @@ public class EntitySenses {
         this.looker = looker;
     }
 
+    /** Forgets what was seen this tick, so that the next question looks again. */
     public void clearSensingCache() {
+        if (looker.mcc$entity instanceof Mob m) m.getSensing().tick();
     }
 
     public boolean canSee(Entity target) {

@@ -202,6 +202,10 @@ terrain, oceans, rivers, beaches, peaks and caves are kept, and where the legacy
 biome stays. Worlds created with a legacy world type before this source existed load as plain multi-noise worlds and get the
 default placement above.
 
+**Customize.** A type that says it has settings (`isCustomizable`) has the game's Customize button (`core/client/WorldTypeEditors`): it calls the type's own
+`onCustomizeButton` with a `GuiCreateWorld` that stands for the open creation screen, and the text the mod's screen writes into it goes with the new world
+as its generator options, which the type's generator and biome provider read. Choosing another type clears it, "Re-Create" starts with the old world's.
+
 ### Legacy world generators (ores and small features)
 
 Every `IWorldGenerator` a mod registers (1.7.10 and 1.12.2 `GameRegistry.registerWorldGenerator`: ores, plants, small
@@ -459,6 +463,10 @@ world. A generator that only narrows the game's own one (it calls `super.canSpaw
 stand-ins of the game's generators have no starts. A 1.7.10 mod's generator in the place of the caves or ravines (`CAVE`, `RAVINE`, `NETHER_CAVE`) runs after the surface, in the overworld and
 the Nether (`MapGens1710`; Nuclear Tech Mod makes its oil there), unless it is a kind of the game's own cave generator, for which the modern
 caves stand; one of a 1.12.2 mod is not used.
+Mods that call the old cave and ravine generators themselves (mod dimensions) get tunnels as in the original: in 1.7.10 one block higher than this layer
+dug them before, and in both versions through the biome's own top and filler blocks. Where a cave of 1.12.2 opens the ground, the filler below stays bare
+(only where grass stands in a beach or desert, for ravines also a mushroom island, is the ground closed again), as 1.12.2 had it. In a world made before that change, tunnels in new chunks do not
+meet those of the old chunks exactly.
 The Nether and the End are not asked for structures: a mod's generator in the place of the fortresses (`NETHER_BRIDGE`) or the end cities
 (`END_CITY`, 1.9 and later) does not generate. No listener in 7,154 scanned mod files replaces a fortress or an end city.
 

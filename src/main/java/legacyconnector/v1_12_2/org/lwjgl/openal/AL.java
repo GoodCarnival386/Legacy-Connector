@@ -2,7 +2,8 @@ package legacyconnector.v1_12_2.org.lwjgl.openal;
 
 /**
  * LWJGL 2's OpenAL context holder. The game creates the context (LWJGL 3's own {@code AL}), so legacy code that asks whether it exists gets
- * the answer for that one, and legacy code that creates or destroys it changes nothing. The rest of OpenAL ({@code AL10}...) is LWJGL 3's own class.
+ * the answer for that one, and legacy code that creates or destroys it changes nothing. Before the game's sound engine starts, a mod that creates one
+ * gets one of the layer's ({@code OpenAlCompat}). The rest of OpenAL ({@code AL10}...) is LWJGL 3's own class.
  */
 public final class AL {
     private AL() {}
@@ -27,14 +28,14 @@ public final class AL {
     }
 
     public static void create() {
-        // the game owns the context
+        org.kylebeep.legacyconnector.compat.jdk.OpenAlCompat.open();
     }
 
     public static void create(String deviceArguments, int contextFrequency, int contextRefresh, boolean contextSynchronized) {
-        // the game owns the context
+        create();
     }
 
     public static void destroy() {
-        // the game owns the context
+        org.kylebeep.legacyconnector.compat.jdk.OpenAlCompat.close();
     }
 }

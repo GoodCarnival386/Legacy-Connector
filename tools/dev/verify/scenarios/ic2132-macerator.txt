@@ -9,8 +9,8 @@ world: minecraft:flat
 cmd /gamerule doMobSpawning false
 cmd /gamerule doDaylightCycle false
 cmd /time set 6000
-cmd /fill -5 148 -6 6 148 6 minecraft:stone
-cmd /fill -5 149 -6 6 154 6 minecraft:air
+cmd /fill -5 148 -6 6 148 14 minecraft:stone
+cmd /fill -5 149 -6 6 154 14 minecraft:air
 cmd /tp @s 0.5 149 -2.5 0 30
 wait 40
 cmd /gamemode survival @s
@@ -24,13 +24,14 @@ cmd /item replace entity @s hotbar.0 with minecraft:coal 4
 cmd /tp @s 1.5 149 -2.5 0 30
 wait 20
 # the facing reaches the client's tile: the crusher belongs on the top and the panel in front
-expect ^facing (\d) \1 of (\d) \2$ :: "facing "+[0,2].map(function(x){return lcOn(function(p){return lcTile(x,149,0).getFacing();})+" "+lcW.mcc$wrap(mc.level).getTileEntity(x,149,0).getFacing();}).join(" of ")
+expect ^facing ([2-5]) \1 of ([2-5]) \2$ :: "facing "+[0,2].map(function(x){return lcOn(function(p){return lcTile(x,149,0).getFacing();})+" "+lcW.mcc$wrap(mc.level).getTileEntity(x,149,0).getFacing();}).join(" of ")
 shot ic2132-machines
+# the source stands more than four blocks from every edge: a liquid with a drop that near runs only there
 # the oil: its numbers (for the log; the mod stops the game itself when they are no pair), and what a source does on a floor
 js (function(){var E=lcT("buildcraft.BuildCraftEnergy"),F=lcT("legacyconnector.v1_6_4.facade.net.minecraft.block.Block"),a=F.mcc$get$blockID(E.oilMoving),b=F.mcc$get$blockID(E.oilStill);return "OIL pair "+(b==a+1&&a>0)+" "+a+" "+b;})()
-js lcOn(function(p){lcOil=lcT("buildcraft.BuildCraftEnergy").oilMoving.mcc$modern;server.overworld().setBlockAndUpdate(new lcBP(1,149,4),lcOil.defaultBlockState());return "set";})
+js lcOn(function(p){lcOil=lcT("buildcraft.BuildCraftEnergy").oilMoving.mcc$modern;server.overworld().setBlockAndUpdate(new lcBP(1,149,8),lcOil.defaultBlockState());return "set";})
 wait 200
-expect ^OIL flows \d+$ :: lcOn(function(p){var n=0,l=server.overworld();for(var x=-5;x<7;x++)for(var z=1;z<7;z++)if(/oil/i.test(lcId(l,x,149,z)))n++;return "OIL "+(n>3?"flows ":"stays ")+n;})
+expect ^OIL flows \d+$ :: lcOn(function(p){var n=0,l=server.overworld();for(var x=-5;x<7;x++)for(var z=1;z<15;z++)if(/oil/i.test(lcId(l,x,149,z)))n++;return "OIL "+(n>8?"flows ":"stays ")+n;})
 shot ic2132-oil
 useat 0 149 0
 wait 20

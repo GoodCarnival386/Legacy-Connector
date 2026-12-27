@@ -113,7 +113,19 @@ public final class LegacyRemapper extends Remapper {
 
     /** Names owned by this legacy jar set take precedence over an optional shim with the same binary name. */
     public void localClasses(java.util.Collection<String> classes) {
-        this.localClasses = java.util.Set.copyOf(classes);
+        localClasses(classes, java.util.Set.of());
+    }
+
+    /** {@code own}: the jar's classes; {@code others}: those of the other jars of the set (kept as given, one set for all jars). */
+    public void localClasses(java.util.Collection<String> own, java.util.Set<String> others) {
+        this.localClasses = java.util.Set.copyOf(own);
+        this.setClasses = others;
+    }
+
+    private java.util.Set<String> setClasses = java.util.Set.of();
+
+    private boolean ownedBySet(String internalName) {
+        return localClasses.contains(internalName) || setClasses.contains(internalName);
     }
 
     /** Member renames of a forward version (1.6.4 to 1.7.10 names), null for the others. */
@@ -490,7 +502,7 @@ public final class LegacyRemapper extends Remapper {
 
     @Override
     public String map(String internalName) {
-        if (!sourceRenames.isEmpty() && !localClasses.contains(internalName)) {
+        if (!sourceRenames.isEmpty() && !ownedBySet(internalName)) {
             String renamed = sourceRenames.get(internalName);
             if (renamed != null) internalName = renamed;
         }
@@ -520,7 +532,7 @@ public final class LegacyRemapper extends Remapper {
         // Optional legacy APIs outside Minecraft/Forge can still have a connector-owned side-by-side shim
         // (for example, Patchouli's 1.12 API). Keep those classes version-isolated and link legacy callers to
         // the shim instead of an absent or incompatible class in the modern dependency.
-        if (!localClasses.contains(internalName) && shim != null && shim.contains(version.shimPrefix() + internalName)) {
+        if (shim != null && shim.contains(version.shimPrefix() + internalName) && !ownedBySet(internalName)) {
             return version.shimPrefix() + internalName;
         }
         if (relocatedRoot(internalName) || relocatedForVersion(internalName)) return relocate(internalName);
@@ -528,8 +540,8 @@ public final class LegacyRemapper extends Remapper {
             String sideBySide = org.kylebeep.legacyconnector.loader.SideBySide.current().mapClass(version, internalName);
             if (sideBySide != null) return sideBySide;
         }
-        String filled = localClasses.contains(internalName) ? null : crossFills.classFor(internalName);
-        if (filled != null) return filled;
+        String filled = crossFills.classFor(internalName);
+        if (filled != null && !ownedBySet(internalName)) return filled;
         String moved = crossVersion.map(version, internalName);
         if (moved != null) return moved;
         // String literals keep keyword segments: "class.insecta" (Forestry) is an id, not a package.
@@ -554,7 +566,7 @@ public final class LegacyRemapper extends Remapper {
 
     /** Map a Scala package owner without treating the package itself as a required class. */
     String mapScalaPackage(String internalName) {
-        if (localClasses.contains(internalName) || localClasses.contains(internalName + "$")
+        if (ownedBySet(internalName) || ownedBySet(internalName + "$")
                 || !org.kylebeep.legacyconnector.loader.synth.LegacyHierarchyData.forVersion(version).isPackageOnly(internalName)) {
             return map(internalName);
         }

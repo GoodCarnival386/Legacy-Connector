@@ -48,4 +48,9 @@ public class RangedWrapper implements IItemHandlerModifiable {
     public int getSlotLimit(int slot) {
         return checkSlot(slot) ? compose.getSlotLimit(slot + minSlot) : 0;
     }
+
+    @Override
+    public boolean isItemValid(int slot, ItemStack stack) {
+        return checkSlot(slot) && compose.isItemValid(slot + minSlot, stack);
+    }
 }

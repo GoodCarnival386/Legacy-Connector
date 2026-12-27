@@ -36,7 +36,8 @@ public class EntityAIWatchClosest extends EntityAIBase {
         var level = entity.mcc$entity == null ? null : entity.mcc$entity.level();
         if (level == null) return false;
         if (watchedClass == EntityPlayer.class) {
-            closestEntity = EntityQueries1122.nearestPlayer(level, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), maxDistance, null);
+            closestEntity = EntityQueries1122.nearestPlayer(level, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), maxDistance,
+                    legacyconnector.v1_12_2.net.minecraft.util.EntitySelectors.notRiding(entity)::apply);
         } else {
             closestEntity = EntityQueries1122.nearest(level, entity.getEntityBoundingBox().grow(maxDistance, 3.0D, maxDistance), watchedClass, entity, null);
         }

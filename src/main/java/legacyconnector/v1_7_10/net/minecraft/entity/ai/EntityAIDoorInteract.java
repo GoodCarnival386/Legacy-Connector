@@ -34,14 +34,14 @@ public abstract class EntityAIDoorInteract extends EntityAIBase {
             entityPosX = point.xCoord;
             entityPosY = point.yCoord + 1; // the upper half of the door in front of the step
             entityPosZ = point.zCoord;
-            if (theEntity.getDistanceSq(entityPosX, e.getY(), entityPosZ) <= 2.25D) {
+            if (theEntity.getDistanceSq(entityPosX, theEntity.mcc$y(), entityPosZ) <= 2.25D) {
                 doorBlock = getWoodenDoorBlock(entityPosX, entityPosY, entityPosZ);
                 if (doorBlock != null) return true;
             }
         }
-        entityPosX = (int) Math.floor(e.getX());
-        entityPosY = (int) Math.floor(e.getY() + 1.0D);
-        entityPosZ = (int) Math.floor(e.getZ());
+        entityPosX = (int) Math.floor(theEntity.mcc$x());
+        entityPosY = (int) Math.floor(theEntity.mcc$y() + 1.0D);
+        entityPosZ = (int) Math.floor(theEntity.mcc$z());
         doorBlock = getWoodenDoorBlock(entityPosX, entityPosY, entityPosZ);
         return doorBlock != null;
     }
@@ -54,22 +54,22 @@ public abstract class EntityAIDoorInteract extends EntityAIBase {
     @Override
     public void startExecuting() {
         hasStoppedDoorInteraction = false;
-        var e = theEntity.mcc$entity;
-        entityPositionX = (float) (entityPosX + 0.5F - e.getX());
-        entityPositionZ = (float) (entityPosZ + 0.5F - e.getZ());
+        entityPositionX = (float) (entityPosX + 0.5F - theEntity.mcc$x());
+        entityPositionZ = (float) (entityPosZ + 0.5F - theEntity.mcc$z());
     }
 
     @Override
     public void updateTask() {
-        var e = theEntity.mcc$entity;
-        float dx = (float) (entityPosX + 0.5F - e.getX());
-        float dz = (float) (entityPosZ + 0.5F - e.getZ());
+        float dx = (float) (entityPosX + 0.5F - theEntity.mcc$x());
+        float dz = (float) (entityPosZ + 0.5F - theEntity.mcc$z());
         if (entityPositionX * dx + entityPositionZ * dz < 0.0F) hasStoppedDoorInteraction = true;
     }
 
-    /** The wooden door at a position, or null (iron doors do not open for a mob). */
+    /** The wooden door at a position, or null (iron doors do not open for a mob). A door of a wood 1.7.10 had no door of counts as the one it had. */
     private BlockDoor getWoodenDoorBlock(int x, int y, int z) {
-        Block block = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$worldObj(theEntity).getBlock(x, y, z);
-        return block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.wooden_door && block instanceof BlockDoor door ? door : null;
+        var world = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$worldObj(theEntity);
+        Block block = world.getBlock(x, y, z);
+        if (!BlockDoor.mcc$isWoodenDoor(world, block, x, y, z)) return null;
+        return legacyconnector.v1_7_10.net.minecraft.init.Blocks.wooden_door instanceof BlockDoor door ? door : null;
     }
 }
