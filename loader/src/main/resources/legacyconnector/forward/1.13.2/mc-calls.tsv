@@ -475,4 +475,4 @@ net/minecraft/client/Options	$get$ambientOcclusion	()I	org/kylebeep/legacyconnec
 net/minecraft/client/particle/ParticleEngine	$get$particles	()[[Ljava/util/ArrayDeque;	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	particles	-
 net/minecraft/world/item/crafting/RecipeManager	func_199509_a	(Lnet/minecraft/world/item/crafting/Recipe;)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Gaps1132	addRecipe	-
 net/minecraft/world/level/Level	func_175653_a	(Lnet/minecraft/world/level/LightLayer;Lnet/minecraft/core/BlockPos;I)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Gaps1132	setLight	-
-net/neoforged/neoforgespi/language/ModFileScanData	getAnnotations	()Ljava/util/List;	org/kylebeep/legacyconnector/v1_13_2/migrate/Gaps1132	annotations	-
+net/neoforged/neoforgespi/language/ModFileScanData	getAnnotations	()Ljava/util/List;	org/kylebeep/legacyconnector/v1_13_2/migrate/ModScan1132	annotations	-

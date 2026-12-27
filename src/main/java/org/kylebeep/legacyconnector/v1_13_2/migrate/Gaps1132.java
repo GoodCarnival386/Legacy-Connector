@@ -32,7 +32,6 @@ import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforgespi.language.ModFileScanData;
 import org.kylebeep.legacyconnector.v1_20_1.ClientSpawnFactories1201;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.RecipeCompat;
 
@@ -75,7 +74,7 @@ public final class Gaps1132 {
         throw new UnsupportedOperationException("a 1.13 jar locator: FML finds jars itself");
     }
 
-    // ---- recipes, light, scan data ------------------------------------------------------------------------------------------------------------
+    // ---- recipes, light -----------------------------------------------------------------------------------------------------------------------
 
     /** {@code recipeManager.addRecipe(recipe)}: under the id the recipe names itself. */
     public static void addRecipe(RecipeManager manager, Recipe<?> recipe) {
@@ -89,11 +88,6 @@ public final class Gaps1132 {
     /** {@code world.setLightFor(type, pos, value)}: the game works light out itself now, from what the blocks there give. */
     public static void setLight(Level level, LightLayer type, BlockPos pos, int value) {
         level.getLightEngine().checkBlock(pos);
-    }
-
-    /** {@code scanData.getAnnotations()} was a list. */
-    public static List<ModFileScanData.AnnotationData> annotations(ModFileScanData data) {
-        return new ArrayList<>(data.getAnnotations());
     }
 
     // ---- members ------------------------------------------------------------------------------------------------------------------------------
