@@ -1,0 +1,219 @@
+package org.kylebeep.legacyconnector.originalcheck;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
+import java.util.function.Function;
+
+/** Makes inputs for a parameter type: limits and awkward values first, random ones between them. The same seed gives the same inputs. */
+final class Inputs {
+    private static final String NBT = "net.minecraft.nbt.";
+    private static final int[] INTS = {0, 1, -1, 2, -2, 3, 5, 6, 7, 15, 16, 17, -15, -16, -17, 31, 32, 63, 64, 255, 256, 1000, 65535, 65536, 30000000, -30000000, Integer.MAX_VALUE, Integer.MIN_VALUE};
+    private static final double[] DOUBLES = {0, -0.0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, 1e-7, -1e-7, 0.999999, 15.999, Math.PI, -Math.PI, 90, 180, -180, 360, -540, 1e6, 3e7, -3e7, 1e12,
+            Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.MAX_VALUE, Double.MIN_VALUE};
+    private static final String[] STRINGS = {"", " ", "a", "stone", "Stone", "minecraft:stone", "Some Mod:Big Thing", "a:b:c", ":x", "x:", "\u00a7aGreen \u00a7lbold\u00a7r", "12", "-5", " 7 ", "1.5", "1e3", "0x10",
+            "true", "NaN", "2147483648", "\u00fcml\u00e4ut \u6f22", "with \"quotes\" and \\", "line\nbreak", "tab\there", "{a:1b,b:[1,2],c:\"x\"}", "[]", "north", "NORTH", "red", "a\u0000b"};
+
+    /** Members whose ints are sizes, places in a table or bit counts: the limits of int only fill the memory there, in both worlds. */
+    private static final java.util.regex.Pattern SMALL = java.util.regex.Pattern.compile("IntIdentityHashBiMap|NonNullList\\.withSize|BitArray|Registry|ObjectIntIdentityMap|PacketBuffer"
+            + "|IntHashMap\\.<init>|NoiseGenerator|NibbleArray|PropertyInteger");
+    /** Members that never end for a negative place. */
+    private static final java.util.regex.Pattern NOT_NEGATIVE = java.util.regex.Pattern.compile("IntIdentityHashBiMap|Registry|PropertyInteger|NoiseGenerator");
+
+    private final Side original;
+    private boolean small, notNegative, noise;
+    private final Map<String, Function<Random, Expr>> own = new HashMap<>();
+    private final Map<String, List<Object[]>> constructors = new HashMap<>();
+    private final Map<String, List<Expr>> constants = new HashMap<>();
+
+    Inputs(Side original) {
+        this.original = original;
+        nbt();
+        own.put("java.util.Random", r -> Expr.random(r.nextInt(1000)));
+        own.put("java.util.UUID", r -> Expr.of(r.nextInt(6) == 0 ? new UUID(0, 0) : new UUID(r.nextLong(), r.nextLong())));
+        own.put("java.lang.String", r -> Expr.of(string(r)));
+        own.put("java.lang.CharSequence", own.get("java.lang.String"));
+        own.put("java.lang.Object", r -> switch (r.nextInt(4)) { case 0 -> Expr.of(null); case 1 -> Expr.of(r.nextInt(5)); default -> Expr.of(string(r)); });
+        own.put("java.lang.Comparable", r -> Expr.of(string(r)));
+        own.put("java.lang.Integer", r -> make("int", r));
+        own.put("java.lang.Boolean", r -> make("boolean", r));
+        own.put("com.mojang.authlib.GameProfile", r -> Expr.of(new com.mojang.authlib.GameProfile(new UUID(r.nextLong(), 5), "Player" + r.nextInt(9))));
+        own.put("com.google.gson.JsonObject", r -> { String j = json(r); return Expr.expr(j, s -> com.google.gson.JsonParser.parseString(j).getAsJsonObject()); });
+        own.put("com.google.gson.JsonElement", r -> { String j = r.nextInt(3) == 0 ? "[1,\"a\"]" : r.nextInt(3) == 0 ? "\"7\"" : json(r); return Expr.expr(j, s -> com.google.gson.JsonParser.parseString(j)); });
+        for (String t : new String[] {"net.minecraft.util.text.ITextComponent", "net.minecraft.util.IChatComponent"}) own.put(t, r -> component(t, r));
+        String properties = "net.minecraft.block.properties.Property";
+        String[] name = {"java.lang.String"};
+        own.put(properties + "Bool", r -> Expr.call(properties + "Bool", "create", name, Expr.of(string(r))));
+        own.put(properties + "Direction", r -> Expr.call(properties + "Direction", "create", name, Expr.of(string(r))));
+        own.put(properties + "Integer", r -> {
+            int low = r.nextInt(4);
+            return Expr.call(properties + "Integer", "create", new String[] {"java.lang.String", "int", "int"}, Expr.of(string(r)), Expr.of(low), Expr.of(low + 1 + r.nextInt(14)));
+        });
+        own.put("net.minecraft.network.PacketBuffer", r -> {
+            byte[] b = new byte[r.nextInt(24)];
+            r.nextBytes(b);
+            if (b.length > 0 && r.nextBoolean()) b[0] = (byte) r.nextInt(8);
+            return Expr.expr("PacketBuffer" + Arrays.toString(b), s -> s.type("net.minecraft.network.PacketBuffer").getConstructor(io.netty.buffer.ByteBuf.class)
+                    .newInstance(io.netty.buffer.Unpooled.buffer().writeBytes(b)));
+        });
+    }
+
+    void own(String type, Function<Random, Expr> maker) {
+        own.put(type, maker);
+    }
+
+    static String string(Random r) {
+        return STRINGS[r.nextInt(STRINGS.length)];
+    }
+
+    private static String json(Random r) {
+        String[] v = {"1", "-2.5", "\"text\"", "true", "null", "[1,2]", "{\"b\":3}", "\"12\""};
+        return "{\"a\":" + v[r.nextInt(v.length)] + ",\"name\":" + v[r.nextInt(v.length)] + ",\"12\":" + v[r.nextInt(v.length)] + "}";
+    }
+
+    private Expr component(String type, Random r) {
+        String text = type.endsWith("IChatComponent") ? "net.minecraft.util.ChatComponentText" : "net.minecraft.util.text.TextComponentString";
+        String[] one = {"java.lang.String"};
+        Expr e = Expr.create(text, one, Expr.of(string(r)));
+        for (int i = r.nextInt(3); i > 0; i--) e = e.then("appendText", one, Expr.of(string(r)));
+        return e;
+    }
+
+    private void nbt() {
+        Map<String, String> plain = Map.of("Byte", "byte", "Short", "short", "Int", "int", "Long", "long", "Float", "float", "Double", "double", "String", "java.lang.String",
+                "ByteArray", "byte[]", "IntArray", "int[]");
+        plain.forEach((k, p) -> own.put(NBT + "NBTTag" + k, r -> Expr.create(NBT + "NBTTag" + k, new String[] {p}, make(p, r))));
+        own.put(NBT + "NBTTagCompound", r -> compound(r, 2));
+        own.put(NBT + "NBTTagList", r -> list(r, 2));
+        own.put(NBT + "NBTBase", r -> tag(r, 2));
+        own.put(NBT + "NBTBase$NBTPrimitive", r -> tag(r, 0));
+        own.put(NBT + "NBTPrimitive", r -> tag(r, 0));
+    }
+
+    private Expr tag(Random r, int depth) {
+        String[] kinds = {"Byte", "Short", "Int", "Long", "Float", "Double", "String", "ByteArray", "IntArray", "Compound", "List"};
+        String k = kinds[r.nextInt(depth == 0 ? 6 : kinds.length)];
+        return k.equals("Compound") ? compound(r, depth) : k.equals("List") ? list(r, depth) : make(NBT + "NBTTag" + k, r);
+    }
+
+    private Expr compound(Random r, int depth) {
+        String[] put = {"java.lang.String", NBT + "NBTBase"};
+        Expr e = Expr.create(NBT + "NBTTagCompound", new String[0]);
+        for (int i = r.nextInt(4); i > 0; i--) e = e.then("setTag", put, Expr.of(string(r)), tag(r, depth - 1));
+        return e;
+    }
+
+    private Expr list(Random r, int depth) {
+        Expr e = Expr.create(NBT + "NBTTagList", new String[0]);
+        long kind = r.nextLong();
+        for (int i = r.nextInt(4); i > 0; i--) {
+            // one kind of element per list, as the old game demands (now and then another, which it refuses)
+            Random k = new Random(kind);
+            Expr t = r.nextInt(12) == 0 ? tag(r, depth - 1) : tag(k, depth - 1);
+            e = e.then("appendTag", new String[] {NBT + "NBTBase"}, t);
+        }
+        return e;
+    }
+
+    /** The next inputs are for this member. */
+    void member(String key) {
+        small = SMALL.matcher(key).find();
+        notNegative = NOT_NEGATIVE.matcher(key).find();
+        noise = key.contains("NoiseGenerator");
+    }
+
+    /** An input for a parameter of this type, or null when none can be made. */
+    Expr make(String type, Random r) {
+        return make(type, r, 0);
+    }
+
+    private Expr make(String type, Random r, int depth) {
+        Function<Random, Expr> maker = own.get(type);
+        if (maker != null) return maker.apply(r);
+        switch (type) {
+            case "int": return Expr.of(integer(r));
+            case "long": return Expr.of(r.nextInt(3) == 0 ? r.nextLong() : r.nextInt(3) == 0 ? (r.nextBoolean() ? Long.MAX_VALUE : Long.MIN_VALUE) : (long) integer(r));
+            case "short": return Expr.of((short) integer(r));
+            case "byte": return Expr.of((byte) integer(r));
+            case "char": return Expr.of(r.nextInt(3) == 0 ? "\u00a7\u0000\n\u007f \u00ff".charAt(r.nextInt(6)) : (char) (32 + r.nextInt(100)));
+            case "boolean": return Expr.of(r.nextBoolean());
+            case "double": return Expr.of(real(r));
+            case "float": return Expr.of((float) real(r));
+            default: break;
+        }
+        // the noise generators write into an array large enough, or make one when there is none
+        if (noise && type.equals("double[]")) return r.nextInt(3) == 0 ? Expr.of(null) : Expr.expr("double[512]", x -> new double[512]);
+        if (type.endsWith("[]")) {
+            Expr[] e = new Expr[new int[] {0, 1, 3, 4, 16}[r.nextInt(5)]];
+            for (int i = 0; i < e.length; i++) if ((e[i] = make(type.substring(0, type.length() - 2), r, depth + 1)) == null) return null;
+            return Expr.array(type.substring(0, type.length() - 2), e);
+        }
+        if (!Side.isGame(type) || depth > 3) return null;
+        List<Expr> named = constants(type);
+        if (!named.isEmpty()) return named.get(r.nextInt(named.size()));
+        List<Object[]> all = constructors(type);
+        for (int attempt = 0; attempt < all.size(); attempt++) {
+            Object[] c = all.get((r.nextInt(all.size()) + attempt) % all.size());
+            boolean outer = small;
+            small |= SMALL.matcher(type + ".<init>").find();
+            Expr[] args = arguments((String[]) c[0], r, depth + 1);
+            small = outer;
+            if (args != null) return Expr.create(type, (String[]) c[0], args);
+        }
+        return null;
+    }
+
+    Expr[] arguments(String[] types, Random r, int depth) {
+        Expr[] out = new Expr[types.length];
+        for (int i = 0; i < out.length; i++) if ((out[i] = make(types[i], r, depth)) == null) return null;
+        return out;
+    }
+
+    private int integer(Random r) {
+        if (noise) return 1 + r.nextInt(7);
+        if (small) return r.nextInt(10) == 0 && !notNegative ? -1 : r.nextInt(r.nextBoolean() ? 6 : 65);
+        return switch (r.nextInt(4)) { case 0 -> r.nextInt(); case 1, 2 -> r.nextInt(201) - 100; default -> INTS[r.nextInt(INTS.length)]; };
+    }
+
+    private static double real(Random r) {
+        return switch (r.nextInt(5)) { case 0 -> r.nextGaussian() * 1e5; case 1 -> r.nextGaussian(); case 2, 3 -> r.nextGaussian() * 100; default -> DOUBLES[r.nextInt(DOUBLES.length)]; };
+    }
+
+    private List<Expr> constants(String type) {
+        return constants.computeIfAbsent(type, t -> {
+            List<Expr> out = new ArrayList<>();
+            try {
+                Class<?> c = original.type(t);
+                if (c.isEnum()) for (Field f : c.getFields()) if (f.isEnumConstant()) out.add(Expr.constant(t, f.getName()));
+            } catch (ClassNotFoundException e) {
+                // not in this version
+            }
+            return out;
+        });
+    }
+
+    private List<Object[]> constructors(String type) {
+        return constructors.computeIfAbsent(type, t -> {
+            List<Object[]> out = new ArrayList<>();
+            try {
+                Class<?> c = original.type(t);
+                if (Modifier.isAbstract(c.getModifiers())) return out;
+                for (Constructor<?> k : c.getConstructors()) {
+                    String[] p = Arrays.stream(k.getParameterTypes()).map(original::nameOf).toArray(String[]::new);
+                    if (!Arrays.asList(p).contains(t)) out.add(new Object[] {p});
+                }
+                out.sort(java.util.Comparator.comparing(a -> String.join(",", (String[]) a[0])));
+            } catch (ClassNotFoundException e) {
+                // not in this version
+            }
+            return out;
+        });
+    }
+}
