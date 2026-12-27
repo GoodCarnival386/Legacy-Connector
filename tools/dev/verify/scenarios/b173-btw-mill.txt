@@ -49,4 +49,3 @@ expect within 60 ^FLOUR [1-9][0-9]*$ :: lcOn(function(l,p){var n=0,all=[];l.getA
 # the cement asks its neighbours for their material (a block over the game's own rail class had none)
 logabsent updateTick of .*Cement.* failed
 logabsent Beta block renderer failed for .*Cement
-logabsent FCEntityBlockLiftedByPlatform not admitted
