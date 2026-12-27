@@ -287,9 +287,4 @@ public final class Members1132 {
         net.minecraft.resources.ResourceLocation id = PARTICLE_IDS.get(type);
         return id != null ? id : net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.getKey(type);
     }
-
-    /** {@code scanData.getAnnotations()}: a list in Forge 25, a set since. */
-    public static java.util.List<net.neoforged.neoforgespi.language.ModFileScanData.AnnotationData> annotations(net.neoforged.neoforgespi.language.ModFileScanData data) {
-        return new java.util.ArrayList<>(data.getAnnotations());
-    }
 }

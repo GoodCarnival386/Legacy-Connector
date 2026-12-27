@@ -533,7 +533,6 @@ net/minecraft/world/item/crafting/RecipeManager	func_199515_b	(Lnet/minecraft/wo
 net/minecraft/world/item/crafting/RecipeManager	func_199514_a	(Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/item/ItemStack;	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	craftingResult	-
 net/minecraft/world/entity/monster/Slime	<init>	(Lnet/minecraft/world/level/Level;)V	=args	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132.slime@,0	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V
 org/kylebeep/legacyconnector/v1_14_4/migrate/FlowerFeature1144	<init>	()V	=args	org/kylebeep/legacyconnector/v1_13_2/migrate/Features1132.noConfiguration@	(Ljava/util/function/Function;)V
-net/neoforged/neoforgespi/language/ModFileScanData	getAnnotations	()Ljava/util/List;	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	annotations	-
 # calls 1.14 dropped or changed: how much of a box an explosion sees, single drops, where a look ends, sleeping, any recipe that fits a grid
 net/minecraft/world/level/storage/LevelData	func_202836_i	()I	org/kylebeep/legacyconnector/v1_13_2/migrate/Calls1132	playerDimension	-
 net/minecraft/world/level/block/entity/FurnaceBlockEntity	func_174903_a	(Lnet/minecraft/world/Container;)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/Calls1132	isBurning	(Lnet/minecraft/world/Container;)Z
