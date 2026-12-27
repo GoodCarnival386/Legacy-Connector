@@ -1354,8 +1354,9 @@ public abstract class EntityLivingBase extends Entity {
         return l != null && l.onClimbable();
     }
 
-    /** Particles and sounds of eating or drinking the item in use; nothing here (the modern entity does its own). */
+    /** Particles and sounds of eating or drinking the item in use; the game makes its own for a use it counts itself, this is for one a mod counts. */
     protected void updateItemUse(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack, int eatingParticleCount) {
+        org.kylebeep.legacyconnector.core.entity.ItemUse.effects(mcc$living(), org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModernRead(stack), eatingParticleCount);
     }
 
     public boolean isElytraFlying() {
@@ -1954,10 +1955,14 @@ public abstract class EntityLivingBase extends Entity {
         return l != null && l.isBlocking();
     }
 
+    /** Ends the use of the held item: the food is eaten, the potion drunk, and what is left goes into the hand. */
     protected void onItemUseFinish() {
+        org.kylebeep.legacyconnector.core.entity.ItemUse.complete(mcc$living());
     }
 
+    /** One tick of the item use. The game takes it for every entity it ticks, so only a mod's own player that is never ticked gets here. */
     protected void updateActiveHand() {
+        org.kylebeep.legacyconnector.core.entity.ItemUse.step(mcc$living());
     }
 
     public static net.minecraft.world.InteractionHand mcc$hand(EnumHand hand) {
@@ -2347,8 +2352,14 @@ public abstract class EntityLivingBase extends Entity {
         return m.isUsingItem() ? e.getHeldItem(e.getActiveHand()) : ItemStack.EMPTY; // not getActiveItemStack: a mod's override may read this field
     }
 
+    /** A mod that counts the use itself puts the hand's stack here when it was exchanged for an equal one; the game ends only the use of the very stack in the hand. */
     public static void mcc$set$activeItemStack(EntityLivingBase e, ItemStack v) {
         e.mcc$local_activeItemStack = v;
+        var m = e.mcc$living();
+        if (m == null || !m.isUsingItem() || v == null) return;
+        var held = m.getItemInHand(m.getUsedItemHand());
+        var given = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModernRead(v);
+        org.kylebeep.legacyconnector.core.entity.ItemUse.using(m, net.minecraft.world.item.ItemStack.matches(held, given) ? held : given.copy());
     }
 
     private int mcc$local_activeItemStackUseCount;
