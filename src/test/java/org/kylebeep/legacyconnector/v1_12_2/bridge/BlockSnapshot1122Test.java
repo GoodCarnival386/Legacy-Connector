@@ -86,6 +86,36 @@ class BlockSnapshot1122Test {
         assertEquals(EnumFacing.WEST, assertInstanceOf(testmod1122.MoreOverrides1122.Machine.class, snapshot.getTileEntity()).side);
     }
 
+    /** Restored where the block still stands: the mod's data goes back to the block entity in the world. */
+    @Test
+    void aModsTileEntityGetsItsDataBackInTheWorld() throws ReflectiveOperationException {
+        ((net.minecraft.core.MappedRegistry<?>) net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE).unfreeze();
+        var type = TileEntityBridge1122.class.getDeclaredField("type");
+        type.setAccessible(true);
+        Object before = type.get(null);
+        type.set(null, net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                .of(org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity::new, Blocks.STONE).build(null));
+        try {
+            var level = stone();
+            var host = new org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity(AT, Blocks.STONE.defaultBlockState());
+            host.mcc$setLegacy(new testmod1122.MoreOverrides1122.Machine());
+            level.tiles.put(AT, host);
+            var own = new net.minecraft.nbt.CompoundTag();
+            own.putString("id", "snapshots:machine");
+            own.putInt("side", 4);
+            var full = new net.minecraft.nbt.CompoundTag();
+            full.put("legacy", own);
+            var modern = net.neoforged.neoforge.common.util.BlockSnapshot.create(net.minecraft.world.level.Level.OVERWORLD, stone(), AT);
+            org.kylebeep.legacyconnector.Allocated.set(modern, net.neoforged.neoforge.common.util.BlockSnapshot.class, "nbt", full);
+            assertTrue(BlockSnapshot.mcc$of(modern).restoreToLocation(WorldBridge1122.wrap(level), OLD, false, true));
+            var kept = host.saveWithoutMetadata(level.registryAccess()).getCompound("legacy");
+            assertEquals(4, kept.getInt("side"));
+            assertEquals(AT.getY(), kept.getInt("y"));
+        } finally {
+            type.set(null, before);
+        }
+    }
+
     public static class Listener {
         BlockEvent.EntityPlaceEvent heard;
 

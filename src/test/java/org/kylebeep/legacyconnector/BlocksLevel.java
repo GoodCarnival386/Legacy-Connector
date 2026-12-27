@@ -358,8 +358,11 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     public void playSound(net.minecraft.world.entity.player.Player except, double x, double y, double z, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
             net.minecraft.sounds.SoundSource source, float volume, float pitch) {}
 
-    /** Whether {@link #setBlock} writes, and asks the old and the new block in the order {@code LevelChunk.setBlockState} does; there are no block entities then. */
+    /** Whether {@link #setBlock} writes, and asks the old and the new block in the order {@code LevelChunk.setBlockState} does; the only block entities are {@link #tiles} then. */
     public boolean writes;
+
+    /** The block entities a test puts into a level that writes. */
+    public final Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> tiles = new java.util.HashMap<>();
 
     private boolean writeAsAChunk(BlockPos pos, BlockState state) {
         BlockState old = getBlockState(pos);
@@ -374,7 +377,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
     @Override
     public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos) {
-        return writes ? null : super.getBlockEntity(pos);
+        return writes ? tiles == null ? null : tiles.get(pos) : super.getBlockEntity(pos);
     }
 
     /** Every chunk is there: an item frame tells the comparators beside it when it is turned. */
