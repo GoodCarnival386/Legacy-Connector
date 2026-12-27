@@ -12,11 +12,14 @@ expect ^mekanism cucumber mysticalagriculture constructionwand$ :: (function(){ 
 cmd /setblock 2 149 0 mekanism:metallurgic_infuser
 cmd /setblock 2 149 2 mekanism:basic_energy_cube
 cmd /setblock -2 149 0 mekanism:enrichment_chamber
-cmd /setblock 2 149 -2 mysticalagriculture:seed_reprocessor
+cmd /setblock 2 149 -2 mysticalagriculture:basic_reprocessor
 wait 60
 expect Infuser :: (function(){ var P=Java.type('net.minecraft.core.BlockPos'); var be=mc.level.getBlockEntity(new P(2,149,0)); return be == null ? 'no block entity' : be.getClass().getName(); })()
 expect Reprocessor :: (function(){ var P=Java.type('net.minecraft.core.BlockPos'); var be=mc.level.getBlockEntity(new P(2,149,-2)); return be == null ? 'no block entity' : be.getClass().getName(); })()
 shot mc1161-blocks
+look 270 20
+wait 10
+expect metallurgic_infuser :: (function(){ var h=mc.hitResult; return h == null || h.getBlockPos === undefined ? 'no block in front' : String(mc.level.getBlockState(h.getBlockPos()).getBlock()); })()
 use
 wait 30
 expect Screen|Infuser :: mc.screen == null ? 'no screen' : mc.screen.getClass().getName()
