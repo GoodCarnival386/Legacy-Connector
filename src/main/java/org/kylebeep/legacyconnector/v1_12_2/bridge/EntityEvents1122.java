@@ -229,7 +229,7 @@ public final class EntityEvents1122 {
         bus.addListener((net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent.class)) return;
             EntityLivingBase entity = living(e.getEntity());
-            var slot = legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.fromString(e.getSlot().getName());
+            var slot = equipmentSlot(e.getSlot());
             if (entity == null || slot == null) return;
             post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent(entity, slot, stack(e.getFrom()), stack(e.getTo())));
         });
@@ -250,6 +250,11 @@ public final class EntityEvents1122 {
             if (post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityStruckByLightningEvent(entity, bolt)) || org.kylebeep.legacyconnector.core.StruckByLightning.leaveOut(e.getEntity(), goneBefore,
                     e.getEntity() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122, false)) e.setCanceled(true);
         });
+    }
+
+    /** The old slot of a changed piece, or null for the horse armour's: 1.12.2 went over its six slots, so horse armour posted no event. */
+    static legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot equipmentSlot(net.minecraft.world.entity.EquipmentSlot slot) {
+        return slot.getType() == net.minecraft.world.entity.EquipmentSlot.Type.ANIMAL_ARMOR ? null : EntityLivingBase.mcc$slot(slot);
     }
 
     private static void enderTeleport(net.neoforged.neoforge.event.entity.EntityTeleportEvent e, net.minecraft.world.entity.LivingEntity who, float damage) {

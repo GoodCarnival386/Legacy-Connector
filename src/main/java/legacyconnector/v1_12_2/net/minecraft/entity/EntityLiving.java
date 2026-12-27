@@ -885,6 +885,8 @@ public abstract class EntityLiving extends EntityLivingBase {
         if (m == null || !(m.level() instanceof net.minecraft.server.level.ServerLevel sl) || difficulty == null) return;
         float f = difficulty.getClampedAdditionalDifficulty();
         for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) {
+            // 1.12.2: what the main hand holds and the four armour pieces, not the off hand's
+            if (slot != net.minecraft.world.entity.EquipmentSlot.MAINHAND && slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR) continue;
             var stack = m.getItemBySlot(slot);
             if (!stack.isEmpty() && rand.nextFloat() < (slot.getType() == net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR ? 0.5F : 0.25F) * f) {
                 var enchanted = net.minecraft.world.item.enchantment.EnchantmentHelper.enchantItem(m.getRandom(), stack, (int) (5.0F + f * rand.nextInt(18)),
