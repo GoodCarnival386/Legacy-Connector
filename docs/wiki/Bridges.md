@@ -248,10 +248,10 @@ A mod that is alone keeps its plain names. For the two groups:
     `UnitIds1122` translates where a legacy name meets the modern game (registries, resources, packs), and `ResourceCompat` finds the moved files for `getResource`.
   - *Worlds of both groups:* a world made while the older copy was alone keeps its blocks, items, entities, effects, statistics and advancements: `core/UnitWorlds` notes in
     `data/legacyconnector_units.dat` whose names the plain ones were and changes them to the unit id, players at the start and each chunk when it loads.
-    Names the newer copy owned stay the newer copy's, also in a world where the mods came and went. A world that never had both copies is not touched.
-    In a world an older build of the layer saved with both copies (it gave both the plain names, so the newer copy had every name both use), only the
-    names the newer copy does not have become the older copy's.
-    Not renamed: items other mods keep in data files of their own (`data/*.dat`, network storages) under a name both copies have; they turn into the newer copy's.
+    Before a player's file, statistics or advancements are changed they are copied, with `level.dat`, to `legacyconnector_backups/<date>` in the world (only the files that
+    change). Dimension folders and saved data get a new name in one step each and are not copied; taking the newer copy out gives them the old name back. A start that ended
+    half way is continued, or taken back, by the next one. If the copies cannot be made (no space), the players' files stay as they are, with one line in the log: players then
+    get the names as they join, and the next start tries again. Statistics and advancements are not renamed until then.
   - *Saved data:* both copies may name a file alike (`BloodMagic-SoulNetworks.dat`). `core/SavedDataFiles` keeps the legacy one as `legacy_<name>.dat`, and moves a file
     the legacy mod wrote before the newer copy came to that name, so the newer copy does not read it as its own.
 

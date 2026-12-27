@@ -1,14 +1,22 @@
 package org.kylebeep.legacyconnector.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.TagParser;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -172,5 +180,233 @@ class UnitWorldsTest {
         CompoundTag chunk = nbt("{block_entities:[{id:\"minecraft:chest\",Items:[{Slot:0b,id:\"magic_l1122:golem_spawn_egg\",count:1},{Slot:1b,id:\"magic_l1122:gone\",count:1}]}]}");
         UnitWorlds.chunk(chunk, rule);
         assertEquals(nbt("{block_entities:[{id:\"minecraft:chest\",Items:[{Slot:0b,id:\"magic:golem_spawn_egg\",count:1},{Slot:1b,id:\"magic_l1122:gone\",count:1}]}]}"), chunk);
+    }
+
+    // ------------------------------------------------------------------ the world's files
+
+    @org.junit.jupiter.api.io.TempDir
+    Path folder;
+
+    @org.junit.jupiter.api.AfterEach
+    void wholeDisk() {
+        UnitWorlds.disk = new UnitWorlds.Disk();
+    }
+
+    /** The power went out: nothing catches it. */
+    private static final class Crash extends Error {}
+
+    /** Goes well {@code left} times, then the crash, or no space for anything but a new name. */
+    private static final class Failing extends UnitWorlds.Disk {
+        int left;
+        final boolean full;
+
+        Failing(int left, boolean full) {
+            this.left = left;
+            this.full = full;
+        }
+
+        private void next() throws IOException {
+            if (left-- > 0) return;
+            if (full) throw new IOException("No space left on device");
+            throw new Crash();
+        }
+
+        @Override
+        void write(Path file, byte[] content) throws IOException {
+            next();
+            super.write(file, content);
+        }
+
+        @Override
+        void copy(Path from, Path to) throws IOException {
+            next();
+            super.copy(from, to);
+        }
+
+        @Override
+        void move(Path from, Path to) throws IOException {
+            if (!full) next();
+            super.move(from, to);
+        }
+    }
+
+    private static final String SLATE = "{Dimension:\"magic:moor\",Inventory:[{Slot:0b,id:\"magic:slate\",count:2},{Slot:1b,id:\"magic:scythe\",count:1}]}";
+
+    private void world() throws Exception {
+        for (String player : List.of("a", "b")) {
+            Files.createDirectories(folder.resolve("playerdata"));
+            NbtIo.writeCompressed(nbt(SLATE), folder.resolve("playerdata/" + player + ".dat"));
+        }
+        NbtIo.writeCompressed(nbt("{Inventory:[{Slot:0b,id:\"minecraft:stick\",count:1}]}"), folder.resolve("playerdata/c.dat"));
+        text("stats/a.json", "{\"stats\":{\"minecraft:mined\":{\"magic:altar\":4}},\"DataVersion\":3955}");
+        text("advancements/a.json", "{\"magic:first\":{\"done\":true},\"DataVersion\":3955}");
+        text("dimensions/magic/moor/region/r.0.0.mca", "old land");
+        text("level.dat", "level");
+    }
+
+    private void text(String file, String content) throws IOException {
+        Files.createDirectories(folder.resolve(file).getParent());
+        Files.writeString(folder.resolve(file), content);
+    }
+
+    private String text(String file) throws IOException {
+        return Files.readString(folder.resolve(file));
+    }
+
+    private static final String ALONE = "1.12.2", BOTH = "other";
+
+    /** A start with both copies or the older one alone; {@code before}: whose the names in level.dat are. */
+    private UnitWorlds.State start(String before, String now) throws IOException {
+        var units = now.equals(BOTH) ? UNITS : Map.<String, Map<String, String>>of();
+        Map<String, String> back = now.equals(BOTH) ? Map.of() : Map.of("magic_l1122", "magic");
+        UnitWorlds.Entries has = (what, name) -> now.equals(BOTH) ? HAS.contains(name) : name.startsWith("magic:");
+        return UnitWorlds.change(UnitWorlds.open(folder, new CompoundTag(), units, back, has, n -> before, n -> now), units, true);
+    }
+
+    private String slate(String player) throws IOException {
+        return NbtIo.readCompressed(folder.resolve("playerdata/" + player + ".dat"), NbtAccounter.unlimitedHeap()).getList("Inventory", 10).getCompound(0).getString("id");
+    }
+
+    private void isTheOlderCopys() throws IOException {
+        for (String player : List.of("a", "b")) assertEquals("magic_l1122:slate", slate(player));
+        assertEquals("{\"stats\":{\"minecraft:mined\":{\"magic_l1122:altar\":4}},\"DataVersion\":3955}", text("stats/a.json"));
+        assertTrue(text("advancements/a.json").contains("\"magic_l1122:first\""));
+        assertEquals("old land", text("dimensions/magic_l1122/moor/region/r.0.0.mca"));
+        assertFalse(Files.exists(folder.resolve("dimensions/magic")));
+    }
+
+    private void isAsBefore() throws IOException {
+        for (String player : List.of("a", "b")) assertEquals("magic:slate", slate(player));
+        assertEquals("{\"stats\":{\"minecraft:mined\":{\"magic:altar\":4}},\"DataVersion\":3955}", text("stats/a.json"));
+        assertTrue(text("advancements/a.json").contains("\"magic:first\""));
+        assertEquals("old land", text("dimensions/magic/moor/region/r.0.0.mca"));
+        assertFalse(Files.exists(folder.resolve("dimensions/magic_l1122")));
+    }
+
+    private Map<String, String> tree(Path root) throws IOException {
+        Map<String, String> out = new java.util.TreeMap<>();
+        if (!Files.isDirectory(root)) return out;
+        try (var files = Files.walk(root)) {
+            for (Path f : files.filter(Files::isRegularFile).toList()) out.put(root.relativize(f).toString().replace('\\', '/'), Base64.getEncoder().encodeToString(Files.readAllBytes(f)));
+        }
+        return out;
+    }
+
+    private List<Path> backups() throws IOException {
+        Path all = folder.resolve(UnitWorlds.BACKUPS);
+        if (!Files.isDirectory(all)) return List.of();
+        try (var list = Files.list(all)) {
+            return list.filter(p -> !p.toString().endsWith(".part")).sorted().toList();
+        }
+    }
+
+    @Test
+    void theFilesThatChangeAreCopiedFirst() throws Exception {
+        world();
+        Map<String, String> before = tree(folder);
+        var state = start(ALONE, BOTH);
+        isTheOlderCopys();
+        assertEquals(state.era(), state.done());
+        assertEquals(1, backups().size());
+        Map<String, String> kept = tree(backups().get(0));
+        assertEquals(Set.of("playerdata/a.dat", "playerdata/b.dat", "stats/a.json", "advancements/a.json", "level.dat"), kept.keySet(), "not c, which has nothing of the mod");
+        kept.forEach((file, content) -> assertEquals(before.get(file), content, file));
+        Map<String, String> after = tree(folder);
+        start(ALONE, BOTH); // level.dat was not saved since: nothing left to do
+        assertEquals(after, tree(folder));
+    }
+
+    @Test
+    void aStartThatWasInterruptedIsContinued() throws Exception {
+        int steps = 0;
+        for (boolean ended = false; !ended; steps++) {
+            clear();
+            world();
+            Map<String, String> before = tree(folder);
+            UnitWorlds.disk = new Failing(steps, false);
+            try {
+                start(ALONE, BOTH);
+                ended = true;
+            } catch (Crash e) {
+                // every file is the old one or the new one, never a part of it
+                for (String player : List.of("a", "b")) assertTrue(Set.of("magic:slate", "magic_l1122:slate").contains(slate(player)));
+                for (Path backup : backups()) tree(backup).forEach((file, content) -> assertEquals(before.get(file), content, file));
+            }
+            UnitWorlds.disk = new UnitWorlds.Disk();
+            var state = start(ALONE, BOTH);
+            isTheOlderCopys();
+            assertEquals(state.era(), state.done(), "after " + steps + " step(s)");
+        }
+        assertTrue(steps > 8, "it was interrupted at every step: " + steps);
+    }
+
+    @Test
+    void aStartThatWasInterruptedIsUndoneWhenTheNewerCopyIsGoneAgain() throws Exception {
+        boolean ended = false;
+        for (int steps = 0; !ended; steps++) {
+            clear();
+            world();
+            UnitWorlds.disk = new Failing(steps, false);
+            try {
+                start(ALONE, BOTH);
+                ended = true;
+            } catch (Crash e) {
+                // the next start is without the newer copy
+            }
+            UnitWorlds.disk = new UnitWorlds.Disk();
+            start(ALONE, ALONE);
+            isAsBefore();
+        }
+    }
+
+    @Test
+    void withoutSpaceForTheCopiesNoFileIsTouched() throws Exception {
+        for (int room = 0; room < 6; room++) { // the world's file, then the copies one after another
+            clear();
+            world();
+            Map<String, String> before = tree(folder.resolve("playerdata"));
+            UnitWorlds.disk = new Failing(room, true);
+            var state = start(ALONE, BOTH);
+            assertEquals(before, tree(folder.resolve("playerdata")));
+            assertEquals("{\"stats\":{\"minecraft:mined\":{\"magic:altar\":4}},\"DataVersion\":3955}", text("stats/a.json"));
+            assertEquals(Map.of(), tree(folder.resolve(UnitWorlds.BACKUPS)), "half a backup is none");
+            assertEquals("old land", text("dimensions/magic_l1122/moor/region/r.0.0.mca"), "a new name needs no space");
+            assertTrue(state.done() < state.era());
+            // the player who joins now gets the names in memory, and the file saved then is not changed again
+            CompoundTag player = nbt(SLATE);
+            assertTrue(UnitWorlds.player(player, state));
+            assertEquals("magic_l1122:slate", player.getList("Inventory", 10).getCompound(0).getString("id"));
+            player.getList("Inventory", 10).getCompound(0).putString("id", "magic:slate"); // now the newer copy's
+            UnitWorlds.disk = new UnitWorlds.Disk();
+            NbtIo.writeCompressed(player, folder.resolve("playerdata/a.dat"));
+            // the newer copy's own dimension, made meanwhile, stays its own
+            text("dimensions/magic/moor/region/r.0.0.mca", "new land");
+            state = room == 0 ? start(ALONE, BOTH) : start(BOTH, BOTH);
+            assertEquals(state.era(), state.done());
+            assertEquals("magic:slate", slate("a"));
+            assertEquals("magic_l1122:slate", slate("b"));
+            assertEquals("old land", text("dimensions/magic_l1122/moor/region/r.0.0.mca"));
+            assertEquals("new land", text("dimensions/magic/moor/region/r.0.0.mca"));
+        }
+    }
+
+    private void clear() throws IOException {
+        try (var files = Files.walk(folder)) {
+            for (Path f : files.sorted(java.util.Comparator.reverseOrder()).toList()) if (!f.equals(folder)) Files.delete(f);
+        }
+    }
+
+    @Test
+    void levelDatKnowsWhatTheFileCouldNotSay() throws Exception {
+        CompoundTag root = nbt("{legacyconnector_units:{World:\"w\",Level:{magic:\"1.12.2\"}},fml:{Registries:{\"minecraft:block\":{ids:[{K:\"magic:altar\",V:3}]}}}}");
+        assertEquals("1.12.2", UnitWorlds.owner(root, "magic"), "written before the server started, which did not come to the player");
+        assertEquals("", UnitWorlds.owner(root, "other"));
+        CompoundTag note = saved(List.of(Map.of("magic", ALONE), Map.of("magic", BOTH)));
+        note.putInt("Done", 0);
+        note.putInt("Folders", 1);
+        var state = UnitWorlds.open(folder, note, UNITS, Map.of(), (what, name) -> HAS.contains(name), n -> BOTH, n -> BOTH);
+        assertEquals(1, state.era());
+        assertEquals(0, state.done());
+        assertEquals(1, state.folders());
     }
 }
