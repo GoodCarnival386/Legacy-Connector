@@ -2,6 +2,7 @@ package legacyconnector.v1_12_2.net.minecraft.world.gen;
 
 import java.util.Random;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
+import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import legacyconnector.v1_12_2.net.minecraft.world.chunk.ChunkPrimer;
 
@@ -47,13 +48,13 @@ public class MapGenCaves extends MapGenBase {
         }
         int branchAt = random.nextInt(maxStep / 2) + maxStep / 4;
         for (boolean steep = random.nextInt(6) == 0; step < maxStep; ++step) {
-            double radius = 1.5D + (double) (Math.sin((float) step * (float) Math.PI / (float) maxStep) * width);
+            double radius = 1.5D + (double) (MathHelper.sin((float) step * (float) Math.PI / (float) maxStep) * width);
             double radiusY = radius * scaleY;
-            float cos = (float) Math.cos(pitch);
-            float sin = (float) Math.sin(pitch);
-            x += Math.cos(yaw) * cos;
+            float cos = MathHelper.cos(pitch);
+            float sin = MathHelper.sin(pitch);
+            x += MathHelper.cos(yaw) * cos;
             y += sin;
-            z += Math.sin(yaw) * cos;
+            z += MathHelper.sin(yaw) * cos;
             pitch = steep ? pitch * 0.92F : pitch * 0.7F;
             pitch += pitchDrift * 0.1F;
             yaw += yawDrift * 0.1F;
@@ -121,13 +122,12 @@ public class MapGenCaves extends MapGenBase {
 
     protected boolean canReplaceBlock(IBlockState state, IBlockState above) {
         var m = modern(state);
-        var b = m.getBlock();
         if (m.is(net.minecraft.world.level.block.Blocks.STONE) || m.is(net.minecraft.world.level.block.Blocks.DIRT) || m.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)
-                || m.is(net.minecraft.world.level.block.Blocks.TERRACOTTA) || b instanceof net.minecraft.world.level.block.StainedGlassBlock
+                || m.is(net.minecraft.world.level.block.Blocks.TERRACOTTA)
                 || m.is(net.minecraft.world.level.block.Blocks.SANDSTONE) || m.is(net.minecraft.world.level.block.Blocks.RED_SANDSTONE)
                 || m.is(net.minecraft.world.level.block.Blocks.MYCELIUM) || m.is(net.minecraft.world.level.block.Blocks.SNOW)
                 || m.is(net.minecraft.world.level.block.Blocks.COARSE_DIRT) || m.is(net.minecraft.world.level.block.Blocks.PODZOL)
-                || m.getTags().anyMatch(t -> t.location().getPath().equals("terracotta"))) {
+                || state.getBlock() == legacyconnector.v1_12_2.net.minecraft.init.Blocks.STAINED_HARDENED_CLAY) {
             return true;
         }
         return (m.is(net.minecraft.world.level.block.Blocks.SAND) || m.is(net.minecraft.world.level.block.Blocks.RED_SAND)
@@ -168,7 +168,7 @@ public class MapGenCaves extends MapGenBase {
     private boolean isTopBlock(ChunkPrimer data, int x, int y, int z, int chunkX, int chunkZ) {
         var biome = world.getBiome(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(x + chunkX * 16, 0, z + chunkZ * 16));
         IBlockState state = data.getBlockState(x, y, z);
-        return isExceptionBiome(biome) ? modern(state).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) : state == biome.topBlock;
+        return isExceptionBiome(biome) ? modern(state).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) : sameBlock(state, biome.topBlock);
     }
 
     /** Carves one block: lava below y=11, else air; dirt under carved grass becomes the biome's top block. */
@@ -176,16 +176,21 @@ public class MapGenCaves extends MapGenBase {
         var biome = world.getBiome(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(x + chunkX * 16, 0, z + chunkZ * 16));
         IBlockState top = biome.topBlock;
         IBlockState filler = biome.fillerBlock;
-        if (this.canReplaceBlock(state, up) || state == top || state == filler) {
+        if (this.canReplaceBlock(state, up) || sameBlock(state, top) || sameBlock(state, filler)) {
             if (y - 1 < 10) {
                 data.setBlockState(x, y, z, BLK_LAVA);
             } else {
                 data.setBlockState(x, y, z, BLK_AIR);
-                if (foundTop && data.getBlockState(x, y - 1, z) == filler) {
-                    data.setBlockState(x, y - 1, z, top);
+                if (foundTop && sameBlock(data.getBlockState(x, y - 1, z), filler)) {
+                    data.setBlockState(x, y - 1, z, top.getBlock().getDefaultState());
                 }
             }
         }
+    }
+
+    /** The carvers compare blocks, whatever their state. */
+    static boolean sameBlock(IBlockState a, IBlockState b) {
+        return a == b || a != null && b != null && a.getBlock() == b.getBlock();
     }
 
     private static int floor(double d) {

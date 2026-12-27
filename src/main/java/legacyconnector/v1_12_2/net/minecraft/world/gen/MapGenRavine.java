@@ -3,6 +3,7 @@ package legacyconnector.v1_12_2.net.minecraft.world.gen;
 import java.util.Random;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
+import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import legacyconnector.v1_12_2.net.minecraft.world.biome.Biome;
 import legacyconnector.v1_12_2.net.minecraft.world.chunk.ChunkPrimer;
@@ -14,6 +15,8 @@ import legacyconnector.v1_12_2.net.minecraft.world.chunk.ChunkPrimer;
 public class MapGenRavine extends MapGenBase {
     protected static final IBlockState FLOWING_LAVA = state("flowing_lava", "lava");
     protected static final IBlockState AIR = state("air", "air");
+    private static final IBlockState GRASS = state("grass", "grass");
+    private static final IBlockState DIRT = state("dirt", "dirt");
     private final float[] rs = new float[1024];
 
     private static IBlockState state(String name, String fallback) {
@@ -58,15 +61,15 @@ public class MapGenRavine extends MapGenBase {
             rs[i] = wall * wall;
         }
         for (; step < maxStep; step++) {
-            double radius = 1.5D + Math.sin(step * (float) Math.PI / maxStep) * width;
+            double radius = 1.5D + MathHelper.sin(step * (float) Math.PI / maxStep) * width;
             double radiusY = radius * heightRatio;
             radius *= random.nextFloat() * 0.25D + 0.75D;
             radiusY *= random.nextFloat() * 0.25D + 0.75D;
-            float cosPitch = (float) Math.cos(pitch);
-            float sinPitch = (float) Math.sin(pitch);
-            x += Math.cos(yaw) * cosPitch;
+            float cosPitch = MathHelper.cos(pitch);
+            float sinPitch = MathHelper.sin(pitch);
+            x += MathHelper.cos(yaw) * cosPitch;
             y += sinPitch;
-            z += Math.sin(yaw) * cosPitch;
+            z += MathHelper.sin(yaw) * cosPitch;
             pitch *= 0.7F;
             pitch += pitchDrift * 0.05F;
             yaw += yawDrift * 0.05F;
@@ -139,7 +142,8 @@ public class MapGenRavine extends MapGenBase {
 
     private static boolean isExceptionBiome(Biome biome) {
         return biome == legacyconnector.v1_12_2.net.minecraft.init.Biomes.BEACH || biome == legacyconnector.v1_12_2.net.minecraft.init.Biomes.DESERT
-                || biome == legacyconnector.v1_12_2.net.minecraft.init.Biomes.MUSHROOM_ISLAND;
+                || biome == legacyconnector.v1_12_2.net.minecraft.init.Biomes.MUSHROOM_ISLAND
+                || biome == legacyconnector.v1_12_2.net.minecraft.init.Biomes.MUSHROOM_ISLAND_SHORE;
     }
 
     private Biome biomeAt(int x, int z, int chunkX, int chunkZ) {
@@ -149,22 +153,23 @@ public class MapGenRavine extends MapGenBase {
     private boolean isTopBlock(ChunkPrimer data, int x, int y, int z, int chunkX, int chunkZ) {
         Biome biome = biomeAt(x, z, chunkX, chunkZ);
         IBlockState state = data.getBlockState(x, y, z);
-        return isExceptionBiome(biome) ? modern(state).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) : state == biome.topBlock;
+        return isExceptionBiome(biome) ? modern(state).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) : MapGenCaves.sameBlock(state, biome.topBlock);
     }
 
     /** Carves one block: stone and the biome's surface blocks become air (lava below y=10); dirt under opened grass turns to grass. */
     protected void digBlock(ChunkPrimer data, int x, int y, int z, int chunkX, int chunkZ, boolean foundTop) {
         Biome biome = biomeAt(x, z, chunkX, chunkZ);
         IBlockState state = data.getBlockState(x, y, z);
-        IBlockState top = biome.topBlock;
-        IBlockState filler = biome.fillerBlock;
+        boolean exception = isExceptionBiome(biome); // grass over dirt to the carver, whatever the biome's own surface is
+        IBlockState top = exception ? GRASS : biome.topBlock;
+        IBlockState filler = exception ? DIRT : biome.fillerBlock;
         boolean stone = modern(state).is(net.minecraft.world.level.block.Blocks.STONE);
-        if (!stone && state != top && state != filler) return;
+        if (!stone && !MapGenCaves.sameBlock(state, top) && !MapGenCaves.sameBlock(state, filler)) return;
         if (y - 1 < 10) {
             data.setBlockState(x, y, z, FLOWING_LAVA);
         } else {
             data.setBlockState(x, y, z, AIR);
-            if (foundTop && data.getBlockState(x, y - 1, z) == filler) data.setBlockState(x, y - 1, z, top);
+            if (foundTop && MapGenCaves.sameBlock(data.getBlockState(x, y - 1, z), filler)) data.setBlockState(x, y - 1, z, top.getBlock().getDefaultState());
         }
     }
 }
