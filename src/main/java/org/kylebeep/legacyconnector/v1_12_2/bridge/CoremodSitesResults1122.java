@@ -15,6 +15,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.enchanting.GetEnchantmentLevelEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import org.kylebeep.legacyconnector.core.degraded.LegacyCall;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Site;
 
@@ -94,7 +95,9 @@ public final class CoremodSitesResults1122 {
             Enchantment enchantment = legacy(target);
             if (enchantment == null) return;
             int level = event.getEnchantments().getLevel(target);
-            int now = hookedLevel(level, enchantment, Stacks1122.fromModern(event.getStack()));
+            ItemStack stack = stackForEnchantments(event);
+            if (stack == null) return;
+            int now = hookedLevel(level, enchantment, stack);
             if (now != level) event.getEnchantments().set(target, Math.max(0, now));
             return;
         }
@@ -104,12 +107,23 @@ public final class CoremodSitesResults1122 {
             Enchantment enchantment = legacy(holder);
             if (enchantment != null) before.put(enchantment, event.getEnchantments().getLevel(holder));
         }
-        Map<Enchantment, Integer> after = hookedMap(new LinkedHashMap<>(before), Stacks1122.fromModern(event.getStack()));
+        ItemStack stack = stackForEnchantments(event);
+        if (stack == null) return;
+        Map<Enchantment, Integer> after = hookedMap(new LinkedHashMap<>(before), stack);
         if (after.equals(before)) return;
         for (Enchantment enchantment : before.keySet()) if (!after.containsKey(enchantment)) set(event, enchantment, 0);
         after.forEach((enchantment, level) -> {
             if (enchantment != null && level != null && !level.equals(before.get(enchantment))) set(event, enchantment, Math.max(0, level));
         });
+    }
+
+    private static ItemStack stackForEnchantments(GetEnchantmentLevelEvent event) {
+        var stack = event.getStack();
+        try {
+            return Stacks1122.fromModern(stack);
+        } catch (RuntimeException | LinkageError error) {
+            return LegacyCall.failed("1.12.2 enchantment hook stack conversion", stack.getItem(), error, null);
+        }
     }
 
     private static void set(GetEnchantmentLevelEvent event, Enchantment enchantment, int level) {

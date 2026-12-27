@@ -1,7 +1,7 @@
 package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -122,7 +122,7 @@ public class EnchantmentLevelLoop1122Test {
             whileConverting = () -> {
                 throw new IllegalStateException("a mod's fault");
             };
-            assertThrows(IllegalStateException.class, EnchantmentLevelLoop1122Test::ask);
+            assertDoesNotThrow(EnchantmentLevelLoop1122Test::ask);
             assertEquals(0, heard);
             whileConverting = null;
             ask();
