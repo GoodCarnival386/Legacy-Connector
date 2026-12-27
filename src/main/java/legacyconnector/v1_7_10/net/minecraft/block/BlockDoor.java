@@ -65,6 +65,11 @@ public class BlockDoor extends Block {
 
     /** Opens or closes the door (the lower half's open bit; either half may be named: a mob names the upper one). */
     public void func_150014_a(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, boolean open) {
+        var other = mcc$newDoor(world, world.getBlock(x, y, z), x, y, z);
+        if (other != null) {
+            org.kylebeep.legacyconnector.core.NewDoors.setOpen(world.mcc$liveLevel(), new net.minecraft.core.BlockPos(x, y, z), other, open);
+            return;
+        }
         int meta = world.getBlockMetadata(x, y, z);
         if (func_150015_f(world, x, y, z) == open) return;
         int lowerY = (meta & 8) != 0 ? y - 1 : y;
@@ -244,12 +249,31 @@ public class BlockDoor extends Block {
         super.onBlockHarvested(world, x, y, z, meta, player);
     }
 
+    /** The state of a door 1.7.10 did not have (spruce, a modern mod's) that a hand opens, read as a plain {@code block}; null for every other block. */
+    private static net.minecraft.world.level.block.state.BlockState mcc$newDoor(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, Block block, int x, int y, int z) {
+        if (block == null || block.mcc$vanilla == null || block.mcc$vanilla.legacyId() >= 0) return null;
+        return org.kylebeep.legacyconnector.core.NewDoors.of(world.mcc$modernState(x, y, z), 175);
+    }
+
+    private static int mcc$metadata(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        var other = mcc$newDoor(world, world.getBlock(x, y, z), x, y, z);
+        return other == null ? world.getBlockMetadata(x, y, z) : org.kylebeep.legacyconnector.core.NewDoors.metadata(other);
+    }
+
+    /**
+     * Whether mobs take the block for the wooden door: 1.7.10's only one, or a door of another wood that came later. {@code Blocks.wooden_door} answers for
+     * those too ({@link #getFullMetadata}, {@link #func_150014_a}).
+     */
+    public static boolean mcc$isWoodenDoor(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, Block block, int x, int y, int z) {
+        return block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.wooden_door || mcc$newDoor(world, block, x, y, z) != null;
+    }
+
     /** The lower half's facing and open bits, plus bit 8 for the upper half and bit 16 for a right-hinged door (as 1.7.10 combined both halves). */
     public int getFullMetadata(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
-        int meta = world.getBlockMetadata(x, y, z);
+        int meta = mcc$metadata(world, x, y, z);
         boolean upper = (meta & 8) != 0;
-        int lower = upper ? world.getBlockMetadata(x, y - 1, z) : meta;
-        int top = upper ? meta : world.getBlockMetadata(x, y + 1, z);
+        int lower = upper ? mcc$metadata(world, x, y - 1, z) : meta;
+        int top = upper ? meta : mcc$metadata(world, x, y + 1, z);
         return (lower & 7) | (upper ? 8 : 0) | ((top & 1) != 0 ? 16 : 0);
     }
 

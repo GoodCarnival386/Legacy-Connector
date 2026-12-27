@@ -65,9 +65,11 @@ public abstract class EntityAIDoorInteract extends EntityAIBase {
         if (entityPositionX * dx + entityPositionZ * dz < 0.0F) hasStoppedDoorInteraction = true;
     }
 
-    /** The wooden door at a position, or null (iron doors do not open for a mob). */
+    /** The wooden door at a position, or null (iron doors do not open for a mob). A door of a wood 1.7.10 had no door of counts as the one it had. */
     private BlockDoor getWoodenDoorBlock(int x, int y, int z) {
-        Block block = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$worldObj(theEntity).getBlock(x, y, z);
-        return block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.wooden_door && block instanceof BlockDoor door ? door : null;
+        var world = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$worldObj(theEntity);
+        Block block = world.getBlock(x, y, z);
+        if (!BlockDoor.mcc$isWoodenDoor(world, block, x, y, z)) return null;
+        return legacyconnector.v1_7_10.net.minecraft.init.Blocks.wooden_door instanceof BlockDoor door ? door : null;
     }
 }
