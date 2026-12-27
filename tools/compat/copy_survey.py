@@ -81,7 +81,7 @@ def write_members(path, only):
 
 def short(member):
     head = member.split("(")[0].split(":")[0]
-    owner, name = head.rsplit(".", 1)
+    owner, name = head.replace("/", ".").rsplit(".", 1)
     return owner.rsplit(".", 1)[-1] + "." + name
 
 

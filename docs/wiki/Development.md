@@ -1195,6 +1195,8 @@ object lacks or never fills), `CLIENT`, `REGISTERS`, `CALLBACK` (only called as 
 `GAME_OBJECT` (blocks, items, entities, packets ... need a bridge), `CONSTRUCTOR`, `NO_INSTANCE`, `LOCKS`, `TOO_LARGE` (`--limit`, in methods). `STUB_RIGHT` means the
 old code does what the stub does, `ANSWERED` that a runtime resolver already answers, `FORGE` that the member is Forge's own. The records and the report hold names
 and counts only; never commit a Minecraft, Forge or mod jar, or code taken from one.
+`--stubs <shim-liveness.txt>` judges the hand-written shim methods with a stub for a body that mods call (the audit's `call-to-stub` and `call-to-constant-stub`) in place of the
+missing members; there `STUB_RIGHT` means that the old body returns the same constant. Results of both: `docs/agent-notes/worker-ncopy-2026-12-21n.md`.
 
 ## Translated gap surveys (1.16.5 to 1.20.1 jars)
 
