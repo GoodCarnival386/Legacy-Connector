@@ -6,6 +6,7 @@ mods: 1.20.1 BloodMagic-1.18-1.20.1
 mods: . curios-neoforge
 mods: . Patchouli-1.21.1
 mods: . jei-1.21.1-neoforge
+mods: . mezz_config-1.21.1-neoforge
 failures: all
 wait 100
 # The names and icons listed are the mods' own gaps: no entry in the mod's en_us, no particle texture in the 1.20.1 pillar models.
