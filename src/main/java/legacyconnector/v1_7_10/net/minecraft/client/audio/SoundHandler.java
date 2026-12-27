@@ -183,11 +183,11 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
             for (var e : playing.entrySet()) if (e.getValue() == instance) return e.getKey();
         }
         var location = instance.getLocation();
-        PositionedSoundRecord record = new PositionedSoundRecord(new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation(location.getNamespace(), location.getPath()),
-                instance.getSound() == null ? 1.0F : instance.getVolume(), instance.getSound() == null ? 1.0F : instance.getPitch(),
-                (float) instance.getX(), (float) instance.getY(), (float) instance.getZ());
-        record.mcc$category = SoundCategory.mcc$of(instance.getSource());
-        return record;
+        return PositionedSoundRecord.mcc$view(new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation(location.getNamespace(),
+                org.kylebeep.legacyconnector.v1_7_10.bridge.SoundNames1710.of(location)),
+                instance.getSound() == null ? 1.0F : instance.getVolume(), instance.getSound() == null ? 1.0F : instance.getPitch(), instance.isLooping(), instance.getDelay(),
+                instance.getAttenuation() == SoundInstance.Attenuation.NONE ? ISound.AttenuationType.NONE : ISound.AttenuationType.LINEAR,
+                (float) instance.getX(), (float) instance.getY(), (float) instance.getZ(), SoundCategory.mcc$of(instance.getSource()));
     }
 
     public void stopSound(ISound sound) {
