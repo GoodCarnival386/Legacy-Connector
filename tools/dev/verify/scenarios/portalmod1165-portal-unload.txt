@@ -23,6 +23,8 @@ js mc.player.setYRot(0);"look ahead"
 wait 20
 expect ^server portals 2$ :: (function(){var n=0,it=server.overworld().getAllEntities().iterator();while(it.hasNext())if(''+it.next().getType()=='entity.portalmod.portal')n++;return 'server portals '+n;})()
 expect ^kept portals 2$ :: (function(){var P=Java.type('net.portalmod.common.sorted.portal.PortalManager').getInstance().getPortalMap().values().iterator(),n=0,E=Java.type('net.portalmod.common.sorted.portal.PortalEnd');while(P.hasNext()){var p=P.next();if(p.has(E.PRIMARY))n++;if(p.has(E.SECONDARY))n++;}return 'kept portals '+n;})()
+# the portals stand in the spawn chunks, which stay loaded otherwise
+cmd /gamerule spawnChunkRadius 0
 cmd /tp @s 3000 -50 3000
 expect within 90 ^far portals 0$ :: (function(){var n=0,it=server.overworld().getAllEntities().iterator();while(it.hasNext())if(''+it.next().getType()=='entity.portalmod.portal')n++;return 'far portals '+n;})()
 expect ^kept portals 2$ :: (function(){var P=Java.type('net.portalmod.common.sorted.portal.PortalManager').getInstance().getPortalMap().values().iterator(),n=0,E=Java.type('net.portalmod.common.sorted.portal.PortalEnd');while(P.hasNext()){var p=P.next();if(p.has(E.PRIMARY))n++;if(p.has(E.SECONDARY))n++;}return 'kept portals '+n;})()
