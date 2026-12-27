@@ -106,4 +106,9 @@ public class PathFinder {
     public static int func_82565_a(Entity entity, int x, int y, int z, PathPoint size, boolean avoidWater, boolean canPassClosedWoodDoor, boolean scanOpenDoor) {
         return canEntityStandAt(entity, x, y, z, size, avoidWater, canPassClosedWoodDoor, scanOpenDoor);
     }
+
+    /** What {@link #canEntityStandAt} says for this finder's own rules (its three flags, handed over in the original's order). */
+    public int getVerticalOffset(Entity entity, int x, int y, int z, PathPoint size) {
+        return canEntityStandAt(entity, x, y, z, size, isPathingInWater, isMovementBlockAllowed, isWoddenDoorAllowed);
+    }
 }

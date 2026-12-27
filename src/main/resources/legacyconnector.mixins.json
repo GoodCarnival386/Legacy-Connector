@@ -779,7 +779,7 @@
     "ScreenMenuBackground1201Mixin", "ScreenDirt1192Mixin", "ListDirt1192Mixin",
     "MenuSeparators1201Mixin", "AbstractSelectionListLookLegacy1201Mixin", "ListRowWidth1201Mixin",
     "MenuFooterSeparators1201Mixin",
-    "CreateWorldBackground1201Mixin",
+    "CreateWorldBackground1201Mixin", "CreateWorldTypeSettingsMixin", "RecreatedWorldSettingsMixin",
     "ButtonToolTip1192Mixin",
     "AbstractWidgetLegacyTooltipMixin",
     "SpriteLoaderForgeLoader1201Mixin",

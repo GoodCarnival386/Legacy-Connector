@@ -285,11 +285,17 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
                     GuiButton b = (GuiButton) o;
                     if (b.enabled && b.visible && x >= b.xPosition && y >= b.yPosition && x < b.xPosition + b.width && y < b.yPosition + b.height) onButton[0] = true;
                 }
+                legacy.mcc$clicks.begin();
                 // on a button the host never clicks a slot (see below)
                 HostSlotClicks.during(menu.containerId, onButton[0] ? HostSlotClicks.none() : clickedSlot(x, y, button),
                         () -> legacy.mcc$mouseClicked((int) x, (int) y, button));
             });
+            boolean hostClicks = failed || legacy.mcc$clicks.pressed(HostSlotClicks.claimed());
             if (legacy.mcc$takeAreaClick() || onButton[0]) return true;
+            if (!hostClicks) {
+                org.kylebeep.legacyconnector.core.client.WindowClicks.pressOthers(this, x, y, button);
+                return true;
+            }
         }
         return super.mouseClicked(x, y, button);
     }
@@ -323,8 +329,15 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
 
     @Override
     public boolean mouseReleased(double x, double y, int button) {
-        if (legacy != null && !failed) failed = !ScreenGuard.run(this, () -> HostSlotClicks.during(menu.containerId,
-                clickedSlot(x, y, button), () -> legacy.mcc$mouseReleased((int) x, (int) y, button)));
+        if (legacy != null && !failed) {
+            legacy.mcc$clicks.begin();
+            failed = !ScreenGuard.run(this, () -> HostSlotClicks.during(menu.containerId,
+                    legacy.mcc$clicks.kept() ? HostSlotClicks.none() : clickedSlot(x, y, button), () -> legacy.mcc$mouseReleased((int) x, (int) y, button)));
+            if (!legacy.mcc$clicks.released() && !failed) {
+                org.kylebeep.legacyconnector.core.client.WindowClicks.releaseOthers(this, x, y, button);
+                return true;
+            }
+        }
         return super.mouseReleased(x, y, button);
     }
 
