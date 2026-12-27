@@ -46,8 +46,15 @@ mappings, fetched at build time, never committed), and forward stage A01 (`forwa
 - hand rows: text drawing and tooltips with `FormattedText`, the line splitter, the tree configurations, the Nether biome fields, the ore filler enum,
   `Biome.addStructureStart(ConfiguredStructureFeature)`.
 
-Limit: `BiomeBuilder.optimalParameters` (the climate at which a mod's biome is chosen in the Nether) is accepted and not used. Suite `mc1161`,
-client scenario `mc1161-content`.
+Limits:
+
+- `BiomeBuilder.optimalParameters` (the climate at which a mod's biome is chosen in the Nether) is accepted and not used.
+- A mod's own 1.16.1 `Feature.place` override (with a `StructureManager`) has no bridge, so the game may not call it.
+- Mekanism's recipes that name gas or infuse type tags do not load (47 in the test set, "Unknown gas tag"): its own tag manager is read after the
+  recipes.
+- Libraries are not translated twice: a mod that needs another mod (Cloth Config's API, a library of its own) needs it installed.
+
+Suite `mc1161` (server: 8 mods load, blocks placed), client scenario `mc1161-content` (Mekanism and Mystical Agriculture screens open).
 
 ## The pipeline
 
