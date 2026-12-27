@@ -222,6 +222,8 @@ public final class TerrainEvents1122 {
         ores(world, rand, chunkX, chunkZ);
         for (var type : DECORATIONS) decorate(world, rand, chunk, type, asked);
         MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Post(world, rand, chunk));
+        // the emeralds and silverfish of the hills had an ore Pre and Post of their own: a mod that makes ore there had two tries
+        if (biome instanceof legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeHills) ores(world, rand, chunkX, chunkZ);
         if (biome instanceof BiomeJungle) { // its melon and its vines
             int x = rand.nextInt(16) + 8, z = rand.nextInt(16) + 8;
             BlockPos at = corner.add(x, rand.nextInt(Math.max(1, world.getHeight(corner.add(x, 0, z)).getY() * 2)), z);

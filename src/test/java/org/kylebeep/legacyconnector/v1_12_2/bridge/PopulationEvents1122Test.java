@@ -134,6 +134,16 @@ class PopulationEvents1122Test {
                 withoutLakes(seen(world -> TerrainEvents1122.overworld(world, new Random(1), 2, 3, null, legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS, false, kind -> false))));
     }
 
+    /** {@code BiomeHills.decorate}: its emeralds and silverfish stood between an ore Pre and Post of their own, after its decorator. */
+    @Test
+    void hillsAskForOresASecondTime() {
+        for (var biome : List.of(legacyconnector.v1_12_2.net.minecraft.init.Biomes.EXTREME_HILLS, legacyconnector.v1_12_2.net.minecraft.init.Biomes.MUTATED_EXTREME_HILLS)) {
+            var seen = seen(world -> TerrainEvents1122.overworld(world, new Random(1), 2, 3, null, biome, true, kind -> false));
+            assertEquals(List.of("ore Pre", "ore Post", "decorate Post", "ore Pre", "ore Post"),
+                    seen.stream().filter(s -> s.startsWith("ore ") || s.equals("decorate Post")).toList());
+        }
+    }
+
     @Test
     void theEndGetsNoDecorateEvent() {
         assertEquals(List.of("populate Pre", "ore Pre", "ore Post", "populate Post"), seen(world -> TerrainEvents1122.end(world, new Random(1), 2, 3, null, true)));

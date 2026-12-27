@@ -1925,7 +1925,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (acc() instanceof ServerLevel live && live.getServer().isSameThread() && org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.of(live) == null) {
             var chunk = live.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
             if (chunk != null) {
-                int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, p.getX() & 15, p.getZ() & 15) + 1; // a column has one biome (ColumnBiome)
+                // a column has one biome, except under a ceiling (ColumnBiome)
+                int top = live.dimensionType().hasCeiling() ? p.getY() : chunk.getHeight(Heightmap.Types.WORLD_SURFACE, p.getX() & 15, p.getZ() & 15) + 1;
                 return org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(mcc$biomeIn(live, chunk, p.atY(top)));
             }
         }
@@ -1939,7 +1940,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (exact != null) return exact;
         try {
             boolean region = acc() instanceof net.minecraft.server.level.WorldGenRegion;
-            if (region || acc().hasChunk(p.getX() >> 4, p.getZ() >> 4)) {
+            if (!acc().dimensionType().hasCeiling() && (region || acc().hasChunk(p.getX() >> 4, p.getZ() >> 4))) {
                 p = p.atY(acc().getHeight(region ? Heightmap.Types.WORLD_SURFACE_WG : Heightmap.Types.WORLD_SURFACE, p.getX(), p.getZ()));
             }
             if (region) {

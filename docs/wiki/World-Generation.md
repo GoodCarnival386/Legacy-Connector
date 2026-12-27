@@ -274,7 +274,7 @@ The probe `tools/dev/ore-probe.sh` (with `tools/dev/server-scripts/ore-connectiv
 measures vein connectivity over 11x11 chunks of one seed, for before/after comparisons.
 
 **One biome per column.** Up to 1.12.2 a column had one biome, and mods ask for it at any height, mostly y 0. The layers of 1.7.10 and 1.12.2 answer with the biome
-at the surface (`core/worldgen/ColumnBiome`), not with a cave biome below, which old mods would read as plains.
+at the surface (`core/worldgen/ColumnBiome`), not with a cave biome below, which old mods would read as plains. A dimension with a ceiling answers at the height asked for.
 
 **Deepslate ore variants.** A legacy ore written into deepslate or tuff during generation becomes a deepslate variant, `<modid>:<ore>_deepslate`, the same
 legacy block (and metadata) with deepslate textures. A dimension or flat world without deepslate gets none, also below y=0: its ores keep their stone form. Variants (1.12.2 `TwinOres1122`, 1.7.10 and older `TwinOreItems1710`: ore-named or
