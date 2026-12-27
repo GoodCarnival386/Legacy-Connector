@@ -234,6 +234,11 @@ public final class VanillaFeatures1171 {
                         ore.triangle() ? HeightRangePlacement.triangle(min, max) : HeightRangePlacement.uniform(min, max)));
     }
 
+    /** The game's built-in data as a lookup, readable before a world exists; null when it cannot be built. */
+    public static HolderLookup.Provider vanillaLookup() {
+        return lookup();
+    }
+
     private static HolderLookup.Provider lookup() {
         if (vanilla != null || failed) return vanilla;
         synchronized (VanillaFeatures1171.class) {

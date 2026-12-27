@@ -39,6 +39,7 @@ public class ForgeChunkManager {
     /** The live tickets of one level, as they are saved. */
     private static net.minecraft.nbt.ListTag liveTickets(ServerLevel level) {
         net.minecraft.nbt.ListTag out = new net.minecraft.nbt.ListTag();
+        org.kylebeep.legacyconnector.core.EntityTickets.waiting(level, VERSION, out);
         SetMultimap<ChunkCoordIntPair, Ticket> forced = FORCED.get(level);
         if (forced == null) return out;
         Set<Ticket> tickets;
@@ -46,7 +47,7 @@ public class ForgeChunkManager {
             tickets = new LinkedHashSet<>(forced.values());
         }
         for (Ticket t : tickets) {
-            if (t.ticketType != Type.NORMAL) continue; // an entity ticket is bound again by its entity
+            if (t.ticketType == Type.ENTITY && (t.entity == null || destroyed(t.entity.mcc$entity()))) continue;
             net.minecraft.nbt.CompoundTag e = new net.minecraft.nbt.CompoundTag();
             e.putString("mod", t.modId);
             e.putInt("depth", t.maxDepth);
@@ -55,9 +56,20 @@ public class ForgeChunkManager {
             net.minecraft.nbt.ListTag chunks = new net.minecraft.nbt.ListTag();
             for (ChunkCoordIntPair c : t.requestedChunks) chunks.add(net.minecraft.nbt.LongTag.valueOf(net.minecraft.world.level.ChunkPos.asLong(c.chunkXPos, c.chunkZPos)));
             e.put("chunks", chunks);
+            if (t.ticketType == Type.ENTITY) {
+                var bound = t.entity.mcc$entity();
+                e.putInt("type", 1);
+                e.putUUID("entity", bound.getUUID());
+                e.putInt("chunkX", bound.chunkPosition().x);
+                e.putInt("chunkZ", bound.chunkPosition().z);
+            }
             out.add(e);
         }
         return out;
+    }
+
+    private static boolean destroyed(net.minecraft.world.entity.Entity entity) {
+        return entity == null || entity.getRemovalReason() != null && entity.getRemovalReason().shouldDestroy();
     }
 
     private static org.kylebeep.legacyconnector.core.SavedTickets store(ServerLevel level) {
@@ -72,52 +84,67 @@ public class ForgeChunkManager {
         }
     }
 
-    /** Hands the tickets a level saved to their mods' callbacks (Forge does it when a world loads). */
+    /** Hands the tickets a level saved to their mods' callbacks (Forge does it when a world loads); those of an original world's forcedchunks.dat with them. */
     private static void restoreTickets(ServerLevel level) {
         var st = store(level);
         boolean migrate = st.inVanillaList();
         net.minecraft.nbt.ListTag saved = st.take(VERSION);
+        saved.addAll(org.kylebeep.legacyconnector.core.original.OriginalTickets.forLevel(level, CALLBACKS::containsKey));
         if (saved.isEmpty()) return;
         World world = World.mcc$wrap(level);
         Map<String, java.util.List<Ticket>> byMod = new java.util.LinkedHashMap<>();
         for (int i = 0; i < saved.size(); i++) {
             net.minecraft.nbt.CompoundTag e = saved.getCompound(i);
-            String mod = e.getString("mod");
-            Ticket t = new Ticket(mod, Type.NORMAL, world, e.contains("player") ? e.getString("player") : null);
-            t.maxDepth = e.getInt("depth");
-            net.minecraft.nbt.CompoundTag data = e.getCompound("data");
-            for (String k : data.getAllKeys()) t.modData.mcc$modern().put(k, data.get(k).copy());
-            SetMultimap<ChunkCoordIntPair, Ticket> forced = FORCED.computeIfAbsent(level, l -> LinkedHashMultimap.create());
-            net.minecraft.nbt.ListTag chunks = e.getList("chunks", 4);
-            for (int c = 0; c < chunks.size(); c++) {
-                long packed = ((net.minecraft.nbt.LongTag) chunks.get(c)).getAsLong();
-                ChunkCoordIntPair pair = new ChunkCoordIntPair(net.minecraft.world.level.ChunkPos.getX(packed), net.minecraft.world.level.ChunkPos.getZ(packed));
-                t.requestedChunks.add(pair);
-                synchronized (forced) {
-                    forced.put(pair, t);
-                }
-                if (migrate) mcc$setForced(level, pair.chunkXPos, pair.chunkZPos, false); // an older layer kept it in the vanilla list
-                // Forge had the chunks of a saved ticket loaded when the mod's callback ran (its tile entity is read there)
-                level.getChunk(pair.chunkXPos, pair.chunkZPos);
-                org.kylebeep.legacyconnector.core.LegacyChunkLoading.force(level, t.id, pair.chunkXPos, pair.chunkZPos, true);
-            }
-            byMod.computeIfAbsent(mod, k -> new java.util.ArrayList<>()).add(t);
-        }
-        org.slf4j.LoggerFactory.getLogger("LegacyConnector/ChunkLoading").info("Restoring chunk loading tickets of {} (callbacks: {})", byMod.keySet(), CALLBACKS.keySet());
-        for (var entry : byMod.entrySet()) {
-            LoadingCallback callback = CALLBACKS.get(entry.getKey());
-            java.util.List<Ticket> tickets = entry.getValue();
-            if (callback == null) {
-                for (Ticket t : tickets) releaseTicket(t); // the mod is gone
+            if (e.getInt("type") == 1) {
+                org.kylebeep.legacyconnector.core.EntityTickets.await(level, VERSION, e, found -> {
+                    Ticket t = restore(level, world, e, Type.ENTITY, migrate);
+                    t.entity = org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(found);
+                    deliver(e.getString("mod"), new java.util.ArrayList<>(java.util.List.of(t)), world);
+                    markDirty(level);
+                });
                 continue;
             }
-            try {
-                hand(callback, tickets, world, getMaxTicketLengthFor(entry.getKey()));
-            } catch (RuntimeException | LinkageError ex) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/ChunkLoading").error("Chunk loading callback of {} failed on load", entry.getKey(), ex);
-            }
+            byMod.computeIfAbsent(e.getString("mod"), k -> new java.util.ArrayList<>()).add(restore(level, world, e, Type.NORMAL, migrate));
         }
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/ChunkLoading").info("Restoring chunk loading tickets of {} (callbacks: {})", byMod.keySet(), CALLBACKS.keySet());
+        byMod.forEach((mod, tickets) -> deliver(mod, tickets, world));
         markDirty(level);
+    }
+
+    /** One saved ticket, with the chunks it held forced again. */
+    private static Ticket restore(ServerLevel level, World world, net.minecraft.nbt.CompoundTag e, Type type, boolean migrate) {
+        Ticket t = new Ticket(e.getString("mod"), type, world, e.contains("player") ? e.getString("player") : null);
+        t.maxDepth = Math.min(e.getInt("depth"), t.maxDepth);
+        net.minecraft.nbt.CompoundTag data = e.getCompound("data");
+        for (String k : data.getAllKeys()) t.modData.mcc$modern().put(k, data.get(k).copy());
+        SetMultimap<ChunkCoordIntPair, Ticket> forced = FORCED.computeIfAbsent(level, l -> LinkedHashMultimap.create());
+        net.minecraft.nbt.ListTag chunks = e.getList("chunks", 4);
+        for (int c = 0; c < chunks.size(); c++) {
+            long packed = ((net.minecraft.nbt.LongTag) chunks.get(c)).getAsLong();
+            ChunkCoordIntPair pair = new ChunkCoordIntPair(net.minecraft.world.level.ChunkPos.getX(packed), net.minecraft.world.level.ChunkPos.getZ(packed));
+            t.requestedChunks.add(pair);
+            synchronized (forced) {
+                forced.put(pair, t);
+            }
+            if (migrate) mcc$setForced(level, pair.chunkXPos, pair.chunkZPos, false); // an older layer kept it in the vanilla list
+            // Forge had the chunks of a saved ticket loaded when the mod's callback ran (its tile entity is read there)
+            level.getChunk(pair.chunkXPos, pair.chunkZPos);
+            org.kylebeep.legacyconnector.core.LegacyChunkLoading.force(level, t.id, pair.chunkXPos, pair.chunkZPos, true);
+        }
+        return t;
+    }
+
+    private static void deliver(String mod, java.util.List<Ticket> tickets, World world) {
+        LoadingCallback callback = CALLBACKS.get(mod);
+        if (callback == null) {
+            for (Ticket t : tickets) releaseTicket(t); // the mod is gone
+            return;
+        }
+        try {
+            hand(callback, tickets, world, getMaxTicketLengthFor(mod));
+        } catch (RuntimeException | LinkageError ex) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/ChunkLoading").error("Chunk loading callback of {} failed on load", mod, ex);
+        }
     }
 
     static {
@@ -158,6 +185,7 @@ public class ForgeChunkManager {
         }
         if (!own.isEmpty()) {
             java.util.List<Ticket> kept = callback instanceof OrderedLoadingCallback ordered ? ordered.ticketsLoaded(own, world, max) : own;
+            if (kept != null && callback instanceof OrderedLoadingCallback && kept.size() > max) kept = kept.subList(0, max);
             give(callback, own, kept, world);
         }
         if (!players.isEmpty()) {
