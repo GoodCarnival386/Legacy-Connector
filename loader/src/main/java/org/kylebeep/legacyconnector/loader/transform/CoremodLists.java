@@ -27,7 +27,7 @@ public final class CoremodLists {
         this.cacheDir = cacheDir;
     }
 
-    /** The digests of this launch's mod sets, known only after the coremod loader is set up. */
+    /** What this launch's lists are made from, by version (mod set, runtime, loader build); known only after the coremod loader is set up. */
     public void sets(Map<LegacyVersion, byte[]> sets) {
         this.sets = sets;
     }

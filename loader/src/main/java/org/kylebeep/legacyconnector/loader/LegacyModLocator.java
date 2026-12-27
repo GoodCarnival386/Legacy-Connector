@@ -1278,7 +1278,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             MixinOnlyJars.adopt(legacy, List.of(modsDir, modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
             phases.end("links between versions");
             Map<LegacyVersion, byte[]> fullSet = modSetDigests(legacy, bridges, crossVersion, bundledElsewhere, modernLibs, fit.fingerprint());
-            listsOf.sets(fullSet);
+            listsOf.sets(listKeys(fullSet));
             // 1.20.1 translations are keyed on the jar and the launch-wide inputs only; what each asked about the other jars is in its dependency file
             // (TranslationDeps), so a changed mod set re-translates the jars whose answers changed, not all of them
             Map<LegacyVersion, byte[]> modSet = new EnumMap<>(fullSet);
@@ -2967,11 +2967,23 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
 
     /**
      * Before a translation is written over the one in {@code out}: the files that say the old one is whole go first and are written last. A name stands for every mod
-     * set, so an old dependency file beside a new jar would vouch for it after a start that was broken off.
+     * set, so an old dependency file beside a new jar would vouch for it after a start that was broken off. The reports go too: a file that came from the shared cache
+     * is a hard link, and writing into it would change the entry there.
      */
     static void forget(Path out) throws IOException {
-        Files.deleteIfExists(depsFile(out));
-        Files.deleteIfExists(out.resolveSibling(out.getFileName() + ".synth.txt"));
+        for (String part : List.of("deps", "synth", "links", "risk")) Files.deleteIfExists(sharedParts(out).get(part));
+    }
+
+    /** What the coremod lists were made from: the mod sets, the runtime class files the coremods read, and this build of the loader. */
+    private static Map<LegacyVersion, byte[]> listKeys(Map<LegacyVersion, byte[]> fullSet) {
+        Map<LegacyVersion, byte[]> keys = new EnumMap<>(LegacyVersion.class);
+        fullSet.forEach((version, set) -> {
+            MessageDigest md = SplitPackageResolver.sha256();
+            md.update(fullSetKey(set));
+            md.update(loaderBuildId().getBytes(StandardCharsets.UTF_8));
+            keys.put(version, md.digest());
+        });
+        return keys;
     }
 
     private static void beginLists(org.kylebeep.legacyconnector.loader.transform.CoremodLists lists, String mc) {
@@ -3156,7 +3168,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         byte[] next = embeddedRuntime ? embeddedRuntimeReadsDigest(cacheDir, embeddedRuntimeJar, embeddedRuntimeWhole) : devRuntimeReadsDigest(cacheDir);
         if (next == null || java.util.Arrays.equals(old, next)) return;
         Map<Path, Path> moves = new java.util.LinkedHashMap<>();
+        var lists = new org.kylebeep.legacyconnector.loader.transform.CoremodLists(cacheDir);
+        lists.sets(listKeys(fullSet));
+        List<String> ownLists = java.util.Arrays.stream(LegacyVersion.values()).map(LegacyVersion::id).filter(lists::current).toList();
         try {
+            runtimeDigest = next;
+            lists.sets(listKeys(fullSet));
+            ownLists.forEach(lists::done);
             for (LegacyJar jar : legacy) {
                 try {
                     runtimeDigest = old;
