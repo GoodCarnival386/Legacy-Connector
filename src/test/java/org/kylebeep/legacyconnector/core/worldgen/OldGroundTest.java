@@ -5,10 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Optional;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -162,5 +167,31 @@ class OldGroundTest {
             if (alpha == 0) assertEquals(0, apart, 1e-9);
             else assertTrue(apart > 1e-3, "at " + alpha);
         }
+    }
+
+    /** A data pack without one of the functions, or with two that are alike, has land of its own. */
+    @Test
+    void aPackWithoutTheFunctionsKeepsItsLand() {
+        var own = game.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD).value();
+        var functions = game.lookupOrThrow(Registries.DENSITY_FUNCTION);
+        for (String without : new String[] {"overworld/offset", "overworld/factor"}) assertNull(OldGround.wire(own, with(functions, without, null), ground(HILLS)), without);
+        assertNotNull(OldGround.wire(own, with(functions, "overworld/jaggedness", null), ground(HILLS)));
+        var offset = functions.getOrThrow(ResourceKey.create(Registries.DENSITY_FUNCTION, net.minecraft.resources.ResourceLocation.withDefaultNamespace("overworld/offset")));
+        assertNull(OldGround.wire(own, with(functions, "overworld/factor", offset), ground(HILLS)));
+    }
+
+    /** The functions with another one, or none, under a name. */
+    private static HolderGetter<DensityFunction> with(HolderGetter<DensityFunction> functions, String name, Holder.Reference<DensityFunction> other) {
+        return new HolderGetter<>() {
+            @Override
+            public Optional<Holder.Reference<DensityFunction>> get(ResourceKey<DensityFunction> key) {
+                return key.location().getPath().equals(name) ? Optional.ofNullable(other) : functions.get(key);
+            }
+
+            @Override
+            public Optional<HolderSet.Named<DensityFunction>> get(TagKey<DensityFunction> tag) {
+                return functions.get(tag);
+            }
+        };
     }
 }

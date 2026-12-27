@@ -275,11 +275,15 @@ public final class OldGround {
 
         Wiring(HolderGetter<DensityFunction> functions, String land, OldGround ground) {
             this.ground = ground;
+            boolean clear = true;
             for (Part part : Part.values()) {
                 var name = ResourceLocation.withDefaultNamespace(land + "/" + part.name().toLowerCase(java.util.Locale.ROOT));
                 // a router's functions are rebuilt from the inside as they are visited: the registered one is compared in the same form
-                functions.get(ResourceKey.create(Registries.DENSITY_FUNCTION, name)).ifPresent(f -> parts.put(f.value().mapAll(d -> d), part));
+                var f = functions.get(ResourceKey.create(Registries.DENSITY_FUNCTION, name));
+                clear &= part == Part.JAGGEDNESS && f.isEmpty() || f.isPresent() && parts.putIfAbsent(f.get().value().mapAll(d -> d), part) == null;
             }
+            // one of them missing, or two alike (a data pack's constants), which cannot be told apart in the router: the pack's own land
+            if (!clear) parts.clear();
         }
 
         private DensityFunction of(Part part) {
