@@ -12,7 +12,7 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
  * stack and emits the boxes as modern cubes into an entity buffer for the bound texture, with the current colour and lightmap
  * coordinates. Inside a display list being compiled the draw is recorded and replayed with each call of the list.
  */
-public class ModelRenderer {
+public class ModelRenderer implements org.kylebeep.legacyconnector.client.LegacyArmorPose.Part {
     public float textureWidth;
     public float textureHeight;
     private int textureOffsetX;
@@ -122,6 +122,16 @@ public class ModelRenderer {
         if (DisplayLists.recording() && DisplayLists.record(() -> postRender(scale))) return;
         PoseStack pose = RenderContext.pose();
         if (pose != null) transform(pose, scale);
+    }
+
+    @Override
+    public float mcc$reach(int side) {
+        float reach = Float.NEGATIVE_INFINITY;
+        for (ModelBox box : cubeList) reach = Math.max(reach, Math.max(box.posX1 * side, box.posX2 * side));
+        if (childModels != null) for (ModelRenderer child : childModels) {
+            if (child.showModel && !child.isHidden) reach = Math.max(reach, (child.rotationPointX + child.offsetX * 16.0F) * side + child.mcc$reach(side));
+        }
+        return reach;
     }
 
     private void transform(PoseStack pose, float scale) {

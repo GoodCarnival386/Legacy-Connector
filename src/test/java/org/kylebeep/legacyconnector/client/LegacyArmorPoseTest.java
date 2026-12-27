@@ -31,6 +31,47 @@ class LegacyArmorPoseTest {
         assertEquals(-5.0F, LegacyArmorPose.sideways(2, -5.0F, 5.0F), 1e-6F, "the legacy pose overwrote the arms' place, too");
     }
 
+    private static LegacyArmorPose.Part arm1710(float x, int width, float grow) {
+        var part = new legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer(new legacyconnector.v1_7_10.net.minecraft.client.model.ModelBase() {});
+        if (width > 0) part.addBox(x, -2, -2, width, 12, 4, grow);
+        return part;
+    }
+
+    private static LegacyArmorPose.Part arm1122(float x, int width, float grow) {
+        var part = new legacyconnector.v1_12_2.net.minecraft.client.model.ModelRenderer(new legacyconnector.v1_12_2.net.minecraft.client.model.ModelBase() {});
+        if (width > 0) part.addBox(x, -2, -2, width, 12, 4, grow);
+        return part;
+    }
+
+    @Test
+    void anArmMadeForSlimPlayersIsNotNarrowedAgain() {
+        for (float grow : new float[] {0, 0.25F, 1}) {
+            assertTrue(LegacyArmorPose.narrows(arm1710(-3, 4, grow).mcc$reach(-1)), "classic right arm");
+            assertTrue(LegacyArmorPose.narrows(arm1710(-1, 4, grow).mcc$reach(1)), "classic left arm");
+            assertFalse(LegacyArmorPose.narrows(arm1710(-2, 3, grow).mcc$reach(-1)), "slim right arm");
+            assertFalse(LegacyArmorPose.narrows(arm1710(-1, 3, grow).mcc$reach(1)), "slim left arm");
+            assertTrue(LegacyArmorPose.narrows(arm1122(-3, 4, grow).mcc$reach(-1)), "classic right arm");
+            assertTrue(LegacyArmorPose.narrows(arm1122(-1, 4, grow).mcc$reach(1)), "classic left arm");
+            assertFalse(LegacyArmorPose.narrows(arm1122(-2, 3, grow).mcc$reach(-1)), "slim right arm");
+            assertFalse(LegacyArmorPose.narrows(arm1122(-1, 3, grow).mcc$reach(1)), "slim left arm");
+        }
+    }
+
+    @Test
+    void whatHangsOnAnArmCounts() {
+        assertTrue(LegacyArmorPose.narrows(arm1710(0, 0, 0).mcc$reach(-1)), "no boxes: drawn by the mod in the classic place");
+        var small = (legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer) arm1710(-2, 3, 0);
+        var plate = (legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer) arm1710(-1, 2, 0);
+        plate.rotationPointX = -2;
+        small.addChild(plate);
+        assertTrue(LegacyArmorPose.narrows(small.mcc$reach(-1)), "a plate on it reaches as far as the classic arm");
+        plate.showModel = false;
+        assertFalse(LegacyArmorPose.narrows(small.mcc$reach(-1)), "a hidden one does not count");
+        var anchor = (legacyconnector.v1_12_2.net.minecraft.client.model.ModelRenderer) arm1122(0, 0, 0);
+        anchor.addChild((legacyconnector.v1_12_2.net.minecraft.client.model.ModelRenderer) arm1122(-2, 3, 0));
+        assertFalse(LegacyArmorPose.narrows(anchor.mcc$reach(-1)), "the boxes hang on an empty part");
+    }
+
     @Test
     void onlyAPartWithNothingOfItsOwnIsAtTheOrigin() {
         assertTrue(LegacyArmorPose.atOrigin(0, 0, 0, 0, 0, 0));
