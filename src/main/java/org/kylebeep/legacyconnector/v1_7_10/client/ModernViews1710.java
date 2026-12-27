@@ -107,6 +107,52 @@ public final class ModernViews1710 {
         }
     }
 
+    /** The world creation screen, which the settings screens of mods' world types go back to with their settings. */
+    public static final class CreateWorld extends legacyconnector.v1_7_10.net.minecraft.client.gui.GuiCreateWorld
+            implements View, org.kylebeep.legacyconnector.core.client.WorldTypeEditors.Settings {
+        private final Screen modern;
+
+        CreateWorld(Screen modern) {
+            super(null);
+            this.modern = modern;
+        }
+
+        @Override
+        public Screen modern() {
+            return modern;
+        }
+
+        @Override
+        public String mcc$options() {
+            return field_146334_a;
+        }
+
+        @Override
+        public void mcc$options(String options) {
+            field_146334_a = options;
+        }
+    }
+
+    static CreateWorld createWorld(net.minecraft.client.gui.screens.worldselection.CreateWorldScreen screen) {
+        CreateWorld view = org.kylebeep.legacyconnector.core.client.WorldTypeEditors.view(screen, "1.7.10", () -> new CreateWorld(screen));
+        view.mcc$initView(Minecraft.getMinecraft(), screen.width, screen.height);
+        return view;
+    }
+
+    /** The mods' world types with their settings screens ({@code WorldType.onCustomizeButton}), by preset. */
+    static java.util.Map<net.minecraft.resources.ResourceLocation, org.kylebeep.legacyconnector.core.client.WorldTypeEditors.Type> worldTypes() {
+        java.util.Map<net.minecraft.resources.ResourceLocation, org.kylebeep.legacyconnector.core.client.WorldTypeEditors.Type> out = new java.util.HashMap<>();
+        for (var type : org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyWorldPresets.modTypes()) {
+            out.put(type.mcc$presetId(), new org.kylebeep.legacyconnector.core.client.WorldTypeEditors.Type(type.getWorldTypeName(), !type.isCustomizable() ? null
+                    : (screen, context) -> org.kylebeep.legacyconnector.core.client.WorldTypeEditors.open(screen, () -> {
+                        CreateWorld view = createWorld(screen);
+                        view.field_146331_K = type.getWorldTypeID();
+                        type.onCustomizeButton(Minecraft.getMinecraft(), view);
+                    }), type::onGUICreateWorldPress));
+        }
+        return out;
+    }
+
     public static final class Controls extends GuiControls implements View {
         private final Screen modern;
 
@@ -732,6 +778,7 @@ public final class ModernViews1710 {
             if (s instanceof net.minecraft.client.gui.screens.TitleScreen) return new MainMenu(s);
             if (s instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen cs && Minecraft.mcc$get$thePlayer(Minecraft.getMinecraft()) != null) return new Creative(cs);
             if (s instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen inv && Minecraft.mcc$get$thePlayer(Minecraft.getMinecraft()) != null) return new Inventory(inv);
+            if (s instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen create) return createWorld(create);
             if (s instanceof net.minecraft.client.gui.screens.options.OptionsScreen) return new Options(s);
             if (s instanceof net.minecraft.client.gui.screens.PauseScreen) return new Pause(s);
             if (s instanceof net.minecraft.client.gui.screens.options.VideoSettingsScreen) return new Video(s);

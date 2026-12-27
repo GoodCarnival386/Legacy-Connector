@@ -266,7 +266,7 @@ Suite `mc1161` (server: 8 mods load, blocks placed), client scenario `mc1161-con
   `remove(false)` and the game's own removal reasons both reach it, and its super call removes the entity as the game does.
 - Tooltip post events: the lines are the tooltip's text components as drawn (wrapped); image components have no line.
 - `ForgeWorldType`: a mod's world type is a world preset (`legacyconnector:forge_world_type_1165`, a generator made per seed); its Customize screen
-  (`ForgeWorldTypeScreens.registerFactory`) is not offered yet.
+  (`ForgeWorldTypeScreens.registerFactory`) is the editor of that preset (`WorldTypeEditors1165`).
 - A mod's decorator in a placed feature that is written out as data (it never is by the game itself) is written as `{decorator: <its registry id>, config: <its own codec>}` and read back as that decorator; only a decorator without a registry id (which data cannot name) is written as a modifier that keeps the position.
 - A register asked for by class keeps the provisional registry key in any `ResourceKey` the mod read from it before `makeRegistry(name)` named it
   (holders it handed out and `RegistryObject.of(name, Class, modid)` lookups take the real key; no 1.16 jar of the survey reads such a key).

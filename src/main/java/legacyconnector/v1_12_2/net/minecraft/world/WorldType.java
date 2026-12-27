@@ -150,8 +150,10 @@ public class WorldType {
         return 128.0F;
     }
 
-    /** The create-world screen's "customize" button of a customizable type; the base type has no customisation screen of its own. */
+    /** The create-world screen's "customize" button of a customizable type: the screens of the superflat and the customized type. */
     public void onCustomizeButton(legacyconnector.v1_12_2.net.minecraft.client.Minecraft mc, legacyconnector.v1_12_2.net.minecraft.client.gui.GuiCreateWorld guiCreateWorld) {
+        if (this == FLAT) mc.displayGuiScreen(new legacyconnector.v1_12_2.net.minecraft.client.gui.GuiCreateFlatWorld(guiCreateWorld, guiCreateWorld.chunkProviderSettingsJson));
+        else if (this == CUSTOMIZED) mc.displayGuiScreen(new legacyconnector.v1_12_2.net.minecraft.client.gui.GuiCustomizeWorldScreen(guiCreateWorld, guiCreateWorld.chunkProviderSettingsJson));
     }
 
     public boolean isCustomizable() {

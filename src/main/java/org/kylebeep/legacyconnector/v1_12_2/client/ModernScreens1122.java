@@ -35,7 +35,7 @@ public final class ModernScreens1122 {
             if (screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen ds) return new DisconnectedView(ds);
             if (screen instanceof net.minecraft.client.gui.screens.options.controls.ControlsScreen cs) return new ControlsView(cs);
             if (screen instanceof net.minecraft.client.gui.screens.worldselection.SelectWorldScreen ws) return new WorldSelectionView(ws);
-            if (screen instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen) return new CreateWorldView(screen);
+            if (screen instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen create) return createWorld(create);
             if (screen instanceof net.minecraft.client.gui.screens.options.SoundOptionsScreen) return new SoundOptionsView(screen);
             if (screen instanceof net.minecraft.client.gui.screens.InBedChatScreen) return new SleepView(screen);
             if (screen instanceof net.minecraft.client.gui.screens.ChatScreen) return new ChatView(screen);
@@ -72,8 +72,37 @@ public final class ModernScreens1122 {
         return new ScreenEvents1122.View(screen);
     }
 
+    static CreateWorldView createWorld(net.minecraft.client.gui.screens.worldselection.CreateWorldScreen screen) {
+        return org.kylebeep.legacyconnector.core.client.WorldTypeEditors.view(screen, "1.12.2", () -> new CreateWorldView(screen));
+    }
+
+    /** The mods' world types with their settings screens ({@code WorldType.onCustomizeButton}), by preset. */
+    static java.util.Map<net.minecraft.resources.ResourceLocation, org.kylebeep.legacyconnector.core.client.WorldTypeEditors.Type> worldTypes() {
+        java.util.Map<net.minecraft.resources.ResourceLocation, org.kylebeep.legacyconnector.core.client.WorldTypeEditors.Type> out = new java.util.HashMap<>();
+        for (var type : org.kylebeep.legacyconnector.v1_12_2.bridge.LegacyWorldPresets1122.modTypes()) {
+            out.put(type.mcc$presetId(), new org.kylebeep.legacyconnector.core.client.WorldTypeEditors.Type(type.getName(), !type.isCustomizable() ? null
+                    : (screen, context) -> org.kylebeep.legacyconnector.core.client.WorldTypeEditors.open(screen, () -> {
+                        CreateWorldView view = createWorld(screen);
+                        view.selectedIndex = view.shownIndex = type.getId();
+                        type.onCustomizeButton(Minecraft.getMinecraft(), view);
+                    }), type::onGUICreateWorldPress));
+        }
+        return out;
+    }
+
     /** The modern create-world screen as GuiCreateWorld, which mods replace with their own. */
-    public static final class CreateWorldView extends legacyconnector.v1_12_2.net.minecraft.client.gui.GuiCreateWorld implements ScreenEvents1122.Modern {
+    public static final class CreateWorldView extends legacyconnector.v1_12_2.net.minecraft.client.gui.GuiCreateWorld
+            implements ScreenEvents1122.Modern, org.kylebeep.legacyconnector.core.client.WorldTypeEditors.Settings {
+        @Override
+        public String mcc$options() {
+            return chunkProviderSettingsJson;
+        }
+
+        @Override
+        public void mcc$options(String options) {
+            chunkProviderSettingsJson = options;
+        }
+
         private final Screen modern;
 
         /** The world type index the modern screen shows; a handler that sets {@link #selectedIndex} to another one picks that type. */
