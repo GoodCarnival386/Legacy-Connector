@@ -32,8 +32,8 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.19.1 | 1.19.2 | 53 of 56 | 27 of 28 | nearly like 1.19.2 (server test passed) |
 | | 1.19.3 | the 1.19.2 pipeline, after a stage of its own | 34 of 37 | 27 of 28 | nearly like 1.19.2 (server test passed) |
 | | 1.19.4 | the 1.19.2 pipeline, after a stage of its own | 55 of 58 | 27 of 28 | nearly like 1.19.2 (server test passed) |
-| **1.18** | 1.18 | 1.18.2, with a step of its own | 39 of 51 | 27 of 30 | most fit; some world generation code still does not (server test passed) |
-| | 1.18.1 | 1.18.2, with a step of its own | 36 of 46 | 27 of 30 | same as 1.18 |
+| **1.18** | 1.18 | 1.18.2, with a step of its own | 41 of 51 | 27 of 30 | most fit; some world generation code still does not (server test passed) |
+| | 1.18.1 | 1.18.2, with a step of its own | 36 of 45 | 27 of 30 | same as 1.18 |
 | **1.17.x** | 1.17 | 1.17.1 | 5 of 5 | 36 of 37 | works like 1.17.1 (Forge was never made for 1.17 itself, so there are hardly any such mods) |
 | **1.16.x** | 1.16.4 | 1.16.5 | 60 of 60 | 36 of 37 | works like 1.16.5 |
 | | 1.16.3 | 1.16.5 | 56 of 58 | 36 of 37 | works like 1.16.5 |
@@ -91,6 +91,19 @@ Forge's file list has builds for 1.13.2, 1.14.2, 1.14.3 and 1.14.4, and none for
 built against a neighbouring release or is not a Forge mod.
 
 Minecraft 1.20.2 and later releases before 1.21.1 are not covered.
+
+### What does not fit among the 1.18 and 1.18.1 mods
+
+Here each mod is checked alone, with the mods it requires. "Fits" means that every reference links; it does not mean that the mod was played.
+
+- **Built for another version or loader** (nothing to do here): Cave Tweaks (a 1.16 build); CreativeCore (parts of the jar call methods it no
+  longer has); Effortless Building, FallingTree and most of WorldEdit's gaps (the Fabric half of a jar made for both loaders); MTR (a bundled
+  library's hooks for the pre-1.13 launcher).
+- **A library that does not fit:** Biomes O' Plenty (TerraBlender's 1.18 interface; the 1.21.1 TerraBlender that takes its place has another);
+  Snowy Spirit and Supplementaries (the only Selene on Modrinth is the 1.18.2 build).
+- **Ours, still missing:** world generation internals that 1.19 removed (Integrated Dungeons and Structures, Repurposed Structures,
+  Supplementaries); registry internals (Dynamic Registries); the old light engine (Distant Horizons); a bundled copy of MixinExtras (cwb); a
+  mixin accessor the translation drops (Just Enough Effect Descriptions); data generator code (Paladin's Furniture).
 
 ## Where to put the jar
 
