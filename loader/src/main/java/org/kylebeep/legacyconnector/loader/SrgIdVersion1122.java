@@ -22,11 +22,12 @@ import org.objectweb.asm.ClassReader;
  *   <li>A declaration always wins: nothing is read when the jar's accepted versions or its {@code mcversion} name a version, or lies in a version
  *       folder.</li>
  *   <li>Only calls of and accesses to members of game classes count; an id in a string (reflection for several versions) or the shape of a class does not.</li>
- *   <li>One used id that only later tables have leaves the jar to the later version.</li>
+ *   <li>One used id that came later leaves the jar to the later version.</li>
  *   <li>A jar with 1.8's class names ({@link Mc189Jars}), or one that uses only ids 1.8.9 has too, is not claimed.</li>
  * </ul>
  *
- * The tables name most members, not all: a member that got its name later looks like a later id, which leaves a jar where it was.
+ * The tables name most members, not all (1.8.9's lacks 2265 of 15580), so a table without an id does not say that its version lacks the member. The id's number does:
+ * the numbers only rise, see {@link #lastId}.
  */
 final class SrgIdVersion1122 {
     private SrgIdVersion1122() {}
@@ -35,6 +36,28 @@ final class SrgIdVersion1122 {
     private static final LegacyVersion[] VERSIONS = {LegacyVersion.V1_9_4, LegacyVersion.V1_10_2, LegacyVersion.V1_11_2, LegacyVersion.V1_12_2};
     private static final Pattern NAMES_A_VERSION = Pattern.compile("(?<![\\d.])1\\.\\d");
     private static final Pattern VERSION_FOLDER = Pattern.compile("b?1\\.\\d+(\\.\\d+)?");
+
+    /**
+     * The highest number of a member id in the version. Read in the {@code joined.srg} of de.oceanlabs.mcp:mcp of each version: every member that came
+     * after a version has a higher number (7118 after 1.8.9, 3016 after 1.9.4, 2576 after 1.10.2, 1825 after 1.11.2, no exception).
+     */
+    private static int lastId(LegacyVersion version) {
+        return switch (version) {
+            case V1_8_9 -> 183509;
+            case V1_9_4 -> 189567;
+            case V1_10_2 -> 190303;
+            case V1_11_2 -> 191560;
+            default -> Integer.MAX_VALUE;
+        };
+    }
+
+    private static final Pattern NUMBERED = Pattern.compile("(?:func|field)_(\\d{1,9})_.*");
+
+    /** Whether the member with this id came after the version. */
+    static boolean isLater(String id, LegacyVersion version) {
+        var m = NUMBERED.matcher(id);
+        return m.matches() && Integer.parseInt(m.group(1)) > lastId(version);
+    }
 
     record Found(LegacyVersion version, String evidence) {}
 
@@ -63,8 +86,6 @@ final class SrgIdVersion1122 {
 
     static Found decide(Set<String> used) {
         if (used.isEmpty()) return null;
-        Set<String> older = McpMappings.ids(LegacyVersion.V1_8_9);
-        if (older.isEmpty()) return null;
         for (int i = 0; i < 2; i++) {
             LegacyVersion version = VERSIONS[i];
             if (!(version == LegacyVersion.V1_9_4 ? Mc194Jars.enabled() : Mc1102Jars.enabled())) continue;
@@ -78,10 +99,9 @@ final class SrgIdVersion1122 {
             Set<String> gone = new TreeSet<>();
             boolean newer = false, newerThan189 = false;
             for (String id : used) {
-                boolean has = own.contains(id);
-                if (has && !later.contains(id)) gone.add(id);
-                if (has && !older.contains(id)) newerThan189 = true;
-                if (!has && !older.contains(id) && later.contains(id)) newer = true;
+                if (own.contains(id) && !later.contains(id)) gone.add(id);
+                if (isLater(id, version)) newer = true;
+                else if (isLater(id, LegacyVersion.V1_8_9)) newerThan189 = true;
             }
             if (!gone.isEmpty() && !newer && newerThan189) {
                 return new Found(version, "declares no version and uses " + gone.iterator().next() + (gone.size() > 1 ? " and " + (gone.size() - 1) + " more" : "")
