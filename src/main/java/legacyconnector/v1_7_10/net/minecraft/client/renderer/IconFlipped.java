@@ -2,7 +2,7 @@ package legacyconnector.v1_7_10.net.minecraft.client.renderer;
 
 import legacyconnector.v1_7_10.net.minecraft.util.IIcon;
 
-/** An baseIcon read mirrored horizontally and/or vertically (doors, beds, pistons use it). */
+/** An icon read mirrored horizontally and/or vertically (doors, beds, pistons use it). */
 public class IconFlipped implements IIcon {
     public IIcon baseIcon;
     private final boolean flipU;
