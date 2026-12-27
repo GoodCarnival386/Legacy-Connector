@@ -214,6 +214,18 @@ public final class SrgJoin1132 {
         return dead;
     }
 
+    /** The keys that stand in two rows of a hand table: only the last one counted, whichever of them was right. */
+    static List<String> doubleRows(List<String> lines) {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        List<String> twice = new ArrayList<>();
+        for (String l : lines) {
+            if (l.isBlank() || l.startsWith("#") || l.indexOf('\t') < 0) continue;
+            String key = l.substring(0, l.indexOf('\t'));
+            if (!seen.add(key)) twice.add(key);
+        }
+        return twice;
+    }
+
     static Map<String, String> rows(List<String> lines) {
         Map<String, String> out = new LinkedHashMap<>();
         for (String l : lines) {
@@ -230,6 +242,10 @@ public final class SrgJoin1132 {
         List<List<String>> in = new ArrayList<>();
         for (int i = 0; i < 6; i++) in.add(Files.readAllLines(Path.of(args[i]), StandardCharsets.UTF_8));
         Tsrg a = new Tsrg(in.get(0)), b = new Tsrg(in.get(1));
+        for (int i = 4; i <= 5; i++) {
+            List<String> twice = doubleRows(in.get(i));
+            if (!twice.isEmpty()) throw new IOException(Path.of(args[i]).getFileName() + " has more than one row for: " + twice);
+        }
         List<String> dead = deadRows(a, b, rows(in.get(4)));
         if (!dead.isEmpty()) throw new IOException("class-pairs-hand.tsv names classes that are not there: " + dead);
         Tables t = join(a, b, rows(in.get(2)), rows(in.get(3)), rows(in.get(4)), rows(in.get(5)));
