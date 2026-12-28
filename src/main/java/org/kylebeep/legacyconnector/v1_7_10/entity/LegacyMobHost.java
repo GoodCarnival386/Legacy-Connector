@@ -996,7 +996,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     protected void onEffectRemoved(net.minecraft.world.effect.MobEffectInstance effect) {
         super.onEffectRemoved(effect);
         var changed = effectFor("onFinishedPotionEffect", effect, POTION_PARAMS);
-        if (changed != null) living().onFinishedPotionEffect(changed);
+        if (changed != null) living().mcc$onFinishedPotionEffect(changed);
     }
 
     /** The legacy view of an effect when the mod's class has the callback, else null. */

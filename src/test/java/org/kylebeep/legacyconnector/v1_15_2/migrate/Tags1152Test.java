@@ -133,4 +133,13 @@ class Tags1152Test {
         assertEquals("test:stones", ((LegacyTag1152) tag).getId().toString());
         assertTrue(Tags1152.newCollection(id -> java.util.Optional.empty(), "tags/gases", false, "Gas").getAllTags().isEmpty());
     }
+
+    /** Silent Gear writes the names of its materials' tags to the players, also of a tag no installed mod fills. */
+    @Test
+    void aTagNobodyDefinedKeepsItsName() {
+        Tag1171<Block> tag = Tags1152.tagOrNew(org.kylebeep.legacyconnector.v1_17_1.migrate.TagCollection1171.<Block>empty(), LOGS);
+        assertEquals(LOGS, LegacyTagWrapper1152.id(tag));
+        assertTrue(tag.getValues().isEmpty());
+        assertFalse(tag.contains(Blocks.OAK_LOG));
+    }
 }

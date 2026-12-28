@@ -1682,6 +1682,8 @@ public final class Forge1201Transformer {
                 }
                 // 1.13.2: instanceof IAnimal, a marker 1.14 dropped
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += Animal1132Pass.apply(node);
+                // 1.13.2: a mod's own loot entry
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += LootEntry1132Pass.apply(node);
                 // 1.13.2 to 1.15.2: a mod's own phantom, patrol, cat or siege spawner put into the overworld's generator
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152)) viaCalls += Spawners1152Pass.apply(node);
                 // 1.13.2: LeftClickBlock was posted when a click started, not while it is held
@@ -1749,6 +1751,8 @@ public final class Forge1201Transformer {
             viaCalls += ForcerTeleporter1201Pass.apply(node);
             // command lines the code runs are in the version's dialect, as its functions are
             viaCalls += CommandLines1201Pass.apply(node);
+            // 1.13.2: a recipe class that names no type is a crafting recipe
+            if (olderSource() && ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += CraftingRecipe1132Pass.apply(node, hierarchy);
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
             // level events: numbers and data are those of the mod's version in its code, 1.21.1's outside it
@@ -1780,7 +1784,8 @@ public final class Forge1201Transformer {
             viaCalls += GenericListenerType1201.apply(node);
             // Forge's EventAccessTransformer: non-private @SubscribeEvent methods (and their class) were public at load, so its bus registered them
             viaCalls += SubscriberAccess1201.apply(node);
-            int forgeBusDefaults = ForgeBusDefault1201.apply(node, hierarchy, shim);
+            int forgeBusDefaults = ForgeBusDefault1201.apply(node, hierarchy, shim,
+                    ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132) ? ForgeBusDefault1201.MAIN_BUS_1132 : java.util.Set.of());
             int containedHandlers = ContainHandlers1201.apply(node, hierarchy, shim);
             int vertexBridges = VertexConsumerBridge1201.apply(node);
             rewrites += RegistryBufBridge1201.apply(node, hierarchy);
@@ -2673,6 +2678,12 @@ public final class Forge1201Transformer {
             outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.JarPacks.convertEach(outResources, m -> org.kylebeep.legacyconnector.loader.resource.OldMaps1171.convertAll(m,
                     ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152), stats1171)));
             if (stats1171.total() > 0) result.notes.add("1.17.1 loot kept as it was: " + stats1171);
+        }
+        // a 1.13.2 jar: the entity properties its loot asks (1.14: an entity predicate)
+        if (org.kylebeep.legacyconnector.loader.LegacyVersion.V1_13_2.id().equals(source)) {
+            DataConverter1201.Stats stats1132 = new DataConverter1201.Stats();
+            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.JarPacks.convertEach(outResources, m -> org.kylebeep.legacyconnector.loader.resource.OldEntityProperties1132.convertAll(m, stats1132)));
+            if (stats1132.total() > 0) result.notes.add("1.13.2 loot conditions converted: " + stats1132);
         }
         // a 1.18.2 jar (forward stage B): its world generation data to 1.19.2's formats first (Data1182: configured structure features are structures)
         if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) {

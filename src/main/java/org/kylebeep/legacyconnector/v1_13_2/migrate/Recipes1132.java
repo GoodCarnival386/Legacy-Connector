@@ -35,4 +35,9 @@ public final class Recipes1132 {
         }
         return MiscCompat.registerLate(BuiltInRegistries.RECIPE_SERIALIZER, name, serializer);
     }
+
+    /** Forge 25's {@code IForgeRecipe.getType()}: what a recipe is that does not say. */
+    public static net.minecraft.world.item.crafting.RecipeType<?> type(Object recipe) {
+        return net.minecraft.world.item.crafting.RecipeType.CRAFTING;
+    }
 }

@@ -141,6 +141,20 @@ public class Item {
         return this;
     }
 
+    /**
+     * What {@code ask} answers while an unnamed item goes by {@code name}; null when it has a name. Mods register the item inside their
+     * {@code setUnlocalizedName}, before the name is stored.
+     */
+    public final <T> T mcc$unnamedAs(String name, java.util.function.Supplier<T> ask) {
+        if (this.unlocalizedName != null) return null;
+        this.unlocalizedName = name;
+        try {
+            return ask.get();
+        } finally {
+            this.unlocalizedName = null;
+        }
+    }
+
     public Item setUnlocalizedName(String name) {
         this.unlocalizedName = name;
         return this;
