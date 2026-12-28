@@ -779,6 +779,31 @@ public final class BlockItem1165 {
         return container instanceof TransientCraftingContainer t ? t.menu : null;
     }
 
+    /** Per listener class: its own {@code refreshContainer(menu, items)} when a mod written for 1.13.2 to 1.16.5 brought the class, else empty. */
+    private static final ClassValue<java.util.Optional<org.kylebeep.legacyconnector.util.OwnMethods.Found>> OWN_REFRESH = new ClassValue<>() {
+        @Override
+        protected java.util.Optional<org.kylebeep.legacyconnector.util.OwnMethods.Found> computeValue(Class<?> type) {
+            return BlockEntity1165.upTo1165(org.kylebeep.legacyconnector.util.LegacyCallers.sourceVersion(type)) ? ownRefresh(type) : java.util.Optional.empty();
+        }
+    };
+
+    static java.util.Optional<org.kylebeep.legacyconnector.util.OwnMethods.Found> ownRefresh(Class<?> type) {
+        return java.util.Optional.ofNullable(org.kylebeep.legacyconnector.util.OwnMethods.find(type, "refreshContainer",
+                java.lang.invoke.MethodType.methodType(void.class, AbstractContainerMenu.class, NonNullList.class)));
+    }
+
+    /**
+     * A listener was added to a menu ({@code MenuListener1165Mixin}). Up to 1.16.5 the menu told it all its contents at once ({@code refreshContainer});
+     * since 1.17 a listener hears of later changes only. A mod's screen filled its name field from that call, a quest book looked through the inventory.
+     */
+    public static void listenerAdded(ContainerListener listener, AbstractContainerMenu menu) {
+        tell(OWN_REFRESH.get(listener.getClass()), listener, menu);
+    }
+
+    static void tell(java.util.Optional<org.kylebeep.legacyconnector.util.OwnMethods.Found> own, ContainerListener listener, AbstractContainerMenu menu) {
+        if (own.isPresent()) org.kylebeep.legacyconnector.util.OwnMethods.invoke(own.get().handle(), listener, menu, menu.getItems());
+    }
+
     /**
      * 1.16's {@code listener.refreshContainer(menu, items)} (Forge 36: {@code sendAllContents}): the listener learns every slot. A player was the
      * listener in 1.16 and got the whole window; 1.17 sends that through the menu's synchronizer. Another listener hears of each slot.
