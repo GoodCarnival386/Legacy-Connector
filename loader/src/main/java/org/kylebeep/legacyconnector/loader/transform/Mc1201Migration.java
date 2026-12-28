@@ -245,6 +245,10 @@ public final class Mc1201Migration {
      * so a mod that draws its panel first and then calls {@code super.render} (as 1.16-1.20.1 code could) got the gradient laid over its panel.
      * The override draws the gradient only when the screen asks for it ({@code ClientCompat.renderBackground}, drawn right there, as 1.20.1 did),
      * and {@code renderBg} where {@code render} asks.
+     *
+     * <p>Below one of the game's own windows (a furnace of a mod that leaves {@code render} to {@code AbstractFurnaceScreen}) the game's {@code render} asked:
+     * every container screen of 1.13.2 to 1.20.1 began it with {@code renderBackground}, only {@code AbstractContainerScreen} and
+     * {@code EffectRenderingInventoryScreen} did not. 1.21.1 dropped those calls, so there the override draws the gradient as well.
      */
     private static void addContainerBackgroundGate(ClassNode node, Mc1201Hierarchy h, Counts c) {
         String container = "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen";
@@ -255,11 +259,15 @@ public final class Mc1201Migration {
         String compat = "org/kylebeep/legacyconnector/v1_20_1/migrate/ClientCompat";
         MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "renderBackground", desc, null, null);
         LabelNode layer = new LabelNode();
+        InsnList gradient = new InsnList();
+        gradient.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        gradient.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        gradient.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "renderTransparentBackground", "(Lnet/minecraft/client/gui/GuiGraphics;)V", false));
+        boolean gameAsked = !node.superName.equals(container) && !node.superName.equals("net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen");
+        if (gameAsked) m.instructions.add(gradient);
         m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, compat, "backgroundDrawingNow", "()Z", false));
         m.instructions.add(new JumpInsnNode(Opcodes.IFEQ, layer));
-        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
-        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
-        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "renderTransparentBackground", "(Lnet/minecraft/client/gui/GuiGraphics;)V", false));
+        if (!gameAsked) m.instructions.add(gradient);
         m.instructions.add(new InsnNode(Opcodes.RETURN));
         m.instructions.add(layer);
         m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
@@ -528,6 +536,7 @@ public final class Mc1201Migration {
             "net/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorType",
             "net/minecraft/world/level/levelgen/structure/templatesystem/RuleTestType",
             "net/minecraft/world/level/levelgen/structure/templatesystem/PosRuleTestType",
+            "net/minecraft/world/level/levelgen/structure/templatesystem/rule/blockentity/RuleBlockEntityModifierType",
             "net/minecraft/world/level/levelgen/placement/PlacementModifierType",
             "net/minecraft/world/level/levelgen/feature/featuresize/FeatureSizeType",
             "net/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacerType",

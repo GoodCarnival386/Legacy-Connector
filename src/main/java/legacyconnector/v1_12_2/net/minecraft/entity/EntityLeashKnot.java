@@ -1,9 +1,13 @@
 package legacyconnector.v1_12_2.net.minecraft.entity;
 
+import legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 
-/** 1.12.2 lead knot on a fence: {@link #createKnot} and {@link #getKnotForPosition} are the modern knot at that fence. */
+/**
+ * 1.12.2 lead knot on a fence: {@link #createKnot} and {@link #getKnotForPosition} are the modern knot at that fence. A mod's own knot is hosted:
+ * it always sits in the middle of the block it is put in, turns to no side and keeps no data of its own.
+ */
 public class EntityLeashKnot extends EntityHanging {
     public EntityLeashKnot(World world) {
         super(world);
@@ -12,7 +16,6 @@ public class EntityLeashKnot extends EntityHanging {
     public EntityLeashKnot(World world, BlockPos pos) {
         super(world, pos);
         setPosition(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
-        mcc$kindSize(0.375F, 0.5F);
     }
 
     protected EntityLeashKnot(net.minecraft.world.entity.Entity modern) {
@@ -35,6 +38,48 @@ public class EntityLeashKnot extends EntityHanging {
             if (knot.getPos().equals(p)) return org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(knot) instanceof EntityLeashKnot k ? k : null;
         }
         return null;
+    }
+
+    @Override
+    public void setPosition(double x, double y, double z) {
+        super.setPosition(mcc$middle(x), mcc$middle(y), mcc$middle(z));
+    }
+
+    @Override
+    public void setLocationAndAngles(double x, double y, double z, float yaw, float pitch) {
+        super.setLocationAndAngles(mcc$middle(x), mcc$middle(y), mcc$middle(z), yaw, pitch);
+    }
+
+    /** The middle of the block a coordinate is in; the host asks too, for the game moves it without {@link #setPosition}. */
+    public static double mcc$middle(double coordinate) {
+        return Math.floor(coordinate) + 0.5D;
+    }
+
+    /** The box 1.12.2's constructor gave a knot at this place. */
+    public static AxisAlignedBB mcc$box(double x, double y, double z) {
+        return new AxisAlignedBB(x - 0.1875D, y - 0.25D + 0.125D, z - 0.1875D, x + 0.1875D, y + 0.25D + 0.125D, z + 0.1875D);
+    }
+
+    @Override
+    protected void updateBoundingBox() {
+        if (mcc$hosted()) setEntityBoundingBox(mcc$box(mcc$x(), mcc$y(), mcc$z()));
+    }
+
+    @Override
+    protected void updateFacingWithBoundingBox(legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing) {
+    }
+
+    @Override
+    protected void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+    }
+
+    @Override
+    protected void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+    }
+
+    @Override
+    public boolean isInRangeToRenderDist(double distanceSq) {
+        return distanceSq < 1024.0D;
     }
 
     @Override

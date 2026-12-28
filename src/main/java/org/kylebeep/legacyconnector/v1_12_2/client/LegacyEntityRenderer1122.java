@@ -83,8 +83,21 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
     @Override
     public void render(Entity entity, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
         var legacy = entity instanceof Host1122 h ? h.mcc$legacy() : null;
-        drawLegacy(legacy, entity, partialTicks, pose, buffers, light);
-        super.render(entity, yaw, partialTicks, pose, buffers, light);
+        boolean drawn = drawLegacy(legacy, entity, partialTicks, pose, buffers, light);
+        leadTaken = drawn;
+        try {
+            super.render(entity, yaw, partialTicks, pose, buffers, light);
+        } finally {
+            leadTaken = false;
+        }
+    }
+
+    /** The legacy renderer drew the entity, and with it the lead if 1.12.2 had one ({@code RenderLiving.renderLeash}). */
+    private boolean leadTaken;
+
+    /** Whether the game leaves the lead of the entity being drawn to the legacy renderer ({@code EntityRendererOneLead1122Mixin}). */
+    public boolean mcc$leadTaken() {
+        return leadTaken;
     }
 
     /**
@@ -104,7 +117,7 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
             RenderManager manager = RenderManager.mcc$instance();
             Render<legacyconnector.v1_12_2.net.minecraft.entity.Entity> renderer = manager.getEntityRenderObject(legacy);
             if (renderer != null && FAILURES.getOrDefault(renderer.getClass(), 0) < MAX_FAILURES) {
-                this.shadowRadius = renderer.mcc$shadowSize();
+                this.shadowRadius = renderer.mcc$shadowSize(legacy);
                 light = ownLight(legacy, light);
                 Vec3 origin = WorldFrame1122.origin(partialTicks); // not the camera: see WorldFrame1122
                 updateView(manager, partialTicks);

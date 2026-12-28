@@ -1084,6 +1084,7 @@ public final class ForgeApi1201 {
         }
         // a host registry of map codecs (1.20.1 held codecs) takes the map codec; a registry a translated mod made for its own codecs keeps the
         // codec it registered, which the mod's codecs look up by identity (registry.byNameCodec() of a dispatch codec)
+        if (value instanceof com.mojang.serialization.Codec<?> && mapCodecRegistry(registryKey)) return legacyCodecValue(registryKey, value); // also one written by hand
         return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m && !ownRegistryOfTranslatedMod(registryKey)
                 ? m.codec() : unregistered(registryKey.location(), value);
     }
@@ -1179,6 +1180,15 @@ public final class ForgeApi1201 {
                 || key.equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS);
     }
 
+    /**
+     * What a mod puts into a registry through the registry itself ({@code WritableRegistry.register(key, codec, lifecycle)}, {@code registerForHolder}): a codec as
+     * the map codec the registry holds now ({@link #legacyCodecValue}), anything else as it is.
+     */
+    @SuppressWarnings("unchecked")
+    public static <T> T registryEntry(net.minecraft.core.Registry<?> registry, T value) {
+        return value instanceof com.mojang.serialization.Codec<?> && mapCodecRegistry(registry.key()) ? (T) legacyCodecValue(registry.key(), value) : value;
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Object legacyCodecValue(net.minecraft.resources.ResourceKey key, Object value) {
         value = org.kylebeep.legacyconnector.v1_15_2.migrate.LegacyStructures1152.entry(key, value);
@@ -1190,13 +1200,10 @@ public final class ForgeApi1201 {
         if (net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS.equals(key)) value = org.kylebeep.legacyconnector.v1_18_2.loot.Loot1182.registryValue(value);
         if (!(value instanceof com.mojang.serialization.Codec<?> codec) || !mapCodecRegistry(key)) return value;
         if (codec instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> wrapped) return wrapped.codec();
-        // one map codec per legacy codec, so the same codec registered twice is the same entry (see alreadyRegistered)
-        synchronized (MAP_CODECS) {
-            return MAP_CODECS.computeIfAbsent(codec, c -> com.mojang.serialization.MapCodec.assumeMapUnsafe((com.mojang.serialization.Codec<?>) c));
-        }
+        // one map codec per legacy codec: the same codec registered twice is the same entry (see alreadyRegistered), and an object's own codec() leads back
+        // to it. With two of them a world whose generator is the mod's own was saved without its settings and did not open again
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.EntityCompat.toMapCodec(codec);
     }
-
-    private static final java.util.Map<Object, Object> MAP_CODECS = new java.util.IdentityHashMap<>();
 
     /**
      * Forge's registries only warned when a mod registered the same object twice under one name (a {@code DeferredRegister} entry and a

@@ -2590,7 +2590,6 @@ public final class Forge1201Transformer {
         if (coremodsConverted > 0) result.notes.add("JavaScript coremods: " + coremodsConverted + " script(s) use NeoForge's ASMAPI, NeoForge class names and Mojang member names");
         if (!plan.isEmpty()) {
             outResources = new LinkedHashMap<>(plan.rewriteResources(sbsVersion(), outResources));
-            if (ownUnit) dropDanglingProviders(outResources, outClasses.keySet());
             if (ownUnit) {
                 int shadowed = dropNativeOwnedData(outResources);
                 if (shadowed > 0) result.notes.add("Side-by-side library: " + shadowed + " data/asset file(s) in the namespace of the installed native build left out (its own 1.21.1 data stays in charge)");
@@ -2757,6 +2756,7 @@ public final class Forge1201Transformer {
         // the jar names an item its bridged library's native build dropped: the runtime registers it
         byte[] dropped = org.kylebeep.legacyconnector.loader.compat.DroppedLibraryItems1201.scan(nodes, outResources);
         if (dropped != null) outResources.put(org.kylebeep.legacyconnector.loader.compat.DroppedLibraryItems1201.RESOURCE, dropped);
+        ServiceFiles.dropDangling(outResources, outClasses.keySet(), result.notes);
         LegacyJarTransformer.write(output, outManifest, outClasses, outResources, overlayOriginal);
         return result;
     }
@@ -3195,26 +3195,6 @@ public final class Forge1201Transformer {
                     || n.startsWith("assets/" + id + "/") && (nativeAssets == null || nativeAssets.contains(n)));
         }
         return before - resources.size();
-    }
-
-    /**
-     * Service files of an isolated library naming providers the jar does not contain (Citadel lists net.sourceforge.jaad..., which only its native
-     * build has): the module system adds a provider's package to the automatic module, and the native copy exports the same package.
-     */
-    private static void dropDanglingProviders(Map<String, byte[]> resources, Set<String> classEntries) {
-        for (String name : new ArrayList<>(resources.keySet())) {
-            if (!name.startsWith("META-INF/services/")) continue;
-            StringBuilder kept = new StringBuilder();
-            for (String line : new String(resources.get(name), StandardCharsets.UTF_8).split("\\R")) {
-                String t = line.strip();
-                int hash = t.indexOf('#');
-                if (hash >= 0) t = t.substring(0, hash).strip();
-                if (t.isEmpty()) continue;
-                if (classEntries.contains(t.replace('.', '/') + ".class")) kept.append(t).append('\n');
-            }
-            if (kept.length() == 0) resources.remove(name);
-            else resources.put(name, kept.toString().getBytes(StandardCharsets.UTF_8));
-        }
     }
 
     private static final String MIXIN_DESC = "Lorg/spongepowered/asm/mixin/Mixin;";

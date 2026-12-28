@@ -28,4 +28,25 @@ class RegisteredCodec1201Test {
         assertSame(Codec.STRING, EntityCompat.asCodec(Codec.STRING));
         assertThrows(ClassCastException.class, () -> EntityCompat.asCodec("no codec"));
     }
+
+    /** A registry finds a type by its map codec: what a mod registers and what its object's {@code codec()} answers later must be one. */
+    @Test
+    void theRegisteredCodecIsTheOneAnObjectAnswers() {
+        Codec<String> noMap = Codec.of(REGISTERED.codec(), REGISTERED.codec());
+        for (var key : java.util.List.of(net.minecraft.core.registries.Registries.CHUNK_GENERATOR, net.minecraft.core.registries.Registries.BIOME_SOURCE)) {
+            assertSame(EntityCompat.toMapCodec(noMap), legacyconnector.v1_20_1.ForgeApi1201.legacyCodecValue(key, noMap));
+            assertSame(REGISTERED, legacyconnector.v1_20_1.ForgeApi1201.legacyCodecValue(key, REGISTERED.codec()));
+        }
+    }
+
+    /** The old dispatch wrote a type's codec into the same map when it was one made of a map codec, and under "value" when it was any other. */
+    @Test
+    void aCodecThatIsNoMapIsWrittenUnderValue() {
+        Codec<String> noMap = Codec.of(REGISTERED.codec(), REGISTERED.codec());
+        @SuppressWarnings("unchecked")
+        MapCodec<String> registered = (MapCodec<String>) legacyconnector.v1_20_1.ForgeApi1201.legacyCodecValue(net.minecraft.core.registries.Registries.CHUNK_GENERATOR, noMap);
+        var written = registered.codec().encodeStart(JsonOps.INSTANCE, "minecraft:plains").getOrThrow();
+        assertEquals(JsonParser.parseString("{\"value\":{\"biome\":\"minecraft:plains\"}}"), written);
+        assertEquals("minecraft:plains", registered.codec().parse(JsonOps.INSTANCE, written).getOrThrow());
+    }
 }

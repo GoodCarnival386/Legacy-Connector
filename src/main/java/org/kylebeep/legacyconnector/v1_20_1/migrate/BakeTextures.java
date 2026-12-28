@@ -14,18 +14,29 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 public final class BakeTextures {
     private static final ThreadLocal<Function<Material, TextureAtlasSprite>> CURRENT = new ThreadLocal<>();
 
+    private static final ThreadLocal<net.minecraft.client.resources.model.ModelBakery> BAKERY = new ThreadLocal<>();
+
     private BakeTextures() {}
 
     /** Runs a legacy handler of the bake event (LoadGuard1201 calls this with the event by class name, so common code never loads client classes). */
     public static void during(Object event, Runnable handler) {
         Function<Material, TextureAtlasSprite> previous = CURRENT.get();
+        net.minecraft.client.resources.model.ModelBakery outer = BAKERY.get();
         CURRENT.set(((ModelEvent.ModifyBakingResult) event).getTextureGetter());
+        BAKERY.set(((ModelEvent.ModifyBakingResult) event).getModelBakery());
         try {
             handler.run();
         } finally {
             if (previous == null) CURRENT.remove();
             else CURRENT.set(previous);
+            if (outer == null) BAKERY.remove();
+            else BAKERY.set(outer);
         }
+    }
+
+    /** The bakery of the bake whose legacy handler runs on this thread, or null. */
+    public static net.minecraft.client.resources.model.ModelBakery bakery() {
+        return BAKERY.get();
     }
 
     /** Runs {@code body} with {@code sprites} as the bake's texture getter ({@link #sprite}). */

@@ -87,10 +87,12 @@ public final class Bakery1192 {
     // --- ATM8 client gaps
     /**
      * The baker of the bake in progress, else (a mod's handler of the baking events, which 1.19.2 handed the bakery: a model built there asks it for its
-     * parts) a baker over that bakery, its sprites from the atlases the reload has stitched by then (the bake's texture getter, {@code BakeTextures}). Null bakery outside baking: as {@link #baker()}.
+     * parts) a baker over that bakery, its sprites from the atlases the reload has stitched by then (the bake's texture getter, {@code BakeTextures}). A
+     * null bakery is that of the bake whose event runs ({@link #known}); outside baking: as {@link #baker()}.
      */
     public static ModelBaker baker(ModelBakery bakery) {
         ModelBaker baker = BAKER.get();
+        bakery = known(bakery);
         if (baker != null || bakery == null) return baker != null ? baker : baker();
         // the sprites: the bake's own texture getter while a legacy bake handler runs (BakeTextures; the model manager installs the new atlases only
         // after the bake, so material.sprite() would throw "atlas is not initialized"), the installed atlas otherwise
@@ -98,8 +100,17 @@ public final class Bakery1192 {
     }
     // --- END ATM8 client gaps
 
+    /**
+     * {@code bakery}, or for null the bakery of the bake whose event a legacy handler runs in: a mod that takes the bakery with a mixin where the model
+     * manager made it (a method 1.21.1 does not have, so the mixin is left out) holds none when its handler bakes with it.
+     */
+    private static ModelBakery known(ModelBakery bakery) {
+        return bakery != null ? bakery : org.kylebeep.legacyconnector.v1_20_1.migrate.BakeTextures.bakery();
+    }
+
     /** {@code bakery.getModel(location)}. */
     public static UnbakedModel getModel(ModelBakery bakery, ResourceLocation location) {
+        bakery = known(bakery);
         // a block state variant or item model location (1.20.1 and older: a ModelResourceLocation was a ResourceLocation and the bakery answered its
         // top-level model); 1.21.1 keeps those apart from the model files
         if (bakery != null && location instanceof org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyModelResourceLocation) {

@@ -1522,9 +1522,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             if (!l.isAIDisabled()) l.mcc$despawnEntity();
         } catch (RuntimeException | LinkageError e) {
             super.checkDespawn();
-            return;
         }
-        if (!isRemoved() && level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL && shouldDespawnInPeaceful()) discard();
     }
 
     /** The game's own despawn rules: what the base {@code EntityLiving.despawnEntity} does. */

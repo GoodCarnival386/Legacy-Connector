@@ -7,8 +7,11 @@ import legacyconnector.v1_12_2.net.minecraft.util.EnumHandSide;
 public final class EntityPose1122 {
     private EntityPose1122() {}
 
+    /** A player crouches as today's does; any other entity is asked itself, as 1.12.2 did (a mod's own may answer for itself). */
     public static boolean sneaking(Entity entity) {
-        return entity != null && entity.mcc$entity != null && entity.mcc$entity.isCrouching();
+        if (entity == null) return false;
+        if (entity.mcc$entity != null && entity.mcc$entity.isCrouching()) return true;
+        return !(entity.mcc$entity instanceof net.minecraft.world.entity.player.Player) && entity.isSneaking();
     }
 
     public static int elytraTicks(Entity entity) {

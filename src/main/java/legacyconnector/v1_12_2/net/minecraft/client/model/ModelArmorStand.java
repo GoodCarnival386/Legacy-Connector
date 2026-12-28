@@ -78,7 +78,7 @@ public class ModelArmorStand extends ModelArmorStandArmor {
         if (isChild) {
             GlStateManager.scale(0.5F, 0.5F, 0.5F);
             GlStateManager.translate(0.0F, 24.0F * scale, 0.0F);
-        }
+        } else if (entityIn != null && entityIn.isSneaking()) GlStateManager.translate(0.0F, 0.2F, 0.0F);
         standRightSide.render(scale);
         standLeftSide.render(scale);
         standWaist.render(scale);

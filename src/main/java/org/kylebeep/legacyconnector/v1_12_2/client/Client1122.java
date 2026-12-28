@@ -87,11 +87,8 @@ public final class Client1122 {
         });
         modBus.addListener((TextureAtlasStitchedEvent e) -> {
             if (!e.getAtlas().location().equals(TextureAtlas.LOCATION_BLOCKS) || !present()) return;
-            TextureMap.mcc$blocks().mcc$synchronize();
             try {
-                MinecraftForge.EVENT_BUS.post(new TextureStitchEvent.Post(TextureMap.mcc$blocks()));
-            } catch (RuntimeException | LinkageError ex) {
-                RenderErrors1122.report("posting TextureStitchEvent.Post", ex);
+                STITCH_POST.atlasBuilt(TextureMap.mcc$blocks()::mcc$synchronize);
             } finally {
                 AfterFirstAtlas1122.complete();
             }
@@ -220,6 +217,10 @@ public final class Client1122 {
         });
     }
 
+    /** On the game's thread, where Forge 1.12.2 posted it: handlers may make GL objects. */
+    private static final StitchPost1122 STITCH_POST = new StitchPost1122(() -> org.kylebeep.legacyconnector.client.GameThreadCalls.run("TextureStitchEvent.Post",
+            () -> MinecraftForge.EVENT_BUS.post(new TextureStitchEvent.Post(TextureMap.mcc$blocks()))));
+
     /** ModelBakeEvent: mods look up and replace baked models by legacy location. */
     private static void onModifyBaking(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
         if (!present()) return;
@@ -229,6 +230,7 @@ public final class Client1122 {
         CustomModels1122.setBaking(event.getModels());
         var textureGetter = event.getTextureGetter();
         Sprites1122.setBaking(id -> textureGetter.apply(new net.minecraft.client.resources.model.Material(TextureAtlas.LOCATION_BLOCKS, id)));
+        STITCH_POST.beforeBake(() -> TextureMap.mcc$blocks().mcc$place(Sprites1122::sprite));
         try {
             CustomModels1122.bakeInto(event.getModels());
         } catch (RuntimeException | LinkageError e) {
