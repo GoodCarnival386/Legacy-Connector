@@ -41,7 +41,35 @@ import java.util.TreeSet;
  * String constants are left alone (ModLoader looks mods up by simple class name; reflection by obfuscated name is handled at run time).
  */
 public final class BetaDeobfuscator {
+    /**
+     * The armor texture names of the jar's own copy of the player renderer, one a line, by render index. Before {@code ModLoader.AddArmor} (and for mods
+     * that did not use it) an armor set was one more name in that class's list, and the set's items were made with its place in the list.
+     */
+    public static final String ARMOR_NAMES = "META-INF/legacyconnector-armor-names.txt";
+    private static final List<String> GAME_ARMOR = List.of("cloth", "chain", "iron", "diamond", "gold");
+
     private BetaDeobfuscator() {}
+
+    /** The list of names a player renderer's static initializer makes, if it starts with the game's five; else empty. */
+    static List<String> armorNames(byte[] renderer) {
+        org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
+        try {
+            new ClassReader(renderer).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        } catch (RuntimeException e) {
+            return List.of();
+        }
+        for (var method : node.methods) {
+            if (!method.name.equals("<clinit>")) continue;
+            List<String> names = new ArrayList<>();
+            for (var insn : method.instructions) {
+                if (insn.getOpcode() == org.objectweb.asm.Opcodes.ANEWARRAY) names.clear();
+                else if (insn instanceof org.objectweb.asm.tree.LdcInsnNode ldc && ldc.cst instanceof String s) names.add(s);
+                else if (insn.getOpcode() == org.objectweb.asm.Opcodes.PUTSTATIC && names.size() >= GAME_ARMOR.size()
+                        && names.subList(0, GAME_ARMOR.size()).equals(GAME_ARMOR)) return names;
+            }
+        }
+        return List.of();
+    }
 
     /** Local view of a class of the jar: supertypes and declared fields (name:desc). */
     private record Local(String superName, String[] interfaces, Set<String> fields, List<String[]> methods) {}
@@ -52,6 +80,11 @@ public final class BetaDeobfuscator {
     }
 
     public static List<String> apply(LegacyJar jar,Map<String,byte[]> classes,ShimIndex shim) {
+        return apply(jar,classes,new HashMap<>(),shim);
+    }
+
+    /** {@code resources} takes what the runtime needs of the dropped copies of game classes ({@link #ARMOR_NAMES}). */
+    public static List<String> apply(LegacyJar jar,Map<String,byte[]> classes,Map<String,byte[]> resources,ShimIndex shim) {
         List<String> notes = new ArrayList<>();
         BetaMappings.Names names = BetaMappings.get().side(BetaJars.side(jar));
         String pkg = BetaJars.packageOf(jar);
@@ -75,8 +108,16 @@ public final class BetaDeobfuscator {
         Map<String, String> localMoved = new HashMap<>();
         for (String name : List.copyOf(classes.keySet())) {
             if (names.isVanilla(name)) {
-                baseEdits.add(names.classes.get(name));
-                classes.remove(name);
+                String game = names.classes.get(name);
+                baseEdits.add(game);
+                byte[] copy = classes.remove(name);
+                if (game.equals("net/minecraft/client/render/entity/PlayerEntityRenderer")) {
+                    List<String> armor = armorNames(copy);
+                    if (armor.size() > GAME_ARMOR.size()) {
+                        resources.put(ARMOR_NAMES, String.join("\n", armor).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        notes.add("Armor textures of the jar's own player renderer: " + armor.subList(GAME_ARMOR.size(), armor.size()));
+                    }
+                }
                 continue;
             }
             if (BetaJars.apiName(name) != null) {

@@ -373,9 +373,14 @@ public class ForgeHooks {
 
     /** The distance times what {@code PlayerEvent.Visibility} answers, at most {@code maxXZDistance}; sneaking and the like are the caller's. */
     public static double getPlayerVisibilityDistance(EntityPlayer player, double xzDistance, double maxXZDistance) {
+        return mcc$visibilityDistance(null, player, xzDistance, maxXZDistance);
+    }
+
+    /** The same with the mob that looks, which modern handlers of the event may ask for. */
+    public static double mcc$visibilityDistance(net.minecraft.world.entity.Entity hunter, EntityPlayer player, double xzDistance, double maxXZDistance) {
         var p = player == null ? null : player.mcc$player();
         if (p == null) return xzDistance;
-        double value = CommonHooks.getEntityVisibilityMultiplier(p, null, 1.0D) * xzDistance;
+        double value = CommonHooks.getEntityVisibilityMultiplier(p, hunter, 1.0D) * xzDistance;
         return value >= maxXZDistance ? maxXZDistance : value;
     }
 

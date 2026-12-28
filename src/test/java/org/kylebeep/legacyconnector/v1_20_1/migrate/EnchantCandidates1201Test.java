@@ -55,6 +55,14 @@ class EnchantCandidates1201Test {
     }
 
     @Test
+    void anOldCallRollsDiscoverableEnchantmentsOnly() {
+        Holder<Enchantment> hidden = enchantment("hidden");
+        List<Holder<Enchantment>> all = List.of(SHARPNESS, MENDING, SOUL_SPEED, hidden);
+        assertEquals(List.of(SHARPNESS, MENDING), EnchantCandidates1201.rollable(all.stream(), true, h -> h != hidden).toList());
+        assertEquals(List.of(SHARPNESS), EnchantCandidates1201.rollable(all.stream(), false, h -> h != hidden).toList());
+    }
+
+    @Test
     void aReplacedFlagChangesTheCandidates() {
         List<Holder<Enchantment>> table = List.of(SHARPNESS);
         assertEquals(List.of(SHARPNESS, MENDING), EnchantCandidates1201.replaced(table, true, Stream.of(SHARPNESS, MENDING, SOUL_SPEED)), "soul speed was never rolled");

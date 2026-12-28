@@ -97,6 +97,24 @@ class CombatTargetsB173Test {
         assertSame(creative,CombatTargetsB173.closest(actor.world,actor,32,"combat-site"));
         assertTrue(actor.world.getEntities(null,null).contains(spectator));
     }
+    @Test void aModernHandlerHidesThePlayerFromTheMobItNames()throws Exception {
+        var actor=proven();var near=player(actor.world,3,false,false);var far=player(actor.world,9,false,false);
+        var other=proven();var same=player(other.world,3,false,false);
+        double[] factor={0};
+        org.kylebeep.legacyconnector.Visibility.with(e->{if(e.getEntity()==near.mcc$modern&&e.getLookingEntity()==actor.mcc$modern||e.getLookingEntity()==other.mcc$modern)e.modifyVisibility(factor[0]);},()->{
+            try(var scope=CombatTargetsB173.enter(actor)){
+                assertSame(far,CombatTargetsB173.closest(actor.world,actor,16,"combat-site"));
+                assertSame(far,CombatTargetsB173.closest(actor.world,actor,-1,"combat-site"));
+                factor[0]=.25;assertSame(near,CombatTargetsB173.closest(actor.world,actor,16,"combat-site"));
+                assertSame(far,CombatTargetsB173.closest(actor.world,actor,10,"combat-site"));
+            }
+            try(var scope=CombatTargetsB173.enter(other)){
+                assertSame(same,CombatTargetsB173.closest(other.world,other,-1,"combat-site"));
+                assertNull(CombatTargetsB173.closest(other.world,other,10,"combat-site"));
+            }
+        });
+        try(var scope=CombatTargetsB173.enter(actor)){assertSame(near,CombatTargetsB173.closest(actor.world,actor,10,"combat-site"));}
+    }
     @Test void modeChangeClearsOnlyProvenCombatFieldAndCanonicalTargetWithoutChangingOwnerFollow()throws Exception {
         var actor=proven();var target=player(actor.world,1,false,false);actor.prey=target;actor.owner=target;actor.target=target;
         CombatTargetsB173.beforeAI(actor);assertSame(target,actor.prey);
