@@ -360,28 +360,31 @@ public final class ClientArrays {
         }
     }
 
-    /** The arrays, the bound buffers and the selected unit, as {@code glPushClientAttrib} saved them; null for a push without that part. */
-    private record Saved(Pointer[] pointers, int array, int elements, int unit) {}
+    /** The arrays, the bound buffers and the selected unit, and how pixels lie in memory, as {@code glPushClientAttrib} saved them; null for a part it left out. */
+    private record Saved(Pointer[] pointers, int array, int elements, int unit, int[] store) {}
 
-    private static final java.util.ArrayDeque<java.util.Optional<Saved>> SAVED = new java.util.ArrayDeque<>();
-    private static final int CLIENT_VERTEX_ARRAY_BIT = 2, MAX_SAVED = 16;
+    private static final java.util.ArrayDeque<Saved> SAVED = new java.util.ArrayDeque<>();
+    private static final int CLIENT_PIXEL_STORE_BIT = 1, CLIENT_VERTEX_ARRAY_BIT = 2, MAX_SAVED = 16;
 
-    /** {@code glPushClientAttrib}, the part of the vertex arrays (GL_CLIENT_VERTEX_ARRAY_BIT). */
+    /** {@code glPushClientAttrib}: the vertex arrays (GL_CLIENT_VERTEX_ARRAY_BIT) and the unpack half of the pixel store (GL_CLIENT_PIXEL_STORE_BIT). */
     public static void push(int mask) {
         if (SAVED.size() >= MAX_SAVED) return;
+        int[] store = (mask & CLIENT_PIXEL_STORE_BIT) != 0 ? PixelTransfer.stored() : null;
         if ((mask & CLIENT_VERTEX_ARRAY_BIT) == 0) {
-            SAVED.push(java.util.Optional.empty());
+            SAVED.push(new Saved(null, 0, 0, 0, store));
             return;
         }
         Pointer[] now = {VERTEX, NORMAL, TEXCOORD, COLOR, LIGHT}, kept = new Pointer[now.length];
         for (int i = 0; i < now.length; i++) (kept[i] = new Pointer()).set(now[i]);
-        SAVED.push(java.util.Optional.of(new Saved(kept, boundArray, boundElements, clientUnit)));
+        SAVED.push(new Saved(kept, boundArray, boundElements, clientUnit, store));
     }
 
     /** {@code glPopClientAttrib}. */
     public static void pop() {
-        Saved s = SAVED.isEmpty() ? null : SAVED.pop().orElse(null);
-        if (s == null) return;
+        if (SAVED.isEmpty()) return;
+        Saved s = SAVED.pop();
+        if (s.store != null) PixelTransfer.restoreStore(s.store);
+        if (s.pointers == null) return;
         Pointer[] now = {VERTEX, NORMAL, TEXCOORD, COLOR, LIGHT};
         for (int i = 0; i < now.length; i++) now[i].set(s.pointers[i]);
         boundArray = alive(s.array);

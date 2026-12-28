@@ -1860,6 +1860,16 @@ public class GL11 extends GL11Guard {
 
     // ------------------------------------------------------------------ pixel transfer (client/PixelTransfer)
 
+    public static void glPixelStorei(int pname, int value) {
+        if (!RenderSystem.isOnRenderThread()) return;
+        PixelTransfer.store(pname, value);
+        GL11Guard.glPixelStorei(pname, value);
+    }
+
+    public static void glPixelStoref(int pname, float value) {
+        glPixelStorei(pname, Math.round(value));
+    }
+
     public static void glPixelTransferf(int pname, float value) {
         if (DisplayLists.recording() && DisplayLists.record(() -> glPixelTransferf(pname, value))) return;
         PixelTransfer.set(pname, value);
