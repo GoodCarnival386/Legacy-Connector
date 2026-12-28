@@ -104,11 +104,12 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         }
     }
 
-    /** {@link #mcc$registryOrNull}; for the biomes before any world what mods registered so far and the game's own, as {@code ForgeRegistries.BIOMES} held them. */
+    /** {@link #mcc$registryOrNull}; for the biomes before any world what mods registered so far and the game's own, as {@code ForgeRegistries.BIOMES} held them up to 1.19.2. */
     @SuppressWarnings("unchecked")
     private Registry<V> mcc$listed() {
         Registry<V> r = mcc$registryOrNull();
         return r == null && ((Object) mcc$key()) == net.minecraft.core.registries.Registries.BIOME
+                && org.kylebeep.legacyconnector.v1_20_1.ObjectHolders1201.biomesInRegistry(org.kylebeep.legacyconnector.util.LegacyCallers.callerWrittenFor())
                 ? (Registry<V>) org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registry("BIOME") : r;
     }
 

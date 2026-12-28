@@ -26,8 +26,8 @@ public final class ObjectHolders1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Forge1201");
     private static final String DESC = "Llegacyconnector/v1_20_1/net/minecraftforge/registries/ObjectHolder;";
 
-    /** A field to fill: where, which registry (name, or the guess from the field type), which entry. */
-    private record Holder(Field field, String registry, ResourceLocation key) {}
+    /** A field to fill: where, which registry (name, or the guess from the field type), which entry, and the Minecraft version its mod was made for. */
+    private record Holder(Field field, String registry, ResourceLocation key, String source) {}
 
     private static List<Holder> pending;
     private static int filled;
@@ -73,6 +73,7 @@ public final class ObjectHolders1201 {
             if (!seen.add(file)) continue;
             var scan = file.getScanResult();
             if (scan == null) continue;
+            String source = Forge1201Runtime.sourceVersion(id);
             // a class-level holder's value is the namespace of its fields' own holders that name no namespace (Forge 36; a class of mod
             // thermal_expansion annotated @ObjectHolder("thermal") holds thermal:machine_furnace in a field marked @ObjectHolder("machine_furnace"))
             Map<String, String> classNamespace = new java.util.HashMap<>();
@@ -96,13 +97,13 @@ public final class ObjectHolders1201 {
                             if (!Modifier.isStatic(m) || !Modifier.isPublic(m) || f.getType().isPrimitive()) continue;
                             if (hasOwnHolder(f)) continue;
                             String ns = value.isEmpty() ? id : value;
-                            out.add(new Holder(f, registry, ResourceLocation.fromNamespaceAndPath(ns, f.getName().toLowerCase(Locale.ROOT))));
+                            out.add(new Holder(f, registry, ResourceLocation.fromNamespaceAndPath(ns, f.getName().toLowerCase(Locale.ROOT)), source));
                         }
                     } else {
                         Field f = owner.getDeclaredField(a.memberName());
                         if (!Modifier.isStatic(f.getModifiers())) continue;
                         ResourceLocation key = ResourceLocation.tryParse(value.contains(":") ? value : classNamespace.getOrDefault(className, id) + ":" + value);
-                        if (key != null) out.add(new Holder(f, registry, key));
+                        if (key != null) out.add(new Holder(f, registry, key, source));
                     }
                 } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
                     LOG.warn("{}: cannot read the object holder {}.{}: {}", id, className, a.memberName(), e.toString());
@@ -121,6 +122,11 @@ public final class ObjectHolders1201 {
         return o instanceof String s ? s : "";
     }
 
+    /** For tests: whether the field got its entry, as a holder of a mod made for {@code source}. */
+    static boolean fill(Field field, String registry, ResourceLocation key, String source) {
+        return fill(new Holder(field, registry, key, source));
+    }
+
     private static boolean fill(Holder h) {
         Object value;
         if (enchantment(h)) {
@@ -130,10 +136,12 @@ public final class ObjectHolders1201 {
             if (value == null && "minecraft".equals(h.key.getNamespace())) value = org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantment.ofId(h.key);
             if (value == null) return false;
         } else if (isBiome(h.registry, h.field.getType())) {
-            value = biome(h.key);
-        } else if (net.minecraft.world.entity.decoration.PaintingVariant.class.isAssignableFrom(h.field.getType())) {
-            // paintings are data too; what the painting event registered is kept with the data files made from it
-            value = org.kylebeep.legacyconnector.v1_19_2.migrate.WorldgenData1192.recordedValue(net.minecraft.core.registries.Registries.PAINTING_VARIANT, h.key);
+            value = biome(h.key, h.source);
+        } else if (isPainting(h.registry, h.field.getType())) {
+            value = painting(h.key);
+        } else if (h.registry.isEmpty() && org.kylebeep.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.class.isAssignableFrom(h.field.getType())) {
+            // Forge 36's surface builders: a biome made at the biome event names its builder from such a field; the game's own were in that registry too
+            value = org.kylebeep.legacyconnector.v1_16_5.world.SurfaceBuilders1165.get(h.key.toString());
         } else {
             Registry<?> registry = registryOf(h);
             if (registry == null || !registry.containsKey(h.key)) return false;
@@ -156,6 +164,21 @@ public final class ObjectHolders1201 {
         return net.minecraft.core.registries.Registries.BIOME.location().equals(ResourceLocation.tryParse(registry));
     }
 
+    /** Paintings are data too: Forge's painting registry, named ({@code minecraft:motive} before 1.19) or picked by the field's type. */
+    static boolean isPainting(String registry, Class<?> type) {
+        if (registry.isEmpty()) return net.minecraft.world.entity.decoration.PaintingVariant.class.isAssignableFrom(type);
+        ResourceLocation name = ResourceLocation.tryParse(registry);
+        return net.minecraft.core.registries.Registries.PAINTING_VARIANT.location().equals(name) || ResourceLocation.withDefaultNamespace("motive").equals(name);
+    }
+
+    /** The painting a mod registered as {@code id} (kept with the data files made from it), or the game's own once the biome event is over, or null. */
+    private static Object painting(ResourceLocation id) {
+        Object own = org.kylebeep.legacyconnector.v1_19_2.migrate.WorldgenData1192.recordedValue(net.minecraft.core.registries.Registries.PAINTING_VARIANT, id);
+        if (own != null || !biomesPosted) return own;
+        var paintings = org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.paintingVariants();
+        return paintings.containsKey(id) ? paintings.get(id) : null;
+    }
+
     private static volatile boolean biomesPosted;
 
     /** Forge filled the holders after the biome event too: a mod adds its biomes to the biome lists from these fields at common setup. */
@@ -165,15 +188,25 @@ public final class ObjectHolders1201 {
     }
 
     /**
-     * The biome a mod registered as {@code id}, or null. The game's own only once the biome event is over: asking for one builds the game's world data,
-     * too early while blocks and features still register.
+     * The biome a mod registered as {@code id}, or null. The game's own, also under the name it had before 1.18, only once the biome event is over: asking
+     * for one builds the game's world data, too early while blocks and features still register. Not for a mod made for 1.19.3 or later ({@link #biomesInRegistry}).
      */
-    public static Object biome(ResourceLocation id) {
+    public static Object biome(ResourceLocation id, String source) {
         var key = net.minecraft.core.registries.Registries.BIOME;
         if (org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registeredIds(key).contains(id)) {
             return org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.getBeforeWorld(key, id);
         }
-        return biomesPosted ? org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.vanillaValue(key, id) : null;
+        if (!biomesPosted || !biomesInRegistry(source)) return null;
+        ResourceLocation now = org.kylebeep.legacyconnector.v1_16_5.world.BiomeNames1165.currentName(id);
+        return org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.vanillaValue(key, now == null ? id : now);
+    }
+
+    /**
+     * Whether Forge's biome registry held the game's own biomes while mods loaded, in the version a mod was made for: up to 1.19.2 the game made them in
+     * code; since 1.19.3 they are the world's data, and only what mods registered was there.
+     */
+    public static boolean biomesInRegistry(String source) {
+        return !source.startsWith("1.19.3") && !source.startsWith("1.19.4") && !source.startsWith("1.20");
     }
 
     private static boolean enchantment(Holder h) {
@@ -260,8 +293,6 @@ public final class ObjectHolders1201 {
             m.put(net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacerType.class, BuiltInRegistries.FOLIAGE_PLACER_TYPE);
             m.put(net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType.class, BuiltInRegistries.TREE_DECORATOR_TYPE);
             m.put(net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacerType.class, BuiltInRegistries.TRUNK_PLACER_TYPE);
-            // Forge 36's surface builders: a biome made at the biome event names its builder from such a field
-            m.put(org.kylebeep.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.class, org.kylebeep.legacyconnector.v1_16_5.world.SurfaceBuilders1165.own());
             // the layer's registries for Forge 36/37's decorators and block placer types (no 1.21.1 registry): a 1.16 mod's holder of its own
             // decorator ({@code @ObjectHolder("mod:name") Placement}) names no registry either
             layerRegistry(m, "org.kylebeep.legacyconnector.v1_17_1.world.FeatureDecorator1171", "decorator_1171");
