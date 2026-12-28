@@ -870,8 +870,12 @@ public final class ItemBridge {
         }
     }
 
-    /** The metas each item's getSubItems listed while it was registered (not the unlisted ones the layer found itself). */
-    private static final Map<Item, TreeSet<Integer>> LISTED_AT_REGISTRATION = new java.util.IdentityHashMap<>();
+    /**
+     * The metas each item's getSubItems listed while it was registered (not the unlisted ones the layer found itself), in the order of registration:
+     * late subtypes are named in this order, and of several with the same name the first one gets it (a random order named them differently in
+     * every new game folder, so on a server and its clients too).
+     */
+    static final Map<Item, TreeSet<Integer>> LISTED_AT_REGISTRATION = new it.unimi.dsi.fastutil.objects.Reference2ObjectLinkedOpenHashMap<>();
     /** Each subtype item's variant registration, run again for subtypes it lists only once every mod has loaded. */
     private static final Map<Item, Runnable> GROWERS = new java.util.IdentityHashMap<>();
     /** Variants of subtypes their item listed at registration and no longer lists once every mod has loaded. */
@@ -888,8 +892,7 @@ public final class ItemBridge {
         int hidden = 0;
         int grownItems = 0;
         int before = BuiltInRegistries.ITEM.size();
-        for (var e : LISTED_AT_REGISTRATION.entrySet()) {
-            Item item = e.getKey();
+        for (Item item : new ArrayList<>(LISTED_AT_REGISTRATION.keySet())) {
             java.util.Set<Integer> now = listedNow(item);
             if (now == null || now.isEmpty()) continue; // a list that fails or is empty now proves nothing
             // subtypes added after the item's mod finished init (another mod's IMC or postInit: materials sent to Tinkers' Construct make
@@ -905,7 +908,7 @@ public final class ItemBridge {
                     LOG.warn("Late subtypes of {} could not be registered", item, ex);
                 }
             }
-            for (int meta : e.getValue()) {
+            for (int meta : LISTED_AT_REGISTRATION.get(item)) {
                 // an item lists differently after init for many reasons (charged tools listed charged only, ores listed by config):
                 // only a subtype the item can no longer even name is one it stopped handling
                 if (now.contains(meta) || meta == 0 || namesSubtype(item, meta)) continue;

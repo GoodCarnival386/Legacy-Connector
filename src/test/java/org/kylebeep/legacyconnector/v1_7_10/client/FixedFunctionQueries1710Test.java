@@ -62,6 +62,9 @@ class FixedFunctionQueries1710Test {
     @Test
     void shadeModelRescalingAndFogAnswer() {
         try {
+            // what the game had set whenever it called a mod (the end of RenderHelper.enableStandardItemLighting)
+            assertEquals(0x1D00, GL11.glGetInteger(2900));
+            RenderContext.setShadeModel(0x1D01);
             assertEquals(0x1D01, GL11.glGetInteger(2900));
             RenderContext.setShadeModel(0x1D00);
             assertEquals(0x1D00, GL11.glGetInteger(2900));
@@ -73,8 +76,7 @@ class FixedFunctionQueries1710Test {
             assertEquals(0x2601, GL11.glGetInteger(2917));
             GL11.glGetFloat(2918, java.nio.FloatBuffer.allocate(16));
         } finally {
-            RenderContext.setShadeModel(0x1D01);
-            RenderContext.setRescaleNormal(false);
+            RenderContext.resetState();
         }
     }
 

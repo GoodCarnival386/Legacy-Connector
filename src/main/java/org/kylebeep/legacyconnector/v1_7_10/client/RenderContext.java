@@ -182,10 +182,24 @@ public final class RenderContext {
         int frontFace = 2305; // GL_CCW
         /** glShadeModel(GL_FLAT): every corner of a primitive takes its provoking vertex's colour (see quad). */
         boolean flat;
+        /**
+         * glShadeModel(GL_SMOOTH) was asked for. The original game had GL flat whenever a mod drew: RenderHelper.enableStandardItemLighting ends with
+         * GL_FLAT, and what turns smooth on (terrain, water, a gradient) turns it off again. So the light is blended over a face only for a renderer
+         * that asks. Colours are still blended unless flat is asked for ({@link #flat}).
+         */
+        boolean smooth;
         /** The corner (0-3) of the quads being emitted whose colour flat shading uses: the GL provoking vertex of the draw's primitive mode. */
         int provoking = 3;
         /** The provoking corner's colour while a quad is emitted with flat shading. */
         long flatColor;
+        /**
+         * The draw being emitted set a normal per face or vertex: GL lit each corner by its own normal and blended the light over the primitive
+         * (GL_SMOOTH), or lit all of it as its provoking corner (GL_FLAT). One normal for all corners showed every triangle of a round model
+         * as a facet of its own.
+         */
+        boolean cornerNormals;
+        /** The corner whose normal lights the whole quad being emitted (flat shading), or null when each corner has its own light. */
+        double[] litBy;
         int alphaFunc = 516; // Vanilla Minecraft enables GL_GREATER, 0.1 during client startup.
         float alphaRef = 0.1f;
         boolean blend;
@@ -1129,6 +1143,8 @@ public final class RenderContext {
         bindNow(RawGlTextures.location(glId));
     }
 
+    private static final ResourceLocation INVENTORY = ResourceLocation.withDefaultNamespace("textures/gui/container/inventory.png");
+
     private static void bindNow(ResourceLocation rl) {
         // the vanilla sheets 1.20.2 split into sprites, composed the first time they are bound by any path (1.12's GuiUtils binds the button
         // sheet here directly: Techguns' redstone and security buttons drew the missing texture as their frame)
@@ -1136,6 +1152,7 @@ public final class RenderContext {
             if (rl.equals(LegacyWidgets.LOCATION)) LegacyWidgets.ensure();
             else if (rl.equals(LegacyCreativeTabs.LOCATION)) LegacyCreativeTabs.ensure();
             else if (rl.equals(LegacyIcons.LOCATION)) LegacyIcons.ensure();
+            else if (rl.equals(INVENTORY)) rl = org.kylebeep.legacyconnector.core.client.LegacySplitSheets.LEGACY_INVENTORY; // with the effects' icons
         }
         checkExists(rl);
         State st = st();
@@ -1784,6 +1801,7 @@ public final class RenderContext {
     public static void standardLights(boolean slotLights) {
         setLighting(true);
         State s = st();
+        s.smooth = false; // the original ends with glShadeModel(GL_FLAT)
         if (gui(s) == null && s.slotLight == null) return;
         PoseStack p = pose(s);
         if (p == null) return;
@@ -1885,7 +1903,7 @@ public final class RenderContext {
         switch (pname) {
             case 0x0BC1: return s.alphaFunc; // GL_ALPHA_TEST_FUNC
             case 0x0BC2: return s.alphaRef; // GL_ALPHA_TEST_REF
-            case 0x0B54: return s.flat ? 0x1D00 : 0x1D01; // GL_SHADE_MODEL
+            case 0x0B54: return s.smooth ? 0x1D01 : 0x1D00; // GL_SHADE_MODEL
             case 0x0BA0: return s.matrixMode; // GL_MATRIX_MODE
             case LegacyFog.GL_FOG_START, LegacyFog.GL_FOG_END, LegacyFog.GL_FOG_DENSITY, LegacyFog.GL_FOG_MODE: return LegacyFog.current(pname);
             default:
@@ -2234,7 +2252,9 @@ public final class RenderContext {
 
     /** glShadeModel: GL_FLAT (0x1D00) gives every corner of a primitive its provoking vertex's colour as it is emitted (see quad). */
     public static void setShadeModel(int mode) {
-        st().flat = mode == 0x1D00;
+        State s = st();
+        s.flat = mode == 0x1D00;
+        s.smooth = mode == 0x1D01;
     }
 
     /** Before a legacy stencil change: what a screen batched was drawn under the previous stencil state in 1.7.10. */
@@ -2481,6 +2501,7 @@ public final class RenderContext {
         if (s.box != null) grow(s, v0, v1, v2, v3);
         // glShadeModel(GL_FLAT): the primitive's provoking vertex colours all of it (taken before a texgen grid cuts the quad up)
         if (s.flat && !s.texGenSub) s.flatColor = color(s, s.provoking == 0 ? v0 : s.provoking == 1 ? v1 : s.provoking == 2 ? v2 : v3);
+        if (s.cornerNormals && !s.texGenSub) s.litBy = s.smooth ? null : s.provoking == 0 ? v0 : s.provoking == 1 ? v1 : s.provoking == 2 ? v2 : v3;
         // projective texture coordinates divided per fragment by the fixed-function programs, as GL does: the corners keep their own UVs
         boolean gpuTex = !s.texGenSub && s.capture == null && projectiveTexture(s) && !depthOnlyMask(s)
                 && LegacyFixedFunction.projectiveAvailable(gui(s) == null);
@@ -2578,10 +2599,33 @@ public final class RenderContext {
         PoseStack.Pose last = p.last();
         boolean entity = entityFormat(s);
         int overlay = overlay(s, s.frames.peek());
+        if (entity && s.cornerNormals) {
+            emitOwnNormal(s, buffer, last, overlay, v0, s.litBy, nx, ny, nz);
+            emitOwnNormal(s, buffer, last, overlay, v1, s.litBy, nx, ny, nz);
+            emitOwnNormal(s, buffer, last, overlay, v2, s.litBy, nx, ny, nz);
+            emitOwnNormal(s, buffer, last, overlay, v3, s.litBy, nx, ny, nz);
+            return;
+        }
         emitCorner(s, buffer, last, entity, overlay, v0, nx, ny, nz);
         emitCorner(s, buffer, last, entity, overlay, v1, nx, ny, nz);
         emitCorner(s, buffer, last, entity, overlay, v2, nx, ny, nz);
         emitCorner(s, buffer, last, entity, overlay, v3, nx, ny, nz);
+    }
+
+    /** A corner lit by the normal of {@code lit} (null: its own), or by the quad's where that corner has none. */
+    private static void emitOwnNormal(State s, VertexConsumer buffer, PoseStack.Pose last, int overlay, double[] corner, double[] lit, float nx, float ny,
+            float nz) {
+        double[] from = lit == null ? corner : lit;
+        int p = from.length > 9 ? (int) from[9] : 0;
+        if ((p & 0x1000000) != 0) {
+            float x = (byte) p, y = (byte) (p >> 8), z = (byte) (p >> 16);
+            float length = (float) Math.sqrt(x * x + y * y + z * z);
+            if (length > 0.0F) {
+                emitCorner(s, buffer, last, true, overlay, corner, x / length, y / length, z / length);
+                return;
+            }
+        }
+        emitCorner(s, buffer, last, true, overlay, corner, nx, ny, nz);
     }
 
     private static volatile Boolean any147;
@@ -2737,6 +2781,7 @@ public final class RenderContext {
         s.cullFace = 1029;
         s.frontFace = 2305;
         s.flat = false;
+        s.smooth = false;
         s.provoking = 3;
         if (RenderSystem.isOnRenderThread()) LegacyFog.resetWorld();
         s.clipMask = 0;
@@ -2751,7 +2796,7 @@ public final class RenderContext {
 
     private record Attribs(int mask, boolean texture2d, boolean blend, int blendSrc, int blendDst, boolean legacyDepthTest,
             boolean depthTest, int depthFunc, boolean depthWrite, int colorWrite, boolean lighting, boolean alphaTest, int alphaFunc, float alphaRef, float r, float g, float b, float a,
-            int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, boolean startCulled, boolean cullSet, int cullFace, int frontFace, boolean flat,
+            int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, boolean startCulled, boolean cullSet, int cullFace, int frontFace, boolean flat, boolean smooth,
             boolean scissor, int[] scissorBox, int[] viewport, int clipMask, float[][] clipPlanes, float lineWidth,
             boolean lineStipple, int stippleFactor, int stipplePattern, boolean logic, int logicOp) {}
 
@@ -2764,7 +2809,7 @@ public final class RenderContext {
         boolean gl = RenderSystem.isOnRenderThread();
         s.attribs.push(new Attribs(mask, s.texture2d, s.blend, s.blendSrc, s.blendDst, s.legacyDepthTest, s.depthTest, s.depthFunc, s.depthWrite,
                 s.colorWrite, s.lighting, s.alphaTest, s.alphaFunc, s.alphaRef, s.r, s.g, s.b, s.a, s.activeUnit, s.lightmap, s.texture, s.sheet,
-                s.fog, s.cull, s.startCulled, s.cullSet, s.cullFace, s.frontFace, s.flat,
+                s.fog, s.cull, s.startCulled, s.cullSet, s.cullFace, s.frontFace, s.flat, s.smooth,
                 // the scissor test, its box and the viewport go to GL at once (not batched): read back from GL, only when the mask saves them
                 // and only on the render thread (the one with a GL context)
                 gl && (mask & (GL_ENABLE_BIT | GL_SCISSOR_BIT)) != 0 && org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST),
@@ -2833,7 +2878,10 @@ public final class RenderContext {
             if (s.cullFace() != st.cullFace) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glCullFace(s.cullFace());
             if (s.frontFace() != st.frontFace) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glFrontFace(s.frontFace());
         }
-        if ((m & GL_LIGHTING_BIT) != 0) st.flat = s.flat(); // glShadeModel
+        if ((m & GL_LIGHTING_BIT) != 0) { // glShadeModel
+            st.flat = s.flat();
+            st.smooth = s.smooth();
+        }
         if ((m & GL_LINE_BIT) != 0) st.lineWidth = s.lineWidth();
         if ((m & (GL_ENABLE_BIT | GL_LINE_BIT)) != 0) st.lineStipple = s.lineStipple();
         if ((m & GL_LINE_BIT) != 0) {
@@ -3126,7 +3174,7 @@ public final class RenderContext {
             boolean additiveAlpha, boolean lighting, boolean lightmap, boolean legacyDepthTest, boolean depthWrite, boolean lineMode, float lineWidth,
             boolean armorLayering, boolean exactDepthState, boolean compatPack, int forcedLight, int blendSrc, int blendDst, int depthFunc,
             int colorWrite, int light, int overlay, int kind, float r, float g, float b, float a, boolean alphaTest, int alphaFunc, float alphaRef,
-            boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat, LegacyFog.WorldFog worldFog,
+            boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat, boolean smooth, LegacyFog.WorldFog worldFog,
             LegacyFog.SkyFog skyFog, boolean projected) {}
 
     /** Calls that could not be baked by reason (1 no frame, 2 screen, 3 no buffers, 4 capture, 5 projection, 6 texture matrix, 7 texgen, 8 bounds, 9 matrix mode, 10 texture unit, 11 glBegin open, 12 item, 13 nested frames, 14 shadow pass); racy counts for logs. */
@@ -3190,7 +3238,7 @@ public final class RenderContext {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
                 s.legacyDepthTest, s.depthWrite, s.lineMode, s.lineWidth, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
-                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog(), bakeSkyFog(s, f), projected(s));
+                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, s.smooth, LegacyFog.worldFog(), bakeSkyFog(s, f), projected(s));
     }
 
     /**
@@ -3357,7 +3405,7 @@ public final class RenderContext {
         return new BakeState(k.texture(), k.sheet(), k.texture2d(), k.blend(), k.depthTest(), k.additive(), k.additiveAlpha(), k.lighting(), k.lightmap(),
                 k.legacyDepthTest(), k.depthWrite(), k.lineMode(), k.lineWidth(), k.armorLayering(), k.exactDepthState(), k.compatPack(), k.forcedLight(), k.blendSrc(),
                 k.blendDst(), k.depthFunc(), k.colorWrite(), k.light(), k.overlay(), k.kind(), 0, 0, 0, 0, k.alphaTest(), k.alphaFunc(), k.alphaRef(),
-                k.fog(), k.cull(), k.startCulled(), k.cullFace(), k.frontFace(), k.flat(), k.worldFog(), k.skyFog(), k.projected());
+                k.fog(), k.cull(), k.startCulled(), k.cullFace(), k.frontFace(), k.flat(), k.smooth(), k.worldFog(), k.skyFog(), k.projected());
     }
 
     /** Ends a baking run and puts the emulated state back as it was at the call (the list ran against it only to be recorded). */
@@ -3397,6 +3445,7 @@ public final class RenderContext {
         s.cullFace = before.cullFace();
         s.frontFace = before.frontFace();
         s.flat = before.flat();
+        s.smooth = before.smooth();
         s.r = before.r();
         s.g = before.g();
         s.b = before.b();
@@ -3449,7 +3498,7 @@ public final class RenderContext {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
                 s.legacyDepthTest, s.depthWrite, s.lineMode, s.lineWidth, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
-                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog(), bakeSkyFog(s, f), projected(s));
+                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, s.smooth, LegacyFog.worldFog(), bakeSkyFog(s, f), projected(s));
     }
 
     // ------------------------------------------------------------------ matrix stack

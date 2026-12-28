@@ -70,7 +70,7 @@ public class Framebuffer {
         framebufferTextureHeight = mcc$target.height;
         framebufferObject = mcc$target.frameBufferId;
         framebufferTexture = mcc$target.getColorTextureId();
-        depthBuffer = useDepth ? mcc$target.getDepthTextureId() : -1;
+        depthBuffer = useDepth ? org.kylebeep.legacyconnector.client.SharedDepth.number(mcc$target.getDepthTextureId()) : -1;
         framebufferFilter = mcc$target.filterMode;
     }
 

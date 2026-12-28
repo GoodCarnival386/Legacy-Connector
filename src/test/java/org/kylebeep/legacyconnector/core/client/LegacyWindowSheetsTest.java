@@ -36,7 +36,7 @@ class LegacyWindowSheetsTest {
     @Test
     void theFlameAndTheArrowAreWhereAFurnaceWindowDrawsThem() {
         try (NativeImage sheet = sheet(1)) {
-            LegacyWindowSheets.restore(parts("furnace"), 256, sheet, name -> name.endsWith("lit_progress") ? marked(14, 14) : marked(24, 16));
+            LegacyWindowSheets.restore(parts("furnace"), sheet, name -> name.endsWith("lit_progress") ? marked(14, 14) : marked(24, 16));
             // AbstractFurnaceScreen: blit(x + 56, y + 36 + 12 - k, 176, 12 - k, 14, k + 1) and blit(x + 79, y + 34, 176, 14, l + 1, 16)
             assertEquals(0xFF000000, sheet.getPixelRGBA(176, 0));
             assertEquals(0xFF000D0D, sheet.getPixelRGBA(189, 13));
@@ -51,24 +51,10 @@ class LegacyWindowSheetsTest {
     void aFinerPackKeepsItsResolutionAndAnAnimationShowsItsFirstPicture() {
         try (NativeImage sheet = sheet(2)) {
             // the flame twice as fine, the arrow as in the game but with three pictures below each other
-            LegacyWindowSheets.restore(parts("furnace"), 256, sheet, name -> name.endsWith("lit_progress") ? marked(28, 28) : marked(24, 48));
+            LegacyWindowSheets.restore(parts("furnace"), sheet, name -> name.endsWith("lit_progress") ? marked(28, 28) : marked(24, 48));
             assertEquals(0xFF001B1B, sheet.getPixelRGBA(379, 27));
             assertEquals(0xFF000F17, sheet.getPixelRGBA(399, 59));
             assertEquals(0xFF000F17, sheet.getPixelRGBA(398, 58));
-        }
-    }
-
-    /** The one sheet of 128 x 128: the 1.20.1 switcher draws from (0, 75) and (26, 75) of it. */
-    @Test
-    void theGameModeSwitchersSmallSheetGetsItsTwoParts() {
-        try (NativeImage sheet = new NativeImage(128, 128, true)) {
-            LegacyWindowSheets.restore(parts("gamemode_switcher"), LegacyWindowSheets.size("gamemode_switcher"), sheet, name -> marked(26, 26));
-            assertEquals(0xFF000000, sheet.getPixelRGBA(0, 75));
-            assertEquals(0xFF001919, sheet.getPixelRGBA(25, 100));
-            assertEquals(0xFF000000, sheet.getPixelRGBA(26, 75));
-            assertEquals(0xFF001919, sheet.getPixelRGBA(51, 100));
-            assertEquals(0, sheet.getPixelRGBA(52, 75));
-            assertEquals(0, sheet.getPixelRGBA(0, 74));
         }
     }
 
@@ -76,7 +62,7 @@ class LegacyWindowSheetsTest {
     void aSheetThatStillHasAPartKeepsIt() {
         try (NativeImage sheet = sheet(1)) {
             sheet.setPixelRGBA(180, 5, 0xFF112233);
-            LegacyWindowSheets.restore(parts("furnace"), 256, sheet, name -> name.endsWith("lit_progress") ? marked(14, 14) : marked(24, 16));
+            LegacyWindowSheets.restore(parts("furnace"), sheet, name -> name.endsWith("lit_progress") ? marked(14, 14) : marked(24, 16));
             assertEquals(0xFF112233, sheet.getPixelRGBA(180, 5));
             assertEquals(0, sheet.getPixelRGBA(176, 0), "nothing of the new flame around the pack's own");
             assertEquals(0xFF000F17, sheet.getPixelRGBA(199, 29));
@@ -86,9 +72,9 @@ class LegacyWindowSheetsTest {
     @Test
     void aMissingSpriteOrAnOddSheetChangesNothing() {
         try (NativeImage sheet = sheet(1); NativeImage odd = new NativeImage(100, 100, true)) {
-            LegacyWindowSheets.restore(parts("anvil"), 256, sheet, name -> null);
+            LegacyWindowSheets.restore(parts("anvil"), sheet, name -> null);
             assertEquals(0, sheet.getPixelRGBA(0, 166));
-            LegacyWindowSheets.restore(parts("anvil"), 256, odd, name -> marked(110, 16));
+            LegacyWindowSheets.restore(parts("anvil"), odd, name -> marked(110, 16));
             assertEquals(0, odd.getPixelRGBA(0, 0));
         }
     }
@@ -101,12 +87,38 @@ class LegacyWindowSheetsTest {
         assertNull(LegacyWindowSheets.of(ResourceLocation.withDefaultNamespace("textures/gui/furnace.png")));
     }
 
+    /** Every sheet in the game's own size, read from its file: a part that lies outside, or a sheet of another size, was never put back. */
+    @Test
+    void everySheetOfTheGameTakesItsParts() throws java.io.IOException {
+        for (String name : LegacyWindowSheets.sheets().keySet()) {
+            String path = "textures/gui/" + (name.equals("book") ? "" : "container/") + name + ".png";
+            List<LegacyWindowSheets.Part> parts = LegacyWindowSheets.of(ResourceLocation.withDefaultNamespace(path));
+            assertNotNull(parts, path);
+            try (var in = net.minecraft.client.Minecraft.class.getResourceAsStream("/assets/minecraft/" + path)) {
+                assertNotNull(in, path);
+                try (NativeImage sheet = NativeImage.read(in)) {
+                    LegacyWindowSheets.restore(parts, sheet, sprite -> marked(200, 200));
+                    for (LegacyWindowSheets.Part part : parts) assertEquals(0xFF000000, sheet.getPixelRGBA(part.x(), part.y()), name + " " + part);
+                }
+            }
+        }
+    }
+
+    /** PageButton of 1.13.2 to 1.20.1: blit(BOOK, x, y, highlighted ? 23 : 0, forward ? 192 : 205, 23, 13). */
+    @Test
+    void theBooksPageArrows() {
+        List<LegacyWindowSheets.Part> arrows = LegacyWindowSheets.of(ResourceLocation.withDefaultNamespace("textures/gui/book.png"));
+        assertEquals(List.of("widget/page_forward 0 192", "widget/page_forward_highlighted 23 192", "widget/page_backward 0 205", "widget/page_backward_highlighted 23 205"),
+                arrows.stream().map(p -> p.sprite() + " " + p.x() + " " + p.y()).toList());
+        assertNull(parts("book"));
+    }
+
     @Test
     void partsStayOnTheirSheetAndApartFromEachOther() {
         LegacyWindowSheets.sheets().forEach((name, parts) -> {
             assertFalse(parts.isEmpty(), name);
             for (LegacyWindowSheets.Part a : parts) {
-                assertTrue(a.x() >= 0 && a.y() >= 0 && a.x() + a.w() <= LegacyWindowSheets.size(name) && a.y() + a.h() <= LegacyWindowSheets.size(name), name + " " + a);
+                assertTrue(a.x() >= 0 && a.y() >= 0 && a.x() + a.w() <= LegacyWindowSheets.size(parts) && a.y() + a.h() <= LegacyWindowSheets.size(parts), name + " " + a);
                 for (LegacyWindowSheets.Part b : parts) {
                     boolean apart = a == b || a.x() + a.w() <= b.x() || b.x() + b.w() <= a.x() || a.y() + a.h() <= b.y() || b.y() + b.h() <= a.y();
                     assertTrue(apart, name + " " + a + " " + b);

@@ -5,6 +5,8 @@
 net/minecraft/client/gui/components/Renderable	render	(IIF)V	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	1,2,3	-	-
 net/minecraft/client/gui/components/AbstractWidget	render	(IIF)V	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	1,2,3	-	-
 net/minecraft/client/gui/components/AbstractWidget	renderButton	(IIF)V	renderButton	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	1,2,3	-	-
+# its render became renderButton (mc-overrides.tsv); other classes of its jar still call render(int, int, float) on it
+net/minecraft/client/gui/components/AbstractWidget	renderButton	(IIF)V	render	(IIF)V	-	-	-
 net/minecraft/client/gui/components/AbstractWidget	renderBg	(Lnet/minecraft/client/Minecraft;II)V	renderBg	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Minecraft;II)V	1,2,3	-	-
 net/minecraft/client/gui/components/AbstractWidget	renderToolTip	(II)V	renderToolTip	(Lcom/mojang/blaze3d/vertex/PoseStack;II)V	1,2	-	-
 net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	renderBg	(FII)V	renderBg	(Lcom/mojang/blaze3d/vertex/PoseStack;FII)V	1,2,3	-	-
