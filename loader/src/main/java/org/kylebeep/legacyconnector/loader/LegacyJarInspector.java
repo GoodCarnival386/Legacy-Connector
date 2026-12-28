@@ -1,14 +1,10 @@
 package org.kylebeep.legacyconnector.loader;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import com.google.gson.stream.JsonReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -1820,18 +1816,7 @@ public final class LegacyJarInspector {
         if (entry == null) return out;
         try (InputStream in = zip.getInputStream(entry)) {
             String text = OldText.decode(in.readAllBytes());
-            JsonReader reader = new JsonReader(new StringReader(text));
-            reader.setLenient(true); // plenty of legacy files have trailing commas or comments
-            JsonElement root = JsonParser.parseReader(reader);
-            JsonArray list = root.isJsonArray() ? root.getAsJsonArray()
-                    : root.getAsJsonObject().getAsJsonArray("modList");
-            if (list == null && root.isJsonObject()) list = root.getAsJsonObject().getAsJsonArray("modlist"); // TreeCapitator, ...
-            if (list == null) return out;
-            for (JsonElement e : list) {
-                if (e.isJsonObject() && e.getAsJsonObject().has("modid")) {
-                    out.put(e.getAsJsonObject().get("modid").getAsString(), e.getAsJsonObject());
-                }
-            }
+            for (JsonObject mod : LenientJson.modInfos(text)) out.put(mod.get("modid").getAsString(), mod);
         } catch (Exception e) {
             jar.notes.add("Could not parse mcmod.info: " + e.getMessage());
         }

@@ -4020,9 +4020,7 @@ public final class Forge1201Transformer {
     }
 
     static boolean looksLikeMixinConfig(byte[] data) {
-        if (data.length > 200_000) return false;
-        String s = new String(data, StandardCharsets.UTF_8);
-        return s.contains("\"package\"") && (s.contains("\"refmap\"") || s.contains("\"mixins\"") || s.contains("\"client\"") || s.contains("\"server\""));
+        return data.length <= 200_000 && org.kylebeep.legacyconnector.loader.LenientJson.mixinConfig(data) != null;
     }
 
     /** Mixin refmaps translate Mojang names to SRG for production; 1.21.1 runs with Mojang names, which the annotations already use. */
