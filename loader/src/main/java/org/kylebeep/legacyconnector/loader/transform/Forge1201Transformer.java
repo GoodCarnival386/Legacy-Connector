@@ -717,6 +717,13 @@ public final class Forge1201Transformer {
         return moved;
     }
 
+    /** A class named inside a string of a mixin annotation: it follows its library as the type references of the same mixin do. */
+    private String libraryClass(String name) {
+        if (!plan.isEmpty() && plan.mapClass(sbsVersion(), name) != null) return name;
+        String moved = relinkMoved(ownClasses, name);
+        return moved != null ? moved : name;
+    }
+
     /** How the jar uses classes it does not declare: TRUE as an interface (implements, invokeinterface), FALSE as a class (extends, new, invokevirtual). */
     private final Map<String, Boolean> usedAsInterface = new HashMap<>();
     /** Classes a native library declares under another package, but as the other kind (class vs interface): not relinked. */
@@ -1884,6 +1891,7 @@ public final class Forge1201Transformer {
                 alienEvoMolangMixinDropped++;
             } else {
                 mixinStats.source = source;
+                mixinStats.library = this::libraryClass;
                 UnlistedMixins.Mark before = unlistedMixins.contains(node.name) ? UnlistedMixins.Mark.of(mixinStats) : null;
                 mixinResigned = Mixin1201.apply(node, srg, hierarchy, tables(), mixinStats, this::mapClass);
                 if (before != null) before.restore(mixinStats, node.name);
