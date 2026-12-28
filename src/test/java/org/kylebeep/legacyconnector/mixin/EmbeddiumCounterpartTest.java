@@ -13,12 +13,11 @@ import org.junit.jupiter.api.Test;
 
 /** Embeddium is Sodium's older branch under other class names: a hook in Sodium has one there too, or a reason why it needs none. */
 class EmbeddiumCounterpartTest {
-    /** Classes that name Sodium and need nothing for Embeddium, with the reason. "Open" ones are still to be done. */
+    /** Classes that name Sodium and need nothing for Embeddium, with the reason. */
     private static final Map<String, String> REASONS = Map.of(
             "SodiumSectionRevisitMixin", "Embeddium's list of sections has no state for one that waits for a running build",
             "SodiumMeshingDrawnAirMixin", "Embeddium leaves out only air that is drawn as nothing",
             "SodiumModelPartsMixin", "open: another way to draw a model with an offset",
-            "SodiumSecondView", "open: the sections in view are gathered elsewhere",
             "SodiumSectionLists", "Embeddium has the old collector itself, the loader leads mods to it (EmbeddiumNames1201)",
             "FusionModelParts", "open: with SodiumModelPartsMixin",
             "FusionQuadTint", "EmbeddiumQuadTintMixin asks its method for Embeddium");
