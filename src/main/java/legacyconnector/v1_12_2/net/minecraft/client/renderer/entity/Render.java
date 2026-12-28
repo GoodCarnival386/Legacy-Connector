@@ -63,6 +63,34 @@ public abstract class Render<T extends Entity> {
         renderLivingLabel(entityIn, name, x, y, z, 64);
     }
 
+    /** A picture turned to the viewer, a block wide, its lower edge a quarter block below the matrix's origin: how 1.12 drew fireballs. */
+    final void mcc$face(T entity, double minU, double maxU, double minV, double maxV) {
+        mcc$face(entity, minU, maxU, minV, maxV, 255, 255, 255, 255);
+    }
+
+    /** {@link #mcc$face} in a colour; the outline's colour while outlines are drawn. */
+    final void mcc$face(T entity, double minU, double maxU, double minV, double maxV, int red, int green, int blue, int alpha) {
+        boolean mirrored = renderManager.options != null && GameSettings.mcc$get$thirdPersonView(renderManager.options) == 2;
+        GlStateManager.rotate(180.0F - renderManager.playerViewY, 0.0F, 1.0F, 0.0F);
+        GlStateManager.rotate((float) (mirrored ? -1 : 1) * -renderManager.playerViewX, 1.0F, 0.0F, 0.0F);
+        if (renderOutlines) {
+            GlStateManager.enableColorMaterial();
+            GlStateManager.enableOutlineMode(getTeamColor(entity));
+        }
+        Tessellator tessellator = Tessellator.getInstance();
+        BufferBuilder buffer = tessellator.getBuffer();
+        buffer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
+        buffer.pos(-0.5D, -0.25D, 0.0D).tex(minU, maxV).color(red, green, blue, alpha).normal(0.0F, 1.0F, 0.0F).endVertex();
+        buffer.pos(0.5D, -0.25D, 0.0D).tex(maxU, maxV).color(red, green, blue, alpha).normal(0.0F, 1.0F, 0.0F).endVertex();
+        buffer.pos(0.5D, 0.75D, 0.0D).tex(maxU, minV).color(red, green, blue, alpha).normal(0.0F, 1.0F, 0.0F).endVertex();
+        buffer.pos(-0.5D, 0.75D, 0.0D).tex(minU, minV).color(red, green, blue, alpha).normal(0.0F, 1.0F, 0.0F).endVertex();
+        tessellator.draw();
+        if (renderOutlines) {
+            GlStateManager.disableOutlineMode();
+            GlStateManager.disableColorMaterial();
+        }
+    }
+
     protected abstract ResourceLocation getEntityTexture(T entity);
 
     protected boolean bindEntityTexture(T entity) {
@@ -182,5 +210,13 @@ public abstract class Render<T extends Entity> {
     /** The shadow radius the modern renderer gives the entity. */
     public float mcc$shadowSize() {
         return shadowSize;
+    }
+
+    /** {@link #mcc$shadowSize()} for this entity: 1.12.2 scaled a mob's shadow with its size and halved a young one's. */
+    public float mcc$shadowSize(Entity entity) {
+        float size = mcc$shadowSize();
+        if (!(entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving living)) return size;
+        size *= living.getRenderSizeModifier();
+        return living.isChild() ? size * 0.5F : size;
     }
 }

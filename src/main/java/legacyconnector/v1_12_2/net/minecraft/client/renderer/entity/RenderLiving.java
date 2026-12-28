@@ -32,8 +32,20 @@ public abstract class RenderLiving<T extends EntityLiving> extends RenderLivingB
         return false;
     }
 
+    /**
+     * Whether the game's own mob is left to the game's renderer. Asked here, not in a doRender of the horse's, the llama's or the wither's renderer: 1.12.2's
+     * have none, so a mod's renderer calls {@code super.doRender(EntityLiving)}, and a bridge method in between would lead back to the mod's.
+     */
+    protected boolean mcc$drawnByTheGame() {
+        return false;
+    }
+
     @Override
     public void doRender(T entity, double x, double y, double z, float entityYaw, float partialTicks) {
+        if (mcc$drawnByTheGame() && entity.mcc$entity != null && !(entity.mcc$entity instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122)) {
+            org.kylebeep.legacyconnector.v1_12_2.client.LegacyEntityRenderer1122.drawModern(entity.mcc$entity, x, y, z, entityYaw, partialTicks);
+            return;
+        }
         super.doRender(entity, x, y, z, entityYaw, partialTicks);
         if (!renderOutlines) renderLeash(entity, x, y, z, entityYaw, partialTicks);
     }
@@ -59,7 +71,7 @@ public abstract class RenderLiving<T extends EntityLiving> extends RenderLivingB
         double cos = Math.cos(holderYaw);
         double sin = Math.sin(holderYaw);
         double pitchSin = Math.sin(holderPitch);
-        if (holder.mcc$entity instanceof net.minecraft.world.entity.decoration.BlockAttachedEntity) {
+        if (holder instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityHanging || holder.mcc$entity instanceof net.minecraft.world.entity.decoration.BlockAttachedEntity) {
             cos = 0.0D;
             sin = 0.0D;
             pitchSin = -1.0D;
