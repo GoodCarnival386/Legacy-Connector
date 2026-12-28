@@ -22,6 +22,23 @@ class UnnamedSubtypes1710Test {
         GeneratedTranslations.putBundled("en_US", "item.example:unnamedGem2.name", "Cut Gem");
     }
 
+    /** Asked while the item is being registered: before it has a modern item, only then does its stack keep a damage value. */
+    private static String asked(Item item, int meta, String registered) {
+        try {
+            var field = ItemBridge.class.getDeclaredField("discovering");
+            field.setAccessible(true);
+            Object outer = field.get(null);
+            field.set(null, item);
+            try {
+                return BlockBridge.nameBeforeItIsSet(item, meta, registered);
+            } finally {
+                field.set(null, outer);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     private static class Rock extends Block {
         String seen;
         Item item;
@@ -38,7 +55,7 @@ class UnnamedSubtypes1710Test {
                     return super.getUnlocalizedName(stack) + stack.getItemDamage();
                 }
             };
-            seen = BlockBridge.nameBeforeItIsSet(item, 1, "Example:" + name);
+            seen = asked(item, 1, "Example:" + name);
             return super.setBlockName(name);
         }
     }
@@ -49,7 +66,7 @@ class UnnamedSubtypes1710Test {
         rock.setBlockName("unnamedRock");
         assertEquals("smooth_elven_rock", rock.seen);
         assertEquals("tile.unnamedRock", rock.getUnlocalizedName());
-        assertNull(BlockBridge.nameBeforeItIsSet(rock.item, 1, "Example:other"), "it has a name now: that one counts");
+        assertNull(asked(rock.item, 1, "Example:other"), "it has a name now: that one counts");
     }
 
     @Test
@@ -60,9 +77,9 @@ class UnnamedSubtypes1710Test {
                 return super.getUnlocalizedName(stack) + stack.getItemDamage();
             }
         };
-        assertEquals("cut_gem", BlockBridge.nameBeforeItIsSet(gem, 2, "example:unnamedGem"));
-        assertNull(BlockBridge.nameBeforeItIsSet(gem, 0, "example:unnamedGem"), "damage 0 is the item itself");
-        assertNull(BlockBridge.nameBeforeItIsSet(gem, 3, "example:unnamedGem"), "no text in the lang file");
+        assertEquals("cut_gem", asked(gem, 2, "example:unnamedGem"));
+        assertNull(asked(gem, 0, "example:unnamedGem"), "damage 0 is the item itself");
+        assertNull(asked(gem, 3, "example:unnamedGem"), "no text in the lang file");
         assertEquals("item.null", gem.getUnlocalizedName(), "left as it was");
     }
 }
