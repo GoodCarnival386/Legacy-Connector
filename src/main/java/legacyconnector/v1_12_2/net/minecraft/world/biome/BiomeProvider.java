@@ -109,6 +109,11 @@ public class BiomeProvider {
 
     private final java.util.Map<String, Boolean> mcc$overrides = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** Whether {@link #getBiomes} has layers or a mod's own code behind it (else it asks {@link #getBiome} block by block). */
+    public final boolean mcc$answersAreas() {
+        return world == null && (biomeIndexLayer != null || overrides("getBiomes", Biome[].class, int.class, int.class, int.class, int.class, boolean.class));
+    }
+
     /** Whether a subclass (a mod's provider) overrides the named method of this class. */
     private boolean overrides(String name, Class<?>... params) {
         return mcc$overrides.computeIfAbsent(name, n -> {

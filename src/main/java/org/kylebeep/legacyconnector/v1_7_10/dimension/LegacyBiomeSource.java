@@ -16,6 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
+import org.kylebeep.legacyconnector.core.worldgen.BiomeSearchAreas;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyBiomes;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns;
 
@@ -178,6 +179,44 @@ public class LegacyBiomeSource extends BiomeSource implements org.kylebeep.legac
             tiles.set(slot, tile);
         }
         return tile.biomes[((qz & (TILE - 1)) << TILE_SHIFT) | (qx & (TILE - 1))];
+    }
+
+    private final BiomeSearchAreas areas = new BiomeSearchAreas();
+
+    /** The game's search, on the biomes of the whole area asked for at once ({@link BiomeSearchAreas}): one worker at a time may ask, and it was one call per 16 x 16 blocks. */
+    @Override
+    public com.mojang.datafixers.util.Pair<net.minecraft.core.BlockPos, Holder<Biome>> findBiomeHorizontal(int x, int y, int z, int radius, int increment,
+            java.util.function.Predicate<Holder<Biome>> filter, net.minecraft.util.RandomSource random, boolean findClosest, Climate.Sampler sampler) {
+        int r = radius >> 2, qx = (x >> 2) - r, qz = (z >> 2) - r, side = 2 * r + 1;
+        Holder<Biome>[] area = findClosest || increment != 1 || !areas.worth(r) ? null : area(qx, qz, side);
+        return area == null ? super.findBiomeHorizontal(x, y, z, radius, increment, filter, random, findClosest, sampler)
+                : BiomeSearchAreas.source(qx, qz, side, area).findBiomeHorizontal(x, y, z, radius, increment, filter, random, false, sampler);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Holder<Biome>[] area(int qx, int qz, int side) {
+        WorldChunkManager m = manager; // set by the first column asked for
+        if (m == null || m instanceof WorldChunkManager.WorldView) return null;
+        Map<Integer, Holder<Biome>> map = byLegacyId();
+        BiomeGenBase[] legacy;
+        try (org.kylebeep.legacyconnector.core.worldgen.GenerationTurns.Turn turn = LegacyGeneration.turn(LegacyGeneration.monitor(m), dimension, qx + side / 2 >> 2, qz + side / 2 >> 2)) {
+            synchronized (LegacyGeneration.monitor(m)) {
+                synchronized (m) {
+                    legacy = areas.quarts(qx, qz, side, (x, z, w, h) -> m.getBiomeGenAt(null, x, z, w, h, false), m::getBiomeGenAt);
+                    LegacyGeneration.tidy(m);
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            return null; // the columns answer, and say what fails
+        }
+        if (legacy == null) return null;
+        Holder<Biome> fallback = fallback();
+        Holder<Biome>[] out = new Holder[legacy.length];
+        for (int i = 0; i < out.length; i++) {
+            Holder<Biome> h = holderOf(legacy[i], map);
+            out[i] = h == null ? fallback : h;
+        }
+        return out;
     }
 
     private Holder<Biome> fallback() {

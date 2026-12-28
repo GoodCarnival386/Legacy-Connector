@@ -192,6 +192,40 @@ public class LegacyBiomeSource1122 extends BiomeSource implements org.kylebeep.l
         return h;
     }
 
+    private final org.kylebeep.legacyconnector.core.worldgen.BiomeSearchAreas areas = new org.kylebeep.legacyconnector.core.worldgen.BiomeSearchAreas();
+
+    /** The game's search, on the biomes of the whole area asked for at once ({@code BiomeSearchAreas}): one worker at a time may ask, and it was one call per 16 x 16 blocks. */
+    @Override
+    public com.mojang.datafixers.util.Pair<net.minecraft.core.BlockPos, Holder<Biome>> findBiomeHorizontal(int x, int y, int z, int radius, int increment,
+            java.util.function.Predicate<Holder<Biome>> filter, net.minecraft.util.RandomSource random, boolean findClosest, Climate.Sampler sampler) {
+        int r = radius >> 2, qx = (x >> 2) - r, qz = (z >> 2) - r, side = 2 * r + 1;
+        Holder<Biome>[] area = findClosest || increment != 1 || !areas.worth(r) ? null : area(qx, qz, side);
+        return area == null ? super.findBiomeHorizontal(x, y, z, radius, increment, filter, random, findClosest, sampler)
+                : org.kylebeep.legacyconnector.core.worldgen.BiomeSearchAreas.source(qx, qz, side, area).findBiomeHorizontal(x, y, z, radius, increment, filter, random, false, sampler);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Holder<Biome>[] area(int qx, int qz, int side) {
+        BiomeProvider p = provider();
+        if (p == null || !p.mcc$answersAreas() || ASKING.get() != null) return null;
+        legacyconnector.v1_12_2.net.minecraft.world.biome.Biome[] legacy;
+        ASKING.set(Boolean.TRUE);
+        try {
+            synchronized (p) {
+                legacy = areas.quarts(qx, qz, side, (x, z, w, h) -> p.getBiomes(null, x, z, w, h, false), (x, z) -> p.getBiome(new BlockPos(x, 0, z)));
+                p.cleanupCache();
+            }
+        } catch (RuntimeException | LinkageError e) {
+            return null; // the columns answer, and say what fails
+        } finally {
+            ASKING.remove();
+        }
+        if (legacy == null) return null;
+        Holder<Biome>[] out = new Holder[legacy.length];
+        for (int i = 0; i < out.length; i++) out[i] = legacy[i] == null ? fallback() : holderOf(legacy[i]);
+        return out;
+    }
+
     /** The exact biomes of one chunk column, filled as they are asked for. */
     private record ExactColumn(long key, legacyconnector.v1_12_2.net.minecraft.world.biome.Biome[] biomes) {}
 
