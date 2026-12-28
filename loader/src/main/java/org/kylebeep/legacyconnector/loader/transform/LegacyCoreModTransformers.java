@@ -300,7 +300,7 @@ public final class LegacyCoreModTransformers {
             embeddedApi.extract(apiJar);
             System.setProperty("java.awt.headless", "true");
             if (side != null) LoaderFlags.SIDE.set(side);
-            ClassLoader parent = LegacyCoreModTransformers.class.getClassLoader();
+            ClassLoader parent = HostClassFiles.of(LegacyCoreModTransformers.class.getClassLoader(), LegacyCoreModTransformers.class.getModule().getLayer());
             ApiLoader apiLoader = new ApiLoader(apiJar.toUri().toURL(), parent);
             Path runtimeClasses = runtimeJar != null ? runtimeJar
                     : LoaderFlags.RUNTIME_CLASSES.get() != null ? Path.of(LoaderFlags.RUNTIME_CLASSES.get()) : null;

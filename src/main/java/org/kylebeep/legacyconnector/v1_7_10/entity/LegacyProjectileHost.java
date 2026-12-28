@@ -684,6 +684,13 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
                 || !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && HostForwards1710.invulnerable(legacy);
     }
 
+    /** A lead ends at a mod's own knot, in the middle of its block, where it does at the game's (0.2 above that one, which stands 0.375 up). */
+    @Override
+    public net.minecraft.world.phys.Vec3 getRopeHoldPosition(float partialTicks) {
+        return legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLeashKnot ? getPosition(partialTicks).add(0.0D, 0.075D, 0.0D)
+                : super.getRopeHoldPosition(partialTicks);
+    }
+
     @Override
     public boolean shouldRenderAtSqrDistance(double distanceSq) {
         Boolean own = HostForwards1710.inRenderRange(legacy, distanceSq);

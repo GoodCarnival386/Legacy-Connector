@@ -6,6 +6,7 @@
 # Taken from Retromod (https://github.com/Bownlux/Retromod, MIT License, (c) 2026 Bownlux): the pre-1.13 moves of
 # LegacyTexturePathMappings.java and the post-flattening rows of texture-migrations.tsv that apply up to 1.21.1. Every row was
 # re-checked against the 1.21.1 client jar: the new file exists and the old one is gone.
+# Not here: entity/zombie/zombie_villager.png (1.6 to 1.8, a zombie with the villager's head below it), a sheet LegacySplitSheets makes under its old name.
 entity/bed/silver.png	entity/bed/light_gray.png
 entity/boat/boat_acacia.png	entity/boat/acacia.png
 entity/boat/boat_birch.png	entity/boat/birch.png
@@ -49,4 +50,3 @@ entity/boat.png	entity/boat/oak.png
 entity/cow/mooshroom.png	entity/cow/red_mooshroom.png
 entity/llama/llama.png	entity/llama/creamy.png
 entity/shulker/endergolem.png	entity/shulker/shulker.png
-entity/zombie/zombie_villager.png	entity/zombie_villager/zombie_villager.png

@@ -92,17 +92,21 @@ public final class GeneratorOptions1122 {
     private static String typeName(MinecraftServer server) {
         try {
             var stem = server.registryAccess().registryOrThrow(Registries.LEVEL_STEM).get(LevelStem.OVERWORLD);
-            if (stem == null) return null;
-            if (stem.generator() instanceof net.minecraft.world.level.levelgen.FlatLevelSource) return "flat";
-            var own = legacyconnector.v1_12_2.net.minecraft.world.WorldType.mcc$ofSettings(stem.generator());
-            if (own != null) return own.getName();
-            if (stem.generator() instanceof org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator g && !g.mcc$worldType().isEmpty()) return g.mcc$worldType();
-            if (stem.generator().getBiomeSource() instanceof org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLayeredBiomeSource s) return s.mcc$worldType();
-            return "default";
+            return stem == null ? null : typeName(stem.generator());
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("Could not tell the world's 1.12 world type: {}", e.toString());
             return null;
         }
+    }
+
+    /** The name of the world type whose overworld this generator makes: a mod's, "flat" or "default". */
+    public static String typeName(net.minecraft.world.level.chunk.ChunkGenerator overworld) {
+        if (overworld instanceof net.minecraft.world.level.levelgen.FlatLevelSource) return "flat";
+        var own = legacyconnector.v1_12_2.net.minecraft.world.WorldType.mcc$ofSettings(overworld);
+        if (own != null) return own.getName();
+        if (overworld instanceof org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator g && !g.mcc$worldType().isEmpty()) return g.mcc$worldType();
+        if (overworld.getBiomeSource() instanceof org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLayeredBiomeSource s) return s.mcc$worldType();
+        return "default";
     }
 
     /** The options text kept in a save folder, "" when it has none. */

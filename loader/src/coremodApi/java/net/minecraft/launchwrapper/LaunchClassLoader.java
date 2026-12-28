@@ -163,6 +163,28 @@ public class LaunchClassLoader extends URLClassLoader {
         super.addURL(url);
     }
 
+    /** The class files of the JDK a transformer has read, by name: they are the same for the whole launch. */
+    private final Map<String, byte[]> mcc$jdkClassFiles = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * A transformer that follows the supertypes of every class it is shown ends each time at {@code java/lang/Object}, and one that notes only classes with a
+     * superclass reads that file again for each of them: 650,000 times in a set of 190 jars, each time through every loader up to the JDK's.
+     */
+    @Override
+    public InputStream getResourceAsStream(String name) {
+        if (!name.startsWith("java/") || !name.endsWith(".class")) return super.getResourceAsStream(name);
+        byte[] bytes = mcc$jdkClassFiles.get(name);
+        if (bytes == null) {
+            try (InputStream in = super.getResourceAsStream(name)) {
+                if (in == null) return null; // a jar added later may bring it
+                mcc$jdkClassFiles.put(name, bytes = in.readAllBytes());
+            } catch (IOException e) {
+                return super.getResourceAsStream(name);
+            }
+        }
+        return new java.io.ByteArrayInputStream(bytes);
+    }
+
     public List<URL> getSources() {
         return List.of(getURLs());
     }

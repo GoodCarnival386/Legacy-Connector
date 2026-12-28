@@ -31,7 +31,7 @@ public abstract class LegacyFeatureGuardMixin {
                 return original.call(level, generator, random, origin);
             } catch (RuntimeException | LinkageError | StackOverflowError e) {
                 // a legacy mod's hook inside another feature (a coremod or mixin of the mod into vanilla code the feature runs)
-                String mod = LegacyFeatureGuard.legacyModIn(e);
+                String mod = LegacyFeatureGuard.legacyModIn(feature, e);
                 // or the layer's own code standing in for something of a mod's feature (an ore's target of a 1.13.2 mod)
                 if (mod == null) mod = LegacyFeatureGuard.layerIn(e);
                 if (mod == null) throw e;
