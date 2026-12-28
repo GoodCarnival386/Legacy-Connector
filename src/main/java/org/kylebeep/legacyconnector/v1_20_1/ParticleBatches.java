@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_20_1;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -10,6 +11,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.renderer.ShaderInstance;
 import org.kylebeep.legacyconnector.util.LegacyCallers;
 import org.kylebeep.legacyconnector.v1_14_4.migrate.Buffer1144;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.CompatBufferBuilder;
@@ -53,6 +55,9 @@ public final class ParticleBatches {
         // only the engine's plain builder is the tesselator's: a mod's own type may begin none, and another mod may draw into something else
         BufferBuilder batch = !drawsItself && to != null && to.getClass() == BufferBuilder.class && !shared.isBuilding() ? (BufferBuilder) to : null;
         handed = drawsItself || batch != null ? shared : null;
+        boolean live = batch != null && RenderSystem.isOnRenderThread();
+        int texture = live ? RenderSystem.getShaderTexture(0) : 0;
+        ShaderInstance shader = live ? RenderSystem.getShader() : null;
         if (batch != null) shared.adopt(batch);
         try {
             render.accept(to);
@@ -64,6 +69,10 @@ public final class ParticleBatches {
                     engines = (BufferBuilder) consumer;
                     // ended and not begun again: the next particle of the sheet needs one
                     instead = left != null ? left : tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+                    if (live) { // the engine draws it with what it set: the mod binds 1.13.2's sheet for that (textures/particle/particles.png), which is an atlas today
+                        RenderSystem.setShaderTexture(0, texture);
+                        RenderSystem.setShader(() -> shader);
+                    }
                 }
             } else if (drawsItself && keepsNoFinished) {
                 Buffer1144.dropFinished(shared);
