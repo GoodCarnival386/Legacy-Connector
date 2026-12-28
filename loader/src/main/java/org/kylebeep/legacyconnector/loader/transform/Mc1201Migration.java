@@ -2203,7 +2203,9 @@ public final class Mc1201Migration {
         if (call.getOpcode() != Opcodes.INVOKESTATIC && !special && call.owner.startsWith("net/minecraft/client/") && hd.startsWith("(L" + rule.owner() + ";")) {
             castClientReceiver(m, call, rule.owner());
         }
-        if (call.getOpcode() != Opcodes.INVOKESTATIC && hd.startsWith("(Ljava/lang/Object;")) dropReceiverCast(m, call);
+        if (call.getOpcode() != Opcodes.INVOKESTATIC && !rule.helper().equals(rule.owner())
+                && Type.getArgumentTypes(hd).length == Type.getArgumentTypes(call.desc).length) dropReceiver(m, call);
+        else if (call.getOpcode() != Opcodes.INVOKESTATIC && hd.startsWith("(Ljava/lang/Object;")) dropReceiverCast(m, call);
         MethodInsnNode replaced = new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false);
         m.instructions.set(call, replaced);
         // a helper that cannot name the library type it returns (the layer does not compile against it) answers Object: the caller gets its own type back
@@ -2232,6 +2234,31 @@ public final class Mc1201Migration {
             prev = prev.getPrevious();
         }
         if (prev instanceof TypeInsnNode cast && cast.getOpcode() == Opcodes.CHECKCAST && cast.desc.equals(call.owner)) m.instructions.remove(cast);
+    }
+
+    /**
+     * The row is of a method that was static in one version and belongs to the object in another ({@code HttpTexture.processLegacySkin}: static to 1.16.5),
+     * so its helper takes the arguments alone: the object under them is taken off the stack. Left there it became the owner of the next field written
+     * (a mod's player skins, 1.18.2 to 1.20.1: a VerifyError, and none of its player features).
+     */
+    private static void dropReceiver(MethodNode m, MethodInsnNode call) {
+        Type[] args = Type.getArgumentTypes(call.desc);
+        org.objectweb.asm.tree.InsnList il = new org.objectweb.asm.tree.InsnList();
+        if (args.length == 1 && args[0].getSize() == 1) {
+            il.add(new InsnNode(Opcodes.SWAP));
+            il.add(new InsnNode(Opcodes.POP));
+        } else {
+            int need = 0;
+            for (Type a : args) need += a.getSize();
+            int slot = need == 0 ? 0 : spillBase(m, need) + need;
+            for (int i = args.length - 1; i >= 0; i--) il.add(new org.objectweb.asm.tree.VarInsnNode(args[i].getOpcode(Opcodes.ISTORE), slot -= args[i].getSize()));
+            il.add(new InsnNode(Opcodes.POP));
+            for (Type a : args) {
+                il.add(new org.objectweb.asm.tree.VarInsnNode(a.getOpcode(Opcodes.ILOAD), slot));
+                slot += a.getSize();
+            }
+        }
+        m.instructions.insertBefore(call, il);
     }
 
     /** One instruction that pushes one value and reads nothing from the stack: a local or a constant. */
