@@ -2827,7 +2827,7 @@ final class Mixin1201 {
     }
 
     static int standInRetypedAccessors(ClassNode node, String target, Mc1201Hierarchy h, Mc1201Tables t, Stats st) {
-        if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return 0;
+        if (!ofTheGame(target) || McMembers1201.get(target) == null) return 0;
         List<MethodNode> gone = new ArrayList<>();
         for (MethodNode m : node.methods) {
             if ((m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) continue;
@@ -2910,7 +2910,7 @@ final class Mixin1201 {
     static String missingConstructorInvoker(ClassNode node, List<String> targets) {
         if (targets.size() != 1) return null;
         String target = targets.get(0);
-        McMembers1201.Members host = target.startsWith("net/minecraft/") ? McMembers1201.get(target) : null;
+        McMembers1201.Members host = ofTheGame(target) ? McMembers1201.get(target) : null;
         if (host == null) return null;
         for (MethodNode m : node.methods) {
             AnnotationNode inv = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
@@ -2932,7 +2932,7 @@ final class Mixin1201 {
     static List<String> knownEnumConstructors(ClassNode node, List<String> targets) {
         List<String> out = new ArrayList<>();
         if (targets.size() != 1 || (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) return out;
-        McMembers1201.Members host = targets.get(0).startsWith("net/minecraft/") ? McMembers1201.get(targets.get(0)) : null;
+        McMembers1201.Members host = ofTheGame(targets.get(0)) ? McMembers1201.get(targets.get(0)) : null;
         if (host == null) return out;
         for (MethodNode m : node.methods) {
             AnnotationNode inv = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
@@ -2987,7 +2987,7 @@ final class Mixin1201 {
     static int markFinalWritesMutable(ClassNode node, List<String> targets) {
         if (targets.size() != 1) return 0;
         boolean layer = targets.get(0).startsWith("org/kylebeep/legacyconnector/");
-        if (!layer && !targets.get(0).startsWith("net/minecraft/")) return 0;
+        if (!layer && !ofTheGame(targets.get(0))) return 0;
         Set<String> finals = new java.util.HashSet<>();
         if (!layer) {
             McMembers1201.Members hidden = McMembers1201.hidden(targets.get(0));
@@ -3121,7 +3121,7 @@ final class Mixin1201 {
         List<String> out = new ArrayList<>();
         if (targets.size() != 1 || (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) return out;
         String target = targets.get(0);
-        McMembers1201.Members host = target.startsWith("net/minecraft/") ? McMembers1201.get(target) : null;
+        McMembers1201.Members host = ofTheGame(target) ? McMembers1201.get(target) : null;
         if (host == null) return out;
         for (MethodNode m : node.methods) {
             AnnotationNode acc = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Accessor;");
@@ -3252,7 +3252,7 @@ final class Mixin1201 {
         List<String> out = new ArrayList<>();
         if (targets.size() != 1) return out;
         String target = targets.get(0);
-        if (!target.startsWith("net/minecraft/") && !target.startsWith("net/neoforged/neoforge/") || McMembers1201.get(target) == null) return out;
+        if (!ofTheGame(target) && !target.startsWith("net/neoforged/neoforge/") || McMembers1201.get(target) == null) return out;
         List<MethodNode> gone = new ArrayList<>();
         for (MethodNode m : node.methods) {
             AnnotationNode inv = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
@@ -3431,7 +3431,7 @@ final class Mixin1201 {
     static String missingShadow(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
         if (targets.size() != 1) return null;
         String target = targets.get(0);
-        if (!target.startsWith("net/minecraft/") && !target.startsWith("net/neoforged/neoforge/") || McMembers1201.get(target) == null) return null;
+        if (!ofTheGame(target) && !target.startsWith("net/neoforged/neoforge/") || McMembers1201.get(target) == null) return null;
         // (Forge's custom ingredients: see removeUnusedMissingShadows)
         if (IngredientMixins1201.isIngredientBase(node.superName)) return null;
         for (MethodNode m : node.methods) {
@@ -3483,7 +3483,7 @@ final class Mixin1201 {
         String target = targets.get(0);
         if (target.startsWith("org/kylebeep/legacyconnector/")) return rerouteStandInShadows(node, target, notes, t);
         // NeoForge's classes are in the 1.21.1 index too (the targets that Forge's classes map onto: ModelDataManager's retyped cache)
-        if (!target.startsWith("net/minecraft/") && !target.startsWith("net/neoforged/neoforge/") || McMembers1201.get(target) == null) return 0;
+        if (!ofTheGame(target) && !target.startsWith("net/neoforged/neoforge/") || McMembers1201.get(target) == null) return 0;
         // a mixin of one of Forge's custom ingredients goes through IngredientMixins1201, which decides about its missing shadows itself (not moved)
         if (IngredientMixins1201.isIngredientBase(node.superName)) return 0;
         java.util.Map<String, Set<MethodNode>> users = new java.util.HashMap<>();
@@ -3990,7 +3990,7 @@ final class Mixin1201 {
     static int rerouteShadowedCalls(ClassNode node, List<String> targets, Mc1201Hierarchy h, Mc1201Tables t) {
         if (targets.size() != 1) return 0;
         String target = targets.get(0);
-        if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return 0;
+        if (!ofTheGame(target) || McMembers1201.get(target) == null) return 0;
         List<MethodNode> gone = new ArrayList<>();
         for (MethodNode s : node.methods) {
             if (!plainShadow(s.invisibleAnnotations, s.visibleAnnotations)) continue;
@@ -4051,7 +4051,7 @@ final class Mixin1201 {
                 // a method of the super mixin itself is no shadow: the call reaches it
                 if (c.methods.stream().anyMatch(o -> o.name.equals(mi.name) && o.desc.equals(mi.desc) && !plainShadow(o.invisibleAnnotations, o.visibleAnnotations))) break;
                 List<String> targets = targetsOf(c);
-                if (targets.size() != 1 || !targets.get(0).startsWith("net/minecraft/") || McMembers1201.get(targets.get(0)) == null) continue;
+                if (targets.size() != 1 || !ofTheGame(targets.get(0)) || McMembers1201.get(targets.get(0)) == null) continue;
                 if (!Boolean.FALSE.equals(hasMember(targets.get(0), mi.name + mi.desc, true, h, new HashSet<>()))) continue;
                 List<String> owners = new ArrayList<>(List.of(targets.get(0)));
                 owners.addAll(h.supers(targets.get(0)));
@@ -4414,7 +4414,7 @@ final class Mixin1201 {
     static int retargetInheritedShadowFields(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
         if (targets.size() != 1) return 0;
         String target = targets.get(0);
-        if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return 0;
+        if (!ofTheGame(target) || McMembers1201.get(target) == null) return 0;
         McMembers1201.Members own = McMembers1201.get(target);
         java.util.Map<String, String> owners = new java.util.HashMap<>(); // field name + ":" + desc -> declaring superclass
         for (FieldNode f : node.fields) {
@@ -4427,7 +4427,7 @@ final class Mixin1201 {
                 declaring = declaringClass(s, key, h, new java.util.HashSet<>());
                 if (declaring != null) break;
             }
-            if (declaring != null && declaring.startsWith("net/minecraft/")) owners.put(key, declaring);
+            if (declaring != null && ofTheGame(declaring)) owners.put(key, declaring);
         }
         if (owners.isEmpty()) return 0;
         for (MethodNode m : node.methods) {
@@ -4501,7 +4501,7 @@ final class Mixin1201 {
     static void wrapShadowMapViews(ClassNode node, List<String> targets, Mc1201Hierarchy h, List<String> notes) {
         if (targets.size() != 1) return;
         String target = targets.get(0);
-        if (!target.startsWith("net/minecraft/") && !target.startsWith("net/neoforged/")) return;
+        if (!ofTheGame(target) && !target.startsWith("net/neoforged/")) return;
         java.util.Map<String, String> index = mapKeys();
         List<String> owners = new ArrayList<>();
         owners.add(target);
@@ -4543,7 +4543,7 @@ final class Mixin1201 {
     static int retargetInheritedShadowMethods(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
         if (targets.size() != 1) return 0;
         String target = targets.get(0);
-        if (!target.startsWith("net/minecraft/") || McMembers1201.get(target) == null) return 0;
+        if (!ofTheGame(target) || McMembers1201.get(target) == null) return 0;
         McMembers1201.Members own = McMembers1201.get(target);
         java.util.Map<String, String> owners = new java.util.HashMap<>(); // name+desc -> declaring superclass
         for (MethodNode m : node.methods) {
@@ -4557,7 +4557,7 @@ final class Mixin1201 {
                 declaring = declaringClass(s, key, h, new java.util.HashSet<>(), true);
                 if (declaring != null) break;
             }
-            if (declaring != null && declaring.startsWith("net/minecraft/")) owners.put(key, declaring);
+            if (declaring != null && ofTheGame(declaring)) owners.put(key, declaring);
         }
         if (owners.isEmpty()) return 0;
         for (MethodNode m : node.methods) {
@@ -4822,7 +4822,7 @@ final class Mixin1201 {
             if (sup.isEmpty()) return target;
             c = sup.get(0);
         }
-        return c.startsWith("net/minecraft/") ? c : target;
+        return ofTheGame(c) ? c : target;
     }
 
     /**
@@ -5053,13 +5053,17 @@ final class Mixin1201 {
         return null;
     }
 
+    /** A class of the game: its window, buffers, matrices and render system are Minecraft's own classes too, only in other packages. */
+    static boolean ofTheGame(String target) {
+        return target.startsWith("net/minecraft/") || target.startsWith("com/mojang/blaze3d/") || target.startsWith("com/mojang/math/");
+    }
+
     static boolean isMissing(String target, Mc1201Hierarchy h) {
         // a Minecraft class 1.21.1 removed that the class table already points at the layer's own stand-in (PotionUtils -> LegacyPotionUtils): nothing to mix into; class stand-ins that
         // keep the members a mixin reaches are let through by the caller (StandInTargets1201)
         if (target.startsWith("org/kylebeep/legacyconnector/v1_20_1/migrate/")) return !takesMixins(target) && !enchantmentStandIn(target);
         if (target.startsWith("net/minecraftforge/")) return true; // mapClass would have moved it to NeoForge or a facade
-        if (target.startsWith("net/minecraft/") || target.startsWith("com/mojang/blaze3d/") || target.startsWith("com/mojang/math/")
-                || target.startsWith("net/neoforged/neoforge/")) return !h.isMinecraft(target);
+        if (ofTheGame(target) || target.startsWith("net/neoforged/neoforge/")) return !h.isMinecraft(target);
         return false;
     }
 
