@@ -14,6 +14,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.Allocated;
+import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 
 /** A player who starts to see a mob is told its effects, as up to 1.19.4 ({@link SeenEffects}). */
