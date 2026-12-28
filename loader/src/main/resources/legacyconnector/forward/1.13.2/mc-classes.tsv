@@ -30,3 +30,9 @@ net/minecraft/world/storage/loot/properties/EntityProperty$Serializer	org/kylebe
 net/minecraft/world/storage/loot/properties/EntityPropertyManager	org/kylebeep/legacyconnector/v1_13_2/migrate/EntityProperties1132	hand
 net/minecraft/world/storage/loot/properties/EntityOnFire	org/kylebeep/legacyconnector/v1_13_2/migrate/OnFireProperty1132	hand
 net/minecraft/world/storage/loot/properties/EntityOnFire$Serializer	org/kylebeep/legacyconnector/v1_13_2/migrate/OnFireProperty1132$Serializer	hand
+# the game's carvers: 1.13.2's own, over the world and without a codec (a mod's carver extends them)
+net/minecraft/world/level/levelgen/carver/CaveWorldCarver	org/kylebeep/legacyconnector/v1_13_2/world/CaveWorldCarver1132	hand
+net/minecraft/world/level/levelgen/carver/CanyonWorldCarver	org/kylebeep/legacyconnector/v1_13_2/world/CanyonWorldCarver1132	hand
+net/minecraft/world/level/levelgen/carver/HellCaveWorldCarver	org/kylebeep/legacyconnector/v1_13_2/world/NetherCaveWorldCarver1132	hand
+net/minecraft/world/level/levelgen/carver/UnderwaterCanyonWorldCarver	org/kylebeep/legacyconnector/v1_13_2/world/UnderwaterCanyonWorldCarver1132	hand
+net/minecraft/world/level/levelgen/carver/UnderwaterCaveWorldCarver	org/kylebeep/legacyconnector/v1_13_2/world/UnderwaterCaveWorldCarver1132	hand
