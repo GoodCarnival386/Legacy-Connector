@@ -5,8 +5,8 @@ import legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event;
 
 /**
  * Fired around building the block atlas. {@link Pre} runs while the client's resources (re)load, before the modern atlas reads its
- * sources, so sprites registered there are stitched; {@link Post} runs once the modern atlas is built and the legacy sprites have
- * their positions.
+ * sources, so sprites registered there are stitched; {@link Post} runs once the legacy sprites have their
+ * positions in the modern atlas, before the models are baked (ModelBakeEvent).
  */
 public class TextureStitchEvent extends Event {
     private final TextureMap map;
