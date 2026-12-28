@@ -300,6 +300,7 @@ public final class Mc1201Tables {
             t.classes.put(f[0], embeddium ? EmbeddiumNames1201.target(f[0], f[1]) : f[1]);
             if (!generated) handClasses.add(f[0]);
         }
+        if (embeddium && stage == STAGE) EmbeddiumNames1201.more(t.classes);
         for (String[] f : rows(stage, "mc-members.tsv", 4)) {
             // a constructor or static initializer is never renamed (renaming one to the other writes a call the JVM rejects: "Bad method name")
             if (isInitializer(f[1]) || isInitializer(f[3])) continue;

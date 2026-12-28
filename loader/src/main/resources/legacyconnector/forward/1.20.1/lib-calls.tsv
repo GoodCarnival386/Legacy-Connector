@@ -926,3 +926,6 @@ com/mrcrayfish/framework/api/FrameworkAPI	registerLoginData	(Lnet/minecraft/reso
 # Mekanism 10.4 to 10.7: SlurryBuilder.dirty()/clean() are ChemicalBuilder.dirtySlurry()/cleanSlurry() (the owner is already renamed by lib-classes.tsv)
 mekanism/api/chemical/ChemicalBuilder	dirty	()Lmekanism/api/chemical/ChemicalBuilder;	=	dirtySlurry
 mekanism/api/chemical/ChemicalBuilder	clean	()Lmekanism/api/chemical/ChemicalBuilder;	=	cleanSlurry
+# Embeddium 0.3 to 1.0 (EmbeddiumNames1201): its screen takes the pages it made itself before, and the options are saved by the static method alone
+org/embeddedt/embeddium/impl/gui/EmbeddiumVideoOptionsScreen	<init>	(Lnet/minecraft/client/gui/screens/Screen;)V	=args	0,EmbeddiumCompat.pages@0	(Lnet/minecraft/client/gui/screens/Screen;Ljava/util/List;)V
+org/embeddedt/embeddium/impl/gui/EmbeddiumOptions	writeChanges	()V	org/embeddedt/embeddium/impl/gui/EmbeddiumOptions	writeToDisk	(Lorg/embeddedt/embeddium/impl/gui/EmbeddiumOptions;)V
