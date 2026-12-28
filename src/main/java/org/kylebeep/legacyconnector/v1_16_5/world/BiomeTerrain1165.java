@@ -155,9 +155,22 @@ public final class BiomeTerrain1165 {
         return surface;
     }
 
-    /** The surface the generation settings were built with in code, or null. */
+    // the ids of the world's biomes by their settings: read from data, these are other objects than the ones the mod built
+    private static final Map<Object, String> SETTINGS_ID = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * The surface the generation settings were built with in code, else the surface of the world's biome that has them (a feature asks the biome it
+     * stands in for its top block), or null.
+     */
     public static ConfiguredSurfaceBuilder1165 surfaceOfSettings(Object settings) {
-        return resolve(SETTINGS_SURFACE.get(settings)) instanceof ConfiguredSurfaceBuilder1165 configured ? configured : null;
+        if (resolve(SETTINGS_SURFACE.get(settings)) instanceof ConfiguredSurfaceBuilder1165 configured) return configured;
+        String id = SETTINGS_ID.get(settings);
+        if (id == null) {
+            id = Biomes1165.idOfSettings(settings);
+            if (id == null) return null;
+            SETTINGS_ID.put(settings, id);
+        }
+        return surfaceOfId(id);
     }
 
     /** The surface given to a generation builder that has not been built yet (Forge's {@code getSurfaceBuilder()}), or null. */

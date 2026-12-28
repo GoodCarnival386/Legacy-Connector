@@ -164,7 +164,8 @@ public class SurfaceBuilder1165 {
 
     /**
      * 1.16 {@code BiomeGenerationSettings.getSurfaceBuilder()}: the surface the settings were built with in code
-     * ({@code Builder.surfaceBuilder}), else the default overworld surface (grass) the dimension's rules give every other biome now.
+     * ({@code Builder.surfaceBuilder}), else that of the world's biome with these settings (its own, or 1.16 vanilla's for a biome of the game), else
+     * 1.16's default surface (grass).
      */
     public static Supplier<ConfiguredSurfaceBuilder1165> surfaceBuilderOf(BiomeGenerationSettings settings) {
         ConfiguredSurfaceBuilder1165 own = org.kylebeep.legacyconnector.v1_16_5.world.BiomeTerrain1165.surfaceOfSettings(settings);
@@ -172,7 +173,7 @@ public class SurfaceBuilder1165 {
         return () -> surface;
     }
 
-    /** 1.16 {@code BiomeGenerationSettings.getSurfaceBuilderConfig()}: the config of {@link #surfaceBuilderOf} (grass over dirt, gravel under water). */
+    /** 1.16 {@code BiomeGenerationSettings.getSurfaceBuilderConfig()}: the config of {@link #surfaceBuilderOf}. */
     public static SurfaceBuilderConfiguration1165 surfaceConfigOf(BiomeGenerationSettings settings) {
         ConfiguredSurfaceBuilder1165 own = org.kylebeep.legacyconnector.v1_16_5.world.BiomeTerrain1165.surfaceOfSettings(settings);
         return own != null && own.config != null ? own.config : CONFIG_GRASS;

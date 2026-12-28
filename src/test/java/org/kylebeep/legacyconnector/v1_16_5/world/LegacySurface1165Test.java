@@ -154,6 +154,34 @@ class LegacySurface1165Test {
         assertFalse(LegacySurfaceRule1165.bareAbove(chunk, 3, 79, 5, 82));
     }
 
+    /** 1.16's settings: the nether netherrack, lava, sea level 32, Perlin noise, bedrock at floor and roof; the end end stone, no sea, simplex noise. */
+    @Test
+    void theNetherAndTheEndHaveTheirOwnGround() {
+        var settings = net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.NOISE_SETTINGS);
+        LegacySurfaceRule1165 nether = OverworldSurface1165.buildersOf(
+                settings.getOrThrow(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.NETHER).value(), true);
+        assertEquals(Blocks.NETHERRACK, nether.defaultBlock().getBlock());
+        assertEquals(Blocks.LAVA, nether.defaultFluid().getBlock());
+        assertEquals(32, nether.seaLevel());
+        assertFalse(nether.simplexSurfaceNoise());
+        assertFalse(nether.overworld());
+        assertEquals(new LegacySurfaceRule1165.Bedrock(java.util.Optional.of(0), java.util.Optional.of(127)), nether.bedrock().orElseThrow());
+        LegacySurfaceRule1165 end = OverworldSurface1165.buildersOf(
+                settings.getOrThrow(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.END).value(), false);
+        assertEquals(Blocks.END_STONE, end.defaultBlock().getBlock());
+        assertTrue(end.defaultFluid().isAir());
+        assertEquals(0, end.seaLevel());
+        assertTrue(end.simplexSurfaceNoise());
+        assertTrue(end.bedrock().isEmpty());
+    }
+
+    @Test
+    void theGroundOfAGameBiomeIsNotAlwaysGrass() {
+        assertEquals(Blocks.END_STONE, BiomeTerrain1165.surfaceOfId("minecraft:end_highlands").config().getTopMaterial().getBlock());
+        assertEquals(Blocks.WARPED_NYLIUM, BiomeTerrain1165.surfaceOfId("minecraft:warped_forest").config().getTopMaterial().getBlock());
+        assertEquals(Blocks.GRASS_BLOCK, BiomeTerrain1165.surfaceOfId("minecraft:plains").config().getTopMaterial().getBlock());
+    }
+
     @Test
     void theRuleOfA116DimensionReadsAsBefore() {
         var json = com.google.gson.JsonParser.parseString("{\"default_block\":{\"Name\":\"minecraft:stone\"},\"default_fluid\":{\"Name\":\"minecraft:water\"},\"sea_level\":63}");

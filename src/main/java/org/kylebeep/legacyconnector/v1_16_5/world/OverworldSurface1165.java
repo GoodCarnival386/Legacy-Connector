@@ -1,5 +1,7 @@
 package org.kylebeep.legacyconnector.v1_16_5.world;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -20,6 +22,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * 1.16 biomes in the overworld lay their own surface, as in 1.16, when TerraBlender is not installed (with it: {@code LegacySurfaceRules}). In the
  * columns of 1.16 biomes that brought a surface builder, {@link LegacySurfaceRule1165} runs after the bedrock floor; every other column goes straight to
  * the overworld's own rules.
+ * <p>In the game's nether and end they do so with and without TerraBlender ({@link #joinOther}): 1.16 laid a column with the one builder of the biome at
+ * its top, and TerraBlender asks the rules of each block's biome.
  */
 public final class OverworldSurface1165 {
     /** The overworld's settings, their own rule, and that rule with the 1.16 surfaces in front. */
@@ -28,28 +32,74 @@ public final class OverworldSurface1165 {
     private static volatile NoiseGeneratorSettings overworld;
     private static volatile Joined joined;
 
+    /** The settings of the nether or the end, the rule of the 1.16 builders there, and the last rule asked for with it in front. */
+    private static final class Other {
+        final NoiseGeneratorSettings settings;
+        final SurfaceRules.RuleSource builders;
+        volatile Joined joined;
+
+        Other(NoiseGeneratorSettings settings, SurfaceRules.RuleSource builders) {
+            this.settings = settings;
+            this.builders = builders;
+        }
+    }
+
+    private static volatile List<Other> others = List.of();
+
     private OverworldSurface1165() {}
 
-    /** From common setup, once. */
-    public static void enable() {
-        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> bind(e.getServer()));
+    /** From common setup, once. {@code inOverworld}: also in the overworld (no TerraBlender). */
+    public static void enable(boolean inOverworld) {
+        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> bind(e.getServer(), inOverworld));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> clear());
     }
 
     private static void clear() {
         overworld = null;
         joined = null;
+        others = List.of();
     }
 
-    private static void bind(MinecraftServer server) {
+    private static void bind(MinecraftServer server, boolean inOverworld) {
         clear();
         if (!BiomeTerrain1165.hasSurfaces()) return;
+        List<Other> found = new ArrayList<>();
         for (var stem : server.registryAccess().registryOrThrow(Registries.LEVEL_STEM)) {
-            if (stem.type().is(BuiltinDimensionTypes.OVERWORLD) && stem.generator() instanceof NoiseBasedChunkGenerator noise) {
-                overworld = noise.generatorSettings().value();
-                return;
+            if (!(stem.generator() instanceof NoiseBasedChunkGenerator noise)) continue;
+            NoiseGeneratorSettings settings = noise.generatorSettings().value();
+            if (stem.type().is(BuiltinDimensionTypes.OVERWORLD)) {
+                if (inOverworld && overworld == null) overworld = settings;
+            } else if (stem.type().is(BuiltinDimensionTypes.NETHER) || stem.type().is(BuiltinDimensionTypes.END)) {
+                if (found.stream().noneMatch(o -> o.settings == settings))
+                    found.add(new Other(settings, buildersOf(settings, stem.type().is(BuiltinDimensionTypes.NETHER))));
             }
         }
+        others = List.copyOf(found);
+        if (!found.isEmpty()) org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.16.5").info(
+                "1.16 biomes' own surface builders lay the ground of the nether and the end too: {}", String.join(", ", namespaces()));
+    }
+
+    /**
+     * The 1.16 builders in the nether or the end, over the blocks and the sea level of its settings. 1.16's settings had simplex surface noise in the
+     * end and Perlin noise in the nether, and bedrock at the nether's floor and roof only. No biome condition in front: the first block asked for in a
+     * column is its top, and the rule keeps that biome's answer for the whole column.
+     */
+    static LegacySurfaceRule1165 buildersOf(NoiseGeneratorSettings settings, boolean nether) {
+        int floor = settings.noiseSettings().minY();
+        return new LegacySurfaceRule1165(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), settings.defaultBlock(),
+                settings.defaultFluid(), settings.seaLevel(), !nether, false, Optional.empty(), !nether ? Optional.empty()
+                        : Optional.of(new LegacySurfaceRule1165.Bedrock(Optional.of(floor), Optional.of(floor + settings.noiseSettings().height() - 1))));
+    }
+
+    /** The surface rule the game's generator uses: {@code own} (TerraBlender's, where installed), with the 1.16 surfaces in front in the nether and end. */
+    public static SurfaceRules.RuleSource joinOther(NoiseGeneratorSettings settings, SurfaceRules.RuleSource own) {
+        for (Other o : others) {
+            if (o.settings != settings) continue;
+            Joined j = o.joined;
+            if (j == null || j.own != own) o.joined = j = new Joined(settings, own, SurfaceRules.sequence(o.builders, own));
+            return j.rule;
+        }
+        return own;
     }
 
     /** The surface rule of {@code settings}: {@code own}, with the 1.16 surfaces in front when these are the overworld's settings. */
