@@ -55,6 +55,22 @@ public final class EnchantCandidates1201 {
         return now.stream();
     }
 
+    /**
+     * What a call with 1.20.1's treasure flag may roll: only discoverable enchantments (soul speed and swift sneak were not, nor is 1.21's wind burst, nor what a
+     * mod says is not), and treasure ones only with the flag.
+     */
+    static Stream<Holder<Enchantment>> rollable(Stream<? extends Holder<Enchantment>> all, boolean allowTreasure) {
+        return rollable(all, allowTreasure, h -> {
+            LegacyEnchantment own = LegacyEnchantments.legacy(h);
+            return own == null || own.mcc$isView() || own.isDiscoverable();
+        });
+    }
+
+    static Stream<Holder<Enchantment>> rollable(Stream<? extends Holder<Enchantment>> all, boolean allowTreasure, java.util.function.Predicate<Holder<Enchantment>> discoverable) {
+        return all.<Holder<Enchantment>>map(h -> h)
+                .filter(h -> !h.is(EnchantmentTags.TREASURE) || allowTreasure && h.is(EnchantmentTags.ON_RANDOM_LOOT)).filter(discoverable);
+    }
+
     static List<Holder<Enchantment>> replaced(List<Holder<Enchantment>> candidates, boolean treasure, Stream<Holder<Enchantment>> all) {
         List<Holder<Enchantment>> now = new ArrayList<>(candidates);
         if (!treasure) now.removeIf(h -> h.is(EnchantmentTags.TREASURE));

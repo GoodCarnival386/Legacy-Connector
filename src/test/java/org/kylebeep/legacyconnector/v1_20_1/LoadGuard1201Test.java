@@ -235,6 +235,20 @@ class LoadGuard1201Test {
         assertTrue(!LoadGuard1201.oneShot(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult.class));
     }
 
+    @Test
+    void aModBusHandlerContainedWhileLoadingIsContainedOnTheNextReloadToo() {
+        boolean[] loaded = {false}, fails = {true};
+        Consumer<Event> bake = event -> { if (fails[0]) throw new IllegalStateException("bake"); };
+        Consumer<Event> before = LoadGuard1201.legacyListener("bakemod", bake, true, () -> loaded[0], c -> false);
+        Consumer<Event> fine = LoadGuard1201.legacyListener("bakemod2", bake, true, () -> loaded[0], c -> false);
+        before.accept(new OtherModEvent());
+        fails[0] = false;
+        fine.accept(new OtherModEvent());
+        fails[0] = loaded[0] = true;
+        before.accept(new OtherModEvent()); // F3+T: the same failure as at the start
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> fine.accept(new OtherModEvent()), "one that worked at the start: as before");
+    }
+
     public static final class AdditiveModEvent extends Event implements net.neoforged.fml.event.IModBusEvent {}
     public static final class OtherModEvent extends Event implements net.neoforged.fml.event.IModBusEvent {}
 

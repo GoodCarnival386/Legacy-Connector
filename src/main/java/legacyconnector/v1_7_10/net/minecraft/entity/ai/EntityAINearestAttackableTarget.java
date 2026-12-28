@@ -59,12 +59,19 @@ public class EntityAINearestAttackableTarget extends EntityAITarget {
         Class<?> type = targetClass == null ? EntityLivingBase.class : targetClass;
         java.util.List<Object> found = new java.util.ArrayList<>(self.level().getEntitiesOfClass(LivingEntity.class, box, e -> e != self));
         org.kylebeep.legacyconnector.core.EntityViewSearch.keep(found, type, EntityBridge.wanted(type), EntityBridge.SEARCH, null,
-                e -> e instanceof EntityLivingBase living && selects(living));
+                e -> e instanceof EntityLivingBase living && !hidden(self, living, range) && selects(living));
         targetEntity = null;
         for (Object o : found) {
             if (targetEntity == null || theNearestAttackableTargetSorter.compare((Entity) o, targetEntity) < 0) targetEntity = (EntityLivingBase) o;
         }
         return targetEntity != null;
+    }
+
+    /** Whether a modern mod hides the player at this distance (1.7.10 asked nobody; without such a mod nothing changes). */
+    private static boolean hidden(LivingEntity self, EntityLivingBase target, double range) {
+        if (!(target.mcc$entity instanceof net.minecraft.world.entity.player.Player player)) return false;
+        double seen = net.neoforged.neoforge.common.CommonHooks.getEntityVisibilityMultiplier(player, self, 1.0D);
+        return seen < 1.0D && self.distanceToSqr(player) >= range * seen * range * seen;
     }
 
     private boolean selects(Entity e) {

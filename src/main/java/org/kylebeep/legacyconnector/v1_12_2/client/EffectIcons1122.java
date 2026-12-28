@@ -23,7 +23,7 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
  */
 public final class EffectIcons1122 {
     /** 1.12's inventory.png, bound while the potion picks its icon. */
-    private static final ResourceLocation VANILLA_SHEET = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/gui/container/inventory.png");
+    private static final ResourceLocation VANILLA_SHEET = org.kylebeep.legacyconnector.core.client.LegacySplitSheets.LEGACY_INVENTORY;
     /** The vanilla effects by their 1.12 icon cell (x + 8 * y): a mod potion pointing at one shows that effect's sprite. */
     private static final Map<Integer, Holder<MobEffect>> VANILLA = Map.ofEntries(
             Map.entry(0, MobEffects.MOVEMENT_SPEED), Map.entry(1, MobEffects.MOVEMENT_SLOWDOWN), Map.entry(2, MobEffects.DIG_SPEED),

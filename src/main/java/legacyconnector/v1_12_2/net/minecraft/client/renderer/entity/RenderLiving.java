@@ -96,6 +96,9 @@ public abstract class RenderLiving<T extends EntityLiving> extends RenderLivingB
         GlStateManager.disableTexture2D();
         GlStateManager.disableLighting();
         GlStateManager.disableCull();
+        // 1.12.2 drew the living with flat shading (RenderHelper.enableStandardItemLighting): the lead is striped, its two browns do not run together
+        int shading = GlStateManager.activeShadeModel;
+        GlStateManager.shadeModel(7424);
         buffer.begin(5, DefaultVertexFormats.POSITION_COLOR);
         for (int j = 0; j <= 24; ++j) {
             float r = 0.5F, g = 0.4F, b = 0.3F;
@@ -122,6 +125,7 @@ public abstract class RenderLiving<T extends EntityLiving> extends RenderLivingB
             buffer.pos(x + dx * (double) t + 0.025D, y + dy * (double) (t * t + t) * 0.5D + (double) ((24.0F - (float) k) / 18.0F + 0.125F), z + dz * (double) t + 0.025D).color(r, g, b, 1.0F).endVertex();
         }
         tessellator.draw();
+        GlStateManager.shadeModel(shading);
         GlStateManager.enableLighting();
         GlStateManager.enableTexture2D();
         GlStateManager.enableCull();
