@@ -687,7 +687,7 @@
   ],
   "client": [
     "ClientPassengerTickMixin", "NativeImageOtherFormatsMixin", "ResourcePackPictureMixin",
-    "ScreenCloseLegacyMixin",
+    "ScreenCloseLegacyMixin", "GlStateManagerDepthBlitMixin",
     "EmptyHandClickMixin",
     "ShadowVertexLegacy1201Mixin", "FishingBobberVertexLegacy1201Mixin", "FontSetProvidersAccess",
     "ClientPayloadHandlerIdMapping1201Mixin",

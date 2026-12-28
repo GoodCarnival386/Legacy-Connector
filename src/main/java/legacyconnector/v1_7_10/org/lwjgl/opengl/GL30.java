@@ -333,7 +333,7 @@ public class GL30 extends org.lwjgl.opengl.GL30 {
         if (RenderSystem.isOnRenderThread()) {
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
             org.kylebeep.legacyconnector.client.WorldLastDepth.using();
-            org.lwjgl.opengl.GL30.glBlitFramebuffer(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9);
+            org.kylebeep.legacyconnector.client.DepthBlits.blit(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9);
         }
     }
 
