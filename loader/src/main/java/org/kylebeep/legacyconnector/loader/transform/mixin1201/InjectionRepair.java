@@ -790,6 +790,19 @@ public final class InjectionRepair {
                 if (rest.isEmpty()) dead.add(it.a);
                 else setList(it.a, "method", rest);
             }
+            // the method kept its shape, the point an S row named has other locals: a wrapper takes those and hands the handler its own
+            TargetRemap.Entry moved = re != null || dead.contains(it.a) || !capturesLocals(handler, it.a) ? null : TargetRemap.movedCaptures(it.a);
+            if (moved != null) {
+                changed = true;
+                if (it.methods.size() == 1 && TargetRemap.wrap(node, handler, it.a, moved)) {
+                    counts.repaired++;
+                    counts.notes.add("Mixin " + id + ": the locals it captures come from their new places through a wrapper handler");
+                } else {
+                    counts.dropped++;
+                    counts.notes.add("Mixin " + id + ": injection into " + kept + " dropped: the locals it captures are not those the table names");
+                    dead.add(it.a);
+                }
+            }
             List<TargetRemap.Entry> extraHeads = EXTRA_HEADS.remove(it.a);
             if (extraHeads != null && re != null && it.methods.size() == 1 && !dead.contains(it.a)) wrapExtraHeads(node, handler, it.a, re, extraHeads, id, counts);
         }

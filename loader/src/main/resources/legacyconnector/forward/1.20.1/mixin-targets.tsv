@@ -1296,6 +1296,9 @@ S	net/minecraft/client/gui/Gui	renderCrosshair	(Lcom/mojang/blaze3d/vertex/PoseS
 E	net/minecraft/client/gui/screens/options/VideoSettingsScreen	mouseReleased	(DDI)Z	public
 E	net/minecraft/client/gui/screens/options/VideoSettingsScreen	lc$clickResize	()V	layer
 S	net/minecraft/client/gui/screens/options/VideoSettingsScreen	mouseClicked	(DDI)Z	lc$clickResize	()V	Lnet/minecraft/client/Minecraft;resizeDisplay(	Lnet/minecraft/client/Minecraft;resizeDisplay()V							nolocals
+# 1.20.1 OptionsScreen.init arranged the grid once the last button was in it, where mods add theirs; 1.21.1 hands the full grid to the layout there. Its locals
+# then: two rows of the header, the grid, the grid's row helper, the telemetry button; 1.20.1 had the grid and the row helper
+S	net/minecraft/client/gui/screens/options/OptionsScreen	init	()V	init	()V	Lnet/minecraft/client/gui/layouts/GridLayout;arrangeElements(	Lnet/minecraft/client/gui/layouts/HeaderAndFooterLayout;addToContents(Lnet/minecraft/client/gui/layouts/LayoutElement;)Lnet/minecraft/client/gui/layouts/LayoutElement;	-	(Lnet/minecraft/client/gui/layouts/LinearLayout;Lnet/minecraft/client/gui/layouts/LinearLayout;Lnet/minecraft/client/gui/layouts/GridLayout;Lnet/minecraft/client/gui/layouts/GridLayout$RowHelper;)V	2,3
 # VideoSettingsScreen.init filled the list; 1.21.1 fills it in addOptions
 S	net/minecraft/client/gui/screens/options/VideoSettingsScreen	init	()V	addOptions	()V	Lnet/minecraft/client/gui/components/OptionsList;addBig(	Lnet/minecraft/client/gui/components/OptionsList;addBig(Lnet/minecraft/client/OptionInstance;)V
 S	net/minecraft/client/gui/screens/options/VideoSettingsScreen	init	()V	addOptions	()V	Lnet/minecraft/client/gui/components/OptionsList;addSmall([Lnet/minecraft/client/OptionInstance;)V	Lnet/minecraft/client/gui/components/OptionsList;addSmall([Lnet/minecraft/client/OptionInstance;)V

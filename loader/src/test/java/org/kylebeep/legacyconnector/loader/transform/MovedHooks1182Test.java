@@ -1187,6 +1187,26 @@ class MovedHooks1182Test implements Opcodes {
         }
     }
 
+    /** Roundabout 1.20.1 adds its button to the options screen's grid where the full grid was arranged, with the grid and its row helper as captured locals. */
+    @Test
+    void aButtonForTheOptionsGridGoesInBeforeTheGridIsHandedOver() {
+        String layouts = "net/minecraft/client/gui/layouts/", grid = "L" + layouts + "GridLayout;", rows = "L" + layouts + "GridLayout$RowHelper;";
+        String callback = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;", hard = "Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;";
+        ClassNode n = mixin("net/minecraft/client/gui/screens/options/OptionsScreen");
+        handler(n, "(" + callback + grid + rows + ")V", INJECT, "init", at("INVOKE", grid + "arrangeElements()V"), "locals", new String[] {hard, "CAPTURE_FAILHARD"});
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.source = st.repair.source = "1.20.1";
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(List.of(), List.copyOf(st.dropped), String.valueOf(st.repair.notes));
+        MethodNode m = n.methods.stream().filter(x -> injector(x) != null).findFirst().orElseThrow();
+        String header = "L" + layouts + "LinearLayout;", element = "L" + layouts + "LayoutElement;";
+        assertEquals("(" + callback + header + header + grid + rows + ")V", m.desc);
+        assertEquals("L" + layouts + "HeaderAndFooterLayout;addToContents(" + element + ")" + element, value(where(m), "target"));
+        List<Integer> handed = new java.util.ArrayList<>();
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.VarInsnNode v) handed.add(v.var);
+        assertEquals(List.of(0, 1, 4, 5), handed, "the mixin, the callback, the grid, its row helper");
+    }
+
     /** Applied Energistics 2 1.18.2 answers that a world with its dimension is no experimental one. */
     @Test
     void theHookOfTheWorldSettingsStabilityStays() {
