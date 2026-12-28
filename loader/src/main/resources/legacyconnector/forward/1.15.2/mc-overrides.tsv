@@ -2,3 +2,6 @@
 net/minecraft/world/entity/player/Player	canDestroy	(Lnet/minecraft/world/level/block/state/BlockState;)Z	hasCorrectToolForDrops
 net/minecraft/world/entity/Entity	doSprintParticleEffect	()V	spawnSprintParticle
 net/minecraft/world/level/Level	canMineBlockBody	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;)Z	mayInteract
+# A widget that draws in render(int, int, float) itself: 1.21.1's render is final and calls renderWidget. The renames run before any bridge is added, so the 1.19.2
+# stage's row for render(PoseStack, ...) never sees the method the bridge row makes of this one; without its own row the game's plain button was drawn instead.
+net/minecraft/client/gui/components/AbstractWidget	render	(IIF)V	renderButton

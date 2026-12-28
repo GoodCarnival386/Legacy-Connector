@@ -196,7 +196,7 @@ public final class Common1192 {
     public static <T> Holder<T> register(WritableRegistry<T> registry, ResourceKey<T> key, T value, Lifecycle lifecycle) {
         RegistrationInfo info = new RegistrationInfo(Optional.empty(), lifecycle);
         try {
-            return registry.register(key, value, info);
+            return registry.register(key, legacyconnector.v1_20_1.ForgeApi1201.registryEntry(registry, value), info);
         } catch (IllegalStateException e) {
             if (registry != net.minecraft.core.registries.BuiltInRegistries.REGISTRY || !(value instanceof net.minecraft.core.Registry<?>)) throw e;
             return registerLateRegistry(registry, key, value, info, e);

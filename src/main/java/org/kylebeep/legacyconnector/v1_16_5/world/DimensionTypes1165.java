@@ -137,13 +137,21 @@ public final class DimensionTypes1165 {
         return registries;
     }
 
-    /** A dimension type as the holder 1.18+ takes: the registered holder when the server knows the type, else a direct one. */
+    /**
+     * A dimension type as the holder 1.18+ takes: the registered holder when the server, or the world being created or loaded, knows the type, else a direct
+     * one. A world saved with a direct type cannot be joined again: the type has no number to send to the client.
+     */
     public static Holder<DimensionType> holder(MinecraftServer server, DimensionType type) {
         if (server == null) server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) {
             Registry<DimensionType> registry = server.registryAccess().registryOrThrow(Registries.DIMENSION_TYPE);
             var key = registry.getResourceKey(type);
             if (key.isPresent()) return registry.getHolderOrThrow(key.get());
+        }
+        net.minecraft.core.HolderLookup.Provider loading = Generators1165.worldRegistries();
+        if (loading != null) {
+            var known = loading.lookup(Registries.DIMENSION_TYPE).flatMap(l -> l.listElements().filter(h -> h.value() == type).findFirst());
+            if (known.isPresent()) return known.get();
         }
         return Holder.direct(type);
     }

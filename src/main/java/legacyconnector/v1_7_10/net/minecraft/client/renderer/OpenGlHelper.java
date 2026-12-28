@@ -212,7 +212,7 @@ public class OpenGlHelper {
     }
 
     public static void func_153176_h(int target, int renderbuffer) {
-        if (RenderSystem.isOnRenderThread()) com.mojang.blaze3d.platform.GlStateManager._glBindRenderbuffer(target, renderbuffer);
+        if (RenderSystem.isOnRenderThread()) org.kylebeep.legacyconnector.client.SharedDepth.bind(target, renderbuffer);
     }
 
     public static void func_153184_g(int renderbuffer) {
@@ -229,7 +229,7 @@ public class OpenGlHelper {
 
     public static void func_153190_b(int target, int attachment, int renderbufferTarget, int renderbuffer) {
         if (RenderSystem.isOnRenderThread()) {
-            com.mojang.blaze3d.platform.GlStateManager._glFramebufferRenderbuffer(target, attachment, renderbufferTarget, renderbuffer);
+            org.kylebeep.legacyconnector.client.SharedDepth.attach(target, attachment, renderbufferTarget, renderbuffer);
         }
     }
 

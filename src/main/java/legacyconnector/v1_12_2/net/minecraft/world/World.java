@@ -1898,6 +1898,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     // ------------------------------------------------------------------ IBlockAccess
 
+    /** Whether a mod's block stands here that is drawn in its neighbours' light. */
+    final boolean mcc$neighborLit(BlockPos pos) {
+        return acc() != null && !isOutsideBuildHeight(pos) && isBlockLoaded(pos) && org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.asks(mcc$state(modern(pos)));
+    }
+
     @Override
     public int getCombinedLight(BlockPos pos, int lightValue) {
         if (acc() == null) {
@@ -1908,6 +1913,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         if (mcc$full() == null || acc() instanceof net.minecraft.server.level.WorldGenRegion) return 15 << 20 | lightValue << 4;
         var p = modern(pos);
+        if (mcc$neighborLit(pos)) return org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.packed(mcc$full(), lightValue, p, false);
         int sky = mcc$full().getBrightness(net.minecraft.world.level.LightLayer.SKY, p);
         int block = Math.max(lightValue, mcc$full().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, p));
         return sky << 20 | block << 4;
@@ -2072,6 +2078,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** The highest light of the block and (for slabs, stairs, farmland: blocks that use neighbour brightness) its neighbours. */
     public int getLightFromNeighbors(BlockPos pos) {
         var p = modern(pos);
+        boolean unlit = acc() instanceof net.minecraft.server.level.WorldGenRegion;
+        if ((unlit || mcc$full() != null) && org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.asks(mcc$state(p))) {
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.brightest(p, unlit ? q -> mcc$unlit(q, null) : q -> mcc$full().getMaxLocalRawBrightness(q));
+        }
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion) {
             int best = mcc$unlit(p, null);
             if (mcc$state(p).useShapeForLightOcclusion()) for (Direction d : Direction.values()) best = Math.max(best, mcc$unlit(p.relative(d), null));
@@ -2095,6 +2105,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public int getLightFromNeighborsFor(EnumSkyBlock type, BlockPos pos) {
         if (!type.mcc$stored()) return type.defaultLightValue;
         var p = modern(pos);
+        boolean unlit = acc() instanceof net.minecraft.server.level.WorldGenRegion;
+        if ((unlit || mcc$full() != null) && org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.asks(mcc$state(p))) {
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.brightest(p, unlit ? q -> mcc$unlit(q, type) : q -> mcc$full().getBrightness(type.mcc$modern(), q));
+        }
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion) {
             int best = mcc$unlit(p, type);
             if (mcc$state(p).useShapeForLightOcclusion()) for (Direction d : Direction.values()) best = Math.max(best, mcc$unlit(p.relative(d), type));
@@ -2965,7 +2979,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public EntityPlayer getNearestAttackablePlayer(Entity entity, double maxXZDistance, double maxYDistance) {
         var m = modernOf(entity);
-        return m == null ? null : getNearestAttackablePlayer(m.getX(), m.getY(), m.getZ(), maxXZDistance, maxYDistance, null, null);
+        return m == null ? null : mcc$nearestAttackablePlayer(m, m.getX(), m.getY(), m.getZ(), maxXZDistance, maxYDistance, null, null);
     }
 
     public EntityPlayer getNearestAttackablePlayer(BlockPos pos, double maxXZDistance, double maxYDistance) {
@@ -2974,6 +2988,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public EntityPlayer getNearestAttackablePlayer(double x, double y, double z, double maxXZDistance, double maxYDistance,
+            com.google.common.base.Function playerToDouble, com.google.common.base.Predicate predicate) {
+        return mcc$nearestAttackablePlayer(null, x, y, z, maxXZDistance, maxYDistance, playerToDouble, predicate);
+    }
+
+    /** The search with the mob that looks, if it is known: a modern mod may hide its player from some mobs only. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public EntityPlayer mcc$nearestAttackablePlayer(net.minecraft.world.entity.Entity hunter, double x, double y, double z, double maxXZDistance, double maxYDistance,
             com.google.common.base.Function playerToDouble, com.google.common.base.Predicate predicate) {
         EntityPlayer best = null;
         double bestDist = -1.0D;
@@ -2989,7 +3010,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 Object factor = playerToDouble.apply(p);
                 if (factor instanceof Number n) range *= n.doubleValue();
             }
-            range = legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.getPlayerVisibilityDistance(p, range, maxYDistance);
+            range = legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.mcc$visibilityDistance(hunter, p, range, maxYDistance);
             if ((maxYDistance < 0.0D || Math.abs(m.getY() - y) < maxYDistance * maxYDistance) && (maxXZDistance < 0.0D || d < range * range)
                     && (bestDist == -1.0D || d < bestDist)) {
                 bestDist = d;
@@ -3020,15 +3041,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** The modern sound of a legacy one: a vanilla event, or a mod sound by its name (the client resolves it from sounds.json). */
     private static net.minecraft.sounds.SoundEvent modernSound(SoundEvent sound) {
-        if (sound == null) return null;
-        if (sound.mcc$modern != null) return sound.mcc$modern;
-        var vanilla = org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.vanillaSound(sound.getSoundName());
-        if (vanilla != null) return sound.mcc$modern = vanilla;
-        var name = sound.getSoundName() != null ? sound.getSoundName() : sound.getRegistryName();
-        if (name == null) return null;
-        sound.mcc$modern = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
-                org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(name.getNamespace()), name.getPath()));
-        return sound.mcc$modern;
+        return sound == null ? null : sound.mcc$event();
     }
 
     private static net.minecraft.sounds.SoundSource source(SoundCategory category) {

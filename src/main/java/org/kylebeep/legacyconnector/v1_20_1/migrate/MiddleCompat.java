@@ -302,7 +302,7 @@ public final class MiddleCompat {
 
     /** {@code EnchantmentHelper.enchantItem(RandomSource, ItemStack, int level, boolean allowTreasure)}. */
     public static ItemStack enchantItem(net.minecraft.util.RandomSource random, ItemStack stack, int level, boolean allowTreasure) {
-        return EnchantmentHelper.enchantItem(random, stack, level, MigrateContext.registries(), java.util.Optional.empty());
+        return MiscCompat.enchantItem(random, stack, level, allowTreasure);
     }
 
     // ------------------------------------------------------------------ entities
