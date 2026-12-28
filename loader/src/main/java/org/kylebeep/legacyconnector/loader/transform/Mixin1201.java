@@ -395,6 +395,8 @@ final class Mixin1201 {
         int changed = resolveShadowAliases(node, targetsOf(node), h, st.repair.notes);
         changed += applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
         changed += inheritedOverrides(node, h, st);
+        // last: a mixin that was given up must not leave an added one behind
+        if (!st.droppedClasses.contains(node.name)) changed += InheritedAccessors1201.apply(node, targetsOf(node), h, st);
         if (moved == null) return changed;
         String from = targetsOf(moved).get(0);
         List<String> selectors = movedSelectors(moved);
@@ -4575,6 +4577,11 @@ final class Mixin1201 {
     private static boolean abstractOrBridge(MethodNode m) {
         int bridge = org.objectweb.asm.Opcodes.ACC_BRIDGE | org.objectweb.asm.Opcodes.ACC_SYNTHETIC;
         return (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0 || (m.access & bridge) == bridge;
+    }
+
+    /** The game class that declares a member ({@code name:desc} or {@code name(desc}) for {@code owner}: itself or a super type; null when unknown. */
+    static String declaringClass(String owner, String key, Mc1201Hierarchy h, boolean method) {
+        return declaringClass(owner, key, h, new java.util.HashSet<>(), method);
     }
 
     private static String declaringClass(String owner, String fieldKey, Mc1201Hierarchy h, java.util.Set<String> seen) {
