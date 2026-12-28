@@ -342,10 +342,11 @@ public class GL11 extends GL11Guard {
             case 32826: return RenderContext.rescaleNormal();
             case 2852: return RenderContext.lineStipple();
             case 0x8458: return RenderContext.mcc$colorSum(); // GL_COLOR_SUM
+            case 2903: return org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterial(); // GL_COLOR_MATERIAL
             case GL_POLYGON_STIPPLE: return RenderContext.mcc$polygonStipple();
             case 3058: return RenderContext.logic(); // a drawn type leaves the real one off
             case 3168: case 3169: case 3170: case 3171: return RenderContext.mcc$texGenEnabled(cap - 3168); // GL_TEXTURE_GEN_S..Q
-            case 2977: case 2903: case 3552:
+            case 2977: case 3552:
                 return false;
             default:
                 if (cap >= 0x4000 && cap <= 0x4007) return false; // GL_LIGHT0..7
@@ -457,6 +458,14 @@ public class GL11 extends GL11Guard {
 
     public static void glMaterial(int face, int pname, java.nio.IntBuffer params) {
         org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.glMaterial(pname, floats(params, colorName(pname)));
+    }
+
+    /** The material a mod's own shader reads follows the current colour while GL_COLOR_MATERIAL is on; everything else is lit with the vertices' colour anyway. */
+    public static void glColorMaterial(int face, int mode) {
+        if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glColorMaterial", face, mode);
+        if (!RenderSystem.isOnRenderThread()) return;
+        if (DisplayLists.recording() && DisplayLists.record(() -> glColorMaterial(face, mode))) return;
+        org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.glColorMaterial(face, mode);
     }
 
     public static void glMaterialf(int face, int pname, float v) {
@@ -836,6 +845,9 @@ public class GL11 extends GL11Guard {
      * array of a glDrawElements: CustomOreGen's wireframes took the last vertex's colour for a whole batch and came out banded).
      */
     private static void mcc$color(float r, float g, float b, float a) {
+        // what is batched was drawn with the material of the colour before
+        if (org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterial() && !RenderContext.immediate().isDrawing())
+            org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.stateAboutToChange();
         RenderContext.color(r, g, b, a);
         if (RenderContext.immediate().isDrawing()) RenderContext.immediate().color(r, g, b, a);
     }
@@ -914,6 +926,7 @@ public class GL11 extends GL11Guard {
             case 2852 -> RenderContext.setLineStipple(on); // GL_LINE_STIPPLE
             case 3058 -> RenderContext.setLogic(on); // GL_COLOR_LOGIC_OP
             case 0x8458 -> RenderContext.mcc$colorSum(on); // GL_COLOR_SUM
+            case 2903 -> org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.glColorMaterial(on); // GL_COLOR_MATERIAL
             case GL_POLYGON_STIPPLE -> RenderContext.mcc$polygonStipple(on);
             case 0x0C60, 0x0C61, 0x0C62, 0x0C63 -> org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$texGenEnable(cap - 0x0C60, on); // GL_TEXTURE_GEN_S..Q
             case 0x3000, 0x3001, 0x3002, 0x3003, 0x3004, 0x3005 -> RenderContext.mcc$clipEnable(cap - 0x3000, on); // GL_CLIP_PLANE0..5
@@ -1597,11 +1610,11 @@ public class GL11 extends GL11Guard {
     }
 
     public static void glGetMaterial(int face, int pname, FloatBuffer params) {
-        put(org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().material(pname), params);
+        put(org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.glGetMaterial(pname), params);
     }
 
     public static void glGetMaterial(int face, int pname, java.nio.IntBuffer params) {
-        put(org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().material(pname), colorName(pname), params);
+        put(org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.glGetMaterial(pname), colorName(pname), params);
     }
 
     public static int glGetTexGeni(int coord, int pname) {
