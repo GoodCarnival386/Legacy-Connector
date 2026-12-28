@@ -24,3 +24,9 @@ net/minecraft/world/gen/feature/CompositeFlowerFeature	net/minecraft/world/level
 net/minecraft/world/inventory/FurnaceFuelSlot	org/kylebeep/legacyconnector/v1_13_2/migrate/FuelSlot1132	hand
 net/minecraft/world/ILockableContainer	org/kylebeep/legacyconnector/v1_13_2/migrate/LockableContainer1132	hand
 net/minecraft/world/entity/ai/goal/target/NearestAttackableTargetGoal$Sorter	org/kylebeep/legacyconnector/v1_13_2/migrate/Sorter1132	hand
+# what the loot condition entity_properties asked (1.14: an entity predicate)
+net/minecraft/world/storage/loot/properties/EntityProperty	org/kylebeep/legacyconnector/v1_13_2/migrate/EntityProperty1132	hand
+net/minecraft/world/storage/loot/properties/EntityProperty$Serializer	org/kylebeep/legacyconnector/v1_13_2/migrate/EntityProperty1132$Serializer	hand
+net/minecraft/world/storage/loot/properties/EntityPropertyManager	org/kylebeep/legacyconnector/v1_13_2/migrate/EntityProperties1132	hand
+net/minecraft/world/storage/loot/properties/EntityOnFire	org/kylebeep/legacyconnector/v1_13_2/migrate/OnFireProperty1132	hand
+net/minecraft/world/storage/loot/properties/EntityOnFire$Serializer	org/kylebeep/legacyconnector/v1_13_2/migrate/OnFireProperty1132$Serializer	hand

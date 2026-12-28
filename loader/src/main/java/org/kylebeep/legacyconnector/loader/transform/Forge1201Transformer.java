@@ -2679,6 +2679,12 @@ public final class Forge1201Transformer {
                     ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152), stats1171)));
             if (stats1171.total() > 0) result.notes.add("1.17.1 loot kept as it was: " + stats1171);
         }
+        // a 1.13.2 jar: the entity properties its loot asks (1.14: an entity predicate)
+        if (org.kylebeep.legacyconnector.loader.LegacyVersion.V1_13_2.id().equals(source)) {
+            DataConverter1201.Stats stats1132 = new DataConverter1201.Stats();
+            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.JarPacks.convertEach(outResources, m -> org.kylebeep.legacyconnector.loader.resource.OldEntityProperties1132.convertAll(m, stats1132)));
+            if (stats1132.total() > 0) result.notes.add("1.13.2 loot conditions converted: " + stats1132);
+        }
         // a 1.18.2 jar (forward stage B): its world generation data to 1.19.2's formats first (Data1182: configured structure features are structures)
         if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) {
             DataConverter1201.Stats stats1182 = new DataConverter1201.Stats();
