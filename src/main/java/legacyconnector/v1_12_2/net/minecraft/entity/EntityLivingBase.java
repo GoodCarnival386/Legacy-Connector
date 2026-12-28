@@ -1285,6 +1285,20 @@ public abstract class EntityLivingBase extends Entity {
         return getAttributeMap().getAttributeInstance(attribute);
     }
 
+    /** What only the old game's attributes say goes into the modern entity's {@code persistent} data, right before the entity is saved. */
+    public final void mcc$saveOwnAttributes(net.minecraft.nbt.CompoundTag persistent) {
+        if (mcc$attributeMap == null) return;
+        var held = mcc$attributeMap.mcc$held();
+        org.kylebeep.legacyconnector.core.OwnAttributes.write(persistent, "1.12.2", SharedMonsterAttributes.mcc$write(held.values()).mcc$modern(), held.keySet());
+    }
+
+    /** Read back when the entity's data is, so before it joins the world. As in the old game, one that no mod has registered is passed over. */
+    public final void mcc$loadOwnAttributes(net.minecraft.nbt.CompoundTag persistent) {
+        if (mcc$attributeMap == null) return;
+        var saved = org.kylebeep.legacyconnector.core.OwnAttributes.read(persistent, "1.12.2");
+        if (!saved.isEmpty()) SharedMonsterAttributes.setAttributeModifiers(mcc$attributeMap, new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList(saved));
+    }
+
     public EnumCreatureAttribute getCreatureAttribute() {
         LivingEntity l = mcc$living();
         if (l != null && !mcc$hosted()) {
