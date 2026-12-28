@@ -58,6 +58,29 @@ class PixelTransferTest {
         assertArrayEquals(new float[] {1, 0, 1, 0}, new float[] {bits[0], bits[4], bits[8], bits[12]}, 0);
     }
 
+    /** The game leaves the row length and skips of its own uploads in the driver: only what the legacy code set counts, and a query gives that. */
+    @Test
+    void theStoreIsTheOneTheLegacyCodeSet() {
+        assertEquals(STORE, PixelTransfer.Store.current());
+        PixelTransfer.store(GL11.GL_UNPACK_ALIGNMENT, 1);
+        PixelTransfer.store(GL11.GL_UNPACK_ROW_LENGTH, 4);
+        PixelTransfer.store(GL11.GL_UNPACK_LSB_FIRST, 7);
+        PixelTransfer.store(GL11.GL_UNPACK_ALIGNMENT, 3);
+        PixelTransfer.store(GL11.GL_UNPACK_SKIP_ROWS, -1);
+        PixelTransfer.store(GL11.GL_PACK_ALIGNMENT, 2);
+        assertEquals(new PixelTransfer.Store(1, 4, 0, 0, false, true), PixelTransfer.Store.current(), "values GL refuses and the pack half change nothing");
+        assertEquals(4, PixelTransfer.get(GL11.GL_UNPACK_ROW_LENGTH));
+        assertTrue(Float.isNaN(PixelTransfer.get(GL11.GL_PACK_ALIGNMENT)));
+        ClientArrays.push(1);
+        PixelTransfer.store(GL11.GL_UNPACK_ROW_LENGTH, 9);
+        ClientArrays.push(2);
+        PixelTransfer.store(GL11.GL_UNPACK_SKIP_PIXELS, 5);
+        ClientArrays.pop();
+        assertEquals(new PixelTransfer.Store(1, 9, 0, 5, false, true), PixelTransfer.Store.current(), "saved without the pixel store");
+        ClientArrays.pop();
+        assertEquals(new PixelTransfer.Store(1, 4, 0, 0, false, true), PixelTransfer.Store.current());
+    }
+
     @Test
     void scaleBiasAndMapsChangeThePixels() {
         assertFalse(PixelTransfer.active());

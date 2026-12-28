@@ -65,6 +65,8 @@ public final class PixelTransfer {
             case GL11.GL_ALPHA_BIAS -> BIAS[3];
             case GL11.GL_DEPTH_SCALE -> SCALE[4];
             case GL11.GL_DEPTH_BIAS -> BIAS[4];
+            case GL11.GL_UNPACK_ALIGNMENT, GL11.GL_UNPACK_ROW_LENGTH, GL11.GL_UNPACK_SKIP_ROWS, GL11.GL_UNPACK_SKIP_PIXELS, GL11.GL_UNPACK_SWAP_BYTES,
+                    GL11.GL_UNPACK_LSB_FIRST -> UNPACK[unpack(pname)];
             default -> pname >= GL11.GL_PIXEL_MAP_I_TO_I_SIZE && pname < GL11.GL_PIXEL_MAP_I_TO_I_SIZE + 10 ? MAPS[pname - GL11.GL_PIXEL_MAP_I_TO_I_SIZE].length : Float.NaN;
         };
     }
@@ -94,6 +96,7 @@ public final class PixelTransfer {
         indexShift = indexOffset = 0;
         mapColour = mapStencil = false;
         java.util.Arrays.setAll(MAPS, i -> new float[1]);
+        System.arraycopy(UNPACK_START, 0, UNPACK, 0, UNPACK.length);
     }
 
     private static float clamp(float v) {
@@ -120,10 +123,43 @@ public final class PixelTransfer {
     public record Store(int alignment, int rowLength, int skipRows, int skipPixels, boolean swap, boolean lsbFirst) {
         public static final Store DEFAULT = new Store(4, 0, 0, 0, false, false);
 
-        /** As it is set now (render thread). GL_UNPACK_LSB_FIRST lives on in the core profile, without anything reading it. */
+        /** As the legacy code set it (see {@link #store}). */
         public static Store current() {
-            return new Store(GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT), GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH), GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS),
-                    GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS), GL11.glGetInteger(GL11.GL_UNPACK_SWAP_BYTES) != 0, GL11.glGetInteger(GL11.GL_UNPACK_LSB_FIRST) != 0);
+            return new Store(UNPACK[0], UNPACK[1], UNPACK[2], UNPACK[3], UNPACK[4] != 0, UNPACK[5] != 0);
+        }
+    }
+
+    private static final int[] UNPACK_NAMES = {GL11.GL_UNPACK_ALIGNMENT, GL11.GL_UNPACK_ROW_LENGTH, GL11.GL_UNPACK_SKIP_ROWS, GL11.GL_UNPACK_SKIP_PIXELS,
+        GL11.GL_UNPACK_SWAP_BYTES, GL11.GL_UNPACK_LSB_FIRST};
+    private static final int[] UNPACK_START = {4, 0, 0, 0, 0, 0};
+    private static final int[] UNPACK = UNPACK_START.clone();
+
+    private static int unpack(int pname) {
+        for (int i = 0; i < UNPACK_NAMES.length; i++) if (UNPACK_NAMES[i] == pname) return i;
+        return -1;
+    }
+
+    /**
+     * {@code glPixelStore}, the unpack half. Kept here because the driver's values are not the legacy code's: the modern game sets the row length and
+     * what to skip for each sprite it uploads and leaves them set. A value GL does not take changes nothing.
+     */
+    public static void store(int pname, int value) {
+        int i = unpack(pname);
+        if (i < 0 || (i == 0 ? value != 1 && value != 2 && value != 4 && value != 8 : i < 4 && value < 0)) return;
+        UNPACK[i] = i < 4 ? value : value != 0 ? 1 : 0;
+    }
+
+    /** The unpack half for {@code glPushClientAttrib}. */
+    static int[] stored() {
+        return UNPACK.clone();
+    }
+
+    /** Back to {@link #stored}, in the driver too. */
+    static void restoreStore(int[] was) {
+        for (int i = 0; i < UNPACK.length; i++) {
+            if (UNPACK[i] == was[i]) continue;
+            UNPACK[i] = was[i];
+            if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) GL11.glPixelStorei(UNPACK_NAMES[i], was[i]);
         }
     }
 

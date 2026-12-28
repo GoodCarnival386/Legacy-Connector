@@ -448,6 +448,7 @@ missing or does nothing; the few that may do nothing stand with their reason in 
 | `glRenderMode`, `glFeedbackBuffer`, `glSelectBuffer`, names | `core/glsl/RenderModes` takes each mesh before it is drawn, cuts it to the view and writes the corners or the hit |
 | `glRasterPos*`, `glWindowPos*`, `glDrawPixels`, `glCopyPixels`, `glBitmap`, `glPixelZoom` | `PixelDraws`, a texture on a rectangle of the window |
 | `glPixelTransfer*`, `glPixelMap*`, `GL_COLOR_INDEX` | `PixelTransfer`, on the processor, only while one of them is set |
+| `glPixelStore*`, the unpack half | `PixelTransfer.Store`: what the mod set, not what the uploads of the game leave in the driver |
 | `glMap*`, `glMapGrid*`, `glEval*` | `Evaluators`, into the immediate mode |
 | `glEdgeFlag*`, `glPolygonMode(GL_LINE)` | `LegacyVertices` leaves the marked edges out; a polygon is its outline |
 
