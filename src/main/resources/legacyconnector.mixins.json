@@ -1035,6 +1035,7 @@
     "BlockEntityRendererNullTypeMixin"
   ],
   "legacyconnector_guarded": [
+    "ConfigAbsentValueCommentMixin",
     "ConfigValueUnloadedMixin",
     "CreativeTabDuplicateMixin",
     "ItemSupportsEnchantmentHookMixin",
