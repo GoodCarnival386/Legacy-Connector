@@ -107,12 +107,18 @@ public final class FusionModelParts {
         }
     }
 
-    /** The level behind Sodium's slice, for the mod's dimension and biome conditions; any other view as it is. */
+    /** The level behind Sodium's or Embeddium's slice, for the mod's dimension and biome conditions; any other view as it is. */
     public static BlockAndTintGetter level(BlockAndTintGetter view) {
-        if (view == null || !view.getClass().getName().equals("net.caffeinemc.mods.sodium.client.world.LevelSlice")) return view;
+        if (view == null) return view;
+        String field = switch (view.getClass().getName()) {
+            case "net.caffeinemc.mods.sodium.client.world.LevelSlice" -> "level";
+            case "org.embeddedt.embeddium.impl.world.WorldSlice" -> "world";
+            default -> null;
+        };
+        if (field == null) return view;
         try {
             Field level = sliceLevel;
-            if (level == null) sliceLevel = level = find(view.getClass(), "level");
+            if (level == null) sliceLevel = level = find(view.getClass(), field);
             return (BlockAndTintGetter) level.get(view);
         } catch (ReflectiveOperationException | ClassCastException e) {
             return view;

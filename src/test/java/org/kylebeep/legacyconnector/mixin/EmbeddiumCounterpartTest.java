@@ -16,15 +16,12 @@ class EmbeddiumCounterpartTest {
     /** Classes that name Sodium and need nothing for Embeddium, with the reason. "Open" ones are still to be done. */
     private static final Map<String, String> REASONS = Map.of(
             "SodiumSectionRevisitMixin", "Embeddium's list of sections has no state for one that waits for a running build",
-            "SodiumDistanceRangeMixin", "open: only the simulation slider ends at 32 there",
             "SodiumQuadTintMixin", "open: Embeddium asks for four colours of a face",
             "SodiumModelPartsMixin", "open: another way to draw a model with an offset",
             "SodiumSecondView", "open: the sections in view are gathered elsewhere",
             "SodiumSectionLists", "open: the old collector is still there",
             "FusionModelParts", "open: with SodiumModelPartsMixin",
-            "FusionQuadTint", "open: with SodiumQuadTintMixin",
-            "SodiumWorldRenderer02", "open: the chunk tracker under its other name",
-            "AtlasUV", "open: the sprite marker is static there");
+            "FusionQuadTint", "open: with SodiumQuadTintMixin");
 
     @Test
     void everyHookInSodiumHasOneInEmbeddiumOrAReason() throws IOException {

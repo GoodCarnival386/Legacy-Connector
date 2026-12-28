@@ -14,7 +14,9 @@
     "EmbeddiumSectionDirtyMixin",
     "EmbeddiumExpFogMixin",
     "EmbeddiumDrawnBlockMixin",
-    "EmbeddiumHookedQuadsMixin"
+    "EmbeddiumHookedQuadsMixin",
+    "EmbeddiumDistanceRangeMixin",
+    "EmbeddiumReplacedPolygonsMixin"
   ],
   "injectors": {
     "defaultRequire": 0
