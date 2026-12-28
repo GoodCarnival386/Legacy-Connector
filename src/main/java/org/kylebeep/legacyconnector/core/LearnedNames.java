@@ -18,6 +18,10 @@ import org.slf4j.LoggerFactory;
  * {@code config/legacyconnector/learned-names.txt} and registers each one under its name from the next start on. The numbered id stays an
  * alias, so worlds saved meanwhile keep their items. The file is kept (never rewritten without its entries), since a world saved with a
  * learned name needs it to resolve that name.
+ *
+ * <p>A name in it belongs to its subtype ({@link #used}): no other subtype takes it, also when that one is registered first this time or its
+ * mod gives it the same name. Earlier builds let it, and stacks saved under the name were then the other subtype; files where two subtypes
+ * hold one name because of that are settled by the last start's ids ({@link #settle}).
  */
 public final class LearnedNames {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Names");
@@ -25,6 +29,8 @@ public final class LearnedNames {
     private static Map<String, String> names;
     /** namespace TAB derived numbered path -> the names the subtype had before (an earlier build named it differently). */
     private static final Map<String, java.util.List<String>> FORMERS = new java.util.HashMap<>();
+    /** namespace TAB learned path -> how many subtypes hold it (more than one only in files of earlier builds). */
+    private static final Map<String, Integer> HELD = new java.util.HashMap<>();
     private static boolean changed;
     /** Unit tests: names set by hand, never written. */
     private static boolean testing;
@@ -64,7 +70,66 @@ public final class LearnedNames {
         } catch (IOException | RuntimeException e) {
             LOG.warn("Could not read the learned subtype names", e);
         }
+        count();
+        if (HELD.values().stream().anyMatch(n -> n > 1)) {
+            java.util.List<String> last = java.util.List.of();
+            Path resolved = f.resolveSibling("names.txt");
+            try {
+                if (Files.isRegularFile(resolved)) last = Files.readAllLines(resolved, StandardCharsets.UTF_8);
+            } catch (IOException | RuntimeException e) {
+                LOG.warn("Could not read {}", resolved, e);
+            }
+            int settled = settle(names, last);
+            if (settled > 0) {
+                changed = true;
+                count();
+                LOG.info("{} subtype(s) shared a learned name with another one; each keeps the id it had on the last start", settled);
+            }
+        }
         return names;
+    }
+
+    private static void count() {
+        HELD.clear();
+        names.forEach((k, v) -> HELD.merge(k.substring(0, k.indexOf('\t') + 1) + v, 1, Integer::sum));
+    }
+
+    private static void put(String namespace, String derivedPath, String name) {
+        String old = names().put(namespace + "\t" + derivedPath, name);
+        if (old != null) HELD.computeIfPresent(namespace + "\t" + old, (k, n) -> n > 1 ? n - 1 : null);
+        HELD.merge(namespace + "\t" + name, 1, Integer::sum);
+    }
+
+    /**
+     * Names that several subtypes hold stay with the one that had it on the last start, by the lines of {@code config/legacyconnector/names.txt}
+     * ({@link NameMappings#writeResolved}); each other one gets the name it had then, or none when that start did not have it. A name whose
+     * holder those lines do not tell is left as it is (the subtype registered first gets it, {@link #settled}). Returns how many were changed.
+     */
+    static int settle(Map<String, String> learned, java.util.List<String> lastStart) {
+        Map<String, java.util.List<String>> holders = new TreeMap<>();
+        learned.forEach((k, v) -> holders.computeIfAbsent(k.substring(0, k.indexOf('\t') + 1) + v, n -> new java.util.ArrayList<>()).add(k));
+        java.util.Set<String> held = new java.util.HashSet<>(holders.keySet());
+        Map<String, String> last = new java.util.HashMap<>();
+        boolean items = false;
+        for (String line : lastStart) {
+            if (line.startsWith("[")) items = line.startsWith("[" + NameMappings.Kind.BLOCK_ITEM.file + "]");
+            String[] c = items ? line.strip().split(" {2,}") : new String[0];
+            if (c.length == 4 && c[2].startsWith(c[0] + ":")) last.put(c[0] + "\t" + c[1], c[2].substring(c[0].length() + 1));
+        }
+        int n = 0;
+        for (var e : holders.entrySet()) {
+            if (e.getValue().size() < 2) continue;
+            String namespace = e.getKey().substring(0, e.getKey().indexOf('\t') + 1), name = e.getKey().substring(namespace.length());
+            if (e.getValue().stream().filter(k -> name.equals(last.get(k))).count() != 1) continue;
+            for (String k : e.getValue()) {
+                String then = last.get(k);
+                if (name.equals(then)) continue;
+                if (then != null && NameMappings.ownPath(then) != null && !then.equals(k.substring(namespace.length())) && held.add(namespace + then)) learned.put(k, then);
+                else learned.remove(k);
+                n++;
+            }
+        }
+        return n;
     }
 
     /** The learned name of a numbered subtype (its derived id), or null. */
@@ -83,15 +148,23 @@ public final class LearnedNames {
 
     /** Whether a learned name is in use by any entry (two subtypes never learn the same name). */
     public static synchronized boolean used(String namespace, String path) {
-        for (var e : names().entrySet()) if (e.getValue().equals(path) && e.getKey().startsWith(namespace + "\t")) return true;
-        return false;
+        names();
+        return HELD.containsKey(namespace + "\t" + path);
+    }
+
+    /** The subtype got this name because another one that holds its learned name too was registered first: it keeps this one from now on. */
+    static synchronized void settled(String namespace, String derivedPath, String name) {
+        String old = names().get(namespace + "\t" + derivedPath);
+        if (off || old == null || old.equals(name) || HELD.getOrDefault(namespace + "\t" + old, 0) < 2) return;
+        put(namespace, derivedPath, name);
+        changed = true;
     }
 
     /** Records the name a numbered subtype shows now; true when it is new. */
     public static synchronized boolean learn(String namespace, String derivedPath, String name) {
         String key = namespace + "\t" + derivedPath;
         if (names().containsKey(key) || off) return false;
-        names().put(key, name);
+        put(namespace, derivedPath, name);
         changed = true;
         return true;
     }
@@ -103,7 +176,8 @@ public final class LearnedNames {
     public static synchronized void rename(String namespace, String derivedPath, String name) {
         if (off) return;
         String key = namespace + "\t" + derivedPath;
-        String old = names().put(key, name);
+        String old = names().get(key);
+        put(namespace, derivedPath, name);
         if (old != null && !old.equals(name)) {
             var f = FORMERS.computeIfAbsent(key, k -> new java.util.ArrayList<>());
             if (!f.contains(old)) f.add(old);
@@ -120,6 +194,7 @@ public final class LearnedNames {
     /** Unit tests: these names (namespace TAB derived path -> name) and no former ones, nothing read or written. */
     static synchronized void useForTests(Map<String, String> learned) {
         names = new TreeMap<>(learned);
+        count();
         FORMERS.clear();
         off = false;
         testing = true;
@@ -129,6 +204,7 @@ public final class LearnedNames {
     /** Unit tests: back to reading the (absent) config folder, which turns learned names off. */
     static synchronized void resetForTests() {
         names = null;
+        HELD.clear();
         FORMERS.clear();
         off = false;
         testing = false;
