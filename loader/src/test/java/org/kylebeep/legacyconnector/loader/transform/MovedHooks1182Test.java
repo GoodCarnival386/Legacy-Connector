@@ -1193,7 +1193,7 @@ class MovedHooks1182Test implements Opcodes {
         String layouts = "net/minecraft/client/gui/layouts/", grid = "L" + layouts + "GridLayout;", rows = "L" + layouts + "GridLayout$RowHelper;";
         String callback = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;", hard = "Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;";
         ClassNode n = mixin("net/minecraft/client/gui/screens/options/OptionsScreen");
-        handler(n, "(" + callback + grid + rows + ")V", INJECT, "init", at("INVOKE", grid + "arrangeElements()V"), "locals", new String[] {hard, "CAPTURE_FAILHARD"});
+        handler(n, "(" + callback + grid + rows + ")V", INJECT, "init()V", at("INVOKE", grid + "arrangeElements()V"), "locals", new String[] {hard, "CAPTURE_FAILHARD"});
         Mixin1201.Stats st = new Mixin1201.Stats();
         st.source = st.repair.source = "1.20.1";
         Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
