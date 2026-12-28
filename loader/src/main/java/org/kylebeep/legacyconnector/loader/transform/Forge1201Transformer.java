@@ -1682,6 +1682,8 @@ public final class Forge1201Transformer {
                 }
                 // 1.13.2: instanceof IAnimal, a marker 1.14 dropped
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += Animal1132Pass.apply(node);
+                // 1.13.2: a mod's own loot entry
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += LootEntry1132Pass.apply(node);
                 // 1.13.2 to 1.15.2: a mod's own phantom, patrol, cat or siege spawner put into the overworld's generator
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152)) viaCalls += Spawners1152Pass.apply(node);
                 // 1.13.2: LeftClickBlock was posted when a click started, not while it is held
