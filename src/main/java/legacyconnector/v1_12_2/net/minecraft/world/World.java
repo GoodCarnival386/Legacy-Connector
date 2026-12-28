@@ -1898,6 +1898,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     // ------------------------------------------------------------------ IBlockAccess
 
+    /** Whether a mod's block stands here that is drawn in its neighbours' light. */
+    final boolean mcc$neighborLit(BlockPos pos) {
+        return acc() != null && !isOutsideBuildHeight(pos) && isBlockLoaded(pos) && org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.asks(mcc$state(modern(pos)));
+    }
+
     @Override
     public int getCombinedLight(BlockPos pos, int lightValue) {
         if (acc() == null) {
@@ -1908,6 +1913,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         if (mcc$full() == null || acc() instanceof net.minecraft.server.level.WorldGenRegion) return 15 << 20 | lightValue << 4;
         var p = modern(pos);
+        if (mcc$neighborLit(pos)) return org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.packed(mcc$full(), lightValue, p, false);
         int sky = mcc$full().getBrightness(net.minecraft.world.level.LightLayer.SKY, p);
         int block = Math.max(lightValue, mcc$full().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, p));
         return sky << 20 | block << 4;
@@ -2072,6 +2078,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** The highest light of the block and (for slabs, stairs, farmland: blocks that use neighbour brightness) its neighbours. */
     public int getLightFromNeighbors(BlockPos pos) {
         var p = modern(pos);
+        boolean unlit = acc() instanceof net.minecraft.server.level.WorldGenRegion;
+        if ((unlit || mcc$full() != null) && org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.asks(mcc$state(p))) {
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.brightest(p, unlit ? q -> mcc$unlit(q, null) : q -> mcc$full().getMaxLocalRawBrightness(q));
+        }
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion) {
             int best = mcc$unlit(p, null);
             if (mcc$state(p).useShapeForLightOcclusion()) for (Direction d : Direction.values()) best = Math.max(best, mcc$unlit(p.relative(d), null));
@@ -2095,6 +2105,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public int getLightFromNeighborsFor(EnumSkyBlock type, BlockPos pos) {
         if (!type.mcc$stored()) return type.defaultLightValue;
         var p = modern(pos);
+        boolean unlit = acc() instanceof net.minecraft.server.level.WorldGenRegion;
+        if ((unlit || mcc$full() != null) && org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.asks(mcc$state(p))) {
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.brightest(p, unlit ? q -> mcc$unlit(q, type) : q -> mcc$full().getBrightness(type.mcc$modern(), q));
+        }
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion) {
             int best = mcc$unlit(p, type);
             if (mcc$state(p).useShapeForLightOcclusion()) for (Direction d : Direction.values()) best = Math.max(best, mcc$unlit(p.relative(d), type));

@@ -944,6 +944,8 @@
     "KeyboardCharacterPostMixin",
     "LegacyInsetFaceLightMixin",
     "LegacyTallModelLightMixin",
+    "LevelRendererNeighborLight1122Mixin",
+    "ModelBlockRendererCornerLight1122Mixin",
     "MinecraftEarlyPackProgressMixin",
     "BlockColorsAccess",
     "FontAccess",
