@@ -66,6 +66,27 @@ class ModelBoxCullTest {
         }
     }
 
+    /** A dying dragon's tail is drawn with culling off and GL_EQUAL, over what its first picture left. */
+    @Test
+    void twoSidedBoxesKeepTheDepthFunction() {
+        for (Runnable part : PARTS) {
+            Map<String, Integer> count = new TreeMap<>();
+            MultiBufferSource buffers = type -> new Counter(count, type.toString().contains("legacy_depthfunc_514") ? "equal" : "as ever");
+            RenderContext.beginWorld(new PoseStack(), buffers, 0, OverlayTexture.NO_OVERLAY);
+            try {
+                RenderContext.setCull(false);
+                RenderContext.setDepthFunc(514);
+                part.run();
+                RenderContext.setDepthFunc(515);
+                part.run();
+            } finally {
+                RenderContext.resetState();
+                RenderContext.end();
+            }
+            assertEquals(Map.of("equal", 32, "as ever", 32), count);
+        }
+    }
+
     @Test
     void aTileRendererThatSetsNothingShowsOneFaceOfAFlatBox() {
         for (Runnable part : PARTS) {
