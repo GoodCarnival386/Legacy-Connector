@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.kylebeep.legacyconnector.loader.transform.compat.EmbeddiumNames1201;
 import org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectionRepair;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
@@ -126,6 +127,9 @@ final class LibraryMixinFit1201 {
         for (String target : targets) {
             String pkg = NativeClasses1201.packagePrefix(target, 4);
             String sibling = pkg == null ? null : MOVED.get(pkg);
+            if (sibling != null && Mc1201Tables.besideEmbeddium() && target.startsWith("me/jellysquid/mods/sodium/client/")) {
+                sibling = EmbeddiumNames1201.target("me/jellysquid/mods/sodium/client/render/chunk/RenderSection", sibling);
+            }
             if (sibling == null || Mc1201Tables.ofFallbackLibrary(target) || h.knows(target)) return null;
             if (Boolean.TRUE.equals(NativeClasses1201.presence(target)) || !NativeClasses1201.inLibraryPackage(sibling)) return null;
         }

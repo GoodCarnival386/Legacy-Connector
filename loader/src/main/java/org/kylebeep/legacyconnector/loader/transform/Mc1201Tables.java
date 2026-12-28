@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.List;
 import java.util.Map;
+import org.kylebeep.legacyconnector.loader.transform.compat.EmbeddiumNames1201;
 
 /**
  * The Minecraft 1.20.1 to 1.21.1 migration tables ({@code legacyconnector/forward/1.20.1/mc-*.tsv}, formats in each file's header):
@@ -146,8 +147,25 @@ public final class Mc1201Tables {
         bySource.clear();
     }
 
+    /** Whether Embeddium is the installed chunk renderer: Sodium's old classes lead to its own ({@link EmbeddiumNames1201}). */
+    private static volatile boolean embeddium;
+
+    /** The native mods of this launch, set once by the locator before any jar is translated. */
+    public static synchronized void setInstalled(Set<String> modernIds) {
+        boolean now = modernIds.contains("embeddium");
+        if (now == embeddium) return;
+        embeddium = now;
+        instance = null;
+        bySource.clear();
+    }
+
+    static boolean besideEmbeddium() {
+        return embeddium;
+    }
+
+    /** What the launch chose for the library rows: part of the key of every translation. */
     public static String fallbackRootsKey() {
-        return new java.util.TreeSet<>(fallbackRoots).toString();
+        return new java.util.TreeSet<>(fallbackRoots) + (embeddium ? "+embeddium" : "");
     }
 
     /** True when the class belongs to a library this launch translates as the fallback (its own API stands; no reshaping to the native build). */
@@ -279,7 +297,7 @@ public final class Mc1201Tables {
         for (String[] f : rows(stage, "mc-classes.tsv", 2)) {
             boolean generated = f.length > 2 && f[2].equals("gen");
             if (generated && handClasses.contains(f[0])) continue;
-            t.classes.put(f[0], f[1]);
+            t.classes.put(f[0], embeddium ? EmbeddiumNames1201.target(f[0], f[1]) : f[1]);
             if (!generated) handClasses.add(f[0]);
         }
         for (String[] f : rows(stage, "mc-members.tsv", 4)) {

@@ -853,6 +853,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 List<LegacyJar> loading = legacy.stream().filter(j -> LibraryBridges.bridgedBy(j, bridges) == null).toList();
                 Set<String> roots = forge1201Enabled(modsDir) ? NativeLibraries1201.fallbackRoots(loading, LibraryBridges.installedModernIds()) : Set.of();
                 org.kylebeep.legacyconnector.loader.transform.Mc1201Tables.setFallbackRoots(roots);
+                org.kylebeep.legacyconnector.loader.transform.Mc1201Tables.setInstalled(LibraryBridges.installedModernIds());
                 if (!roots.isEmpty()) LOG.info("Legacy Connector: 1.20.1 library jar(s) loaded as the fallback, callers link their own API: {}", roots);
             }
             Map<LegacyJar, String> dependencyNotes = Map.of();
