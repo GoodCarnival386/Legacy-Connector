@@ -1035,6 +1035,7 @@
     "OwnRemovalTellsClient1201Mixin",
     "VanillaSwapClientBreak1710Mixin",
     "EntityRendererNullTypeMixin",
+    "EntityRendererOneLead1122Mixin",
     "BlockEntityRendererNullTypeMixin"
   ],
   "legacyconnector_guarded": [

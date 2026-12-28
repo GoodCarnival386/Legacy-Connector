@@ -339,6 +339,12 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
     public void mcc$synchronize() {
         var atlas = Sprites1122.blockAtlas();
         if (atlas == null) return;
+        mcc$place(name -> atlas.getSprite(Sprites1122.modernName(name)));
+        mcc$listOwnAnimations();
+    }
+
+    /** Every sprite legacy code holds takes the position of the modern sprite {@code modern} gives for its name; one that has it already is left alone. */
+    public void mcc$place(java.util.function.Function<String, net.minecraft.client.renderer.texture.TextureAtlasSprite> modern) {
         List<TextureAtlasSprite> sprites;
         synchronized (this) {
             sprites = new java.util.ArrayList<>(mapRegisteredSprites.values());
@@ -347,13 +353,13 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
         }
         for (TextureAtlasSprite sprite : sprites) {
             try {
-                sprite.mcc$sync(atlas.getSprite(Sprites1122.modernName(sprite.getIconName())));
+                var place = modern.apply(sprite.getIconName());
+                if (place != null && sprite.mcc$modernIfSynced() != place) sprite.mcc$sync(place);
             } catch (RuntimeException e) {
                 org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122.report("placing a legacy sprite", e);
             }
         }
         initMissingImage();
-        mcc$listOwnAnimations();
     }
 
     // ---- gap batch (kept together at the end)

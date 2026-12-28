@@ -1143,6 +1143,8 @@ public final class RenderContext {
         bindNow(RawGlTextures.location(glId));
     }
 
+    private static final ResourceLocation INVENTORY = ResourceLocation.withDefaultNamespace("textures/gui/container/inventory.png");
+
     private static void bindNow(ResourceLocation rl) {
         // the vanilla sheets 1.20.2 split into sprites, composed the first time they are bound by any path (1.12's GuiUtils binds the button
         // sheet here directly: Techguns' redstone and security buttons drew the missing texture as their frame)
@@ -1150,6 +1152,7 @@ public final class RenderContext {
             if (rl.equals(LegacyWidgets.LOCATION)) LegacyWidgets.ensure();
             else if (rl.equals(LegacyCreativeTabs.LOCATION)) LegacyCreativeTabs.ensure();
             else if (rl.equals(LegacyIcons.LOCATION)) LegacyIcons.ensure();
+            else if (rl.equals(INVENTORY)) rl = org.kylebeep.legacyconnector.core.client.LegacySplitSheets.LEGACY_INVENTORY; // with the effects' icons
         }
         checkExists(rl);
         State st = st();

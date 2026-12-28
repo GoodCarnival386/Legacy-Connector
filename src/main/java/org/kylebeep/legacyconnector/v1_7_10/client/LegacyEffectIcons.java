@@ -19,7 +19,7 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.PotionBridge;
  */
 public final class LegacyEffectIcons {
     /** Stands for 1.7.10's inventory.png while the potion picks its icon. */
-    private static final ResourceLocation VANILLA_SHEET = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/gui/container/inventory.png");
+    private static final ResourceLocation VANILLA_SHEET = org.kylebeep.legacyconnector.core.client.LegacySplitSheets.LEGACY_INVENTORY;
 
     private LegacyEffectIcons() {}
 
