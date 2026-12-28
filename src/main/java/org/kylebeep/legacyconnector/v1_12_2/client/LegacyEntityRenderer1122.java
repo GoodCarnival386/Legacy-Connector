@@ -83,8 +83,21 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
     @Override
     public void render(Entity entity, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
         var legacy = entity instanceof Host1122 h ? h.mcc$legacy() : null;
-        drawLegacy(legacy, entity, partialTicks, pose, buffers, light);
-        super.render(entity, yaw, partialTicks, pose, buffers, light);
+        boolean drawn = drawLegacy(legacy, entity, partialTicks, pose, buffers, light);
+        leadTaken = drawn;
+        try {
+            super.render(entity, yaw, partialTicks, pose, buffers, light);
+        } finally {
+            leadTaken = false;
+        }
+    }
+
+    /** The legacy renderer drew the entity, and with it the lead if 1.12.2 had one ({@code RenderLiving.renderLeash}). */
+    private boolean leadTaken;
+
+    /** Whether the game leaves the lead of the entity being drawn to the legacy renderer ({@code EntityRendererOneLead1122Mixin}). */
+    public boolean mcc$leadTaken() {
+        return leadTaken;
     }
 
     /**
