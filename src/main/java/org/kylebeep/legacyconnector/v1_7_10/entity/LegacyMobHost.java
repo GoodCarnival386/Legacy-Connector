@@ -238,14 +238,17 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     }
 
     /**
-     * The mob host whose legacy {@code onUpdate} runs right now on this thread. Its own motion writes (AI, leaps, its own movement code)
+     * Whether this host's legacy {@code onUpdate} runs right now. Its own motion writes (AI, leaps, its own movement code)
      * are routine: 1.7.10 sent such a mob's position only (velocity went out for {@code velocityChanged} and the tracker's own delta check),
      * so they do not force a velocity packet every tick ({@code Entity.mcc$velocityChanged}).
+     *
+     * <p>Kept in the host: the client's and the server's mobs tick at the same time in single player, and one static field for both could be left with the
+     * other side's mob in it, which held that whole world in memory after the player had left it.
      */
-    private static net.minecraft.world.entity.Entity ticking;
+    private boolean inOwnTick;
 
     public static boolean mcc$inOwnTick(net.minecraft.world.entity.Entity e) {
-        return ticking == e;
+        return e instanceof LegacyMobHost host && host.inOwnTick;
     }
 
     @Override
@@ -254,8 +257,8 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             if (!level().isClientSide()) discard();
             return;
         }
-        var outer = ticking;
-        ticking = this;
+        boolean outer = inOwnTick;
+        inOwnTick = true;
         var ticked = legacy;
         ticked.mcc$beginTick();
         try {
@@ -269,7 +272,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             if (LegacyHosts.tickFailed(this, legacy.getClass(), e, ++failedTicks)) discard();
         } finally {
             ticked.mcc$endTick();
-            ticking = outer;
+            inOwnTick = outer;
         }
         parts.follow();
     }
