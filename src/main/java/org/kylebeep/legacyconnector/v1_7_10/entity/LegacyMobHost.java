@@ -1180,10 +1180,6 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             super.checkDespawn();
             return;
         }
-        if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL && shouldDespawnInPeaceful()) {
-            discard();
-            return;
-        }
         try {
             l.mcc$despawnEntity();
         } catch (RuntimeException | LinkageError e) {
