@@ -70,9 +70,20 @@ final class SuperStandIn1165Pass {
         return apply(node, false);
     }
 
-    static int apply(ClassNode node, boolean from1144) {
+    private static Rebase rebase(ClassNode node, boolean from1144) {
         Rebase r = node.superName == null ? null : from1144 && node.superName.equals(BIOME_SOURCE_1144.from()) ? BIOME_SOURCE_1144 : REBASES.get(node.superName);
-        if (r == null || !callsRemovedConstructor(node, r)) return 0;
+        return r == null || !callsRemovedConstructor(node, r) ? null : r;
+    }
+
+    /** The class {@link #apply} will put above {@code node}, or null. */
+    static String parentOf(ClassNode node, boolean from1144) {
+        Rebase r = rebase(node, from1144);
+        return r == null ? null : r.to();
+    }
+
+    static int apply(ClassNode node, boolean from1144) {
+        Rebase r = rebase(node, from1144);
+        if (r == null) return 0;
         node.superName = r.to();
         if (node.signature != null) node.signature = node.signature.replace("L" + r.from() + ";", "L" + r.to() + ";");
         int n = 1;

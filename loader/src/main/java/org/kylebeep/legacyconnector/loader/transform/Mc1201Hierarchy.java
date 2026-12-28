@@ -800,6 +800,16 @@ public final class Mc1201Hierarchy {
         return implementedBelowInClasses(name, owner, key, true);
     }
 
+    private final Map<String, String> laterSupers = new java.util.HashMap<>();
+
+    /**
+     * {@code name}, a class of the jar, will extend the layer's class {@code standIn} once its own turn comes. A class below it may be translated before it
+     * and has to know what the stand-in implements: it got a default over the stand-in's method, or over none, by the order of their names.
+     */
+    void willExtend(String name, String standIn) {
+        laterSupers.put(name, standIn);
+    }
+
     /** The methods the migration added from {@code mc-defaults.tsv} so far. */
     final java.util.Set<MethodNode> layerDefaults = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
@@ -813,6 +823,8 @@ public final class Mc1201Hierarchy {
             ClassNode n = mod.get(c);
             if (n != null) {
                 for (MethodNode m : n.methods) if ((m.name + m.desc).equals(key) && (m.access & Opcodes.ACC_ABSTRACT) == 0 && (defaults || !layerDefaults.contains(m))) return true;
+                String later = laterSupers.get(c);
+                if (later != null && standInImplements(later, key)) return true;
             } else if (peers.containsKey(c) && !mc().containsKey(c)) {
                 Integer access = peers.get(c).methods.get(key);
                 if (access != null && (access & Opcodes.ACC_ABSTRACT) == 0) return true;

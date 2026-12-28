@@ -895,7 +895,7 @@ public final class Forge1201Transformer {
             for (var c : raw.entrySet()) {
                 try {
                     byte[] data = c.getValue();
-                    var info = peerInfo(mcp != null ? mcp.renameClass(data) : data, mapper, watched, this::peerMixinStandIns);
+                    var info = peerInfo(mcp != null ? mcp.renameClass(data) : data, mapper, watched, source, this::peerMixinStandIns);
                     if (!selfCalls.renamed().isEmpty()) info.selfCallRenamed.addAll(selfCalls.renamedIn(c.getKey()));
                     out.add(info);
                 } catch (RuntimeException ex) {
@@ -925,12 +925,26 @@ public final class Forge1201Transformer {
         return path.endsWith(".jar") && (path.startsWith("META-INF/jars/") || path.startsWith("META-INF/jarjar/"));
     }
 
+    /** The layer's class a pass puts above {@code node} when its turn comes, or null: the classes below it may be translated first. */
+    static String laterParent(ClassNode node, String source) {
+        List<ForwardStage> stages = ForwardStage.chainFrom(source);
+        String parent = laterParent(node.superName, stages);
+        return parent != null || !stages.contains(ForwardStage.A1_1165) ? parent : SuperStandIn1165Pass.parentOf(node, stages.contains(ForwardStage.Z0_1144));
+    }
+
+    /** The swaps that depend on the super class alone. */
+    private static String laterParent(String superName, List<ForwardStage> stages) {
+        if (Particle1132Pass.PARTICLE.equals(superName) && stages.contains(ForwardStage.Y0_1132)) return Particle1132Pass.STAND_IN;
+        return Carver1165Pass.CARVER.equals(superName) && stages.contains(ForwardStage.A1_1165) ? Carver1165Pass.STAND_IN : null;
+    }
+
     /** What {@link #scan} keeps of one class: its supertypes and the methods the migration tables name. */
-    private static org.kylebeep.legacyconnector.loader.shim.ClassInfo peerInfo(byte[] data, Mapper mapper, Set<String> watched,
+    private static org.kylebeep.legacyconnector.loader.shim.ClassInfo peerInfo(byte[] data, Mapper mapper, Set<String> watched, String source,
             java.util.function.BiConsumer<ClassNode, org.kylebeep.legacyconnector.loader.shim.ClassInfo> mixins) {
         ClassNode node = new ClassNode();
         new ClassReader(data).accept(new ClassRemapper(node, mapper), ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        var info = new org.kylebeep.legacyconnector.loader.shim.ClassInfo(node.name, node.superName, List.copyOf(node.interfaces), node.access);
+        String parent = laterParent(node.superName, ForwardStage.chainFrom(source));
+        var info = new org.kylebeep.legacyconnector.loader.shim.ClassInfo(node.name, parent != null ? parent : node.superName, List.copyOf(node.interfaces), node.access);
         // the supertypes in the jar's own names (as forge-members.tsv rows are keyed): another jar's lookup of an inherited Forge rename goes through them
         ClassReader header = new ClassReader(data);
         String[] ifaces = header.getInterfaces();
@@ -1053,7 +1067,7 @@ public final class Forge1201Transformer {
             Mapper mapper = new Mapper(classes.keySet());
             for (byte[] data : classes.values()) {
                 try {
-                    var info = peerInfo(data, mapper, watched, this::peerMixinStandIns);
+                    var info = peerInfo(data, mapper, watched, source, this::peerMixinStandIns);
                     if (!PeerClasses.renamedOntoJdk(info.name)) out.putIfAbsent(info.name, info);
                 } catch (RuntimeException ex) {
                     // reported when the nested jar is translated
@@ -1593,6 +1607,10 @@ public final class Forge1201Transformer {
         int alienEvoMolangMixinDropped = 0;
         // a compat pass that does not match the class it finds is skipped, loudly, instead of failing the jar
         org.kylebeep.legacyconnector.loader.transform.compat.CompatPassGuard1201 compatPasses = new org.kylebeep.legacyconnector.loader.transform.compat.CompatPassGuard1201(nodes, result.notes);
+        for (ClassNode node : nodes) {
+            String parent = laterParent(node, source);
+            if (parent != null) hierarchy.willExtend(node.name, parent);
+        }
         for (ClassNode node : nodes) {
             if (PalladiumKubeJS1201.dropLegacyKubejsClass(node.name)) {
                 palladiumKubejsClassesDropped++;
