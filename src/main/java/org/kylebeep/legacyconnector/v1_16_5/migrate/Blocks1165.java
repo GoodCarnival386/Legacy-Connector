@@ -155,14 +155,16 @@ public final class Blocks1165 {
 
     /**
      * {@code block.getOffsetType()}: 1.20 keeps only the offset function. {@code XYZ} is the only offset that moves a block up or down (by up to 0.2, from
-     * the position's hash), so the function is asked at a few positions: a vertical move at any of them is {@code XYZ}, else {@code XZ}.
+     * the position's hash), so the function is asked at a few positions: a vertical move at any of them is {@code XYZ}, else {@code XZ}. The function
+     * itself, not the state's {@code getOffset}: a mod's hook in that method asks for the offset type and would never come to an end.
      */
     public static net.minecraft.world.level.block.state.BlockBehaviour.OffsetType offsetType(Block block) {
         BlockState state = block.defaultBlockState();
-        if (!state.hasOffsetFunction()) return net.minecraft.world.level.block.state.BlockBehaviour.OffsetType.NONE;
+        var offset = state.offsetFunction;
+        if (offset == null) return net.minecraft.world.level.block.state.BlockBehaviour.OffsetType.NONE;
         try {
             for (int i = 0; i < 16; i++) {
-                if (state.getOffset(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, new BlockPos(i * 7, 64, i * 13)).y != 0) {
+                if (offset.evaluate(state, net.minecraft.world.level.EmptyBlockGetter.INSTANCE, new BlockPos(i * 7, 64, i * 13)).y != 0) {
                     return net.minecraft.world.level.block.state.BlockBehaviour.OffsetType.XYZ;
                 }
             }
