@@ -636,7 +636,7 @@ public final class InjectionRepair {
     private static boolean repairHandler(ClassNode node, MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, HostIndex idx,
             Map<AnnotationNode, List<String>> hints, Counts counts) {
         String id = node.name + "." + handler.name + simple(handler.desc);
-        boolean trimmed = scopedRetarget(node, handler, injectors, hosts, hints, id, counts);
+        boolean trimmed = scopedRetarget(node, handler, injectors, hosts, hints, id, counts) || scopedByStandIns(node, handler, injectors, hosts, idx, hints, id, counts);
         trimmed |= slicesFollowMovedPoints(injectors, idx, id, counts);
         trimmed |= sliceBounds(handler, injectors, idx, id, counts);
         trimmed |= trimUnreadCaptures(handler, injectors, hosts, idx, id, counts);
@@ -1052,6 +1052,59 @@ public final class InjectionRepair {
         return scopedRetarget(null, handler, injectors, hosts, hints, id, counts);
     }
 
+    /**
+     * {@link #scopedRetarget} once more with the classes the layer stands in for under the layer's names. An annotation keeps their old names
+     * ({@code OptionsList.addSmall(Option[])} of 1.18.2, see {@link HostIndex#classOf}), while an {@code S} row whose old method or call takes one, and the
+     * handler, name the stand-in. An injector that no row moves gets its own strings back.
+     */
+    private static boolean scopedByStandIns(ClassNode node, MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, HostIndex idx,
+            Map<AnnotationNode, List<String>> hints, String id, Counts counts) {
+        record Kept(AnnotationNode a, List<Object> methods, List<Object> mapped, AnnotationNode at, String target, String mappedTarget) {}
+        Map<AnnotationNode, List<String>> standInHints = new IdentityHashMap<>(hints);
+        List<Kept> kept = new ArrayList<>();
+        for (AnnotationNode a : injectors) {
+            List<Object> methods = stringList(a, "method");
+            if (methods == null) continue;
+            List<Object> mapped = new ArrayList<>(methods.size());
+            for (Object o : methods) mapped.add(o instanceof String s ? standInMember(s, idx) : o);
+            AnnotationNode at = singleAt(a);
+            String target = at == null ? null : string(at, "target"), mappedTarget = target == null ? null : standInMember(target, idx);
+            List<String> hs = hints.get(a), mappedHints = hs == null ? null : new ArrayList<>(hs);
+            if (mappedHints != null) mappedHints.replaceAll(h -> h == null ? null : standInNames(h, idx));
+            if (mapped.equals(methods) && java.util.Objects.equals(target, mappedTarget) && java.util.Objects.equals(hs, mappedHints)) continue;
+            kept.add(new Kept(a, new ArrayList<>(methods), mapped, at, target, mappedTarget));
+            if (mappedHints != null) standInHints.put(a, mappedHints);
+            setList(a, "method", new ArrayList<>(mapped));
+            if (target != null) setString(at, "target", mappedTarget);
+        }
+        if (kept.isEmpty()) return false;
+        boolean changed = scopedRetarget(node, handler, injectors, hosts, standInHints, id, counts);
+        for (Kept k : kept) {
+            if (!k.mapped.equals(stringList(k.a, "method")) || k.at != null && !java.util.Objects.equals(k.mappedTarget, string(k.at, "target"))) continue;
+            setList(k.a, "method", k.methods);
+            if (k.target != null) setString(k.at, "target", k.target);
+        }
+        return changed;
+    }
+
+    /** A selector or an {@code @At} target ({@code Lowner;name(desc)} in all its parts, or {@code owner.name(desc)}) with the layer's stand-ins for the classes it names. */
+    private static String standInMember(String member, HostIndex idx) {
+        int open = member.indexOf('('), colon = member.indexOf(':'), end = open < 0 ? colon : colon < 0 ? open : Math.min(open, colon);
+        String head = end < 0 ? member : member.substring(0, end), rest = end < 0 ? "" : standInNames(member.substring(end), idx);
+        int semi = head.startsWith("L") ? head.indexOf(';') : -1, dot = head.indexOf('.');
+        String owner = semi > 0 ? head.substring(1, semi) : dot > 0 ? head.substring(0, dot) : null, standIn = owner == null ? null : idx.classOf(owner);
+        if (standIn != null && standIn.startsWith("org/kylebeep/")) head = semi > 0 ? "L" + standIn + head.substring(semi) : standIn + head.substring(dot);
+        return head + rest;
+    }
+
+    /** {@code desc} with the layer's stand-ins only: its other classes already have today's names, which may be an old name of another class. */
+    private static String standInNames(String desc, HostIndex idx) {
+        return withClasses(desc, c -> {
+            String now = idx.classOf(c);
+            return now != null && now.startsWith("org/kylebeep/") ? now : null;
+        });
+    }
+
     private static boolean scopedRetarget(ClassNode node, MethodNode handler, List<AnnotationNode> injectors, List<String> hosts,
             Map<AnnotationNode, List<String>> hints, String id, Counts counts) {
         boolean changed = false;
@@ -1104,7 +1157,8 @@ public final class InjectionRepair {
             for (String owner : owners) {
                 // a bare name the refmap does not know (remap=false, a method of the loader): the one row of that name and call says which method it was
                 List<TargetRemap.Scoped> only = known != null ? List.of() : TargetRemap.scopedAll(owner, m.group(2), null, target, intValue(at, "ordinal"));
-                String desc = known != null ? known : only.size() == 1 ? only.get(0).oldDesc() : null;
+                // (rows of one call per game version name the same method)
+                String desc = known != null ? known : only.stream().map(TargetRemap.Scoped::oldDesc).distinct().count() == 1 ? only.get(0).oldDesc() : null;
                 if (desc == null) continue;
                 TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target, intValue(at, "ordinal"));
                 // rows of one call per game version: the one of this jar's
@@ -3994,6 +4048,11 @@ public final class InjectionRepair {
 
     /** {@code desc} (a method's, or {@code :type} of a field) with every class the host maps to a stand-in replaced by it, array elements included. */
     static String standInDescriptor(String desc, HostIndex idx) {
+        return withClasses(desc, idx::classOf);
+    }
+
+    /** {@code desc} with every class {@code names} knows renamed; null from it leaves the class as it is. */
+    private static String withClasses(String desc, java.util.function.UnaryOperator<String> names) {
         StringBuilder out = new StringBuilder(desc.length());
         for (int i = 0; i < desc.length(); ) {
             int semi = desc.charAt(i) == 'L' ? desc.indexOf(';', i) : -1;
@@ -4001,7 +4060,7 @@ public final class InjectionRepair {
                 out.append(desc.charAt(i++));
                 continue;
             }
-            String cls = desc.substring(i + 1, semi), standIn = idx.classOf(cls);
+            String cls = desc.substring(i + 1, semi), standIn = names.apply(cls);
             out.append('L').append(standIn != null ? standIn : cls).append(';');
             i = semi + 1;
         }
