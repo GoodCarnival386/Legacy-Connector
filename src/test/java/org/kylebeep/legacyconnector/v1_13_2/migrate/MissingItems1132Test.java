@@ -29,7 +29,7 @@ class MissingItems1132Test {
     }
 
     @Test
-    void theBlockAnswersNoDrop() {
+    void theBlockAnswersNoDrop() throws Exception {
         NoDropsBlock1132 block = Allocated.of(NoDropsBlock1132.class);
         BlockState state = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
         assertEquals(Items.AIR, Blocks1132.dropItem(block, state, null, null, 0));
