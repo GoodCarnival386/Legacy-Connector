@@ -423,6 +423,8 @@ public final class Early1201 {
      */
     public static Class<?> classForName(String name) throws ClassNotFoundException {
         ClassLoader loader = Early1201.class.getClassLoader();
+        Class<?> old = OldReflection1201.named(name);
+        if (old != null) return old;
         try {
             return Class.forName(name, true, loader);
         } catch (ClassNotFoundException missing) {
