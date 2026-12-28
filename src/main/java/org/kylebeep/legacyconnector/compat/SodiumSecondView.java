@@ -42,11 +42,12 @@ public final class SodiumSecondView {
         try {
             Object rsm = sections.manager();
             if (rsm == null) return null;
-            Object viewport = viewport(frustum);
+            Object viewport = viewport(frustum), before = sections.view();
             // after the view: the main view's next frame searches the graph again from its own camera (setupTerrain updates while the graph is
             // dirty), so none of this view's lists, collectors or visit stamps outlive it
             Runnable restore = () -> {
                 try {
+                    sections.view(before);
                     sections.markDirty(rsm);
                 } catch (ReflectiveOperationException | RuntimeException e) {
                     logOnce(e);
@@ -82,13 +83,30 @@ public final class SodiumSecondView {
         if (!renders()) return null;
         var mc = net.minecraft.client.Minecraft.getInstance();
         boolean smartCull = mc.smartCull;
+        Object before = view();
         mc.smartCull = false;
         try {
             lists(camera, frustum, true);
         } finally {
             mc.smartCull = smartCull;
         }
-        return (backCamera, backFrustum) -> lists(backCamera, backFrustum, false);
+        return (backCamera, backFrustum) -> {
+            try {
+                sections.view(before);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                logOnce(e);
+            }
+            lists(backCamera, backFrustum, false);
+        };
+    }
+
+    private static Object view() {
+        try {
+            return sections.view();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            logOnce(e);
+            return null;
+        }
     }
 
     /** One search and its lists; {@code rebuild}: also submits the rebuilds the view needs. The next frame searches again in any case. */

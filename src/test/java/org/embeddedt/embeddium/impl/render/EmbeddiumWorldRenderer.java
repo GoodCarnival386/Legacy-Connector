@@ -6,6 +6,7 @@ import org.embeddedt.embeddium.impl.render.chunk.RenderSectionManager;
 public class EmbeddiumWorldRenderer {
     public static EmbeddiumWorldRenderer current;
     private final RenderSectionManager renderSectionManager;
+    private org.embeddedt.embeddium.impl.render.viewport.Viewport currentViewport;
 
     public EmbeddiumWorldRenderer(RenderSectionManager sections) {
         renderSectionManager = sections;

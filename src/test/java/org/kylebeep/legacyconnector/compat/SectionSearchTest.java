@@ -66,6 +66,20 @@ class SectionSearchTest {
     }
 
     @Test
+    void blockEntitiesAreCheckedAgainstTheSearchedViewUntilTheOldOneIsPutBack() throws ReflectiveOperationException {
+        SectionSearch search = search();
+        EmbeddiumWorldRenderer.current = new EmbeddiumWorldRenderer(sections);
+        Viewport players = new Viewport(), camera = new Viewport();
+        search.search(sections, null, players, false);
+        assertSame(players, search.view());
+        Object before = search.view();
+        search.search(sections, null, camera, true);
+        assertSame(camera, search.view(), "a chest only the second camera sees is drawn");
+        search.view(before);
+        assertSame(players, search.view());
+    }
+
+    @Test
     void aCounterOfAnotherKindIsRefused() {
         class Other {
             long frame;

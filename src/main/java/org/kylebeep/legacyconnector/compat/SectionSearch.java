@@ -10,12 +10,14 @@ import org.slf4j.LoggerFactory;
 
 /**
  * PACK COMPAT (Sodium 0.8, mod id "sodium"; Embeddium 1.0, mod id "embeddium", a branch of Sodium 0.5): the members of a chunk renderer that search the
- * sections in view, for {@link SodiumSecondView}. Embeddium's search differs in three things:
+ * sections in view, for {@link SodiumSecondView}. Embeddium's search differs in four things:
  * <ul>
  * <li>It takes the number of the frame. Every section and region keeps the last one it was met in, so a search under a number used before finds
  * nothing, and a section built under a lower number than one before it is thrown away. The number therefore comes from the counter the frames use.</li>
  * <li>The lists are complete after the search; Sodium 0.8 finishes them in a second call.</li>
  * <li>Its graphics calls are refused outside {@code RenderDevice.enterManagedCode}.</li>
+ * <li>It draws only the block entities inside the view it was last set up with, which is the main camera's; a search therefore leaves its own there
+ * ({@link #view()}). A view that looks another way went without its chests otherwise.</li>
  * </ul>
  */
 final class SectionSearch {
@@ -23,6 +25,8 @@ final class SectionSearch {
 
     private final Method instance, update, finish, updateChunks, markDirty, enter, exit;
     private final Field manager;
+    /** Embeddium's view for block entities; null for Sodium 0.8, which has none. */
+    private final Field view;
     private final IntSupplier frame;
     /** Null when the renderer has none: only what asks for it goes without. */
     final Method needsUpdate, sectionAt;
@@ -36,6 +40,8 @@ final class SectionSearch {
         instance = renderer.getMethod("instanceNullable");
         manager = renderer.getDeclaredField("renderSectionManager");
         manager.setAccessible(true);
+        view = embeddium ? renderer.getDeclaredField("currentViewport") : null;
+        if (view != null) view.setAccessible(true);
         update = embeddium ? sections.getMethod("update", Camera.class, viewport, int.class, boolean.class)
                 : sections.getMethod("update", Camera.class, viewport, boolean.class);
         finish = embeddium ? null : sections.getMethod("finalizeRenderLists", viewport);
@@ -64,12 +70,25 @@ final class SectionSearch {
         return renderer == null ? null : manager.get(renderer);
     }
 
+    /** The view block entities are checked against; null when the renderer keeps none. */
+    Object view() throws ReflectiveOperationException {
+        Object renderer = view == null ? null : renderer();
+        return renderer == null ? null : view.get(renderer);
+    }
+
+    /** Puts back what {@link #view()} gave before a search. */
+    void view(Object viewport) throws ReflectiveOperationException {
+        Object renderer = view == null || viewport == null ? null : renderer();
+        if (renderer != null) view.set(renderer, viewport);
+    }
+
     void markDirty(Object manager) throws ReflectiveOperationException {
         markDirty.invoke(manager);
     }
 
     /** One search from {@code camera} and its lists; {@code rebuild}: also submits the rebuilds the view needs. */
     void search(Object manager, Camera camera, Object viewport, boolean rebuild) throws ReflectiveOperationException {
+        view(viewport);
         if (enter != null) enter.invoke(null);
         try {
             if (finish == null) update.invoke(manager, camera, viewport, frame.getAsInt(), false);
