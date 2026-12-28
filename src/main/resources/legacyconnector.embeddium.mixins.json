@@ -5,7 +5,6 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylebeep.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "client": [
-    "EmbeddiumMeshingDrawnAirMixin",
     "EmbeddiumMeshingHeldFluidMixin",
     "EmbeddiumMeshingLegacyBlockEntityMixin",
     "EmbeddiumSliceHeldFluidMixin",
