@@ -1084,6 +1084,7 @@ public final class ForgeApi1201 {
         }
         // a host registry of map codecs (1.20.1 held codecs) takes the map codec; a registry a translated mod made for its own codecs keeps the
         // codec it registered, which the mod's codecs look up by identity (registry.byNameCodec() of a dispatch codec)
+        if (value instanceof com.mojang.serialization.Codec<?> && mapCodecRegistry(registryKey)) return legacyCodecValue(registryKey, value); // also one written by hand
         return value instanceof com.mojang.serialization.MapCodec.MapCodecCodec<?> m && !ownRegistryOfTranslatedMod(registryKey)
                 ? m.codec() : unregistered(registryKey.location(), value);
     }
@@ -1177,6 +1178,15 @@ public final class ForgeApi1201 {
                 || key.equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.BIOME_MODIFIER_SERIALIZERS)
                 || key.equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.STRUCTURE_MODIFIER_SERIALIZERS)
                 || key.equals(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS);
+    }
+
+    /**
+     * What a mod puts into a registry through the registry itself ({@code WritableRegistry.register(key, codec, lifecycle)}, {@code registerForHolder}): a codec as
+     * the map codec the registry holds now ({@link #legacyCodecValue}), anything else as it is.
+     */
+    @SuppressWarnings("unchecked")
+    public static <T> T registryEntry(net.minecraft.core.Registry<?> registry, T value) {
+        return value instanceof com.mojang.serialization.Codec<?> && mapCodecRegistry(registry.key()) ? (T) legacyCodecValue(registry.key(), value) : value;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

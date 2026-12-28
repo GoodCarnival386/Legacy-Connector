@@ -528,6 +528,7 @@ public final class Mc1201Migration {
             "net/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorType",
             "net/minecraft/world/level/levelgen/structure/templatesystem/RuleTestType",
             "net/minecraft/world/level/levelgen/structure/templatesystem/PosRuleTestType",
+            "net/minecraft/world/level/levelgen/structure/templatesystem/rule/blockentity/RuleBlockEntityModifierType",
             "net/minecraft/world/level/levelgen/placement/PlacementModifierType",
             "net/minecraft/world/level/levelgen/feature/featuresize/FeatureSizeType",
             "net/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacerType",

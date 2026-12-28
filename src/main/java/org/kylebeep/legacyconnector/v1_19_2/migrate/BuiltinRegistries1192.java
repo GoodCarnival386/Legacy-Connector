@@ -204,7 +204,7 @@ public final class BuiltinRegistries1192 {
         org.kylebeep.legacyconnector.v1_16_5.world.BiomeTerrain1165.named(key.location(), value);
         if (registry instanceof WritableRegistry<T> writable) {
             try {
-                return writable.register(key, value, RegistrationInfo.BUILT_IN);
+                return writable.register(key, legacyconnector.v1_20_1.ForgeApi1201.registryEntry(registry, value), RegistrationInfo.BUILT_IN);
             } catch (IllegalStateException e) {
                 if (!String.valueOf(e.getMessage()).contains("frozen")) throw e;
                 // Forge's registries were open while mods constructed; NeoForge's are frozen until their RegisterEvent: the entry goes in there, and the

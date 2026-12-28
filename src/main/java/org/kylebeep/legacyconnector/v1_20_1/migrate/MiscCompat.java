@@ -1026,6 +1026,15 @@ public final class MiscCompat {
         return registerLateValue(registry, id, value);
     }
 
+    /** {@code Registry.registerForHolder(registry, id, value)}: the same two of 1.21.1, with a codec as the map codec the registry holds now. */
+    public static <T> net.minecraft.core.Holder.Reference<T> registerForHolder(net.minecraft.core.Registry<T> registry, ResourceLocation id, T value) {
+        return net.minecraft.core.Registry.registerForHolder(registry, id, legacyconnector.v1_20_1.ForgeApi1201.registryEntry(registry, value));
+    }
+
+    public static <T> net.minecraft.core.Holder.Reference<T> registerForHolder(net.minecraft.core.Registry<T> registry, net.minecraft.resources.ResourceKey<T> key, T value) {
+        return net.minecraft.core.Registry.registerForHolder(registry, key, legacyconnector.v1_20_1.ForgeApi1201.registryEntry(registry, value));
+    }
+
     /**
      * The registry behind a view the layer hands out for a {@code BuiltInRegistries} field whose type or kind changed (potions, enchantments, painting
      * variants: {@code RoundCompat.defaulted}, {@code HolderCompat.enchantmentRegistry}): a view answers questions, it cannot be registered into. Null when

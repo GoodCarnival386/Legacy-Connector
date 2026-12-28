@@ -248,7 +248,7 @@ public final class Generators1165 {
 
     /** 1.16 {@code registry.register(key, value, lifecycle)}: the value (1.21.1 answers its holder and takes registration info). */
     public static Object register(net.minecraft.core.MappedRegistry<Object> registry, ResourceKey<Object> key, Object value, com.mojang.serialization.Lifecycle lifecycle) {
-        registry.register(key, value, new net.minecraft.core.RegistrationInfo(java.util.Optional.empty(), lifecycle));
+        registry.register(key, legacyconnector.v1_20_1.ForgeApi1201.registryEntry(registry, value), new net.minecraft.core.RegistrationInfo(java.util.Optional.empty(), lifecycle));
         return value;
     }
 
