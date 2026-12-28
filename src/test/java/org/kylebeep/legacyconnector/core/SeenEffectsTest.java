@@ -25,7 +25,7 @@ class SeenEffectsTest {
     }
 
     @Test
-    void everyActiveEffectOfAMobIsSentWithItsStrengthAndTime() {
+    void everyActiveEffectOfAMobIsSentWithItsStrengthAndTime() throws ReflectiveOperationException {
         var pig = new Pig(EntityType.PIG, BlocksLevel.of(Map.of()));
         assertEquals(List.of(), SeenEffects.packets(pig), "a mob without effects sends nothing");
         pig.getActiveEffectsMap().put(MobEffects.POISON, new MobEffectInstance(MobEffects.POISON, 200, 1, true, false));
@@ -41,7 +41,7 @@ class SeenEffectsTest {
     }
 
     @Test
-    void whatIsNotAliveHasNoEffects() {
+    void whatIsNotAliveHasNoEffects() throws ReflectiveOperationException {
         assertEquals(List.of(), SeenEffects.packets(Allocated.of(ItemEntity.class)));
     }
 
