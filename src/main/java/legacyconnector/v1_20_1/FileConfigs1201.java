@@ -1,5 +1,6 @@
 package legacyconnector.v1_20_1;
 
+import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.core.ConfigFormat;
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
 import com.electronwill.nightconfig.core.file.CommentedFileConfigBuilder;
@@ -90,13 +91,13 @@ public final class FileConfigs1201 {
         return commented(at).build();
     }
 
-    public static CommentedFileConfigBuilder commented(File at, ConfigFormat<?> format) {
+    public static CommentedFileConfigBuilder commented(File at, ConfigFormat<? extends CommentedConfig> format) {
         CommentedFileConfigBuilder builder = CommentedFileConfig.builder(at, format);
         builder.asyncWithDebouncing(Duration.ZERO);
         return builder;
     }
 
-    public static CommentedFileConfig commentedOf(File at, ConfigFormat<?> format) {
+    public static CommentedFileConfig commentedOf(File at, ConfigFormat<? extends CommentedConfig> format) {
         return commented(at, format).build();
     }
 
@@ -110,13 +111,13 @@ public final class FileConfigs1201 {
         return commented(at).build();
     }
 
-    public static CommentedFileConfigBuilder commented(Path at, ConfigFormat<?> format) {
+    public static CommentedFileConfigBuilder commented(Path at, ConfigFormat<? extends CommentedConfig> format) {
         CommentedFileConfigBuilder builder = CommentedFileConfig.builder(at, format);
         builder.asyncWithDebouncing(Duration.ZERO);
         return builder;
     }
 
-    public static CommentedFileConfig commentedOf(Path at, ConfigFormat<?> format) {
+    public static CommentedFileConfig commentedOf(Path at, ConfigFormat<? extends CommentedConfig> format) {
         return commented(at, format).build();
     }
 
@@ -130,13 +131,13 @@ public final class FileConfigs1201 {
         return commented(at).build();
     }
 
-    public static CommentedFileConfigBuilder commented(String at, ConfigFormat<?> format) {
+    public static CommentedFileConfigBuilder commented(String at, ConfigFormat<? extends CommentedConfig> format) {
         CommentedFileConfigBuilder builder = CommentedFileConfig.builder(at, format);
         builder.asyncWithDebouncing(Duration.ZERO);
         return builder;
     }
 
-    public static CommentedFileConfig commentedOf(String at, ConfigFormat<?> format) {
+    public static CommentedFileConfig commentedOf(String at, ConfigFormat<? extends CommentedConfig> format) {
         return commented(at, format).build();
     }
 }
