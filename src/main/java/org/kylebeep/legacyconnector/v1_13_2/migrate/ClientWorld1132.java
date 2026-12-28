@@ -12,6 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.kylebeep.legacyconnector.v1_14_4.migrate.Draw1144;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.ReloadListeners1201;
 
 /** Client-only half of {@link World1132}. */
@@ -46,21 +47,21 @@ public final class ClientWorld1132 {
         if (!manager.getNamespaces().isEmpty()) listener.onResourceManagerReload(manager);
     }
 
-    /** {@code RenderManager.viewerPosX}: where the camera was when the frame began. */
+    /**
+     * {@code RenderManager.viewerPosX}: the place the world was drawn from. {@code cacheActiveRenderInfo} set it to the view entity's interpolated feet, the
+     * origin of the GL matrix (the eye height was in the matrix). So it goes with the matrix a mod draws under: the feet while {@code RenderWorldLastEvent}'s
+     * handlers run, else the camera, at which today's matrix stands.
+     */
     public static double viewerX(EntityRenderDispatcher dispatcher) {
-        return viewerPosition(dispatcher).x;
+        return Draw1144.cameraX();
     }
 
     public static double viewerY(EntityRenderDispatcher dispatcher) {
-        return viewerPosition(dispatcher).y;
+        return Draw1144.cameraY();
     }
 
     public static double viewerZ(EntityRenderDispatcher dispatcher) {
-        return viewerPosition(dispatcher).z;
-    }
-
-    private static Vec3 viewerPosition(EntityRenderDispatcher dispatcher) {
-        return dispatcher.camera == null ? Vec3.ZERO : dispatcher.camera.getPosition();
+        return Draw1144.cameraZ();
     }
 
     /** {@code RenderManager.renderViewEntity}. */
