@@ -858,6 +858,7 @@
     "BlockEntityRenderDispatcherSignMixin",
     "ElytraLayerRender1122Mixin",
     "EntityRenderDispatcherRender1122Mixin",
+    "EntityShadowAndFireMixin",
     "GuiGraphicsRender1122Mixin",
     "ItemEntityRendererRender1122Mixin",
     "ItemRendererRender1122Mixin",
