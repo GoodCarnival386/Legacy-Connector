@@ -17,9 +17,8 @@ class EmbeddiumCounterpartTest {
     private static final Map<String, String> REASONS = Map.of(
             "SodiumSectionRevisitMixin", "Embeddium's list of sections has no state for one that waits for a running build",
             "SodiumMeshingDrawnAirMixin", "Embeddium leaves out only air that is drawn as nothing",
-            "SodiumModelPartsMixin", "open: another way to draw a model with an offset",
             "SodiumSectionLists", "Embeddium has the old collector itself, the loader leads mods to it (EmbeddiumNames1201)",
-            "FusionModelParts", "open: with SodiumModelPartsMixin",
+            "FusionModelParts", "renderInContext is for Embeddium, called by EmbeddiumModelPartsMixin",
             "FusionQuadTint", "EmbeddiumQuadTintMixin asks its method for Embeddium");
 
     @Test

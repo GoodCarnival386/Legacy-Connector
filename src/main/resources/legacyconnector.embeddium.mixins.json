@@ -15,6 +15,7 @@
     "EmbeddiumDrawnBlockMixin",
     "EmbeddiumHookedQuadsMixin",
     "EmbeddiumQuadTintMixin",
+    "EmbeddiumModelPartsMixin",
     "EmbeddiumDistanceRangeMixin",
     "EmbeddiumReplacedPolygonsMixin"
   ],
