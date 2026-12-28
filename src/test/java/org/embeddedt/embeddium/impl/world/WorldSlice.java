@@ -23,6 +23,7 @@ public class WorldSlice implements BlockAndTintGetter {
     @Override public BlockEntity getBlockEntity(BlockPos pos) { return null; }
     @Override public BlockState getBlockState(BlockPos pos) { return null; }
     @Override public FluidState getFluidState(BlockPos pos) { return null; }
+    @Override public int getBrightness(net.minecraft.world.level.LightLayer layer, BlockPos pos) { return 0; }
     @Override public int getHeight() { return 0; }
     @Override public int getMinBuildHeight() { return 0; }
 }

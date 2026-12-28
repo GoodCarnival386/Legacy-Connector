@@ -14,4 +14,7 @@ public class EmbeddiumWorldRenderer {
     public static EmbeddiumWorldRenderer instanceNullable() {
         return current;
     }
+
+    public void scheduleRebuildForChunk(int x, int y, int z, boolean important) {
+    }
 }
