@@ -237,7 +237,9 @@ public class GL30 extends org.lwjgl.opengl.GL30 {
     }
 
     public static void glBindRenderbuffer(int p0, int p1) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glBindRenderbuffer(p0, p1);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.SharedDepth.bind(p0, p1);
+        }
     }
 
     public static void glDeleteRenderbuffers(java.nio.IntBuffer p0) {
@@ -318,7 +320,9 @@ public class GL30 extends org.lwjgl.opengl.GL30 {
     }
 
     public static void glFramebufferRenderbuffer(int p0, int p1, int p2, int p3) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glFramebufferRenderbuffer(p0, p1, p2, p3);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.SharedDepth.attach(p0, p1, p2, p3);
+        }
     }
 
     public static void glGetFramebufferAttachmentParameteriv(int p0, int p1, int p2, java.nio.IntBuffer p3) {
