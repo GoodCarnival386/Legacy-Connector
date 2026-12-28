@@ -1121,10 +1121,18 @@ public final class Misc1165 {
         return org.kylebeep.legacyconnector.v1_19_2.migrate.Common1192.register(registry, key, value, lifecycle).value();
     }
 
-    /** 1.16's {@code registerOrOverride(id, key, value, lifecycle)} answered the value: registered (or kept) as 1.19.2's call is. */
-    @SuppressWarnings("rawtypes")
+    /**
+     * 1.16's {@code registerOrOverride(id, key, value, lifecycle)} answered the value. In a dimension registry that is still being put together (a world
+     * type's changed settings) the value takes the place of the one held, as it did; elsewhere it is registered (or kept) as 1.19.2's call is.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static Object registerOrOverrideValue(WritableRegistry registry, java.util.OptionalInt id, ResourceKey key, Object value,
             com.mojang.serialization.Lifecycle lifecycle) {
+        if (registry instanceof net.minecraft.core.MappedRegistry mapped && !mapped.frozen
+                && registry.key().equals(net.minecraft.core.registries.Registries.LEVEL_STEM) && registry.containsKey(key)) {
+            org.kylebeep.legacyconnector.v1_20_1.migrate.RegistryOverrides1201.replace(mapped, key, value);
+            return value;
+        }
         return org.kylebeep.legacyconnector.v1_19_2.migrate.Pools1192.registerOrOverride(registry, id, key, value, lifecycle).value();
     }
 

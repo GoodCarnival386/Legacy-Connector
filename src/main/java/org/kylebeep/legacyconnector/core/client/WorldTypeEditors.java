@@ -19,6 +19,7 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.RegisterPresetEditorsEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -118,6 +119,7 @@ public final class WorldTypeEditors {
         if (watched == create) return;
         watched = create;
         WorldCreationUiState state = create.getUiState();
+        if (recreated != null) typeOfOldWorld(state);
         selected = idOf(state);
         if (recreated != null) setAll(create, recreated);
         started = recreated;
@@ -130,6 +132,43 @@ public final class WorldTypeEditors {
             started = null;
             setAll(create, "");
         });
+    }
+
+    /** The type of this name that makes the overworld with this kind of generator (two mods may have a type of the same name), or null. */
+    static ResourceLocation typeNamed(String name, Class<?> generator, Map<ResourceLocation, Type> types, Function<ResourceLocation, Class<?>> generatorOf) {
+        for (Map.Entry<ResourceLocation, Type> type : types.entrySet()) {
+            if (name.equals(type.getValue().name()) && generatorOf.apply(type.getKey()) == generator) return type.getKey();
+        }
+        return null;
+    }
+
+    /** Whether a world whose type has this name may be of a mod's type, {@code known} when the game told a type of its own. */
+    static boolean namesModType(String name, boolean known) {
+        return !known || !"default".equals(name) && !"flat".equals(name);
+    }
+
+    /**
+     * "Re-Create" of a world of a mod's type. Up to 1.12.2 the new world started with the old one's type ({@code recreateFromExistingWorld} copies its
+     * index), so its settings could be opened; 1.21.1 knows only the flat and the debug world again, calls every other one of its own noise generator "Default" and the
+     * rest "Custom", which has no settings.
+     */
+    private static void typeOfOldWorld(WorldCreationUiState state) {
+        try {
+            ChunkGenerator old = state.getSettings().selectedDimensions().overworld();
+            String name = GeneratorOptions1122.typeName(old);
+            if (!namesModType(name, state.getWorldType().preset() != null)) return;
+            var presets = state.getSettings().worldgenLoadContext().registryOrThrow(Registries.WORLD_PRESET);
+            for (Version version : VERSIONS) {
+                if (version.settings() == null) continue; // 1.16 called it "Custom" too
+                ResourceLocation id = typeNamed(name, old.getClass(), typesOf(version), key -> presets
+                        .getOptional(ResourceKey.create(Registries.WORLD_PRESET, key)).map(p -> p.createWorldDimensions().overworld().getClass()).orElse(null));
+                if (id == null) continue;
+                state.setWorldType(new WorldCreationUiState.WorldTypeEntry(presets.getHolderOrThrow(ResourceKey.create(Registries.WORLD_PRESET, id))));
+                return;
+            }
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("The world type of the world to make anew could not be told", e);
+        }
     }
 
     private static void setAll(CreateWorldScreen screen, String options) {
