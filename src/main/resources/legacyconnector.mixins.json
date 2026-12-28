@@ -756,7 +756,7 @@
     "LegacyItemStackRendererMixin",
     "ItemRendererLegacyGetterMixin",
     "PlayerTabOverlayVisibilityMixin", "ToastComponentLegacySlotsMixin",
-    "SelectionListRenderAccess",
+    "SelectionListRenderAccess", "WidgetPlaceAccess",
     "ButtonRenderBg1165Mixin",
     "ClientHandshakeLoginListener1165Mixin",
     "SliderRenderBg1165Mixin",
