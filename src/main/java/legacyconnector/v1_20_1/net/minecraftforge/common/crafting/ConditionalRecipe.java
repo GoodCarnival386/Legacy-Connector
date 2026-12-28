@@ -106,14 +106,6 @@ public final class ConditionalRecipe {
     /** One recipe under the id it was built with: the first of its recipes whose conditions hold. */
     private record Finished(ResourceLocation id, List<ICondition[]> conditions, List<LegacyFinishedRecipe> recipes) implements LegacyFinishedRecipe {
         @Override
-        public JsonObject serializeRecipe() {
-            JsonObject json = new JsonObject();
-            json.addProperty("type", "forge:conditional"); // the serializer is in no registry of 1.21.1
-            serializeRecipeData(json);
-            return json;
-        }
-
-        @Override
         public void serializeRecipeData(JsonObject json) {
             JsonArray choices = new JsonArray();
             for (int i = 0; i < recipes.size(); i++) {

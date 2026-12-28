@@ -50,6 +50,20 @@ class ConditionalRecipes1201Test {
         assertEquals(2, first.getAsJsonArray("conditions").size()); // what each says needs the registry of conditions, which no unit test has
         assertEquals("a", first.getAsJsonObject("recipe").get("group").getAsString());
         assertEquals(1, choices.get(1).getAsJsonObject().getAsJsonArray("conditions").size());
+
+        LegacyFinishedRecipe of = built.getFirst();
+        LegacyFinishedRecipe around = new LegacyFinishedRecipe() {
+            @Override
+            public void serializeRecipeData(JsonObject into) {
+                of.serializeRecipeData(into);
+            }
+
+            @Override
+            public net.minecraft.world.item.crafting.RecipeSerializer<?> getType() {
+                return of.getType();
+            }
+        };
+        assertEquals(json, around.serializeRecipe(), "a mod's own recipe around it says the same");
     }
 
     @Test
