@@ -3,12 +3,15 @@ package org.kylebeep.legacyconnector.v1_16_5.world;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -17,6 +20,7 @@ import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import org.kylebeep.legacyconnector.core.worldgen.SeededChunkGenerator;
 
 /**
  * 1.16 biomes in the overworld lay their own surface, as in 1.16, when TerraBlender is not installed (with it: {@code LegacySurfaceRules}). In the
@@ -65,18 +69,30 @@ public final class OverworldSurface1165 {
         if (!BiomeTerrain1165.hasSurfaces()) return;
         List<Other> found = new ArrayList<>();
         for (var stem : server.registryAccess().registryOrThrow(Registries.LEVEL_STEM)) {
-            if (!(stem.generator() instanceof NoiseBasedChunkGenerator noise)) continue;
-            NoiseGeneratorSettings settings = noise.generatorSettings().value();
-            if (stem.type().is(BuiltinDimensionTypes.OVERWORLD)) {
+            boolean nether = stem.type().is(BuiltinDimensionTypes.NETHER);
+            boolean end = stem.type().is(BuiltinDimensionTypes.END);
+            if (!nether && !end && !stem.type().is(BuiltinDimensionTypes.OVERWORLD)) continue;
+            NoiseGeneratorSettings settings = settingsOf(stem.generator(), server.registryAccess().lookupOrThrow(Registries.NOISE_SETTINGS),
+                    nether ? NoiseGeneratorSettings.NETHER : end ? NoiseGeneratorSettings.END : NoiseGeneratorSettings.OVERWORLD);
+            if (settings == null) continue;
+            if (!nether && !end) {
                 if (inOverworld && overworld == null) overworld = settings;
-            } else if (stem.type().is(BuiltinDimensionTypes.NETHER) || stem.type().is(BuiltinDimensionTypes.END)) {
-                if (found.stream().noneMatch(o -> o.settings == settings))
-                    found.add(new Other(settings, buildersOf(settings, stem.type().is(BuiltinDimensionTypes.NETHER))));
+            } else if (found.stream().noneMatch(o -> o.settings == settings)) {
+                found.add(new Other(settings, buildersOf(settings, nether)));
             }
         }
         others = List.copyOf(found);
         if (!found.isEmpty()) org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.16.5").info(
                 "1.16 biomes' own surface builders lay the ground of the nether and the end too: {}", String.join(", ", namespaces()));
+    }
+
+    /**
+     * The noise settings {@code generator} makes its surface from, or null. A generator a legacy mod made in code (BYG's nether and end, a world type) is
+     * built from the world seed later than this and is no noise generator itself: 1.16 handed such a mod the game's settings of the dimension.
+     */
+    static NoiseGeneratorSettings settingsOf(ChunkGenerator generator, HolderGetter<NoiseGeneratorSettings> registered, ResourceKey<NoiseGeneratorSettings> games) {
+        if (generator instanceof NoiseBasedChunkGenerator noise) return noise.generatorSettings().value();
+        return generator instanceof SeededChunkGenerator ? registered.get(games).map(Holder::value).orElse(null) : null;
     }
 
     /**

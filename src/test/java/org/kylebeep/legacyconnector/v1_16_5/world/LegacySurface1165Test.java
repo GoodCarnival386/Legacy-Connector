@@ -175,6 +175,18 @@ class LegacySurface1165Test {
         assertTrue(end.bedrock().isEmpty());
     }
 
+    /** BYG's nether and end: the mod's generator is made from the world seed, after the surfaces are bound, on the game's settings. */
+    @Test
+    void aNetherAModMadeInCodeIsFoundByTheGamesSettings() {
+        var settings = net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.NOISE_SETTINGS);
+        var nether = net.minecraft.world.level.levelgen.NoiseGeneratorSettings.NETHER;
+        var inCode = new org.kylebeep.legacyconnector.core.worldgen.CodeDimensionGenerator("1.16.5", ResourceLocation.withDefaultNamespace("the_nether"));
+        assertSame(settings.getOrThrow(nether).value(), OverworldSurface1165.settingsOf(inCode, settings, nether));
+        var flat = new net.minecraft.world.level.levelgen.FlatLevelSource(new net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings(
+                java.util.Optional.empty(), net.minecraft.core.Holder.direct(plains()), List.of()));
+        org.junit.jupiter.api.Assertions.assertNull(OverworldSurface1165.settingsOf(flat, settings, nether));
+    }
+
     @Test
     void theGroundOfAGameBiomeIsNotAlwaysGrass() {
         assertEquals(Blocks.END_STONE, BiomeTerrain1165.surfaceOfId("minecraft:end_highlands").config().getTopMaterial().getBlock());
