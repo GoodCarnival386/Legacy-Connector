@@ -38,9 +38,6 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     private static final String NEOFORGE_MODS = "META-INF/neoforge.mods.toml";
     private static final Pattern PROVENANCE_MODS = Pattern.compile("\"mods\"\\s*:\\s*\\[(.*?)]", Pattern.DOTALL);
     private static final Pattern PROVENANCE_MOD_ID = Pattern.compile("\"id\"\\s*:\\s*\"([^\"]+)\"");
-    private static final Pattern DEPENDENCY_TABLE = Pattern.compile(
-            "(?ms)^\\s*\\[\\[dependencies\\.([^\\]]+)\\]\\]\\s*(.*?)(?=^\\s*\\[|\\z)");
-    private static final Pattern DEPENDENCY_ID = Pattern.compile("(?m)^\\s*modId\\s*=\\s*\"([^\"]+)\"");
     private static volatile boolean installed;
     /** One plugin instance exists per config (legacyconnector.mixins.json and legacyconnector.compat.mixins.json share this class). */
     private String mixinPackage = "";
@@ -373,22 +370,29 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         }
     }
 
+    /** The loader's own reader of mods.toml: the runtime is compiled without the loader and meets it in the running game. */
+    @SuppressWarnings("unchecked")
+    private static Map<String, java.util.List<String>> dependencyIdsByOwner(String toml) {
+        try {
+            return (Map<String, java.util.List<String>>) Class.forName("org.kylebeep.legacyconnector.loader.ModsToml", true, LegacyMixinPlugin.class.getClassLoader())
+                    .getMethod("dependencyIdsByOwner", String.class).invoke(null, toml);
+        } catch (ReflectiveOperationException e) {
+            System.err.println("[LegacyConnector] could not read the dependencies of a translated mod, its mixins on other translated mods are left out: " + e);
+            return Map.of();
+        }
+    }
+
     /**
      * Parses dependency tables from generated NeoForge metadata. Only owners in this translated jar's provenance are
      * accepted; this avoids guessing the owner of a placeholder table in a multi-mod legacy jar.
      */
     static Map<String, Set<String>> parseDeclaredDependencies(String toml, Set<String> ownedModIds) {
         Map<String, Set<String>> result = new HashMap<>();
-        Matcher tables = DEPENDENCY_TABLE.matcher(toml);
-        while (tables.find()) {
-            String owner = tables.group(1).trim().toLowerCase(java.util.Locale.ROOT);
-            if (!ownedModIds.contains(owner)) continue;
-            Matcher dependency = DEPENDENCY_ID.matcher(tables.group(2));
-            if (dependency.find()) {
-                result.computeIfAbsent(owner, ignored -> new HashSet<>())
-                        .add(dependency.group(1).trim().toLowerCase(java.util.Locale.ROOT));
-            }
-        }
+        dependencyIdsByOwner(toml).forEach((name, ids) -> {
+            String owner = name.toLowerCase(java.util.Locale.ROOT);
+            if (!ownedModIds.contains(owner)) return;
+            for (String id : ids) result.computeIfAbsent(owner, ignored -> new HashSet<>()).add(id.strip().toLowerCase(java.util.Locale.ROOT));
+        });
         Map<String, Set<String>> immutable = new HashMap<>();
         result.forEach((owner, dependencies) -> immutable.put(owner, Set.copyOf(dependencies)));
         return Map.copyOf(immutable);

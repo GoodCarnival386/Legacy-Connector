@@ -33,6 +33,24 @@ class LegacyMixinPluginTest {
                 Set.of("alienevo"), Set.of("palladium"), dependencies));
     }
 
+    /** A mod writes its ids in either kind of quotes (MagicLib's one-line tables use single ones), and may put the owner in quotes too. */
+    @Test
+    void readsIdsInEitherKindOfQuotes() {
+        String metadata = """
+                [[dependencies.addon]]
+                modId = 'library'
+                mandatory = true
+
+                [[dependencies."addon"]]
+                modId = 'minecraft'
+
+                [[dependencies.'addon']]
+                modId = "other"
+                """;
+
+        assertEquals(Map.of("addon", Set.of("library", "minecraft", "other")), LegacyMixinPlugin.parseDeclaredDependencies(metadata, Set.of("addon")));
+    }
+
     @Test
     void doesNotAllowCrossModMixinWithoutDeclaredDependency() {
         String metadata = """

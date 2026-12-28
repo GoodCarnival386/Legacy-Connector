@@ -23,13 +23,45 @@ public final class ModsToml {
      * game's class path); when it rejects the file or is not visible to the loader, the tolerant line reader below answers, as before.
      */
     public static List<Table> parse(String toml) {
+        Last last = LAST.get();
+        if (last == null || !last.text().equals(toml)) LAST.set(last = new Last(toml, read(toml)));
+        return last.tables();
+    }
+
+    /** The last file read by a thread: the version checks ask the same file a dozen times in a row. */
+    private record Last(String text, List<Table> tables) {}
+
+    private static final ThreadLocal<Last> LAST = new ThreadLocal<>();
+
+    private static List<Table> read(String toml) {
         List<Table> viaLibrary;
         try {
             viaLibrary = NightConfigReader.parse(toml);
         } catch (LinkageError e) {
             viaLibrary = null; // the reader class itself does not link without night-config (offline tools: gap survey, link check)
         }
-        return viaLibrary != null ? viaLibrary : parseTolerant(toml);
+        return List.copyOf(viaLibrary != null ? viaLibrary : parseTolerant(toml));
+    }
+
+    /** The mod a {@code [[dependencies.x]]} table belongs to, null for any other table. */
+    public static String dependencyOwner(Table t) {
+        return t.name().startsWith("dependencies.") ? t.name().substring("dependencies.".length()) : null;
+    }
+
+    /** The ids each mod of the file names as its dependencies, by the mod (the runtime calls this by name: it has no loader class to compile against). */
+    public static Map<String, List<String>> dependencyIdsByOwner(String toml) {
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        for (Table t : parse(toml)) {
+            String owner = dependencyOwner(t), id = t.values().get("modId");
+            if (owner != null && id != null) out.computeIfAbsent(owner, k -> new ArrayList<>()).add(id);
+        }
+        return out;
+    }
+
+    /** A key's first value in the file, whatever table it stands in, or null. */
+    public static String value(String toml, String key) {
+        for (Table t : parse(toml)) if (t.values().containsKey(key)) return t.values().get(key);
+        return null;
     }
 
     /** The line-based reader for the hand-written files a strict parser rejects (a stray {@code [[mods]] #mandatory}-style header, unquoted values...). */
@@ -50,7 +82,8 @@ public final class ModsToml {
                 boolean array = line.startsWith("[[");
                 int end = line.indexOf(array ? "]]" : "]");
                 if (end < 0) continue;
-                String name = line.substring(array ? 2 : 1, end).replace(" ", "").replace("\t", "");
+                String name = line.substring(array ? 2 : 1, end).replace(" ", "").replace("\t", "")
+                        .replaceAll("\\.([\"'])([^\"']*)\\1$", ".$2"); // an owner may stand in quotes: [[dependencies."x"]]
                 cur = new Table(name, array, new LinkedHashMap<>());
                 out.add(cur);
                 continue;
@@ -206,7 +239,9 @@ public final class ModsToml {
     private static final class NightConfigReader {
         static List<Table> parse(String toml) {
             try {
-                com.electronwill.nightconfig.core.Config root = new com.electronwill.nightconfig.toml.TomlParser().parse(toml);
+                // in the order of the file: where two tables name the same mod, the readers take the first
+                com.electronwill.nightconfig.core.Config root = com.electronwill.nightconfig.toml.TomlFormat.newConfig(LinkedHashMap::new);
+                new com.electronwill.nightconfig.toml.TomlParser().parse(new java.io.StringReader(toml), root, com.electronwill.nightconfig.core.io.ParsingMode.REPLACE);
                 List<Table> out = new ArrayList<>();
                 walk("", root, false, out);
                 return out;
