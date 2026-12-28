@@ -605,6 +605,7 @@
     "perf.ItemSlotMixin",
     "perf.LevelChunkStaticTickerMixin",
     "LevelChunkLegacyTicker1165Mixin",
+    "MenuListener1165Mixin",
     "LevelChunkUnload1165Mixin",
     "LevelChunkUnchangedSaveMixin",
     "LevelBlockEntityJoinsMixin",
@@ -1034,6 +1035,7 @@
     "OwnRemovalTellsClient1201Mixin",
     "VanillaSwapClientBreak1710Mixin",
     "EntityRendererNullTypeMixin",
+    "EntityRendererOneLead1122Mixin",
     "BlockEntityRendererNullTypeMixin"
   ],
   "legacyconnector_guarded": [

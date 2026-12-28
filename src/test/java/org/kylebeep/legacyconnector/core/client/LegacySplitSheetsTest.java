@@ -79,6 +79,26 @@ class LegacySplitSheetsTest {
     }
 
     @Test
+    void theInventoryHasItsEffectIconsAtTheirOldCells() throws IOException {
+        // InventoryEffectRenderer: the panel at (0, 166), an icon at (index % 8 * 18, 198 + index / 8 * 18)
+        String sheet = "gui/container/legacy_inventory";
+        assertEquals("gui/container/inventory", at(sheet, 175, 165));
+        assertEquals("container/inventory/effect_background_large", at(sheet, 119, 197));
+        assertEquals("mob_effect/haste", at(sheet, 2 * 18, 198));
+        assertEquals("mob_effect/fire_resistance", at(sheet, 7 * 18 + 17, 198 + 18 + 17));
+        assertEquals("mob_effect/wither", at(sheet, 18, 198 + 36));
+        assertEquals("mob_effect/health_boost", at(sheet, 7 * 18, 198 + 36));
+        // as fine as the inventory of a high resolution pack
+        BufferedImage fine = ImageIO.read(new ByteArrayInputStream(LegacySplitSheets.inventory(name -> name.equals("gui/container/inventory") ? solid(1024, 1024, 0xFF000001)
+                : name.equals("mob_effect/haste") ? solid(18, 18, 0xFF000002) : null)));
+        assertEquals(1024, fine.getWidth());
+        assertEquals(0xFF000001, fine.getRGB(36 * 4 - 1, 198 * 4));
+        assertEquals(0xFF000002, fine.getRGB(36 * 4, 198 * 4));
+        assertEquals(0xFF000002, fine.getRGB(54 * 4 - 1, 216 * 4 - 1));
+        assertEquals(0xFF000001, fine.getRGB(54 * 4, 216 * 4 - 1));
+    }
+
+    @Test
     void partsStayOnTheirSheetAndInTheirTexture() {
         for (LegacySplitSheets.Sheet sheet : LegacySplitSheets.sheets().values()) {
             for (LegacySplitSheets.Part p : sheet.parts()) {
