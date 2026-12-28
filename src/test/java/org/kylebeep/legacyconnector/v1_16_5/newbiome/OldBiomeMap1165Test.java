@@ -16,6 +16,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.core.worldgen.OldBiomeMap;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.BiomeManager1165;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.BiomeManager1165.BiomeEntry;
@@ -32,8 +33,7 @@ class OldBiomeMap1165Test {
 
     @BeforeAll
     static void bootstrap() {
-        net.minecraft.SharedConstants.tryDetectVersion();
-        net.minecraft.server.Bootstrap.bootStrap();
+        GameForTests.boot();
         BiomeTerrain1165.setTerrain(GROVE.location().toString(), 0.45F, 0.3F);
         BiomeTerrain1165.setTerrain(FEN.location().toString(), -0.2F, 0.1F);
     }
