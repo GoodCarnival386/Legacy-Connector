@@ -8,10 +8,17 @@ import java.lang.reflect.Proxy;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.GameForTests;
 
 /** An entry of the game's own recipe collections as a mod for 1.20.1 or older casts it: the recipe, which still knows its id. */
 class ListedRecipe1201Test {
+    @BeforeAll
+    static void game() {
+        GameForTests.boot();
+    }
+
     @Test
     void aHolderAnswersItsRecipeWithTheId() {
         Recipe<?> recipe = (Recipe<?>) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {Recipe.class}, (self, m, args) -> switch (m.getName()) {
