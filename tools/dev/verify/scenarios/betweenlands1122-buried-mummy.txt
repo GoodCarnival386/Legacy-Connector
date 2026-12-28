@@ -14,6 +14,8 @@ cmd /gamemode creative @s
 cmd /clear @s
 cmd /fill -12 148 -12 12 148 12 minecraft:stone
 cmd /fill -12 149 -12 12 160 12 minecraft:air
+# it stays down on mud or peat only (EntityPeatMummy.inMud: 3x3 blocks under it, opaque ones below)
+cmd /fill -5 143 2 1 148 8 thebetweenlands:peat
 cmd /fill -12 149 9 12 158 9 minecraft:light_gray_concrete
 cmd /tp @s 0.5 149 0.5 0 5
 wait 40
