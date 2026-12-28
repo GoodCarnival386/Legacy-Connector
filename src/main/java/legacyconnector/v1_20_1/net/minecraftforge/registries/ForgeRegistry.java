@@ -104,6 +104,14 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         }
     }
 
+    /** {@link #mcc$registryOrNull}; for the biomes before any world what mods registered so far and the game's own, as {@code ForgeRegistries.BIOMES} held them. */
+    @SuppressWarnings("unchecked")
+    private Registry<V> mcc$listed() {
+        Registry<V> r = mcc$registryOrNull();
+        return r == null && ((Object) mcc$key()) == net.minecraft.core.registries.Registries.BIOME
+                ? (Registry<V>) org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registry("BIOME") : r;
+    }
+
     // Forge's ForgeRegistry declares the queries itself: mixins that shadow or inject into them (getValues, getKey, isEmpty) look for them in this class
     public boolean containsKey(ResourceLocation k) {
         k = mcc$currentBiomeName(k);
@@ -276,7 +284,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         }
         // enchantments: vanilla's and native ones too, as 1.20.1 listed them (LegacyEnchantments.all)
         if (((Object) mcc$key()) == org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) return org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.allIds();
-        Registry<V> r = mcc$registryOrNull();
+        Registry<V> r = mcc$listed();
         if (r == null) return Set.of();
         if (mcc$view() == null) return Collections.unmodifiableSet(r.keySet());
         Set<ResourceLocation> out = new java.util.LinkedHashSet<>();
@@ -289,7 +297,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         if (mcc$particles()) return (Collection<V>) org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.listed();
         // enchantments: vanilla's and native ones too, as 1.20.1 listed them (LegacyEnchantments.all)
         if (((Object) mcc$key()) == org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) return (Collection<V>) org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.all();
-        Registry<V> r = mcc$registryOrNull();
+        Registry<V> r = mcc$listed();
         if (r == null) return java.util.List.of();
         // Forge 47's getValues is a read-only view of its map, not a copy: mods call it once per creative tab build (a loop over every item to
         // find their own); a fresh list of the whole item registry per call froze large packs for seconds while the tabs were built
@@ -326,7 +334,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     @SuppressWarnings("unchecked")
     public Set<Map.Entry<ResourceKey<V>, V>> getEntries() {
-        Registry<V> r = mcc$registryOrNull();
+        Registry<V> r = mcc$listed();
         Map<ResourceKey<V>, V> out = new LinkedHashMap<>();
         if (mcc$particles()) {
             for (V v : getValues()) out.put(getResourceKey(v).orElseThrow(), v);

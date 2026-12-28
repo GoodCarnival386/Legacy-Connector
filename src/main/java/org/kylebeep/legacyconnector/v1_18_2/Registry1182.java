@@ -376,10 +376,10 @@ public final class Registry1182 {
     private static void postBiomes(Collection<String> modIds) {
         Registry standIn = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registry("BIOME");
         ForgeRegistryWrapper registry = new ForgeRegistryWrapper(standIn);
-        int before = standIn.size();
+        int before = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registeredIds(Registries.BIOME).size();
         Buses1182.postEach(modIds, () -> new RegistryEvent.Register(Registries.BIOME.location(), net.minecraft.world.level.biome.Biome.class, registry),
                 "RegistryEvent.Register<Biome>");
-        int added = standIn.size() - before;
+        int added = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registeredIds(Registries.BIOME).size() - before;
         if (added > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2").info("1.18.2 biomes registered at their registry event: {} (written as data)", added);
     }
 
