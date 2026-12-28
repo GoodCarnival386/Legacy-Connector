@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.world.Container;
@@ -13,10 +14,12 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.FeatureSorter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
+import org.kylebeep.legacyconnector.mixin.BiomeSourcePossibleBiomesAccessor;
 
 /**
  * 1.18.2 game members that 1.19 or later moved or removed (forward stage B, mc-calls.tsv). Each answers what 1.18.2's own code answered.
@@ -91,6 +94,57 @@ public final class WorldMembers1182 {
     public static List<FeatureSorter.StepFeatureData> featuresPerStep(BiomeSource source) {
         return FEATURES.computeIfAbsent(source, s -> FeatureSorter.buildFeaturesPerStep(List.copyOf(s.possibleBiomes()),
                 biome -> biome.value().getGenerationSettings().features(), true));
+    }
+
+    /**
+     * What 1.18.2's constructor {@code BiomeSource(List)} was given, for a hook of it: 1.21.1's takes nothing, and a source under construction cannot name its
+     * biomes yet. The list asks the source at its first use, and answers what the source knew by itself even after a mod replaced the set.
+     */
+    public static List<Holder<Biome>> firstBiomes(Object source) {
+        var known = ((BiomeSourcePossibleBiomesAccessor) source).legacyconnector$possibleBiomes();
+        return new java.util.AbstractList<>() {
+            private List<Holder<Biome>> biomes;
+
+            private synchronized List<Holder<Biome>> biomes() {
+                if (biomes == null) biomes = List.copyOf(known.get());
+                return biomes;
+            }
+
+            @Override
+            public Holder<Biome> get(int index) {
+                return biomes().get(index);
+            }
+
+            @Override
+            public int size() {
+                return biomes().size();
+            }
+        };
+    }
+
+    /** A write of 1.18.2's {@code BiomeSource.possibleBiomes}: 1.21.1 keeps a supplier of the set. The chunk generator's feature lists come from it too. */
+    public static void setPossibleBiomes(BiomeSource source, java.util.Set<Holder<Biome>> biomes) {
+        ((BiomeSourcePossibleBiomesAccessor) source).legacyconnector$setPossibleBiomes(() -> biomes);
+        FEATURES.remove(source);
+    }
+
+    /** A read of 1.18.2's lazy {@code BiomeSource.featuresPerStep}. */
+    public static java.util.function.Supplier<List<FeatureSorter.StepFeatureData>> featuresPerStepSupplier(BiomeSource source) {
+        return () -> featuresPerStep(source);
+    }
+
+    /**
+     * A write of 1.18.2's lazy {@code BiomeSource.featuresPerStep}: mods have the lists built again after they changed the source's biomes. The next question
+     * builds them from the biomes of then; the chunk generator does so by itself at its first chunk. The given supplier is not kept: it holds the source,
+     * which would keep a left world in memory.
+     */
+    public static void setFeaturesPerStep(BiomeSource source, java.util.function.Supplier<List<FeatureSorter.StepFeatureData>> lists) {
+        FEATURES.remove(source);
+    }
+
+    /** 1.18.2's private {@code BiomeSource.buildFeaturesPerStep(biomes, strict)}. */
+    public static List<FeatureSorter.StepFeatureData> buildFeaturesPerStep(BiomeSource source, List<Holder<Biome>> biomes, boolean strict) {
+        return FeatureSorter.buildFeaturesPerStep(biomes, biome -> biome.value().getGenerationSettings().features(), strict);
     }
 
     /**
