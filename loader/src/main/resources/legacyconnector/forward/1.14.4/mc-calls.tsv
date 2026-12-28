@@ -695,3 +695,5 @@ net/neoforged/neoforge/fluids/IFluidTank	fill	(Lnet/neoforged/neoforge/fluids/Fl
 net/neoforged/neoforge/fluids/IFluidTank	drain	(IZ)Lnet/neoforged/neoforge/fluids/FluidStack;	org/kylebeep/legacyconnector/v1_14_4/migrate/Fluids1143	drainTank	-
 org/kylebeep/legacyconnector/v1_14_4/migrate/FluidTank1143	getFluid	()Lnet/neoforged/neoforge/fluids/FluidStack;	org/kylebeep/legacyconnector/v1_14_4/migrate/Fluids1143	content	(Lnet/neoforged/neoforge/fluids/IFluidTank;)Lnet/neoforged/neoforge/fluids/FluidStack;
 net/minecraft/world/entity/ai/village/VillageSiege	<init>	(Lnet/minecraft/server/level/ServerLevel;)V	=args		()V
+# Forge 25 and 28 told the block outline's listeners a part number, always 0; Forge 31 dropped it
+net/neoforged/neoforge/client/event/RenderHighlightEvent	getSubID	()I	org/kylebeep/legacyconnector/v1_13_2/client/Screens1132	highlightPart	-
