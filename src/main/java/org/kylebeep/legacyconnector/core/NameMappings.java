@@ -499,14 +499,15 @@ public final class NameMappings {
                 // across starts even when the mod cannot name it this time
                 now = cached(base, derivedSub, taken);
                 // the mod names it now, differently (an earlier build named it from a stand-in's key): the name it gives wins, as on a fresh
-                // install, and the cached one stays a former name (aliased below)
+                // install, and the cached one stays a former name (aliased below). Not a name that is another subtype's in this folder (every
+                // tool part of a material names itself after the material only): stacks saved under it would become this subtype
                 String own = own(ownName, derivedSub.getPath(), base.getNamespace(), from.getNamespace(), legacyModId);
                 if ((own == null || own.equals(base.getPath())) && unlocalized != null && ONLY_NAME.matcher(now.getPath()).matches()) {
                     own = own(unlocalized, derivedSub.getPath(), base.getNamespace(), from.getNamespace(), legacyModId);
                 }
                 if (own != null && !own.equals(now.getPath()) && !own.equals(base.getPath())) {
                     ResourceLocation renamed = ResourceLocation.fromNamespaceAndPath(base.getNamespace(), own);
-                    if (!OWN_IDS.contains(renamed) && (taken == null || !taken.test(renamed))) {
+                    if (!OWN_IDS.contains(renamed) && !LearnedNames.used(renamed.getNamespace(), own) && (taken == null || !taken.test(renamed))) {
                         LOG.info("Subtype {} of {} was {}; its own name now makes it {} (the old id stays an alias)", sub, base, now, renamed);
                         LearnedNames.rename(base.getNamespace(), derivedSub.getPath(), own);
                         now = renamed;
@@ -520,6 +521,8 @@ public final class NameMappings {
                     String u = unlocalized.get();
                     return u == null ? null : u.replaceFirst("^(item|tile)\\.", "");
                 }, derivedSub.getPath(), base.getNamespace(), from.getNamespace(), legacyModId);
+                // a name learned for another subtype is that one's, also when it is registered later or its mod is away
+                java.util.function.Predicate<ResourceLocation> inUse = id -> taken != null && taken.test(id) || LearnedNames.used(id.getNamespace(), id.getPath());
                 java.util.List<String> candidates = new java.util.ArrayList<>();
                 if (own != null) candidates.add(own);
                 if (key != null) candidates.add(key);
@@ -527,18 +530,20 @@ public final class NameMappings {
                 for (String c : candidates) {
                     if (c.equals(base.getPath())) continue;
                     ResourceLocation id = ResourceLocation.fromNamespaceAndPath(base.getNamespace(), c);
-                    if (OWN_IDS.contains(id) || taken != null && taken.test(id)) continue;
+                    if (OWN_IDS.contains(id) || inUse.test(id)) continue;
                     now = id;
                     break;
                 }
                 if (now == null && !candidates.isEmpty() && !candidates.get(0).equals(base.getPath())) {
-                    now = unique(base.getNamespace(), candidates.get(0), taken);
+                    now = unique(base.getNamespace(), candidates.get(0), inUse);
                 }
                 if (now != null) {
                     OWN_IDS.add(now);
                     source = "name";
                     // kept, so the subtype keeps this id even on a start where its mod cannot name it (LearnedNames)
-                    LearnedNames.learn(base.getNamespace(), derivedSub.getPath(), now.getPath());
+                    if (!LearnedNames.learn(base.getNamespace(), derivedSub.getPath(), now.getPath())) {
+                        LearnedNames.settled(base.getNamespace(), derivedSub.getPath(), now.getPath());
+                    }
                 }
             }
             boolean collided = false;
