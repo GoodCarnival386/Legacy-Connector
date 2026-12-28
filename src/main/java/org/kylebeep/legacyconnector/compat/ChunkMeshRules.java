@@ -21,6 +21,11 @@ public final class ChunkMeshRules {
         return held != null ? held : own;
     }
 
+    /** {@link #fluid} of the block on a side of a position. */
+    public static FluidState fluidBeside(FluidState own, ClientLevel level, BlockPos pos, Direction side) {
+        return HeldFluids1122.any() ? fluid(own, level, pos.relative(side)) : own;
+    }
+
     /** The sky light the renderer copied, passed through 1.7.10 coremods' hooks on World.getSkyBlockTypeBrightness. */
     public static int light(int light, ClientLevel level, LightLayer layer, BlockPos pos) {
         if (layer != LightLayer.SKY || !CoremodSites.Client.SKY_LIGHT.listed()) return light;
