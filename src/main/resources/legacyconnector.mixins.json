@@ -217,6 +217,7 @@
     "AnvilMenuGame1122Mixin",
     "AttributeInstanceUncappedMixin",
     "GameDataRegisterGuardMixin",
+    "BucketItemDeferredFluidMixin",
     "LiquidBlockDeferredFluidMixin",
     "RegisterEventSideBySideMixin",
     "EntityAttributeCreationSideBySideMixin",
