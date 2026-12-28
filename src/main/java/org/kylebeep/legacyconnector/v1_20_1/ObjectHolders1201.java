@@ -52,6 +52,7 @@ public final class ObjectHolders1201 {
 
     /** Called at load complete: what is still unfilled stays null (as in Forge), logged once. */
     public static synchronized void finish() {
+        biomesPosted = true;
         inject();
         legacyconnector.v1_20_1.net.minecraftforge.registries.ObjectHolderRegistry.applyObjectHolders();   // handlers libraries added (Forge ran them after each refresh)
         for (Holder h : pending) {
@@ -128,6 +129,11 @@ public final class ObjectHolders1201 {
             value = org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.REGISTRY.get(h.key);
             if (value == null && "minecraft".equals(h.key.getNamespace())) value = org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantment.ofId(h.key);
             if (value == null) return false;
+        } else if (isBiome(h.registry, h.field.getType())) {
+            value = biome(h.key);
+        } else if (net.minecraft.world.entity.decoration.PaintingVariant.class.isAssignableFrom(h.field.getType())) {
+            // paintings are data too; what the painting event registered is kept with the data files made from it
+            value = org.kylebeep.legacyconnector.v1_19_2.migrate.WorldgenData1192.recordedValue(net.minecraft.core.registries.Registries.PAINTING_VARIANT, h.key);
         } else {
             Registry<?> registry = registryOf(h);
             if (registry == null || !registry.containsKey(h.key)) return false;
@@ -142,6 +148,32 @@ public final class ObjectHolders1201 {
             LOG.warn("Cannot inject {} into {}: {}", h.key, h.field, e.toString());
             return true;
         }
+    }
+
+    /** Biomes are data on 1.21.1 (no built-in registry): a holder of Forge's biome registry, named or picked by the field's type (a mod's own biome class too). */
+    public static boolean isBiome(String registry, Class<?> type) {
+        if (registry.isEmpty()) return net.minecraft.world.level.biome.Biome.class.isAssignableFrom(type);
+        return net.minecraft.core.registries.Registries.BIOME.location().equals(ResourceLocation.tryParse(registry));
+    }
+
+    private static volatile boolean biomesPosted;
+
+    /** Forge filled the holders after the biome event too: a mod adds its biomes to the biome lists from these fields at common setup. */
+    public static void afterBiomes() {
+        biomesPosted = true;
+        inject();
+    }
+
+    /**
+     * The biome a mod registered as {@code id}, or null. The game's own only once the biome event is over: asking for one builds the game's world data,
+     * too early while blocks and features still register.
+     */
+    public static Object biome(ResourceLocation id) {
+        var key = net.minecraft.core.registries.Registries.BIOME;
+        if (org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registeredIds(key).contains(id)) {
+            return org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.getBeforeWorld(key, id);
+        }
+        return biomesPosted ? org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.vanillaValue(key, id) : null;
     }
 
     private static boolean enchantment(Holder h) {
@@ -228,6 +260,8 @@ public final class ObjectHolders1201 {
             m.put(net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacerType.class, BuiltInRegistries.FOLIAGE_PLACER_TYPE);
             m.put(net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType.class, BuiltInRegistries.TREE_DECORATOR_TYPE);
             m.put(net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacerType.class, BuiltInRegistries.TRUNK_PLACER_TYPE);
+            // Forge 36's surface builders: a biome made at the biome event names its builder from such a field
+            m.put(org.kylebeep.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165.class, org.kylebeep.legacyconnector.v1_16_5.world.SurfaceBuilders1165.own());
             // the layer's registries for Forge 36/37's decorators and block placer types (no 1.21.1 registry): a 1.16 mod's holder of its own
             // decorator ({@code @ObjectHolder("mod:name") Placement}) names no registry either
             layerRegistry(m, "org.kylebeep.legacyconnector.v1_17_1.world.FeatureDecorator1171", "decorator_1171");
