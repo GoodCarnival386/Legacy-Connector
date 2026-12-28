@@ -2,3 +2,5 @@
 # forward/1.20.1/mc-defaults.tsv. A particle of 1.13 named its sheet with a number (func_70537_b) and could leave the drawing to the game.
 net/minecraft/client/particle/Particle	getRenderType	()Lnet/minecraft/client/particle/ParticleRenderType;	org/kylebeep/legacyconnector/v1_13_2/migrate/Particles1132.renderType	-
 net/minecraft/client/particle/Particle	render	(Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/client/Camera;F)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Particles1132.render	-
+# Forge 25: a recipe that says nothing of its type is a crafting recipe (IForgeRecipe.getType)
+net/minecraft/world/item/crafting/Recipe	getType	()Lnet/minecraft/world/item/crafting/RecipeType;	org/kylebeep/legacyconnector/v1_13_2/migrate/Recipes1132.type	-
