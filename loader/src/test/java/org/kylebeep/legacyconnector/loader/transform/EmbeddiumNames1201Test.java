@@ -127,4 +127,17 @@ class EmbeddiumNames1201Test {
         assertEquals(java.util.List.of(options + ".writeToDisk(L" + options + ";)V"),
                 migrated(options, new VarInsnNode(Opcodes.ALOAD, 0), new MethodInsnNode(Opcodes.INVOKEVIRTUAL, options, "writeChanges", "()V", false)));
     }
+
+    /** An option or a group without an id was allowed; Embeddium 1.0 throws when it is built. */
+    @Test
+    void buildersStartWithTheIdTheyFellBackTo() {
+        String made = "org/embeddedt/embeddium/api/options/structure/", storage = made + "OptionStorage";
+        String helper = "org/kylebeep/legacyconnector/v1_20_1/migrate/EmbeddiumCompat.";
+        assertEquals(java.util.List.of(helper + "optionBuilder(Ljava/lang/Class;Ljava/lang/Object;)Ljava/lang/Object;"),
+                migrated(storage, new InsnNode(Opcodes.ACONST_NULL), new VarInsnNode(Opcodes.ALOAD, 0), new MethodInsnNode(Opcodes.INVOKESTATIC, made + "OptionImpl",
+                        "createBuilder", "(Ljava/lang/Class;L" + storage + ";)L" + made + "OptionImpl$Builder;", false), new InsnNode(Opcodes.POP)));
+        assertEquals(java.util.List.of(helper + "groupBuilder()Ljava/lang/Object;"),
+                migrated(storage, new MethodInsnNode(Opcodes.INVOKESTATIC, made + "OptionGroup", "createBuilder", "()L" + made + "OptionGroup$Builder;", false),
+                        new InsnNode(Opcodes.POP)));
+    }
 }

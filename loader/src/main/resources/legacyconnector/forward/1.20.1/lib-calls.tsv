@@ -929,3 +929,6 @@ mekanism/api/chemical/ChemicalBuilder	clean	()Lmekanism/api/chemical/ChemicalBui
 # Embeddium 0.3 to 1.0 (EmbeddiumNames1201): its screen takes the pages it made itself before, and the options are saved by the static method alone
 org/embeddedt/embeddium/impl/gui/EmbeddiumVideoOptionsScreen	<init>	(Lnet/minecraft/client/gui/screens/Screen;)V	=args	0,EmbeddiumCompat.pages@0	(Lnet/minecraft/client/gui/screens/Screen;Ljava/util/List;)V
 org/embeddedt/embeddium/impl/gui/EmbeddiumOptions	writeChanges	()V	org/embeddedt/embeddium/impl/gui/EmbeddiumOptions	writeToDisk	(Lorg/embeddedt/embeddium/impl/gui/EmbeddiumOptions;)V
+# an option or a group without an id is refused now: the builder starts with the id 0.3 fell back to
+org/embeddedt/embeddium/api/options/structure/OptionImpl	createBuilder	(Ljava/lang/Class;Lorg/embeddedt/embeddium/api/options/structure/OptionStorage;)Lorg/embeddedt/embeddium/api/options/structure/OptionImpl$Builder;	EmbeddiumCompat	optionBuilder	(Ljava/lang/Class;Ljava/lang/Object;)Ljava/lang/Object;
+org/embeddedt/embeddium/api/options/structure/OptionGroup	createBuilder	()Lorg/embeddedt/embeddium/api/options/structure/OptionGroup$Builder;	EmbeddiumCompat	groupBuilder	()Ljava/lang/Object;

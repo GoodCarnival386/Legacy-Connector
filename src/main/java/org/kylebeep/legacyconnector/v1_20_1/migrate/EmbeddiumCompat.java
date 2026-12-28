@@ -19,4 +19,34 @@ public final class EmbeddiumCompat {
             throw new IllegalStateException("Embeddium's settings pages are not available", e);
         }
     }
+
+    private static final String OPTIONS = "org.embeddedt.embeddium.api.options.";
+
+    /** {@code OptionImpl.createBuilder(type, storage)}. An option without an id got the empty one when it was built, now it throws: the builder starts with it. */
+    public static Object optionBuilder(Class<?> type, Object storage) {
+        try {
+            Object builder = find("structure.OptionImpl").getMethod("createBuilder", Class.class, find("structure.OptionStorage")).invoke(null, type, storage);
+            return withId(builder, "structure.OptionImpl$Builder", find("OptionIdentifier").getField("EMPTY").get(null));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Embeddium's options are not available", e);
+        }
+    }
+
+    /** {@code OptionGroup.createBuilder()}, with the id {@code embeddium:empty} a group without one had. */
+    public static Object groupBuilder() {
+        try {
+            return withId(find("structure.OptionGroup").getMethod("createBuilder").invoke(null), "structure.OptionGroup$Builder",
+                    find("OptionIdentifier").getMethod("create", String.class, String.class).invoke(null, "embeddium", "empty"));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Embeddium's options are not available", e);
+        }
+    }
+
+    private static Object withId(Object builder, String type, Object id) throws ReflectiveOperationException {
+        return find(type).getMethod("setId", find("OptionIdentifier")).invoke(builder, id);
+    }
+
+    private static Class<?> find(String name) throws ClassNotFoundException {
+        return Class.forName(OPTIONS + name, true, EmbeddiumCompat.class.getClassLoader());
+    }
 }
