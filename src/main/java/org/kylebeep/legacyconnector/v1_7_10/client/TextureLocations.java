@@ -36,6 +36,8 @@ public final class TextureLocations {
             Map.entry("textures/misc/enchanted_item_glint.png", "textures/misc/enchanted_glint_item.png"),
             // in the layout of 1.9 to 1.12, whose arms lie elsewhere (LegacySplitSheets)
             Map.entry("textures/entity/zombie_villager/zombie_villager.png", "textures/" + org.kylebeep.legacyconnector.core.client.LegacySplitSheets.ZOMBIE_VILLAGER + ".png"),
+            // purple was the shulker nobody had dyed (1.11 to 1.12.2); 1.13 gave that one a picture of its own and dyed the purple one darker
+            Map.entry("textures/entity/shulker/shulker_purple.png", "textures/entity/shulker/shulker.png"),
             // with the undersides of the wings
             Map.entry("textures/entity/enderdragon/dragon.png", "textures/" + org.kylebeep.legacyconnector.core.client.LegacySplitSheets.DRAGON + ".png"),
             Map.entry("textures/entity/enderdragon/dragon_exploding.png", "textures/" + org.kylebeep.legacyconnector.core.client.LegacySplitSheets.DRAGON_EXPLODING + ".png"),
