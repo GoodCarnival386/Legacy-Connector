@@ -99,7 +99,8 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
   and replaced only where a legacy biome wins: other world mods' biomes stay everywhere else, and oceans, rivers, shores, peaks and caves always do.
   The legacy biomes join the biome source's list, so their trees, ores and structures generate. It applies to dimensions of the type
   `minecraft:overworld` with a multi-noise biome source. 1.16 biomes' own surface builders join the surface rules through
-  `v1_16_5/world/OverworldSurface1165`.
+  `v1_16_5/world/OverworldSurface1165`. The same class joins the builders of 1.16 biomes that stand in the game's own Nether or End, or in one
+  a mod made in code, to those dimensions' rules, with their own bedrock, sea level and surface noise (`mixin/mixinextras/OtherSurfaces1165Mixin`).
 - **With C2ME's OpenCL module** (`c2me_opts_accel_opencl`) the module copies the world's biome table to the graphics device and fills the chunks' biomes
   from that copy, without asking the biome source. It turns this step off by itself beside TerraBlender, Biolith and Biomes O' Plenty; for worlds where
   Legacy Connector places the biomes, `mixin/compat/C2meOpenClBiomesMixin` does the same, so the module takes its own ordinary way for biomes and
