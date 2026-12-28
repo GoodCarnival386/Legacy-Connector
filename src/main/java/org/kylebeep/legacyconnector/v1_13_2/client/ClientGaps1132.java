@@ -15,28 +15,54 @@ public final class ClientGaps1132 {
     // 1.13's ActiveRenderInfo held the camera's turn as five factors, which a mod's own particles build their quads from. The camera of today turns
     // itself in the front view already, so its angles need no flip.
 
+    /** The factors a mod worked out itself, and the frame it did it in: x, xz, z, yz, xy. The game worked them out anew for each frame. */
+    private static float[] own;
+    private static long ownFrame;
+
+    /** {@code ActiveRenderInfo.updateRenderInfo(player, front, partialTicks)}: the factors for the look of that player. */
+    public static void updateRenderInfo(net.minecraft.world.entity.player.Player player, boolean front, float partialTicks) {
+        own = factors(player.getYRot(), player.getXRot(), front);
+        ownFrame = Minecraft.getInstance().getFrameTimeNs();
+    }
+
+    static float[] factors(float yaw, float pitch, boolean front) {
+        int turn = front ? -1 : 1;
+        float x = Mth.cos(yaw * Mth.DEG_TO_RAD) * turn, z = Mth.sin(yaw * Mth.DEG_TO_RAD) * turn, up = Mth.sin(pitch * Mth.DEG_TO_RAD);
+        return new float[] {x, Mth.cos(pitch * Mth.DEG_TO_RAD), z, -z * up * turn, x * up * turn};
+    }
+
+    private static float factor(int which) {
+        if (own != null && ownFrame == Minecraft.getInstance().getFrameTimeNs()) return own[which];
+        return factors(camera().getYRot(), camera().getXRot(), false)[which];
+    }
+
+    /** {@code ModelBook.render(entity, ...)}: the entity was not read. */
+    public static void renderBook(net.minecraft.client.model.BookModel model, net.minecraft.world.entity.Entity entity, float a, float b, float c, float d, float e, float scale) {
+        org.kylebeep.legacyconnector.v1_14_4.migrate.Model1144.renderBook(model, a, b, c, d, e, scale);
+    }
+
     private static Camera camera() {
         return Minecraft.getInstance().gameRenderer.getMainCamera();
     }
 
     public static float rotationX() {
-        return Mth.cos(camera().getYRot() * Mth.DEG_TO_RAD);
+        return factor(0);
     }
 
     public static float rotationXZ() {
-        return Mth.cos(camera().getXRot() * Mth.DEG_TO_RAD);
+        return factor(1);
     }
 
     public static float rotationZ() {
-        return Mth.sin(camera().getYRot() * Mth.DEG_TO_RAD);
+        return factor(2);
     }
 
     public static float rotationYZ() {
-        return -rotationZ() * Mth.sin(camera().getXRot() * Mth.DEG_TO_RAD);
+        return factor(3);
     }
 
     public static float rotationXY() {
-        return rotationX() * Mth.sin(camera().getXRot() * Mth.DEG_TO_RAD);
+        return factor(4);
     }
 
     /** {@code TextureUtil.allocateTexture(id, width, height)}. */

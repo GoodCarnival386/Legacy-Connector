@@ -301,7 +301,9 @@ public final class NameMappings {
         return path != null ? path : keyWithoutName(key);
     }
 
-    private static String englishPath(String key) {
+    /** The English name a name key has in the lang files (or was given in code so far) as an id path, or null. */
+    public static String englishPath(String key) {
+        if (key == null) return null;
         String english = org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.get("en_US", key + ".name");
         // a mod whose items answer with the whole key (tile.thing.basic.name) and translate it themselves
         if (english == null && key.endsWith(".name")) english = org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.get("en_US", key);

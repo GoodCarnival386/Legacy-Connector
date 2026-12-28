@@ -219,6 +219,8 @@ public class EntitySheep extends EntityAnimal implements legacyconnector.v1_12_2
 
     /** The head's pivot height above the feet while grazing (1.12 renderer maths, used by head-wearing mods). */
     public float getHeadRotationPointY(float partialTicks) {
+        var m = mcc$self();
+        if (m != null) return m.getHeadEatPositionScale(partialTicks);
         return sheepTimer <= 0 ? 0.0F : sheepTimer >= 4 && sheepTimer <= 36 ? 1.0F
                 : sheepTimer < 4 ? ((float) sheepTimer - partialTicks) / 4.0F : -((float) (sheepTimer - 40) - partialTicks) / 4.0F;
     }

@@ -1,5 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraft.entity.boss;
 
+import legacyconnector.v1_12_2.net.minecraft.entity.boss.dragon.phase.PhaseList;
 import static org.kylebeep.legacyconnector.v1_12_2.entity.Sounds1122.legacy;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes;
@@ -79,6 +80,26 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
     /** The phases of the fight (the modern dragon's). */
     public legacyconnector.v1_12_2.net.minecraft.entity.boss.dragon.phase.PhaseManager getPhaseManager() {
         return new legacyconnector.v1_12_2.net.minecraft.entity.boss.dragon.phase.PhaseManager(this);
+    }
+
+    public static final legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter<Integer> PHASE =
+            legacyconnector.v1_12_2.net.minecraft.network.datasync.EntityDataManager.createKey(EntityDragon.class,
+                    legacyconnector.v1_12_2.net.minecraft.network.datasync.DataSerializers.VARINT);
+
+    @Override
+    protected void entityInit() {
+        super.entityInit();
+        dataManager.register(PHASE, PhaseList.HOVER.getId());
+    }
+
+    /** The phase of a mod's own dragon, which has no modern one to ask; the client is told. */
+    public PhaseList<?> mcc$ownPhase() {
+        Integer id = dataManager.get(PHASE);
+        return id == null ? PhaseList.HOVER : PhaseList.getById(id);
+    }
+
+    public void mcc$ownPhase(PhaseList<?> phase) {
+        dataManager.set(PHASE, phase.getId());
     }
 
     /** The dragon fight of the end this dragon belongs to, or null. */
@@ -225,6 +246,16 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
                 return (float) offset;
             }
             if (phase.isSitting()) return (float) part;
+        } else {
+            // a mod's own dragon: it hovers until something puts it into another phase
+            var phase = mcc$ownPhase();
+            if (phase == PhaseList.LANDING || phase == PhaseList.TAKEOFF) {
+                if (mcc$entity == null) return (float) part;
+                var podium = mcc$entity.level().getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                        net.minecraft.world.level.levelgen.feature.EndPodiumFeature.getLocation(net.minecraft.core.BlockPos.ZERO));
+                return (float) part / Math.max((float) Math.sqrt(mcc$entity.distanceToSqr(podium.getCenter())) / 4.0F, 1.0F);
+            }
+            if (phase == PhaseList.HOVER || phase == PhaseList.SITTING_FLAMING || phase == PhaseList.SITTING_SCANNING || phase == PhaseList.SITTING_ATTACKING) return (float) part;
         }
         offset = part == 6 ? 0.0D : partPos[1] - spineStart[1];
         return (float) offset;

@@ -1,8 +1,9 @@
 package legacyconnector.v1_12_2.net.minecraft.client.model;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
 
-/** The witch model: a villager with a pointed hat and a mole. */
+/** The witch model: a villager with a pointed hat and a mole. Her nose is never quite still; she lifts it to what she drinks, and the potion hangs from it. */
 public class ModelWitch extends ModelVillager {
     public boolean holdingItem;
     private final ModelRenderer mole = new ModelRenderer(this).setTextureSize(64, 128);
@@ -41,12 +42,15 @@ public class ModelWitch extends ModelVillager {
     public void setRotationAngles(float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch, float scale, Entity entity) {
         super.setRotationAngles(limbSwing, limbSwingAmount, age, headYaw, headPitch, scale, entity);
         villagerNose.offsetX = villagerNose.offsetY = villagerNose.offsetZ = 0.0F;
-        villagerNose.rotationPointX = 0.0F;
-        villagerNose.rotationPointZ = 0.0F;
+        float speed = 0.01F * (entity.getEntityId() % 10);
+        float ticks = Entity.mcc$get$ticksExisted(entity);
+        villagerNose.rotateAngleX = MathHelper.sin(ticks * speed) * 4.5F * 0.017453292F;
+        villagerNose.rotateAngleY = 0.0F;
+        villagerNose.rotateAngleZ = MathHelper.cos(ticks * speed) * 2.5F * 0.017453292F;
         if (holdingItem) {
-            villagerNose.rotateAngleZ = 0.0F;
-            villagerNose.offsetY = -0.0625F;
-            villagerNose.offsetZ = 0.0625F;
+            villagerNose.rotateAngleX = -0.9F;
+            villagerNose.offsetZ = -0.09375F;
+            villagerNose.offsetY = 0.1875F;
         }
     }
 }

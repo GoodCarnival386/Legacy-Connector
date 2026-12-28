@@ -823,6 +823,7 @@ public final class ItemBridge {
     public static synchronized void learnSubtypeNames() {
         if (!"en_us".equals(net.minecraft.locale.Language.getInstance().getOrDefault("language.code", "en_us"))) return;
         int learned = 0;
+        Map<String, Integer> perMod = new java.util.TreeMap<>();
         for (Item item : new ArrayList<>(MOD_ITEMS)) {
             if (item.mcc$variants.size() < 2) continue;
             net.minecraft.world.item.Item first = item.mcc$variants.get(0);
@@ -847,13 +848,16 @@ public final class ItemBridge {
                 for (String c : new String[] {name, base.getPath() + "_" + name}) {
                     if (c.length() > 96 || BlockBridge.idTaken(ResourceLocation.fromNamespaceAndPath(base.getNamespace(), c))
                             || org.kylebeep.legacyconnector.core.LearnedNames.used(base.getNamespace(), c)) continue;
-                    if (org.kylebeep.legacyconnector.core.LearnedNames.learn(base.getNamespace(), derived, c)) learned++;
+                    if (org.kylebeep.legacyconnector.core.LearnedNames.learn(base.getNamespace(), derived, c)) {
+                        learned++;
+                        perMod.merge(base.getNamespace(), 1, Integer::sum);
+                    }
                     break;
                 }
             }
         }
         org.kylebeep.legacyconnector.core.LearnedNames.save();
-        if (learned > 0) LOG.info("Learned the names of {} numbered item subtype(s); they are registered under them from the next start on (config/legacyconnector/learned-names.txt)", learned);
+        if (learned > 0) LOG.info("Learned the names of {} numbered item subtype(s) {}; they are registered under them from the next start on (config/legacyconnector/learned-names.txt)", learned, perMod);
     }
 
     /** The id path a subtype's own name gives (English name, else display name, else name key), or null. */
