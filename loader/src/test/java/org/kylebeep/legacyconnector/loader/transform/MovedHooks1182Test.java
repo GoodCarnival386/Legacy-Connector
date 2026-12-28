@@ -1152,6 +1152,41 @@ class MovedHooks1182Test implements Opcodes {
         assertTrue(selector(moved(n)).startsWith("init"));
     }
 
+    /** Cubes Without Borders swaps the full screen switch for its own control in the call that hands the options to the video settings' list. */
+    @Test
+    void theVideoOptionsAreHandedOverInTheOldCall() {
+        String screen = "net/minecraft/client/gui/screens/options/VideoSettingsScreen", list = "Lnet/minecraft/client/gui/components/OptionsList;";
+        String option = "[Lorg/kylebeep/legacyconnector/v1_16_5/client/Option1165;", now = "[Lnet/minecraft/client/OptionInstance;";
+        String wrap = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", operation = "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;";
+        for (var e : Map.of("1.15.2", "lc$addOptions", "1.16.5", "lc$addOptions", "1.17.1", "lc$addOptions1182", "1.18.2", "lc$addOptions1182", "1.20.1", "addOptions").entrySet()) {
+            String options = e.getKey().equals("1.20.1") ? now : option;
+            ClassNode n = mixin(screen);
+            handler(n, "(" + list + options + operation + ")V", wrap, "init()V", at("INVOKE", list + "addSmall(" + options + ")V"));
+            Mixin1201.Stats st = new Mixin1201.Stats();
+            st.source = st.repair.source = e.getKey();
+            Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+            assertEquals(List.of(), List.copyOf(st.dropped), e.getKey() + " " + st.repair.notes);
+            MethodNode m = n.methods.stream().filter(x -> x.visibleAnnotations != null || x.invisibleAnnotations != null).findFirst().orElseThrow();
+            assertEquals(e.getValue(), selector(m).substring(0, selector(m).indexOf('(')), String.valueOf(st.repair.notes));
+            String call = e.getKey().equals("1.20.1") ? list + "addSmall(" + now + ")V"
+                    : "Lorg/kylebeep/legacyconnector/v1_18_2/client/VideoOptions1182;" + (e.getValue().endsWith("1182") ? "ask1182(" : "ask(") + list + option + ")V";
+            assertEquals(call, value(where(m), "target"));
+            assertEquals("(" + list + options + operation + ")V", m.desc);
+            // Oculus adds its own entry to the array, by the argument's type or by its index
+            for (Object[] index : new Object[][] {{}, {"index", 0}}) {
+                n = mixin(screen);
+                handler(n, "(" + options + ")" + options, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "init()V", at("INVOKE", list + "addSmall(" + options + ")V"), index);
+                st = new Mixin1201.Stats();
+                st.source = st.repair.source = e.getKey();
+                Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+                assertEquals(List.of(), List.copyOf(st.dropped), e.getKey() + " " + st.repair.notes);
+                m = n.methods.stream().filter(x -> injector(x) != null).findFirst().orElseThrow();
+                assertEquals(call, value(where(m), "target"));
+                assertEquals(index.length == 0 ? null : e.getKey().equals("1.20.1") ? 0 : 1, value(injector(m), "index"));
+            }
+        }
+    }
+
     /** Applied Energistics 2 1.18.2 answers that a world with its dimension is no experimental one. */
     @Test
     void theHookOfTheWorldSettingsStabilityStays() {
