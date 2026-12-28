@@ -355,6 +355,7 @@ final class Mixin1201 {
     /** Mixins into a native library's classes against the installed build ({@link LibraryMixinFit1201}); true when the whole mixin class was given up. */
     private static boolean libraryTargets(ClassNode node, List<String> targets, Mc1201Hierarchy h, Stats st) {
         LibraryMixinFit1201.pickOverloads(node, targets);
+        for (String moved : LibraryMixinFit1201.followCalls(node, targets)) st.repair.notes.add("Mixin " + node.name + ": " + moved);
         String misfit = LibraryMixinFit1201.misfit(node, targets);
         if (misfit != null) {
             st.dropped.add(node.name + " (" + misfit + ")");
