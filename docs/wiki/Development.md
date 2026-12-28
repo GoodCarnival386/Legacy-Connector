@@ -1457,7 +1457,7 @@ Client check after a change here: scenarios `reload-twice-1710` and `reload-twic
 NeoForge posts the level, client and server tick events in a frozen world too; the game itself stops entities, block entities, particles, animated textures and
 weather one by one. Whatever the layer runs from a tick event in place of a part of the old world tick therefore asks `core.WorldRuns.now(level)` first, and a
 drawing time that belongs to the world is taken with `getGameTimeDeltaPartialTick(false)`. Players, windows, sounds and the tick events mods listen to go on, so
-an effect that a mod runs from its own tick handler still moves. Scenarios: `frozen-world`, `frozen-world-1152`.
+an effect that a mod runs from its own tick handler still moves. Scenarios: `frozen-world`, `frozen-world-1152`, `frozen-world-rest`.
 
 ## Keeping the core mod-agnostic
 
