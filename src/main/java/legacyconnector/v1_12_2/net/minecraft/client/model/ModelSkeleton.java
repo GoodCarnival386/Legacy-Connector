@@ -38,7 +38,7 @@ public class ModelSkeleton extends ModelBiped {
     }
 
     private static boolean holdsBow(Entity e) {
-        return e != null && e.mcc$entity instanceof net.minecraft.world.entity.LivingEntity l && l.getMainHandItem().is(net.minecraft.world.item.Items.BOW);
+        return e instanceof EntityLivingBase l && l.getHeldItemMainhand().getItem() instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBow;
     }
 
     @Override

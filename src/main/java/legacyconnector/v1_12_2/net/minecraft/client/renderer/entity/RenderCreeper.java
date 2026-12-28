@@ -2,6 +2,7 @@ package legacyconnector.v1_12_2.net.minecraft.client.renderer.entity;
 
 import legacyconnector.v1_12_2.net.minecraft.client.model.ModelCreeper;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerCreeperCharge;
 import legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityCreeper;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
@@ -12,6 +13,7 @@ public class RenderCreeper extends RenderLiving<EntityCreeper> {
 
     public RenderCreeper(RenderManager renderManagerIn) {
         super(renderManagerIn, new ModelCreeper(), 0.5F);
+        addLayer(new LayerCreeperCharge(this));
     }
 
     @Override
