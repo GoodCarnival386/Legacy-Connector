@@ -36,11 +36,6 @@ public final class ClientGaps1132 {
         return factors(camera().getYRot(), camera().getXRot(), false)[which];
     }
 
-    /** {@code MainWindow.func_198078_c(guiScale)}: the scale the window comes to with that setting; the game asked for the font's setting itself. */
-    public static int guiScale(com.mojang.blaze3d.platform.Window window, int setting) {
-        return window.calculateScale(setting, Minecraft.getInstance().isEnforceUnicode());
-    }
-
     /** {@code ModelBook.render(entity, ...)}: the entity was not read. */
     public static void renderBook(net.minecraft.client.model.BookModel model, net.minecraft.world.entity.Entity entity, float a, float b, float c, float d, float e, float scale) {
         org.kylebeep.legacyconnector.v1_14_4.migrate.Model1144.renderBook(model, a, b, c, d, e, scale);
