@@ -268,6 +268,9 @@ public final class LegacyProgramShader extends ShaderInstance {
      */
     private void uploadLights() {
         if (!program.drawsThroughUploader) {
+            LegacyFixedState.followCurrentColor();
+            int revision = LegacyFixedState.current().revision(); // read before the state: a change meanwhile is sent with the next draw
+            if (revision == sentLights) return;
             LegacyFixedState.current().forEachUniform(this::set);
             return;
         }

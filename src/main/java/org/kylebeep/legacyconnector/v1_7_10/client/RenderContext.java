@@ -2933,6 +2933,7 @@ public final class RenderContext {
         if (RenderSystem.isOnRenderThread()) LegacyFog.resetWorld();
         s.clipMask = 0;
         s.colorSum = false;
+        if (RenderSystem.isOnRenderThread()) org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.glColorMaterial(false);
         s.polygonStipple = false;
         s.fogCoord = false;
         s.clip = null;
@@ -2950,7 +2951,7 @@ public final class RenderContext {
             boolean scissor, int[] scissorBox, int[] viewport, int clipMask, float[][] clipPlanes, float lineWidth,
             boolean lineStipple, int stippleFactor, int stipplePattern, boolean logic, int logicOp,
             boolean colorSum, float[] secondary, boolean polygonStipple, int[] stippleRows, float[] rasterAt, float[] rasterColour,
-            boolean rasterValid, float zoomX, float zoomY, boolean fogCoord) {}
+            boolean rasterValid, float zoomX, float zoomY, boolean fogCoord, boolean colorMaterial, int colorMaterialMode) {}
 
     private static final int GL_CURRENT_BIT = 0x1, GL_LINE_BIT = 0x4, GL_POLYGON_BIT = 0x8, GL_POLYGON_STIPPLE_BIT = 0x10, GL_FOG_BIT = 0x80, GL_LIGHTING_BIT = 0x40, GL_DEPTH_BUFFER_BIT = 0x100, GL_ENABLE_BIT = 0x2000,
             GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE_BIT = 0x40000, GL_SCISSOR_BIT = 0x80000, GL_VIEWPORT_BIT = 0x800, GL_TRANSFORM_BIT = 0x1000;
@@ -2971,7 +2972,8 @@ public final class RenderContext {
                 s.clipMask, (mask & GL_TRANSFORM_BIT) != 0 ? copyPlanes(s.clipPlanes) : null, s.lineWidth,
                 s.lineStipple, s.stippleFactor, s.stipplePattern, s.logic, s.logicOp,
                 s.colorSum, s.secondary.clone(), s.polygonStipple, (mask & GL_POLYGON_STIPPLE_BIT) != 0 ? s.stippleRows.clone() : null,
-                PixelDraws.position(), PixelDraws.colour(), PixelDraws.get(0x0B08) != 0, PixelDraws.get(0x0D16), PixelDraws.get(0x0D17), s.fogCoord));
+                PixelDraws.position(), PixelDraws.colour(), PixelDraws.get(0x0B08) != 0, PixelDraws.get(0x0D16), PixelDraws.get(0x0D17), s.fogCoord,
+                org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterial(), org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterialMode()));
     }
 
     private static float[][] copyPlanes(float[][] planes) {
@@ -3013,6 +3015,9 @@ public final class RenderContext {
             st.depthTest = s.depthTest(); // a screen's batched geometry depth-tests while its blits do not (see legacyDepthTest)
         }
         if ((m & (GL_ENABLE_BIT | GL_LIGHTING_BIT)) != 0) enable(2896, s.lighting()); // GL_LIGHTING
+        if ((m & GL_LIGHTING_BIT) != 0 && org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterialMode() != s.colorMaterialMode())
+            org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.glColorMaterial(s.colorMaterialMode() == 0 ? 0x0405 : 0x0408, s.colorMaterialMode()); // GL_BACK, GL_FRONT_AND_BACK
+        if ((m & (GL_ENABLE_BIT | GL_LIGHTING_BIT)) != 0) org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.glColorMaterial(s.colorMaterial());
         if ((m & (GL_ENABLE_BIT | GL_SCISSOR_BIT)) != 0 && RenderSystem.isOnRenderThread()) enable(3089, s.scissor()); // GL_SCISSOR_TEST
         if (s.viewport() != null) {
             int[] v = s.viewport();
