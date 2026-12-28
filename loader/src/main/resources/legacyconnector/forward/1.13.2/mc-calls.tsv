@@ -616,3 +616,13 @@ net/minecraft/world/level/Level	func_175653_a	(Lnet/minecraft/world/level/LightL
 net/neoforged/neoforgespi/language/ModFileScanData	getAnnotations	()Ljava/util/List;	org/kylebeep/legacyconnector/v1_13_2/migrate/ModScan1132	annotations	-
 # a colour by its name, white for a name no colour has; 1.14 asks for the colour to answer then
 net/minecraft/world/item/DyeColor	byName	(Ljava/lang/String;)Lnet/minecraft/world/item/DyeColor;	org/kylebeep/legacyconnector/v1_13_2/migrate/Items1132	dyeByName	-
+# a mod's own features and placements were made with nothing or, features, with whether they update their neighbours (Features1132)
+net/minecraft/world/level/levelgen/feature/Feature	<init>	()V	=args	org/kylebeep/legacyconnector/v1_13_2/migrate/Features1132.noConfigurationCodec@	(Lcom/mojang/serialization/Codec;)V
+net/minecraft/world/level/levelgen/feature/Feature	<init>	(Z)V	=args	org/kylebeep/legacyconnector/v1_13_2/migrate/Features1132.noConfigurationCodec@	(Lcom/mojang/serialization/Codec;)V
+org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171	<init>	()V	=args	org/kylebeep/legacyconnector/v1_13_2/migrate/Features1132.noConfigurationCodec@	(Lcom/mojang/serialization/Codec;)V
+# lakes, discs and springs were made of a block or a fluid, 1.14 of its state
+net/minecraft/world/level/levelgen/feature/configurations/BlockStateConfiguration	<init>	(Lnet/minecraft/world/level/block/Block;)V	=args	org/kylebeep/legacyconnector/v1_13_2/migrate/Features1132.state@0	(Lnet/minecraft/world/level/block/state/BlockState;)V
+net/minecraft/world/level/levelgen/feature/configurations/DiskConfiguration	<init>	(Lnet/minecraft/world/level/block/Block;IILjava/util/List;)V	=args	org/kylebeep/legacyconnector/v1_13_2/migrate/Features1132.state@0,1,2,org/kylebeep/legacyconnector/v1_13_2/migrate/Features1132.states@3	(Lnet/minecraft/world/level/block/state/BlockState;IILjava/util/List;)V
+net/minecraft/world/level/levelgen/feature/configurations/SpringConfiguration	<init>	(Lnet/minecraft/world/level/material/Fluid;)V	=args	org/kylebeep/legacyconnector/v1_13_2/migrate/Features1132.fluid@0	(Lnet/minecraft/world/level/material/FluidState;)V
+# the held item layer took the renderer class, 1.14 what it implements
+net/minecraft/client/renderer/entity/layers/ItemInHandLayer	<init>	(Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;)V	=args	0	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;)V
