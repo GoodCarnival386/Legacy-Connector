@@ -803,6 +803,7 @@ public final class LegacyJarInspector {
         }
         // multi-line strings (descriptions) can contain anything, including lines that look like tables or keys
         text = text.replaceAll("(?s)'''.*?'''|\"\"\".*?\"\"\"", "\"\"");
+        text = expandInlineTables(text);
         String loader = null;
         String table = "";
         List<LegacyModDecl> mods = new ArrayList<>();
@@ -835,19 +836,6 @@ public final class LegacyJarInspector {
                     case "authors" -> current.authors.add(value);
                     default -> { }
                 }
-            }
-        }
-        if (mods.isEmpty()) {
-            // inline form: mods = [ { modId = "x", version = "1", displayName = "X" } ]
-            var inline = java.util.regex.Pattern.compile("\\{[^{}]*?modId\\s*=\\s*[\"']([^\"']+)[\"']([^{}]*)\\}").matcher(text);
-            while (inline.find()) {
-                LegacyModDecl d = new LegacyModDecl();
-                d.legacyId = inline.group(1);
-                var v = java.util.regex.Pattern.compile("version\\s*=\\s*[\"']([^\"']*)[\"']").matcher(inline.group(0));
-                if (v.find()) d.version = v.group(1);
-                var n = java.util.regex.Pattern.compile("displayName\\s*=\\s*[\"']([^\"']*)[\"']").matcher(inline.group(0));
-                if (n.find()) d.name = n.group(1);
-                mods.add(d);
             }
         }
         // Forge 1.20.1 dependency tables are separate TOML tables; preserve them for NeoForge mod dependency validation and ordering.
@@ -948,6 +936,78 @@ public final class LegacyJarInspector {
         if (evidence1132 != null) jar.sourceVersion = LegacyVersion.V1_13_2;
         jar.versionEvidence = evidence;
         return jar;
+    }
+
+    private static final java.util.regex.Pattern INLINE_TABLES = java.util.regex.Pattern.compile(
+            "(?m)^\\h*(mods|dependencies\\.[^\\s=\\[\\]]+)\\h*=\\h*\\[(?=\\s*\\{)");
+
+    /**
+     * Writes the one-line form of the tables ({@code mods = [{modId = "x"}, ...]}, {@code dependencies.x = [{modId = "y"}]}) as the usual
+     * {@code [[mods]]} and {@code [[dependencies.x]]} tables, so a dependency is not taken for a mod of the jar.
+     */
+    static String expandInlineTables(String text) {
+        int header = text.length();
+        var firstTable = java.util.regex.Pattern.compile("(?m)^\\h*\\[").matcher(text);
+        if (firstTable.find()) header = firstTable.start();
+        StringBuilder rest = new StringBuilder();
+        StringBuilder tables = new StringBuilder();
+        var m = INLINE_TABLES.matcher(text);
+        int from = 0;
+        while (m.find(from) && m.start() < header) {
+            int end = arrayEnd(text, m.end());
+            if (end < 0) break; // not closed: leave the text as it is
+            rest.append(text, from, m.start());
+            String content = text.substring(m.end(), end).lines().map(ModsToml::stripComment).collect(java.util.stream.Collectors.joining("\n"));
+            for (String table : splitTopLevel(content)) {
+                String body = table.strip();
+                if (!body.startsWith("{") || !body.endsWith("}")) continue;
+                tables.append("\n[[").append(m.group(1)).append("]]\n");
+                for (String entry : splitTopLevel(body.substring(1, body.length() - 1))) tables.append(entry.strip()).append('\n');
+            }
+            from = end + 1;
+        }
+        return from == 0 ? text : rest.append(text, from, text.length()).append('\n').append(tables).toString();
+    }
+
+    /** The index of the bracket that closes the array whose content starts at {@code from}; -1 when there is none. */
+    private static int arrayEnd(String s, int from) {
+        int depth = 0;
+        for (int i = from; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '"' || c == '\'') i = stringEnd(s, i);
+            else if (c == '#') i = s.indexOf('\n', i) < 0 ? s.length() : s.indexOf('\n', i);
+            else if (c == '[' || c == '{') depth++;
+            else if ((c == ']' || c == '}') && depth-- == 0) return c == ']' ? i : -1;
+        }
+        return -1;
+    }
+
+    /** The parts between the commas that are inside no string, array or table. */
+    private static List<String> splitTopLevel(String s) {
+        List<String> parts = new ArrayList<>();
+        int depth = 0, start = 0;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '"' || c == '\'') i = stringEnd(s, i);
+            else if (c == '[' || c == '{') depth++;
+            else if (c == ']' || c == '}') depth--;
+            else if (c == ',' && depth == 0) {
+                parts.add(s.substring(start, i));
+                start = i + 1;
+            }
+        }
+        parts.add(s.substring(start));
+        return parts;
+    }
+
+    /** The index of the quote that ends the string starting at {@code i} (a backslash escapes only in double quotes). */
+    private static int stringEnd(String s, int i) {
+        char quote = s.charAt(i);
+        for (int j = i + 1; j < s.length(); j++) {
+            if (s.charAt(j) == '\\' && quote == '"') j++;
+            else if (s.charAt(j) == quote) return j;
+        }
+        return s.length();
     }
 
     /**

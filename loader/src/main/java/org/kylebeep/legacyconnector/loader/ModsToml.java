@@ -102,7 +102,7 @@ public final class ModsToml {
         return out;
     }
 
-    private static String stripComment(String line) {
+    static String stripComment(String line) {
         char quote = 0;
         for (int i = 0; i < line.length(); i++) {
             char c = line.charAt(i);
