@@ -79,6 +79,7 @@ import java.util.zip.ZipFile;
 import org.kylebeep.legacyconnector.loader.LegacyJar;
 import org.kylebeep.legacyconnector.loader.LegacyJarInspector;
 import org.kylebeep.legacyconnector.loader.LegacyVersion;
+import org.kylebeep.legacyconnector.loader.ModsToml;
 import org.kylebeep.legacyconnector.loader.Provenance;
 import org.kylebeep.legacyconnector.loader.SideBySide;
 import org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable;
@@ -3726,7 +3727,7 @@ public final class Forge1201Transformer {
     }
 
     static String modsToml(String text, List<String> mixinConfigs, String jarVersion) {
-        text = joinBrokenStrings(surrogateEscapes(text));
+        text = ModsToml.expandInlineTables(joinBrokenStrings(surrogateEscapes(text)));
         if (ScorgeEntries1201.isScorge(text)) text = ScorgeEntries1201.javaFml(text); // a Scorge mod is hosted by the Java loader (ScorgeEntries1201)
         text = ModIdChars1201.rewriteToml(text); // Forge 1.16 ids with - or . (ModIdChars1201)
         if (text.contains("[dependencies]")) text = expandInlineDependencies(text);
