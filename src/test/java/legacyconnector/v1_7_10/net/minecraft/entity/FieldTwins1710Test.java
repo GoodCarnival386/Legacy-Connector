@@ -89,6 +89,14 @@ class FieldTwins1710Test {
         assertEquals(0x8CE0, OpenGlHelper.field_153200_g);
         assertEquals(0x8D00, OpenGlHelper.field_153201_h);
         assertEquals(0x8CD5, OpenGlHelper.field_153202_i);
+        assertEquals(0x8CD6, OpenGlHelper.field_153203_j);
+        assertEquals(0x8CD7, OpenGlHelper.field_153204_k);
+        assertEquals(0x8CDB, OpenGlHelper.field_153205_l);
+        assertEquals(0x8CDC, OpenGlHelper.field_153206_m);
+        assertEquals(0x8B82, OpenGlHelper.GL_LINK_STATUS);
+        assertEquals(0x8B81, OpenGlHelper.GL_COMPILE_STATUS);
+        assertEquals(0x8B31, OpenGlHelper.GL_VERTEX_SHADER);
+        assertEquals(0x8B30, OpenGlHelper.GL_FRAGMENT_SHADER);
     }
 
     @Test
