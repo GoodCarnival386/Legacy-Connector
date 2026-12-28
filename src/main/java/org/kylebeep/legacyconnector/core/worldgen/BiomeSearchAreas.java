@@ -13,6 +13,9 @@ import net.minecraft.world.level.biome.Climate;
  * layer stack answers a whole area in one call for little more than one of the 16 x 16 pieces its cache asks for. The positions must stay what the
  * single columns give (they are worked out again at every load, and the strongholds of an existing world stand there), so every search compares a
  * piece of the area with them; a map whose two answers differ, or whose areas cost more than the columns, keeps the columns.
+ *
+ * <p>A map that works out every block by itself (noise, no layers) gains nothing from an area, but its cache asks for 16 x 16 blocks to answer the 16
+ * a search wants of them. Such a map is asked for these blocks one by one.
  */
 public final class BiomeSearchAreas {
     /** The biomes of {@code w * h} blocks from (x, z), x first; null when the map cannot answer. Runs under the map's own locks. */
@@ -28,24 +31,51 @@ public final class BiomeSearchAreas {
 
     /** Quarts per side of the piece that is compared. */
     static final int PIECE = 8;
-    /** Searches that only collect times before they decide. */
+    /** Searches of each way that only collect times before they decide. */
     private static final int TRIALS = 4;
 
-    private boolean differs;
-    private int searches;
-    private long areaNanos, columnNanos;
+    /** One way to ask: its searches and their time, the comparison included. */
+    private static final class Way {
+        boolean differs;
+        int searches;
+        long nanos;
 
-    /** Whether an area of this map may still be asked for; {@code false} for one smaller than a few pieces. */
-    public synchronized boolean worth(int quartRadius) {
-        return quartRadius >= PIECE && !differs && (searches < TRIALS || areaNanos <= columnNanos);
+        boolean tried() {
+            return searches >= TRIALS;
+        }
+
+        long each() {
+            return nanos / searches;
+        }
     }
 
-    public synchronized boolean differs() {
-        return differs;
+    private final Way area = new Way(), points = new Way();
+    private int searches;
+    private long columnNanos;
+
+    /** The way of the next search; null: the columns. The points are only tried where the area does not pay. */
+    private Way next() {
+        if (!area.differs && !area.tried()) return area;
+        long columns = searches == 0 ? Long.MAX_VALUE : columnNanos / searches;
+        boolean pays = !area.differs && area.each() <= columns;
+        if (pays && area.each() <= columns / 4) return area;
+        if (!points.differs && !points.tried()) return points;
+        if (!points.differs && points.each() <= columns && !(pays && area.each() <= points.each())) return points;
+        return pays ? area : null;
+    }
+
+    /** Whether this map may be asked for more than a column at a time; {@code false} for a search smaller than a few pieces. */
+    public synchronized boolean worth(int quartRadius) {
+        return quartRadius >= PIECE && next() != null;
     }
 
     /** The biomes at the middle of each quart of the square from (qx, qz), {@code side} quarts wide, x first; null: ask the columns. */
     public <T> T[] quarts(int qx, int qz, int side, Map<T> map, Column<T> column) {
+        Way way;
+        synchronized (this) {
+            way = next();
+        }
+        if (way == null) return null;
         long start = System.nanoTime();
         int at = (side - PIECE) / 2;
         Object[] piece = new Object[PIECE * PIECE];
@@ -53,26 +83,41 @@ public final class BiomeSearchAreas {
             for (int x = 0; x < PIECE; x++) piece[z * PIECE + x] = column.at(middle(qx + at + x), middle(qz + at + z));
         }
         long between = System.nanoTime();
-        int w = (side - 1) * 4 + 1;
-        T[] blocks = map.blocks(middle(qx), middle(qz), w, w);
-        if (blocks == null || blocks.length < w * w) return refuse();
-        T[] out = java.util.Arrays.copyOf(blocks, side * side);
-        for (int z = 0; z < side; z++) for (int x = 0; x < side; x++) out[z * side + x] = blocks[z * 4 * w + x * 4];
-        for (int z = 0; z < PIECE; z++) {
-            for (int x = 0; x < PIECE; x++) if (piece[z * PIECE + x] != out[(at + z) * side + at + x]) return refuse();
-        }
+        T[] out = way == area ? area(qx, qz, side, map) : points(qx, qz, side, map);
+        boolean same = out != null;
+        for (int i = 0; same && i < piece.length; i++) same = piece[i] == out[(at + i / PIECE) * side + at + i % PIECE];
         long end = System.nanoTime();
         synchronized (this) {
+            if (!same) {
+                way.differs = true;
+                return null;
+            }
             searches++;
             columnNanos += (between - start) * side * side / (PIECE * PIECE);
-            areaNanos += end - start;
+            way.searches++;
+            way.nanos += end - start;
         }
         return out;
     }
 
-    private synchronized <T> T[] refuse() {
-        differs = true;
-        return null;
+    private static <T> T[] area(int qx, int qz, int side, Map<T> map) {
+        int w = (side - 1) * 4 + 1;
+        T[] blocks = map.blocks(middle(qx), middle(qz), w, w);
+        if (blocks == null || blocks.length < w * w) return null;
+        T[] out = java.util.Arrays.copyOf(blocks, side * side);
+        for (int z = 0; z < side; z++) for (int x = 0; x < side; x++) out[z * side + x] = blocks[z * 4 * w + x * 4];
+        return out;
+    }
+
+    private static <T> T[] points(int qx, int qz, int side, Map<T> map) {
+        T[] out = null;
+        for (int i = 0; i < side * side; i++) {
+            T[] one = map.blocks(middle(qx + i % side), middle(qz + i / side), 1, 1);
+            if (one == null || one.length == 0) return null;
+            if (out == null) out = java.util.Arrays.copyOf(one, side * side);
+            out[i] = one[0];
+        }
+        return out;
     }
 
     private static int middle(int quart) {

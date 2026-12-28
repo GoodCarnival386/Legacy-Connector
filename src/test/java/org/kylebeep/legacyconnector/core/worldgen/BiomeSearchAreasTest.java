@@ -31,26 +31,47 @@ class BiomeSearchAreasTest {
     @Test
     void aMapWhoseAreasSaySomethingElseKeepsItsColumns() {
         var areas = new BiomeSearchAreas();
-        assertTrue(areas.worth(28));
-        assertNull(areas.<Integer>quarts(0, 0, 57, (x, z, w, h) -> area(x + 8, z, w, h), BiomeSearchAreasTest::biome));
-        assertTrue(areas.differs());
+        for (int way = 0; way < 2; way++) {
+            assertTrue(areas.worth(28));
+            assertNull(areas.<Integer>quarts(0, 0, 57, (x, z, w, h) -> area(x + 8, z, w, h), BiomeSearchAreasTest::biome));
+        }
         assertFalse(areas.worth(28));
         assertNull(new BiomeSearchAreas().<Integer>quarts(0, 0, 57, (x, z, w, h) -> null, BiomeSearchAreasTest::biome));
+        assertFalse(new BiomeSearchAreas().worth(4), "a small search");
+    }
+
+    private static void spend(long nanos) {
+        for (long end = System.nanoTime() + nanos; System.nanoTime() < end; ) Thread.onSpinWait();
+    }
+
+    /** Areas and points asked for in {@code searches} searches of a map that needs so long per question and per block; its cache asks for 256 blocks. */
+    private static int[] asked(int searches, long perCall, long perBlock, long perColumn) {
+        var areas = new BiomeSearchAreas();
+        int[] asked = new int[3];
+        for (int i = 1; i <= searches; i++) {
+            int[] sizes = new int[1];
+            if (!areas.worth(28)) {
+                asked[2]++;
+                continue;
+            }
+            Integer[] got = areas.quarts(i * 57, 0, 57, (x, z, w, h) -> {
+                sizes[0] = w;
+                spend(perCall + perBlock * w * h);
+                return area(x, z, w, h);
+            }, (x, z) -> {
+                spend(perColumn);
+                return biome(x, z);
+            });
+            assertEquals(biome((i * 57 + 30) * 4 + 2, 30), got[7 * 57 + 30]);
+            asked[sizes[0] == 1 ? 1 : 0]++;
+        }
+        return asked;
     }
 
     @Test
-    void aMapThatWorksOutEachBlockKeepsItsColumns() {
-        var areas = new BiomeSearchAreas();
-        int asked = 0;
-        while (areas.worth(28) && asked < 100) {
-            asked++;
-            areas.quarts(asked * 57, 0, 57, (x, z, w, h) -> {
-                java.util.concurrent.locks.LockSupport.parkNanos(20_000_000L);
-                return area(x, z, w, h);
-            }, BiomeSearchAreasTest::biome);
-        }
-        assertEquals(4, asked);
-        assertFalse(areas.differs());
-        assertFalse(new BiomeSearchAreas().worth(4), "a small search");
+    void eachMapIsAskedTheWayThatCostsItLeast() {
+        assertArrayEquals(new int[] {12, 0, 0}, asked(12, 20_000, 20, 20_000), "layers: the area");
+        assertArrayEquals(new int[] {4, 8, 0}, asked(12, 0, 1_000, 16_000), "noise: the single blocks");
+        assertArrayEquals(new int[] {4, 4, 4}, asked(12, 20_000, 1_000, 1_000), "neither: the columns");
     }
 }
