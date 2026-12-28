@@ -114,6 +114,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     static final String[][] ONLY_WITH_HOOK = {
         {"BlockFaceCoremodHookMixin", "net/minecraft/block/Block.func_149646_a("},
         {"SodiumOcclusionSideMixin", "net/minecraft/block/Block.func_149646_a("},
+        {"EmbeddiumOcclusionSideMixin", "net/minecraft/block/Block.func_149646_a("},
     };
 
     /** The ids of the translated Forge mods ({@code Flags.FORGE1201_MODS}; a plain property for the same reason as the next one). */
@@ -295,7 +296,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         install();
         // Only the main config owns the guarded mixins: they are relative to its package, and the compat config (package ...mixin.compat) would
         // otherwise look for them there and log "The specified mixin ... was not found" errors.
-        if (mixinPackage != null && (mixinPackage.endsWith(".compat") || mixinPackage.endsWith(".mixinextras"))) return null;
+        if (mixinPackage != null && (mixinPackage.endsWith(".compat") || mixinPackage.endsWith(".mixinextras") || mixinPackage.endsWith(".embeddium"))) return null;
         // Mixins whose target is a NeoForge class. Other mods (Sinytra Connector's updateModuleReads loads classes through the game layer very early) may have
         // loaded that class before Mixin prepares this config, and Mixin then throws MixinTargetAlreadyLoadedException, a critical error that stops the game.
         // They are therefore listed here, not in the json, and dropped with a warning when the target is already loaded.
