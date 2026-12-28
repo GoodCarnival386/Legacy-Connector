@@ -1680,6 +1680,8 @@ public final class Forge1201Transformer {
                     node.interfaces = new ArrayList<>(new java.util.LinkedHashSet<>(node.interfaces));
                     viaCalls++;
                 }
+                // up to 1.16.5: a class that knows Forge's modjar: addresses of files in mod jars
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += ModJarUrls1165Pass.apply(node);
                 // 1.13.2: instanceof IAnimal, a marker 1.14 dropped
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += Animal1132Pass.apply(node);
                 // 1.13.2 to 1.15.2: a mod's own phantom, patrol, cat or siege spawner put into the overworld's generator

@@ -220,7 +220,9 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
     (`JarInputStream` over `Files.newInputStream`); none of the ATM 6 jars reads another mod's file that way.
   - Resource URLs: `compat/jdk/ResourceCompat` turns the `union:` URL of a resource into a `jar:file:` URL into the file that holds it, the
     translated jar or, for an unchanged file, the user's jar (under its name there). Mods branch on the scheme and refuse `union`. Only a
-    resource neither file holds keeps its `union:` URL. `JarURLConnection.getJarFile()` on a class-only jar answers the joined jar. Tests: `ResourceCompatClassOnlyTest`, `ResourceCompatUnionEntryTest`, `OverlayJarsListsByUrlTest`.
+    resource neither file holds keeps its `union:` URL. `JarURLConnection.getJarFile()` on a class-only jar answers the joined jar. Tests: `ResourceCompatClassOnlyTest`, `ResourceCompatUnionEntryTest`, `OverlayJarsListsByUrlTest`. Up to 1.16.5
+    Forge gave `modjar://<mod id>/<path>`; a class of such a jar that names `modjar` gets the old scheme and mod id as answers and may open such an address
+    (`ModJarUrls1165Pass`, `compat/jdk/ModJarUrls`), every other class keeps the `jar:file:` one.
   - `sun.misc.Unsafe` methods the JDK removed go to `compat/jdk/UnsafeCompat` (`JavaCompatRedirects`): `fieldOffset` (Java 11), `defineClass`
     (Java 11; the loader's own `defineClass` through the trusted lookup, as Objenesis and cglib bundled in a mod call it, Valkyrien Skies) and
     `defineAnonymousClass` (Java 17; a hidden class of the host). A null loader (the bootstrap loader) and constant pool patches are refused
