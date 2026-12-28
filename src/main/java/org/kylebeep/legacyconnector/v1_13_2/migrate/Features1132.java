@@ -93,12 +93,14 @@ public final class Features1132 {
      * Where such a placement puts its feature, for the later versions that ask a placement for the places alone: it is handed a feature that only notes
      * where it was placed. The feature itself comes afterwards, so its own draws from the random no longer fall between those of a placement with
      * several places.
+     *
+     * @param config a {@link DecoratorConfiguration1171}, an Object as the bridge the loader generates passes the layer's own types
      */
     public static java.util.stream.Stream<net.minecraft.core.BlockPos> positions(Object placement, net.minecraft.world.level.LevelAccessor level,
-            net.minecraft.world.level.chunk.ChunkGenerator generator, java.util.Random random, DecoratorConfiguration1171 config, net.minecraft.core.BlockPos pos) {
+            net.minecraft.world.level.chunk.ChunkGenerator generator, java.util.Random random, Object config, net.minecraft.core.BlockPos pos) {
         if (!(placement instanceof Placer own)) return java.util.stream.Stream.of(pos);
         Noted noted = new Noted();
-        own.func_201491_a_(level, generator, random, pos, config, noted, NoneFeatureConfiguration.INSTANCE);
+        own.func_201491_a_(level, generator, random, pos, (DecoratorConfiguration1171) config, noted, NoneFeatureConfiguration.INSTANCE);
         return noted.places.stream();
     }
 
