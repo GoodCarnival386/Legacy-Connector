@@ -1140,16 +1140,8 @@ public final class LegacyBlockCore {
 
     // ------------------------------------------------------------------ lifecycle in the world
 
-    /** Positions whose onBlockAdded already ran during a captured placement (see ItemBlock.placeBlockAt); their replayed onPlace skips it once. */
-    private static final java.util.Set<Long> ADDED_NOW = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
-    public static void mcc$addedNow(Level level, BlockPos pos) {
-        ADDED_NOW.add(pos.asLong() ^ ((long) System.identityHashCode(level) << 40));
-    }
-
     @HostOverride
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moving) {
-        if (ADDED_NOW.remove(pos.asLong() ^ ((long) System.identityHashCode(level) << 40))) return;
         if (sameFamily(oldState) && SetAgain1710.placed(level, pos, state)) {
             setAgainAdded(level, pos);
             return;
