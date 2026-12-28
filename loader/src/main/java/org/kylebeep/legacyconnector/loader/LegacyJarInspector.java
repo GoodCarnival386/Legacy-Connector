@@ -939,7 +939,7 @@ public final class LegacyJarInspector {
     }
 
     private static final java.util.regex.Pattern INLINE_TABLES = java.util.regex.Pattern.compile(
-            "(?m)^\\h*(mods|dependencies\\.[^\\s=\\[\\]]+)\\h*=\\h*\\[(?=\\s*\\{)");
+            "(?m)^\\h*(mods|dependencies\\.[^\\s=\\[\\]]+)\\h*=\\h*\\[(?=(?:\\s|#.*)*+\\{)");
 
     /**
      * Writes the one-line form of the tables ({@code mods = [{modId = "x"}, ...]}, {@code dependencies.x = [{modId = "y"}]}) as the usual
