@@ -32,7 +32,7 @@ final class ServiceFiles {
             for (String line : new String(resources.get(name), StandardCharsets.UTF_8).split("\\R")) {
                 int hash = line.indexOf('#');
                 String provider = (hash >= 0 ? line.substring(0, hash) : line).strip();
-                if (provider.matches("[\\p{L}\\p{N}_$]+(\\.[\\p{L}\\p{N}_$]+)+") && !classes.contains(provider.replace('.', '/') + ".class")) {
+                if (!provider.isEmpty() && (!isBinaryClassName(provider) || !classes.contains(provider.replace('.', '/') + ".class"))) {
                     dropped.add(provider);
                     continue;
                 }
@@ -44,5 +44,18 @@ final class ServiceFiles {
             else resources.remove(name);
         }
         if (!dropped.isEmpty()) notes.add("Service file line(s) naming a class the jar does not have, left out: " + String.join(", ", dropped));
+    }
+
+    private static boolean isBinaryClassName(String name) {
+        String[] parts = name.split("\\.", -1);
+        for (String part : parts) {
+            if (part.isEmpty() || !Character.isJavaIdentifierStart(part.codePointAt(0))) return false;
+            for (int i = Character.charCount(part.codePointAt(0)); i < part.length();) {
+                int cp = part.codePointAt(i);
+                if (!Character.isJavaIdentifierPart(cp)) return false;
+                i += Character.charCount(cp);
+            }
+        }
+        return parts.length > 1;
     }
 }

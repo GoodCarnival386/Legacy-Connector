@@ -25,7 +25,7 @@ class ServiceFilesTest {
         Map<String, byte[]> files = new LinkedHashMap<>();
         byte[] whole = text("# ours\nmod.Whole\n"), config = text("absent.Config");
         files.put(SERVICES + "javax.annotation.processing.Processor", text("com.llamalad7.mixinextras.ap.MixinExtrasAP"));
-        files.put(SERVICES + "mod.Mixed", text("mod.Whole # kept\r\nabsent.Gone\r\n"));
+        files.put(SERVICES + "mod.Mixed", text("mod.Whole # kept\r\nabsent.Gone\r\n9invalid.Provider\r\n"));
         files.put(SERVICES + "mod.Whole", whole);
         files.put("data/mod/absent.txt", config);
         List<String> notes = new ArrayList<>();
@@ -37,7 +37,7 @@ class ServiceFilesTest {
         assertSame(whole, files.get(SERVICES + "mod.Whole"));
         assertSame(config, files.get("data/mod/absent.txt"));
         assertEquals(1, notes.size());
-        assertTrue(notes.get(0).endsWith("com.llamalad7.mixinextras.ap.MixinExtrasAP, absent.Gone"), notes.get(0));
+        assertTrue(notes.get(0).endsWith("com.llamalad7.mixinextras.ap.MixinExtrasAP, absent.Gone, 9invalid.Provider"), notes.get(0));
     }
 
     @Test
