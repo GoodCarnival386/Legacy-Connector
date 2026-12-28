@@ -55,6 +55,7 @@ class BuiltinBiomes1192Test {
     private static Set<String> of(BiomeCategory1182 category) {
         Set<String> out = new TreeSet<>();
         for (Biome biome : registry()) if (BiomeCategory1182.of(biome) == category) out.add(String.valueOf(registry().getKey(biome)));
+        out.removeIf(id -> !id.startsWith("minecraft:") && !id.equals(OWN.toString())); // other tests of this JVM register biomes too
         return out;
     }
 
