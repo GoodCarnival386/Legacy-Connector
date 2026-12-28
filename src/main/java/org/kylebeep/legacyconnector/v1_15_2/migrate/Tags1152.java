@@ -121,6 +121,27 @@ public final class Tags1152 {
         return new LegacyTagCollection1152<>(idToValue, directory, ordered, name);
     }
 
+    /** {@code TagCollection.getOrCreate(id)} up to 1.15: a tag no data pack defined is an empty one that knows its name (1.16 answers one empty tag for all). */
+    public static <T> Tag1171<T> tagOrNew(TagCollection1171<T> tags, ResourceLocation id) {
+        Tag1171<T> tag = tags.getTag(id);
+        return tag != null ? tag : new Tag1171.Named<T>() {
+            @Override
+            public ResourceLocation getName() {
+                return id;
+            }
+
+            @Override
+            public boolean contains(T value) {
+                return false;
+            }
+
+            @Override
+            public java.util.List<T> getValues() {
+                return java.util.List.of();
+            }
+        };
+    }
+
     /** {@code keepOrder(boolean)}: entries always keep their order now. */
     public static TagBuilder1182 keepOrder(TagBuilder1182 builder, boolean ordered) {
         return builder;

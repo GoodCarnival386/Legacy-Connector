@@ -17,8 +17,8 @@ import legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 
 /**
- * 1.12.2 fire. The game's own fire burns as the modern block, a mod's fire by the rules below; the flammability table mods fill through {@link #setFireInfo} is the modern fire's
- * table, so their blocks burn in game. Its state keeps the age (metadata) and the faces it burns on.
+ * 1.12.2 fire. The game's own fire burns as the modern block, a mod's fire by the rules below; the odds mods give a block through {@link #setFireInfo}
+ * of the game's fire reach the modern fire too, so their blocks burn in game. Its state keeps the age (metadata) and the faces it burns on.
  */
 public class BlockFire extends Block {
     public static final PropertyInteger AGE = PropertyInteger.create("age", 0, 15);
@@ -27,8 +27,12 @@ public class BlockFire extends Block {
     public static final PropertyBool SOUTH = PropertyBool.create("south");
     public static final PropertyBool WEST = PropertyBool.create("west");
     public static final PropertyBool UPPER = PropertyBool.create("up");
-    private final java.util.Map<Block, Integer> encouragements = new java.util.IdentityHashMap<>();
-    private final java.util.Map<Block, Integer> flammabilities = new java.util.IdentityHashMap<>();
+    /** Each fire has its own tables, and the blocks ask those of the game's fire. */
+    private final java.util.Map<Block, Integer> encouragements = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+    private final java.util.Map<Block, Integer> flammabilities = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+    private boolean mcc$filled;
+    /** Whether a block got odds before it was registered. */
+    private static volatile boolean mcc$early;
 
     protected BlockFire() {
         super(Material.FIRE);
@@ -37,19 +41,88 @@ public class BlockFire extends Block {
         setTickRandomly(true);
     }
 
-    /** Vanilla's fire table (the modern fire already has it). */
+    /** The game's own fire table. The modern fire already has it. */
     public static void init() {
+        mcc$game().mcc$fill();
     }
 
-    /** How eagerly fire spreads to the block and how fast it burns away; the modern fire learns it too. */
+    private static BlockFire mcc$game() {
+        return legacyconnector.v1_12_2.net.minecraft.init.Blocks.FIRE;
+    }
+
+    /** The table of the game's fire, read for the first time: its own blocks, except where a mod gave odds already. A mod's own fire starts with an empty one, as it did. */
+    private void mcc$fill() {
+        if (mcc$filled || this != mcc$game()) return;
+        synchronized (encouragements) {
+            if (mcc$filled) return;
+            mcc$fillVanilla();
+            mcc$filled = true;
+        }
+    }
+
+    private void mcc$fillVanilla() {
+        mcc$vanilla(5, 20, legacyconnector.v1_12_2.net.minecraft.init.Blocks.PLANKS, legacyconnector.v1_12_2.net.minecraft.init.Blocks.DOUBLE_WOODEN_SLAB, legacyconnector.v1_12_2.net.minecraft.init.Blocks.WOODEN_SLAB, legacyconnector.v1_12_2.net.minecraft.init.Blocks.OAK_FENCE_GATE, legacyconnector.v1_12_2.net.minecraft.init.Blocks.SPRUCE_FENCE_GATE,
+                legacyconnector.v1_12_2.net.minecraft.init.Blocks.BIRCH_FENCE_GATE, legacyconnector.v1_12_2.net.minecraft.init.Blocks.JUNGLE_FENCE_GATE, legacyconnector.v1_12_2.net.minecraft.init.Blocks.DARK_OAK_FENCE_GATE, legacyconnector.v1_12_2.net.minecraft.init.Blocks.ACACIA_FENCE_GATE, legacyconnector.v1_12_2.net.minecraft.init.Blocks.OAK_FENCE,
+                legacyconnector.v1_12_2.net.minecraft.init.Blocks.SPRUCE_FENCE, legacyconnector.v1_12_2.net.minecraft.init.Blocks.BIRCH_FENCE, legacyconnector.v1_12_2.net.minecraft.init.Blocks.JUNGLE_FENCE, legacyconnector.v1_12_2.net.minecraft.init.Blocks.DARK_OAK_FENCE, legacyconnector.v1_12_2.net.minecraft.init.Blocks.ACACIA_FENCE, legacyconnector.v1_12_2.net.minecraft.init.Blocks.OAK_STAIRS,
+                legacyconnector.v1_12_2.net.minecraft.init.Blocks.BIRCH_STAIRS, legacyconnector.v1_12_2.net.minecraft.init.Blocks.SPRUCE_STAIRS, legacyconnector.v1_12_2.net.minecraft.init.Blocks.JUNGLE_STAIRS, legacyconnector.v1_12_2.net.minecraft.init.Blocks.ACACIA_STAIRS, legacyconnector.v1_12_2.net.minecraft.init.Blocks.DARK_OAK_STAIRS);
+        mcc$vanilla(5, 5, legacyconnector.v1_12_2.net.minecraft.init.Blocks.LOG, legacyconnector.v1_12_2.net.minecraft.init.Blocks.LOG2);
+        mcc$vanilla(30, 60, legacyconnector.v1_12_2.net.minecraft.init.Blocks.LEAVES, legacyconnector.v1_12_2.net.minecraft.init.Blocks.LEAVES2);
+        mcc$vanilla(30, 20, legacyconnector.v1_12_2.net.minecraft.init.Blocks.BOOKSHELF);
+        mcc$vanilla(15, 100, legacyconnector.v1_12_2.net.minecraft.init.Blocks.TNT);
+        mcc$vanilla(60, 100, legacyconnector.v1_12_2.net.minecraft.init.Blocks.TALLGRASS, legacyconnector.v1_12_2.net.minecraft.init.Blocks.DOUBLE_PLANT, legacyconnector.v1_12_2.net.minecraft.init.Blocks.YELLOW_FLOWER, legacyconnector.v1_12_2.net.minecraft.init.Blocks.RED_FLOWER, legacyconnector.v1_12_2.net.minecraft.init.Blocks.DEADBUSH);
+        mcc$vanilla(30, 60, legacyconnector.v1_12_2.net.minecraft.init.Blocks.WOOL);
+        mcc$vanilla(15, 100, legacyconnector.v1_12_2.net.minecraft.init.Blocks.VINE);
+        mcc$vanilla(5, 5, legacyconnector.v1_12_2.net.minecraft.init.Blocks.COAL_BLOCK);
+        mcc$vanilla(60, 20, legacyconnector.v1_12_2.net.minecraft.init.Blocks.HAY_BLOCK, legacyconnector.v1_12_2.net.minecraft.init.Blocks.CARPET);
+    }
+
+    private void mcc$vanilla(int encouragement, int flammability, Block... blocks) {
+        for (Block block : blocks) {
+            encouragements.putIfAbsent(block, encouragement);
+            flammabilities.putIfAbsent(block, flammability);
+        }
+    }
+
+    private int mcc$odds(java.util.Map<Block, Integer> table, Block block) {
+        mcc$fill();
+        return table.getOrDefault(block, 0);
+    }
+
+    /** How eagerly fire spreads to the block and how fast it burns away; the modern fire learns what the game's fire is told, for each kind of the block. */
     public void setFireInfo(Block blockIn, int encouragement, int flammability) {
         if (blockIn == legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR) throw new IllegalArgumentException("Tried to set air on fire... This is bad.");
         encouragements.put(blockIn, encouragement);
         flammabilities.put(blockIn, flammability);
-        Object modern = blockIn.mcc$modern;
-        if (modern instanceof net.minecraft.world.level.block.Block m) {
-            ((net.minecraft.world.level.block.FireBlock) net.minecraft.world.level.block.Blocks.FIRE).setFlammable(m, encouragement, flammability);
+        if (this != mcc$game()) return;
+        if (blockIn.mcc$modern == null) mcc$early = true;
+        mcc$tell(blockIn, encouragement, flammability);
+    }
+
+    /**
+     * A block has its modern block now. Many mods give a block its odds in its constructor, before it is registered; the modern fire hears of them here.
+     *
+     * @param before the block it replaces under the same name, whose odds end with it, or null
+     */
+    public static void mcc$registered(Block block, Block before) {
+        if (!mcc$early && before == null) return;
+        BlockFire fire = mcc$game();
+        if (fire == null) return;
+        if (fire.flammabilities.containsKey(block) || before != null && fire.flammabilities.containsKey(before)) {
+            mcc$tell(block, fire.encouragements.getOrDefault(block, 0), fire.flammabilities.getOrDefault(block, 0));
         }
+    }
+
+    private static void mcc$tell(Block blockIn, int encouragement, int flammability) {
+        var fire = (net.minecraft.world.level.block.FireBlock) net.minecraft.world.level.block.Blocks.FIRE;
+        java.util.Set<net.minecraft.world.level.block.Block> told = new java.util.HashSet<>();
+        if (blockIn.mcc$modern instanceof net.minecraft.world.level.block.Block m) told.add(m);
+        if (blockIn.mcc$vanilla != null) {
+            for (IBlockState kind : blockIn.getBlockState().getValidStates()) {
+                var state = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(kind);
+                if (state != null && !state.isAir()) told.add(state.getBlock());
+            }
+        }
+        for (var m : told) fire.setFlammable(m, encouragement, flammability);
     }
 
     /** The chance (out of 300) that fire next to this block spreads (1.12.2 {@code getEncouragement}, as {@link #setFireInfo} recorded it). */
@@ -59,14 +132,12 @@ public class BlockFire extends Block {
 
     /** The fire spread chance recorded for a block (0 when none). */
     public int mcc$encouragement(Block block) {
-        Integer i = encouragements.get(block);
-        return i == null ? 0 : i;
+        return mcc$odds(encouragements, block);
     }
 
     /** The burn chance recorded for a block (0 when none). */
     public int mcc$flammability(Block block) {
-        Integer i = flammabilities.get(block);
-        return i == null ? 0 : i;
+        return mcc$odds(flammabilities, block);
     }
 
     @Override

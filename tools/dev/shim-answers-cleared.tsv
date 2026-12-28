@@ -201,3 +201,29 @@
 1.12.2	RenderItem.renderItemAndEffectIntoGUI	there is one player, level, server or mode to ask here
 1.12.2	ScreenShotHelper.createScreenshot	there is one player, level, server or mode to ask here
 1.12.2	TemplateManager.get	there is one player, level, server or mode to ask here
+1.7.10	EntityTracker.updateTrackedEntities	the game tracks its entities itself
+1.7.10	EntityTrackerEntry.tryStartWachingThis	the game tracks its entities itself
+1.7.10	PlayerControllerMP.attackEntity	there is one player, level, server or mode to ask here
+1.7.10	PlayerControllerMP.sendUseItem	there is one player, level, server or mode to ask here
+1.7.10	PlayerControllerMP.windowClick	there is one player, level, server or mode to ask here
+1.7.10	SoundHandler.onResourceManagerReload	there is one player, level, server or mode to ask here
+1.7.10	TextureMap.loadTexture	there is one player, level, server or mode to ask here
+1.7.10	Minecraft.isDemo	no demo here
+1.7.10	ExtendedBlockStorage.removeInvalidBlocks	a section of today counts its blocks itself
+1.7.10	ProgressManager.push	the bar's times were only written to the log
+1.12.2	PlayerControllerMP.attackEntity	there is one player, level, server or mode to ask here
+1.12.2	PlayerControllerMP.interactWithEntity	there is one player, level, server or mode to ask here
+1.12.2	PlayerControllerMP.windowClick	there is one player, level, server or mode to ask here
+1.12.2	Container.clearContainer	there is one player, level, server or mode to ask here
+1.12.2	PreYggdrasilConverter.convertMobOwnerIfNeeded	there is one player, level, server or mode to ask here
+1.12.2	RenderGlobal.setupTerrain	the game draws and updates its own land; a mod's call for a second view has nothing to do
+1.12.2	RenderGlobal.updateChunks	the game draws and updates its own land; a mod's call for a second view has nothing to do
+1.12.2	RenderGlobal.updateTileEntities	the game draws and updates its own land; a mod's call for a second view has nothing to do
+1.12.2	ViewFrustum.deleteGlResources	the game draws and updates its own land; a mod's call for a second view has nothing to do
+1.12.2	ViewFrustum.updateChunkPositions	the game draws and updates its own land; a mod's call for a second view has nothing to do
+1.12.2	ViewFrustum.markBlocksForUpdate	the game draws and updates its own land; a mod's call for a second view has nothing to do
+1.12.2	RenderGlobal.notifyBlockUpdate	the game draws and updates its own land; a mod's call for a second view has nothing to do
+1.12.2	FunctionManager.reload	functions are data of the game and are read again with /reload
+1.12.2	Bootstrap.register	the game has registered its content before any mod is loaded
+1.12.2	Chunk.checkLight	the game's light engine works the light out
+1.12.2	AnvilChunkLoader.getPendingSaveCount	the chunks are saved by the game, none waits in this loader

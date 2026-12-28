@@ -115,7 +115,7 @@ public class BlockGrass extends legacyconnector.v1_7_10.net.minecraft.block.Bloc
 
     @Override
     public int getRenderColor(int meta) {
-        return 0x7CBD6B;
+        return getBlockColor();
     }
 
     @Override

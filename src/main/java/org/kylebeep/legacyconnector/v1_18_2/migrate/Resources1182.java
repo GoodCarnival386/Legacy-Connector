@@ -103,6 +103,11 @@ public final class Resources1182 {
         }
     }
 
+    /** The game's resource provider from one a 1.18.2 mod wrote as a lambda (lib-lambdas.tsv); null stays null. */
+    public static net.minecraft.server.packs.resources.ResourceProvider provider(Provider1182 old) {
+        return old == null ? null : location -> getResource1182(old, location);
+    }
+
     /** Such a manager's {@code getResources(location)}: every pack's copy of a file, or a FileNotFoundException. */
     public interface Stack1182 {
         List<Resource> getResources(ResourceLocation location) throws IOException;

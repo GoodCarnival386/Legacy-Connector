@@ -28,6 +28,11 @@ public final class Items1132 {
     private Items1132() {
     }
 
+    /** {@code EnumDyeColor.func_204271_a(name)}, a colour by its name: white for a name no colour has. */
+    public static net.minecraft.world.item.DyeColor dyeByName(String name) {
+        return net.minecraft.world.item.DyeColor.byName(name, net.minecraft.world.item.DyeColor.WHITE);
+    }
+
     /** {@code Item.func_77621_a}: the block the player looks at within five blocks, with {@code fluids} also a fluid's source; null for none. */
     public static HitResult lookedAt(Item item, Level level, Player player, boolean fluids) {
         Vec3 eye = player.getEyePosition();

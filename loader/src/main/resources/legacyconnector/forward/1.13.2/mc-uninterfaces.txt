@@ -1,2 +1,5 @@
 # Interfaces of 1.13.2 that are classes from 1.14 on (StageInterfaces): host name, and the layer's class a mod class that implemented it extends instead.
 net/minecraft/client/renderer/entity/layers/RenderLayer	org/kylebeep/legacyconnector/v1_13_2/migrate/Layer1132
+org/kylebeep/legacyconnector/v1_16_5/migrate/SurfaceBuilder1165	org/kylebeep/legacyconnector/v1_13_2/migrate/SurfaceBuilder1132
+# ISaveHandler: its calls change; a mod's own class of it has no adapter
+org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyLevelStorage1152
