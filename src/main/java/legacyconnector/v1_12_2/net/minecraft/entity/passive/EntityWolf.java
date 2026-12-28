@@ -43,7 +43,7 @@ public class EntityWolf extends EntityTameable {
     @Override
     protected void entityInit() {
         super.entityInit();
-        dataManager.register(DATA_HEALTH_ID, getHealth());
+        dataManager.register(DATA_HEALTH_ID, 1.0F); // what a new living entity's health is until its attributes are there; the AI step sets it
         dataManager.register(BEGGING, false);
         dataManager.register(COLLAR_COLOR, 14);
     }

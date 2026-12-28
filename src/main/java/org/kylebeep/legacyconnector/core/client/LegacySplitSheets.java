@@ -60,6 +60,12 @@ public final class LegacySplitSheets {
     private static final Map<String, String> PROFESSIONS = Map.of("farmer", "farmer", "librarian", "librarian", "priest", "cleric", "smith", "armorer",
             "butcher", "butcher");
 
+    /** The plain zombie villager in the layout of 1.9 to 1.13 (path under {@code textures/}). */
+    public static final String ZOMBIE_VILLAGER = "entity/legacy/zombie_villager";
+
+    /** The ender dragon, alive and dissolving, with the undersides of its wings (paths under {@code textures/}). */
+    public static final String DRAGON = "entity/legacy/dragon", DRAGON_EXPLODING = "entity/legacy/dragon_exploding";
+
     /** The inventory's picture as it was up to 1.12.2; the game's own file kept its name and lost the lower part ({@link #inventory}). */
     private static final String INVENTORY = "gui/container/legacy_inventory";
 
@@ -85,7 +91,6 @@ public final class LegacySplitSheets {
             "entity/iron_golem", "entity/iron_golem/iron_golem",
             "entity/sign", "entity/signs/oak",
             "entity/cow/mooshroom", "entity/cow/red_mooshroom",
-            "entity/zombie/zombie_villager", "entity/zombie_villager/zombie_villager",
             // the piglins' own cut of leather armor in 1.16
             "models/armor/piglin_leather_layer_1", "models/armor/leather_layer_1",
             "models/armor/piglin_leather_layer_1_overlay", "models/armor/leather_layer_1_overlay");
@@ -105,8 +110,14 @@ public final class LegacySplitSheets {
         List<Sheet> all = new ArrayList<>();
         PROFESSIONS.forEach((old, now) -> {
             all.add(villager("villager", old, now));
-            all.add(villager("zombie_villager", "zombie_" + old, now));
+            all.add(zombieVillager("entity/zombie_villager/zombie_" + old, List.of("zombie_villager", "type/plains", "profession/" + now)));
         });
+        all.add(zombieVillager(ZOMBIE_VILLAGER, List.of("zombie_villager")));
+        all.add(dragon(DRAGON, "entity/enderdragon/dragon"));
+        all.add(dragon(DRAGON_EXPLODING, "entity/enderdragon/dragon_exploding"));
+        // 1.6 to 1.8: a zombie with the villager's head below it
+        all.add(new Sheet("entity/zombie/zombie_villager", 64, 64).part("entity/zombie/zombie", 64, 64, 0, 0, 64, 32, 0, 0, 64, 32)
+                .part("entity/zombie_villager/zombie_villager", 64, 64, 0, 0, 32, 18, 0, 32, 32, 18));
         all.add(new Sheet("gui/recipe_button", 256, 256).button("recipe_book/button", 0, 0, 0, 19, 20, 18));
         all.add(recipeBook());
         all.add(inventory());
@@ -248,6 +259,29 @@ public final class LegacySplitSheets {
             sheet.part("entity/" + kind + "/" + layer, 64, 64, 0, 0, 64, 64, 0, 0, 64, 64);
         }
         return sheet;
+    }
+
+    /**
+     * A zombie villager's picture as 1.9 to 1.13 had it. 1.14 kept the file name of the plain one, so that sheet has a name of its own. The arms lay at
+     * (44, 38), where the new picture has nothing; it has them at (44, 22). The brim of the new hat is left out.
+     */
+    private static Sheet zombieVillager(String path, List<String> layers) {
+        Sheet sheet = new Sheet(path, 64, 64);
+        for (String layer : layers) {
+            String texture = "entity/zombie_villager/" + layer;
+            sheet.part(texture, 64, 64, 0, 0, 64, 22, 0, 0, 64, 22).part(texture, 64, 64, 0, 22, 44, 16, 0, 22, 44, 16)
+                    .part(texture, 64, 64, 0, 38, 28, 26, 0, 38, 28, 26).part(texture, 64, 64, 44, 22, 16, 16, 44, 38, 16, 16);
+        }
+        return sheet;
+    }
+
+    /**
+     * The old dragon model draws the skin of a wing as a flat box with culling on: from below one sees the box's own underside, at (56, 88) and (56, 144).
+     * The old picture had the wing there a second time, today's leaves it empty. The copy lies under the whole picture, so that a resource pack that still
+     * paints the underside keeps its own. The dissolving picture had another pattern there than on top; it dissolves like the top here.
+     */
+    private static Sheet dragon(String path, String texture) {
+        return new Sheet(path, 256, 256).part(texture, 256, 256, 0, 88, 56, 112, 56, 88, 56, 112).part(texture, 256, 256, 0, 0, 256, 256, 0, 0, 256, 256);
     }
 
     /**

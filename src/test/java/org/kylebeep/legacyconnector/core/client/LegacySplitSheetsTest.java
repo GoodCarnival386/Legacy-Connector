@@ -115,6 +115,56 @@ class LegacySplitSheetsTest {
         assertEquals(0xFF123456, ImageIO.read(new ByteArrayInputStream(png)).getRGB(10, 10));
     }
 
+    /** The pictures of 1.9 to 1.12: arms at (44, 38), of 1.6 to 1.8: a zombie with the villager's head at (0, 32). */
+    @Test
+    void aZombieVillagerHasItsArmsWhereTheOldModelLooks() throws IOException {
+        for (String path : List.of("entity/zombie_villager/zombie_farmer", LegacySplitSheets.ZOMBIE_VILLAGER)) {
+            byte[] png = LegacySplitSheets.compose(LegacySplitSheets.sheets().get(path), name -> name.endsWith("/zombie_villager") ? marked() : null);
+            BufferedImage sheet = ImageIO.read(new ByteArrayInputStream(png));
+            assertEquals(0xFFAA0000, sheet.getRGB(44, 42), path);
+            assertEquals(0xFFAA0000, sheet.getRGB(59, 53), path);
+            assertEquals(0xFF0000AA, sheet.getRGB(16, 26), "body " + path);
+            assertEquals(0, sheet.getRGB(40, 60), "no brim " + path);
+        }
+        assertEquals("entity/zombie/zombie", at("entity/zombie/zombie_villager", 40, 20));
+        assertEquals("entity/zombie_villager/zombie_villager", at("entity/zombie/zombie_villager", 8, 40));
+        assertEquals("", at("entity/zombie/zombie_villager", 0, 50));
+    }
+
+    /** The skin of the old model's wings has a picture of its own from below; a pack that paints it keeps it. */
+    @Test
+    void theDragonsWingsHaveAnUnderside() throws IOException {
+        for (String path : List.of(LegacySplitSheets.DRAGON, LegacySplitSheets.DRAGON_EXPLODING)) {
+            BufferedImage today = new BufferedImage(256, 256, BufferedImage.TYPE_INT_ARGB);
+            today.setRGB(10, 90, 0xFF112233);
+            today.setRGB(20, 190, 0xFF445566);
+            today.setRGB(30, 150, 0xFF778899);
+            today.setRGB(86, 150, 0xFFABCDEF);
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            ImageIO.write(today, "png", bytes);
+            BufferedImage sheet = ImageIO.read(new ByteArrayInputStream(LegacySplitSheets.compose(LegacySplitSheets.sheets().get(path), name -> bytes.toByteArray())));
+            assertEquals(0xFF112233, sheet.getRGB(10, 90), path);
+            assertEquals(0xFF112233, sheet.getRGB(66, 90), path);
+            assertEquals(0xFF445566, sheet.getRGB(76, 190), path);
+            assertEquals(0xFFABCDEF, sheet.getRGB(86, 150), "a pack's own " + path);
+        }
+    }
+
+    /** Red arms at (44, 22), a green brim at (30, 47), the rest blue. */
+    private static byte[] marked() {
+        BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < 64; y++) {
+            for (int x = 0; x < 64; x++) image.setRGB(x, y, x >= 44 && x < 60 && y >= 22 && y < 38 ? 0xFFAA0000 : x >= 30 && y >= 47 ? 0xFF00AA00 : 0xFF0000AA);
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try {
+            ImageIO.write(image, "png", out);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return out.toByteArray();
+    }
+
     @Test
     void theOldTabTileIsDarkDirt() throws IOException {
         int c = ImageIO.read(new ByteArrayInputStream(LegacySplitSheets.darkDirt(solid(16, 16, 0xFF866042)))).getRGB(3, 3);

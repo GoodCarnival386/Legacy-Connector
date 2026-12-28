@@ -1,6 +1,7 @@
 package legacyconnector.v1_12_2.net.minecraft.client.renderer.entity;
 
 import legacyconnector.v1_12_2.net.minecraft.client.model.ModelPig;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerSaddle;
 import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityPig;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 
@@ -10,6 +11,7 @@ public class RenderPig extends RenderLiving<EntityPig> {
 
     public RenderPig(RenderManager renderManagerIn) {
         super(renderManagerIn, new ModelPig(), 0.7F);
+        addLayer(new LayerSaddle(this));
     }
 
     @Override

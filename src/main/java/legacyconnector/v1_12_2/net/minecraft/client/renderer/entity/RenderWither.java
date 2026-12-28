@@ -2,9 +2,9 @@ package legacyconnector.v1_12_2.net.minecraft.client.renderer.entity;
 
 import legacyconnector.v1_12_2.net.minecraft.client.model.ModelWither;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerWitherAura;
 import legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityWither;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
-import org.kylebeep.legacyconnector.v1_12_2.client.LegacyEntityRenderer1122;
 
 /**
  * 1.12.2 wither renderer: twice the model's size (shrinking while it charges up), the invulnerable texture flashing while charging.
@@ -16,16 +16,12 @@ public class RenderWither extends RenderLiving<EntityWither> {
 
     public RenderWither(RenderManager renderManagerIn) {
         super(renderManagerIn, new ModelWither(0.0F), 1.0F);
+        addLayer(new LayerWitherAura(this));
     }
 
     @Override
-    public void doRender(EntityWither entity, double x, double y, double z, float entityYaw, float partialTicks) {
-        if (entity.mcc$entity != null && !(entity.mcc$entity instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122)
-                && getClass() == RenderWither.class) {
-            LegacyEntityRenderer1122.drawModern(entity.mcc$entity, x, y, z, entityYaw, partialTicks);
-            return;
-        }
-        super.doRender(entity, x, y, z, entityYaw, partialTicks);
+    protected boolean mcc$drawnByTheGame() {
+        return getClass() == RenderWither.class;
     }
 
     @Override

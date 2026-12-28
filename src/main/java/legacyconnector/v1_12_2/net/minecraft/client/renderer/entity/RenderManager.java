@@ -294,6 +294,52 @@ public class RenderManager {
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItemFrame.class, new RenderItemFrame(this, null));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat.class, new RenderBoat(this));
             m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem.class,new RenderEntityItem(this, legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderItem.mcc$instance()));
+            var items = legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderItem.mcc$instance();
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityMooshroom.class, new RenderMooshroom(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityRabbit.class, new RenderRabbit(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntitySquid.class, new RenderSquid(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntitySilverfish.class, new RenderSilverfish(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityEndermite.class, new RenderEndermite(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityWitherSkeleton.class, new RenderWitherSkeleton(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityStray.class, new RenderStray(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityPigZombie.class, new RenderPigZombie(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager.class, new RenderZombieVillager(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityHusk.class, new RenderHusk(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityMagmaCube.class, new RenderMagmaCube(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityGuardian.class, new RenderGuardian(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityElderGuardian.class, new RenderElderGuardian(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityVex.class, new RenderVex(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityIllusionIllager.class, new RenderIllusionIllager(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityDragon.class, new RenderDragon(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityGiantZombie.class, new RenderGiantZombie(this, 6.0F));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntitySkeletonHorse.class, new RenderAbstractHorse(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityZombieHorse.class, new RenderAbstractHorse(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityMule.class, new RenderAbstractHorse(this, 0.92F));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityDonkey.class, new RenderAbstractHorse(this, 0.87F));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.EntityLeashKnot.class, new RenderLeashKnot(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityEnderCrystal.class, new RenderEnderCrystal(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntitySpectralArrow.class, new RenderSpectralArrow(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntitySnowball.class, new RenderSnowball<>(this, legacyconnector.v1_12_2.net.minecraft.init.Items.SNOWBALL, items));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityEnderPearl.class, new RenderSnowball<>(this, legacyconnector.v1_12_2.net.minecraft.init.Items.ENDER_PEARL, items));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityEnderEye.class, new RenderSnowball<>(this, legacyconnector.v1_12_2.net.minecraft.init.Items.ENDER_EYE, items));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityEgg.class, new RenderSnowball<>(this, legacyconnector.v1_12_2.net.minecraft.init.Items.EGG, items));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityExpBottle.class, new RenderSnowball<>(this, legacyconnector.v1_12_2.net.minecraft.init.Items.EXPERIENCE_BOTTLE, items));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityFireworkRocket.class, new RenderSnowball<>(this, legacyconnector.v1_12_2.net.minecraft.init.Items.FIREWORKS, items));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityPotion.class, new RenderPotion(this, items));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityLargeFireball.class, new RenderFireball(this, 2.0F));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntitySmallFireball.class, new RenderFireball(this, 0.5F));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityDragonFireball.class, new RenderDragonFireball(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityWitherSkull.class, new RenderWitherSkull(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityShulkerBullet.class, new RenderShulkerBullet(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityXPOrb.class, new RenderXPOrb(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityFallingBlock.class, new RenderFallingBlock(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityEvokerFangs.class, new RenderEvokerFangs(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecartMobSpawner.class, new RenderMinecartMobSpawner(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.EntityAreaEffectCloud.class, new RenderAreaEffectCloud(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityLlamaSpit.class, new RenderLlamaSpit(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.effect.EntityLightningBolt.class, new RenderLightningBolt(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecartTNT.class, new RenderTntMinecart(this));
+            m.put(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityFishHook.class, new RenderFish(this));
             // what mods add to these renderers from now on is drawn over the modern entities too (LegacyMobLayer1122)
             for (var r : m.values()) if (r instanceof RenderLivingBase<?> living) living.mcc$markBuiltIn();
             mcc$vanillaRenderers = m;
@@ -302,7 +348,7 @@ public class RenderManager {
             Render<? extends Entity> r = mcc$vanillaRenderers.get(c);
             if (r != null) return r;
         }
-        // 1.12 had a renderer for every vanilla mob; one without a port here (vex, illusioner, giant) answers a biped renderer, so mods
+        // 1.12 had a renderer for every vanilla mob; one without a port here answers a biped renderer, so mods
         // adding layers to every vanilla mob renderer get a renderer, not null
         if (cls != null && cls.getName().startsWith("legacyconnector.v1_12_2.net.minecraft.")
                 && legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.class.isAssignableFrom(cls)) {
