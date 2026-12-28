@@ -27,9 +27,10 @@ final class ListingHooks {
         return LISTINGS.contains(method);
     }
 
-    /** A static method that a hook library would call from a listing (by its own name, or by the target its annotation names) and that names no client class. */
+    /** A client-marked static listing hook (by its name or annotated target) that names no client class. */
     static boolean isHook(MethodNode m) {
-        return (m.access & Opcodes.ACC_STATIC) != 0 && (hasOther(m.visibleAnnotations) || hasOther(m.invisibleAnnotations))
+        return (m.access & Opcodes.ACC_STATIC) != 0 && (hasClientMark(m.visibleAnnotations) || hasClientMark(m.invisibleAnnotations))
+                && (hasOther(m.visibleAnnotations) || hasOther(m.invisibleAnnotations))
                 && (isListing(m.name) || targets(m.visibleAnnotations) || targets(m.invisibleAnnotations)) && !SideOnlyStripper.namesClientClass(m);
     }
 
@@ -57,11 +58,24 @@ final class ListingHooks {
     }
 
     private static boolean unmark(List<AnnotationNode> annotations) {
-        return annotations != null && annotations.removeIf(ListingHooks::isMark);
+        return annotations != null && annotations.removeIf(ListingHooks::isClientMark);
     }
 
     private static boolean isMark(AnnotationNode a) {
-        return a.desc.endsWith("/relauncher/SideOnly;");
+        return a.desc.endsWith("cpw/mods/fml/relauncher/SideOnly;") || a.desc.endsWith("net/minecraftforge/fml/relauncher/SideOnly;");
+    }
+
+    private static boolean isClientMark(AnnotationNode a) {
+        if (!isMark(a) || a.values == null) return false;
+        for (int i = 0; i + 1 < a.values.size(); i += 2) {
+            if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String[] value && value.length == 2
+                    && value[0].equals(a.desc.substring(0, a.desc.length() - "SideOnly;".length()) + "Side;") && "CLIENT".equals(value[1])) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasClientMark(List<AnnotationNode> annotations) {
+        return annotations != null && annotations.stream().anyMatch(ListingHooks::isClientMark);
     }
 
     private static boolean hasOther(List<AnnotationNode> annotations) {

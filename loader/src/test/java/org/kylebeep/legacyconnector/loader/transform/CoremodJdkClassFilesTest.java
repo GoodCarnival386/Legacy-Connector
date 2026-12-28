@@ -52,6 +52,31 @@ class CoremodJdkClassFilesTest {
         }
     }
 
+    @Test
+    void filteringKeepsParentResourcesAndTheJdkCacheIntact() throws Exception {
+        Path api = dir.resolve("api.jar"), mod = dir.resolve("mod"), parent = dir.resolve("parent");
+        EmbeddedJar.find("/META-INF/legacyconnector/coremod-api/1.7.10").extract(api);
+        Files.createDirectories(mod.resolve("a"));
+        Files.createDirectories(parent.resolve("a"));
+        Files.write(mod.resolve("a/Shared.class"), new byte[] {1});
+        Files.write(mod.resolve("a/Local.class"), new byte[] {1});
+        Files.write(parent.resolve("a/Shared.class"), new byte[] {2});
+        try (URLClassLoader game = new URLClassLoader(new URL[] {parent.toUri().toURL()}, ClassLoader.getPlatformClassLoader());
+                URLClassLoader types = new URLClassLoader(new URL[] {api.toUri().toURL()}, getClass().getClassLoader())) {
+            Class<?> type = types.loadClass("net.minecraft.launchwrapper.LaunchClassLoader");
+            try (URLClassLoader loader = (URLClassLoader) type.getConstructor(URL[].class, ClassLoader.class).newInstance(new URL[] {mod.toUri().toURL()}, game);
+                    InputStream object = Object.class.getResourceAsStream("Object.class")) {
+                type.getMethod("mcc$setClassFiles", java.util.function.UnaryOperator.class)
+                        .invoke(loader, (java.util.function.UnaryOperator<byte[]>) bytes -> new byte[] {3});
+                byte[] jdk = object.readAllBytes();
+                for (int i = 0; i < 2; i++) assertArrayEquals(jdk, read(loader, "java/lang/Object.class"));
+                assertArrayEquals(new byte[] {2}, read(loader, "a/Shared.class"));
+                assertArrayEquals(new byte[] {3}, read(loader, "a/Local.class"));
+                assertArrayEquals(new byte[] {3}, (byte[]) type.getMethod("getClassBytes", String.class).invoke(loader, "a.Shared"));
+            }
+        }
+    }
+
     private static byte[] read(ClassLoader loader, String name) throws Exception {
         try (InputStream in = loader.getResourceAsStream(name)) {
             return in.readAllBytes();

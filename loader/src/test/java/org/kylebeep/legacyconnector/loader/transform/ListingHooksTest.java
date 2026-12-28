@@ -73,7 +73,7 @@ class ListingHooksTest {
         return w.toByteArray();
     }
 
-    /** The methods still marked client-only, as a hook library sees them. */
+    /** The methods still marked with a side, as a hook library sees them. */
     private static Set<String> marked(byte[] bytes) {
         ClassNode c = new ClassNode();
         new ClassReader(bytes).accept(c, 0);
@@ -86,6 +86,17 @@ class ListingHooksTest {
     private static final Set<String> ALL = Set.of("getSubBlocks", "moreLenses", "oldNames", "getSubItems", "getIcon", "drawing");
     /** What draws, and what names a client class, a server cannot run. */
     private static final Set<String> CLIENT = Set.of("getSubItems", "getIcon", "drawing");
+
+    @Test
+    void serverAndUnrelatedMarkersAreNotRemoved() {
+        for (String fml : List.of(OLD, NEW, "some/relauncher/")) {
+            ClassNode c = hooks(fml);
+            c.methods.removeIf(m -> !m.name.equals("moreLenses"));
+            AnnotationNode side = c.methods.getFirst().visibleAnnotations.getFirst();
+            if (!fml.equals("some/relauncher/")) ((String[]) side.values.get(1))[1] = "SERVER";
+            assertEquals(Set.of("moreLenses"), marked(ListingHooks.forServer(write(c))));
+        }
+    }
 
     @Test
     void aServersHookLibraryIsShownTheHooksOfSubtypeListings(@TempDir(cleanup = CleanupMode.NEVER) Path dir) throws Exception {
@@ -120,8 +131,8 @@ class ListingHooksTest {
     private static List<byte[]> read(Path dir, String side, LegacyVersion version) throws Exception {
         List<byte[]> seen = new ArrayList<>();
         Consumer<Object> sink = o -> {
-            try {
-                seen.add(o instanceof InputStream in ? in.readAllBytes() : (byte[]) o);
+            try (InputStream in = o instanceof InputStream stream ? stream : null) {
+                seen.add(in != null ? in.readAllBytes() : (byte[]) o);
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }

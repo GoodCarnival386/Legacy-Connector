@@ -172,7 +172,8 @@ public class LaunchClassLoader extends URLClassLoader {
      */
     @Override
     public InputStream getResourceAsStream(String name) {
-        if (!name.startsWith("java/") || !name.endsWith(".class")) return super.getResourceAsStream(name);
+        if (!name.endsWith(".class")) return super.getResourceAsStream(name);
+        if (!name.startsWith("java/")) return mcc$readClassResource(name);
         byte[] bytes = mcc$jdkClassFiles.get(name);
         if (bytes == null) {
             try (InputStream in = super.getResourceAsStream(name)) {
@@ -211,10 +212,11 @@ public class LaunchClassLoader extends URLClassLoader {
         mcc$classFiles = java.util.Objects.requireNonNull(shown);
     }
 
-    @Override
-    public InputStream getResourceAsStream(String name) {
+    private InputStream mcc$readClassResource(String name) {
+        // The stream lookup is parent-first: a same-named local resource does not make a parent's bytes ours.
+        if (mcc$classFiles == null || getParent() != null && getParent().getResource(name) != null) return super.getResourceAsStream(name);
         InputStream in = super.getResourceAsStream(name);
-        if (in == null || mcc$classFiles == null || !name.endsWith(".class") || findResource(name) == null) return in;
+        if (in == null || findResource(name) == null) return in;
         try (in) {
             return new java.io.ByteArrayInputStream(mcc$classFiles.apply(in.readAllBytes()));
         } catch (IOException e) {
