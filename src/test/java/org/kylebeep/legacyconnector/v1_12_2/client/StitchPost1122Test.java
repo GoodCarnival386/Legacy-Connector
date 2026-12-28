@@ -36,6 +36,21 @@ class StitchPost1122Test {
     @Test
     void aFaultWhilePlacingDoesNotKeepItBack() {
         post.beforeBake(() -> { throw new IllegalStateException("test"); });
-        assertEquals(List.of("post"), seen);
+        assertEquals(List.of(), seen);
+        post.atlasBuilt(() -> seen.add("placed"));
+        assertEquals(List.of("placed", "post"), seen);
+    }
+
+    @Test
+    void aFaultWhilePostingIsRetriedAfterTheAtlasIsBuilt() {
+        boolean[] fail = {true};
+        StitchPost1122 retry = new StitchPost1122(() -> {
+            if (fail[0]) throw new IllegalStateException("test");
+            seen.add("post");
+        });
+        retry.beforeBake(() -> seen.add("placed"));
+        fail[0] = false;
+        retry.atlasBuilt(() -> seen.add("placed again"));
+        assertEquals(List.of("placed", "placed again", "post"), seen);
     }
 }

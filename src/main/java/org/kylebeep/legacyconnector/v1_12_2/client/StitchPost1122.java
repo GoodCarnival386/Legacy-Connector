@@ -15,27 +15,28 @@ final class StitchPost1122 {
 
     /** The sprites have their places and the models come next. {@code place} gives them to the legacy sprites. */
     void beforeBake(Runnable place) {
-        sent = true;
-        guarded("placing the legacy sprites before the models", place);
-        send();
+        if (sent) return;
+        if (guarded("placing the legacy sprites before the models", place)) sent = send();
     }
 
     /** The atlas is uploaded. An atlas built without a bake before it sends its event here. */
     void atlasBuilt(Runnable place) {
-        place.run();
+        guarded("placing the legacy sprites after the atlas was built", place);
         if (!sent) send();
         sent = false;
     }
 
-    private void send() {
-        guarded("posting TextureStitchEvent.Post", event);
+    private boolean send() {
+        return guarded("posting TextureStitchEvent.Post", event);
     }
 
-    private static void guarded(String what, Runnable work) {
+    private static boolean guarded(String what, Runnable work) {
         try {
             work.run();
+            return true;
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report(what, e);
+            return false;
         }
     }
 }
