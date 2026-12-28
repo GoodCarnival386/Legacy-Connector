@@ -88,6 +88,20 @@ class KeptMethods1201Test {
         assertEquals(List.of(Opcodes.ALOAD, Opcodes.POP, Opcodes.LDC, Opcodes.INVOKESTATIC, Opcodes.POP, Opcodes.ALOAD, Opcodes.INVOKESTATIC, Opcodes.ARETURN), opcodes(clip));
     }
 
+    /** The window is a class of the game outside net/minecraft: its log4j logger became slf4j's, and Mixin dropped the whole mixin over it (Cubes Without Borders 1.16.5). */
+    @Test
+    void theGamesClassesInOtherPackagesAreRepairedToo() {
+        String window = "com/mojang/blaze3d/platform/Window";
+        assertTrue(McMembers1201.get(window).fields().contains("LOGGER:Lorg/slf4j/Logger;"), "1.21.1's window keeps a logger of the other library");
+        ClassNode node = mixin(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "LOGGER", LOG4J);
+        MethodNode own = reader(node, "modsOwnLook", CLIP);
+        assertEquals(1, Mixin1201.removeUnusedMissingShadows(node, List.of(window), new Mc1201Hierarchy(), notes, Mc1201Tables.forSource("1.16.5")));
+        assertTrue(node.fields.isEmpty());
+        assertEquals("com.mojang.blaze3d.platform.Window", ((LdcInsnNode) own.instructions.get(0)).cst);
+        assertTrue(Mixin1201.ofTheGame("com/mojang/math/Axis"));
+        assertFalse(Mixin1201.ofTheGame("com/mojang/serialization/Codec"), "a library of the game's maker");
+    }
+
     /** Every factory of the table has the method the calls name. */
     @Test
     void theFactoriesExist() throws Exception {
