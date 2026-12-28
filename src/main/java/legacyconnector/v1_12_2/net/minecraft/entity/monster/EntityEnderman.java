@@ -329,7 +329,7 @@ public class EntityEnderman extends EntityMob {
         public boolean shouldExecute() {
             double reach = getTargetDistance();
             com.google.common.base.Predicate<EntityPlayer> looks = p -> p != null && enderman.shouldAttackPlayer(p);
-            player = mcc$get$world(enderman).getNearestAttackablePlayer(mcc$get$posX(enderman), mcc$get$posY(enderman), mcc$get$posZ(enderman), reach, reach, null, looks);
+            player = mcc$get$world(enderman).mcc$nearestAttackablePlayer(enderman.mcc$entity, mcc$get$posX(enderman), mcc$get$posY(enderman), mcc$get$posZ(enderman), reach, reach, null, looks);
             return player != null;
         }
 
