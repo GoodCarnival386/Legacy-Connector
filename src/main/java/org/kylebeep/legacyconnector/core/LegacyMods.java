@@ -89,9 +89,9 @@ public final class LegacyMods {
         return List.copyOf(PLATFORMS.values());
     }
 
-    /** Coremod jars first, then by id; the same id in two versions: the older family first. */
+    /** Coremod jars first, then by id; the same id in two versions: the older one first, as {@link #compatible} takes the last. */
     private static final Comparator<LegacyModRecord> STABLE = Comparator.comparing((LegacyModRecord m) -> !m.inCoreModJar())
-            .thenComparing(m -> m.legacyId, String.CASE_INSENSITIVE_ORDER).thenComparing(m -> m.version, Comparator.reverseOrder());
+            .thenComparing(m -> m.legacyId, String.CASE_INSENSITIVE_ORDER).thenComparing(m -> new org.apache.maven.artifact.versioning.DefaultArtifactVersion(m.version));
 
     static synchronized void add(LegacyModRecord mod) {
         if (mod.flag("clientSideOnly") && net.neoforged.fml.loading.FMLEnvironment.dist.isDedicatedServer()) {
@@ -105,7 +105,7 @@ public final class LegacyMods {
         added++;
         orderCache = null;
         families = null;
-        BY_LEGACY_ID.put(mod.legacyId.toLowerCase(Locale.ROOT), mod);
+        BY_LEGACY_ID.merge(mod.legacyId.toLowerCase(Locale.ROOT), mod, (known, added) -> STABLE.compare(known, added) > 0 ? known : added);
     }
 
     /**

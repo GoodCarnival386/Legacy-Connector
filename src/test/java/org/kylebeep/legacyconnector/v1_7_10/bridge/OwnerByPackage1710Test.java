@@ -9,7 +9,9 @@ import org.kylebeep.legacyconnector.core.LegacyModRecord;
 /** The mods a class can belong to by its package: all that are equally near, so that its jar decides and not the order of the list. */
 class OwnerByPackage1710Test {
     private static LegacyModRecord mod(String id, String main) {
-        return new LegacyModRecord("1.7.10", id, main, null, null, null);
+        var metadata = new com.google.gson.JsonObject();
+        metadata.addProperty("modernId", id.toLowerCase(java.util.Locale.ROOT));
+        return new LegacyModRecord("1.7.10", id, main, null, null, metadata);
     }
 
     @Test

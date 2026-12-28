@@ -25,6 +25,10 @@ class LegacyModsIdentityTest {
         var old=mod("1.6.4","Shared","");var current=mod("1.7.10","shared","");
         withMods(List.of(old,current),()->{assertEquals(2,LegacyMods.ordered().size());assertSame(old,LegacyMods.byLegacyId("shared","1.6.4"));assertSame(current,LegacyMods.byLegacyId("shared","1.7.10"));assertSame(current,LegacyMods.byLegacyId("shared","1.5.2"));});
     }
+    @Test void theNewerOfTwoVersionsAnswersHoweverTheyArrive()throws Exception{
+        var older=mod("1.6.4","Shared","");var newer=mod("1.7.10","shared","");
+        for(var arriving:List.of(List.of(older,newer),List.of(newer,older)))withMods(arriving,()->{assertSame(newer,LegacyMods.byLegacyId("shared"));assertSame(newer,LegacyMods.byLegacyId("shared","1.5.2"));assertSame(older,LegacyMods.byLegacyId("shared","1.6.4"));});
+    }
     @Test void existingSameVersionDuplicateAndDependencySemanticsStayStable()throws Exception{
         var previous=mod("1.7.10","shared","");var latest=mod("1.7.10","SHARED","");var user=mod("1.7.10","aaa","after:shared@1.0");
         withMods(List.of(previous,latest,user),()->assertEquals(List.of(latest,user),LegacyMods.ordered()));
