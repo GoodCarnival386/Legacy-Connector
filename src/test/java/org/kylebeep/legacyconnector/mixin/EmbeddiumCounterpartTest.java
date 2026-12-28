@@ -17,12 +17,11 @@ class EmbeddiumCounterpartTest {
     private static final Map<String, String> REASONS = Map.of(
             "SodiumSectionRevisitMixin", "Embeddium's list of sections has no state for one that waits for a running build",
             "SodiumMeshingDrawnAirMixin", "Embeddium leaves out only air that is drawn as nothing",
-            "SodiumQuadTintMixin", "open: Embeddium asks for four colours of a face",
             "SodiumModelPartsMixin", "open: another way to draw a model with an offset",
             "SodiumSecondView", "open: the sections in view are gathered elsewhere",
-            "SodiumSectionLists", "open: the old collector is still there",
+            "SodiumSectionLists", "Embeddium has the old collector itself, the loader leads mods to it (EmbeddiumNames1201)",
             "FusionModelParts", "open: with SodiumModelPartsMixin",
-            "FusionQuadTint", "open: with SodiumQuadTintMixin");
+            "FusionQuadTint", "EmbeddiumQuadTintMixin asks its method for Embeddium");
 
     @Test
     void everyHookInSodiumHasOneInEmbeddiumOrAReason() throws IOException {
