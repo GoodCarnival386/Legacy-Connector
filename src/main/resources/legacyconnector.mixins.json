@@ -1024,6 +1024,7 @@
     "LightTextureNightVisionHookMixin", "LightTextureWrittenGammaMixin",
     "LivingEntityRendererNameHookMixin",
     "MultiPlayerGameModeMixin", "ClickPacketOrderMixin",
+    "OptionsScreenAddedButtonsMixin",
     "OptionsScreenLegacySettingsMixin",
     "ClientLanguageLegacyKeysMixin",
     "LegacyGlStringsMixin",
