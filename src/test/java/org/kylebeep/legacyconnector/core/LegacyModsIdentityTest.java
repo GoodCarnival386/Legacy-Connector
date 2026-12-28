@@ -13,6 +13,10 @@ class LegacyModsIdentityTest {
         var all=(List<LegacyModRecord>)field("MODS").get(null);var byId=(Map<String,LegacyModRecord>)field("BY_LEGACY_ID").get(null);var previous=new ArrayList<>(all);var ids=new HashMap<>(byId);
         try{all.clear();byId.clear();for(var mod:mods)LegacyMods.add(mod);proof.run();}finally{all.clear();all.addAll(previous);byId.clear();byId.putAll(ids);}
     }
+    @Test void theListHasOneOrderHoweverTheModsArrive()throws Exception{
+        var expansion=mod("1.7.10","ThermalExpansion","");var core=mod("1.7.10","CoFHCore","");var arsenal=mod("1.7.10","RedstoneArsenal","");var old=mod("1.12.2","cofhcore","");
+        for(var arriving:List.of(List.of(expansion,arsenal,old,core),List.of(core,old,expansion,arsenal),List.of(old,core,arsenal,expansion)))withMods(arriving,()->assertEquals(List.of(core,old,arsenal,expansion),LegacyMods.all()));
+    }
     @Test void bothCopiesRunAndDependenciesResolveWithinTheirOwnVersion()throws Exception{
         var beta=mod("b1.7.3","Shared","");var forge=mod("1.7.10","shared","");var betaConsumer=mod("b1.7.3","aaa","after:shared");var forgeConsumer=mod("1.7.10","AAA","required-after:Shared");
         withMods(List.of(betaConsumer,forgeConsumer,beta,forge),()->{var ordered=LegacyMods.ordered();assertEquals(List.of(beta,betaConsumer,forge,forgeConsumer),ordered);assertSame(beta,LegacyMods.byLegacyId("SHARED","b1.7.3"));assertSame(forge,LegacyMods.byLegacyId("Shared","1.7.10"));assertNull(LegacyMods.byLegacyId("shared","1.12.2"));});
