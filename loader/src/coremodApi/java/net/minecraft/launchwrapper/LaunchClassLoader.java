@@ -178,7 +178,26 @@ public class LaunchClassLoader extends URLClassLoader {
             // is a TileEntity). A declaration-only stand-in with the real superclass and interfaces answers that; findClass never defines it
             return mcc$vanillaStubs.apply(name);
         }
-        return mcc$ownBytes(name);
+        byte[] own = mcc$ownBytes(name);
+        return own == null || mcc$classFiles == null ? own : mcc$classFiles.apply(own);
+    }
+
+    private UnaryOperator<byte[]> mcc$classFiles;
+
+    /** Applied to a class file of the jars that a coremod reads (hook libraries read their hook classes so); classes are defined without it. */
+    public void mcc$setClassFiles(UnaryOperator<byte[]> shown) {
+        mcc$classFiles = java.util.Objects.requireNonNull(shown);
+    }
+
+    @Override
+    public InputStream getResourceAsStream(String name) {
+        InputStream in = super.getResourceAsStream(name);
+        if (in == null || mcc$classFiles == null || !name.endsWith(".class") || findResource(name) == null) return in;
+        try (in) {
+            return new java.io.ByteArrayInputStream(mcc$classFiles.apply(in.readAllBytes()));
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     private java.util.function.Function<String, byte[]> mcc$vanillaStubs = name -> null;
