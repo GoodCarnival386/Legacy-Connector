@@ -25,13 +25,17 @@ import org.slf4j.LoggerFactory;
 public final class LegacyWindowSheets {
     private LegacyWindowSheets() {}
 
-    /** Every one of these sheets is 256 x 256, or a multiple of it. */
+    /** The sheets are 256 x 256, or a multiple of it... */
     static final int SIZE = 256;
+    /** ...but for the game mode switcher's. */
+    private static final String SMALL = "gamemode_switcher";
+    /** The written book's window, {@code textures/gui/book.png}: not a container's, its page arrows went the same way. */
+    private static final String BOOK = "book";
 
     /** A sprite (path under {@code textures/gui/sprites/}, without {@code .png}) and its place. */
     record Part(String sprite, int x, int y, int w, int h) {}
 
-    /** By the sheet's path under {@code textures/gui/container/}, without {@code .png}. */
+    /** By the sheet's path under {@code textures/gui/container/}, without {@code .png}, and {@link #BOOK}. */
     private static final Map<String, List<Part>> SHEETS = build();
 
     static Map<String, List<Part>> sheets() {
@@ -59,7 +63,9 @@ public final class LegacyWindowSheets {
                 "scroller_disabled", 244, 0, 12, 15, "pattern", 0, 166, 14, 14, "pattern_selected", 0, 180, 14, 14, "pattern_highlighted", 0, 194, 14, 14);
         own(out, "stonecutter", "scroller", 176, 0, 12, 15, "scroller_disabled", 188, 0, 12, 15, "recipe", 0, 166, 16, 18,
                 "recipe_selected", 0, 184, 16, 18, "recipe_highlighted", 0, 202, 16, 18);
-        put(out, "gamemode_switcher", "gamemode_switcher/", "slot", 0, 75, 26, 26, "selection", 26, 75, 26, 26);
+        put(out, BOOK, "widget/", "page_forward", 0, 192, 23, 13, "page_forward_highlighted", 23, 192, 23, 13,
+                "page_backward", 0, 205, 23, 13, "page_backward_highlighted", 23, 205, 23, 13);
+        put(out, SMALL, "gamemode_switcher/", "slot", 0, 75, 26, 26, "selection", 26, 75, 26, 26);
         own(out, "inventory", "effect_background_large", 0, 166, 120, 32, "effect_background_small", 0, 198, 32, 32);
         put(out, "inventory", "recipe_book/", "button", 178, 0, 20, 18, "button_highlighted", 178, 19, 20, 18);
         put(out, "crafting_table", "recipe_book/", "button", 0, 168, 20, 18, "button_highlighted", 0, 187, 20, 18);
@@ -80,8 +86,16 @@ public final class LegacyWindowSheets {
     /** The parts missing on a sheet, or null for any other texture. */
     static List<Part> of(ResourceLocation texture) {
         String path = texture.getPath(), folder = "textures/gui/container/";
-        if (!texture.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE) || !path.startsWith(folder) || !path.endsWith(".png")) return null;
-        return SHEETS.get(path.substring(folder.length(), path.length() - 4));
+        if (!texture.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)) return null;
+        if (path.equals("textures/gui/book.png")) return SHEETS.get(BOOK);
+        if (!path.startsWith(folder) || !path.endsWith(".png")) return null;
+        String sheet = path.substring(folder.length(), path.length() - 4);
+        return sheet.equals(BOOK) ? null : SHEETS.get(sheet);
+    }
+
+    /** The width and height of a sheet of the game with these parts. */
+    static int size(List<Part> parts) {
+        return parts == SHEETS.get(SMALL) ? 128 : SIZE;
     }
 
     /** Called with every texture file the game loads; changes the picture of a window's sheet while a mod of 1.13.2 to 1.20.1 is loaded. */
@@ -104,8 +118,8 @@ public final class LegacyWindowSheets {
 
     /** Draws each part whose place is empty, at the sheet's resolution. The sprites are closed afterwards. */
     static void restore(List<Part> parts, NativeImage sheet, Function<String, NativeImage> sprites) {
-        int scale = sheet.getWidth() / SIZE;
-        if (scale < 1 || sheet.getWidth() != scale * SIZE || sheet.getHeight() != sheet.getWidth() || !sheet.format().hasAlpha()) return;
+        int size = size(parts), scale = sheet.getWidth() / size;
+        if (scale < 1 || sheet.getWidth() != scale * size || sheet.getHeight() != sheet.getWidth() || !sheet.format().hasAlpha()) return;
         for (Part part : parts) {
             int left = part.x() * scale, top = part.y() * scale, width = part.w() * scale, height = part.h() * scale;
             if (!empty(sheet, left, top, width, height)) continue;
