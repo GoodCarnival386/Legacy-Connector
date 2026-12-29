@@ -79,15 +79,15 @@ class ClientNetworkAnswers1122Test {
     void aChunkPacketReachesTheClient() throws Exception {
         try (var game = new RunningGame()) {
             var handles = connected(game);
-            var chunk = Allocated.of(ClientboundLevelChunkWithLightPacket.class);
+            var sent = Allocated.of(ClientboundLevelChunkWithLightPacket.class);
             NetHandlerPlayClient.mcc$INSTANCE.handleChunkData(new SPacketChunkData() {
                 @Override
                 public Packet<?> mcc$modern() {
-                    return chunk;
+                    return sent;
                 }
             });
             assertEquals(1, handles.handled.size());
-            assertSame(chunk, handles.handled.get(0));
+            assertSame(sent, handles.handled.get(0));
         }
     }
 

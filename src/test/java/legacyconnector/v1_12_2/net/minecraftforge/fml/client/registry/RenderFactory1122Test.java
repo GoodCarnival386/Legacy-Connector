@@ -37,7 +37,7 @@ class RenderFactory1122Test {
             given = manager;
         }
 
-        @Override protected ResourceLocation getEntityTexture(Ghost entity) {
+        @Override public ResourceLocation getEntityTexture(Ghost entity) {
             return null;
         }
     }
