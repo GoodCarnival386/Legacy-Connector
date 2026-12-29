@@ -1550,16 +1550,36 @@ def widenShimClasses = tasks.register('widenShimClasses') {
         // What javac wrote, by path: size and content checksum (javac rewrites unchanged classes with new times). While the widener is unchanged, only the changed and added class files are copied (removed
         // ones deleted) and the widener widens them plus the classes they can affect (ShimAccessWidener --incremental); a changed widener or a
         // missing state copies and widens everything.
-        def listing = { File root ->
+        // A file with the size and time of the last run keeps the checksum it had: opening all of them again took most of a small rebuild.
+        def stamps = { File root ->
             def m = new TreeMap<String, String>()
-            if (root.isDirectory()) root.eachFileRecurse(groovy.io.FileType.FILES) { f ->
-                def crc = new java.util.zip.CRC32()
-                crc.update(java.nio.file.Files.readAllBytes(f.toPath()))
-                m[root.toPath().relativize(f.toPath()).toString().replace('\\', '/')] = "${f.length()}:${Long.toHexString(crc.value)}"
-            }
+            def base = root.toPath()
+            if (root.isDirectory()) java.nio.file.Files.walkFileTree(base, new java.nio.file.SimpleFileVisitor<java.nio.file.Path>() {
+                @Override
+                java.nio.file.FileVisitResult visitFile(java.nio.file.Path f, java.nio.file.attribute.BasicFileAttributes a) {
+                    m.put(base.relativize(f).toString().replace('\\', '/'), a.size() + ':' + a.lastModifiedTime().toMillis())
+                    java.nio.file.FileVisitResult.CONTINUE
+                }
+            })
             m
         }
-        def now = listing(javacOut)
+        File state = stateFile.get().asFile
+        Map<String, String> before = [:], beforeOut = [:], beforeIn = [:]
+        String beforeTool = null
+        if (state.isFile()) state.eachLine { l ->
+            if (l.startsWith('tool\t')) beforeTool = l.substring(5)
+            else { def p = l.split('\t'); if (p.length >= 3) { before[p[0]] = p[1]; beforeOut[p[0]] = p[2]; if (p.length > 3) beforeIn[p[0]] = p[3] } }
+        }
+        def compiledStamps = stamps(javacOut)
+        def now = new java.util.concurrent.ConcurrentSkipListMap<String, String>()
+        def toRead = []
+        compiledStamps.each { k, v -> if (beforeIn[k] == v) now[k] = before[k] else toRead << k }
+        toRead.parallelStream().forEach { String k ->
+            def crc = new java.util.zip.CRC32()
+            byte[] bytes = java.nio.file.Files.readAllBytes(javacOut.toPath().resolve(k))
+            crc.update(bytes)
+            now.put(k, bytes.length + ':' + Long.toHexString(crc.value))
+        }
         def zips = []
         // The widener's code, by content: only the classes ShimAccessWidener reaches (constant-pool class references and descriptors,
         // followed through the loader jar and its libraries) and the MCP tables it reads (legacyconnector/mappings/). The loader jar is
@@ -1620,26 +1640,11 @@ def widenShimClasses = tasks.register('widenShimClasses') {
         // What is in the widened folder, by path: size and time (written by this task, so a cheap stamp is enough). Gradle recreates a deleted
         // output folder empty before this runs, and a checkout can leave it out of step with the state; the state records the stamp each widened
         // file had, so a missing or different widened file counts as changed and a file the state does not know is removed.
-        def stamps = { File root ->
-            def m = new TreeMap<String, String>()
-            if (root.isDirectory()) root.eachFileRecurse(groovy.io.FileType.FILES) { f ->
-                m[root.toPath().relativize(f.toPath()).toString().replace('\\', '/')] = "${f.length()}:${f.lastModified()}"
-            }
-            m
-        }
-        File state = stateFile.get().asFile
-        def before = [:]
-        def beforeOut = [:]
-        String beforeTool = null
-        if (state.isFile() && out.isDirectory()) state.eachLine { l ->
-            if (l.startsWith('tool\t')) beforeTool = l.substring(5)
-            else { def p = l.split('\t'); if (p.length == 3) { before[p[0]] = p[1]; beforeOut[p[0]] = p[2] } }
-        }
         def present = stamps(out)
         def changed = now.findAll { k, v -> before[k] != v || beforeOut[k] == null || present[k] != beforeOut[k] }.keySet() as List
         def removed = (((before.keySet() - now.keySet()) as Set) + ((present.keySet() - now.keySet()) as Set)) as List
         // classes added or removed stay incremental: the widener adds their subclasses and the classes with a legacy field of their type
-        boolean incremental = beforeTool == tool && !before.isEmpty() && !beforeOut.isEmpty()
+        boolean incremental = out.isDirectory() && beforeTool == tool && !before.isEmpty() && !beforeOut.isEmpty()
         def widen = { List<String> extra ->
             execOps.javaexec {
                 executable = java21.get().executablePath.asFile.absolutePath
@@ -1662,7 +1667,7 @@ def widenShimClasses = tasks.register('widenShimClasses') {
                 list.text = shim.join('\n')
                 widen(['--incremental', list.absolutePath, javacOut.absolutePath])
             }
-            logger.lifecycle("widenShimClasses: ${changed.size()} changed and ${removed.size()} removed class file(s), ${shim.size()} shim name(s) passed to the widener")
+            logger.lifecycle("widenShimClasses: ${toRead.size()} class file(s) read, ${changed.size()} changed and ${removed.size()} removed class file(s), ${shim.size()} shim name(s) passed to the widener")
         }
         def full = { ->
             fileOps.sync {
@@ -1683,7 +1688,7 @@ def widenShimClasses = tasks.register('widenShimClasses') {
         state.parentFile.mkdirs()
         state.withWriter('UTF-8') { w ->
             w << 'tool\t' << tool << '\n'
-            now.each { k, v -> w << k << '\t' << v << '\t' << after[k] << '\n' }
+            now.each { k, v -> w << k << '\t' << v << '\t' << after[k] << '\t' << compiledStamps[k] << '\n' }
         }
     }
 }
