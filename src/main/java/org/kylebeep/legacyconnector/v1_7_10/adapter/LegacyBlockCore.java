@@ -1626,14 +1626,14 @@ public final class LegacyBlockCore {
                 BlockGetter view = org.kylebeep.legacyconnector.core.LightViews.forQuery(state, level, pos);
                 if (view != null) {
                     int there = legacy.getLightOpacity(BlockAccessView.of(view), pos.getX(), pos.getY(), pos.getZ());
-                    return keepsGameLight(there) ? host.mcc$super$getLightBlock(state, level, pos) : Math.min(15, Math.max(0, there));
+                    return keepsGameLight(there) ? host.mcc$super$getLightBlock(state, org.kylebeep.legacyconnector.core.LightViews.forGame(state, level, pos), pos) : Math.min(15, Math.max(0, there));
                 }
             }
             int own = legacy.getLightOpacity();
-            return keepsGameLight(own) ? host.mcc$super$getLightBlock(state, level, pos) : Math.min(15, Math.max(0, own));
+            return keepsGameLight(own) ? host.mcc$super$getLightBlock(state, org.kylebeep.legacyconnector.core.LightViews.forGame(state, level, pos), pos) : Math.min(15, Math.max(0, own));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getLightBlock", legacy, e, null);
-            return host.mcc$super$getLightBlock(state, level, pos);
+            return host.mcc$super$getLightBlock(state, org.kylebeep.legacyconnector.core.LightViews.forGame(state, level, pos), pos);
         }
     }
 
@@ -1666,13 +1666,13 @@ public final class LegacyBlockCore {
 
     @HostOverride
     protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
-        if (!state.getFluidState().isEmpty()) return host.mcc$super$propagatesSkylightDown(state, level, pos);
+        if (!state.getFluidState().isEmpty()) return host.mcc$super$propagatesSkylightDown(state, org.kylebeep.legacyconnector.core.LightViews.forGame(state, level, pos), pos);
         try {
             int own = legacy.getLightOpacity();
-            return keepsGameLight(own) ? host.mcc$super$propagatesSkylightDown(state, level, pos) : own == 0;
+            return keepsGameLight(own) ? host.mcc$super$propagatesSkylightDown(state, org.kylebeep.legacyconnector.core.LightViews.forGame(state, level, pos), pos) : own == 0;
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("propagatesSkylightDown", legacy, e, null);
-            return host.mcc$super$propagatesSkylightDown(state, level, pos);
+            return host.mcc$super$propagatesSkylightDown(state, org.kylebeep.legacyconnector.core.LightViews.forGame(state, level, pos), pos);
         }
     }
 
@@ -1785,7 +1785,7 @@ public final class LegacyBlockCore {
             return s;
         }
         // No world at all (a state cache built at resource load, e.g. MoreCulling's): legacy code that walks neighbours (Booze's grape vine) can loop forever on it
-        if (!(level instanceof net.minecraft.world.level.LevelReader)) return Shapes.block();
+        if (!(level instanceof net.minecraft.world.level.LevelReader) && !org.kylebeep.legacyconnector.core.LightViews.hasLitChunks(level)) return Shapes.block();
         synchronized (legacy) {
             int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
             try {
