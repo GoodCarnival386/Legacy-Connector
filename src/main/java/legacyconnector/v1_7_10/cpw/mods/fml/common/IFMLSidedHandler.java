@@ -15,4 +15,9 @@ public interface IFMLSidedHandler {
 
     default void queryUser(Object query) {
     }
+
+    /** What is left of a text for this side: a client's font has only some characters, a server keeps everything. */
+    default String stripSpecialChars(String message) {
+        return message;
+    }
 }
