@@ -45,7 +45,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager.INSTANCE;
     /** True while the world looks for a player's spawn point (1.12 sets it around its own search; mods read it to skip work). */
     public boolean findingSpawnPoint;
-    public final Random rand = new Random();
+    public final Random rand = new org.kylebeep.legacyconnector.core.worldgen.StepRandom();
     /** 1.12's linear congruential generator state for random block ticks (mods step it: {@code updateLCG * 3 + 1013904223}). */
     protected int updateLCG = new Random().nextInt();
     public final legacyconnector.v1_12_2.net.minecraft.profiler.Profiler profiler = new legacyconnector.v1_12_2.net.minecraft.profiler.Profiler();
@@ -284,11 +284,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         var previous = REGION.get();
         REGION.set(region);
         if (previous == null) REGIONS.incrementAndGet();
+        org.kylebeep.legacyconnector.core.worldgen.StepRandom.enter(region);
         return previous;
     }
 
     public static void mcc$leaveRegion(net.minecraft.world.level.WorldGenLevel previous) {
         org.kylebeep.legacyconnector.core.ServerWork.exit();
+        org.kylebeep.legacyconnector.core.worldgen.StepRandom.leave();
         if (previous == null) {
             if (REGION.get() != null) REGIONS.decrementAndGet();
             REGION.remove();
@@ -3486,20 +3488,22 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return provided >= 256 ? getHeight() : provided;
     }
 
-    private boolean mcc$askingSpawn;
+    /** The world whose provider this thread is asking for the spawn point: what the provider asks the world then is the level's own. */
+    private static final ThreadLocal<World> ASKING_SPAWN = new ThreadLocal<>();
 
     /** 1.12.2 asked the world provider; a mod's may keep a spawn point of its own for its dimension. */
     public BlockPos getSpawnPoint() {
         if (mcc$full() == null) return new BlockPos(0, 64, 0);
-        if (!mcc$askingSpawn) {
+        World asking = ASKING_SPAWN.get();
+        if (asking != this) {
             WorldProvider p = mcc$get$provider(this);
             if (p != null && p.world != null && org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.overrides(p.getClass(), "getSpawnPoint")) {
-                mcc$askingSpawn = true;
+                ASKING_SPAWN.set(this);
                 try {
                     BlockPos own = p.getSpawnPoint();
                     if (own != null) return own;
                 } finally {
-                    mcc$askingSpawn = false;
+                    mcc$askedSpawn(asking);
                 }
             }
         }
@@ -3507,17 +3511,23 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void setSpawnPoint(BlockPos pos) {
-        WorldProvider p = mcc$full() == null || mcc$askingSpawn ? null : mcc$get$provider(this);
+        World asking = ASKING_SPAWN.get();
+        WorldProvider p = mcc$full() == null || asking == this ? null : mcc$get$provider(this);
         if (p != null && p.world != null && org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.overrides(p.getClass(), "setSpawnPoint", BlockPos.class)) {
-            mcc$askingSpawn = true;
+            ASKING_SPAWN.set(this);
             try {
                 p.setSpawnPoint(pos); // a mod's provider keeps the spawn point of its dimension itself
             } finally {
-                mcc$askingSpawn = false;
+                mcc$askedSpawn(asking);
             }
             return;
         }
         if (mcc$full() instanceof ServerLevel sl) sl.setDefaultSpawnPos(modern(pos), 0.0F);
+    }
+
+    private static void mcc$askedSpawn(World before) {
+        if (before == null) ASKING_SPAWN.remove();
+        else ASKING_SPAWN.set(before);
     }
 
     public boolean isSpawnChunk(int x, int z) {
@@ -3531,8 +3541,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         long seed = seedX * 341873128712L + seedY * 132897987541L + getSeed() + seedZ;
         rand.setSeed(seed);
         // the old game had one thread: whoever seeded this random drew the next numbers. Terrain is made by worker threads here, and the server thread draws
-        // from the same random between the seed and the draw: a worker gets the same numbers from a random of its own
-        return mcc$ownThread() ? rand : new java.util.Random(seed);
+        // from the same random between the seed and the draw: a worker gets the same numbers from a random of its own (in a generation step rand is that)
+        return mcc$ownThread() || org.kylebeep.legacyconnector.core.worldgen.StepRandom.inStep() ? rand : new java.util.Random(seed);
     }
 
     /** Whether this thread is the one that ticks the world (always, for a world without a server). */

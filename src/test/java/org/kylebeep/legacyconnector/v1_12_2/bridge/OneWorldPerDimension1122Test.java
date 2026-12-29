@@ -187,6 +187,102 @@ class OneWorldPerDimension1122Test {
         }
     }
 
+    /** A generator that seeds the world's random and draws from the field, as the one thread of the old game let it, whatever the other threads draw. */
+    @Test
+    void eachThreadHasTheNumbersItSeeded() throws Exception {
+        var first = region();
+        var second = region().beside(first);
+        var both = new CyclicBarrier(2);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var a = pool.submit(() -> draws(first, 5, both));
+            var b = pool.submit(() -> draws(second, 9, both));
+            assertEquals(expected(5), a.get(60, TimeUnit.SECONDS));
+            assertEquals(expected(9), b.get(60, TimeUnit.SECONDS));
+        }
+    }
+
+    private static List<Object> draws(GenRegionForTests region, long seed, CyclicBarrier both) throws Exception {
+        try (var step = WorldBridge1122.generation(region)) {
+            List<Object> out = new ArrayList<>();
+            step.world().rand.setSeed(seed);
+            for (int i = 0; i < 20; i++) {
+                both.await(30, TimeUnit.SECONDS);
+                draw(step.world().rand, out);
+            }
+            return out;
+        }
+    }
+
+    private static List<Object> expected(long seed) {
+        List<Object> out = new ArrayList<>();
+        var random = new java.util.Random(seed);
+        for (int i = 0; i < 20; i++) draw(random, out);
+        return out;
+    }
+
+    private static void draw(java.util.Random random, List<Object> out) {
+        out.add(random.nextInt());
+        out.add(random.nextInt(16));
+        out.add(random.nextInt(100));
+        out.add(random.nextLong());
+        out.add(random.nextBoolean());
+        out.add(random.nextFloat());
+        out.add(random.nextDouble());
+        out.add(random.nextGaussian());
+        out.add(random.ints(2, 0, 50).sum());
+        byte[] bytes = new byte[5];
+        random.nextBytes(bytes);
+        out.add(java.util.Arrays.toString(bytes));
+    }
+
+    @Test
+    void aStepLeavesTheNumbersOutsideItAlone() throws Exception {
+        var outer = region();
+        var inner = region().beside(outer);
+        World world = WorldBridge1122.wrap(outer.getLevel());
+        world.rand.setSeed(7);
+        var outside = new java.util.Random(7);
+        try (var step = WorldBridge1122.generation(outer)) {
+            assertSame(world.rand, step.world().rand, "a mod may keep it");
+            step.world().rand.setSeed(5);
+            var own = new java.util.Random(5);
+            assertEquals(own.nextInt(100), step.world().rand.nextInt(100));
+            try (var nested = WorldBridge1122.generation(inner)) {
+                nested.world().rand.setSeed(1);
+                assertEquals(new java.util.Random(1).nextInt(100), nested.world().rand.nextInt(100));
+            }
+            assertEquals(own.nextInt(100), step.world().rand.nextInt(100), "a step inside it has its own numbers");
+            try (var again = WorldBridge1122.generation(outer)) {
+                assertEquals(own.nextInt(100), again.world().rand.nextInt(100), "the same region goes on with the same");
+            }
+            assertEquals(own.nextInt(100), step.world().rand.nextInt(100));
+            var previous = World.mcc$enterRegion(null); // terrain made in the middle of the step
+            assertEquals(outside.nextInt(100), world.rand.nextInt(100));
+            World.mcc$leaveRegion(previous);
+            assertEquals(own.nextInt(100), step.world().rand.nextInt(100));
+            assertSame(world.rand, step.world().setRandomSeed(1, 2, 3), "1.12.2 gave the world's random back");
+        }
+        assertEquals(outside.nextInt(100), world.rand.nextInt(100), "the world's own random goes on");
+        assertFalse(org.kylebeep.legacyconnector.core.worldgen.StepRandom.inStep());
+    }
+
+    @Test
+    void aThreadAskingForTheSpawnPointHidesItFromNoOther() throws Exception {
+        World world = WorldBridge1122.wrap(region().getLevel());
+        var provider = new oldmod.OwnSpawnProvider(world);
+        World.mcc$set$provider(world, provider);
+        try (var pool = Executors.newFixedThreadPool(1)) {
+            var other = pool.submit(world::getSpawnPoint);
+            try {
+                assertTrue(provider.inside.await(30, TimeUnit.SECONDS));
+                assertEquals(new BlockPos(9, 90, 9), world.getSpawnPoint(), "while the other thread is still in the provider");
+            } finally {
+                provider.goOn.countDown();
+            }
+            assertEquals(new BlockPos(9, 90, 9), other.get(60, TimeUnit.SECONDS));
+        }
+    }
+
     /** The mobs generators spawn stand in the lists of the dimension's world until their chunk joins the level; those of a chunk that never does go in the end. */
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
