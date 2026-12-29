@@ -58,10 +58,4 @@ public class SwitchBiomeSource1122 extends BiomeSource implements org.kylebeep.l
     public Holder<Biome> getNoiseBiome(int qx, int qy, int qz, Climate.Sampler sampler) {
         return SwitchGenerator1122.replacesTerrain() ? legacy.getNoiseBiome(qx, qy, qz, sampler) : vanilla.getNoiseBiome(qx, qy, qz, sampler);
     }
-
-    @Override
-    public com.mojang.datafixers.util.Pair<net.minecraft.core.BlockPos, Holder<Biome>> findBiomeHorizontal(int x, int y, int z, int radius, int increment,
-            java.util.function.Predicate<Holder<Biome>> filter, net.minecraft.util.RandomSource random, boolean findClosest, Climate.Sampler sampler) {
-        return (SwitchGenerator1122.replacesTerrain() ? legacy : vanilla).findBiomeHorizontal(x, y, z, radius, increment, filter, random, findClosest, sampler);
-    }
 }
