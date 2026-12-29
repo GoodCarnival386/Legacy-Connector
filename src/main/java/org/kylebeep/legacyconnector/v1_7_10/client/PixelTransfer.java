@@ -71,6 +71,27 @@ public final class PixelTransfer {
         };
     }
 
+    /** The scales, biases, index shift and offset and the two map switches: what GL_PIXEL_MODE_BIT saves besides the zoom. The maps themselves are never saved. */
+    record Modes(float[] scale, float[] bias, int shift, int offset, boolean colour, boolean stencil) {}
+
+    private static final Modes START = new Modes(SCALE.clone(), BIAS.clone(), 0, 0, false, false);
+
+    /** For {@code glPushAttrib}; one shared object while nothing is set. */
+    static Modes modes() {
+        boolean start = !mapColour && !mapStencil && indexShift == 0 && indexOffset == 0;
+        for (int i = 0; start && i < 5; i++) start = SCALE[i] == 1 && BIAS[i] == 0;
+        return start ? START : new Modes(SCALE.clone(), BIAS.clone(), indexShift, indexOffset, mapColour, mapStencil);
+    }
+
+    static void restore(Modes was) {
+        System.arraycopy(was.scale, 0, SCALE, 0, 5);
+        System.arraycopy(was.bias, 0, BIAS, 0, 5);
+        indexShift = was.shift;
+        indexOffset = was.offset;
+        mapColour = was.colour;
+        mapStencil = was.stencil;
+    }
+
     /** Whether a map holds indices (index to index, stencil to stencil), not values from 0 to 1. */
     public static boolean indices(int map) {
         return map == GL11.GL_PIXEL_MAP_I_TO_I || map == GL11.GL_PIXEL_MAP_S_TO_S;
