@@ -15,20 +15,23 @@ public final class OreTargets1171 {
     private OreTargets1171() {
     }
 
-    private static final Map<String, ImmutableList<OreConfiguration.TargetBlockState>> LISTS = Map.of(
-            "ORE_IRON_TARGET_LIST", targets(Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE),
-            "ORE_REDSTONE_TARGET_LIST", targets(Blocks.REDSTONE_ORE, Blocks.DEEPSLATE_REDSTONE_ORE),
-            "ORE_GOLD_TARGET_LIST", targets(Blocks.GOLD_ORE, Blocks.DEEPSLATE_GOLD_ORE),
-            "ORE_DIAMOND_TARGET_LIST", targets(Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE),
-            "ORE_LAPIS_TARGET_LIST", targets(Blocks.LAPIS_ORE, Blocks.DEEPSLATE_LAPIS_ORE),
-            "ORE_EMERALD_TARGET_LIST", targets(Blocks.EMERALD_ORE, Blocks.DEEPSLATE_EMERALD_ORE),
-            "ORE_COPPER_TARGET_LIST", targets(Blocks.COPPER_ORE, Blocks.DEEPSLATE_COPPER_ORE),
-            "ORE_COAL_TARGET_LIST", targets(Blocks.COAL_ORE, Blocks.DEEPSLATE_COAL_ORE),
-            "ORE_INFESTED_TARGET_LIST", targets(Blocks.INFESTED_STONE, Blocks.INFESTED_DEEPSLATE));
+    /** Built when a mod first asks: the blocks are not there yet when this class is only looked up. */
+    private static final class Built {
+        static final Map<String, ImmutableList<OreConfiguration.TargetBlockState>> LISTS = Map.of(
+                "ORE_IRON_TARGET_LIST", targets(Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE),
+                "ORE_REDSTONE_TARGET_LIST", targets(Blocks.REDSTONE_ORE, Blocks.DEEPSLATE_REDSTONE_ORE),
+                "ORE_GOLD_TARGET_LIST", targets(Blocks.GOLD_ORE, Blocks.DEEPSLATE_GOLD_ORE),
+                "ORE_DIAMOND_TARGET_LIST", targets(Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE),
+                "ORE_LAPIS_TARGET_LIST", targets(Blocks.LAPIS_ORE, Blocks.DEEPSLATE_LAPIS_ORE),
+                "ORE_EMERALD_TARGET_LIST", targets(Blocks.EMERALD_ORE, Blocks.DEEPSLATE_EMERALD_ORE),
+                "ORE_COPPER_TARGET_LIST", targets(Blocks.COPPER_ORE, Blocks.DEEPSLATE_COPPER_ORE),
+                "ORE_COAL_TARGET_LIST", targets(Blocks.COAL_ORE, Blocks.DEEPSLATE_COAL_ORE),
+                "ORE_INFESTED_TARGET_LIST", targets(Blocks.INFESTED_STONE, Blocks.INFESTED_DEEPSLATE));
 
-    private static final Map<String, OreConfiguration> CONFIGS = Map.of(
-            "ORE_IRON_CONFIG", new OreConfiguration(list("ORE_IRON_TARGET_LIST"), 9),
-            "ORE_REDSTONE_CONFIG", new OreConfiguration(list("ORE_REDSTONE_TARGET_LIST"), 8));
+        static final Map<String, OreConfiguration> CONFIGS = Map.of(
+                "ORE_IRON_CONFIG", new OreConfiguration(list("ORE_IRON_TARGET_LIST"), 9),
+                "ORE_REDSTONE_CONFIG", new OreConfiguration(list("ORE_REDSTONE_TARGET_LIST"), 8));
+    }
 
     private static ImmutableList<OreConfiguration.TargetBlockState> targets(Block stone, Block deepslate) {
         return ImmutableList.of(OreConfiguration.target(OrePredicates1171.STONE_ORE_REPLACEABLES, stone.defaultBlockState()),
@@ -37,11 +40,11 @@ public final class OreTargets1171 {
 
     /** {@code Features.ORE_..._TARGET_LIST}. */
     public static ImmutableList<OreConfiguration.TargetBlockState> list(String field) {
-        return LISTS.get(field);
+        return Built.LISTS.get(field);
     }
 
     /** {@code Features.ORE_IRON_CONFIG} and {@code ORE_REDSTONE_CONFIG}. */
     public static OreConfiguration config(String field) {
-        return CONFIGS.get(field);
+        return Built.CONFIGS.get(field);
     }
 }
