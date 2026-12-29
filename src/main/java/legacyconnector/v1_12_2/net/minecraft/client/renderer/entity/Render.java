@@ -142,8 +142,39 @@ public abstract class Render<T extends Entity> {
         GlStateManager.enableTexture2D();
     }
 
-    /** Shadow and fire are drawn by the modern entity renderer around the legacy one (the shadow takes {@link #shadowSize}). */
+    /** The base method was reached: the game draws the shadow and the flames (render thread only). */
+    private static boolean mcc$baseDraws;
+    private static final ClassValue<Boolean> MCC_OWN_SHADOW_AND_FIRE = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return type.getMethod("doRenderShadowAndFire", Entity.class, double.class, double.class, double.class, float.class, float.class).getDeclaringClass() != Render.class;
+            } catch (ReflectiveOperationException | LinkageError e) {
+                return false;
+            }
+        }
+    };
+
+    /** Whether the renderer has a {@link #doRenderShadowAndFire} of its own. */
+    public static boolean mcc$ownShadowAndFire(Render<?> renderer) {
+        return MCC_OWN_SHADOW_AND_FIRE.get(renderer.getClass());
+    }
+
+    /** Runs it; whether the game is to draw both. */
+    public static boolean mcc$shadowAndFire(Render<?> renderer, Entity entity, double x, double y, double z, float yaw, float partialTicks) {
+        boolean outer = mcc$baseDraws;
+        mcc$baseDraws = false;
+        try {
+            renderer.doRenderShadowAndFire(entity, x, y, z, yaw, partialTicks);
+            return mcc$baseDraws;
+        } finally {
+            mcc$baseDraws = outer;
+        }
+    }
+
+    /** The modern entity renderer draws both around the legacy one, when this is reached (the shadow takes {@link #shadowSize}). */
     public void doRenderShadowAndFire(Entity entityIn, double x, double y, double z, float yaw, float partialTicks) {
+        mcc$baseDraws = true;
     }
 
     public FontRenderer getFontRendererFromRenderManager() {

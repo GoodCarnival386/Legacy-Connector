@@ -157,14 +157,21 @@ public final class Members1132 {
         return found == null ? ItemStack.EMPTY : found.getResultItem(level.registryAccess()).copy();
     }
 
-    /** {@code recipeManager.getRecipe(inventory, world)}: a crafting recipe. */
+    /** {@code recipeManager.getRecipe(inventory, world)}: the first recipe of any kind that fits. */
     public static Recipe<?> craftingRecipe(RecipeManager manager, Container container, Level level) {
-        return recipe(manager, container, level, RecipeType.CRAFTING);
+        return recipe(manager, container, level, kind(container));
     }
 
-    /** {@code recipeManager.getResult(inventory, world)}: of a crafting recipe. */
+    /** {@code recipeManager.getResult(inventory, world)}: what that recipe makes of it. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static ItemStack craftingResult(RecipeManager manager, Container container, Level level) {
-        return result(manager, container, level, RecipeType.CRAFTING);
+        Recipe found = craftingRecipe(manager, container, level);
+        return found == null ? ItemStack.EMPTY : found.assemble(org.kylebeep.legacyconnector.v1_20_1.migrate.BridgeHelpers.input(kind(container), container), level.registryAccess());
+    }
+
+    /** 1.13 asked the recipes of every kind; a smelting recipe only fitted the game's furnace, so the inventory says which kind is meant. */
+    private static RecipeType kind(Container container) {
+        return container instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity ? RecipeType.SMELTING : RecipeType.CRAFTING;
     }
 
     public static EntityType<net.minecraft.world.entity.monster.Slime> slime() {

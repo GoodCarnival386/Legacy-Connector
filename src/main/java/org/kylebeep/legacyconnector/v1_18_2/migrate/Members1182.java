@@ -13,6 +13,7 @@ import java.util.function.BiConsumer;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementNode;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
@@ -21,12 +22,15 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.tags.PaintingVariantTags;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.decoration.Painting;
 import net.minecraft.world.entity.decoration.PaintingVariant;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelSimulatedReader;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -79,6 +83,30 @@ public final class Members1182 {
             if (value.isPresent()) return value.get();
         }
         return vanilla().lookupOrThrow(Registries.PAINTING_VARIANT).getOrThrow(key).value();
+    }
+
+    /** The name of a painting of the running world, or of the game's own list before one: by value, as a field filled earlier holds another copy. Or null. */
+    static ResourceLocation paintingName(PaintingVariant variant) {
+        var own = org.kylebeep.legacyconnector.v1_19_2.migrate.WorldgenData1192.idOf(Registries.PAINTING_VARIANT, variant);
+        if (own != null) return own;
+        Registry<PaintingVariant> registry = org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registryOrVanilla(Registries.PAINTING_VARIANT);
+        for (var entry : registry.entrySet()) {
+            if (entry.getValue().equals(variant)) return entry.getKey().location();
+        }
+        return null;
+    }
+
+    /**
+     * {@code new Painting(level, pos, direction)} (1.19: {@code Painting.create}, which answers nothing when no painting fits): a random one of the largest
+     * that fit; when none does, the painting was made all the same, with the last one tried, and the caller asked it whether it survives.
+     */
+    public static Painting newPainting(Level level, BlockPos pos, Direction direction) {
+        return Painting.create(level, pos, direction).orElseGet(() -> {
+            Registry<PaintingVariant> registry = level.registryAccess().registryOrThrow(Registries.PAINTING_VARIANT);
+            Holder<PaintingVariant> last = registry.getAny().orElseThrow();
+            for (Holder<PaintingVariant> h : registry.getTagOrEmpty(PaintingVariantTags.PLACEABLE)) last = h;
+            return new Painting(level, pos, direction, last);
+        });
     }
 
     /** {@code painting.motive} (read). */

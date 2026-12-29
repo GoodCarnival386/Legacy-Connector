@@ -21,6 +21,21 @@ public class BiomeInitLayer implements C0Transformer {
             {4, 10, 29, 10, 3, 10, 1, 10, 27, 10, 6, 10},    // WARM
             {4, 10, 3, 10, 5, 10, 1, 10},                    // COOL
             {12, 30, 30, 10}};                               // ICY
+
+    /** The weight of the game's own biomes in a climate's list. */
+    public static int gameWeight(BiomeManager1165.BiomeType type) {
+        int all = 0;
+        for (int i = 1; i < VANILLA[type.ordinal()].length; i += 2) all += VANILLA[type.ordinal()][i];
+        return all;
+    }
+
+    /** The weight of the game's swamp (6) in a climate's list. */
+    public static int swampWeight(BiomeManager1165.BiomeType type) {
+        int[] list = VANILLA[type.ordinal()];
+        for (int i = 0; i < list.length; i += 2) if (list[i] == 6) return list[i + 1];
+        return 0;
+    }
+
     private final boolean legacyDesert;
     private final int[][] ids = new int[5][];
     private final int[][] weights = new int[5][];

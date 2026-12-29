@@ -16,40 +16,42 @@ public class LegacyLevelStorage1152 {
         this.server = server;
     }
 
-    /** {@code level.getLevelStorage()}: the storage of the level's server (null on a client level, which had none worth reading either). */
+    /**
+     * {@code level.getLevelStorage()}: the storage of the level's server. A client level of 1.13.2 had one too ({@code SaveHandlerMP}), which kept nothing and
+     * answered null to every question; without it a mod that asks for the folder on both sides stopped on the client.
+     */
     public static LegacyLevelStorage1152 of(Level level) {
-        MinecraftServer server = level.getServer();
-        return server == null ? null : new LegacyLevelStorage1152(server);
+        return new LegacyLevelStorage1152(level.getServer());
     }
 
-    /** The world's save folder (1.15 {@code getFolder()}, MCP {@code getWorldDirectory()}). */
+    /** The world's save folder (1.15 {@code getFolder()}, MCP {@code getWorldDirectory()}); null on a client. */
     public File getFolder() {
-        return server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().toFile();
+        return server == null ? null : server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().toFile();
     }
 
     /** The world's folder name. */
     public String getLevelId() {
-        return getFolder().getName();
+        return server == null ? null : getFolder().getName();
     }
 
     /** 1.15 {@code getStructureManager()}: the server's structure templates. */
     public net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager getStructureManager() {
-        return server.getStructureManager();
+        return server == null ? null : server.getStructureManager();
     }
 
     /** 1.15 {@code getFixerUpper()}. */
     public com.mojang.datafixers.DataFixer getFixerUpper() {
-        return server.getFixerUpper();
+        return server == null ? null : server.getFixerUpper();
     }
 
     /** 1.15 {@code save(player)} ({@code PlayerIO}): writes the player's data file now. */
     public void save(net.minecraft.world.entity.player.Player player) {
-        players().save(player);
+        if (server != null) players().save(player);
     }
 
     /** 1.15 {@code load(player)}: reads the player's data file into the player; the data, or null without a file. */
     public net.minecraft.nbt.CompoundTag load(net.minecraft.world.entity.player.Player player) {
-        return players().load(player).orElse(null);
+        return server == null ? null : players().load(player).orElse(null);
     }
 
     /** The server's own player data storage (the field is protected). */

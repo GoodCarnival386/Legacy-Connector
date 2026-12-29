@@ -29,6 +29,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.ConfiguredSurfaceBuilder1165;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165;
+import org.kylebeep.legacyconnector.v1_16_5.migrate.SurfaceBuilderConfig1165;
+import org.kylebeep.legacyconnector.v1_16_5.migrate.SurfaceBuilderConfiguration1165;
 import org.kylebeep.legacyconnector.v1_18_2.world.BiomeCategory1182;
 import org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192;
 import org.kylebeep.legacyconnector.v1_19_2.migrate.Worldgen1192;
@@ -113,6 +115,33 @@ class LegacySurface1165Test {
         }
     }
 
+    /** As javac wrote a 1.16 mod's {@code class Mine extends DefaultSurfaceBuilder}: the general form hands over to its own, which calls {@code super.apply}. */
+    private static final class SandInstead extends SurfaceBuilder1165 {
+        SandInstead() {
+            super(com.mojang.serialization.Codec.unit(SurfaceBuilder1165.CONFIG_GRASS));
+        }
+
+        @Override
+        public void apply(Random random, net.minecraft.world.level.chunk.ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState stone,
+                BlockState water, int sea, long seed, SurfaceBuilderConfiguration1165 config) {
+            apply(random, chunk, biome, x, z, height, noise, stone, water, sea, seed, (SurfaceBuilderConfig1165) config);
+        }
+
+        @Override
+        public void apply(Random random, net.minecraft.world.level.chunk.ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState stone,
+                BlockState water, int sea, long seed, SurfaceBuilderConfig1165 config) {
+            super.apply(random, chunk, biome, x, z, height, noise, stone, water, sea, seed, SurfaceBuilder1165.CONFIG_FULL_SAND);
+        }
+    }
+
+    @Test
+    void aModsBuilderThatExtendsTheDefaultOneLaysItsGround() {
+        ProtoChunk chunk = chunk();
+        SurfaceBuilderConfiguration1165 grass = SurfaceBuilder1165.CONFIG_GRASS;
+        new SandInstead().apply(new Random(1), chunk, plains(), 3, 5, 81, 0.0D, STONE, WATER, 63, 1L, grass);
+        assertEquals(Blocks.SAND, at(chunk, 80));
+    }
+
     /** 1.16 put bedrock down after the surface: a roof under a top layer of the biome is bedrock all the same. */
     @Test
     void bedrockGoesOverWhatTheBuilderLaid() {
@@ -152,6 +181,46 @@ class LegacySurface1165Test {
         assertTrue(LegacySurfaceRule1165.bareAbove(chunk, 3, 80, 5, 82), "a sea floor");
         chunk.setBlockState(new BlockPos(3, 80, 5), Blocks.GRASS_BLOCK.defaultBlockState(), false);
         assertFalse(LegacySurfaceRule1165.bareAbove(chunk, 3, 79, 5, 82));
+    }
+
+    /** 1.16's settings: the nether netherrack, lava, sea level 32, Perlin noise, bedrock at floor and roof; the end end stone, no sea, simplex noise. */
+    @Test
+    void theNetherAndTheEndHaveTheirOwnGround() {
+        var settings = net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.NOISE_SETTINGS);
+        LegacySurfaceRule1165 nether = OverworldSurface1165.buildersOf(
+                settings.getOrThrow(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.NETHER).value(), true);
+        assertEquals(Blocks.NETHERRACK, nether.defaultBlock().getBlock());
+        assertEquals(Blocks.LAVA, nether.defaultFluid().getBlock());
+        assertEquals(32, nether.seaLevel());
+        assertFalse(nether.simplexSurfaceNoise());
+        assertFalse(nether.overworld());
+        assertEquals(new LegacySurfaceRule1165.Bedrock(java.util.Optional.of(0), java.util.Optional.of(127)), nether.bedrock().orElseThrow());
+        LegacySurfaceRule1165 end = OverworldSurface1165.buildersOf(
+                settings.getOrThrow(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.END).value(), false);
+        assertEquals(Blocks.END_STONE, end.defaultBlock().getBlock());
+        assertTrue(end.defaultFluid().isAir());
+        assertEquals(0, end.seaLevel());
+        assertTrue(end.simplexSurfaceNoise());
+        assertTrue(end.bedrock().isEmpty());
+    }
+
+    /** BYG's nether and end: the mod's generator is made from the world seed, after the surfaces are bound, on the game's settings. */
+    @Test
+    void aNetherAModMadeInCodeIsFoundByTheGamesSettings() {
+        var settings = net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.NOISE_SETTINGS);
+        var nether = net.minecraft.world.level.levelgen.NoiseGeneratorSettings.NETHER;
+        var inCode = new org.kylebeep.legacyconnector.core.worldgen.CodeDimensionGenerator("1.16.5", ResourceLocation.withDefaultNamespace("the_nether"));
+        assertSame(settings.getOrThrow(nether).value(), OverworldSurface1165.settingsOf(inCode, settings, nether));
+        var flat = new net.minecraft.world.level.levelgen.FlatLevelSource(new net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings(
+                java.util.Optional.empty(), net.minecraft.core.Holder.direct(plains()), List.of()));
+        org.junit.jupiter.api.Assertions.assertNull(OverworldSurface1165.settingsOf(flat, settings, nether));
+    }
+
+    @Test
+    void theGroundOfAGameBiomeIsNotAlwaysGrass() {
+        assertEquals(Blocks.END_STONE, BiomeTerrain1165.surfaceOfId("minecraft:end_highlands").config().getTopMaterial().getBlock());
+        assertEquals(Blocks.WARPED_NYLIUM, BiomeTerrain1165.surfaceOfId("minecraft:warped_forest").config().getTopMaterial().getBlock());
+        assertEquals(Blocks.GRASS_BLOCK, BiomeTerrain1165.surfaceOfId("minecraft:plains").config().getTopMaterial().getBlock());
     }
 
     @Test

@@ -16,6 +16,7 @@ final class McHostIndex1201 implements HostIndex {
 
     private final Mc1201Hierarchy h;
     private final java.util.function.UnaryOperator<String> classes;
+    private final String source;
 
     McHostIndex1201(Mc1201Hierarchy h) {
         this(h, c -> null);
@@ -23,8 +24,19 @@ final class McHostIndex1201 implements HostIndex {
 
     /** {@code classes}: the class table's mapping (stand-ins included), null for a class it does not map. */
     McHostIndex1201(Mc1201Hierarchy h, java.util.function.UnaryOperator<String> classes) {
+        this(h, classes, null);
+    }
+
+    /** {@code source}: the version of the jar the asked hooks come from, or null. */
+    McHostIndex1201(Mc1201Hierarchy h, java.util.function.UnaryOperator<String> classes, String source) {
         this.h = h;
         this.classes = classes;
+        this.source = source;
+    }
+
+    @Override
+    public String source() {
+        return source;
     }
 
     @Override

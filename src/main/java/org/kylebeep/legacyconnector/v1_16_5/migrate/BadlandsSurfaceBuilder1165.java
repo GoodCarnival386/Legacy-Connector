@@ -51,6 +51,7 @@ public class BadlandsSurfaceBuilder1165 extends SurfaceBuilder1165 {
     }
 
     /** 1.16 {@code apply(...)} with the base configuration type (the method a 1.16 subclass's override and {@code super} call name). */
+    @Override
     public void apply(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
             BlockState defaultFluid, int seaLevel, long seed, SurfaceBuilderConfig1165 config) {
         int lx = x & 15;
