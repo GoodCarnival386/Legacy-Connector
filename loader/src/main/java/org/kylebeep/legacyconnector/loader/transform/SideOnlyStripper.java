@@ -30,7 +30,7 @@ public final class SideOnlyStripper {
     private SideOnlyStripper() {}
 
     /**
-     * Creative-listing methods ({@code Block.getSubBlocks}, {@code Item.getSubItems}; srg and mapped names) are annotated client-only in
+     * Creative-listing methods ({@code Block.getSubBlocks}, {@code Item.getSubItems} and the ones naming an item's tabs; srg and mapped names) are client-only in
      * Forge, but the layer asks them on both sides: they decide which subtypes (and so which registry keys) a legacy item has, and a
      * dedicated server without them registers other keys than its clients (the join fails with "registries with unknown keys").
      */

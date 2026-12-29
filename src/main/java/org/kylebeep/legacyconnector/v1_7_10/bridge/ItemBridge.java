@@ -1006,7 +1006,7 @@ public final class ItemBridge {
         String namespace = owner != null ? owner.modernId : Ids.modernModId(item.getClass().getName().replaceFirst("\\..*", ""));
         ResourceLocation base = ResourceLocation.fromNamespaceAndPath(namespace, name);
         List<Integer> own = vanillaKinds(item);
-        MOD_ITEMS.add(item); // its icons, models and colours
+        if (MOD_ITEMS.stream().noneMatch(known -> known == item)) MOD_ITEMS.add(item); // its icons, models and colours
         for (int meta : discoverMetas(item)) {
             if (own.contains(meta) || item.mcc$variants.containsKey(meta)) continue;
             item.mcc$variants.put(meta, LegacyRegistrar.register(BuiltInRegistries.ITEM, variantId(item, base, meta), new LegacyItemAdapter(item, meta, properties(item))));

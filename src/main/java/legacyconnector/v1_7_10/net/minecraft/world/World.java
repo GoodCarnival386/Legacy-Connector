@@ -844,7 +844,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             int min = lvl().getMinBuildHeight();
             int passes = org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(min);
             int pass = deep ? org.kylebeep.legacyconnector.core.worldgen.OreSpread.passIndex(deepShift(), min, passes) : 0;
-            if (org.kylebeep.legacyconnector.core.worldgen.OreSpread.swapsOre(current, state)) return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuseSwap(x, y, z, pass);
+            if (org.kylebeep.legacyconnector.core.worldgen.OreSpread.swapsOre(current, state)) return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuseSwap(x, y, z, pass, min);
             int vein = ore ? org.kylebeep.legacyconnector.core.worldgen.OreSpread.veinPass(x, y, z, passes, this::mcc$ground) : 0;
             return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuse(ore, false, pass, deep && deepShift() == min, vein);
         }
@@ -1381,7 +1381,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (org.kylebeep.legacyconnector.core.worldgen.OreSpread.swapsOre(there, state)) {
             int min = lvl().getMinBuildHeight(), shift = deep ? deepShift() : 0;
             return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuseSwap(p.getX(), p.getY() - deepShift(), p.getZ(),
-                    org.kylebeep.legacyconnector.core.worldgen.OreSpread.passIndex(shift, min, org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(min)));
+                    org.kylebeep.legacyconnector.core.worldgen.OreSpread.passIndex(shift, min, org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(min)), min);
         }
         if (!there.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) return deep;
         return org.kylebeep.legacyconnector.core.worldgen.OreSpread.farOreOfOtherPass(p.getX(), p.getY() - deepShift(), p.getZ(), deep ? deepShift() : 0, lvl().getMinBuildHeight(), this::mcc$ground);

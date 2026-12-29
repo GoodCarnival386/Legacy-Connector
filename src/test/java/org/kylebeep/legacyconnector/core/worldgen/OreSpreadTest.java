@@ -142,12 +142,31 @@ class OreSpreadTest {
             OreSpread.reset();
             int kept = OreSpread.veinPass(x, 20, 0, passes);
             for (int pass = 0; pass <= passes; pass++) {
-                assertEquals(pass != kept, OreSpread.refuseSwap(x + 3, 21, 4, pass));
-                assertFalse(OreSpread.refuseSwap(x + 200, 21, 4, pass), "far from the layer: a generator replacing single ores");
+                assertEquals(pass != kept, OreSpread.refuseSwap(x + 3, 21, 4, pass, -64));
+                assertFalse(OreSpread.refuseSwap(x + 200, 21, 4, pass, -64), "far from the layer: a generator replacing single ores");
             }
         }
         OreSpread.reset();
-        for (int pass = 0; pass <= passes; pass++) assertFalse(OreSpread.refuseSwap(0, 21, 4, pass), "no layer is being laid");
+    }
+
+    @Test
+    void aGeneratorThatOnlySwapsOresHasOneTryPerOre() {
+        OreSpread.reset();
+        int passes = OreSpread.deepPasses(-64);
+        int[] kept = new int[passes + 1];
+        for (int modern = -64; modern < 80; modern++) {
+            for (int x = 0; x < 64; x++) {
+                int tries = 0;
+                for (int pass = 0; pass <= passes; pass++) {
+                    int legacy = modern - (pass == 0 ? 0 : OreSpread.bottomOfPass(-64, passes - pass));
+                    if (legacy < 0 || OreSpread.refuseSwap(x, legacy, 7, pass, -64)) continue;
+                    tries++;
+                    kept[pass]++;
+                }
+                assertEquals(1, tries, "y " + modern);
+            }
+        }
+        for (int n : kept) assertTrue(n > 0, "every pass has a share");
     }
 
     @Test
