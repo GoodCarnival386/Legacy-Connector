@@ -99,6 +99,10 @@ public final class ReflectiveEventBus {
 
         boolean isCanceled(Object event);
 
+        /** The listeners of this priority are next (Forge's lists had a marker before each priority's listeners, which set the event's phase). */
+        default void phase(Object event, int priority) {
+        }
+
         /** The legacy mod the code registering a listener belongs to (FML kept that mod active while it ran its handlers), or null. */
         default Object currentOwnerToken() {
             return null;
@@ -586,6 +590,7 @@ public final class ReflectiveEventBus {
         for (int i = 0, count = targets.size(); i < count; i++) {
             Listener l = targets.get(i);
             int index = i;
+            if (i == 0 || targets.get(i - 1).priority != l.priority) adapter.phase(event, l.priority);
             boolean canceledBefore = adapter.isCanceled(event);
             if (!l.receiveCanceled && canceledBefore) continue;
             if (l.generic != null && !ofType(event, l.generic)) continue;
