@@ -204,7 +204,7 @@ public final class BuiltinRegistries1192 {
         org.kylebeep.legacyconnector.v1_16_5.world.BiomeTerrain1165.named(key.location(), value);
         if (registry instanceof WritableRegistry<T> writable) {
             try {
-                return writable.register(key, value, RegistrationInfo.BUILT_IN);
+                return writable.register(key, legacyconnector.v1_20_1.ForgeApi1201.registryEntry(registry, value), RegistrationInfo.BUILT_IN);
             } catch (IllegalStateException e) {
                 if (!String.valueOf(e.getMessage()).contains("frozen")) throw e;
                 // Forge's registries were open while mods constructed; NeoForge's are frozen until their RegisterEvent: the entry goes in there, and the
@@ -326,11 +326,12 @@ public final class BuiltinRegistries1192 {
         return value == null ? null : keyBeforeWorld(key, value);
     }
 
-    /** The id of a mod entry registered in code before any world (null for any other value). */
+    /** The id of a mod entry registered in code before any world, or of one of the game's own handed out by then (null for any other value). */
     @SuppressWarnings("unchecked")
     public static ResourceLocation keyBeforeWorld(ResourceKey<? extends Registry<?>> key, Object value) {
         if (value == null || !KEYS.containsValue(key)) return null;
-        return ((MappedRegistry<Object>) (MappedRegistry<?>) local(key)).getKey(value);
+        ResourceLocation own = ((MappedRegistry<Object>) (MappedRegistry<?>) local(key)).getKey(value);
+        return own != null ? own : bootstrapName(key, value);
     }
 
     public static Map<ResourceKey<? extends Registry<?>>, Registry<?>> standIns() {
@@ -456,6 +457,22 @@ public final class BuiltinRegistries1192 {
         }
     }
 
+    /** The ids of the game's own entries of a world generation registry, in the order of their names; none when its bootstrap cannot be built. */
+    private static List<ResourceKey<?>> vanillaIds(ResourceKey<? extends Registry<?>> registry) {
+        if (vanillaDataFailed) return List.of();
+        try {
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            Optional<net.minecraft.core.HolderLookup.RegistryLookup<Object>> lookup = (Optional) vanillaLookup().lookup((ResourceKey) registry);
+            List<ResourceKey<?>> ids = new java.util.ArrayList<>();
+            lookup.ifPresent(l -> l.listElementIds().forEach(ids::add));
+            ids.sort(java.util.Comparator.comparing(ResourceKey::location));
+            return ids;
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("The game's own {} could not be listed before a world", registry.location(), e);
+            return List.of();
+        }
+    }
+
     /** The id of an object {@link #vanillaValue} handed out, or null. */
     public static ResourceLocation vanillaName(Object value) {
         return value == null ? null : VANILLA_NAMES.get(value);
@@ -561,6 +578,9 @@ public final class BuiltinRegistries1192 {
         private final ResourceKey<? extends Registry<Object>> key;
         /** What mods registered before a world existed: answers lookups until one does. */
         private final MappedRegistry<Object> local;
+        /** The last {@link #withVanilla}, and how many entries of mods it holds (entries are only ever added). */
+        private Registry<Object> walked;
+        private int walkedOwn;
 
         StandInHandler(ResourceKey<? extends Registry<Object>> key) {
             this.key = key;
@@ -607,7 +627,7 @@ public final class BuiltinRegistries1192 {
                 Object entry = vanillaEntryBeforeWorld(method, args);
                 if (entry != null) return entry;
             }
-            if (target == local && key.equals(Registries.NOISE_SETTINGS) && WALKS.contains(method.getName())) target = withVanilla();
+            if (target == local && (key.equals(Registries.NOISE_SETTINGS) || key.equals(Registries.BIOME)) && WALKS.contains(method.getName())) target = withVanilla();
             Object out = call(method, target, args);
             // template pools only: a mod copies one to extend it (Pools1192.registerOrOverride); other entries handed out would be written into mods'
             // data inline (whole vanilla objects) where 1.19.2 wrote a reference
@@ -654,13 +674,20 @@ public final class BuiltinRegistries1192 {
                 "holders", "size");
 
         /**
-         * What mods registered so far and the game's own noise settings, for code that goes through the registry before a world exists: 1.16 to 1.19.2
-         * held vanilla's settings by then. 1.16/1.17 mods add their structures' spacing to {@code structureSettings()} of every entry at common setup, and
-         * some nowhere else, so an empty registry left their structures without a grid. Noise settings only, the registry mods go through for that.
+         * What mods registered so far and the game's own noise settings or biomes, for code that goes through the registry before a world exists: 1.16 to
+         * 1.19.2 held vanilla's by then. 1.16/1.17 mods add their structures' spacing to {@code structureSettings()} of every entry at common setup, and
+         * some nowhere else, so an empty registry left their structures without a grid. A mod with a biome source of its own lists the biomes it places from
+         * all biomes of the Nether's or the End's category (BYG's default config): with the mods' alone, vanilla's never came up in either dimension.
+         * These two registries only, the ones mods go through for that.
          */
         private Registry<Object> withVanilla() {
+            synchronized (local) {
+                Registry<Object> known = walked;
+                if (known != null && walkedOwn == local.size()) return known;
+            }
             MappedRegistry<Object> all = new MappedRegistry<>(key, Lifecycle.stable());
-            for (ResourceKey<?> id : List.of(NoiseGeneratorSettings.OVERWORLD, NoiseGeneratorSettings.LARGE_BIOMES, NoiseGeneratorSettings.AMPLIFIED,
+            for (ResourceKey<?> id : key.equals(Registries.BIOME) ? vanillaIds(Registries.BIOME)
+                    : List.of(NoiseGeneratorSettings.OVERWORLD, NoiseGeneratorSettings.LARGE_BIOMES, NoiseGeneratorSettings.AMPLIFIED,
                     NoiseGeneratorSettings.NETHER, NoiseGeneratorSettings.END, NoiseGeneratorSettings.CAVES, NoiseGeneratorSettings.FLOATING_ISLANDS)) {
                 @SuppressWarnings("unchecked")
                 ResourceKey<Object> k = (ResourceKey<Object>) id;
@@ -673,6 +700,8 @@ public final class BuiltinRegistries1192 {
             }
             synchronized (local) {
                 for (Map.Entry<ResourceKey<Object>, Object> e : local.entrySet()) all.register(e.getKey(), e.getValue(), RegistrationInfo.BUILT_IN);
+                walked = all;
+                walkedOwn = local.size();
             }
             return all;
         }

@@ -320,11 +320,11 @@ public final class Round16Compat {
     // ------------------------------------------------------------------ recipes
 
     /**
-     * The 1.20.1 {@code SingleItemMaker} a serializer was built with, as 1.21.1's recipe factory (no recipe id any more: a placeholder is passed, a recipe
-     * that needs its id reads it from the holder).
+     * The 1.20.1 {@code SingleItemMaker} a serializer was built with, as 1.21.1's recipe factory (which has no recipe id any more: the id is that of the
+     * recipe being read).
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static SingleItemRecipe.Factory<?> singleItemFactory(LegacySingleItemMaker maker) {
-        return (group, ingredient, result) -> (SingleItemRecipe) maker.create(UNKNOWN_RECIPE_ID, group, ingredient, result);
+        return (group, ingredient, result) -> (SingleItemRecipe) maker.create(RecipeCompat.idForSerializer(), group, ingredient, result);
     }
 }

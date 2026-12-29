@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>A mod's own subclass is made by its {@code ModDimension} for the level of its dimension ({@link #ofMod}); the dimension's type, generator and
  * client effects come from it ({@code v1_15_2/world/ModDimensions1152}).
  */
-public abstract class LegacyDimension1152 {
+public abstract class LegacyDimension1152 implements ForgeDimension1152 {
     /** Vanilla's table (the same in 1.15.2 and 1.21.1), written out so this class's initialiser does not load DimensionType. */
     protected static final float[] MOON_BRIGHTNESS_PER_PHASE = {1.0F, 0.75F, 0.5F, 0.25F, 0.0F, 0.25F, 0.5F, 0.75F};
 

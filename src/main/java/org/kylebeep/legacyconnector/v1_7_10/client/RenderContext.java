@@ -3107,12 +3107,13 @@ public final class RenderContext {
                 // the eye cube sits inside the claw), but a shader pack's entity pass showed it as a solid red cube on every claw
                 if (TextureAlpha.sparse(texture)) return DISCARD;
                 RenderType cutout = RenderType.entityCutoutNoCull(texture);
-                return buffers.getBuffer(programmed(s, cullable ? statedState(s, cutout, true) : cutout));
+                return buffers.getBuffer(programmed(s, statedState(s, cutout, cullable)));
             }
             return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.translucent(texture, false), cullable), LegacyFixedFunction.Kind.LIT));
         }
         RenderType solid = RenderType.entityCutoutNoCull(texture);
-        return buffers.getBuffer(fixed(s, cullable ? statedState(s, solid, true) : solid, LegacyFixedFunction.Kind.LIT));
+        // two-sided boxes keep the depth function too: a dying dragon's tail, drawn "equal" over what its second picture left, was solid
+        return buffers.getBuffer(fixed(s, statedState(s, solid, cullable), LegacyFixedFunction.Kind.LIT));
     }
 
     /** Model boxes: the legacy alpha test and fog (see LegacyFixedFunction). */

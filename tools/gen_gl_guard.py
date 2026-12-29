@@ -42,6 +42,12 @@ CUSTOM = {("GL11", "glCullFace"): f"{FLUSH}.mcc$cullFace(p0);",
           ("GL11", "glViewport"): f"{FLUSH}.mcc$beforeTargetChange();\n            org.lwjgl.opengl.GL11.glViewport(p0, p1, p2, p3);",
           ("GL14", "glBlendColor"): f"{FLUSH}.mcc$beforeGlChange(0x8009);\n            org.lwjgl.opengl.GL14.glBlendColor(p0, p1, p2, p3);",
           ("GL14", "glBlendEquation"): f"{FLUSH}.mcc$beforeGlChange(0x8009);\n            org.lwjgl.opengl.GL14.glBlendEquation(p0);",
+          # a legacy framebuffer's depthBuffer is a texture today
+          ("GL30", "glBindRenderbuffer"): "org.kylebeep.legacyconnector.client.SharedDepth.bind(p0, p1);",
+          ("GL30", "glFramebufferRenderbuffer"): "org.kylebeep.legacyconnector.client.SharedDepth.attach(p0, p1, p2, p3);",
+          # depth and stencil between formats the driver refuses to blit
+          ("GL30", "glBlitFramebuffer"): f"{FLUSH}.mcc$beforeTargetChange();\n            org.kylebeep.legacyconnector.client.WorldLastDepth.using();\n"
+                                         "            org.kylebeep.legacyconnector.client.DepthBlits.blit(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9);",
           ("GL30", "glBindFramebuffer"): "legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.func_153171_g(p0, p1);"}
 # glBegin geometry that gives its texture coordinates per unit: unit 0's are the ones the emulated immediate mode draws with (glTexCoord2*)
 UNIT0_COORDS = {f"glMultiTexCoord2{t}": f"glTexCoord2{t}" for t in "fdis"}

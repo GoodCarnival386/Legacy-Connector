@@ -168,6 +168,17 @@ public final class LateGaps1201 {
         return PositionSource.STREAM_CODEC.decode(ExplosionCompat.registryBuf(buf));
     }
 
+    /** 1.21.1's {@code PositionSourceType.codec()} of a mod's own type. */
+    public static com.mojang.serialization.MapCodec<?> positionSourceMapCodec(Object type) {
+        return EntityCompat.toMapCodec(((LegacyPositionSourceType) type).codec());
+    }
+
+    /** 1.21.1's {@code PositionSourceType.streamCodec()} of a mod's own type: its 1.20.1 reader and writer. */
+    public static net.minecraft.network.codec.StreamCodec<FriendlyByteBuf, PositionSource> positionSourceStreamCodec(Object type) {
+        LegacyPositionSourceType old = (LegacyPositionSourceType) type;
+        return net.minecraft.network.codec.StreamCodec.of(old::write, old::read);
+    }
+
     /** {@code GameTestHelper.makeMockSurvivalPlayer()}. */
     public static Player mockSurvivalPlayer(GameTestHelper helper) {
         return helper.makeMockPlayer(GameType.SURVIVAL);

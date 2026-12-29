@@ -3,6 +3,7 @@ package legacyconnector.v1_12_2.net.minecraft.client.model;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
+import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityWolf;
 import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
 
 /** 1.12.2 wolf model (boxes as vanilla's): sits, wags, tilts its head when interested and shakes itself dry. */
@@ -73,10 +74,10 @@ public class ModelWolf extends ModelBase {
 
     @Override
     public void setLivingAnimations(EntityLivingBase entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTickTime) {
-        var wolf = entitylivingbaseIn != null && entitylivingbaseIn.mcc$entity instanceof net.minecraft.world.entity.animal.Wolf w ? w : null;
+        var wolf = entitylivingbaseIn instanceof EntityWolf w ? w : null;
         boolean angry = wolf != null && wolf.isAngry();
         wolfTail.rotateAngleY = angry ? 0.0F : MathHelper.cos(limbSwing * 0.6662F) * 1.4F * limbSwingAmount;
-        if (wolf != null && wolf.isInSittingPose()) {
+        if (wolf != null && wolf.isSitting()) {
             wolfMane.setRotationPoint(-1.0F, 16.0F, -3.0F);
             wolfMane.rotateAngleX = ((float) Math.PI * 2F / 5F);
             wolfMane.rotateAngleY = 0.0F;
@@ -107,10 +108,10 @@ public class ModelWolf extends ModelBase {
             wolfLeg4.rotateAngleX = MathHelper.cos(limbSwing * 0.6662F) * 1.4F * limbSwingAmount;
         }
         if (wolf != null) {
-            wolfHeadMain.rotateAngleZ = wolf.getHeadRollAngle(partialTickTime) + wolf.getBodyRollAngle(partialTickTime, 0.0F);
-            wolfMane.rotateAngleZ = wolf.getBodyRollAngle(partialTickTime, -0.08F);
-            wolfBody.rotateAngleZ = wolf.getBodyRollAngle(partialTickTime, -0.16F);
-            wolfTail.rotateAngleZ = wolf.getBodyRollAngle(partialTickTime, -0.2F);
+            wolfHeadMain.rotateAngleZ = wolf.getInterestedAngle(partialTickTime) + wolf.getShakeAngle(partialTickTime, 0.0F);
+            wolfMane.rotateAngleZ = wolf.getShakeAngle(partialTickTime, -0.08F);
+            wolfBody.rotateAngleZ = wolf.getShakeAngle(partialTickTime, -0.16F);
+            wolfTail.rotateAngleZ = wolf.getShakeAngle(partialTickTime, -0.2F);
         }
     }
 

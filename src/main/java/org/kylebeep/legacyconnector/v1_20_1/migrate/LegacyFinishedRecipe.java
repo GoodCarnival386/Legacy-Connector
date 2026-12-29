@@ -11,6 +11,8 @@ public interface LegacyFinishedRecipe {
         net.minecraft.world.item.crafting.RecipeSerializer<?> type = getType();
         net.minecraft.resources.ResourceLocation typeId = type == null ? null : net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER.getKey(type);
         if (typeId != null) json.addProperty("type", typeId.toString());
+        // Forge's own type is in no registry of 1.21.1; a mod's recipe around such a one asks it for the type (Moonlight's)
+        else if (type == legacyconnector.v1_20_1.net.minecraftforge.common.crafting.ConditionalRecipe.SERIALZIER) json.addProperty("type", "forge:conditional");
         serializeRecipeData(json);
         return json;
     }
