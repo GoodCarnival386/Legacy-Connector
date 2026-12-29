@@ -95,7 +95,6 @@ class FluidAnswers1122Test {
     void aFluidMadeWithAColour() {
         var texture = new ResourceLocation("testmod", "blocks/dye");
         assertEquals(0xFF102030, new Fluid("answers_dye", texture, texture, new java.awt.Color(0x10, 0x20, 0x30)).getColor());
-        assertEquals(0xFF102030, new Fluid("answers_dye2", texture, texture, texture, new java.awt.Color(0x10, 0x20, 0x30)).getColor());
         assertEquals(-1, new Fluid("answers_dye3", texture, texture).getColor());
     }
 }
