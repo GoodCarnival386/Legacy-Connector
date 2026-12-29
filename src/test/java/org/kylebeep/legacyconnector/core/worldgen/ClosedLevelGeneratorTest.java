@@ -68,4 +68,12 @@ class ClosedLevelGeneratorTest {
         assertTrue(generator.bySeed.isEmpty(), "what was made from the level is gone");
         assertEquals(1, generator.made);
     }
+
+    @Test
+    void closingALevelDoesNotBuildAnUnusedGenerator() throws ReflectiveOperationException {
+        OfTheWorld generator = new OfTheWorld();
+        LevelBoundGenerator.closed(Allocated.withGenerator(generator));
+        assertTrue(generator.bySeed.isEmpty());
+        assertEquals(0, generator.made, "closing must not call the lazy biome-source getter");
+    }
 }
