@@ -203,7 +203,7 @@ public final class EntityBridge {
 
     /** The view already made for a modern entity, or null (no view is created). */
     public static Entity existing(net.minecraft.world.entity.Entity modern) {
-        return modern == null ? null : VIEWS.get(modern);
+        return knownView(modern);
     }
 
     private static Entity create(net.minecraft.world.entity.Entity modern) {

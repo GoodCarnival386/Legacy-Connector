@@ -153,6 +153,8 @@ public final class ReflectiveEventBus {
         final String name;
         final Class<?> generic;
         final Object ownerToken;
+        /** What the log's repair calls this handler, made once: it is handed over after every call. */
+        final String ranBefore;
         /** Last event class already checked against {@link #CANCELLERS}, avoiding per-cancel String + map work on hot events. */
         volatile Class<?> lastReportedCancelClass;
 
@@ -165,6 +167,7 @@ public final class ReflectiveEventBus {
             this.name = name;
             this.generic = generic;
             this.ownerToken = ownerToken;
+            this.ranBefore = "legacy event handler " + name;
         }
     }
 
@@ -634,7 +637,7 @@ public final class ReflectiveEventBus {
         } catch (org.kylebeep.legacyconnector.core.worldgen.StoppedRun stop) {
             throw stop; // a generator posted the event and its run ends here: no failure of the handler's
         } catch (Throwable t) {
-            org.kylebeep.legacyconnector.core.SafeLog.repairAfter("legacy event handler " + l.name);
+            org.kylebeep.legacyconnector.core.SafeLog.repairAfter(l.ranBefore);
             org.kylebeep.legacyconnector.core.LegacyLifecycle.handlerFailed(l.ownerToken);
             FailureHandler own = failureHandler;
             if (own != null) own.failed(event, listenersFor(eventClass), index, t);
@@ -670,7 +673,7 @@ public final class ReflectiveEventBus {
                     && !(org.kylebeep.legacyconnector.core.LegacyLifecycle.isLoading() && (!(t instanceof VirtualMachineError) || t instanceof StackOverflowError))
                     && !(t instanceof org.spongepowered.asm.mixin.transformer.throwables.IllegalClassLoadError)) throw err;
         } finally {
-            org.kylebeep.legacyconnector.core.SafeLog.repairAfter("legacy event handler " + l.name);
+            org.kylebeep.legacyconnector.core.SafeLog.repairAfter(l.ranBefore);
             try {
                 if (hudToken != null) hud.exit(hudToken);
             } finally {

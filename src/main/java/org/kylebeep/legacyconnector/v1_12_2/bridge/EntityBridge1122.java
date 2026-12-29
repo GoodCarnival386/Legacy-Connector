@@ -30,7 +30,11 @@ public final class EntityBridge1122 {
 
     static {
         org.kylebeep.legacyconnector.core.ViewSweeper.register("1.12.2 entity", ENTITIES,
-                org.kylebeep.legacyconnector.core.ViewLiveness::entityGone);
+                modern -> {
+                    if (!org.kylebeep.legacyconnector.core.ViewLiveness.entityGone(modern)) return false;
+                    mirror(modern, null);
+                    return true;
+                });
     }
 
     private EntityBridge1122() {}
@@ -41,6 +45,19 @@ public final class EntityBridge1122 {
     private static void remember(net.minecraft.world.entity.Entity modern, Entity view) {
         if (!(modern instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122)) OWN_VIEWS.note(view.getClass());
         ENTITIES.put(modern, view);
+        mirror(modern, view);
+    }
+
+    /** Keeps a view on its entity too (perf.entityViewCache). The map stays the record of all views, for saving and sweeping. */
+    private static void mirror(net.minecraft.world.entity.Entity modern, Entity view) {
+        if (org.kylebeep.legacyconnector.core.perf.Perf.ENTITY_VIEW_CACHE
+                && modern instanceof org.kylebeep.legacyconnector.core.perf.LegacyEntitySlots slots) slots.legacyconnector$setSlot1122(view);
+    }
+
+    /** The view an entity has, or null: from the entity itself where it is kept there, else from the map. */
+    private static Entity known(net.minecraft.world.entity.Entity modern) {
+        if (modern instanceof org.kylebeep.legacyconnector.core.perf.LegacyEntitySlots slots && slots.legacyconnector$slot1122() instanceof Entity view) return view;
+        return ENTITIES.get(modern);
     }
 
     /** Hosts and views for {@link org.kylebeep.legacyconnector.core.EntityViewSearch}. */
@@ -80,7 +97,7 @@ public final class EntityBridge1122 {
         if (modern instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity part && part.legacy() instanceof Entity legacy) return legacy;
         // a host knows its own: the map is asked for the game's entities only (none yet while the host is being made)
         if (modern instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122 host && host.mcc$legacy() instanceof Entity legacy) return legacy;
-        Entity view = ENTITIES.get(modern);
+        Entity view = known(modern);
         if (view != null) return view;
         synchronized (ENTITIES) {
             view = ENTITIES.get(modern);
@@ -137,7 +154,7 @@ public final class EntityBridge1122 {
 
     /** The view already made for a modern entity, or null (no view is created). */
     public static Entity existing(net.minecraft.world.entity.Entity modern) {
-        return modern == null ? null : ENTITIES.get(modern);
+        return modern == null ? null : known(modern);
     }
 
     /**
