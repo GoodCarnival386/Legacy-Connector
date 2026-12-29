@@ -284,10 +284,47 @@ public final class BlockEntity1165 {
         if (be instanceof TickableBlockEntity1165 t) t.tick();
     };
 
-    /** The ticker the block gives, or {@link #TICKER} for a legacy ticking block entity when the block gives none. */
-    @SuppressWarnings("unchecked")
+    /** Per block entity class: whether it has a {@code tick()} body, not only the interface (its 1.16 body was the game's class's, which has none today). */
+    private static final ClassValue<Boolean> OWN_TICK = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return !java.lang.reflect.Modifier.isAbstract(type.getMethod("tick").getModifiers());
+            } catch (NoSuchMethodException e) {
+                return false;
+            }
+        }
+    };
+
+    /** Whether the block entity, or its type, was made by a mod for 1.13.2 to 1.16.5. */
+    private static boolean writtenUpTo1165(BlockEntity be) {
+        if (WRITTEN_UP_TO_1165.get(be.getClass())) return true;
+        var type = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());
+        return type != null && upTo1165(Forge1201Runtime.sourceVersion(type.getNamespace()));
+    }
+
+    /** {@link #tickerFor(BlockEntityTicker, BlockEntity, boolean)} on the side the block entity's level is on. */
     public static <T extends BlockEntity> BlockEntityTicker<T> tickerFor(BlockEntityTicker<T> fromBlock, BlockEntity be) {
-        if (!(be instanceof TickableBlockEntity1165)) return fromBlock;
+        Level level = be.getLevel();
+        return tickerFor(fromBlock, be, level != null && level.isClientSide);
+    }
+
+    /**
+     * The ticker the block gives, or {@link #TICKER} for a legacy ticking block entity when the block gives none. One that leaves its tick to the game's
+     * furnace, hopper, chest or the like gets the game's ({@link GameTicks1165}): the game's blocks give theirs to the game's own types only.
+     */
+    public static <T extends BlockEntity> BlockEntityTicker<T> tickerFor(BlockEntityTicker<T> fromBlock, BlockEntity be, boolean clientSide) {
+        return tickerFor(fromBlock, be, clientSide, BlockEntity1165::writtenUpTo1165);
+    }
+
+    @SuppressWarnings("unchecked")
+    static <T extends BlockEntity> BlockEntityTicker<T> tickerFor(BlockEntityTicker<T> fromBlock, BlockEntity be, boolean clientSide,
+            java.util.function.Predicate<BlockEntity> writtenUpTo1165) {
+        if (!(be instanceof TickableBlockEntity1165) || !OWN_TICK.get(be.getClass())) {
+            if (fromBlock != null) return fromBlock;
+            BlockEntityTicker<BlockEntity> game = GameTicks1165.ticker(be, clientSide);
+            return game != null && writtenUpTo1165.test(be) ? (BlockEntityTicker<T>) game : null;
+        }
         // a 1.16 furnace, hive or chest subclass that overrides tick() (and may call super.tick()) is ticked through it, as 1.16 did, not by the game's
         // ticker (a chest's lid: a mod chest counting its own viewers opened its lid in its tick, the game's lid controller never hears of them)
         if (fromBlock != null && !(be instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity)

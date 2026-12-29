@@ -293,6 +293,16 @@ public final class GlCompat {
         org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$drawBuffers(buffer);
     }
 
+    /** {@code glBindRenderbuffer} of GL30 and its extensions, by whose number a mod may mean the game's depth buffer. */
+    public static void glBindRenderbuffer(int target, int renderbuffer) {
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL30.glBindRenderbuffer(target, renderbuffer);
+    }
+
+    /** {@code glFramebufferRenderbuffer} of GL30 and its extensions: the game's depth buffer too. */
+    public static void glFramebufferRenderbuffer(int target, int attachment, int renderbufferTarget, int renderbuffer) {
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL30.glFramebufferRenderbuffer(target, attachment, renderbufferTarget, renderbuffer);
+    }
+
     /** EXT_framebuffer_object: the status check of a framebuffer that was never created reads as complete. */
     public static int glCheckFramebufferStatusEXT(int target) {
         return 36053;

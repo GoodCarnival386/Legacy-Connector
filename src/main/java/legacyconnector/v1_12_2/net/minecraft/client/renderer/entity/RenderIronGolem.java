@@ -2,6 +2,7 @@ package legacyconnector.v1_12_2.net.minecraft.client.renderer.entity;
 
 import legacyconnector.v1_12_2.net.minecraft.client.model.ModelIronGolem;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerIronGolemFlower;
 import legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityIronGolem;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 
@@ -11,6 +12,7 @@ public class RenderIronGolem extends RenderLiving<EntityIronGolem> {
 
     public RenderIronGolem(RenderManager renderManagerIn) {
         super(renderManagerIn, new ModelIronGolem(), 0.5F);
+        addLayer(new LayerIronGolemFlower(this));
     }
 
     @Override

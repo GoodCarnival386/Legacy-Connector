@@ -47,6 +47,33 @@ class LiveStacks1122Test {
         }
     }
 
+    /** A mod takes the held stack, then calls the game's part of its item's method, which wears the hoe or counts the block down. */
+    @Test
+    void theStackAModTookIsTheOneTheGamesPartChanges() {
+        Object owner = new Object();
+        Slot slot = new Slot(new ItemStack(Items.IRON_HOE));
+        Slot blocks = new Slot(new ItemStack(Items.STICK, 4));
+        try {
+            var mods = LiveStacks1122.view(owner, "hand", slot);
+            var games = LiveStacks1122.live(owner, LiveStacks1122.view(owner, "hand", slot));
+            assertSame(mods, games);
+            slot.stack.setDamageValue(3); // the game's own wear, on the modern stack
+            assertEquals(3, mods.getItemDamage());
+
+            var taken = LiveStacks1122.view(owner, "off", blocks);
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setInteger("Mode", 1);
+            taken.setTagCompound(tag); // changed before the call: written, not lost
+            LiveStacks1122.live(owner, taken).shrink(1);
+            assertEquals(3, taken.getCount());
+            assertEquals(3, blocks.stack.getCount());
+            assertEquals(1, blocks.stack.get(DataComponents.CUSTOM_DATA).copyTag().getInt("Mode"));
+        } finally {
+            LiveStacks1122.forget(owner, "hand");
+            LiveStacks1122.forget(owner, "off");
+        }
+    }
+
     @Test
     void anotherSlotKeySeesAStackConsumedBeforeTheRead() {
         Object owner = new Object();

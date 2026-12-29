@@ -59,6 +59,32 @@ class ScreenBackgroundGate1201Test {
         assertTrue(calls.contains("backgroundDrawingNow") && calls.contains("renderTransparentBackground") && calls.contains("renderBg"), calls.toString());
     }
 
+    /** Whether the gate of a mod screen below {@code parent} draws the gradient before it asks if the screen itself wants one. */
+    private static boolean gradientUnasked(String parent) {
+        String container = "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen";
+        ClassNode game = screen(parent, false);
+        game.superName = container;
+        ClassNode n = screen("my/FurnaceScreen", false);
+        n.superName = parent;
+        Mc1201Migration.apply(n, new Mc1201Hierarchy().add(game).add(n));
+        List<String> calls = new ArrayList<>();
+        for (MethodNode m : n.methods) {
+            if (!m.name.equals("renderBackground") || !m.desc.equals(DESC)) continue;
+            for (var insn : m.instructions) if (insn instanceof org.objectweb.asm.tree.MethodInsnNode c) calls.add(c.name);
+        }
+        assertTrue(calls.contains("renderBg") && calls.stream().filter("renderTransparentBackground"::equals).count() == 1, calls.toString());
+        return calls.indexOf("renderTransparentBackground") < calls.indexOf("backgroundDrawingNow");
+    }
+
+    /** 1.13.2 to 1.20.1's own windows began {@code render} with the dark background, the two shared base classes did not. */
+    @Test
+    void aScreenBelowTheGamesFurnaceWindowIsDarkenedAsTheGamesRenderDid() {
+        String inventory = "net/minecraft/client/gui/screens/inventory/";
+        assertTrue(gradientUnasked(inventory + "AbstractFurnaceScreen"));
+        assertTrue(gradientUnasked(inventory + "ItemCombinerScreen"));
+        assertFalse(gradientUnasked(inventory + "EffectRenderingInventoryScreen"));
+    }
+
     @Test
     void aMixinExtendingScreenDoesNotGetTheGate() {
         ClassNode n = screen("my/mixin/ContainerScreenMixin", true);

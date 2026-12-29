@@ -49,12 +49,12 @@ public class SoundEvent extends IForgeRegistryEntry.Impl<SoundEvent> {
         ResourceLocation name = soundName != null ? soundName : getRegistryName();
         if (name == null) return null;
         var id = net.minecraft.resources.ResourceLocation.tryBuild(UnitIds1122.modernModId(name.getNamespace()),
-                name.getPath().toLowerCase(java.util.Locale.ROOT));
+                org.kylebeep.legacyconnector.core.Ids.normalizePath(name.getPath())); // as the keys of the mod's sounds.json ("aztec roar")
         if (id == null) return null;
         var registered = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(id);
         m = registered != null ? registered : net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id);
         mcc$modern = m;
-        if (getRegistryName() != null && !getRegistryName().equals(soundName)) NAMED.put(m.getLocation(), this);
+        if (getRegistryName() != null && (!getRegistryName().equals(soundName) || !id.getPath().equals(name.getPath()))) NAMED.put(m.getLocation(), this);
         return m;
     }
 

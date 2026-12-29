@@ -173,6 +173,8 @@ public final class Forge1201Runtime {
         org.kylebeep.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201::contribute);
         org.kylebeep.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylebeep.legacyconnector.v1_18_2.migrate.Paintings1182::contribute);
         org.kylebeep.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylebeep.legacyconnector.v1_20_1.migrate.DungeonMobs1201::contribute);
+        // the plants that keep farmland, which Forge's farmland asked and 1.21.1's looks up in a tag
+        org.kylebeep.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylebeep.legacyconnector.v1_20_1.migrate.FarmlandPlants1201::contribute);
         org.kylebeep.legacyconnector.v1_20_1.migrate.CuriosSlots1201.install();
         // the map icon sheet legacy models and code name (1.20.5 split it into single icons)
         org.kylebeep.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylebeep.legacyconnector.v1_20_1.client.MapIcons1201::contribute);

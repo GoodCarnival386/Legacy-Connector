@@ -2,6 +2,7 @@ package legacyconnector.v1_12_2.net.minecraft.client.model;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
+import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntitySheep;
 
 /** 1.12.2 sheep body (the shorn sheep): a quadruped with a long head that lowers while the sheep eats grass. */
 public class ModelSheep2 extends ModelQuadruped {
@@ -32,13 +33,12 @@ public class ModelSheep2 extends ModelQuadruped {
 
     /** 1.12's {@code EntitySheep.getHeadRotationPointY}: how far the head is lowered to eat (the modern sheep's eat animation). */
     static float mcc$headRotationPointY(Entity entity, float partialTicks) {
-        if (entity != null && entity.mcc$entity instanceof net.minecraft.world.entity.animal.Sheep sheep) return sheep.getHeadEatPositionScale(partialTicks);
-        return 0.0F;
+        return entity instanceof EntitySheep sheep ? sheep.getHeadRotationPointY(partialTicks) : 0.0F;
     }
 
     /** 1.12's {@code EntitySheep.getHeadRotationAngleX}: the head's pitch, nodding while it eats. */
     static float mcc$headRotationAngleX(Entity entity, float partialTicks) {
-        if (entity != null && entity.mcc$entity instanceof net.minecraft.world.entity.animal.Sheep sheep) return sheep.getHeadEatAngleScale(partialTicks);
+        if (entity instanceof EntitySheep sheep) return sheep.getHeadRotationAngleX(partialTicks);
         return entity == null ? 0.0F : Entity.mcc$get$rotationPitch(entity) * 0.017453292F;
     }
 }

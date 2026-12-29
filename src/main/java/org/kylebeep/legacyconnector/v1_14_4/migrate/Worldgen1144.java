@@ -23,9 +23,13 @@ public final class Worldgen1144 {
         return Features1171.decorated(Features1171.configured(feature, config), ((FeatureDecorator1171) decorator).configured(decoratorConfig));
     }
 
-    /** {@code new ChestBlock(properties)}: 1.15 added the chest's block entity type, which 1.14 fixed as the vanilla chest's. */
+    /**
+     * {@code new ChestBlock(properties)}: 1.15 added the chest's block entity type, which the game's search for a chest compares. 1.14 took any
+     * {@code ChestBlockEntity} it found, so the type is that of the block's own chest: with vanilla's a mod's chest had no inventory for the block,
+     * a hopper or its other half.
+     */
     public static java.util.function.Supplier<net.minecraft.world.level.block.entity.BlockEntityType<? extends net.minecraft.world.level.block.entity.ChestBlockEntity>> chestType() {
-        return () -> net.minecraft.world.level.block.entity.BlockEntityType.CHEST;
+        return new OwnChestType();
     }
 
     /** 1.14's {@code SimpleRandomFeatureConfig(features, configurations)}: one of the features, each as likely. */

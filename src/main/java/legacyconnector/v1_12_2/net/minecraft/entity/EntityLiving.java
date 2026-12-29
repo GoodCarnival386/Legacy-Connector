@@ -879,20 +879,20 @@ public abstract class EntityLiving extends EntityLivingBase {
         }
     }
 
-    /** Enchants the equipment by difficulty (the modern enchanting of spawn equipment). */
+    /**
+     * Enchants the equipment by difficulty as 1.12.2 did: what the main hand holds and the four armour pieces, not the off hand's, with what the enchanting table
+     * may give, so neither treasure (mending) nor a curse.
+     */
     protected void setEnchantmentBasedOnDifficulty(legacyconnector.v1_12_2.net.minecraft.world.DifficultyInstance difficulty) {
-        Mob m = mcc$mob();
-        if (m == null || !(m.level() instanceof net.minecraft.server.level.ServerLevel sl) || difficulty == null) return;
+        if (difficulty == null) return;
         float f = difficulty.getClampedAdditionalDifficulty();
-        for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) {
-            // 1.12.2: what the main hand holds and the four armour pieces, not the off hand's
-            if (slot != net.minecraft.world.entity.EquipmentSlot.MAINHAND && slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR) continue;
-            var stack = m.getItemBySlot(slot);
-            if (!stack.isEmpty() && rand.nextFloat() < (slot.getType() == net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR ? 0.5F : 0.25F) * f) {
-                var enchanted = net.minecraft.world.item.enchantment.EnchantmentHelper.enchantItem(m.getRandom(), stack, (int) (5.0F + f * rand.nextInt(18)),
-                        sl.registryAccess(), java.util.Optional.empty());
-                m.setItemSlot(slot, enchanted);
-            }
+        for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
+            boolean armour = slot.getSlotType() == EntityEquipmentSlot.Type.ARMOR;
+            if (!armour && slot != EntityEquipmentSlot.MAINHAND) continue;
+            ItemStack stack = getItemStackFromSlot(slot);
+            if (stack.isEmpty() || rand.nextFloat() >= (armour ? 0.5F : 0.25F) * f) continue;
+            setItemStackToSlot(slot, legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.addRandomEnchantment(rand, stack,
+                    (int) (5.0F + f * rand.nextInt(18)), false));
         }
     }
 

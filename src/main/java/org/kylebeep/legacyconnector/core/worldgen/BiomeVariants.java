@@ -124,6 +124,15 @@ public final class BiomeVariants {
         }
     }
 
+    /**
+     * What the layers of {@code source} make of land with these biomes: in them, between them, at the sea and in their rivers.
+     *
+     * @param exists whether the world has a biome
+     */
+    public static Set<ResourceKey<Biome>> reached(Source source, Set<ResourceKey<Biome>> land, java.util.function.Predicate<ResourceKey<Biome>> exists) {
+        return new Rules(source, land, k -> false, exists, 0).all;
+    }
+
     /** The biome of a place by climate before variants; the climate need not be the place's own. */
     interface Land {
         ResourceKey<Biome> at(Climate.TargetPoint climate, int x, int z);

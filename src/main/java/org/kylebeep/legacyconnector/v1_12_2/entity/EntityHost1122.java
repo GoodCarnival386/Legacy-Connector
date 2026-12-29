@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_12_2.entity;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.entity.EntityLeashKnot;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.CompoundTag;
@@ -392,6 +393,26 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
     public boolean shouldRenderAtSqrDistance(double distance) {
         if (legacy != null && Hosts1122.answers(legacy.getClass(), "isInRangeToRenderDist", double.class)) return legacy.isInRangeToRenderDist(distance);
         return super.shouldRenderAtSqrDistance(distance);
+    }
+
+    // ------------------------------------------------------------------ a mod's own leash knot
+
+    /** The game moves the host itself (a command, a packet): a knot goes to the middle of the block then as well. */
+    @Override
+    public void setPos(double x, double y, double z) {
+        if (legacy instanceof EntityLeashKnot) super.setPos(EntityLeashKnot.mcc$middle(x), EntityLeashKnot.mcc$middle(y), EntityLeashKnot.mcc$middle(z));
+        else super.setPos(x, y, z);
+    }
+
+    @Override
+    protected net.minecraft.world.phys.AABB makeBoundingBox() {
+        return legacy instanceof EntityLeashKnot ? EntityLeashKnot.mcc$box(getX(), getY(), getZ()).mcc$modern() : super.makeBoundingBox();
+    }
+
+    /** Where the game's own knot holds a lead: that one stands 0.375 up in its block, this one in the middle. */
+    @Override
+    public net.minecraft.world.phys.Vec3 getRopeHoldPosition(float partialTicks) {
+        return legacy instanceof EntityLeashKnot ? getPosition(partialTicks).add(0.0D, 0.075D, 0.0D) : super.getRopeHoldPosition(partialTicks);
     }
 
     // ------------------------------------------------------------------ size

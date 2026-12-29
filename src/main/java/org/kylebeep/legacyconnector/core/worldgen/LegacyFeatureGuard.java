@@ -63,6 +63,26 @@ public final class LegacyFeatureGuard {
         return legacyModIn(error, mods::contains);
     }
 
+    /**
+     * {@link #legacyModIn(Throwable)} for an error that came out of {@code feature}. After many throws from one place the VM throws the same kind of
+     * error without a stack ({@code OmitStackTraceInFastThrow}); it is charged to the mod whose code threw that kind in this feature before.
+     */
+    public static String legacyModIn(Object feature, Throwable error) {
+        String mod = legacyModIn(error);
+        return mod != null || !stackless(error) ? mod : THREW.get(kind(feature, error));
+    }
+
+    /** The mod (or the layer) by feature class and kind of error, see {@link #legacyModIn(Object, Throwable)}. */
+    private static final Map<String, String> THREW = new ConcurrentHashMap<>();
+
+    private static String kind(Object feature, Throwable error) {
+        return feature.getClass().getName() + " " + error.getClass().getName();
+    }
+
+    private static boolean stackless(Throwable error) {
+        return error.getCause() == null && error.getStackTrace().length == 0;
+    }
+
     static String legacyModIn(Throwable error, java.util.function.Predicate<String> hosted) {
         java.util.Set<Throwable> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for (Throwable t = error; t != null && seen.add(t); t = t.getCause()) {
@@ -94,6 +114,7 @@ public final class LegacyFeatureGuard {
     /** A feature that is no legacy mod's threw from {@code mod}'s code: logged once per mod and feature class, then counted, as {@link #failed}. */
     public static void failedIn(String mod, Object feature, BlockPos origin, Throwable error) {
         Class<?> type = feature.getClass();
+        THREW.putIfAbsent(kind(feature, error), mod);
         long n = FAILURES_IN.computeIfAbsent(mod + " " + type.getName(), k -> new AtomicLong()).incrementAndGet();
         if (n == 1) {
             LOG.error("Legacy mod {}'s code threw inside feature {} while a chunk generated at {}; the feature places nothing there (logged once, counted after)",

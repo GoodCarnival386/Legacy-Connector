@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_13_2.migrate;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -34,6 +35,18 @@ class MainBus1132Test {
             Class<?> c = Class.forName((String) name, false, getClass().getClassLoader());
             assertTrue(Event.class.isAssignableFrom(c) && IModBusEvent.class.isAssignableFrom(c), c.getName());
         }
+    }
+
+    /** A handler subscribed by the annotation of its class is kept by the loader; a listener a mod adds itself is moved here. Both know the same events. */
+    @Test
+    void theLoaderKnowsTheSameEvents() throws Exception {
+        Field here = MainBus1132.class.getDeclaredField("EVENTS");
+        here.setAccessible(true);
+        Field loader = Class.forName("org.kylebeep.legacyconnector.loader.transform.ForgeBusDefault1201").getDeclaredField("MAIN_BUS_1132");
+        loader.setAccessible(true);
+        Set<String> names = new java.util.TreeSet<>();
+        for (Object name : (Set<?>) loader.get(null)) names.add(((String) name).replace('/', '.'));
+        assertEquals(new java.util.TreeSet<>((Set<?>) here.get(null)), names);
     }
 
     @Test

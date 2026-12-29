@@ -312,6 +312,20 @@ public class Block {
 
     // ------------------------------------------------------------------ builder-style setters
 
+    /**
+     * What {@code ask} answers while an unnamed block goes by {@code name}; null when it has a name. Mods register the block inside their
+     * {@code setBlockName}, before the name is stored.
+     */
+    public final <T> T mcc$unnamedAs(String name, java.util.function.Supplier<T> ask) {
+        if (this.unlocalizedName != null) return null;
+        this.unlocalizedName = name;
+        try {
+            return ask.get();
+        } finally {
+            this.unlocalizedName = null;
+        }
+    }
+
     public Block setBlockName(String name) {
         this.unlocalizedName = name;
         return this;

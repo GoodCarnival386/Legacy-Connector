@@ -388,6 +388,11 @@ public final class JavaCompatRedirects {
             staticToStatic("org/lwjgl/opengl/ARBDrawBuffers", "glDrawBuffersARB", d, gl, "glDrawBuffers");
             staticToStatic("org/lwjgl/opengl/ATIDrawBuffers", "glDrawBuffersATI", d, gl, "glDrawBuffers");
         }
+        // the game's depth buffer by its number, a texture today (SharedDepth)
+        for (String[] fbo : new String[][] {{gl30, ""}, {"org/lwjgl/opengl/ARBFramebufferObject", ""}, {"org/lwjgl/opengl/EXTFramebufferObject", "EXT"}}) {
+            staticToStatic(fbo[0], "glBindRenderbuffer" + fbo[1], "(II)V", gl, "glBindRenderbuffer");
+            staticToStatic(fbo[0], "glFramebufferRenderbuffer" + fbo[1], "(IIII)V", gl, "glFramebufferRenderbuffer");
+        }
         // Apple's extension of the same functions: LWJGL 3 has no class for it
         String apple = "org/lwjgl/opengl/APPLEVertexArrayObject";
         staticToStatic(apple, "glBindVertexArrayAPPLE", "(I)V", gl, "glBindVertexArrayARB");

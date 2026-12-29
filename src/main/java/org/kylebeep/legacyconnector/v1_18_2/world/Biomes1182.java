@@ -233,7 +233,8 @@ public final class Biomes1182 {
 
     private static final class ClientAccess {
         static RegistryAccess get() {
-            var level = net.minecraft.client.Minecraft.getInstance().level;
+            var game = net.minecraft.client.Minecraft.getInstance();
+            var level = game == null ? null : game.level; // mods ask while they load
             return level == null ? null : level.registryAccess();
         }
     }

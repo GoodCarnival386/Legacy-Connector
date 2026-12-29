@@ -323,6 +323,7 @@ public final class LoadGuard1201 {
     static <T extends Event> Consumer<T> legacyListener(String modId, Consumer<T> listener, boolean containLoadFailures, java.util.function.BooleanSupplier loaded,
             java.util.function.Predicate<Class<?>> additive) {
         java.util.Set<Class<?>> ranOnce = ConcurrentHashMap.newKeySet();
+        java.util.Set<Class<?>> failedLoading = ConcurrentHashMap.newKeySet();
         java.util.concurrent.atomic.AtomicBoolean dropped = new java.util.concurrent.atomic.AtomicBoolean();
         return event -> {
             if (dropped.get()) return;
@@ -382,8 +383,13 @@ public final class LoadGuard1201 {
                     return;
                 }
                 if (!containLoadFailures || !(event instanceof IModBusEvent)) sneaky(t);
-                else if (!loaded.getAsBoolean()) fail(modId, event.getClass().getSimpleName(), t);
-                else if (additive.test(event.getClass())) failGame(modId, event.getClass().getSimpleName(), t, true);
+                else if (!loaded.getAsBoolean()) {
+                    failedLoading.add(event.getClass());
+                    fail(modId, event.getClass().getSimpleName(), t);
+                }
+                // a handler contained while the game loaded (the model bake) is contained on the next reload too: rethrown there, F3+T failed and put
+                // the player out of the world for a failure the game had started with
+                else if (additive.test(event.getClass()) || failedLoading.contains(event.getClass())) failGame(modId, event.getClass().getSimpleName(), t, true);
                 else sneaky(t);
             }
         };

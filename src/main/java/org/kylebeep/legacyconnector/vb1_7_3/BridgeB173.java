@@ -72,7 +72,7 @@ public final class BridgeB173 {
             if (LegacyLifecycle.isFailed(mod.modernId)) continue;
             if (item instanceof BlockItem && item.id >= Block.BETA_LIMIT && VanillaB173.isVanillaId(item.id))
                 LOG.warn("b1.7.3 block id {} of {} is also a vanilla item id: its item is that vanilla item; give the block another id in the mod's config", item.id, mod.legacyId);
-            if (VanillaB173.isVanillaId(item.id) && VanillaB173.modernItem(item.id, 0) != null) {
+            if (VanillaB173.replacesItem(item)) {
                 // mods re-create vanilla items at their ids to change them (NetherCraft's tools): they stay the vanilla items
                 item.mcc$modern = VanillaB173.modernItem(item.id, 0);
                 replaced++;

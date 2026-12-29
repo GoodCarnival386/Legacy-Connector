@@ -146,19 +146,40 @@ public final class Generators1165 {
     /** The dimension type a 1.16 {@code LevelStem} was given as a supplier, as a holder. */
     public static Holder<DimensionType> dimensionType(Supplier<DimensionType> type) {
         if (type instanceof RegistrySuppliers1165.HolderSupplier<DimensionType> h) return h.holder();
-        DimensionType value = type.get();
-        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server != null) {
-            Registry<DimensionType> registry = server.registryAccess().registryOrThrow(Registries.DIMENSION_TYPE);
-            var key = registry.getResourceKey(value);
-            if (key.isPresent()) return registry.getHolderOrThrow(key.get());
-        }
-        return Holder.direct(value);
+        return DimensionTypes1165.holder(null, type.get());
     }
 
-    /** 1.16 {@code new WorldGenSettings(seed, generateFeatures, bonusChest, dimensions)}. */
+    /**
+     * 1.16 {@code new WorldGenSettings(seed, generateFeatures, bonusChest, dimensions)}. The settings kept the registry they were given and answered it
+     * from {@code dimensions()}, so what a mod changed in it afterwards counted: the map 1.21.1 holds is a view of that registry.
+     */
     public static WorldGenSettings worldGenSettings(long seed, boolean generateFeatures, boolean bonusChest, net.minecraft.core.MappedRegistry<LevelStem> dimensions) {
-        return new WorldGenSettings(new WorldOptions(seed, generateFeatures, bonusChest), new WorldDimensions(dimensions));
+        return new WorldGenSettings(new WorldOptions(seed, generateFeatures, bonusChest), new WorldDimensions(new Stems(dimensions)));
+    }
+
+    /** The dimensions of settings a mod built: a view of the mod's registry. */
+    private static final class Stems extends java.util.AbstractMap<ResourceKey<LevelStem>, LevelStem> {
+        private final net.minecraft.core.MappedRegistry<LevelStem> registry;
+
+        Stems(net.minecraft.core.MappedRegistry<LevelStem> registry) {
+            this.registry = registry;
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public LevelStem get(Object key) {
+            return key instanceof ResourceKey<?> k ? registry.get((ResourceKey<LevelStem>) k) : null;
+        }
+
+        @Override
+        public boolean containsKey(Object key) {
+            return get(key) != null;
+        }
+
+        @Override
+        public java.util.Set<Map.Entry<ResourceKey<LevelStem>, LevelStem>> entrySet() {
+            return registry.entrySet();
+        }
     }
 
     /** 1.16 {@code WorldGenSettings.withOverworld(dimensionTypes, dimensions, generator)}: the dimensions with the overworld's generator replaced. */
@@ -170,8 +191,12 @@ public final class Generators1165 {
         return out;
     }
 
-    /** 1.16 {@code settings.dimensions()} (a registry; a map of stems since 1.19.3). */
+    /**
+     * 1.16 {@code settings.dimensions()} (a registry; a map of stems since 1.19.3): the registry itself for settings a mod built, else a copy (the
+     * game's own settings cannot be changed in place).
+     */
     public static net.minecraft.core.MappedRegistry<LevelStem> dimensions(WorldGenSettings settings) {
+        if (settings.dimensions().dimensions() instanceof Stems stems) return stems.registry;
         net.minecraft.core.MappedRegistry<LevelStem> out = new net.minecraft.core.MappedRegistry<>(Registries.LEVEL_STEM, com.mojang.serialization.Lifecycle.stable());
         settings.dimensions().dimensions().forEach((k, v) -> out.register(k, v, net.minecraft.core.RegistrationInfo.BUILT_IN));
         return out;
@@ -223,7 +248,7 @@ public final class Generators1165 {
 
     /** 1.16 {@code registry.register(key, value, lifecycle)}: the value (1.21.1 answers its holder and takes registration info). */
     public static Object register(net.minecraft.core.MappedRegistry<Object> registry, ResourceKey<Object> key, Object value, com.mojang.serialization.Lifecycle lifecycle) {
-        registry.register(key, value, new net.minecraft.core.RegistrationInfo(java.util.Optional.empty(), lifecycle));
+        registry.register(key, legacyconnector.v1_20_1.ForgeApi1201.registryEntry(registry, value), new net.minecraft.core.RegistrationInfo(java.util.Optional.empty(), lifecycle));
         return value;
     }
 

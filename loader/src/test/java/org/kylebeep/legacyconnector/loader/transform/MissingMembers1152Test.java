@@ -58,6 +58,31 @@ class MissingMembers1152Test implements Opcodes {
     }
 
     @Test
+    void entityRenderingPassesTheRenderedEntityToTheFrameHelpers() {
+        String renderer = "net/minecraft/client/renderer/entity/EntityRenderer";
+        String playerRenderer = "net/minecraft/client/renderer/entity/player/PlayerRenderer";
+        String entity = "Lnet/minecraft/world/entity/Entity;", player = "Lnet/minecraft/client/player/AbstractClientPlayer;";
+        String pos = "Lnet/minecraft/core/BlockPos;", helper = LC + "v1_15_2/migrate/Client1152.";
+        String tagArgs = "Ljava/lang/String;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V";
+        for (String version : List.of("1.14.4", "1.15.2")) {
+            goesTo(call(version, INVOKEVIRTUAL, renderer, "renderNameTag", "(" + entity + tagArgs), helper + "entityFrame(" + entity + ")F");
+            goesTo(call(version, INVOKEVIRTUAL, playerRenderer, "renderNameTag", "(" + player + tagArgs), helper + "entityFrame(" + player + ")F");
+
+            ClassNode c = cls("test/LitRenderer", renderer);
+            MethodNode legacy = new MethodNode(ACC_PROTECTED, "getBlockLightLevel", "(" + entity + "F)I", null, null);
+            legacy.instructions.add(new InsnNode(ICONST_0));
+            legacy.instructions.add(new InsnNode(IRETURN));
+            legacy.maxStack = 1;
+            legacy.maxLocals = 3;
+            c.methods.add(legacy);
+            after(version, c);
+            MethodNode bridge = c.methods.stream().filter(m -> m.name.equals("getBlockLightLevel") && m.desc.equals("(" + entity + pos + ")I")).findFirst().orElseThrow();
+            assertTrue(java.util.Arrays.stream(bridge.instructions.toArray()).anyMatch(in -> in instanceof MethodInsnNode m
+                    && (m.owner + "." + m.name + m.desc).equals(helper + "partialTick(" + entity + pos + ")F")));
+        }
+    }
+
+    @Test
     void callsGoToTheirHelpers() {
         for (String version : new String[] {"1.14.4", "1.15.2"}) {
             goesTo(call(version, INVOKESTATIC, "com/mojang/blaze3d/shaders/Program", "compileShader",

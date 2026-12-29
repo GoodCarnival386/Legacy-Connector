@@ -27,7 +27,7 @@ public final class LegacyParticles {
             effects().clearEffects(null);
             return;
         }
-        if (!mc.isPaused()) effects().updateEffects();
+        if (!mc.isPaused() && org.kylebeep.legacyconnector.core.WorldRuns.now(mc.level)) effects().updateEffects();
     }
 
     private static final boolean CULL_BUILT_IN = org.kylebeep.legacyconnector.core.LegacyConfig.perfCullLegacyParticles();
