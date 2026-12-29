@@ -884,6 +884,11 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     public final legacyconnector.v1_12_2.net.minecraft.util.Timer timer = legacyconnector.v1_12_2.net.minecraft.util.Timer.mcc$client();
     /** The last 240 frame times (fed every frame by the layer). */
     public final legacyconnector.v1_12_2.net.minecraft.util.FrameTimer frameTimer = new legacyconnector.v1_12_2.net.minecraft.util.FrameTimer();
+
+    public legacyconnector.v1_12_2.net.minecraft.util.FrameTimer getFrameTimer() {
+        return frameTimer;
+    }
+
     /** Grabs and releases the cursor; a mod's own one is asked for the player's turning every frame. */
     public legacyconnector.v1_12_2.net.minecraft.util.MouseHelper mouseHelper = CLIENT ? new legacyconnector.v1_12_2.net.minecraft.util.MouseHelper() : null;
 

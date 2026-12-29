@@ -9,6 +9,9 @@ import net.minecraft.network.chat.Component;
  * to announce one they awarded themselves (Ars Magica's compendium).
  */
 public class GuiAchievement extends legacyconnector.v1_7_10.net.minecraft.client.gui.Gui {
+    /** The popups shown last, for {@link #clearAchievements}; client thread only. */
+    private static final java.util.ArrayDeque<SystemToast> SHOWN = new java.util.ArrayDeque<>();
+
     /** Pops up the achievement (its name and description). */
     public void displayAchievement(Achievement achievement) {
         show(achievement, "Achievement Get!");
@@ -33,8 +36,14 @@ public class GuiAchievement extends legacyconnector.v1_7_10.net.minecraft.client
     public void updateAchievementWindow() {
     }
 
-    /** Drops the queued popups; modern toasts are not queued here. */
+    /** Takes the popup away at once (a mod that showed its own text in it hides it again). */
     public void clearAchievements() {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null) return;
+        mc.execute(() -> {
+            SHOWN.forEach(SystemToast::forceHide);
+            SHOWN.clear();
+        });
     }
 
     public void func_146256_a(Achievement achievement) {
@@ -50,7 +59,11 @@ public class GuiAchievement extends legacyconnector.v1_7_10.net.minecraft.client
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         if (mc == null || mc.getToasts() == null) return;
         String name = achievement.getStatName() == null ? "" : achievement.getStatName().getUnformattedText();
-        mc.execute(() -> SystemToast.add(mc.getToasts(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION, Component.literal(title),
-                Component.literal(name)));
+        mc.execute(() -> {
+            SystemToast toast = new SystemToast(SystemToast.SystemToastId.PERIODIC_NOTIFICATION, Component.literal(title), Component.literal(name));
+            if (SHOWN.size() == 16) SHOWN.removeFirst();
+            SHOWN.add(toast);
+            mc.getToasts().addToast(toast);
+        });
     }
 }
