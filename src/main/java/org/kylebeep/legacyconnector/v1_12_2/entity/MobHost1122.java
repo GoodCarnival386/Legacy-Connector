@@ -41,6 +41,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     private boolean srpStationary;
     private float width = -1.0F;
     private float height = -1.0F;
+    /** The legacy entity gave a size of its own, 0 x 0 too. No start value: the game asks for the dimensions before this class is constructed. */
+    private boolean ownSize;
     private int failedTicks;
     private final HookState1122 hooks = new HookState1122();
     private ServerLevel dropLevel;
@@ -1600,13 +1602,14 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         if (width == this.width && height == this.height) return;
         this.width = width;
         this.height = height;
+        ownSize = width >= 0 && height >= 0;
         refreshDimensions();
     }
 
     @Override
     protected EntityDimensions getDefaultDimensions(Pose pose) {
         // without a size of its own a mob keeps the one its type was made with, and still has its own eyes
-        var size = width > 0 ? EntityDimensions.scalable(width, height) : super.getDefaultDimensions(pose);
+        var size = ownSize ? EntityDimensions.scalable(width, height) : super.getDefaultDimensions(pose);
         if (legacy == null || askingEyes) return size.withEyeHeight(legacy == null ? eyes = size.height() * 0.85F : size.height() * 0.85F);
         askingEyes = true;
         try {
