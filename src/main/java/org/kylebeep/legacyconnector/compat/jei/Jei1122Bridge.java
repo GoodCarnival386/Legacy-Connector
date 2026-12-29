@@ -60,6 +60,7 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
 
     @Override
     public void registerItemSubtypes(mezz.jei.api.registration.ISubtypeRegistration registration) {
+        if (onEmi()) return;
         interpretSubtypes();
         eachInterpreted((item, subtype) -> registration.registerSubtypeInterpreter(item, (stack, context) -> subtype.apply(stack)));
         listEveryStack(registration);
@@ -85,6 +86,7 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
 
     @Override
     public void registerIngredients(mezz.jei.api.registration.IModIngredientRegistration registration) {
+        if (onEmi()) return;
         ModIngredientTypes.clear();
         registerOwnTypes();
         for (var e : Helpers.MOD_INGREDIENTS.entrySet()) registerModType(registration, e.getKey(), e.getValue());
@@ -93,6 +95,7 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
     /** A plugin's own search index becomes the storage the modern JEI searches. */
     @Override
     public void registerAdvancedSearch(mezz.jei.api.registration.IAdvancedSearchRegistration registration) {
+        if (onEmi()) return;
         loadPlugins();
         for (var p : plugins) guard(p, "registerAdvancedSearch", () -> p.registerAdvancedSearch(factory -> Jei1122Search.replace(registration, factory)));
     }
@@ -106,6 +109,7 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
 
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
+        if (onEmi()) return;
         collect();
         for (Page c : categories) ((Category) c).icon = icon(c, registration.getJeiHelpers().getGuiHelper());
         if (!categories.isEmpty()) registration.addRecipeCategories(categories.toArray(new mezz.jei.api.recipe.category.IRecipeCategory[0]));
@@ -118,6 +122,7 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+        if (onEmi()) return;
         for (var cat : registry.catalysts) {
             List<RecipeType<?>> types = new ArrayList<>();
             for (String uid : cat.uids()) {
@@ -151,6 +156,7 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
+        if (onEmi()) return;
         for (Page c : categories) if (!c.recipes.isEmpty()) registration.addRecipes(((Category) c).type, c.recipes);
         registerVanillaRecipes(registration);
         for (var info : registry.info) {
@@ -214,6 +220,7 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
     /** Recipe registry plugins (a plugin answering lookups itself) are the modern recipe manager plugins, for the bridged categories. */
     @Override
     public void registerAdvanced(mezz.jei.api.registration.IAdvancedRegistration registration) {
+        if (onEmi()) return;
         if (registry.registryPlugins.isEmpty()) return;
         registration.addRecipeManagerPlugin(new mezz.jei.api.recipe.advanced.IRecipeManagerPlugin() {
             @Override
@@ -256,14 +263,7 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
             public <T> List<T> getRecipes(mezz.jei.api.recipe.category.IRecipeCategory<T> category) {
                 List<T> out = new ArrayList<>();
                 if (!(category instanceof Category c)) return out;
-                for (var p : registry.registryPlugins) {
-                    try {
-                        var wrappers = p.getRecipeWrappers(c.legacy);
-                        if (wrappers != null) for (Object w : wrappers) out.add((T) new Recipe((IRecipeWrapper) w, c));
-                    } catch (RuntimeException | LinkageError e) {
-                        if (FAILED.add(p.getClass())) LOG.warn("1.12.2 JEI registry plugin {} failed: {}", p.getClass().getName(), e.toString());
-                    }
-                }
+                for (Recipe r : pluginRecipes(c)) out.add((T) r);
                 return out;
             }
         });
@@ -398,6 +398,7 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
 
     @Override
     public void registerRecipeTransferHandlers(mezz.jei.api.registration.IRecipeTransferRegistration registration) {
+        if (onEmi()) return;
         Jei1122Fill.register(registration, registry.transfers, uid -> {
             for (Page c : categories) if (c.uid.equals(uid)) return (Category) c;
             return null;
@@ -406,6 +407,7 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
 
     @Override
     public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+        if (onEmi()) return;
         registerGhosts(registration);
         Jei1122Screens.register(registration, registry.globalHandlers, registry.screenHandlers);
         if (registry.clickAreas.isEmpty() && registry.guiHandlers.isEmpty()) return;
@@ -468,8 +470,7 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
                 // a recipe of one of the fluid's tagged stacks (a real potion) says nothing about the bare one
                 if (java.util.stream.Stream.concat(in.stream(), made.stream()).noneMatch(i -> i.getIngredient() instanceof net.neoforged.neoforge.fluids.FluidStack f
                         && f.getFluid() == placeholder.getFluid() && f.getComponentsPatch().isEmpty())) continue;
-                var kept = FluidUseRule.onBothSides(itemsOf(in), itemsOf(made));
-                var parts = new FluidUseRule.Recipe(partsOf(in, kept, placeholder), partsOf(made, kept, placeholder));
+                var parts = useOf(in.stream().map(o -> o.getIngredient()).toList(), made.stream().map(o -> o.getIngredient()).toList(), placeholder);
                 out.add(parts);
                 if (!FluidUseRule.onlyMovesBetweenContainers(parts)) {
                     LOG.info("The plain {} stays in the item list: a recipe of {} uses it, {} -> {}", net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(placeholder.getFluid()),
@@ -480,36 +481,9 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
         }
     }
 
-    private static List<FluidUseRule.Part> partsOf(List<? extends mezz.jei.api.ingredients.ITypedIngredient<?>> side, java.util.Set<net.minecraft.world.item.Item> kept,
-            net.neoforged.neoforge.fluids.FluidStack placeholder) {
-        List<FluidUseRule.Part> out = new ArrayList<>();
-        for (var ingredient : side) {
-            out.add(ingredient.getIngredient() instanceof net.minecraft.world.item.ItemStack item && kept.contains(item.getItem())
-                    ? FluidUseRule.Part.CONTAINER : partOf(ingredient, placeholder));
-        }
-        return out;
-    }
-
-    private static List<net.minecraft.world.item.Item> itemsOf(List<? extends mezz.jei.api.ingredients.ITypedIngredient<?>> side) {
-        List<net.minecraft.world.item.Item> out = new ArrayList<>();
-        for (var ingredient : side) if (ingredient.getIngredient() instanceof net.minecraft.world.item.ItemStack s && !s.isEmpty()) out.add(s.getItem());
-        return out;
-    }
-
-    private static FluidUseRule.Part partOf(mezz.jei.api.ingredients.ITypedIngredient<?> ingredient, net.neoforged.neoforge.fluids.FluidStack placeholder) {
-        Object value = ingredient.getIngredient();
-        if (value instanceof net.neoforged.neoforge.fluids.FluidStack fluid) {
-            return fluid.getFluid() == placeholder.getFluid() ? FluidUseRule.Part.SAME_FLUID : FluidUseRule.Part.OTHER_FLUID;
-        }
-        if (value instanceof net.minecraft.world.item.ItemStack item && !item.isEmpty()
-                && item.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM) != null) {
-            return FluidUseRule.Part.CONTAINER;
-        }
-        return FluidUseRule.Part.OTHER;
-    }
-
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
+        if (onEmi()) return;
         Jei1122Bridge.runtime = runtime;
         viewer = new Jei1122OnJei(this, runtime);
         List<net.minecraft.world.item.ItemStack> items = new ArrayList<>();
