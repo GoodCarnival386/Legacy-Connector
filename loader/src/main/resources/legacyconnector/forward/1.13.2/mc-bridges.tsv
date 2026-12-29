@@ -46,8 +46,6 @@ net/minecraft/world/level/block/Block	getRayTraceResult	(Lnet/minecraft/world/le
 net/minecraft/client/resources/model/UnbakedModel	bake	(Ljava/util/function/Function;Ljava/util/function/Function;Lorg/kylebeep/legacyconnector/v1_14_4/client/model/IModelState1144;ZLcom/mojang/blaze3d/vertex/VertexFormat;)Lnet/minecraft/client/resources/model/BakedModel;	bake	(Lnet/minecraft/client/resources/model/ModelBaker;Ljava/util/function/Function;Lnet/minecraft/client/resources/model/ModelState;)Lnet/minecraft/client/resources/model/BakedModel;	-	self:org/kylebeep/legacyconnector/v1_13_2/client/Models1132.bake:org/kylebeep/legacyconnector/v1_13_2/client/Models1132$OldBake	-
 # setLivingAnimations (1.14 prepareMobModel), taking a living entity
 net/minecraft/client/model/EntityModel	func_78086_a	(Lnet/minecraft/world/entity/LivingEntity;FFF)V	prepareMobModel	(Lnet/minecraft/world/entity/Entity;FFF)V	-	self:org/kylebeep/legacyconnector/v1_13_2/migrate/Model1132.prepareMobModel:org/kylebeep/legacyconnector/v1_13_2/migrate/Model1132$OldLivingAnimations	-
-# IEntityOwnable.getOwnerId of a mod's own entity
-net/minecraft/world/entity/OwnableEntity	func_184753_b	()Ljava/util/UUID;	getOwnerUUID	()Ljava/util/UUID;	-	-	-
 # a potion's own answers about its icon (mods bind the texture there)
 net/minecraft/world/effect/MobEffect	func_76400_d	()Z	func_76400_d	()Z	-	mark:org/kylebeep/legacyconnector/v1_13_2/migrate/EffectIcon1132$OwnHasIcon	-
 net/minecraft/world/effect/MobEffect	func_76392_e	()I	func_76392_e	()I	-	mark:org/kylebeep/legacyconnector/v1_13_2/migrate/EffectIcon1132$OwnIndex	-
@@ -69,7 +67,7 @@ net/minecraft/world/entity/Entity	func_70091_d	(Lnet/minecraft/world/entity/Move
 net/minecraft/world/entity/LivingEntity	func_191986_a	(FFF)V	travel	(Lnet/minecraft/world/phys/Vec3;)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132.fx@0,org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132.fy@0,org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132.fz@0	-	-
 net/minecraft/world/entity/projectile/AbstractArrow	func_203046_b	(Lnet/minecraft/world/phys/HitResult;)V	onHitEntity	(Lnet/minecraft/world/phys/EntityHitResult;)V	0	-	-
 # a tree's own growing (Features1132)
-org/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144	func_208519_a	(Ljava/util/Set;Lnet/minecraft/world/level/LevelAccessor;Ljava/util/Random;Lnet/minecraft/core/BlockPos;)Z	doPlace	(Ljava/util/Set;Lnet/minecraft/world/level/LevelSimulatedRW;Ljava/util/Random;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;)Z	0,org/kylebeep/legacyconnector/v1_13_2/migrate/Features1132.level@1,2,3	-	-
+org/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144	doPlace	(Ljava/util/Set;Lnet/minecraft/world/level/LevelAccessor;Ljava/util/Random;Lnet/minecraft/core/BlockPos;)Z	doPlace	(Ljava/util/Set;Lnet/minecraft/world/level/LevelSimulatedRW;Ljava/util/Random;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;)Z	0,org/kylebeep/legacyconnector/v1_13_2/migrate/Features1132.level@1,2,3	-	-
 # a loot function's own work
 net/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction	func_186553_a	(Lnet/minecraft/world/item/ItemStack;Ljava/util/Random;Lnet/minecraft/world/level/storage/loot/LootContext;)Lnet/minecraft/world/item/ItemStack;	run	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/storage/loot/LootContext;)Lnet/minecraft/world/item/ItemStack;	0,org/kylebeep/legacyconnector/v1_13_2/migrate/Loot1132.random@1,1	-	-
 # a bow that says itself what it shoots

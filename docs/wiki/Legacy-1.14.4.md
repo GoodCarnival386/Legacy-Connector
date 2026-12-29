@@ -175,8 +175,8 @@ The first structure run on a server built all 12 asked structures of need_more_s
 ## Slice 12 (2026-12-22, n1144): Biomes O' Plenty, the shared leftovers, first single-jar gaps. Compiled and unit tested, not gated, not run in a game
 
 - **Biomes O' Plenty 1.14.4 links fully** (offline translation): count, huge mushroom (`HugeMushroomConfiguration1144`) and one-argument spring configurations; on a dedicated server the setup
-  event's `getServerSupplier()` answers null until the server exists, `getProperties()` reads `server.properties`, `levelType` can be read and written (`DedicatedSetup1165`). The world is still
-  made with the preset the file names: a mod's own world type has none.
+  event's `getServerSupplier()` answers null until the server exists, `getProperties()` reads `server.properties`, `levelType` can be read and written (`DedicatedSetup1165`). A new
+  world is made with the type a mod writes there, or the one the file names (a mod's own world type is a world preset, [1.15.2](Legacy-1.15.2.md)).
 - **World:** `Level.isHumidAt` (to 1.19.2); a chunk's biomes as 256 columns (`ChunkBiomes1144`; writes into the array reach the chunk at the end of the tick, 4x4 columns share a cell);
   `LevelData.getDimensionData/setDimensionData` (`DimensionData1152`, saved data of the overworld, shared with 1.15.2; an old level.dat is not read); `End.END_SPAWN_POINT`; `ChestSearchCallback` (`Chests1144`).
 - **Rendering:** `BufferBuilder` post-editing (`putColorRGBA`, `putColorMultiplier`, `putBrightness4`, `putPosition`, `putColor4`), `noColor()`, the translation's fields; `GuiCheckBox` (also 1.15.2).
@@ -303,8 +303,8 @@ for 1.13.2 to 1.20.1 and, through `JavaCompatRedirects` and `LegacyRemapper`, fo
 They use 1.15.2's stand-ins (`v1_15_2/world`, `LegacyDimension1152`), which also have 1.14.4's shapes: the two-argument `Dimension` constructor with
 `updateLightRamp()`, biome source types and settings made empty, biome sources with `super()` asked `getBiome(x, z)` or `getNoiseBiome(x, z)`, generator steps
 without a region or biome manager. Carvers (`WorldCarver1165`) are asked in the shape the mod wrote: no biome function in 1.14.4, an `AtomicBoolean` for the opened
-surface before 1.16. A 1.14.4 biome source never says which biomes it has: the layer samples it and adds the other biomes of the same mods
-(`LegacyBiomeSource1152.sampled`). Not run on a server yet.
+surface before 1.16. A 1.14.4 biome source never says which biomes it has, and the game decorates only those a source names: every
+registered biome is named (`LegacyBiomeSource1152.withEveryBiome`), less one whose features contradict the order of the others (logged).
 
 ## Overrides nothing called any more (2026-12-23)
 

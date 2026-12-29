@@ -24,6 +24,7 @@ net/minecraft/world/gen/feature/CompositeFlowerFeature	net/minecraft/world/level
 net/minecraft/world/inventory/FurnaceFuelSlot	org/kylebeep/legacyconnector/v1_13_2/migrate/FuelSlot1132	hand
 net/minecraft/world/ILockableContainer	org/kylebeep/legacyconnector/v1_13_2/migrate/LockableContainer1132	hand
 net/minecraft/world/entity/ai/goal/target/NearestAttackableTargetGoal$Sorter	org/kylebeep/legacyconnector/v1_13_2/migrate/Sorter1132	hand
+net/minecraft/world/level/levelgen/feature/VillagePieces$Type	org/kylebeep/legacyconnector/v1_13_2/migrate/VillageType1132	hand
 # what the loot condition entity_properties asked (1.14: an entity predicate)
 net/minecraft/world/storage/loot/properties/EntityProperty	org/kylebeep/legacyconnector/v1_13_2/migrate/EntityProperty1132	hand
 net/minecraft/world/storage/loot/properties/EntityProperty$Serializer	org/kylebeep/legacyconnector/v1_13_2/migrate/EntityProperty1132$Serializer	hand
@@ -32,3 +33,7 @@ net/minecraft/world/storage/loot/properties/EntityOnFire	org/kylebeep/legacyconn
 net/minecraft/world/storage/loot/properties/EntityOnFire$Serializer	org/kylebeep/legacyconnector/v1_13_2/migrate/OnFireProperty1132$Serializer	hand
 # the type of the constants of the giant trees (mc-fields.tsv); it only added helpers to the plain tree
 net/minecraft/world/level/levelgen/feature/MegaTreeFeature	org/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144	hand
+net/minecraft/world/biome/BiomeCache	org/kylebeep/legacyconnector/v1_13_2/world/BiomeCache1132	hand
+net/minecraft/world/biome/BiomeCache$Entry	org/kylebeep/legacyconnector/v1_13_2/world/BiomeCache1132$Entry	hand
+net/minecraft/world/gen/area/AreaDimension	org/kylebeep/legacyconnector/v1_13_2/world/AreaDimension1132	hand
+net/minecraft/client/renderer/entity/model/IMultipassModel	org/kylebeep/legacyconnector/v1_13_2/client/SecondPassModel1132	hand
