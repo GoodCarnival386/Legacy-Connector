@@ -415,6 +415,14 @@ class MatchTest(unittest.TestCase):
         self.assertEqual(client.log_hit("IncompatibleClassChangeError", samples + "java.lang.IncompatibleClassChangeError: x"),
                          "java.lang.IncompatibleClassChangeError: x")
 
+    def test_a_dropped_renderer_fails_the_scenario(self):
+        log = "[Render thread/ERROR] Legacy Connector: the renderer a.b.TotemRenderer failed and is left out from now on (its blocks draw without it)\n"
+        plain = client.parse_scenario("x", "wait 1\nshot one")
+        self.assertIn("a.b.TotemRenderer", client.dropped_renderer(plain, log))
+        self.assertIsNone(client.dropped_renderer(plain, "fine"))
+        asks = client.parse_scenario("x", "wait 1\nlogabsent the renderer .* is left out from now on")
+        self.assertIsNone(client.dropped_renderer(asks, log))
+
     def test_control_answers(self):
         self.assertTrue(client.bad_control_answer("error: java.lang.NullPointerException"))
         self.assertTrue(client.bad_control_answer("use: no block in reach"))

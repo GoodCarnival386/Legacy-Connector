@@ -39,6 +39,11 @@ public final class OreList1122 extends NonNullList<ItemStack> {
         return list instanceof OreList1122 own ? own.registered : list;
     }
 
+    /** Whether the stacks are in a list a mod made, which it can change by itself. */
+    boolean wrapsAnother() {
+        return registered.getClass() != ArrayList.class;
+    }
+
     /** Whether a mod took this stack, which another version or a tag gives the name, out of the list. */
     public boolean tookOut(ItemStack stack) {
         return !takenOut.isEmpty() && (takenOut.contains(key(stack)) || takenOut.contains(List.of(stack.getItem(), OreDictionary.WILDCARD_VALUE)));
@@ -139,6 +144,7 @@ public final class OreList1122 extends NonNullList<ItemStack> {
                 own = true;
             }
             if (!own) registered.add(stack);
+            OreDictionary.mcc$put(name, stack);
         }
         if (!own) takenOut.add(key(old));
         if (!stack.isEmpty()) registering(stack);
@@ -151,6 +157,7 @@ public final class OreList1122 extends NonNullList<ItemStack> {
         java.util.Objects.requireNonNull(stack);
         synchronized (OreDictionary.class) {
             registered.add(Math.min(index, registered.size()), stack);
+            OreDictionary.mcc$put(name, stack);
         }
         if (!stack.isEmpty()) registering(stack);
         changed();
