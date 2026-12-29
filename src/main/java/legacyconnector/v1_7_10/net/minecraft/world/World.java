@@ -2224,6 +2224,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public boolean canBlockSeeTheSky(int x, int y, int z) {
         if (inDeepPass() && !shiftedPass()) return false; // the deep layer is buried (see mcc$aboveDeepLayer)
         BlockPos p = pos(x, y, z);
+        if (lvl() == null) return getChunkFromChunkCoords(x >> 4, z >> 4).canBlockSeeTheSky(x & 15, y, z & 15);
         // a chunk a generator cannot reach is 1.7.10's EmptyChunk: no sky; asking its height would write a crash report first
         if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(lvl(), x, z)) return false;
         mcc$awaitInTick(x, z);
@@ -2241,16 +2242,28 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** Brightness 0..1 (light level scaled by the dimension's ambient light curve). */
     public float getLightBrightness(int x, int y, int z) {
+        if (lvl() == null) return mcc$get$provider(this).lightBrightnessTable[Math.min(15, getBlockLightValue(x, y, z))];
         return lvl().getLightLevelDependentMagicValue(pos(x, y, z));
     }
 
     public int getBlockLightValue(int x, int y, int z) {
+        if (lvl() == null) return getBlockLightValue_do(x, y, z, true);
         if (lvl() instanceof net.minecraft.server.level.WorldGenRegion) return getFullBlockLightValue(x, y, z);
         mcc$awaitInTick(x, z);
         return lvl().getMaxLocalRawBrightness(pos(x, y, z));
     }
 
+    /** Whether 1.7.10 had no blocks there: beyond 30 million, light answers its default. */
+    private static boolean mcc$beyond(int x, int z) {
+        return x < -30000000 || z < -30000000 || x >= 30000000 || z >= 30000000;
+    }
+
     public int getSavedLightValue(EnumSkyBlock type, int x, int y, int z) {
+        if (lvl() == null) {
+            y = y < 0 ? 0 : y >= 256 ? 255 : y;
+            if (mcc$beyond(x, z) || !chunkExists(x >> 4, z >> 4)) return type.defaultLightValue;
+            return getChunkFromChunkCoords(x >> 4, z >> 4).getSavedLightValue(type, x & 15, y, z & 15);
+        }
         if (type == EnumSkyBlock.Sky && lvl() instanceof net.minecraft.server.level.WorldGenRegion) return mcc$unlitSky(x, y, z);
         return lvl().getBrightness(type == EnumSkyBlock.Sky ? net.minecraft.world.level.LightLayer.SKY : net.minecraft.world.level.LightLayer.BLOCK, pos(x, y, z));
     }
@@ -2299,6 +2312,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      * yet, it is what the legacy sky map had ({@link org.kylebeep.legacyconnector.core.worldgen.GenerationLight}).
      */
     public int getFullBlockLightValue(int x, int y, int z) {
+        if (lvl() == null) return y < 0 ? 0 : getChunkFromChunkCoords(x >> 4, z >> 4).getBlockLightValue(x & 15, Math.min(y, 255), z & 15, 0);
         if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(lvl(), x, z)) return 0; // as 1.7.10's EmptyChunk
         mcc$awaitInTick(x, z);
         BlockPos p = pos(x, y, z);
@@ -2314,6 +2328,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public int getLightBrightnessForSkyBlocks(int x, int y, int z, int min) {
         BlockPos p = pos(x, y, z);
         var level = lvl();
+        if (level == null) { // a mod's own world (Gadomancy draws golem cores in one) answers from the blocks and the light it says it has
+            int above = getSkyBlockTypeBrightness(EnumSkyBlock.Sky, x, y, z);
+            return above << 20 | Math.max(min, getSkyBlockTypeBrightness(EnumSkyBlock.Block, x, y, z)) << 4;
+        }
         int sky = mcc$skyLightAt(y, level.getMaxBuildHeight(), level.dimensionType().hasSkyLight(),
                 level.getBrightness(net.minecraft.world.level.LightLayer.SKY, p));
         int block = Math.max(min, level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, p));
@@ -3050,6 +3068,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      * crash report, which reads the machine's hardware (seconds each). A generator that compares its chunk with a fixed place asks that way in every chunk.
      */
     private net.minecraft.world.level.chunk.ChunkAccess mcc$chunkAccess(int cx, int cz) {
+        if (lvl() == null) return null;
         if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, cx, cz)) return null;
         try {
             return lvl().getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false);
@@ -3089,6 +3108,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
             return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, cx, cz) && region.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false) != null;
         }
+        if (lvl() == null) return false;
         return lvl() instanceof ServerLevel sl ? mcc$chunkReady(sl, cx, cz) : lvl().hasChunk(cx, cz);
     }
 
@@ -3985,6 +4005,15 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** The light level of the block (sky light less the time of day, or block light), as {@link #getBlockLightValue}. */
     public int getBlockLightValue_do(int x, int y, int z, boolean useNeighbours) {
+        if (lvl() == null) {
+            if (mcc$beyond(x, z)) return 15;
+            if (useNeighbours && getBlock(x, y, z).getUseNeighborBrightness()) {
+                int beside = Math.max(Math.max(getBlockLightValue_do(x + 1, y, z, false), getBlockLightValue_do(x - 1, y, z, false)),
+                        Math.max(getBlockLightValue_do(x, y, z + 1, false), getBlockLightValue_do(x, y, z - 1, false)));
+                return Math.max(getBlockLightValue_do(x, y + 1, z, false), beside);
+            }
+            return getFullBlockLightValue(x, y, z); // no level, no time of day
+        }
         if (y < mcc$buildBottom()) return 0;
         return getBlockLightValue(x, y, z);
     }
@@ -4628,6 +4657,15 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public int getSkyBlockTypeBrightness(EnumSkyBlock type, int x, int y, int z) {
+        if (lvl() == null) {
+            if (type == EnumSkyBlock.Sky && mcc$get$provider(this).hasNoSky) return 0;
+            y = Math.max(0, y);
+            if (y >= 256 || mcc$beyond(x, z) || !chunkExists(x >> 4, z >> 4)) return type.defaultLightValue;
+            if (!getBlock(x, y, z).getUseNeighborBrightness()) return getChunkFromChunkCoords(x >> 4, z >> 4).getSavedLightValue(type, x & 15, y, z & 15);
+            int beside = Math.max(Math.max(getSavedLightValue(type, x + 1, y, z), getSavedLightValue(type, x - 1, y, z)),
+                    Math.max(getSavedLightValue(type, x, y, z + 1), getSavedLightValue(type, x, y, z - 1)));
+            return Math.max(getSavedLightValue(type, x, y + 1, z), beside);
+        }
         if (type == EnumSkyBlock.Sky && lvl() instanceof net.minecraft.server.level.WorldGenRegion) {
             if (y < 0 || y >= 256 || !getBlock(x, y, z).getUseNeighborBrightness()) return mcc$unlitSky(x, y, z);
             // a slab, stairs or farmland: the brightest of the places above and beside it, not its own
