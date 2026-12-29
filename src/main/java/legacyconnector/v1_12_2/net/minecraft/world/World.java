@@ -386,6 +386,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // a block with a block entity is never an ore: a dungeon's chest or spawner, a mod's marker block that a later tick reads back where
         // the generator put it (ApocalypseCraft's city grid on the bedrock layer, #339)
         boolean entity = state != null && state.hasBlockEntity();
+        if (state != null && org.kylebeep.legacyconnector.core.worldgen.OreSpread.swapsOre(current, state)) {
+            return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuseSwap(x, legacyY, z, pass);
+        }
         boolean ore = !entity && state != null && !state.isAir() && current.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
                 && !state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD);
         // a bedrock ore (bedrock replaced by a solid block) belongs to the floor only the bottom pass reaches (#380)
@@ -1118,7 +1121,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         BlockState read = internal ? mcc$stateInternal(modern(pos)) : mcc$state(modern(pos));
         if (pos.getY() == 0 && !shifted() && mcc$generatedBedrockLayer(pos, read)) read = net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState();
-        if (read.is(net.minecraft.world.level.block.Blocks.DEEPSLATE) && shifted()) read = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        if (shifted()) read = read.is(net.minecraft.world.level.block.Blocks.DEEPSLATE) ? net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()
+                : org.kylebeep.legacyconnector.core.worldgen.StoneOres.of(read);
         IBlockState state = org.kylebeep.legacyconnector.v1_12_2.bridge.HandedState1122.any()
                 ? org.kylebeep.legacyconnector.v1_12_2.bridge.HandedState1122.at(acc(), modern(pos), read) : null;
         if (state == null) state = StatesBridge1122.toLegacy(read);
