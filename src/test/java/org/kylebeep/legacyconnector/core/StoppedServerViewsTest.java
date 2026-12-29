@@ -344,6 +344,7 @@ class StoppedServerViewsTest {
             var ref = new WeakReference<>(level);
             modern = null;
             level = null;
+            if (version == 12) stacksOfTheServerStop();
             StoppedServerViews.letGo(server);
             assertTrue(collected(ref), "1." + version + " holds the level");
             if (seven != null) {
@@ -356,6 +357,16 @@ class StoppedServerViewsTest {
                         legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem.mcc$get$lifespan(twelve)));
             }
         }
+    }
+
+    /** What the stopping server does with the stacks that were handed out ({@code LiveStacks1122.register}). */
+    private static void stacksOfTheServerStop() throws Exception {
+        var stacks = org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.class;
+        var server = stacks.getDeclaredField("SERVER");
+        server.setAccessible(true);
+        var release = stacks.getDeclaredMethod("release", server.getType());
+        release.setAccessible(true);
+        release.invoke(null, server.get(null));
     }
 
     private static net.minecraft.world.entity.item.ItemEntity item(net.minecraft.world.level.Level level) throws Exception {
