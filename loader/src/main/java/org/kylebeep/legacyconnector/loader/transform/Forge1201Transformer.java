@@ -895,7 +895,7 @@ public final class Forge1201Transformer {
             for (var c : raw.entrySet()) {
                 try {
                     byte[] data = c.getValue();
-                    var info = peerInfo(mcp != null ? mcp.renameClass(data) : data, mapper, watched, this::peerMixinStandIns);
+                    var info = peerInfo(mcp != null ? mcp.renameClass(data) : data, mapper, watched, successors(), this::peerMixinStandIns);
                     if (!selfCalls.renamed().isEmpty()) info.selfCallRenamed.addAll(selfCalls.renamedIn(c.getKey()));
                     out.add(info);
                 } catch (RuntimeException ex) {
@@ -925,12 +925,54 @@ public final class Forge1201Transformer {
         return path.endsWith(".jar") && (path.startsWith("META-INF/jars/") || path.startsWith("META-INF/jarjar/"));
     }
 
+    /**
+     * The classes, each after its super types of the same jar. Several passes put a class onto another super class (a 1.14 renderer onto the layer's, since
+     * the game's is an interface now), and the rows for its subclasses ask for that one: a subclass that came before its base class in the jar got none
+     * of them, and its renderer drew nothing. Otherwise the jar's order stays.
+     */
+    static List<ClassNode> superTypesFirst(List<ClassNode> nodes) {
+        Map<String, ClassNode> byName = new HashMap<>();
+        for (ClassNode n : nodes) byName.put(n.name, n);
+        Set<ClassNode> out = new java.util.LinkedHashSet<>(); // a ClassNode is equal only to itself
+        Set<ClassNode> begun = new HashSet<>();
+        java.util.ArrayDeque<ClassNode> path = new java.util.ArrayDeque<>();
+        for (ClassNode n : nodes) {
+            path.push(n);
+            while (!path.isEmpty()) {
+                ClassNode c = path.peek();
+                boolean ready = true;
+                if (begun.add(c)) {
+                    for (String s : c.interfaces) ready &= !above(byName.get(s), begun, path);
+                    ready &= !above(byName.get(c.superName), begun, path);
+                }
+                if (!ready) continue;
+                path.pop();
+                out.add(c);
+            }
+        }
+        return new ArrayList<>(out);
+    }
+
+    /** Puts a super type that was not looked at yet on the path; a class above itself (a broken jar) is not looked at twice. */
+    private static boolean above(ClassNode s, Set<ClassNode> begun, java.util.ArrayDeque<ClassNode> path) {
+        if (s == null || begun.contains(s)) return false;
+        path.push(s);
+        return true;
+    }
+
+    /** The classes that took the place of those a later version made interfaces, for the jar's version ({@link StageInterfaces}). */
+    private Map<String, String> successors() {
+        return olderSource() ? StageInterfaces.successors(source) : Map.of();
+    }
+
     /** What {@link #scan} keeps of one class: its supertypes and the methods the migration tables name. */
-    private static org.kylebeep.legacyconnector.loader.shim.ClassInfo peerInfo(byte[] data, Mapper mapper, Set<String> watched,
+    private static org.kylebeep.legacyconnector.loader.shim.ClassInfo peerInfo(byte[] data, Mapper mapper, Set<String> watched, Map<String, String> successors,
             java.util.function.BiConsumer<ClassNode, org.kylebeep.legacyconnector.loader.shim.ClassInfo> mixins) {
         ClassNode node = new ClassNode();
         new ClassReader(data).accept(new ClassRemapper(node, mapper), ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        var info = new org.kylebeep.legacyconnector.loader.shim.ClassInfo(node.name, node.superName, List.copyOf(node.interfaces), node.access);
+        // the super class its own translation gives it
+        String above = node.superName == null ? null : successors.getOrDefault(node.superName, node.superName);
+        var info = new org.kylebeep.legacyconnector.loader.shim.ClassInfo(node.name, above, List.copyOf(node.interfaces), node.access);
         // the supertypes in the jar's own names (as forge-members.tsv rows are keyed): another jar's lookup of an inherited Forge rename goes through them
         ClassReader header = new ClassReader(data);
         String[] ifaces = header.getInterfaces();
@@ -1053,7 +1095,7 @@ public final class Forge1201Transformer {
             Mapper mapper = new Mapper(classes.keySet());
             for (byte[] data : classes.values()) {
                 try {
-                    var info = peerInfo(data, mapper, watched, this::peerMixinStandIns);
+                    var info = peerInfo(data, mapper, watched, successors(), this::peerMixinStandIns);
                     if (!PeerClasses.renamedOntoJdk(info.name)) out.putIfAbsent(info.name, info);
                 } catch (RuntimeException ex) {
                     // reported when the nested jar is translated
@@ -1593,7 +1635,7 @@ public final class Forge1201Transformer {
         int alienEvoMolangMixinDropped = 0;
         // a compat pass that does not match the class it finds is skipped, loudly, instead of failing the jar
         org.kylebeep.legacyconnector.loader.transform.compat.CompatPassGuard1201 compatPasses = new org.kylebeep.legacyconnector.loader.transform.compat.CompatPassGuard1201(nodes, result.notes);
-        for (ClassNode node : nodes) {
+        for (ClassNode node : superTypesFirst(nodes)) {
             if (PalladiumKubeJS1201.dropLegacyKubejsClass(node.name)) {
                 palladiumKubejsClassesDropped++;
                 if (PalladiumKubeJS1201.SCRIPT_FILE_INFO_MIXIN.equals(node.name)) {
