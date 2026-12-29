@@ -28,7 +28,7 @@ public final class LegacyFixedState {
     private int revision;
     /** {@code glColorMaterial}'s mode for the front face (0: only the back face follows the colour) and {@code glEnable(GL_COLOR_MATERIAL)}. */
     private int colorMode = GL_AMBIENT_AND_DIFFUSE;
-    private boolean colorMaterial;
+    private volatile boolean colorMaterial; // read without the lock: glColor asks for it each time
 
     public LegacyFixedState() {
         reset();
@@ -62,7 +62,7 @@ public final class LegacyFixedState {
         colorMaterial = on;
     }
 
-    public synchronized boolean colorMaterial() {
+    public boolean colorMaterial() {
         return colorMaterial;
     }
 
