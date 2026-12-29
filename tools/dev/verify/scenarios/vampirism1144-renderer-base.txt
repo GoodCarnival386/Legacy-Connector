@@ -1,0 +1,60 @@
+# A 1.14.4 mod whose block entity renderers share a base class of the mod's own (Vampirism): the pedestal shows its item, the village totem its beam.
+# Run: tools/dev/verify-client.sh vampirism1144-renderer-base with SEARCH_EXTRA=<test jars>
+# Pictures: -pedestals: a diamond block, a sword and a golden apple float over three pedestals; -pedestals-again: the same after the resources were read
+#   again; -totem: the light beam over the village's totem.
+failures: all
+mods: 1.14.4 Vampirism-1.14.4
+world: minecraft:normal
+cmd /gamerule doMobSpawning false
+cmd /gamerule doDaylightCycle false
+cmd /gamerule doWeatherCycle false
+cmd /time set 6000
+cmd /weather clear
+cmd /gamemode creative @s
+cmd /fill -2 199 -4 8 199 6 minecraft:smooth_stone
+cmd /tp @s 3.5 200 3.5 180 35
+wait 40
+cmd /setblock 1 200 1 vampirism:blood_pedestal
+cmd /setblock 3 200 1 vampirism:blood_pedestal
+cmd /setblock 5 200 1 vampirism:blood_pedestal
+slot 0
+cmd /item replace entity @s weapon.mainhand with minecraft:diamond_block
+wait 10
+useat 1 200 1
+wait 10
+cmd /item replace entity @s weapon.mainhand with minecraft:diamond_sword
+wait 10
+useat 3 200 1
+wait 10
+cmd /item replace entity @s weapon.mainhand with minecraft:golden_apple
+wait 10
+useat 5 200 1
+wait 10
+cmd /clear @s
+js pos=Java.type("net.minecraft.core.BlockPos"); held=function(x){var b=mc.level.getBlockEntity(new pos(x,200,1));if(b==null)return "none";var t=b.saveWithoutMetadata(mc.level.registryAccess());return String(t).replace(/.*id:"minecraft:([a-z_]+)".*/,"$1");}; 'ready'
+expect within 10 ^diamond_block diamond_sword golden_apple$ :: held(1)+" "+held(3)+" "+held(5)
+cmd /tp @s 3.5 200.2 3.9 180 22
+wait 40
+js mc.options.hideGui=true; 'hud'
+wait 10
+shot pedestals
+js mc.reloadResourcePacks(); 'reloading'
+wait 200
+expect within 60 ^null$ :: String(mc.getOverlay())
+wait 40
+shot pedestals-again
+# the village of the fixed seed; its totem, or one set there when the houses fell out without
+cmd /gamemode spectator @s
+cmd /tp @s -5108 110 -5424
+wait 400
+js totem=null; findTotem=function(){var L=server.overworld(),r=null;server.executeBlocking(function(){for(var c=-326;c<=-312;c++)for(var d=-346;d<=-332;d++){L.getChunk(c,d).getBlockEntities().forEach(function(p,b){if(String(b.getClass().getName()).indexOf("TotemTileEntity")>=0)r=p.immutable();});}});totem=r;return r==null?"none":"totem "+r.getX()+" "+r.getY()+" "+r.getZ();}; 'ready'
+js findTotem()
+js var L0=server.overworld(); if(totem==null){var H0=Java.type("net.minecraft.world.level.levelgen.Heightmap$Types"),y0=L0.getHeight(H0.WORLD_SURFACE,-5108,-5424);var S0=server.createCommandSourceStack();server.executeBlocking(function(){server.getCommands().performPrefixedCommand(S0,"setblock -5108 "+y0+" -5424 vampirism:totem_base");server.getCommands().performPrefixedCommand(S0,"setblock -5108 "+(y0+1)+" -5424 vampirism:totem_top_vampirism_vampire");});} findTotem()
+expect ^totem :: findTotem()
+js var S1=server.createCommandSourceStack(); server.executeBlocking(function(){server.getCommands().performPrefixedCommand(S1,"tp @a "+(totem.getX()+0.5)+" "+(totem.getY()+9)+" "+(totem.getZ()+16.5)+" 180 12");}); 'at the totem'
+wait 300
+js var w=null; mc.level.getChunkAt(totem).getBlockEntities().forEach(function(p,b){if(p.equals(totem)){var m=b.getClass().getMethod("shouldRenderBeam");w=m.invoke(b);}}); 'beam '+w
+shot totem
+js mc.options.hideGui=false; 'hud'
+logabsent left out from now on
+logabsent AbstractMethodError
