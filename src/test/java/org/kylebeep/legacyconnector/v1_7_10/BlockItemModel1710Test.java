@@ -89,4 +89,24 @@ class BlockItemModel1710Test {
         assertTrue(south.x > 0 && south.z > 0, "south: " + south);
         assertTrue(west.x < 0 && west.z > 0, "west: " + west);
     }
+
+    /** A portal: its faces depend on the portal blocks around it, so a lone one shows none. */
+    private static final class Portal extends Block {
+        Portal() {
+            super(Material.portal);
+        }
+
+        @Override
+        public boolean shouldSideBeRendered(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
+            return world.getBlock(x, y, z) == this;
+        }
+    }
+
+    @Test
+    void theItemOfABlockWithoutLoneSidesIsStillDrawn() {
+        var shape = Assets1710.itemShape(new Portal(), 0);
+        org.junit.jupiter.api.Assertions.assertNotNull(shape, "renderBlockAsItem drew all six faces without asking the block about its sides");
+        assertEquals("minecraft:block/cube", shape.get("parent").getAsString());
+        assertNull(Assets1710.itemShape(new Plain(), 0), "a plain block's item is its block model");
+    }
 }
