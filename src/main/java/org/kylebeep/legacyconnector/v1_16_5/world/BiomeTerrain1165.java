@@ -50,6 +50,14 @@ public final class BiomeTerrain1165 {
         if (category != null) PENDING_CATEGORY.put(builder, category);
     }
 
+    /** The category a mod gave a biome object itself (1.16's constructor, a 1.15 biome class, the field Forge opened). */
+    public static void category(Biome biome, Object category) {
+        if (biome == null || category == null) return;
+        BUILT_CATEGORY.put(biome, category);
+        String id = Biomes1165.idOf(biome);
+        if (id != null) CATEGORY_BY_ID.put(ResourceLocation.parse(id), category);
+    }
+
     /** The {@code BiomeCategory1182} the biome registered under {@code id} was built with in code, or null. */
     public static Object categoryOf(ResourceLocation id) {
         return CATEGORY_BY_ID.get(id);
