@@ -705,4 +705,21 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
         Boolean own = HostForwards1122.ignoresTriggers(legacy);
         return own != null ? own : super.isIgnoringBlockTriggers();
     }
+
+    /** 1.12's {@code move}, {@code isGlowing} and {@code spawnRunningParticles} of a mod's class. */
+    @Override
+    public void move(net.minecraft.world.entity.MoverType type, net.minecraft.world.phys.Vec3 by) {
+        if (!HostForwards1122.moved(legacy, type, by)) super.move(type, by);
+    }
+
+    @Override
+    public boolean isCurrentlyGlowing() {
+        Boolean answer = HostForwards1122.glowing(legacy, level());
+        return answer != null ? answer : super.isCurrentlyGlowing();
+    }
+
+    @Override
+    protected void spawnSprintParticle() {
+        if (!HostForwards1122.runningParticles(legacy)) super.spawnSprintParticle();
+    }
 }

@@ -203,4 +203,44 @@ public final class HostForwards1710 {
             return Boolean.TRUE;
         }) != null;
     }
+
+    private static final Class<?>[] MOVE = {double.class, double.class, double.class};
+
+    /** A mod's class has its own {@code moveEntity}, or the old game's does (a picture or frame that something moves falls off its wall). */
+    private static boolean movesItself(Entity legacy) {
+        return legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityHanging || declares(legacy, "moveEntity", MOVE);
+    }
+
+    /** {@code moveEntity}: true when the mod's method ran in place of the modern one (an entity nothing can push, one that is slowed down). */
+    public static boolean moved(Entity legacy, net.minecraft.world.phys.Vec3 by) {
+        return movesItself(legacy) && guarded(legacy, "moveEntity", () -> {
+            legacy.moveEntity(by.x, by.y, by.z);
+            return Boolean.TRUE;
+        }) != null;
+    }
+
+    /** Runs the game's own move for the legacy base method: a mod that calls its own moveEntity has been through its override already. */
+    public static void baseMove(Entity legacy, Runnable move) {
+        if (!movesItself(legacy)) {
+            move.run();
+            return;
+        }
+        var active = ACTIVE.get();
+        active.add(legacy);
+        active.add("moveEntity");
+        try {
+            move.run();
+        } finally {
+            active.remove(active.size() - 1);
+            active.remove(active.size() - 1);
+        }
+    }
+
+    /** {@code updatePotionEffects}: true when the mod's method ran in place of the modern one. */
+    public static boolean potionEffects(Entity legacy) {
+        return legacy instanceof EntityLivingBase living && declares(legacy, "updatePotionEffects") && guarded(legacy, "updatePotionEffects", () -> {
+            living.mcc$updatePotionEffects();
+            return Boolean.TRUE;
+        }) != null;
+    }
 }

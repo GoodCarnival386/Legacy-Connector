@@ -449,4 +449,53 @@ public final class HostForwards1122 {
             return Boolean.TRUE;
         }) != null;
     }
+
+    private static final Class<?>[] MOVE = {legacyconnector.v1_12_2.net.minecraft.entity.MoverType.class, double.class, double.class, double.class};
+
+    /** {@code move}: true when the mod's method ran in place of the modern one (an entity nothing can push, one that ignores blocks). */
+    public static boolean moved(Entity legacy, net.minecraft.world.entity.MoverType type, net.minecraft.world.phys.Vec3 by) {
+        return answers(legacy, "move", MOVE) && guarded(legacy, "move", () -> {
+            legacy.move(legacyconnector.v1_12_2.net.minecraft.entity.MoverType.mcc$of(type), by.x, by.y, by.z);
+            return Boolean.TRUE;
+        }) != null;
+    }
+
+    /** Runs the game's own move for the legacy base method: a mod that calls its own move has been through its override already. */
+    public static void baseMove(Entity legacy, Runnable move) {
+        if (!answers(legacy, "move", MOVE)) {
+            move.run();
+            return;
+        }
+        var active = ACTIVE.get();
+        active.add(legacy);
+        active.add("move");
+        try {
+            move.run();
+        } finally {
+            active.remove(active.size() - 1);
+            active.remove(active.size() - 1);
+        }
+    }
+
+    /** {@code isGlowing}, which the client asks before it draws an outline. */
+    public static Boolean glowing(Entity legacy, net.minecraft.world.level.Level level) {
+        return level != null && level.isClientSide() && declares(legacy, "isGlowing") ? (Boolean) guarded(legacy, "isGlowing", legacy::isGlowing) : null;
+    }
+
+    /** {@code spawnRunningParticles}: true when the mod's method ran in place of the modern dust. */
+    public static boolean runningParticles(Entity legacy) {
+        return declares(legacy, "spawnRunningParticles") && guarded(legacy, "spawnRunningParticles", () -> {
+            legacy.spawnRunningParticles();
+            return Boolean.TRUE;
+        }) != null;
+    }
+
+    /** {@code onItemUseFinish}: true when the mod's method ran in place of the modern one. */
+    public static boolean itemUseFinished(Entity legacy) {
+        return legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living && declares(legacy, "onItemUseFinish")
+                && guarded(legacy, "onItemUseFinish", () -> {
+                    living.mcc$onItemUseFinish();
+                    return Boolean.TRUE;
+                }) != null;
+    }
 }
