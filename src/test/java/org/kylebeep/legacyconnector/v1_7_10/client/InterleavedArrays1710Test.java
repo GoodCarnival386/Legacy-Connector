@@ -104,4 +104,22 @@ class InterleavedArrays1710Test {
         assertEquals(size, ClientArrays.arraySize(array), name);
         for (int i = 0; i < size; i++) assertEquals(first + i, ClientArrays.arrayValue(array, vertex, i), name + " vertex " + vertex + " component " + i);
     }
+
+    /** A mod notes which arrays are on, sets its own up and puts the others back (MCHeli's model parts). */
+    @org.junit.jupiter.api.Test
+    void aModAsksWhichArraysAreOn() {
+        for (int array : ARRAYS) {
+            assertTrue(GL11.glIsEnabled(array), "on: " + Integer.toHexString(array));
+            GL11.glDisableClientState(array);
+            assertFalse(GL11.glIsEnabled(array), "off: " + Integer.toHexString(array));
+        }
+        GL11.glInterleavedArrays(org.lwjgl.opengl.GL11.GL_T2F_N3F_V3F, 0, FloatBuffer.allocate(8));
+        assertTrue(GL11.glIsEnabled(ClientArrays.TEXTURE_COORD_ARRAY));
+        assertTrue(GL11.glIsEnabled(ClientArrays.NORMAL_ARRAY));
+        assertTrue(GL11.glIsEnabled(ClientArrays.VERTEX_ARRAY));
+        assertFalse(GL11.glIsEnabled(ClientArrays.COLOR_ARRAY), "the format has no colour");
+        assertFalse(GL11.glIsEnabled(0x8077), "GL_INDEX_ARRAY, colour index mode");
+        assertTrue(GL11.glGetBoolean(ClientArrays.VERTEX_ARRAY));
+        assertFalse(GL11.glGetBoolean(ClientArrays.COLOR_ARRAY));
+    }
 }
