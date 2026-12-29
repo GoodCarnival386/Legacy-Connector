@@ -853,7 +853,7 @@ World generation loss rows (2026-12-18, unit tests and offline checks, not a ser
   `stronghold`, `village`, ...) and default grids (`DimensionStructuresSettings.DEFAULTS`, spacing, separation and salt as in 1.16.5), so a generator
   with its own `createStructures` and structure settings (TerraForged's world type) places the vanilla structures with them, as in 1.16; before, its
   settings came out empty and it placed none. A start made from a 1.16 `StructureFeatures` constant is stored under the 1.21.1 structure the constant
-  stands for, and 1.16's `chunk.getAllStarts()` / `getAllReferences()` answer by 1.16 feature. The world's own structures keep 1.21.1's structure sets.
+  stands for, and 1.16's and 1.17's `chunk.getAllStarts()` / `getAllReferences()` answer by 1.16 feature. The world's own structures keep 1.21.1's structure sets.
 - **A generator's own locate and strongholds:** a generator whose class declares 1.16's `findNearestMapFeature` answers `/locate`, explorer maps and
   eyes of ender (one call per 1.16 feature of the structures asked for; its own super call searches as the game does), and one that declares
   `hasStronghold(chunk)` decides where the game's strongholds start, as 1.16's stronghold feature asked the generator (`Locate1165`,

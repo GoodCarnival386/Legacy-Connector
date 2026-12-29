@@ -113,6 +113,8 @@ cache key carries the source version.
 - A switch over `PlantType` or `BannerPattern` (enums then) works; a value of a data pack or another mod takes the default branch.
 - Forge 28 to 31 declared `HarvestDropsEvent`, `GetCollisionBoxesEvent` and `PlayerEvent.Visibility` (this one to Forge 36) but no patch of theirs posted them. The
   classes exist here and are not posted: a handler that never ran in 1.15.2 does not run here.
+- Village pools (1.14.4 and 1.15.2, `PoolElementNames1152`): the text of a building in a pool names its file as it did (`Single[minecraft:village/plains/houses/plains_temple_3]`;
+  1.16 and later write `Single[Left[...]]`), so a mod that looks up the game's buildings by that text finds them. A mod's class that writes its own text keeps it.
 
 ## Results
 
