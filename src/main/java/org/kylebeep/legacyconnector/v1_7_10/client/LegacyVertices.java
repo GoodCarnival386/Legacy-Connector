@@ -219,6 +219,10 @@ public final class LegacyVertices {
         noEdge = !drawn;
     }
 
+    boolean edge() {
+        return !noEdge;
+    }
+
     /** A corner with a colour, normal and texture coordinates of its own where given (one to four, q last); what is current stays as it was. */
     void evaluated(double x, double y, double z, double[] colour, float[] normal, double[] tex) {
         double u0 = u, v0 = v, q0 = q;

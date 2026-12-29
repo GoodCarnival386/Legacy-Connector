@@ -2952,10 +2952,10 @@ public final class RenderContext {
             boolean lineStipple, int stippleFactor, int stipplePattern, boolean logic, int logicOp,
             boolean colorSum, float[] secondary, boolean polygonStipple, int[] stippleRows, float[] rasterAt, float[] rasterColour,
             boolean rasterValid, float zoomX, float zoomY, boolean fogCoord, boolean colorMaterial, int colorMaterialMode,
-            PixelTransfer.Modes pixels) {}
+            PixelTransfer.Modes pixels, Evaluators.Saved evaluators, float fogAt, boolean edge) {}
 
     private static final int GL_CURRENT_BIT = 0x1, GL_LINE_BIT = 0x4, GL_POLYGON_BIT = 0x8, GL_POLYGON_STIPPLE_BIT = 0x10, GL_FOG_BIT = 0x80, GL_LIGHTING_BIT = 0x40, GL_DEPTH_BUFFER_BIT = 0x100, GL_ENABLE_BIT = 0x2000,
-            GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE_BIT = 0x40000, GL_SCISSOR_BIT = 0x80000, GL_VIEWPORT_BIT = 0x800, GL_TRANSFORM_BIT = 0x1000, GL_PIXEL_MODE_BIT = 0x20;
+            GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE_BIT = 0x40000, GL_SCISSOR_BIT = 0x80000, GL_VIEWPORT_BIT = 0x800, GL_TRANSFORM_BIT = 0x1000, GL_PIXEL_MODE_BIT = 0x20, GL_EVAL_BIT = 0x10000;
 
     public static void pushAttrib(int mask) {
         State s = st();
@@ -2975,7 +2975,8 @@ public final class RenderContext {
                 s.colorSum, s.secondary.clone(), s.polygonStipple, (mask & GL_POLYGON_STIPPLE_BIT) != 0 ? s.stippleRows.clone() : null,
                 PixelDraws.position(), PixelDraws.colour(), PixelDraws.get(0x0B08) != 0, PixelDraws.get(0x0D16), PixelDraws.get(0x0D17), s.fogCoord,
                 org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterial(), org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterialMode(),
-                (mask & GL_PIXEL_MODE_BIT) != 0 ? PixelTransfer.modes() : null));
+                (mask & GL_PIXEL_MODE_BIT) != 0 ? PixelTransfer.modes() : null,
+                (mask & (GL_ENABLE_BIT | GL_EVAL_BIT)) != 0 ? Evaluators.modes() : null, s.fogAt, s.immediate.edge()));
     }
 
     private static float[][] copyPlanes(float[][] planes) {
@@ -3051,7 +3052,12 @@ public final class RenderContext {
         }
         if (s.stippleRows() != null) mcc$stipplePattern(s.stippleRows());
         if ((m & (GL_ENABLE_BIT | GL_POLYGON_BIT)) != 0) mcc$polygonStipple(s.polygonStipple());
-        if ((m & GL_CURRENT_BIT) != 0) mcc$secondaryColor(s.secondary()[0], s.secondary()[1], s.secondary()[2]);
+        if ((m & GL_CURRENT_BIT) != 0) {
+            mcc$secondaryColor(s.secondary()[0], s.secondary()[1], s.secondary()[2]);
+            mcc$fogCoord(s.fogAt());
+            st.immediate.edge(s.edge());
+        }
+        if (s.evaluators() != null) Evaluators.restore(s.evaluators(), (m & GL_EVAL_BIT) != 0);
         if ((m & (GL_ENABLE_BIT | GL_FOG_BIT)) != 0) mcc$colorSum(s.colorSum());
         if ((m & GL_FOG_BIT) != 0) mcc$fogSource(s.fogCoord() ? GL_FOG_COORD : 0);
         if ((m & GL_CURRENT_BIT) != 0) PixelDraws.restore(s.rasterAt(), s.rasterColour(), s.rasterValid());

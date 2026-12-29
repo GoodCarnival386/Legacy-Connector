@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 /** What {@code glPopAttrib} brings back (the list of the glPushAttrib reference page of OpenGL 2.1). */
 class AttribStack1710Test {
-    private static final int PIXEL_MODE = 0x20, ENABLE = 0x2000;
+    private static final int CURRENT = 0x1, PIXEL_MODE = 0x20, ENABLE = 0x2000, EVAL = 0x10000;
 
     @AfterEach
     void reset() {
@@ -42,5 +42,55 @@ class AttribStack1710Test {
         GL11.glPixelTransferf(GL11.GL_RED_SCALE, 2);
         RenderContext.popAttrib();
         assertEquals(2, PixelTransfer.get(GL11.GL_RED_SCALE), "not saved by another bit");
+    }
+
+    private static double curveAt(int gridPoint) {
+        RenderContext.immediate().begin(GL11.GL_POINTS);
+        GL11.glEvalPoint1(gridPoint);
+        double x = RenderContext.immediate().mcc$vertices().get(0)[0];
+        RenderContext.immediate().cancel();
+        return x;
+    }
+
+    @Test
+    void theEvaluatorsComeBack() {
+        int[] caps = {GL11.GL_MAP1_VERTEX_3, GL11.GL_MAP2_NORMAL, GL11.GL_AUTO_NORMAL};
+        GL11.glMap1f(GL11.GL_MAP1_VERTEX_3, 0, 1, 3, 2, java.nio.FloatBuffer.wrap(new float[] {0, 0, 0, 8, 0, 0}));
+        try {
+            for (int mask : new int[] {EVAL, ENABLE}) {
+                Evaluators.enable(GL11.GL_MAP1_VERTEX_3, true);
+                GL11.glMapGrid1f(4, 0, 1);
+                RenderContext.pushAttrib(mask);
+                Evaluators.enable(GL11.GL_MAP1_VERTEX_3, false);
+                Evaluators.enable(GL11.GL_MAP2_NORMAL, true);
+                Evaluators.enable(GL11.GL_AUTO_NORMAL, true);
+                GL11.glMapGrid1f(2, 0, 1);
+                RenderContext.popAttrib();
+                for (int cap : caps) assertEquals(cap == GL11.GL_MAP1_VERTEX_3, Evaluators.enabled(cap), "mask " + mask + " switch " + cap);
+                assertEquals(mask == EVAL ? 2 : 4, curveAt(1), 1e-6, "the grid belongs to GL_EVAL_BIT alone");
+            }
+        } finally {
+            for (int cap : caps) Evaluators.enable(cap, false);
+            GL11.glMapGrid1f(1, 0, 1);
+        }
+    }
+
+    @Test
+    void theCurrentFogCoordinateAndEdgeFlagComeBack() {
+        RenderContext.mcc$fogCoord(3);
+        GL11.glEdgeFlag(false);
+        try {
+            RenderContext.pushAttrib(CURRENT);
+            RenderContext.mcc$fogCoord(7);
+            GL11.glEdgeFlag(true);
+            RenderContext.popAttrib();
+            assertEquals(3, RenderContext.state().fogAt);
+            RenderContext.immediate().begin(GL11.GL_POINTS);
+            GL11.glVertex3f(0, 0, 0);
+            assertEquals(1, RenderContext.immediate().mcc$vertices().get(0)[LegacyVertices.NO_EDGE]);
+        } finally {
+            GL11.glEdgeFlag(true);
+            RenderContext.mcc$fogCoord(0);
+        }
     }
 }

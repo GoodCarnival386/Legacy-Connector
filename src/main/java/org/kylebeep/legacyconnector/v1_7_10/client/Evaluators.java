@@ -39,6 +39,36 @@ public final class Evaluators {
 
     private Evaluators() {}
 
+    /** The switches (bit i the i-th map of one direction, bit 9 + i of two, bit 18 the automatic normal) and the grids: what GL_EVAL_BIT saves. The control points are never saved. */
+    record Saved(int on, int n, int nu, int nv, double u1, double u2, double u21, double u22, double v1, double v2) {}
+
+    private static final Saved START = saved();
+    private static boolean touched;
+
+    /** For {@code glPushAttrib}; one shared object until a mod uses an evaluator. */
+    static Saved modes() {
+        return touched ? saved() : START;
+    }
+
+    private static Saved saved() {
+        int on = autoNormal ? 1 << 18 : 0;
+        for (int i = 0; i < 9; i++) on |= (ONE[i].on ? 1 << i : 0) | (TWO[i].on ? 1 << 9 + i : 0);
+        return new Saved(on, gridN, gridNu, gridNv, gridU1, gridU2, grid2U1, grid2U2, gridV1, gridV2);
+    }
+
+    /** {@code glPopAttrib}: the switches (GL_ENABLE_BIT too), and with {@code grids} the grids. */
+    static void restore(Saved was, boolean grids) {
+        if (!touched) return;
+        autoNormal = (was.on >> 18 & 1) != 0;
+        for (int i = 0; i < 9; i++) {
+            ONE[i].on = (was.on >> i & 1) != 0;
+            TWO[i].on = (was.on >> 9 + i & 1) != 0;
+        }
+        if (!grids) return;
+        grid1(was.n, was.u1, was.u2);
+        grid2(was.nu, was.u21, was.u22, was.nv, was.v1, was.v2);
+    }
+
     private static Map map(int target) {
         if (target >= GL11.GL_MAP1_COLOR_4 && target < GL11.GL_MAP1_COLOR_4 + 9) return ONE[target - GL11.GL_MAP1_COLOR_4];
         if (target >= GL11.GL_MAP2_COLOR_4 && target < GL11.GL_MAP2_COLOR_4 + 9) return TWO[target - GL11.GL_MAP2_COLOR_4];
@@ -51,6 +81,7 @@ public final class Evaluators {
     }
 
     public static void enable(int cap, boolean on) {
+        touched |= on;
         if (cap == GL11.GL_AUTO_NORMAL) autoNormal = on;
         else map(cap).on = on;
     }
@@ -188,6 +219,7 @@ public final class Evaluators {
 
     public static void grid1(int n, double u1, double u2) {
         if (n <= 0) return;
+        touched = true;
         gridN = n;
         gridU1 = u1;
         gridU2 = u2;
@@ -195,6 +227,7 @@ public final class Evaluators {
 
     public static void grid2(int nu, double u1, double u2, int nv, double v1, double v2) {
         if (nu <= 0 || nv <= 0) return;
+        touched = true;
         gridNu = nu;
         gridNv = nv;
         grid2U1 = u1;
