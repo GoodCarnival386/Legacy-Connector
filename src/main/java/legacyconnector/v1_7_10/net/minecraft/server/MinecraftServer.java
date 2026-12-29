@@ -76,9 +76,9 @@ public class MinecraftServer implements ICommandSender, Runnable {
         return commandManager;
     }
 
-    /** The server's listening endpoints (the host owns the sockets; see {@link legacyconnector.v1_7_10.net.minecraft.network.NetworkSystem}). */
+    /** The server's listening endpoints (a view of the game's own listener). */
     public legacyconnector.v1_7_10.net.minecraft.network.NetworkSystem getNetworkSystem() {
-        return legacyconnector.v1_7_10.net.minecraft.network.NetworkSystem.INSTANCE;
+        return legacyconnector.v1_7_10.net.minecraft.network.NetworkSystem.mcc$of(mcc$modern());
     }
 
     /** Phantom field: 1.2.5's public name of {@link #getConfigurationManager}. */

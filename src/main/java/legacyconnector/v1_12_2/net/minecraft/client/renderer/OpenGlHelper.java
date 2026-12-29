@@ -48,8 +48,30 @@ public class OpenGlHelper extends legacyconnector.v1_7_10.net.minecraft.client.r
         return true;
     }
 
-    /** Debug arrows the F3 screen drew: the modern debug screen draws its own. */
+    /** Draws the three axes the F3 crosshair showed (x red, y green, z blue, over a wider black line), each {@code size} long, at the current matrix. */
     public static void renderDirections(int size) {
+        GlStateManager.disableTexture2D();
+        GlStateManager.depthMask(false);
+        GlStateManager.glLineWidth(4.0F);
+        mcc$axes(size, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        GlStateManager.glLineWidth(2.0F);
+        mcc$axes(size, 255, 0, 0, 0, 255, 0, 127, 127, 255);
+        GlStateManager.glLineWidth(1.0F);
+        GlStateManager.depthMask(true);
+        GlStateManager.enableTexture2D();
+    }
+
+    /** One line per axis from the origin; the colours are red, green and blue of the x, the y and the z axis. */
+    private static void mcc$axes(int size, int... colors) {
+        Tessellator tessellator = Tessellator.getInstance();
+        BufferBuilder buffer = tessellator.getBuffer();
+        buffer.begin(1, legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.DefaultVertexFormats.POSITION_COLOR);
+        for (int axis = 0; axis < 3; axis++) {
+            int r = colors[axis * 3], g = colors[axis * 3 + 1], b = colors[axis * 3 + 2];
+            buffer.pos(0.0D, 0.0D, 0.0D).color(r, g, b, 255).endVertex();
+            buffer.pos(axis == 0 ? size : 0.0D, axis == 1 ? size : 0.0D, axis == 2 ? size : 0.0D).color(r, g, b, 255).endVertex();
+        }
+        tessellator.draw();
     }
 
     public static void openFile(java.io.File file) {
