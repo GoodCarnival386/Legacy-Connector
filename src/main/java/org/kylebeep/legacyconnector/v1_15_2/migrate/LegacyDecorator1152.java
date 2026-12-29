@@ -118,7 +118,7 @@ public class LegacyDecorator1152 extends FeatureDecorator1171<DecoratorConfigura
         List<PlacementModifier> out = new ArrayList<>();
         switch (kind) {
             case "COUNT_HEIGHTMAP", "COUNT_HEIGHTMAP_32", "COUNT_HEIGHTMAP_DOUBLE" -> {
-                out.add(CountPlacement.of(count(c)));
+                out.add(CountPlacement.of(org.kylebeep.legacyconnector.v1_17_1.world.Counts1171.of(count(c))));
                 out.add(InSquarePlacement.spread());
                 out.add(height(kind));
             }
@@ -167,7 +167,7 @@ public class LegacyDecorator1152 extends FeatureDecorator1171<DecoratorConfigura
             }
             case "COUNT_CHANCE_HEIGHTMAP", "COUNT_CHANCE_HEIGHTMAP_DOUBLE" -> {
                 // every try is kept with the chance of its own
-                out.add(CountPlacement.of(count(c)));
+                out.add(CountPlacement.of(org.kylebeep.legacyconnector.v1_17_1.world.Counts1171.of(count(c))));
                 if (c instanceof LegacyFrequencyChance1152 f) out.add(chance(f.chance));
                 out.add(InSquarePlacement.spread());
                 out.add(height(kind));
@@ -200,7 +200,7 @@ public class LegacyDecorator1152 extends FeatureDecorator1171<DecoratorConfigura
                 if (c instanceof ChanceDecoratorConfiguration1171 ch) out.add(RarityFilter.onAverageOnceEvery(Math.max(1, ch.chance)));
             }
             case "COUNT_HEIGHT_64" -> {
-                out.add(CountPlacement.of(count(c)));
+                out.add(CountPlacement.of(org.kylebeep.legacyconnector.v1_17_1.world.Counts1171.of(count(c))));
                 out.add(InSquarePlacement.spread());
                 out.add(HeightRangePlacement.uniform(VerticalAnchor.absolute(64), VerticalAnchor.absolute(64)));
             }

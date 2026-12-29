@@ -420,6 +420,11 @@ public final class BuiltinRegistries1192 {
         }
     }
 
+    /** Ops that write the game's own objects {@link #vanillaValue} handed out: their holders belong to that lookup, not to the stand-in registries. */
+    static <J> com.mojang.serialization.DynamicOps<J> vanillaOps(com.mojang.serialization.DynamicOps<J> ops) {
+        return vanillaLookup().createSerializationContext(ops);
+    }
+
     private static net.minecraft.core.HolderLookup.Provider vanillaLookup() {
         net.minecraft.core.HolderLookup.Provider data = vanillaData;
         if (data == null) {
@@ -748,9 +753,10 @@ public final class BuiltinRegistries1192 {
 
         /**
          * {@code BuiltinRegistries.TEMPLATE_POOL.get(id)} of one of the game's own pools before a world exists: 1.19.2 registered vanilla's pools in code,
-         * so a mod read the pool to extend it (copy its elements, add its own, {@code registerOrOverride}); in 1.21.1 they are data. The answer is an
-         * empty pool named by the id ({@link Pools1192#placeholder}): the mod's copy then holds only its own elements, which {@code registerOrOverride}
-         * adds to the world's pool at server start, and the name it reads back is the pool's. Null for anything else.
+         * so a mod read the pool to extend it (copy its elements, add its own, {@code registerOrOverride}) or to look for one of the game's houses in it and
+         * share its weight; in 1.21.1 they are data. The answer is the pool of the game's bootstrap ({@link #vanillaValue}), and what the mod changes goes
+         * into the world's pool at server start ({@link Pools1192}). A pool 1.21.1 does not have is an empty one named by the id
+         * ({@link Pools1192#placeholder}). Null for anything else.
          */
         @SuppressWarnings({"unchecked", "rawtypes"})
         private Object vanillaPoolBeforeWorld(Method method, Object[] args) {
@@ -760,7 +766,8 @@ public final class BuiltinRegistries1192 {
             synchronized (local) {
                 if (local.containsKey(id)) return null;
             }
-            return Pools1192.placeholder(id);
+            Object vanilla = vanillaValue(key, id);
+            return vanilla != null ? vanilla : Pools1192.placeholder(id);
         }
 
         /**

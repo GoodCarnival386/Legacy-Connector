@@ -150,11 +150,11 @@ public final class Features1171 {
     }
 
     public static ConfiguredFeature<?, ?> count(ConfiguredFeature<?, ?> feature, int count) {
-        return decorated(feature, ConfiguredDecorator1171.of(CountPlacement.of(count)));
+        return decorated(feature, ConfiguredDecorator1171.of(CountPlacement.of(Counts1171.of(count))));
     }
 
     public static ConfiguredFeature<?, ?> count(ConfiguredFeature<?, ?> feature, IntProvider count) {
-        return decorated(feature, ConfiguredDecorator1171.of(CountPlacement.of(count)));
+        return decorated(feature, ConfiguredDecorator1171.of(CountPlacement.of(Counts1171.of(count))));
     }
 
     public static ConfiguredFeature<?, ?> rarity(ConfiguredFeature<?, ?> feature, int chance) {

@@ -3,7 +3,9 @@ package org.kylebeep.legacyconnector.v1_15_2.world;
 import com.mojang.serialization.MapCodec;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -12,13 +14,11 @@ import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.minecraft.world.level.biome.FeatureSorter;
+import org.kylebeep.legacyconnector.v1_15_2.migrate.Biomes1152;
 import org.kylebeep.legacyconnector.v1_16_5.world.Biomes1165;
 import org.slf4j.LoggerFactory;
 
@@ -31,13 +31,41 @@ import org.slf4j.LoggerFactory;
 public abstract class LegacyBiomeSource1152 extends BiomeSource {
     protected final Set<Biome> possibleBiomes;
     private final boolean told;
+    /** A 1.13 source: it answers squares of cells ({@link #func_201535_a}) and block columns ({@link #func_180300_a}), which 1.14 renamed and reshaped. */
+    private final boolean squares = writes("func_201535_a", int.class, int.class, int.class, int.class);
+    private final boolean columns = writes("func_180300_a", BlockPos.class, Biome.class);
+
+    private boolean writes(String name, Class<?>... parameters) {
+        for (Class<?> c = getClass(); c != null && c != LegacyBiomeSource1152.class; c = c.getSuperclass()) {
+            try {
+                c.getDeclaredMethod(name, parameters);
+                return true;
+            } catch (NoSuchMethodException e) {
+                // the next class up
+            }
+        }
+        return false;
+    }
+
+    /** 1.13's {@code getBiomes(x, z, width, depth)}: the biomes of a square of cells of 4x4 blocks, row by row. */
+    public Biome[] func_201535_a(int x, int z, int width, int depth) {
+        Biome[] out = new Biome[width * depth];
+        for (int dz = 0; dz < depth; dz++) for (int dx = 0; dx < width; dx++) out[dz * width + dx] = getNoiseBiome(x + dx, z + dz);
+        return out;
+    }
+
+    /** 1.13's {@code getBiome(pos, otherwise)}: the biome of a block column. */
+    public Biome func_180300_a(BlockPos pos, Biome otherwise) {
+        Biome biome = getBiome(pos.getX(), pos.getZ());
+        return biome == null ? otherwise : biome;
+    }
 
     protected LegacyBiomeSource1152(Set<Biome> biomes) {
         this.possibleBiomes = new HashSet<>(biomes);
         this.told = true;
     }
 
-    /** 1.14.4's constructor: the source did not say which biomes it has ({@link #sampled}). */
+    /** 1.14.4's constructor: the source did not say which biomes it has ({@link #withEveryBiome}). */
     protected LegacyBiomeSource1152() {
         this.possibleBiomes = new HashSet<>();
         this.told = false;
@@ -50,12 +78,12 @@ public abstract class LegacyBiomeSource1152 extends BiomeSource {
 
     /** 1.14.4's question for a cell of 4x4 blocks. */
     public Biome getNoiseBiome(int x, int z) {
-        return getBiome(x << 2, z << 2);
+        return squares ? func_201535_a(x, z, 1, 1)[0] : getBiome(x << 2, z << 2);
     }
 
     /** 1.14.4's question for a block column. (A source writes one of the three questions: a 1.15 one is asked by cell here.) */
     public Biome getBiome(int x, int z) {
-        return getNoiseBiome(x >> 2, 16, z >> 2);
+        return columns ? func_180300_a(new BlockPos(x, 0, z), null) : getNoiseBiome(x >> 2, 16, z >> 2);
     }
 
     public Biome getBiome(BlockPos pos) {
@@ -110,9 +138,8 @@ public abstract class LegacyBiomeSource1152 extends BiomeSource {
 
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        Set<Biome> all = new LinkedHashSet<>(possibleBiomes);
-        if (!told || moreThanTold()) all.addAll(sampled());
-        return all.stream().filter(Objects::nonNull).map(Biomes1165::holder).distinct();
+        Stream<Holder<Biome>> named = possibleBiomes.stream().filter(Objects::nonNull).map(Biomes1165::holder).distinct();
+        return told && !moreThanTold() ? named : withEveryBiome(named.toList()).stream();
     }
 
     /** Whether the set given to the constructor may lack biomes the source answers (a mod's subclass of a game source, which fixes its own set). */
@@ -120,37 +147,47 @@ public abstract class LegacyBiomeSource1152 extends BiomeSource {
         return false;
     }
 
-    private static final int SAMPLES = 32;
-    private static final int STEP = 32;
+    /**
+     * The biomes of a source that never named them, or named fewer than it answers. 1.21.1 decorates a chunk and starts structures only for the biomes a
+     * source names, where 1.14 and 1.15 decorated whatever biome a chunk had. Only the mod's code knows what it answers, and a rare biome is missed by asking
+     * for some cells, so every biome there is gets named. That adds nothing to the land: the game looks at the biomes a chunk really has.
+     */
+    static Set<Holder<Biome>> withEveryBiome(Collection<Holder<Biome>> named) {
+        return together(named, Biomes1152.registry().holders().map(h -> (Holder<Biome>) h).toList());
+    }
 
     /**
-     * The biomes of a source that never named them (1.14.4 only asked whether a structure could start). 1.21.1 decorates a chunk and starts structures only
-     * for the biomes a source names, so they are looked for: those of the cells of a grid of 128 blocks around the origin, and, as a rare biome can be missed
-     * there, every biome of the mods those belong to.
+     * {@code named}, then the others. The game puts the features of all biomes a source names in one order and stops when two biomes contradict each other, so
+     * another biome that contradicts those before it is left out, and the log names it.
      */
-    private Collection<Biome> sampled() {
-        Set<Biome> found = new LinkedHashSet<>();
+    static Set<Holder<Biome>> together(Collection<Holder<Biome>> named, List<Holder<Biome>> others) {
+        Set<Holder<Biome>> all = new LinkedHashSet<>(named);
+        Set<Biome> values = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Holder<Biome> h : named) values.add(h.value());
+        List<Holder<Biome>> more = new ArrayList<>();
+        for (Holder<Biome> h : others) if (values.add(h.value())) more.add(h);
+        all.addAll(more);
+        if (inOneOrder(all)) return all;
+        all = new LinkedHashSet<>(named);
+        List<String> left = new ArrayList<>();
+        for (Holder<Biome> h : more) {
+            all.add(h);
+            if (inOneOrder(all)) continue;
+            all.remove(h);
+            left.add(h.unwrapKey().map(k -> k.location().toString()).orElse("a biome without a name"));
+        }
+        LoggerFactory.getLogger("LegacyConnector/1.15.2").warn("The features of {} biome(s) contradict the order of the others; where a 1.14 or 1.15 mod's world has them, "
+                + "they get no trees, plants or ores: {}", left.size(), left);
+        return all;
+    }
+
+    private static boolean inOneOrder(Set<Holder<Biome>> biomes) {
         try {
-            for (int i = -SAMPLES; i < SAMPLES; i++) {
-                for (int k = -SAMPLES; k < SAMPLES; k++) {
-                    Biome biome = getNoiseBiome(i * STEP, 16, k * STEP);
-                    if (biome != null) found.add(Biomes1165.holder(biome).value());
-                }
-            }
-        } catch (RuntimeException | LinkageError e) {
-            LoggerFactory.getLogger("LegacyConnector/1.14.4").error("The biome source {} failed when asked for its biomes", getClass().getName(), e);
+            FeatureSorter.buildFeaturesPerStep(List.copyOf(biomes), h -> h.value().getGenerationSettings().features(), true);
+            return true;
+        } catch (IllegalStateException e) {
+            return false;
         }
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server == null) return found;
-        Registry<Biome> registry = server.registryAccess().registryOrThrow(Registries.BIOME);
-        Set<String> mods = new HashSet<>();
-        for (Biome biome : found) {
-            var id = registry.getKey(biome);
-            if (id != null && !id.getNamespace().equals("minecraft")) mods.add(id.getNamespace());
-        }
-        List<Biome> out = new ArrayList<>(found);
-        for (var entry : registry.entrySet()) if (mods.contains(entry.getKey().location().getNamespace()) && !found.contains(entry.getValue())) out.add(entry.getValue());
-        return out;
     }
 
     /** Never written: the dimension's file names the mod's dimension ({@code CodeDimensionGenerator}), not its source. */

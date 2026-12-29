@@ -28,6 +28,7 @@
     "OutputSignalEdgeMixin",
     "OtherSurfaces1165Mixin",
     "OverworldSurface1165Mixin",
+    "ServerLevelTypeNameMixin",
     "ShapeUpdateEdgeMixin",
     "SimpleNeighbourUpdateEdgeMixin",
     "PlacedStackNewItemMixin",
