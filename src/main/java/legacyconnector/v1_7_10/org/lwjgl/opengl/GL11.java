@@ -1482,6 +1482,16 @@ public class GL11 extends GL11Guard {
         }
 
         @Override
+        public void secondary(float r, float g, float b) {
+            GL14.glSecondaryColor3f(r, g, b);
+        }
+
+        @Override
+        public void fog(float at) {
+            GL14.glFogCoordf(at);
+        }
+
+        @Override
         public void light(float block, float sky) {
             if (DisplayLists.recording() && DisplayLists.record(() -> RenderContext.arrayLight(block, sky))) return;
             RenderContext.arrayLight(block, sky);

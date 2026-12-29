@@ -502,11 +502,11 @@ public final class ClientArrays {
         }
         if (SECONDARY.enabled) {
             ByteBuffer ss = source(SECONDARY);
-            if (ss != null) RenderContext.mcc$secondaryColor(read(SECONDARY, ss, i, 0), read(SECONDARY, ss, i, 1), read(SECONDARY, ss, i, 2));
+            if (ss != null) out.secondary(read(SECONDARY, ss, i, 0), read(SECONDARY, ss, i, 1), read(SECONDARY, ss, i, 2));
         }
         if (FOG.enabled) {
             ByteBuffer fs = source(FOG);
-            if (fs != null) RenderContext.mcc$fogCoord(read(FOG, fs, i, 0));
+            if (fs != null) out.fog(read(FOG, fs, i, 0));
         }
         if (hasLight()) out.light(lightValue(i, 0), lightValue(i, 1));
         if (NORMAL.enabled) {
@@ -532,6 +532,11 @@ public final class ClientArrays {
 
         /** Whether the edge from the next vertex on is drawn when faces are drawn as lines. */
         default void edge(boolean drawn) {}
+
+        /** The secondary colour and the fog coordinate from the next vertex on. */
+        default void secondary(float r, float g, float b) {}
+
+        default void fog(float at) {}
 
         void vertex(float x, float y, float z);
 

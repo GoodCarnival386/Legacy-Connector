@@ -100,6 +100,41 @@ class ClientArraysPointers1710Test {
         }
     }
 
+    /** Arrays drawn while a list is compiled: their secondary colour and fog coordinate belong to the list, the current ones stay. */
+    @Test
+    void aListKeepsTheSecondaryColourAndFogOfItsArrays() {
+        int[] arrays = {ClientArrays.FOG_COORD_ARRAY, ClientArrays.SECONDARY_COLOR_ARRAY};
+        ClientArrays.enable(ClientArrays.TEXTURE_COORD_ARRAY, false);
+        ClientArrays.enable(ClientArrays.NORMAL_ARRAY, false);
+        ClientArrays.setPointer(ClientArrays.VERTEX_ARRAY, 2, SHORT, 0, ShortBuffer.wrap(new short[] {1, 2}));
+        ClientArrays.setPointer(ClientArrays.FOG_COORD_ARRAY, 1, DOUBLE, 0, DoubleBuffer.wrap(new double[] {5}));
+        ClientArrays.setPointer(ClientArrays.SECONDARY_COLOR_ARRAY, 3, DOUBLE, 0, DoubleBuffer.wrap(new double[] {0.5, 0, 0}));
+        for (int array : arrays) ClientArrays.enable(array, true);
+        RenderContext.mcc$fogCoord(1);
+        RenderContext.mcc$secondaryColor(0, 0, 1);
+        int list = DisplayLists.generate(1);
+        DisplayLists.setBake(false); // baking needs a graphics context
+        try {
+            DisplayLists.begin(list, DisplayLists.GL_COMPILE);
+            GL11.glDrawArrays(GL11.GL_TRIANGLE_STRIP, 0, 1); // one corner alone draws nothing: a point would ask the window for its size
+            DisplayLists.end();
+            assertEquals(1, RenderContext.state().fogAt, "compiling changes nothing");
+            assertEquals(0, RenderContext.state().secondary[0]);
+            for (int array : arrays) ClientArrays.enable(array, false);
+            ClientArrays.enable(ClientArrays.VERTEX_ARRAY, false);
+            DisplayLists.call(list);
+            assertEquals(5, RenderContext.state().fogAt, "calling it does");
+            assertEquals(0.5F, RenderContext.state().secondary[0]);
+        } finally {
+            DisplayLists.setBake(true);
+            DisplayLists.delete(list, 1);
+            for (int array : arrays) ClientArrays.enable(array, false);
+            RenderContext.immediate().cancel();
+            RenderContext.mcc$fogCoord(0);
+            RenderContext.mcc$secondaryColor(0, 0, 0);
+        }
+    }
+
     private static String drawn() {
         StringBuilder out = new StringBuilder();
         ClientArrays.draw(7, 0, 2, new ClientArrays.Emitter() {
