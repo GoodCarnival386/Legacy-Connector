@@ -134,7 +134,7 @@ class Emi1122Test {
         var named = new ItemStack(Items.STICK);
         named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("a"));
         var known = List.of(EmiStack.of(Items.STICK), EmiStack.of(Items.COAL));
-        var missing = Emi1122Viewer.missing(List.of(EmiStack.of(Items.STICK), EmiStack.of(named), EmiStack.of(Items.APPLE)), known);
+        var missing = EmiInside.missing(List.of(EmiStack.of(Items.STICK), EmiStack.of(named), EmiStack.of(Items.APPLE)), known);
         assertEquals(List.of(Items.STICK, Items.APPLE), missing.stream().map(s -> s.getItemStack().getItem()).toList());
         assertTrue(missing.get(0).getItemStack().has(net.minecraft.core.component.DataComponents.CUSTOM_NAME));
     }

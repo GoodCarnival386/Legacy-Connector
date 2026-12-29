@@ -150,6 +150,18 @@ final class EmiInside {
         }
     }
 
+    /** The stacks that are not in the list yet. */
+    static List<EmiStack> missing(List<EmiStack> stacks, List<EmiStack> known) {
+        if (stacks.isEmpty()) return stacks;
+        Map<Object, List<EmiStack>> byKey = new java.util.HashMap<>();
+        for (EmiStack s : known) byKey.computeIfAbsent(s.getKey(), k -> new ArrayList<>()).add(s);
+        return stacks.stream().filter(s -> byKey.getOrDefault(s.getKey(), List.of()).stream().noneMatch(o -> same(o, s))).toList();
+    }
+
+    static boolean same(EmiStack a, EmiStack b) {
+        return a.getKey().equals(b.getKey()) && a.getComponentChanges().equals(b.getComponentChanges());
+    }
+
     /** What the shown page of the list holds. */
     @SuppressWarnings("unchecked")
     static List<EmiIngredient> page() {

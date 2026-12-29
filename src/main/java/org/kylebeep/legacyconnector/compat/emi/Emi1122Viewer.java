@@ -185,28 +185,16 @@ final class Emi1122Viewer implements Jei1122Viewer {
     static boolean note(List<EmiStack> stacks, List<EmiStack> from, List<EmiStack> to) {
         Set<Object> keys = new java.util.HashSet<>();
         for (EmiStack s : stacks) if (!s.isEmpty()) keys.add(s.getKey());
-        boolean changed = from.removeIf(old -> keys.contains(old.getKey()) && stacks.stream().anyMatch(s -> same(s, old)));
+        boolean changed = from.removeIf(old -> keys.contains(old.getKey()) && stacks.stream().anyMatch(s -> EmiInside.same(s, old)));
         Map<Object, List<EmiStack>> known = new java.util.HashMap<>();
         for (EmiStack s : to) known.computeIfAbsent(s.getKey(), k -> new ArrayList<>()).add(s);
         for (EmiStack s : stacks) {
             var alike = known.computeIfAbsent(s.getKey(), k -> new ArrayList<>());
-            if (s.isEmpty() || alike.stream().anyMatch(o -> same(o, s))) continue;
+            if (s.isEmpty() || alike.stream().anyMatch(o -> EmiInside.same(o, s))) continue;
             alike.add(s);
             changed |= to.add(s);
         }
         return changed;
-    }
-
-    /** The stacks that are not in the list yet. */
-    static List<EmiStack> missing(List<EmiStack> stacks, List<EmiStack> known) {
-        if (stacks.isEmpty()) return stacks;
-        Map<Object, List<EmiStack>> byKey = new java.util.HashMap<>();
-        for (EmiStack s : known) byKey.computeIfAbsent(s.getKey(), k -> new ArrayList<>()).add(s);
-        return stacks.stream().filter(s -> byKey.getOrDefault(s.getKey(), List.of()).stream().noneMatch(o -> same(o, s))).toList();
-    }
-
-    private static boolean same(EmiStack a, EmiStack b) {
-        return a.getKey().equals(b.getKey()) && a.getComponentChanges().equals(b.getComponentChanges());
     }
 
     List<EmiStack> listed() {

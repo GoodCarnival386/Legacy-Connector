@@ -1037,7 +1037,7 @@ where no handler is registered. Not done: NEI's ghost items for a GUI that only 
 **EMI without JEI** (`compat/emi`): the same handlers become EMI categories, with the same transfer (`EmiFill`, shared code in `compat/nei/OverlayFill`), the
 handlers' own mouse and key input on a page (`PageInputWidget`), hidden items (`EmiList`, also when a mod hides one while playing), further search names
 (`API.setAliases`) and the lookup of the item or fluid under the mouse in a mod's window. With JEI installed too, EMI shows JEI's categories and this plugin stands back.
-Recipe plugins of 1.12.2 mods are written for JEI and need it.
+Recipe plugins of 1.12.2 mods: see [JEI 1.12 → EMI alone](#jei-112--emi-alone).
 
 `-PneiDump` on `runServerSubTest` logs each handler's recipe count, fluid recipes, catalysts and the crafting stations ("NEI DUMP").
 
