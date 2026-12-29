@@ -48,8 +48,14 @@ public final class LegacyWorldPresetPack {
      * @param owner modern id of the legacy mod
      * @param translationKey legacy key of the display name ("generator.BIOMESOP")
      * @param generator properties merged over the vanilla overworld generator ("type", "biome_source", ...; null: the vanilla noise generator); "settings" is always the preset id
+     * @param dimensions the type's own dimensions beside its overworld (dimension id to {@code {"type", "generator"}}), in place of the game's of that id
      */
-    public record Preset(ResourceLocation id, String typeName, String owner, String translationKey, @Nullable JsonObject generator) {}
+    public record Preset(ResourceLocation id, String typeName, String owner, String translationKey, @Nullable JsonObject generator,
+            Map<String, JsonObject> dimensions) {
+        public Preset(ResourceLocation id, String typeName, String owner, String translationKey, @Nullable JsonObject generator) {
+            this(id, typeName, owner, translationKey, generator, Map.of());
+        }
+    }
 
     /** Id of the preset of a mod's world type: {@code <mod>:<name>}, the name made a valid path. */
     public static ResourceLocation presetId(@Nullable String owner, String typeName) {
@@ -72,6 +78,7 @@ public final class LegacyWorldPresetPack {
             JsonObject generator = dims.getAsJsonObject("minecraft:overworld").getAsJsonObject("generator");
             if (t.generator() != null) for (var e : t.generator().entrySet()) generator.add(e.getKey(), e.getValue().deepCopy());
             generator.addProperty("settings", id.toString());
+            t.dimensions().forEach((key, stem) -> dims.add(key, stem.deepCopy()));
             byte[] presetBytes = p.toString().getBytes(StandardCharsets.UTF_8);
             out.put("data/" + id.getNamespace() + "/worldgen/world_preset/" + id.getPath() + ".json", () -> presetBytes);
             out.put("data/" + id.getNamespace() + "/worldgen/noise_settings/" + id.getPath() + ".json", () -> noiseBytes);
