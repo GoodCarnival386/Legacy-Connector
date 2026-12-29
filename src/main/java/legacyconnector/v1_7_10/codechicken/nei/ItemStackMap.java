@@ -223,4 +223,9 @@ public class ItemStackMap<T> {
             return o instanceof StackMetaKey k && damage == k.damage && Objects.equals(tag, k.tag);
         }
     }
+
+    public T getOrDefault(ItemStack key, T value) {
+        T found = get(key);
+        return found == null ? value : found;
+    }
 }

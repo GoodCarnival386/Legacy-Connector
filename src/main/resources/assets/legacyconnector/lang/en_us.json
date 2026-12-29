@@ -191,5 +191,15 @@
   "legacyconnector.recipe_group.tag.chest_armor": "Chestplates",
   "legacyconnector.recipe_group.tag.leg_armor": "Leggings",
   "legacyconnector.recipe_group.tag.foot_armor": "Boots",
-  "legacyconnector.recipe_group.part": "%1$s of the %2$s items in %3$s"
+  "legacyconnector.recipe_group.part": "%1$s of the %2$s items in %3$s",
+  "legacyconnector.nei.recipe.badge.nc": "NC",
+  "legacyconnector.nei.recipe.badge.nc.tooltip": "Does not get consumed in the process",
+  "legacyconnector.nei.recipe.badge.ncp": "NC(P)",
+  "legacyconnector.nei.recipe.badge.ncp.tooltip": "Considered in parallel calculation, but not get consumed",
+  "legacyconnector.nei.recipe.badge.chance.consume": "Consume Chance: %s",
+  "legacyconnector.nei.recipe.badge.chance.output": "Output Chance: %s",
+  "legacyconnector.nei.recipe.fluid.tank.amount": "Amount: %s",
+  "legacyconnector.nei.inventory.tooltip.count.item": "Count: %s",
+  "legacyconnector.nei.inventory.tooltip.count.fluid": "Amount: %s",
+  "legacyconnector.nei.inventory.tooltip.page": "Page: %s / %s [Press %s to see next page]"
 }
