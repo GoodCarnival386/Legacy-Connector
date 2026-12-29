@@ -1753,4 +1753,33 @@ public final class MixinTargetCompat {
     public static net.minecraft.world.level.block.Block blockOfState(net.minecraft.world.level.block.state.BlockState state) {
         return state.getBlock();
     }
+
+    /** {@code Operation} of an old call that only has another name now. */
+    public static <T> com.llamalad7.mixinextras.injector.wrapoperation.Operation<T> same(com.llamalad7.mixinextras.injector.wrapoperation.Operation<T> original) {
+        return original;
+    }
+
+    /** {@code Operation} of 1.20.1's {@code gui.renderHeart(graphics, type, x, y, row, blinking, half)}: the row (45 lower for hardcore) is a flag now. */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> heartDraw(com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
+        return args -> original.call(args[0], args[1], args[2], args[3], args[4], (Integer) args[5] >= 45, args[6], args[7]);
+    }
+
+    /** A colour channel of a draw that passes no colour any more: white. */
+    public static float fullColor() {
+        return 1.0F;
+    }
+
+    /**
+     * {@code Operation} of 1.20.1's {@code model.renderToBuffer(pose, buffer, light, overlay, 1, 1, 1, 1)} over the wrapped call without a colour. A handler
+     * that passes another colour back draws the model in it.
+     */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> plainModelDraw(com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
+        return args -> {
+            int argb = withAlpha(withBlue(withGreen(withRed(-1, (Float) args[5]), (Float) args[6]), (Float) args[7]), (Float) args[8]);
+            if (argb == -1) return original.call(args[0], args[1], args[2], args[3], args[4]);
+            ((net.minecraft.client.model.Model) args[0]).renderToBuffer((com.mojang.blaze3d.vertex.PoseStack) args[1], (com.mojang.blaze3d.vertex.VertexConsumer) args[2],
+                    (Integer) args[3], (Integer) args[4], argb);
+            return null;
+        };
+    }
 }

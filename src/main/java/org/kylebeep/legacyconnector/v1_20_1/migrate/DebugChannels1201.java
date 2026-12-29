@@ -69,4 +69,11 @@ public final class DebugChannels1201 {
     public static ResourceLocation debugGameEventListeners() {
         return ResourceLocation.withDefaultNamespace("debug/game_event_listeners");
     }
+
+
+    /** 1.20.1's private {@code DebugPackets.sendPacketToAllPlayers(level, data, channel)}: the payload is an object of its own type now. */
+    public static void sendToAll(net.minecraft.server.level.ServerLevel level, net.minecraft.network.FriendlyByteBuf data, ResourceLocation channel) {
+        var packet = FacadeCompat.newClientboundPayload(channel, data);
+        for (net.minecraft.server.level.ServerPlayer player : level.players()) player.connection.send(packet);
+    }
 }

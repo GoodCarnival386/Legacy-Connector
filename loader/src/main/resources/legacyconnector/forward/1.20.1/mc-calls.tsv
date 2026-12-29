@@ -3310,3 +3310,16 @@ com/mojang/blaze3d/font/SheetGlyphInfo	getUp	()F	MiddleClientCompat	glyphUp	-
 com/mojang/blaze3d/font/SheetGlyphInfo	getDown	()F	MiddleClientCompat	glyphDown	-
 com/mojang/blaze3d/font/SheetGlyphInfo	getBearingY	()F	MiddleClientCompat	glyphBearingY	-
 com/mojang/blaze3d/font/SheetGlyphInfo	getBearingX	()F	=	getBearingLeft	()F
+# members mixins shadow that 1.21.1 (or NeoForge) no longer has: the mixin's own accesses go to these
+net/minecraft/world/item/BucketItem	$get$fluidSupplier	()Ljava/util/function/Supplier;	ShadowMembers1201	fluidSupplier	-
+net/minecraft/world/item/MobBucketItem	$get$entityTypeSupplier	()Ljava/util/function/Supplier;	ShadowMembers1201	entityTypeSupplier	-
+net/minecraft/world/item/MobBucketItem	$get$emptySoundSupplier	()Ljava/util/function/Supplier;	ShadowMembers1201	emptySoundSupplier	-
+net/minecraft/world/item/ItemStack	$get$delegate	()Lnet/minecraft/core/Holder$Reference;	ItemStackNbt	delegate	-
+net/minecraft/world/item/ItemStack	$set$delegate	(Lnet/minecraft/core/Holder$Reference;)V	ItemStackNbt	setDelegate	-
+net/minecraft/world/item/ItemStack	forgeInit	()V	ItemStackNbt	forgeInit	-
+net/minecraft/world/level/block/entity/JukeboxBlockEntity	$get$tickCount	()J	Jukebox1201	tickCount	-
+net/minecraft/world/level/block/entity/JukeboxBlockEntity	$get$recordStartedTick	()J	Jukebox1201	recordStartedTick	-
+net/minecraft/world/level/block/entity/JukeboxBlockEntity	$get$ticksSinceLastEvent	()I	Jukebox1201	ticksSinceLastEvent	-
+net/minecraft/client/gui/components/ImageWidget	$get$imageLocation	()Lnet/minecraft/resources/ResourceLocation;	CallGapsClient1201	imageLocation	-
+net/minecraft/client/gui/components/ImageWidget	$set$imageLocation	(Lnet/minecraft/resources/ResourceLocation;)V	CallGapsClient1201	setImageLocation	-
+net/minecraft/network/protocol/game/DebugPackets	sendPacketToAllPlayers	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/resources/ResourceLocation;)V	DebugChannels1201	sendToAll	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/resources/ResourceLocation;)V

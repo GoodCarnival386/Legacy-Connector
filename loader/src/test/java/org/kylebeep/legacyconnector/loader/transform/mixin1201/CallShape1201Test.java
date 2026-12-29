@@ -302,4 +302,44 @@ class CallShape1201Test {
         assertEquals(1, node.methods.size(), "no wrapper");
         assertEquals("Lnet/minecraft/client/gui/Font;drawShadow" + OLD, at[0].values.get(3));
     }
+
+    private static MethodNode wrapped(String owner, String name, String desc, String handler) {
+        CallShape1201.Row row = TargetRemap.callShape(owner, name, desc);
+        assertNotNull(row, owner + "." + name + desc);
+        ClassNode node = new ClassNode();
+        node.name = "mod/DrawMixin";
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "hook", handler, null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "L" + owner + ";" + name + desc));
+        AnnotationNode wrap = new AnnotationNode(CallShape1201.WRAP_OPERATION);
+        wrap.values = new ArrayList<>(List.of("method", List.of("draw"), "at", at));
+        h.visibleAnnotations = new ArrayList<>(List.of(wrap));
+        node.methods.add(h);
+        assertTrue(CallShape1201.wrap(node, h, wrap, owner, desc, row));
+        assertEquals(row.target(), at.values.get(3));
+        return node.methods.get(1);
+    }
+
+    private static List<String> calls(MethodNode w) {
+        List<String> calls = new ArrayList<>();
+        for (var in : w.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.name + mi.desc);
+        return calls;
+    }
+
+    /** Subtle Effects' screen fire, Brewin' And Chewin's hearts and Elytra Trims' wings: calls with another name, a flag for a row, no colour. */
+    @Test
+    void renamedAndReshapedDrawCalls() {
+        String op = "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;", vc = "Lcom/mojang/blaze3d/vertex/VertexConsumer;";
+        MethodNode colour = wrapped("com/mojang/blaze3d/vertex/VertexConsumer", "color", "(FFFF)" + vc, "(" + vc + "FFFF" + op + ")" + vc);
+        assertEquals("(" + vc + "FFFF" + op + ")" + vc, colour.desc);
+        assertEquals("same(" + op + ")" + op, calls(colour).get(0));
+        String gui = "net/minecraft/client/gui/Gui", heart = "Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Gui$HeartType;";
+        MethodNode hearts = wrapped(gui, "renderHeart", "(" + heart + "IIIZZ)V", "(L" + gui + ";" + heart + "IIIZZ" + op + ")V");
+        assertEquals("(L" + gui + ";" + heart + "IIZZZ" + op + ")V", hearts.desc);
+        assertEquals(List.of("heartRow(Z)I", "heartDraw(" + op + ")" + op), calls(hearts).subList(0, 2));
+        String elytra = "net/minecraft/client/model/ElytraModel", draw = "Lcom/mojang/blaze3d/vertex/PoseStack;" + vc + "II";
+        MethodNode wings = wrapped(elytra, "renderToBuffer", "(" + draw + "FFFF)V", "(L" + elytra + ";" + draw + "FFFF" + op + ")V");
+        assertEquals("(L" + elytra + ";" + draw + op + ")V", wings.desc);
+        assertEquals(List.of("fullColor()F", "fullColor()F", "fullColor()F", "fullColor()F", "plainModelDraw(" + op + ")" + op), calls(wings).subList(0, 5));
+    }
 }

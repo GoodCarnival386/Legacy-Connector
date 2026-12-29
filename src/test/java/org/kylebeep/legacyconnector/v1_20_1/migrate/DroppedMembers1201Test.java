@@ -32,6 +32,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.energy.EnergyStorage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.GameForTests;
 
 /** Expected answers read from the bytecode of 1.20.1 and Forge 47.4.0. */
@@ -177,5 +178,51 @@ class DroppedMembers1201Test {
         assertEquals(3.0F, MiddleClientCompat.glyphUp(glyph));
         assertEquals(3.0F, MiddleClientCompat.glyphBearingY(glyph));
         assertEquals(11.0F, MiddleClientCompat.glyphDown(glyph));
+    }
+
+    @Test
+    void aStackTakesAnotherItemInPlace() {
+        ItemStack stack = new ItemStack(Items.IRON_PICKAXE, 1);
+        ItemStackNbt.getOrCreateTag(stack).putString("mark", "kept");
+        ItemStackNbt.setDelegate(stack, Items.DIAMOND_SWORD.builtInRegistryHolder());
+        ItemStackNbt.forgeInit(stack);
+        assertSame(Items.DIAMOND_SWORD, stack.getItem());
+        assertSame(Items.DIAMOND_SWORD.builtInRegistryHolder(), ItemStackNbt.delegate(stack));
+        assertEquals("kept", ItemStackNbt.getTag(stack).getString("mark"));
+        assertEquals(new ItemStack(Items.DIAMOND_SWORD).getMaxDamage(), stack.getMaxDamage());
+    }
+
+    @Test
+    void theSuppliersOfABucket() {
+        assertSame(net.minecraft.world.level.material.Fluids.LAVA, ShadowMembers1201.fluidSupplier((net.minecraft.world.item.BucketItem) Items.LAVA_BUCKET).get());
+        var cod = (net.minecraft.world.item.MobBucketItem) Items.COD_BUCKET;
+        assertSame(net.minecraft.world.entity.EntityType.COD, ShadowMembers1201.entityTypeSupplier(cod).get());
+        assertSame(net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_FISH, ShadowMembers1201.emptySoundSupplier(cod).get());
+    }
+
+    @Test
+    void theJukeboxCountsFromTheStartOfTheSong() {
+        var jukebox = new net.minecraft.world.level.block.entity.JukeboxBlockEntity(BlockPos.ZERO, net.minecraft.world.level.block.Blocks.JUKEBOX.defaultBlockState());
+        assertEquals(0, Jukebox1201.tickCount(jukebox) - Jukebox1201.recordStartedTick(jukebox));
+        assertEquals(0, Jukebox1201.ticksSinceLastEvent(jukebox));
+    }
+
+    @Test
+    void anImageWidgetTakesAnotherPicture() {
+        var first = net.minecraft.resources.ResourceLocation.parse("a:one.png");
+        var second = net.minecraft.resources.ResourceLocation.parse("a:two.png");
+        var widget = CallGapsClient1201.imageWidget(8, 8, first);
+        assertEquals(first, CallGapsClient1201.imageLocation(widget));
+        CallGapsClient1201.setImageLocation(widget, second);
+        assertEquals(second, CallGapsClient1201.imageLocation(widget));
+    }
+
+    /** Forge's hasResult() is the annotation of the event's class: a tick has no result, a mob griefing question has one. */
+    @Test
+    void onlyEventsWithAResultSaySo() {
+        assertFalse(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(Allocated.of(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class)));
+        assertTrue(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(Allocated.of(net.neoforged.neoforge.event.entity.EntityMobGriefingEvent.class)));
+        assertTrue(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(Allocated.of(net.neoforged.neoforge.event.level.block.CropGrowEvent.Pre.class)));
+        assertTrue(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(new net.neoforged.bus.api.Event() {}));
     }
 }
