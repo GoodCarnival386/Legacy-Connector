@@ -561,7 +561,7 @@ public final class Mc1201Hierarchy {
     /**
      * Whether {@code name} is an interface, only where that is known exactly: the jar's and the other legacy jars' own classes, the native libraries
      * of the mods folder, the host types whose kind changed since 1.20.1 ({@code kind-changes.tsv}: authlib's {@code Environment} became a record), and
-     * Minecraft's and NeoForge's classes (their tree records each class's kind). Null for everything else.
+     * Minecraft's, NeoForge's and the loader's classes. Null for everything else.
      */
     public Boolean exactInterface(String name) {
         ClassNode n = mod.get(name);
@@ -575,7 +575,26 @@ public final class Mc1201Hierarchy {
         McClass host = mc().get(name);
         if (host != null) return host.isInterface();
         NativeClasses1201.Info info = NativeClasses1201.info(name);
-        return info == null ? null : info.isInterface();
+        return info != null ? Boolean.valueOf(info.isInterface()) : loaderKind(name);
+    }
+
+    private static final Map<String, java.util.Optional<Boolean>> LOADER_KINDS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Whether a type of the running loader and its libraries (NeoForge's language, event bus and mod info types) is an interface, or null. They changed kind
+     * too: Forge 25's class {@code IModInfo.ModVersion} is an interface since.
+     */
+    private static Boolean loaderKind(String name) {
+        if (!name.startsWith("net/neoforged/")) return null;
+        return LOADER_KINDS.computeIfAbsent(name, n -> {
+            ClassLoader loader = Mc1201Hierarchy.class.getClassLoader();
+            try (InputStream raw = loader == null ? null : loader.getResourceAsStream(n + ".class")) {
+                return raw == null ? java.util.Optional.empty()
+                        : java.util.Optional.of((new org.objectweb.asm.ClassReader(raw).getAccess() & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0);
+            } catch (IOException | IllegalArgumentException e) {
+                return java.util.Optional.empty();
+            }
+        }).orElse(null);
     }
 
     static Map<String, Boolean> kindChanges() {

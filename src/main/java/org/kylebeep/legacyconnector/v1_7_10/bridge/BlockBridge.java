@@ -488,11 +488,34 @@ public final class BlockBridge {
      * else the shared English name (the subtype then keeps a number: nothing names it).
      */
     public static String subtypeOwnName(legacyconnector.v1_7_10.net.minecraft.item.Item item, int meta) {
+        Block of = item instanceof ItemBlock ib ? ib.mcc$block() : null;
+        String early = nameBeforeItIsSet(item, meta, of != null ? nameOf(of) : ItemBridge.nameOf(item));
+        if (early != null) return early;
         String own = ownName(unlocalized(item, meta));
         if (own != null && !own.equals(ownName(unlocalized(item, 0)))) return own;
         String display = displayPath(item, meta);
         if (display != null && !display.equals(displayPath(item, 0))) return display;
         return own;
+    }
+
+    /**
+     * The English name of a subtype whose block or item registers itself inside {@code setBlockName}/{@code setUnlocalizedName}: it has no name
+     * yet, so its key is {@code tile.null1}. Nearly every mod registers it under that same name, so the lang file is asked with the registered
+     * one. Null when it has a name, or the lang file has no text for that key: then the subtype is numbered in the first start of a game folder
+     * and named from the second on ({@link ItemBridge#learnSubtypeNames}), and a folder of each kind cannot join the other.
+     */
+    static String nameBeforeItIsSet(legacyconnector.v1_7_10.net.minecraft.item.Item item, int meta, String registered) {
+        if (registered == null) return null;
+        Block of = item instanceof ItemBlock ib ? ib.mcc$block() : null;
+        for (String name : new String[] {registered.substring(registered.indexOf(':') + 1), registered}) {
+            java.util.function.Supplier<String> ask = () -> {
+                String own = org.kylebeep.legacyconnector.core.NameMappings.englishPath(unlocalized(item, meta));
+                return own == null || own.equals(org.kylebeep.legacyconnector.core.NameMappings.englishPath(unlocalized(item, 0))) ? null : own;
+            };
+            String own = of != null ? of.mcc$unnamedAs(name, ask) : item.mcc$unnamedAs(name, ask);
+            if (own != null) return own;
+        }
+        return null;
     }
 
     /** The name key of an item's damage value when it differs from damage 0's (null when every subtype shares one). */

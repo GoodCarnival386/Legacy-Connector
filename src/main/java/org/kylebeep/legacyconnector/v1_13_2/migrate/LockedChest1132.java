@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import org.kylebeep.legacyconnector.v1_14_4.migrate.Chests1144;
 
 /**
  * The inventory 1.13's {@code BlockChest.getContainer} answered: both halves of a double chest as one, which a player could be shown. Null when
@@ -26,8 +27,8 @@ public final class LockedChest1132 implements LockableContainer1132, MenuProvide
     }
 
     public static LockableContainer1132 of(ChestBlock chest, BlockState state, Level level, BlockPos pos, boolean allowBlocked) {
-        Container inventory = ChestBlock.getContainer(chest, state, level, pos, allowBlocked);
-        MenuProvider menu = state.getMenuProvider(level, pos);
+        Container inventory = (Container) Chests1144.combine(state, level, pos, allowBlocked, Chests1144.containers());
+        MenuProvider menu = (MenuProvider) Chests1144.combine(state, level, pos, allowBlocked, Chests1144.menus());
         return inventory == null || menu == null ? null : new LockedChest1132(inventory, menu);
     }
 

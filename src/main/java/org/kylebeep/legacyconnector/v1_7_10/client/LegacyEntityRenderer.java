@@ -21,9 +21,10 @@ import org.slf4j.LoggerFactory;
 /**
  * Renderer of legacy mod entities: runs the legacy {@code Render} registered for the entity's class. Legacy
  * renderers get camera-relative coordinates and translate by them themselves, so the pose (already at the entity)
- * is pre-translated by the inverse. Name tags and shadows are drawn by the modern renderer.
+ * is pre-translated by the inverse. Name tags, shadows and flames are drawn by the modern renderer,
+ * unless the legacy one draws them or leaves them out.
  */
-public class LegacyEntityRenderer extends EntityRenderer<Entity> {
+public class LegacyEntityRenderer extends EntityRenderer<Entity> implements org.kylebeep.legacyconnector.client.OwnShadowAndFire {
     private static final ResourceLocation NONE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
     private static final java.util.Map<Class<?>, Integer> FAILURES = new ConcurrentHashMap<>();
     private static final int MAX_FAILURES = 20;
@@ -161,6 +162,35 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> {
             super.render(entity, yaw, partialTicks, pose, buffers, light);
         } finally {
             tagTaken = false;
+        }
+    }
+
+    @Override
+    public boolean mcc$shadowAndFire(Entity entity, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
+        var legacy = entity instanceof LegacyHost h ? h.mcc$legacy() : null;
+        Render renderer = legacy == null ? null : RenderManager.instance.getEntityRenderObject(legacy);
+        if (renderer == null || renderer instanceof legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderModernEntity
+                || !Render.mcc$ownShadowAndFire(renderer) || FAILURES.getOrDefault(renderer.getClass(), 0) >= MAX_FAILURES) return true;
+        Vec3 origin = RenderEvents1710.legacyOrigin(partialTicks);
+        updateRenderManager(origin, entity);
+        double x = Mth.lerp(partialTicks, entity.xOld, entity.getX()) - origin.x;
+        double yFeet = Mth.lerp(partialTicks, entity.yOld, entity.getY()) - origin.y;
+        double z = Mth.lerp(partialTicks, entity.zOld, entity.getZ()) - origin.z;
+        Integer own = org.kylebeep.legacyconnector.v1_7_10.entity.HostForwards1710.brightness(legacy, partialTicks);
+        RenderContext.beginWorld(pose, buffers, own == null ? light : own, OverlayTexture.NO_OVERLAY);
+        RenderContext.startCulled();
+        pose.pushPose();
+        try {
+            pose.translate(-x, -yFeet, -z); // the feet: see render
+            return Render.mcc$shadowAndFire(renderer, legacy, x, yFeet + legacy.mcc$yShift(), z, Mth.lerp(partialTicks, entity.yRotO, entity.getYRot()), partialTicks);
+        } catch (RuntimeException | LinkageError e) {
+            if (TOTAL.merge(renderer.getClass(), 1, Integer::sum) == 1) {
+                LoggerFactory.getLogger("LegacyConnector/Render").error("Legacy entity renderer {} failed at the shadow and flames (logged once)", renderer.getClass().getName(), e);
+            }
+            return true;
+        } finally {
+            pose.popPose();
+            RenderContext.end();
         }
     }
 

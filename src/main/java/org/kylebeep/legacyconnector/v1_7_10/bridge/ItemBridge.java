@@ -823,6 +823,7 @@ public final class ItemBridge {
     public static synchronized void learnSubtypeNames() {
         if (!"en_us".equals(net.minecraft.locale.Language.getInstance().getOrDefault("language.code", "en_us"))) return;
         int learned = 0;
+        Map<String, Integer> perMod = new java.util.TreeMap<>();
         for (Item item : new ArrayList<>(MOD_ITEMS)) {
             if (item.mcc$variants.size() < 2) continue;
             net.minecraft.world.item.Item first = item.mcc$variants.get(0);
@@ -847,13 +848,16 @@ public final class ItemBridge {
                 for (String c : new String[] {name, base.getPath() + "_" + name}) {
                     if (c.length() > 96 || BlockBridge.idTaken(ResourceLocation.fromNamespaceAndPath(base.getNamespace(), c))
                             || org.kylebeep.legacyconnector.core.LearnedNames.used(base.getNamespace(), c)) continue;
-                    if (org.kylebeep.legacyconnector.core.LearnedNames.learn(base.getNamespace(), derived, c)) learned++;
+                    if (org.kylebeep.legacyconnector.core.LearnedNames.learn(base.getNamespace(), derived, c)) {
+                        learned++;
+                        perMod.merge(base.getNamespace(), 1, Integer::sum);
+                    }
                     break;
                 }
             }
         }
         org.kylebeep.legacyconnector.core.LearnedNames.save();
-        if (learned > 0) LOG.info("Learned the names of {} numbered item subtype(s); they are registered under them from the next start on (config/legacyconnector/learned-names.txt)", learned);
+        if (learned > 0) LOG.info("Learned the names of {} numbered item subtype(s) {}; they are registered under them from the next start on (config/legacyconnector/learned-names.txt)", learned, perMod);
     }
 
     /** The id path a subtype's own name gives (English name, else display name, else name key), or null. */
@@ -870,8 +874,12 @@ public final class ItemBridge {
         }
     }
 
-    /** The metas each item's getSubItems listed while it was registered (not the unlisted ones the layer found itself). */
-    private static final Map<Item, TreeSet<Integer>> LISTED_AT_REGISTRATION = new java.util.IdentityHashMap<>();
+    /**
+     * The metas each item's getSubItems listed while it was registered (not the unlisted ones the layer found itself), in the order of registration:
+     * late subtypes are named in this order, and of several with the same name the first one gets it (a random order named them differently in
+     * every new game folder, so on a server and its clients too).
+     */
+    static final Map<Item, TreeSet<Integer>> LISTED_AT_REGISTRATION = new it.unimi.dsi.fastutil.objects.Reference2ObjectLinkedOpenHashMap<>();
     /** Each subtype item's variant registration, run again for subtypes it lists only once every mod has loaded. */
     private static final Map<Item, Runnable> GROWERS = new java.util.IdentityHashMap<>();
     /** Variants of subtypes their item listed at registration and no longer lists once every mod has loaded. */
@@ -888,8 +896,7 @@ public final class ItemBridge {
         int hidden = 0;
         int grownItems = 0;
         int before = BuiltInRegistries.ITEM.size();
-        for (var e : LISTED_AT_REGISTRATION.entrySet()) {
-            Item item = e.getKey();
+        for (Item item : new ArrayList<>(LISTED_AT_REGISTRATION.keySet())) {
             java.util.Set<Integer> now = listedNow(item);
             if (now == null || now.isEmpty()) continue; // a list that fails or is empty now proves nothing
             // subtypes added after the item's mod finished init (another mod's IMC or postInit: materials sent to Tinkers' Construct make
@@ -905,7 +912,7 @@ public final class ItemBridge {
                     LOG.warn("Late subtypes of {} could not be registered", item, ex);
                 }
             }
-            for (int meta : e.getValue()) {
+            for (int meta : LISTED_AT_REGISTRATION.get(item)) {
                 // an item lists differently after init for many reasons (charged tools listed charged only, ores listed by config):
                 // only a subtype the item can no longer even name is one it stopped handling
                 if (now.contains(meta) || meta == 0 || namesSubtype(item, meta)) continue;

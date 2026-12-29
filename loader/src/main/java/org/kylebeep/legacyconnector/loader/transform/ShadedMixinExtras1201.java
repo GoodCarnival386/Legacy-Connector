@@ -14,7 +14,7 @@ import org.objectweb.asm.commons.ClassRemapper;
 import org.objectweb.asm.commons.Remapper;
 
 /**
- * A MixinExtras a mod shades under a package of its own ({@code shadow/x/com/llamalad7/mixinextras}). NeoForge ships MixinExtras, and the old copy
+ * A MixinExtras a mod shades under a package of its own ({@code shadow/x/com/llamalad7/mixinextras}, {@code x/mixinextras}). NeoForge ships MixinExtras, and the old copy
  * works through Mixin internals that NeoForge's Mixin has with other signatures. So the mod's classes name the platform's copy instead, and the
  * shaded classes and the mixin config that starts them are left out. Only when the platform has every class of the copy that the mod's own classes
  * name; otherwise the jar is left as it is. (An unrelocated copy is dropped by {@code SplitPackageResolver}.)
@@ -23,6 +23,8 @@ final class ShadedMixinExtras1201 {
     private ShadedMixinExtras1201() {}
 
     private static final String ROOT = "com/llamalad7/mixinextras/";
+    /** The class every MixinExtras has at its root: whatever package a copy was moved to, this class is there and its injectors are in {@code injector/}. */
+    private static final String BOOTSTRAP = "MixinExtrasBootstrap";
 
     /**
      * Changes {@code classes} and {@code other} in place; returns one line per copy replaced.
@@ -30,14 +32,14 @@ final class ShadedMixinExtras1201 {
      * @param platform whether the platform has this class file ({@code com/llamalad7/mixinextras/X.class})
      */
     static List<String> apply(Map<String, byte[]> classes, Map<String, byte[]> other, Predicate<String> platform) {
-        Set<String> prefixes = new TreeSet<>();
+        Set<String> copies = new TreeSet<>();
         for (String name : classes.keySet()) {
-            int at = name.indexOf("/" + ROOT);
-            if (at > 0) prefixes.add(name.substring(0, at + 1));
+            if (!name.endsWith(BOOTSTRAP) || name.startsWith(ROOT)) continue;
+            String copy = name.substring(0, name.length() - BOOTSTRAP.length());
+            if (copy.endsWith("/") && classes.keySet().stream().anyMatch(n -> n.startsWith(copy + "injector/"))) copies.add(copy);
         }
         List<String> notes = new ArrayList<>();
-        for (String prefix : prefixes) {
-            String copy = prefix + ROOT;
+        for (String copy : copies) {
             Set<String> named = new TreeSet<>();
             Map<String, byte[]> moved = new LinkedHashMap<>();
             for (Map.Entry<String, byte[]> c : classes.entrySet()) {
@@ -50,8 +52,9 @@ final class ShadedMixinExtras1201 {
                         @Override
                         public String map(String internalName) {
                             if (!internalName.startsWith(copy)) return internalName;
-                            mine.add(internalName.substring(prefix.length()));
-                            return internalName.substring(prefix.length());
+                            String platforms = ROOT + internalName.substring(copy.length());
+                            mine.add(platforms);
+                            return platforms;
                         }
                     }), 0);
                     if (!mine.isEmpty()) moved.put(c.getKey(), writer.toByteArray());
@@ -70,7 +73,7 @@ final class ShadedMixinExtras1201 {
                 String json = new String(e.getValue(), StandardCharsets.UTF_8);
                 return json.contains("\"package\"") && json.contains(dotted);
             });
-            notes.add("Shaded MixinExtras under " + prefix.replace('/', '.') + " replaced by NeoForge's: " + moved.size() + " class(es) of the mod name it, "
+            notes.add("Shaded MixinExtras " + copy.substring(0, copy.length() - 1).replace('/', '.') + " replaced by NeoForge's: " + moved.size() + " class(es) of the mod name it, "
                     + (before - classes.size()) + " shaded class(es) left out");
         }
         return notes;

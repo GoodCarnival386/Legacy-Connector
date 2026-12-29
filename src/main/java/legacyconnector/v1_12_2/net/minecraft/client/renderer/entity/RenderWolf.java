@@ -2,6 +2,7 @@ package legacyconnector.v1_12_2.net.minecraft.client.renderer.entity;
 
 import legacyconnector.v1_12_2.net.minecraft.client.model.ModelWolf;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerWolfCollar;
 import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityWolf;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 
@@ -13,23 +14,18 @@ public class RenderWolf extends RenderLiving<EntityWolf> {
 
     public RenderWolf(RenderManager p_i47187_1_) {
         super(p_i47187_1_, new ModelWolf(), 0.5F);
-    }
-
-    private static net.minecraft.world.entity.animal.Wolf modern(EntityWolf wolf) {
-        return wolf.mcc$entity instanceof net.minecraft.world.entity.animal.Wolf w ? w : null;
+        addLayer(new LayerWolfCollar(this));
     }
 
     @Override
     protected float handleRotationFloat(EntityWolf livingBase, float partialTicks) {
-        var w = modern(livingBase);
-        return w == null ? ((float) Math.PI / 5F) : w.getTailAngle();
+        return livingBase.getTailRotation();
     }
 
     @Override
     public void doRender(EntityWolf entity, double x, double y, double z, float entityYaw, float partialTicks) {
-        var w = modern(entity);
-        if (w != null && w.isWet()) {
-            float f = w.getWetShade(partialTicks);
+        if (entity.isWolfWet()) {
+            float f = entity.getBrightness() * entity.getShadingWhileWet(partialTicks);
             GlStateManager.color(f, f, f);
         }
         super.doRender(entity, x, y, z, entityYaw, partialTicks);
@@ -37,8 +33,7 @@ public class RenderWolf extends RenderLiving<EntityWolf> {
 
     @Override
     protected ResourceLocation getEntityTexture(EntityWolf entity) {
-        var w = modern(entity);
-        if (w != null && w.isTame()) return TAMED_WOLF_TEXTURES;
-        return w != null && w.isAngry() ? ANRGY_WOLF_TEXTURES : WOLF_TEXTURES;
+        if (entity.isTamed()) return TAMED_WOLF_TEXTURES;
+        return entity.isAngry() ? ANRGY_WOLF_TEXTURES : WOLF_TEXTURES;
     }
 }

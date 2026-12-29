@@ -192,9 +192,7 @@ public final class Members1201Compat {
             net.minecraft.world.item.ItemStack stack, int level, boolean allowTreasure) {
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return new java.util.ArrayList<>();
-        var holders = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).holders()
-                .<net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment>>map(h -> h)
-                .filter(h -> allowTreasure || !h.is(net.minecraft.tags.EnchantmentTags.TREASURE));
+        var holders = EnchantCandidates1201.rollable(server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).holders(), allowTreasure);
         return net.minecraft.world.item.enchantment.EnchantmentHelper.selectEnchantment(random, stack, level, holders);
     }
 

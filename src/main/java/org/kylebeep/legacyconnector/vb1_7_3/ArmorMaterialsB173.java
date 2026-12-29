@@ -19,7 +19,7 @@ public final class ArmorMaterialsB173 {
             if(pack!=net.minecraft.server.packs.PackType.CLIENT_RESOURCES)return;
             for(var item:ContentB173.items())if(item instanceof legacyconnector.vb1_7_3.net.minecraft.item.ArmorItem armor
                     &&armor.mcc$modern instanceof LegacyB173ArmorItem){
-                String prefix=ContentB173.armorTexture(armor.textureIndex);
+                String prefix=prefix(armor);
                 var owner=armor.mcc$owner instanceof LegacyModRecord mod?mod:null;
                 var asset=asset(owner==null?"legacyconnector":owner.modernId,prefix);
                 for(int layer=1;layer<=2;layer++){
@@ -35,6 +35,23 @@ public final class ArmorMaterialsB173 {
                 }
             }
         });
+    }
+    private static final Map<LegacyModRecord,List<String>> OWN_NAMES=new java.util.concurrent.ConcurrentHashMap<>();
+    /** The armor names of the mod's own copy of the player renderer by render index (the loader reads them, BetaDeobfuscator.ARMOR_NAMES); empty without one. */
+    static List<String> ownNames(LegacyModRecord mod){
+        if(mod==null||mod.container==null)return List.of();
+        return OWN_NAMES.computeIfAbsent(mod,m->{
+            var file=m.container.getModInfo().getOwningFile().getFile().findResource("META-INF","legacyconnector-armor-names.txt");
+            try{return Files.isRegularFile(file)?List.copyOf(Files.readAllLines(file,StandardCharsets.UTF_8)):List.of();}
+            catch(java.io.IOException error){throw new java.io.UncheckedIOException(error);}
+        });
+    }
+    /** The set of an armor item: the name its render index has in the list of its mod's own player renderer, else in the game's list with what mods added. */
+    static String prefix(legacyconnector.vb1_7_3.net.minecraft.item.ArmorItem armor){
+        return prefix(ownNames(armor.mcc$owner instanceof LegacyModRecord mod?mod:null),armor.textureIndex);
+    }
+    static String prefix(List<String> own,int index){
+        return index>=0&&index<own.size()?own.get(index):ContentB173.armorTexture(index);
     }
     static ArmorItem.Type type(int slot){return switch(slot){
         case 0->ArmorItem.Type.HELMET;case 1->ArmorItem.Type.CHESTPLATE;case 2->ArmorItem.Type.LEGGINGS;case 3->ArmorItem.Type.BOOTS;
@@ -64,7 +81,7 @@ public final class ArmorMaterialsB173 {
         }).orElse(null);
     }
     static Holder<ArmorMaterial> material(legacyconnector.vb1_7_3.net.minecraft.item.ArmorItem armor){
-        String prefix=ContentB173.armorTexture(armor.textureIndex);
+        String prefix=prefix(armor);
         String namespace=armor.mcc$owner instanceof LegacyModRecord mod?mod.modernId:"legacyconnector";
         ResourceLocation asset=asset(namespace,prefix);
         // Built-in Beta prefixes use the native equivalents if no mod supplied a replacement PNG.

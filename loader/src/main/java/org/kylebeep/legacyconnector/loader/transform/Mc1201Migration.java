@@ -245,6 +245,10 @@ public final class Mc1201Migration {
      * so a mod that draws its panel first and then calls {@code super.render} (as 1.16-1.20.1 code could) got the gradient laid over its panel.
      * The override draws the gradient only when the screen asks for it ({@code ClientCompat.renderBackground}, drawn right there, as 1.20.1 did),
      * and {@code renderBg} where {@code render} asks.
+     *
+     * <p>Below one of the game's own windows (a furnace of a mod that leaves {@code render} to {@code AbstractFurnaceScreen}) the game's {@code render} asked:
+     * every container screen of 1.13.2 to 1.20.1 began it with {@code renderBackground}, only {@code AbstractContainerScreen} and
+     * {@code EffectRenderingInventoryScreen} did not. 1.21.1 dropped those calls, so there the override draws the gradient as well.
      */
     private static void addContainerBackgroundGate(ClassNode node, Mc1201Hierarchy h, Counts c) {
         String container = "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen";
@@ -255,11 +259,15 @@ public final class Mc1201Migration {
         String compat = "org/kylebeep/legacyconnector/v1_20_1/migrate/ClientCompat";
         MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "renderBackground", desc, null, null);
         LabelNode layer = new LabelNode();
+        InsnList gradient = new InsnList();
+        gradient.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        gradient.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        gradient.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "renderTransparentBackground", "(Lnet/minecraft/client/gui/GuiGraphics;)V", false));
+        boolean gameAsked = !node.superName.equals(container) && !node.superName.equals("net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen");
+        if (gameAsked) m.instructions.add(gradient);
         m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, compat, "backgroundDrawingNow", "()Z", false));
         m.instructions.add(new JumpInsnNode(Opcodes.IFEQ, layer));
-        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
-        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
-        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "renderTransparentBackground", "(Lnet/minecraft/client/gui/GuiGraphics;)V", false));
+        if (!gameAsked) m.instructions.add(gradient);
         m.instructions.add(new InsnNode(Opcodes.RETURN));
         m.instructions.add(layer);
         m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
@@ -528,6 +536,7 @@ public final class Mc1201Migration {
             "net/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorType",
             "net/minecraft/world/level/levelgen/structure/templatesystem/RuleTestType",
             "net/minecraft/world/level/levelgen/structure/templatesystem/PosRuleTestType",
+            "net/minecraft/world/level/levelgen/structure/templatesystem/rule/blockentity/RuleBlockEntityModifierType",
             "net/minecraft/world/level/levelgen/placement/PlacementModifierType",
             "net/minecraft/world/level/levelgen/feature/featuresize/FeatureSizeType",
             "net/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacerType",
@@ -1473,7 +1482,7 @@ public final class Mc1201Migration {
                 if (codecLambda(m, d)) c.calls++;   // the stack grew: counted so the class gets its frames and limits computed again
                 if (holderSetFactoryLambda(m, d)) c.calls++;
                 registryBufferLambda(d);
-                if (adaptLambda(d, t, c)) c.calls++;
+                if (adaptLambda(m, d, t, c)) c.calls++;
                 redirectHandles(d, h, t, c);
                 if (concatOfItems(d)) c.calls++;
             } else if (in instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD && f.owner.equals("net/minecraft/client/Minecraft")
@@ -1644,7 +1653,8 @@ public final class Mc1201Migration {
      * new signature that converts the parameters (a static helper per changed parameter, and one more entry for the result, {@code Class.method} in the migrate package, or {@code -}; Round 9's {@code CauldronInteraction} is a row too) and calls
      * the original implementation. When the method lost or gained parameters, a sixth column says where each OLD parameter comes from, comma separated:
      * {@code N} (new parameter N), {@code N:Class.method} (new parameter N through a helper that returns the old type) or {@code -} (null / zero); the
-     * converter column then holds only the result converter. A new descriptor written {@code name(desc)} renames the interface's method too.
+     * converter column then holds only the result converter. A new descriptor written {@code name(desc)} renames the interface's method too;
+     * {@code interface:X} makes the lambda an instance of the layer's X instead, {@code interface:X>Class.method} hands that X to a static helper for the result.
      */
     /** The bootstrap that builds Java's string concatenation with an item's 1.20.1 text ({@code ObjectNames1201.concat}, which names no game class: mixin config plugins run it). */
     static final org.objectweb.asm.Handle ITEM_CONCAT = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC,
@@ -1668,13 +1678,23 @@ public final class Mc1201Migration {
         return false;
     }
 
-    private static boolean adaptLambda(org.objectweb.asm.tree.InvokeDynamicInsnNode d, Mc1201Tables t, Counts c) {
+    private static boolean adaptLambda(MethodNode method, org.objectweb.asm.tree.InvokeDynamicInsnNode d, Mc1201Tables t, Counts c) {
         if (t.lambdas.isEmpty() || c.current == null || !d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || d.bsmArgs.length < 3
                 || !(d.bsmArgs[0] instanceof Type sam) || !(d.bsmArgs[1] instanceof org.objectweb.asm.Handle impl)) return false;
         String[] row = t.lambdas.get(Type.getReturnType(d.desc).getInternalName() + "." + d.name + sam.getDescriptor());
         if (row == null) return false;
         if (row[3].startsWith("interface:")) {   // the interface got another method: a sub-interface of the layer keeps the old one and answers the new one
-            d.desc = Type.getMethodDescriptor(Type.getObjectType(row[3].substring("interface:".length())), Type.getArgumentTypes(d.desc));
+            String made = row[3].substring("interface:".length());
+            int wrap = made.indexOf('>');   // "interface:X>Class.method": X only has the old method (one class cannot declare both), the helper makes the game's interface from it
+            Type wanted = Type.getReturnType(d.desc);
+            Type old = Type.getObjectType(wrap < 0 ? made : made.substring(0, wrap));
+            d.desc = Type.getMethodDescriptor(old, Type.getArgumentTypes(d.desc));
+            if (wrap >= 0) {
+                String helper = made.substring(wrap + 1);
+                int dot = helper.lastIndexOf('.');
+                method.instructions.insert(d, new MethodInsnNode(Opcodes.INVOKESTATIC, helperClass(helper.substring(0, dot)), helper.substring(dot + 1),
+                        Type.getMethodDescriptor(wanted, old), false));
+            }
             return true;
         }
         int shape = row[3].indexOf('(');   // "newName(desc)": the interface's method got another name too

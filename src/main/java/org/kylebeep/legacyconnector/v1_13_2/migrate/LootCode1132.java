@@ -33,13 +33,17 @@ public final class LootCode1132 {
 
     private LootCode1132() {}
 
+    static void name(LootPoolEntryContainer entry, String name) {
+        if (name != null) NAMES.put(entry, name);
+    }
+
     /** {@code new LootEntryItem(item, weight, quality, functions, conditions, name)}. */
     public static LootItem item(Item item, int weight, int quality, LootItemFunction[] functions, LootItemCondition[] conditions, String name) {
         LootPoolSingletonContainer.Builder<?> builder = LootItem.lootTableItem(item).setWeight(weight).setQuality(quality);
         for (LootItemCondition condition : conditions) builder.when(() -> condition);
         for (LootItemFunction function : functions) builder.apply(() -> function);
         LootItem entry = (LootItem) builder.build();
-        if (name != null) NAMES.put(entry, name);
+        name(entry, name);
         return entry;
     }
 

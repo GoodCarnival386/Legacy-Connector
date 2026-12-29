@@ -90,6 +90,18 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
         }
     }
 
+    /**
+     * 1.12.2's {@code ItemBlock.placeBlockAt}: between setting the block and {@code onBlockPlacedBy} the tile entity takes the stack's
+     * {@code BlockEntityTag}, which mods write into the drop of a box, tank or hive to keep what is in it.
+     */
+    @Override
+    protected boolean updateCustomBlockEntityTag(net.minecraft.core.BlockPos pos, net.minecraft.world.level.Level level,
+            net.minecraft.world.entity.player.Player player, ItemStack stack, net.minecraft.world.level.block.state.BlockState state) {
+        boolean changed = super.updateCustomBlockEntityTag(pos, level, player, stack, state);
+        if (level.isClientSide || !(legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBlock)) return changed;
+        return ItemCallbacks1122.placedData(level, player, pos, stack) || changed;
+    }
+
     /** The block's legacy getStateForPlacement (facing, half, ...) from the clicked side, hit point, stack metadata and placer. */
     @Override
     protected net.minecraft.world.level.block.state.BlockState getPlacementState(net.minecraft.world.item.context.BlockPlaceContext context) {

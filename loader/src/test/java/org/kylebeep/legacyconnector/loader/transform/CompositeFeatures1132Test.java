@@ -52,6 +52,23 @@ class CompositeFeatures1132Test {
                 calls(init).stream().map(c -> c.name.equals("<init>") ? c.name + c.desc : c.name).toList());
     }
 
+    /** 1.13's flowers were made with nothing; 1.14 asked for the reader of their configuration. */
+    @Test
+    void aFlowerFeatureIsMadeWithoutAConfiguration() {
+        String flower = "org/kylebeep/legacyconnector/v1_14_4/migrate/FlowerFeature1144";
+        ClassNode n = node();
+        n.superName = flower;
+        MethodNode init = new MethodNode(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        init.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        init.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, flower, "<init>", "()V", false));
+        init.instructions.add(new InsnNode(Opcodes.RETURN));
+        init.maxStack = init.maxLocals = 1;
+        n.methods.add(init);
+        apply(n, "1.13.2");
+        assertEquals(List.of("noConfiguration()Ljava/util/function/Function;", "<init>(Ljava/util/function/Function;)V"),
+                calls(init).stream().map(c -> c.name + c.desc).toList());
+    }
+
     private static void check(String source, String desc, int args) {
         ClassNode n = node();
         MethodNode place = new MethodNode(Opcodes.ACC_PUBLIC, "place", desc, null, null);

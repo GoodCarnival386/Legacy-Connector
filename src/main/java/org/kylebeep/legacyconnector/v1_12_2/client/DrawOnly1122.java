@@ -27,7 +27,7 @@ import org.kylebeep.legacyconnector.v1_12_2.entity.VanillaEntities1122;
 import org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess;
 
 /**
- * Vanilla 1.12.2 entities made without a world that the layer has no port of their renderer for (crystals, orbs, thrown things, bats, guardians, ...), drawn
+ * Vanilla 1.12.2 entities made without a world that the layer has no port of their renderer for, drawn
  * through an entity of the game that shows what the legacy one holds ({@link DrawOnlyEntities}).
  */
 public final class DrawOnly1122 {

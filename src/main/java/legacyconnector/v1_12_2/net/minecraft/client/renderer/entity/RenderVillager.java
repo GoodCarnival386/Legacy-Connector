@@ -27,14 +27,7 @@ public class RenderVillager extends RenderLiving<EntityVillager> {
 
     @Override
     protected ResourceLocation getEntityTexture(EntityVillager entity) {
-        return switch (entity.getProfession()) {
-            case 0 -> FARMER_VILLAGER_TEXTURES;
-            case 1 -> LIBRARIAN_VILLAGER_TEXTURES;
-            case 2 -> PRIEST_VILLAGER_TEXTURES;
-            case 3 -> SMITH_VILLAGER_TEXTURES;
-            case 4 -> BUTCHER_VILLAGER_TEXTURES;
-            default -> VILLAGER_TEXTURES;
-        };
+        return entity.getProfessionForge().getSkin(); // a mod's profession brings its own
     }
 
     @Override

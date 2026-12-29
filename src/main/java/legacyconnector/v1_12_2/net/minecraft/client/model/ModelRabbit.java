@@ -3,6 +3,7 @@ package legacyconnector.v1_12_2.net.minecraft.client.model;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
+import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityRabbit;
 import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
 
 /** 1.12.2 rabbit: hind legs, body, arms, head with ears and nose; the legs fold through the hop (the modern rabbit's jump progress). */
@@ -118,9 +119,8 @@ public class ModelRabbit extends ModelBase {
         jumpRotation = MathHelper.sin(mcc$jumpCompletion(entitylivingbaseIn, partialTickTime) * (float) Math.PI);
     }
 
-    /** 1.12's {@code EntityRabbit.setJumpCompletion}: how far through its hop the rabbit is (the modern rabbit's jump progress). */
+    /** 1.12's {@code EntityRabbit.setJumpCompletion}: how far through its hop the rabbit is (a mod's own rabbit answers for itself). */
     private static float mcc$jumpCompletion(Entity entity, float partialTicks) {
-        if (entity != null && entity.mcc$entity instanceof net.minecraft.world.entity.animal.Rabbit rabbit) return rabbit.getJumpCompletion(partialTicks);
-        return 0.0F;
+        return entity instanceof EntityRabbit rabbit ? rabbit.getJumpCompletion(partialTicks) : 0.0F;
     }
 }
