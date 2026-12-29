@@ -12,7 +12,7 @@ public class TileEntityFlowerPot extends TileEntity {
     private Item flowerPotItem;
     private int flowerPotData;
     /** The modern flower pot this views; null for a standalone tile entity. */
-    private final net.minecraft.world.level.Level mcc$level;
+    private net.minecraft.world.level.Level mcc$level;
     private final net.minecraft.core.BlockPos mcc$pos;
 
     public TileEntityFlowerPot() {
@@ -24,6 +24,17 @@ public class TileEntityFlowerPot extends TileEntity {
         this();
         this.flowerPotItem = item;
         this.flowerPotData = data;
+    }
+
+    /** There is no block entity behind it: it has the level itself. */
+    @Override
+    public net.minecraft.world.level.LevelAccessor mcc$keptOn() {
+        return mcc$level;
+    }
+
+    @Override
+    public void mcc$left() {
+        mcc$level = null;
     }
 
     /** View of the vanilla flower pot at a position. */

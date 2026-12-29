@@ -23,7 +23,7 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge;
  * legacy field (posX, motionY, worldObj, ...) is a phantom whose accesses the loader redirects to the static
  * accessors below. Legacy entities constructed by mods before they are spawned keep their state in local storage.
  */
-public abstract class Entity implements ICommandSender {
+public abstract class Entity implements ICommandSender, org.kylebeep.legacyconnector.core.StoppedServerViews.Kept {
     /** Phantom field: accesses are redirected to {@code mcc$get$posX}. */
     @Deprecated
     public double posX;
@@ -294,6 +294,7 @@ public abstract class Entity implements ICommandSender {
     protected Entity(World world, Class<?> exact, java.util.function.Supplier<net.minecraft.world.entity.Entity> modern) {
         if (getClass() == exact && !org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.binding()) {
             this.mcc$entity = modern.get();
+            org.kylebeep.legacyconnector.core.StoppedServerViews.keep(this);
             this.dataWatcher = new DataWatcher(this);
         } else {
             mcc$construct(world);
@@ -309,6 +310,7 @@ public abstract class Entity implements ICommandSender {
 
     private void mcc$construct(World world) {
         this.mcc$world = world;
+        org.kylebeep.legacyconnector.core.StoppedServerViews.keep(this);
         this.dataWatcher = new DataWatcher(this);
         dataWatcher.addObject(0, Byte.valueOf((byte) 0));
         dataWatcher.addObject(1, Short.valueOf((short) 300));
@@ -354,6 +356,47 @@ public abstract class Entity implements ICommandSender {
     protected Entity(net.minecraft.world.entity.Entity modern) {
         this.mcc$entity = modern;
         this.dataWatcher = new DataWatcher(this);
+        org.kylebeep.legacyconnector.core.StoppedServerViews.keep(this);
+    }
+
+    /** The level the game's entity behind this object is in (StoppedServerViews). */
+    @Override
+    public final net.minecraft.world.level.LevelAccessor mcc$keptOn() {
+        return mcc$entity == null ? null : mcc$entity.level();
+    }
+
+    /** The world was left: the object goes on without the game's entity, like one that was never spawned, where it was last. */
+    @Override
+    public void mcc$left() {
+        World in = org.kylebeep.legacyconnector.core.StoppedServerViews.lastView(() -> World.mcc$wrap(mcc$entity.level()));
+        int age = mcc$get$ticksExisted(this);
+        boolean dead = mcc$get$isDead(this), ground = mcc$get$onGround(this);
+        double[] places = {mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this), mcc$get$prevPosX(this), mcc$get$prevPosY(this), mcc$get$prevPosZ(this), mcc$get$lastTickPosX(this), mcc$get$lastTickPosY(this), mcc$get$lastTickPosZ(this), mcc$get$motionX(this), mcc$get$motionY(this), mcc$get$motionZ(this)};
+        float[] shape = {mcc$get$rotationYaw(this), mcc$get$rotationPitch(this), mcc$get$prevRotationYaw(this), mcc$get$prevRotationPitch(this), mcc$get$width(this), mcc$get$height(this)};
+        mcc$entity = null;
+        mcc$worldOverride = null;
+        mcc$world = in;
+        mcc$set$ticksExisted(this, age);
+        mcc$set$onGround(this, ground);
+        mcc$set$posX(this, places[0]);
+        mcc$set$posY(this, places[1]);
+        mcc$set$posZ(this, places[2]);
+        mcc$set$prevPosX(this, places[3]);
+        mcc$set$prevPosY(this, places[4]);
+        mcc$set$prevPosZ(this, places[5]);
+        mcc$set$lastTickPosX(this, places[6]);
+        mcc$set$lastTickPosY(this, places[7]);
+        mcc$set$lastTickPosZ(this, places[8]);
+        mcc$set$motionX(this, places[9]);
+        mcc$set$motionY(this, places[10]);
+        mcc$set$motionZ(this, places[11]);
+        mcc$set$rotationYaw(this, shape[0]);
+        mcc$set$rotationPitch(this, shape[1]);
+        mcc$set$prevRotationYaw(this, shape[2]);
+        mcc$set$prevRotationPitch(this, shape[3]);
+        mcc$set$width(this, shape[4]);
+        mcc$set$height(this, shape[5]);
+        mcc$local_isDead = dead;
     }
 
     protected void entityInit() {

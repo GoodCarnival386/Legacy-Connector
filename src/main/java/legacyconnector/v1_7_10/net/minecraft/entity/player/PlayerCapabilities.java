@@ -18,9 +18,15 @@ public class PlayerCapabilities {
     @Deprecated
     public float walkSpeed;
 
-    private final net.minecraft.world.entity.player.Player mcc$player;
+    private net.minecraft.world.entity.player.Player mcc$player;
 
-    private final Abilities mcc$own;
+    private Abilities mcc$own;
+
+    /** The player's world was left: the abilities stay as they are, without the game's player. */
+    void mcc$left() {
+        mcc$own = a();
+        mcc$player = null;
+    }
 
     public PlayerCapabilities(net.minecraft.world.entity.player.Player player) {
         this.mcc$player = player;

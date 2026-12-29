@@ -237,6 +237,12 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
 
     private legacyconnector.v1_12_2.net.minecraft.server.management.PlayerChunkMap mcc$playerChunkMap;
 
+    @Override
+    public void mcc$letGo() {
+        super.mcc$letGo();
+        mcc$playerChunkMap = null;
+    }
+
     public legacyconnector.v1_12_2.net.minecraft.server.management.PlayerChunkMap getPlayerChunkMap() {
         // the chunk map only lists the watchers of chunks (no block access), so a mod asking while its chunk generates (Actually Additions' tiles
         // calling sendUpdate from a village house) gets it without reaching the real level (RealLevelGuard)

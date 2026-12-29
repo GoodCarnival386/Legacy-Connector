@@ -14,7 +14,7 @@ public class TileEntityNote extends TileEntity {
     public byte note;
     public boolean previousRedstoneState;
     /** The modern note block this views; null for a standalone tile entity. */
-    private final net.minecraft.world.level.Level mcc$level;
+    private net.minecraft.world.level.Level mcc$level;
     private final net.minecraft.core.BlockPos mcc$pos;
     /** The note read from the block: the block is only changed when a mod changed the note since. */
     private byte mcc$seen;
@@ -22,6 +22,17 @@ public class TileEntityNote extends TileEntity {
     public TileEntityNote() {
         this.mcc$level = null;
         this.mcc$pos = null;
+    }
+
+    /** There is no block entity behind it: it has the level itself. */
+    @Override
+    public net.minecraft.world.level.LevelAccessor mcc$keptOn() {
+        return mcc$level;
+    }
+
+    @Override
+    public void mcc$left() {
+        mcc$level = null;
     }
 
     /** View of the vanilla note block at a position. */

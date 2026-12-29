@@ -179,6 +179,15 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         return (Player) mcc$entity;
     }
 
+    @Override
+    public void mcc$left() {
+        super.mcc$left();
+        inventory.mcc$left();
+        capabilities.mcc$left();
+        mcc$food.mcc$left();
+        mcc$inventoryContainer = null;
+    }
+
     // ------------------------------------------------------------------ cloak and camera bob (capes drawn by mods follow the player with these)
 
     public static double mcc$get$field_71091_bM(EntityPlayer p) {

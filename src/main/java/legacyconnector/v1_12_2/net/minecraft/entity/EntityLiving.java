@@ -112,6 +112,13 @@ public abstract class EntityLiving extends EntityLivingBase {
         targetTasks.mcc$bindGoals(this, true);
     }
 
+    @Override
+    public void mcc$left() {
+        super.mcc$left();
+        tasks.mcc$left();
+        targetTasks.mcc$left();
+    }
+
     private Mob mcc$mob() {
         return mcc$entity instanceof Mob m ? m : null;
     }

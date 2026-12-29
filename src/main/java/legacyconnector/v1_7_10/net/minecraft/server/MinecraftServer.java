@@ -64,6 +64,11 @@ public class MinecraftServer implements ICommandSender, Runnable {
     /** Stand-in while mods load: 1.7.10 mods see a server object in init and register commands on it. */
     private static final MinecraftServer PRESTART = new MinecraftServer(null);
 
+    /** What an object a mod keeps has for its server once that has stopped: a server with nothing behind it. */
+    public static MinecraftServer mcc$stopped() {
+        return PRESTART;
+    }
+
     public static MinecraftServer getServer() {
         MinecraftServer running = mcc$wrap(ServerLifecycleHooks.getCurrentServer());
         return running != null ? running : legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$isLoading() ? PRESTART : null;
