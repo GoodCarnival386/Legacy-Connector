@@ -26,6 +26,27 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
     private final Map mapUploadedSprites = mapRegisteredSprites;
     /** What every name the atlas does not have gives: mods compare icons with it by identity. */
     private final TextureAtlasSprite missingImage = TextureAtlasSprite.makeAtlasSprite("minecraft:missingno");
+    /** Phantom: the registered sprites that have frames (redirected to {@link #mcc$get$listAnimatedSprites}). */
+    @Deprecated
+    private java.util.List listAnimatedSprites;
+
+    public static java.util.List mcc$get$listAnimatedSprites(TextureMap map) {
+        java.util.List<Object> out = new java.util.ArrayList<>();
+        synchronized (map) {
+            for (Object o : map.mapRegisteredSprites.values()) if (o instanceof TextureAtlasSprite sprite && sprite.hasAnimationMetadata()) out.add(sprite);
+        }
+        return out;
+    }
+
+    public static void mcc$set$listAnimatedSprites(TextureMap map, java.util.List value) {
+    }
+
+    /** One tick of every sprite with frames. The game runs its atlas's own frames; a sprite whose class draws its frames itself draws the next one. */
+    public void updateAnimations() {
+        TextureUtil.bindTexture(getGlTextureId());
+        for (Object o : mcc$get$listAnimatedSprites(this)) ((TextureAtlasSprite) o).updateAnimation();
+    }
+
     protected int mipmapLevels;
     protected int anisotropicFiltering = 1;
 
@@ -223,6 +244,7 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
 
     @Override
     public void tick() {
+        // the game ticks its atlas
     }
 
     /** The id of the game's block atlas, which holds the sprites of every legacy atlas; 0 off the render thread or before the game made it. */

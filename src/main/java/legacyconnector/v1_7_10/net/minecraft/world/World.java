@@ -4876,4 +4876,18 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public void mcc125$setSpawnPoint(ChunkCoordinates spawn) {
         if (spawn != null) setSpawnLocation(spawn.posX, spawn.posY, spawn.posZ);
     }
+
+    /**
+     * 1.7.10 worked out the chunks around the players here every tick, before it ticked them. {@link #activeChunkSet} is worked out whenever it is read and
+     * the modern light engine finds unlit places itself, so nothing is left to do; a world of a mod's own may override it.
+     */
+    protected void func_147456_g() {
+    }
+
+    /**
+     * A chunk's turn in {@link #func_147456_g}: 1.7.10 played a cave sound at a dark spot (on a server) and lit columns waiting for light. The modern game plays
+     * its cave sounds by biome and lights by itself, so a call adds none of its own; a mod's world may override it.
+     */
+    protected void func_147467_a(int x, int z, legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk chunk) {
+    }
 }

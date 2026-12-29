@@ -28,6 +28,18 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
         if (manager != null) INSTANCE.sndManager = manager;
     }
 
+    public SoundHandler() {}
+
+    /** A handler of a mod's own; it plays through the game's one sound manager, as {@link #INSTANCE} does. */
+    public SoundHandler(legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManager resources,
+            legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings settings) {
+        sndManager = SoundManager.INSTANCE;
+        mcResourceManager = resources;
+    }
+
+    /** Null in the game's own handler, which asks the game's resources. */
+    private legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManager mcResourceManager;
+
     /** The sound manager behind this handler (set by the manager; mods read it by reflection). */
     SoundManager sndManager;
     /** The entry 1.7.10 returned for a sound it had no file for. */
@@ -54,6 +66,69 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
         return new ModernEvent(location, event.getLocation(), SoundCategory.mcc$of(SoundBridge.legacySource(name, SoundSource.MASTER)));
     }
 
+    /**
+     * One event of a sounds.json put among the registered ones, as 1.7.10 did with every entry while it loaded the packs (mods reach it to add an
+     * event of their own): its sounds join the event of that name, or take its place.
+     */
+    private void loadSoundResource(legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation location, SoundList list) {
+        SoundEventAccessorComposite known = getSound(location), composite;
+        if (known != null && !list.canReplaceExisting() && sndRegistry.containsKey(location)) {
+            composite = known;
+        } else {
+            composite = new SoundEventAccessorComposite(location, 1.0D, 1.0D, list.getSoundCategory());
+            // the game's own events were in this registry too: they stay in the pool
+            if (known instanceof ModernEvent own && own.exists() && !list.canReplaceExisting()) composite.addSoundToEventPool(known);
+            sndRegistry.registerSound(composite);
+        }
+        for (Object o : list.getSoundList()) {
+            SoundList.SoundEntry entry = (SoundList.SoundEntry) o;
+            String name = entry.getSoundEntryName();
+            var named = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation(name);
+            String domain = name.contains(":") ? named.getResourceDomain() : location.getResourceDomain();
+            if (entry.getSoundEntryType() == SoundList.SoundEntry.Type.SOUND_EVENT) {
+                composite.addSoundToEventPool(new OtherEvent(new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation(domain, name)));
+                continue;
+            }
+            var file = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation(domain, "sounds/" + named.getResourcePath() + ".ogg");
+            try {
+                var resources = mcResourceManager != null ? mcResourceManager
+                        : legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getResourceManager();
+                resources.getResource(file);
+            } catch (java.io.FileNotFoundException e) {
+                LOG.warn("File {} does not exist, cannot add it to event {}", file, location);
+                continue;
+            } catch (java.io.IOException e) {
+                LOG.warn("Could not load sound file {}, cannot add it to event {}", file, location, e);
+                continue;
+            }
+            composite.addSoundToEventPool(new SoundEventAccessor(new SoundPoolEntry(file, entry.getSoundEntryPitch(), entry.getSoundEntryVolume(),
+                    entry.isStreaming()), entry.getSoundEntryWeight()));
+        }
+    }
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Sound");
+
+    /** An entry that names another event: whatever is registered under that name when it is picked. */
+    private final class OtherEvent implements ISoundEventAccessor {
+        private final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation event;
+
+        OtherEvent(legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation event) {
+            this.event = event;
+        }
+
+        @Override
+        public int func_148721_a() {
+            SoundEventAccessorComposite other = getSound(event);
+            return other == null ? 0 : other.func_148721_a();
+        }
+
+        @Override
+        public Object func_148720_g() {
+            SoundEventAccessorComposite other = getSound(event);
+            return other == null ? missing_sound : other.func_148720_g();
+        }
+    }
+
     /** An event of the modern sound manager seen as a legacy pool: every pick asks it for one of its (weighted) sounds. */
     private static final class ModernEvent extends SoundEventAccessorComposite {
         private final net.minecraft.resources.ResourceLocation event;
@@ -62,6 +137,12 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
         ModernEvent(legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation location, net.minecraft.resources.ResourceLocation event, SoundCategory category) {
             super(location, 1.0D, 1.0D, category);
             this.event = event;
+        }
+
+        /** A name nobody declares answers too: a mod may ask before its sounds are there. */
+        boolean exists() {
+            var game = net.minecraft.client.Minecraft.getInstance();
+            return game != null && game.getSoundManager().getSoundEvent(event) != null;
         }
 
         @Override
@@ -135,6 +216,11 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
         LegacySoundFiles.LegacyFile file = LegacySoundFiles.find(sound, location);
         SoundEvent event;
         String name = null;
+        SoundEventAccessorComposite own = file == null && sndRegistry != null && sndRegistry.getObject((Object) location) instanceof SoundEventAccessorComposite c ? c : null;
+        SoundPoolEntry picked = own == null ? null : own.func_148720_g();
+        if (picked == missing_sound) return null;
+        if (picked != null) file = LegacySoundFiles.find(sound, picked.getSoundPoolEntryLocation());
+        if (file == null) picked = null;
         if (file != null) {
             event = SoundEvent.createVariableRangeEvent(file.id());
         } else {
@@ -149,18 +235,20 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
         // 1.7.10 took the slider from the event's sounds.json category (a mod's own ISound naming one of its events)
         SoundSource source = sound instanceof PositionedSoundRecord r && r.mcc$category != null ? r.mcc$category.mcc$source()
                 : SoundBridge.legacySource(name, SoundSource.MASTER);
+        if (picked != null && own.getSoundCategory() != null) source = own.getSoundCategory().mcc$source();
+        float loud = picked == null ? 1.0F : (float) picked.getVolume(), high = picked == null ? 1.0F : (float) picked.getPitch();
         SoundInstance instance;
         if (sound instanceof ITickableSound tickable) {
-            instance = new Tickable(event, source, tickable, file);
+            instance = new Tickable(event, source, tickable, file, loud, high);
         } else if (sound.getAttenuationType() == ISound.AttenuationType.NONE
                 && org.kylebeep.legacyconnector.core.LegacySoundPlacement.atListener(sound.getXPosF(), sound.getYPosF(), sound.getZPosF())) {
             // a sound without a position plays at the listener; one with a position plays there without fall-off (see LegacySoundPlacement)
-            instance = new Simple(event.getLocation(), source, sound.getVolume(), sound.getPitch(), sound.canRepeat(),
+            instance = new Simple(event.getLocation(), source, sound.getVolume() * loud, sound.getPitch() * high, sound.canRepeat(),
                     sound.getRepeatDelay(), SoundInstance.Attenuation.NONE, 0.0D, 0.0D, 0.0D, true, file);
         } else {
             // where the point shows in the world: a sound of a block on a ship plays at the ship (see WorldPositions)
             var at = org.kylebeep.legacyconnector.core.WorldPositions.projectClient(sound.getXPosF(), sound.getYPosF(), sound.getZPosF());
-            instance = new Simple(event.getLocation(), source, sound.getVolume(), sound.getPitch(), sound.canRepeat(),
+            instance = new Simple(event.getLocation(), source, sound.getVolume() * loud, sound.getPitch() * high, sound.canRepeat(),
                     sound.getRepeatDelay(), sound.getAttenuationType() == ISound.AttenuationType.NONE ? SoundInstance.Attenuation.NONE
                     : SoundInstance.Attenuation.LINEAR, at.x, at.y, at.z, false, file);
         }
@@ -246,6 +334,12 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
         net.minecraft.client.Minecraft.getInstance().getSoundManager().resume();
     }
 
+    /** A volume slider was moved; the master one at nothing stops every sound, as 1.7.10 did. */
+    public void setSoundLevel(SoundCategory category, float volume) {
+        if (category == SoundCategory.MASTER && volume <= 0.0F) stopSounds();
+        SoundManager.INSTANCE.setSoundCategoryVolume(category, volume);
+    }
+
     public void stopSounds() {
         net.minecraft.client.Minecraft.getInstance().getSoundManager().stop();
     }
@@ -288,9 +382,12 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
     private static final class Tickable extends net.minecraft.client.resources.sounds.AbstractTickableSoundInstance {
         private final ITickableSound legacy;
         private final LegacySoundFiles.LegacyFile file;
+        private final float loud, high;
 
-        Tickable(SoundEvent event, SoundSource source, ITickableSound legacy, LegacySoundFiles.LegacyFile file) {
+        Tickable(SoundEvent event, SoundSource source, ITickableSound legacy, LegacySoundFiles.LegacyFile file, float loud, float high) {
             super(event, source, RandomSource.create());
+            this.loud = loud;
+            this.high = high;
             this.legacy = legacy;
             this.file = file;
             this.looping = legacy.canRepeat();
@@ -304,8 +401,8 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
         }
 
         private void copy() {
-            this.volume = legacy.getVolume();
-            this.pitch = legacy.getPitch();
+            this.volume = legacy.getVolume() * loud;
+            this.pitch = legacy.getPitch() * high;
             if (this.relative) return;
             var at = org.kylebeep.legacyconnector.core.WorldPositions.projectClient(legacy.getXPosF(), legacy.getYPosF(), legacy.getZPosF());
             this.x = at.x;
