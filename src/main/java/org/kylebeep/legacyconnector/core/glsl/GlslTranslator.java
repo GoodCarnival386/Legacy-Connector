@@ -237,6 +237,21 @@ public final class GlslTranslator {
     private static final Pattern TAKEN_NAME = Pattern.compile("\\b(?!return\\b|else\\b)[A-Za-z_]\\w*\\s+(texture|inverse|smooth|flat|noperspective|layout|common|"
             + "partition|active|filter|sample|precise|patch|subroutine)\\s*[;=,)\\[]");
     private static final Pattern TEXCOORD_REDECLARED = Pattern.compile("\\bvarying\\s+vec4\\s+gl_TexCoord\\s*\\[\\s*\\w*\\s*\\]\\s*;");
+    /** The compatibility profile let a stage declare {@code gl_FragColor} itself; the translation declares its output. */
+    private static final Pattern FRAGCOLOR_REDECLARED = Pattern.compile("\\bout\\s+(?:(?:highp|mediump|lowp)\\s+)?vec4\\s+gl_FragColor\\s*;");
+    private static final Pattern LOCATION = Pattern.compile("\\blayout\\s*\\([^)]*\\blocation\\b");
+    private static final String VERSION_LINE = "#version 150\n";
+
+    /**
+     * {@code layout(location = n)} came with GLSL 3.30: in 1.50 only the extension allows it, and a compiler that
+     * keeps to the rules refuses it otherwise. An extension stands before all code, so it goes right after the version.
+     */
+    private static String withExtensions(String code) {
+        if (!code.startsWith(VERSION_LINE) || !LOCATION.matcher(code).find()) return code;
+        return VERSION_LINE + LOCATION_EXTENSION + code.substring(VERSION_LINE.length());
+    }
+
+    private static final String LOCATION_EXTENSION = "#extension GL_ARB_explicit_attrib_location : enable\n";
 
     /**
      * The source with what only its own version allowed taken out: a redeclared {@code gl_TexCoord[n]} (the translation declares it) and, before
@@ -244,6 +259,7 @@ public final class GlslTranslator {
      */
     private static String prepare(String source) {
         String s = TEXCOORD_REDECLARED.matcher(source).replaceAll("");
+        s = FRAGCOLOR_REDECLARED.matcher(s).replaceAll("");
         Matcher v = Pattern.compile("(?m)^\\s*#\\s*version\\s+(\\d+)").matcher(s);
         if (v.find() && Integer.parseInt(v.group(1)) >= 130) return s;
         Set<String> names = new LinkedHashSet<>();
@@ -644,7 +660,8 @@ public final class GlslTranslator {
         String out = fragment.contains("out vec4 lc_FragColor;") ? "lc_FragColor" : fragment.contains("out vec4 lc_FragData[") ? "lc_FragData[0]" : null;
         int end = fragment.lastIndexOf('}');
         if (out == null || end < 0) return fragment;
-        return fragment.substring(0, end).replaceFirst("#version 150\n", "#version 150\nuniform float " + uniform + ";\n")
+        String head = fragment.startsWith(VERSION_LINE + LOCATION_EXTENSION) ? VERSION_LINE + LOCATION_EXTENSION : VERSION_LINE;
+        return fragment.substring(0, end).replaceFirst(Pattern.quote(head), head + "uniform float " + uniform + ";\n")
                 + "    if (" + on + " && !(" + out + ".a > " + ref + ")) discard;\n}\n";
     }
 
@@ -764,7 +781,7 @@ public final class GlslTranslator {
         Map<String, UniformDecl> dedup = new LinkedHashMap<>();
         for (UniformDecl u : uniforms) dedup.putIfAbsent(u.name(), u);
         int version = Math.max(vs == null ? 0 : vs.version, fs == null ? 0 : fs.version);
-        return new Linked(vsCode, fsCode, new ArrayList<>(dedup.values()), userAttrs, noVs, noFs, usesSampler0, version);
+        return new Linked(withExtensions(vsCode), withExtensions(fsCode), new ArrayList<>(dedup.values()), userAttrs, noVs, noFs, usesSampler0, version);
     }
 
     private static String demoteVarying(String code, String name) {

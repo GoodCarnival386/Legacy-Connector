@@ -118,7 +118,7 @@ public final class ItemBridge {
         try {
             if (item instanceof ItemBlock ib && ib.mcc$block() != null && BlockBridge.nameOf(ib.mcc$block()) != null && !BLOCK_ITEMS.containsKey(ib.mcc$block())) {
                 Block block = ib.mcc$block();
-                registerBlockItem(ib, block, BuiltInRegistries.BLOCK.getKey((net.minecraft.world.level.block.Block) block.mcc$modern), BlockBridge.nameOf(block));
+                registerBlockItem(ib, block, BuiltInRegistries.BLOCK.getKey((net.minecraft.world.level.block.Block) block.mcc$modern), directName(name, BlockBridge.nameOf(block)));
                 return true;
             }
             int colon = name.indexOf(':');
@@ -132,6 +132,17 @@ public final class ItemBridge {
             LOG.warn("Could not register {} written directly to the item registry: {}", name, e.toString());
             return false;
         }
+    }
+
+    /**
+     * The name a block's item was written under. A mod may give it another than the block's: DragonAPI gives the old blocks without an item one, as
+     * {@code minecraft:wheat_technical}, and {@code minecraft:wheat} stays the item wheat (so do bed, cake, reeds and the others both had a name for).
+     */
+    static String directName(String name, String blockName) {
+        if (name.indexOf(':') >= 0) return name;
+        if (blockName.substring(blockName.indexOf(':') + 1).equalsIgnoreCase(name)) return blockName;
+        LegacyModContainer1710 active = LegacyModContainer1710.active(); // FML put the running mod's id before it
+        return (active != null ? active.record().contentId : "minecraft") + ":" + name;
     }
 
     public static List<Item> modItems() {
