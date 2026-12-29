@@ -138,6 +138,16 @@ public final class PixelDraws {
         return out;
     }
 
+    /** The same for the depths and the stencil values: one to a pixel, in the first of its four. */
+    public static float[] readValues(int x, int y, int width, int height, boolean depth) {
+        if (depth) org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+        ByteBuffer read = read(x, y, width, height, depth ? DEPTH : STENCIL);
+        float[] out = new float[width * height * 4];
+        for (int i = 0; i < width * height; i++) out[i * 4] = depth ? read.getFloat(i * 4) : read.get(i) & 0xFF;
+        org.lwjgl.system.MemoryUtil.memFree(read);
+        return out;
+    }
+
     /** What is drawn so far, its rows one after another: floats, or bytes for the stencil. The caller frees it. */
     private static ByteBuffer read(int x, int y, int width, int height, int kind) {
         RenderContext.mcc$beforeTargetChange();

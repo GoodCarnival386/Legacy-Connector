@@ -362,22 +362,42 @@ public final class PixelTransfer {
         return out;
     }
 
-    /** Pixels the driver read back as four floats each, through the transfer and in the form the caller asked for; false when that form is not one of bytes or floats. */
-    public static boolean write(float[] rgba, int format, int type, int width, int height, int alignment, ByteBuffer out) {
+    /** Whether a read of the framebuffer comes out changed: a depth knows only its scale and bias, a stencil value only the index shift, offset and map. */
+    public static boolean changes(int format) {
+        return switch (format) {
+            case GL11.GL_DEPTH_COMPONENT -> SCALE[4] != 1 || BIAS[4] != 0;
+            case GL11.GL_STENCIL_INDEX -> indexShift != 0 || indexOffset != 0 || mapStencil;
+            default -> active();
+        };
+    }
+
+    /**
+     * Pixels the driver read back as four floats each (a depth or a stencil value in the first), through the transfer and in the form the caller asked for;
+     * false when that form is a packed or a signed one, which the driver then writes itself.
+     */
+    public static boolean write(float[] rgba, int format, int type, int width, int height, Store store, ByteBuffer pixels) {
         int[] from = components(format);
-        int size = type == GL11.GL_UNSIGNED_BYTE ? 1 : type == GL11.GL_FLOAT ? 4 : 0;
-        if (from == null || size == 0 || format == GL11.GL_COLOR_INDEX || format == GL11.GL_STENCIL_INDEX || format == GL11.GL_DEPTH_COMPONENT) return false;
-        int row = (width * from.length * size + alignment - 1) / alignment * alignment;
-        if ((long) (height - 1) * row + (long) width * from.length * size > out.remaining()) return false;
+        int size = type == GL11.GL_UNSIGNED_BYTE ? 1 : type == GL11.GL_UNSIGNED_SHORT ? 2 : type == GL11.GL_UNSIGNED_INT || type == GL11.GL_FLOAT ? 4 : 0;
+        if (from == null || size == 0 || format == GL11.GL_COLOR_INDEX) return false;
+        boolean index = format == GL11.GL_STENCIL_INDEX;
+        int pixel = from.length * size;
+        int row = ((store.rowLength > 0 ? store.rowLength : width) * pixel + store.alignment - 1) / store.alignment * store.alignment;
+        if ((long) (store.skipRows + height - 1) * row + (long) (store.skipPixels + width) * pixel > pixels.remaining()) return false;
+        ByteBuffer out = pixels.duplicate().order(store.swap == (ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN) ? ByteOrder.BIG_ENDIAN : ByteOrder.LITTLE_ENDIAN);
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 int o = (y * width + x) * 4;
-                transfer(rgba, o);
+                finish(rgba, o, format);
                 for (int c = 0; c < from.length; c++) {
                     float v = from[c] == 4 ? clamp(rgba[o] + rgba[o + 1] + rgba[o + 2]) : rgba[o + from[c]]; // luminance is the sum
-                    int at = out.position() + y * row + (x * from.length + c) * size;
-                    if (size == 1) out.put(at, (byte) Math.round(v * 255));
-                    else out.putFloat(at, v);
+                    int at = out.position() + (store.skipRows + y) * row + (store.skipPixels + x) * pixel + c * size;
+                    if (type == GL11.GL_FLOAT) out.putFloat(at, v);
+                    else {
+                        long whole = index ? (long) v : Math.round((double) v * ((1L << size * 8) - 1));
+                        if (size == 1) out.put(at, (byte) whole);
+                        else if (size == 2) out.putShort(at, (short) whole);
+                        else out.putInt(at, (int) whole);
+                    }
                 }
             }
         }
