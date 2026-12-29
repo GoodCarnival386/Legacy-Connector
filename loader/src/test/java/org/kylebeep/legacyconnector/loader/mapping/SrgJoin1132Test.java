@@ -65,6 +65,15 @@ class SrgJoin1132Test {
         assertEquals(Map.of("field_1_a", "size", "func_2_b", "stop", "func_4_d", "tick"), t.members());
     }
 
+    /** 1.13.2's buried treasure and 1.14.4's end city share an id: a mod that asked for the one got the other. */
+    @Test
+    void aHandRowNamesAnIdThatChangedItsMeaning() {
+        var a = tsrg("a p/A", "\tb field_1_a", "\tc field_2_b");
+        var b = tsrg("x p/A", "\ty field_1_a", "\tz field_2_b");
+        var t = SrgJoin1132.join(a, b, Map.of(), Map.of("field_1_a", "END_CITY", "field_2_b", "IGLOO"), Map.of(), Map.of("field_1_a", "!BURIED_TREASURE", "field_2_b", "wrong"));
+        assertEquals(Map.of("field_1_a", "BURIED_TREASURE", "field_2_b", "IGLOO"), t.members());
+    }
+
     /** Known names of the generated tables (build output of :loader:genSrgMojang1132). */
     @Test
     void knownNames() {
@@ -78,6 +87,10 @@ class SrgJoin1132Test {
                 {"net.minecraft.block.state.BlockFaceShape", "net.minecraft.block.state.BlockFaceShape"}, {"func_73866_w_", "init"}, {"func_179094_E", "pushMatrix"}}) {
             assertEquals(r[1], n.renameString(r[0]), r[0]);
         }
+        for (String[] r : new String[][] {{"field_202338_p", "END_CITY"}, {"field_204292_r", "BURIED_TREASURE"}, {"field_202345_w", "DARK_OAK_TREE"}, {"field_202287_ag", "NETHER_SPRING"}}) {
+            assertEquals(r[1], n.memberName(r[0]), r[0]);
+        }
+        assertEquals("END_CITY", Mcp1165Names.get("1.14.4").memberName("field_204292_r"), "1.14.4 mods keep the name of their own version");
         assertNull(n.memberName("func_199769_a"), "getItemDropped has no counterpart: the stage's rows are keyed by the id");
         assertFalse(SrgMojangTable.loadChain("1.13.2").isEmpty());
     }

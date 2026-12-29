@@ -425,6 +425,8 @@ E	net/minecraft/world/level/levelgen/WorldGenSettings	stable	()Z	private
 # built for every new and loaded world (a 1.21.1 WorldGenSettings is built only when level.dat is written). Its private constructor takes them all.
 C	net/minecraft/world/level/levelgen/WorldGenSettings	<init>	net/minecraft/world/level/levelgen/WorldOptions	-
 M	net/minecraft/world/level/levelgen/WorldOptions	<init>	(JZZLnet/minecraft/core/Registry;Ljava/util/Optional;)V	(JZZLjava/util/Optional;)V	0,1,2,MixinTargetCompat.noDimensions@,3
+# 1.18.2 BiomeSource(List<Holder<Biome>>): 1.21.1's constructor takes nothing and asks the source for its biomes later; a hook gets a list that asks then
+M	net/minecraft/world/level/biome/BiomeSource	<init>	(Ljava/util/List;)V	()V	org/kylebeep/legacyconnector/v1_18_2/migrate/WorldMembers1182.firstBiomes@this		source=1.18.2
 # 1.16's DimensionType.registerBuiltin and defaultDimensions (gone since 1.18: dimension types and level stems are data) are the layer's stand-ins;
 # a mixin of both (1.16 AE2's spatial storage dimension) runs where the layer writes them as data (ModDimensions1165)
 C	net/minecraft/world/level/dimension/DimensionType	registerBuiltin	org/kylebeep/legacyconnector/v1_16_5/world/DimensionTypes1165	-

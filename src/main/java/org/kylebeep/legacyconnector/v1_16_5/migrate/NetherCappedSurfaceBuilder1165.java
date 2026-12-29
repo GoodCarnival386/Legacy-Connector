@@ -33,6 +33,14 @@ public abstract class NetherCappedSurfaceBuilder1165 extends SurfaceBuilder1165 
     @Override
     public void apply(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
             BlockState defaultFluid, int seaLevel, long seed, SurfaceBuilderConfiguration1165 config) {
+        // it lays its own blocks, never the configured ones
+        apply(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, seed, config instanceof SurfaceBuilderConfig1165 c ? c : null);
+    }
+
+    /** 1.16 {@code apply(...)} with the base configuration type (the method a 1.16 subclass's override and {@code super} call name). */
+    @Override
+    public void apply(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
+            BlockState defaultFluid, int seaLevel, long seed, SurfaceBuilderConfig1165 config) {
         if (patchNoise == null || floorNoises.isEmpty() || ceilingNoises.isEmpty()) initNoise(seed);
         int patchLevel = seaLevel + 1;
         int lx = x & 15;

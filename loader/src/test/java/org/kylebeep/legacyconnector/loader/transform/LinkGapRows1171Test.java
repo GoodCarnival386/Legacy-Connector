@@ -161,6 +161,35 @@ class LinkGapRows1171Test {
         field("net/minecraft/client/multiplayer/resolver/ServerAddressResolver.LOGGER:" + log, W + "v1_16_5/migrate/PackFiles1165.addressLogger", "1.17.1");
     }
 
+    /** Forge 37's overworld layers still read the climate lists (its BiomeInitLayer); Forge 40 and 43 have the class and read it nowhere. */
+    @Test
+    void theClimateListsPlaceBiomesUpTo1171() {
+        String lists = "net/minecraftforge/common/BiomeManager";
+        for (String v : new String[] {"1.16.5", "1.17.1"}) {
+            for (String inner : new String[] {"", "$BiomeType", "$BiomeEntry"})
+                assertEquals(W + "v1_16_5/migrate/BiomeManager1165" + inner, Forge1201Transformer.forgeClasses(v).get(lists + inner), v);
+        }
+        for (String v : new String[] {"1.18.2", "1.19.2"}) org.junit.jupiter.api.Assertions.assertNull(Forge1201Transformer.forgeClasses(v).get(lists), v);
+    }
+
+    /** Up to 1.17 a biome had its height and its surface builder in code: they are kept when the biome is built. */
+    @Test
+    void aBiomeBuiltInCodeKeepsItsGround() {
+        String b = "net/minecraft/world/level/biome/Biome$BiomeBuilder.", self = "Lnet/minecraft/world/level/biome/Biome$BiomeBuilder;", t = W + "v1_16_5/world/BiomeTerrain1165.";
+        call(b + "build()Lnet/minecraft/world/level/biome/Biome;", t + "build", "1.16.5", "1.17.1");
+        for (String value : List.of("depth", "scale")) call(b + value + "(F)" + self, t + value, "1.16.5", "1.17.1");
+        String event = W + "v1_18_2/world/BiomeLoading1182.", ids = W + "v1_16_5/world/Biomes1165.";
+        for (String value : List.of("Depth", "Scale")) {
+            call(event + "get" + value + "()F", ids + "loading" + value, "1.16.5", "1.17.1");
+            call(event + "set" + value + "(F)V", ids + "setLoading" + value, "1.16.5", "1.17.1");
+        }
+        call("net/minecraft/world/level/biome/MobSpawnSettings$Builder.build()Lnet/minecraft/world/level/biome/MobSpawnSettings;",
+                W + "v1_16_5/world/BiomeMembers1165.buildSpawns", "1.16.5", "1.17.1");
+        String biome = "net/minecraft/world/level/biome/Biome.", kind = "L" + W + "v1_18_2/world/BiomeCategory1182;";
+        call(biome + "$get$biomeCategory()" + kind, W + "v1_16_5/world/BiomeMembers1165.biomeCategory", "1.16.5", "1.17.1");
+        call(biome + "$set$biomeCategory(" + kind + ")V", W + "v1_16_5/world/BiomeMembers1165.setBiomeCategory", "1.16.5", "1.17.1");
+    }
+
     /** A copied block kept its material until 1.19.2; 1.20.1 has none. */
     @Test
     void copiedPropertiesKeepTheMaterial() {
