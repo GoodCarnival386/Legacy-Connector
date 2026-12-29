@@ -26,7 +26,7 @@ class ObjectHolderFill1201Test {
     /** The fields of a mod's holder class. */
     static class Holders {
         public static Biome marsh, unknown, mountains, plains, renamed, later, laterOwn;
-        public static PaintingVariant kebab, noPainting, ownPainting;
+        public static PaintingVariant kebab, noPainting, ownPainting, eventPainting, failing;
         public static SurfaceBuilder1165 vanillaBuilder, ownBuilder, noBuilder;
     }
 
@@ -110,6 +110,21 @@ class ObjectHolderFill1201Test {
         assertSame(painting, Holders.ownPainting);
         assertEquals(id("sunset"), RegistryNames1182.getRegistryName(painting));
         assertNull(RegistryNames1182.getRegistryName(new PaintingVariant(5, 1, id("unregistered"))));
+    }
+
+    /** 1.19's register event and deferred registers keep a painting elsewhere than Forge 40's registry event. */
+    @Test
+    void aPaintingOfTheRegisterEventIsFilled() throws Exception {
+        assertFalse(fill("eventPainting", "minecraft:painting_variant", id("dusk"), "1.19.2"));
+        var painting = new PaintingVariant(2, 2, id("dusk"));
+        org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.record(Registries.PAINTING_VARIANT, id("dusk"), () -> painting);
+        assertTrue(fill("eventPainting", "minecraft:painting_variant", id("dusk"), "1.19.2"));
+        assertSame(painting, Holders.eventPainting);
+        assertEquals(id("dusk"), org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.registeredName(Registries.PAINTING_VARIANT, painting));
+        org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.record(Registries.PAINTING_VARIANT, id("broken"), () -> {
+            throw new IllegalStateException("the mod's own fault");
+        });
+        assertFalse(fill("failing", "minecraft:painting_variant", id("broken"), "1.19.2"));
     }
 
     @Test

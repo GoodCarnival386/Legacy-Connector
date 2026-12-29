@@ -171,12 +171,20 @@ public final class ObjectHolders1201 {
         return net.minecraft.core.registries.Registries.PAINTING_VARIANT.location().equals(name) || ResourceLocation.withDefaultNamespace("motive").equals(name);
     }
 
-    /** The painting a mod registered as {@code id} (kept with the data files made from it), or the game's own once the biome event is over, or null. */
+    /**
+     * The painting a mod registered as {@code id}, or null: at Forge 40's registry event (kept with the data files made from it), or, once the biome event
+     * is over, through a deferred register or 1.19's register event ({@code DataDrivenEntries1201}), or one of the game's own.
+     */
     private static Object painting(ResourceLocation id) {
         Object own = org.kylebeep.legacyconnector.v1_19_2.migrate.WorldgenData1192.recordedValue(net.minecraft.core.registries.Registries.PAINTING_VARIANT, id);
         if (own != null || !biomesPosted) return own;
-        var paintings = org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.paintingVariants();
-        return paintings.containsKey(id) ? paintings.get(id) : null;
+        try {
+            return org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.beforeWorld(net.minecraft.core.registries.Registries.PAINTING_VARIANT, id);
+        } catch (RuntimeException | LinkageError e) {
+            // a mod's supplier that fails leaves its own field empty, not the other mods'
+            LOG.warn("The painting {} could not be made for an object holder: {}", id, e.toString());
+            return null;
+        }
     }
 
     private static volatile boolean biomesPosted;
