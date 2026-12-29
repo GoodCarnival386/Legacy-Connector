@@ -142,6 +142,40 @@ class LegacySurface1165Test {
         assertEquals(Blocks.SAND, at(chunk, 80));
     }
 
+    /** The same class as javac wrote it for 1.17, whose {@code apply} has the lowest surface level before the seed. */
+    private static final class Sand117 extends SurfaceBuilder1165 {
+        Sand117() {
+            super(com.mojang.serialization.Codec.unit(SurfaceBuilder1165.CONFIG_GRASS));
+        }
+
+        @Override
+        public void apply(Random random, net.minecraft.world.level.chunk.ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState stone,
+                BlockState water, int sea, int min, long seed, SurfaceBuilderConfiguration1165 config) {
+            apply(random, chunk, biome, x, z, height, noise, stone, water, sea, min, seed, (SurfaceBuilderConfig1165) config);
+        }
+
+        @Override
+        public void apply(Random random, net.minecraft.world.level.chunk.ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState stone,
+                BlockState water, int sea, int min, long seed, SurfaceBuilderConfig1165 config) {
+            assertEquals(0, min);
+            super.apply(random, chunk, biome, x, z, height, noise, stone, water, sea, min, seed, SurfaceBuilder1165.CONFIG_FULL_SAND);
+        }
+    }
+
+    @Test
+    void a117BuilderLaysItsGroundAndAnOlderOneIsStillAsked() {
+        for (SurfaceBuilder1165 builder : new SurfaceBuilder1165[] {new Sand117(), new SandInstead()}) {
+            ProtoChunk chunk = chunk();
+            builder.configured(SurfaceBuilder1165.CONFIG_GRASS).apply(new Random(1), chunk, plains(), 3, 5, 81, 0.0D, STONE, WATER, 63, 1L);
+            assertEquals(Blocks.SAND, at(chunk, 80), builder.getClass().getSimpleName());
+        }
+        // a 1.17 builder that hands over to one of the game's own
+        ProtoChunk chunk = chunk();
+        SurfaceBuilderConfiguration1165 grass = SurfaceBuilder1165.CONFIG_GRASS;
+        SurfaceBuilder1165.DEFAULT.apply(new Random(1), chunk, plains(), 3, 5, 81, 0.0D, STONE, WATER, 63, 0, 1L, grass);
+        assertEquals(Blocks.GRASS_BLOCK, at(chunk, 80));
+    }
+
     /** 1.16 put bedrock down after the surface: a roof under a top layer of the biome is bedrock all the same. */
     @Test
     void bedrockGoesOverWhatTheBuilderLaid() {

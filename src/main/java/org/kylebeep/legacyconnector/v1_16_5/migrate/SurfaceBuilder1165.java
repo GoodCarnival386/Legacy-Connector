@@ -101,6 +101,27 @@ public class SurfaceBuilder1165 {
         lay(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, config);
     }
 
+    /**
+     * 1.17's {@code apply}: the lowest surface level stands before the seed (0 in each of the game's own dimensions). The layer calls this form: a 1.17
+     * mod's builder overrides it, and one made for an older game gets its own form from here.
+     */
+    public void apply(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
+            BlockState defaultFluid, int seaLevel, int minSurfaceLevel, long seed, SurfaceBuilderConfiguration1165 config) {
+        apply(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, seed, config);
+    }
+
+    /** 1.17's {@code apply} with the base configuration type: what a mod's builder that extends one of the game's names in {@code super.apply}. */
+    public void apply(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
+            BlockState defaultFluid, int seaLevel, int minSurfaceLevel, long seed, SurfaceBuilderConfig1165 config) {
+        apply(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, seed, config);
+    }
+
+    /** 1.17 {@code DefaultSurfaceBuilder.apply(..., top, under, underwater, seaLevel, minSurfaceLevel)}. */
+    public void apply(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
+            BlockState defaultFluid, BlockState topMaterial, BlockState underMaterial, BlockState underwaterMaterial, int seaLevel, int minSurfaceLevel) {
+        apply(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, topMaterial, underMaterial, underwaterMaterial, seaLevel);
+    }
+
     private void lay(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
             BlockState defaultFluid, int seaLevel, SurfaceBuilderConfiguration1165 config) {
         SurfaceBuilderConfiguration1165 c = switch (name) {

@@ -12,8 +12,8 @@ import net.minecraft.world.level.biome.Biomes;
 import org.kylebeep.legacyconnector.core.worldgen.BiomePlacement;
 
 /**
- * Forge 36's {@code BiomeManager}: a mod adds its overworld biome to a climate type's list with a weight ({@code addBiome}). Forge 37 removed it (1.18
- * biomes are placed by climate parameters). The lists go to the old biome map ({@code OldBiomeMap1165}), as the 1.7.10 and 1.12.2 biome lists do; the
+ * Forge 36 and 37's {@code BiomeManager}: a mod adds its overworld biome to a climate type's list with a weight ({@code addBiome}). Nothing reads the lists
+ * since Forge 38 (1.18 biomes are placed by climate parameters). The lists go to the old biome map ({@code OldBiomeMap1165}), as the 1.7.10 and 1.12.2 biome lists do; the
  * entries for the layer's legacy biome placement ({@link BiomePlacement}) are each modelled on a vanilla biome of its type. Forge's own vanilla entries are not listed ({@code getBiomes} returns what mods added).
  */
 public final class BiomeManager1165 {

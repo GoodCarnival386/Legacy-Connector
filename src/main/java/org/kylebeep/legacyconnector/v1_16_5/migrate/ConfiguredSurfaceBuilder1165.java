@@ -97,7 +97,14 @@ public final class ConfiguredSurfaceBuilder1165 {
     public void apply(java.util.Random random, net.minecraft.world.level.chunk.ChunkAccess chunk, net.minecraft.world.level.biome.Biome biome, int x, int z,
             int height, double noise, net.minecraft.world.level.block.state.BlockState defaultBlock, net.minecraft.world.level.block.state.BlockState defaultFluid,
             int seaLevel, long seed) {
-        surfaceBuilder.apply(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, seed, config);
+        apply(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, 0, seed);
+    }
+
+    /** 1.17's {@code apply}, with the lowest surface level before the seed. */
+    public void apply(java.util.Random random, net.minecraft.world.level.chunk.ChunkAccess chunk, net.minecraft.world.level.biome.Biome biome, int x, int z,
+            int height, double noise, net.minecraft.world.level.block.state.BlockState defaultBlock, net.minecraft.world.level.block.state.BlockState defaultFluid,
+            int seaLevel, int minSurfaceLevel, long seed) {
+        surfaceBuilder.apply(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, minSurfaceLevel, seed, config);
     }
 
     /**
