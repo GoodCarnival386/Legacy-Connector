@@ -1,8 +1,9 @@
 # Development
 
-Building and testing Legacy Connector. Requires JDK 21 (newer JDKs fail with "Unsupported class file major version"). Back to [Home](Home.md).
+Building and testing Legacy Connector. Back to [Home](Home.md).
 
-Requires JDK 21.
+`JAVA_HOME` can be a JDK 21 or a JDK 25: the build compiles with the one it finds there. The classes are for Java 21 either way, and the game, the
+tests and the helper tools run on a Java 21, which Gradle finds on the machine or downloads. With another JDK that Gradle can run on, a JDK 21 compiles.
 
 ```sh
 ./gradlew build                 # runtime mod + loader (also builds the distributable jar)

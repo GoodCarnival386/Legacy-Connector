@@ -94,6 +94,9 @@ base {
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+// The compiler is the one of the Java that runs Gradle (JAVA_HOME) when that is 21 or 25, else a Java 21. The classes are for Java 21 either way,
+// and the game, the tests and the helper tools run on a Java 21.
+ext.compilerJava = JavaVersion.current().majorVersion in ['21', '25'] ? JavaVersion.current().majorVersion as int : 21
 // Helper tools read class files built for 21: run them on a 21 JVM even when the IDE starts Gradle on an older JDK.
 tasks.withType(JavaExec).configureEach {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
@@ -331,6 +334,7 @@ configurations {
 
 configurations {
     sableCompile { canBeConsumed = false; canBeResolved = true } // the Sable jar, to take its bundled companion library out
+    createCompile { canBeConsumed = false; canBeResolved = true } // the Create jar, to take its bundled libraries out
 }
 
 // Sable's API classes implement interfaces of sable-companion, which Sable ships inside its jar (META-INF/jarjar) and publishes nowhere
@@ -339,6 +343,15 @@ tasks.register('extractSableCompanion', Copy) {
     from({ zipTree(configurations.sableCompile.singleFile).matching { include 'META-INF/jarjar/sable-companion-common-*.jar' } })
     into layout.buildDirectory.dir('compat-libs')
     eachFile { path = 'sable-companion-common.jar' }
+    includeEmptyDirs = false
+}
+
+// Create's classes name types of the libraries it bundles as well (Registrate, Flywheel, Ponder). The compiler of JDK 21 passes over missing ones, that
+// of JDK 25 stops there.
+tasks.register('extractCreateLibraries', Sync) {
+    from({ zipTree(configurations.createCompile.singleFile).matching { include 'META-INF/jarjar/*.jar' } })
+    into layout.buildDirectory.dir('compat-libs-create')
+    eachFile { path = name }
     includeEmptyDirs = false
 }
 
@@ -355,7 +368,9 @@ dependencies {
     compileOnly "dev.emi:emi-neoforge:${emi_version}:api"
     compileOnly "vazkii.patchouli:Patchouli:${patchouli_version}:api" // Patchouli bridge (1.12.2 books and API); blamejared maven
     compileOnly("maven.modrinth:forestry-community-edition:${forestry_version}") { transitive = false } // Forestry bridge (1.7.10 forestry.api on Forestry CE)
+    createCompile("com.simibubi.create:create-1.21.1:${create_version}") { transitive = false }
     compileOnly("com.simibubi.create:create-1.21.1:${create_version}") { transitive = false }
+    compileOnly fileTree(layout.buildDirectory.dir('compat-libs-create')) { include '*.jar'; builtBy 'extractCreateLibraries' }
     compileOnly("maven.modrinth:s4OWxYQQ:ZRR0xe46") { transitive = false } // Iron's Spells 'n Spellbooks 1.21.1-3.16.5 (v1_20_1/compat/ironsspells)
     // Sable 2.0.6+mc1.21.1 (Create Aeronautics ships: compat/sable); its API types extend the companion library it bundles (jar-in-jar)
     sableCompile("maven.modrinth:T9PomCSv:fg9dTRz9") { transitive = false }
@@ -1269,6 +1284,10 @@ neoForge.ideSyncTask generateModMetadata
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    options.release = 21
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(compilerJava) }
+    // With any other Java, Gradle compiles in a process of its own, whose default memory is too small for these sources.
+    options.forkOptions.memoryMaximumSize = '3g'
 }
 
 // The bundled legacy-era libraries plus an index.txt listing them: embedded in the distributable jar under META-INF/legacyconnector/libs
