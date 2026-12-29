@@ -63,7 +63,7 @@ public final class WeatherEffects1122 {
     }
 
     private static synchronized void tick(net.minecraft.world.level.Level level) {
-        if (WORLDS.isEmpty()) return;
+        if (WORLDS.isEmpty() || !org.kylebeep.legacyconnector.core.WorldRuns.now(level)) return;
         World world = WorldBridge1122.wrap(level);
         if (!WORLDS.contains(world)) return;
         update(world.weatherEffects);

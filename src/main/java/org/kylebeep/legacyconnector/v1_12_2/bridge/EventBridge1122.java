@@ -643,7 +643,7 @@ public final class EventBridge1122 {
 
     /** 1.12.2 posted WorldTickEvent for server worlds (the client had ClientTickEvent). */
     private static void worldTick(net.minecraft.world.level.Level level, TickEvent.Phase phase) {
-        if (!level.isClientSide() && phase == TickEvent.Phase.END && level instanceof net.minecraft.server.level.ServerLevel) {
+        if (!level.isClientSide() && phase == TickEvent.Phase.END && level instanceof net.minecraft.server.level.ServerLevel && org.kylebeep.legacyconnector.core.WorldRuns.now(level)) {
             // 1.12 (Forge) ran WorldProvider.onWorldUpdateEntities every world tick: the End's provider ticks its dragon fight there (a mod's own End)
             try {
                 var world = WorldBridge1122.wrap(level);
@@ -654,7 +654,7 @@ public final class EventBridge1122 {
             }
         }
         // 1.12.2's World.updateWeather asked the provider on the client too (the server: WeatherStep)
-        if (phase == TickEvent.Phase.START && level.isClientSide()) org.kylebeep.legacyconnector.v1_12_2.dimension.DimensionTime1122.weather(level, false);
+        if (phase == TickEvent.Phase.START && level.isClientSide() && org.kylebeep.legacyconnector.core.WorldRuns.now(level)) org.kylebeep.legacyconnector.v1_12_2.dimension.DimensionTime1122.weather(level, false);
         if (level.isClientSide() || !wants(TickEvent.WorldTickEvent.class)) return;
         var event = new TickEvent.WorldTickEvent(Side.SERVER, phase, WorldBridge1122.wrap(level));
         // What a mod saved by position is read back after a start, a login or a world's load (ChickenChunks revives its loaders from the END tick),
