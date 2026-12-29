@@ -132,6 +132,62 @@ public final class SideOnlyStripper {
         return out;
     }
 
+    /** Whether the signature or the code names a type of a {@code client} package; a lambda alone says nothing. */
+    private static boolean namesClientType(MethodNode m) {
+        if (m.desc.contains("/client/")) return true;
+        if (m.instructions == null) return false;
+        for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            String ref = switch (insn) {
+                case MethodInsnNode c -> c.owner + c.desc;
+                case org.objectweb.asm.tree.FieldInsnNode f -> f.owner + f.desc;
+                case org.objectweb.asm.tree.TypeInsnNode t -> t.desc;
+                case InvokeDynamicInsnNode d -> d.desc;
+                case LdcInsnNode l when l.cst instanceof org.objectweb.asm.Type t -> t.getDescriptor();
+                default -> "";
+            };
+            if (ref.contains("/client/")) return true;
+        }
+        return false;
+    }
+
+    /** name+desc of this class's methods that its subtype listings reach: the listing runs on a server too, so what it calls has to be there. */
+    private static Set<String> calledByListing(ClassNode node) {
+        Set<String> reached = new HashSet<>();
+        List<MethodNode> work = new ArrayList<>();
+        for (MethodNode m : node.methods) if (listsSubtypes(m) || subtypeNamed(m)) work.add(m);
+        while (!work.isEmpty()) {
+            for (String ref : references(node, work.remove(work.size() - 1))) {
+                MethodNode target = find(node, ref);
+                if (target != null && reached.add(ref)) work.add(target);
+            }
+        }
+        return reached;
+    }
+
+    /**
+     * name+desc of the client-only methods whose signature or code names a client type, and of the client-only methods that call one of them (to a fixed
+     * point): left behind, such a caller would run on a server in place of the common method it overrides and end with a NoSuchMethodError.
+     */
+    private static Set<String> withClientCode(ClassNode node, Set<String> descriptors, String side) {
+        Set<String> listing = calledByListing(node), gone = new HashSet<>();
+        List<MethodNode> candidates = new ArrayList<>();
+        for (MethodNode m : node.methods) {
+            if (listing.contains(m.name + m.desc) || listsSubtypes(m) || subtypeNamed(m)) continue;
+            if (otherSide(m.visibleAnnotations, descriptors, side) || otherSide(m.invisibleAnnotations, descriptors, side)) candidates.add(m);
+        }
+        boolean more = true;
+        while (more) {
+            more = false;
+            for (MethodNode m : candidates) {
+                if (gone.contains(m.name + m.desc)) continue;
+                boolean goes = namesClientType(m);
+                if (!goes) for (String ref : references(node, m)) goes |= gone.contains(ref);
+                if (goes) more |= gone.add(m.name + m.desc);
+            }
+        }
+        return gone;
+    }
+
     /** Orphaned synthetic lambda bodies removed so far (statistics, read by diagnostics and tests). */
     public static final AtomicInteger LAMBDAS_REMOVED = new AtomicInteger();
 
@@ -146,9 +202,13 @@ public final class SideOnlyStripper {
             // Forge stripping policy (methods without client types, fields) needs a subtype-discovery mechanism independent of client methods.
             String annotation = "L" + shimPrefix + "net/minecraftforge/fml/relauncher/SideOnly;";
             Set<String> descriptors = Set.of(annotation);
+            Set<String> clientCode = "SERVER".equals(side) ? withClientCode(node, descriptors, side) : Set.of();
             node.methods.removeIf(m -> {
+                // A client class in the body counts as well: a client-only onRegistered of a block's config, which registers a renderer and
+                // overrides a common method, so on a server it ran in that method's place and its mod stopped loading. What a kept listing calls stays.
                 boolean clientTypeInSignature = m.desc.contains("L" + shimPrefix + "net/minecraft/client/")
-                        || m.desc.contains("L" + shimPrefix + "net/minecraftforge/client/");
+                        || m.desc.contains("L" + shimPrefix + "net/minecraftforge/client/")
+                        || clientCode.contains(m.name + m.desc);
                 // Instance methods too (FML's SideTransformer removed them): an event subscriber class with a client-only
                 // instance method (Ender IO's ConduitGeometryUtil.addModeConnectorQuads(..., TextureAtlasSprite, ...)) cannot have
                 // its methods listed on a server, so registering its handlers failed and the whole mod was taken for client-only.

@@ -1,10 +1,10 @@
 package legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -57,12 +57,12 @@ public class ModifiableAttributeInstance implements IAttributeInstance {
 
     public Collection<AttributeModifier> getModifiersByOperation(int operation) {
         Set<AttributeModifier> set = mapByOperation.get(operation);
-        return set == null ? new ArrayList<>() : new ArrayList<>(set);
+        return set == null ? new LinkedHashSet<>() : new LinkedHashSet<>(set); // a set as in 1.7.10: mods cast it
     }
 
     @Override
     public Collection<AttributeModifier> func_111122_c() {
-        return new ArrayList<>(mapByUUID.values());
+        return new LinkedHashSet<>(mapByUUID.values());
     }
 
     @Override

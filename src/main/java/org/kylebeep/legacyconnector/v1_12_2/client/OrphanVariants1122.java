@@ -140,10 +140,10 @@ public final class OrphanVariants1122 {
             JsonObject variant = LegacyVariants1122.resolve(read("assets/" + ns + "/blockstates/" + location.getPath() + ".json"), location.getVariant());
             String model = variant == null ? null : string(variant, "model");
             if (model == null) return null;
-            int colon = model.indexOf(':');
-            // the variant loader's folder is models/block/ (an unqualified name is vanilla's, as in 1.12)
-            var actual = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(colon < 0 ? "minecraft" : model.substring(0, colon),
-                    "models/block/" + model.substring(colon + 1));
+            // the name as the mod wrote it first: a loader reads arguments out of it ("_pipes.con(3)")
+            String written = string(variant, LegacyVariants1122.LEGACY_MODEL);
+            var actual = blockModel(written == null ? model : written);
+            if (written != null && legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoaderRegistry.mcc$loaderFor(actual) == null) actual = blockModel(model);
             if (legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoaderRegistry.mcc$loaderFor(actual) == null) return null;
             var loaded = apply(legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoaderRegistry.getModel(actual), variant);
             int x = angle(variant, "x"), y = angle(variant, "y");
@@ -153,6 +153,13 @@ public final class OrphanVariants1122 {
             RenderErrors1122.report("loading the model of the blockstate variant " + location, e);
             return null;
         }
+    }
+
+    /** The model a variant names: the variant loader's folder is models/block/ (an unqualified name is vanilla's, as in 1.12). */
+    private static legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation blockModel(String name) {
+        int colon = name.indexOf(':');
+        return new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(colon < 0 ? "minecraft" : name.substring(0, colon),
+                "models/block/" + name.substring(colon + 1));
     }
 
     /**
@@ -274,6 +281,8 @@ public final class OrphanVariants1122 {
         int colon = model.indexOf(':');
         String modelNs = colon < 0 ? ns : org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(model.substring(0, colon));
         String name = colon < 0 ? model : model.substring(colon + 1);
+        // "_pipes.con_3_#n": a name with a part for a mod's loader is no file
+        if (ResourceLocation.tryBuild(modelNs, name) == null) return null;
         var resources = Minecraft.getInstance().getResourceManager();
         for (String candidate : new String[] {"block/" + name, name, "item/" + name}) {
             var id = ResourceLocation.fromNamespaceAndPath(modelNs, candidate);
