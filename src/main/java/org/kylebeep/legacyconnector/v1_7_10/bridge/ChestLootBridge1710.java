@@ -16,6 +16,7 @@ import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
 import net.minecraft.world.level.storage.loot.functions.SetComponentsFunction;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
 import net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer;
 import net.minecraft.world.level.storage.loot.functions.EnchantWithLevelsFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
@@ -23,18 +24,17 @@ import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.LootTableLoadEvent;
+import org.kylebeep.legacyconnector.core.worldgen.OldChestDraws;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * 1.7.10 mods added their items to vanilla chests through {@code ChestGenHooks.addItem(category, entry)}. The vanilla chest loot
- * tables are data now, so each category becomes an extra pool on the matching table. 1.7.10 rolled one weighted list (vanilla and
- * modded entries together) a number of times; the extra pool rolls a number of times proportional to the modded share of an
- * assumed vanilla weight of 100, so mod items appear about as often as their weights intend.
+ * tables are data now, so each category becomes an extra pool on the matching table, with the draws and the odds of the old list
+ * ({@link OldChestDraws}).
  */
 public final class ChestLootBridge1710 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/ChestLoot");
-    private static final double ASSUMED_VANILLA_WEIGHT = 100.0D;
 
     /** 1.7.10 category -> loot table of the same structure. */
     private static final Map<String, String> TABLES = Map.ofEntries(
@@ -92,7 +92,7 @@ public final class ChestLootBridge1710 {
                 .apply(SetItemCountFunction.setCount(UniformGenerator.between(min, Math.max(min, c.theMaximumChanceToGenerateItem))));
     }
 
-    static LootPool pool(String category, HolderLookup.Provider registries) {
+    public static LootPool pool(String category, HolderLookup.Provider registries) {
         ChestGenHooks info = ChestGenHooks.getInfo(category);
         WeightedRandomChestContent[] hooked = info.mcc$contents().toArray(new WeightedRandomChestContent[0]);
         // Mods that appended to the structure piece's own chest array (reflection or direct access) instead of ChestGenHooks.
@@ -101,14 +101,14 @@ public final class ChestLootBridge1710 {
         System.arraycopy(hooked, 0, items, 0, hooked.length);
         System.arraycopy(fields, 0, items, hooked.length, fields.length);
         if (items.length == 0) return null;
-        LootPool.Builder builder = LootPool.lootPool();
-        double weight = 0;
+        List<LootPoolEntryContainer.Builder<?>> entries = new ArrayList<>();
+        int weight = 0;
         int added = 0;
         for (WeightedRandomChestContent c : items) {
-            if (c == null || c.theItemId == null) continue;
+            if (c == null || c.theItemId == null || c.itemWeight <= 0) continue; // a weight of 0 was never drawn
             if (c.theItemId.getItem() != null && c.theItemId.getItem().getClass() == ItemEnchantedBook.class) {
-                builder.add(book(c, registries));
-                weight += Math.max(1, c.itemWeight);
+                entries.add(book(c, registries));
+                weight += c.itemWeight;
                 added++;
                 continue;
             }
@@ -137,18 +137,17 @@ public final class ChestLootBridge1710 {
                 for (var component : stack.getComponentsPatch().entrySet()) {
                     if (component.getValue().isPresent()) item.apply(component(component.getKey(), component.getValue().get()));
                 }
-                builder.add(item);
+                entries.add(item);
                 any = true;
             }
             if (!any) continue;
-            weight += Math.max(1, c.itemWeight);
+            weight += c.itemWeight;
             added++;
         }
         if (added == 0) return null;
-        double averageRolls = (info.getMin() + info.getMax()) / 2.0D;
-        float expected = (float) (averageRolls * weight / (weight + ASSUMED_VANILLA_WEIGHT));
-        LOG.info("Legacy loot for {}: {} entries, about {} rolls", category, added, expected);
+        OldChestDraws draws = OldChestDraws.of1710(category).drawn(info.getMin(), info.getMax());
+        LOG.info("Legacy loot for {}: {} entries, about {} stacks a chest", category, added, (float) draws.perChest(weight));
         // named, so other mods' table edits can tell it apart (an unnamed pool took the generated name of the table's first pool)
-        return builder.name("legacyconnector:legacy_chest_loot").setRolls(UniformGenerator.between(0.0F, Math.max(1.0F, expected * 2.0F))).build();
+        return draws.pool("legacyconnector:legacy_chest_loot", entries, weight, VARIANT_ROLLS);
     }
 }
