@@ -674,6 +674,11 @@ public final class TargetRemap {
         if (s.captureMap() != null || s.fromParams() != null && !s.fromParams().isEmpty()) CAPTURES.put(annotation, s);
     }
 
+    /** Whether {@link #captureAt} recorded a row for {@code annotation}. */
+    static boolean capturesMoved(AnnotationNode annotation) {
+        return CAPTURES.containsKey(annotation);
+    }
+
     /** The {@code S} row for an injection into {@code owner.name+desc} at {@code atTarget}, or null. */
     public static synchronized Scoped scoped(String owner, String name, String desc, String atTarget) {
         return scoped(owner, name, desc, atTarget, null);

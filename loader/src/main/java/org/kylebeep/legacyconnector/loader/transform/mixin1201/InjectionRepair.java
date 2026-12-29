@@ -3051,6 +3051,12 @@ public final class InjectionRepair {
             TargetRemap.Entry re = heads.isEmpty() ? null : heads.get(0);
             if (re == null) re = TargetRemap.method(owner, name, remapOld, idx.allSupers(owner));
             if (re != null && !re.holdsFor(idx.source())) re = null;
+            // the method kept its signature, but an S row moved the point to where its body holds other locals: a wrapper hands the old ones on
+            if (re == null && localsCapture && TargetRemap.capturesMoved(a) && lk.declared().contains(remapOld)) {
+                List<String> same = new ArrayList<>();
+                for (int i = 0; i < Type.getArgumentTypes(remapOld).length; i++) same.add(Integer.toString(i));
+                re = new TargetRemap.Entry(remapOld, same, "", List.of("locals"));
+            }
             // a row that also renames the target (name=) is proved against the new name's overloads
             HostIndex.Lookup at = re != null && re.newName() != null ? idx.methods(owner, re.newName()) : lk;
             // captured locals the handler never reads need not exist in the new body: it captures none, and the row applies as to any other handler

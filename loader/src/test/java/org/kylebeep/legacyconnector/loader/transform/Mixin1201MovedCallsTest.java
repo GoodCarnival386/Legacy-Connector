@@ -429,6 +429,9 @@ class Mixin1201MovedCallsTest implements Opcodes {
         MethodNode h = hook(n, 0, "small", "(" + reason + CI + "I" + COMPONENT + "ZFIIIFF" + slime + ")V", INJECT, "remove(" + reason + ")V", "INVOKE",
                 "Lnet/minecraft/world/level/Level;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z");
         injector(h).values.addAll(List.of("locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILHARD"}));
+        // the handler reads the small slime (its captures would go otherwise)
+        h.instructions.insert(new InsnNode(POP));
+        h.instructions.insert(new VarInsnNode(ALOAD, 12));
         run(n);
         MethodNode w = wrapper(n, "small");
         assertEquals("(" + reason + CI + "I" + COMPONENT + "ZFFIILjava/util/ArrayList;IFF" + slime + ")V", w.desc);
