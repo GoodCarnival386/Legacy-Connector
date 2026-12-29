@@ -86,7 +86,8 @@
     "IrisSecondViewMatrixMixin",
     "JeiFabricPluginsMixin",
     "EmiFabricPluginsMixin",
-    "EmiLookupMixin"
+    "EmiLookupMixin",
+    "EmiStackListMixin"
   ],
   "injectors": {
     "defaultRequire": 0

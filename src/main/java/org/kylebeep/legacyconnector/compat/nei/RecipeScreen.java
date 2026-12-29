@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.compat.nei;
 import java.awt.Point;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import legacyconnector.v1_7_10.codechicken.lib.gui.GuiDraw;
 import legacyconnector.v1_7_10.codechicken.nei.forge.GuiContainerManager;
 import legacyconnector.v1_7_10.codechicken.nei.recipe.GuiRecipe;
@@ -17,7 +18,11 @@ import legacyconnector.v1_7_10.codechicken.nei.recipe.TemplateRecipeHandler;
  * frame while the handler runs.
  */
 public final class RecipeScreen extends GuiRecipe {
+    /** The screen of the recipe whose handler runs now: what {@code NEIClientUtils.getGuiContainer()} answers there. Only the client thread draws pages. */
+    private static RecipeScreen current;
+
     private final int perPage;
+    private final int recipe;
 
     /**
      * {@code recipe} is the recipe's index in its handler (-1: unknown, drawn at the page's first place). NEI drew the recipes of a page one below
@@ -31,6 +36,7 @@ public final class RecipeScreen extends GuiRecipe {
         this.width = 176;
         this.height = 166;
         this.perPage = perPage(handler);
+        this.recipe = recipe;
         Point origin = getRecipePosition(recipe);
         this.mcc$manager = GuiContainerManager.withMouse(this, new Point(recipeX + origin.x, recipeY + origin.y));
         this.currenthandlers.add(handler);
@@ -49,19 +55,60 @@ public final class RecipeScreen extends GuiRecipe {
         return NeiBridge.recipeOrigin(recipe, perPage);
     }
 
+    /** The mouse from the recipe's own origin. */
+    @Override
+    public Point getRecipeMousePosition(int recipe) {
+        Point mouse = mcc$manager.getMousePosition(), origin = getRecipePosition(recipe);
+        return new Point(mouse.x - origin.x, mouse.y - origin.y);
+    }
+
+    /** The viewer shows each recipe as a page of its own. */
+    @Override
+    public List<Integer> getRecipeIndices() {
+        return recipe < 0 ? List.of() : List.of(recipe);
+    }
+
+    public static RecipeScreen current() {
+        return current;
+    }
+
+    /** Runs a handler's own code with this as NEI's open screen and its mouse. */
+    public <T> T during(Supplier<T> code) {
+        RecipeScreen before = current;
+        current = this;
+        try {
+            return GuiDraw.mcc$withMousePosition(mcc$manager.getMousePosition(), code);
+        } finally {
+            current = before;
+        }
+    }
+
     public List<String> getTooltip(TemplateRecipeHandler handler, int recipe) {
-        return GuiDraw.mcc$withMousePosition(mcc$manager.getMousePosition(),
-                () -> handler.handleTooltip(this, new ArrayList<>(), recipe));
+        return during(() -> handler.handleTooltip(this, new ArrayList<>(), recipe));
     }
 
     /** NEI's recipe screen passed a key to the handler of the recipe under the mouse ({@code keyTyped(gui, char, key, recipe)}). */
     public boolean keyTyped(TemplateRecipeHandler handler, char c, int key, int recipe) {
-        return GuiDraw.mcc$withMousePosition(mcc$manager.getMousePosition(), () -> handler.keyTyped(this, c, key, recipe));
+        return during(() -> handler.keyTyped(this, c, key, recipe));
     }
 
     /** NEI's recipe screen passed a click to the handler of the recipe under the mouse ({@code mouseClicked(gui, button, recipe)}). */
     public boolean mouseClicked(TemplateRecipeHandler handler, int button, int recipe) {
-        return GuiDraw.mcc$withMousePosition(mcc$manager.getMousePosition(), () -> handler.mouseClicked(this, button, recipe));
+        return during(() -> handler.mouseClicked(this, button, recipe));
+    }
+
+    /** NEI's recipe screen passed the wheel to the handler of the recipe under the mouse ({@code mouseScrolled(gui, scroll, recipe)}, 1 up, -1 down). */
+    public boolean mouseScrolled(TemplateRecipeHandler handler, int scroll, int recipe) {
+        return during(() -> handler.mouseScrolled(this, scroll, recipe));
+    }
+
+    /** Draws the recipe as NEI's screen did. */
+    public void draw(TemplateRecipeHandler handler, int recipe) {
+        during(() -> {
+            handler.drawBackground(recipe);
+            handler.drawForeground(recipe);
+            return null;
+        });
     }
 
     @Override
