@@ -81,7 +81,10 @@ public final class ItemBridge {
 
     public static RegistryNamespaced legacyRegistry() {
         return new legacyconnector.v1_7_10.cpw.mods.fml.common.registry.FMLControlledNamespacedRegistry<Item>(ItemBridge::byName, o -> o instanceof Item i0 ? nameOf(i0) : null, ItemBridge::byId, o -> o instanceof Item i1 ? idOf(i1) : -1,
-                () -> all().iterator(), ItemBridge::addDirect);
+                () -> {
+                    org.kylebeep.legacyconnector.core.RegistryWalk.starts();
+                    return all().iterator();
+                }, ItemBridge::addDirect);
     }
 
     private static volatile boolean vanillaListed;
@@ -1399,7 +1402,19 @@ public final class ItemBridge {
         return out.size();
     }
 
+    /** The subtypes of an item; those of one that goes through every block or item for them only once every mod has loaded (facades). */
     private static List<Integer> discoverMetas(Item item) {
+        if (lastAttempt || allInitDone) return listMetas(item);
+        Item outer = discovering;
+        List<Integer> metas = new ArrayList<>();
+        if (!org.kylebeep.legacyconnector.core.RegistryWalk.asks(item, () -> metas.addAll(listMetas(item)))) return metas;
+        discovering = outer;
+        discoveryPartial = false;
+        discoveryFailed = true; // asked again
+        return new ArrayList<>(List.of(0));
+    }
+
+    private static List<Integer> listMetas(Item item) {
         TreeSet<Integer> metas = new TreeSet<>();
         metas.add(0);
         // an item registered by its own constructor is asked again after its mod's init even when it has no subtypes yet: the rest of the
