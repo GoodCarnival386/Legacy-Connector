@@ -76,6 +76,11 @@ public class SurfaceBuilder1165 {
         return null;
     }
 
+    /** The 1.16 id of a vanilla builder ({@code minecraft:mountain}), or null for a mod's. */
+    public static net.minecraft.resources.ResourceLocation vanillaId(SurfaceBuilder1165 builder) {
+        return vanilla(builder.name) == builder ? net.minecraft.resources.ResourceLocation.withDefaultNamespace(builder.name) : null;
+    }
+
     /** 1.16 {@code initNoise(seed)}: called before every {@link #apply}; builders with their own noise (badlands bands) seed it here. */
     public void initNoise(long seed) {
     }

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165;
 import org.kylebeep.legacyconnector.v1_16_5.world.SurfaceBuilders1165;
+import org.kylebeep.legacyconnector.v1_18_2.migrate.RegistryNames1182;
 import org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192;
 
 /** What Forge put into a mod's {@code @ObjectHolder} fields of biomes, paintings and surface builders, whose registries 1.21.1 lacks or fills from data. */
@@ -102,16 +103,21 @@ class ObjectHolderFill1201Test {
     void paintingsAreTheGamesAndTheMods() throws Exception {
         assertTrue(fill("kebab", "", vanilla("kebab"), "1.16.5"));
         assertEquals(1, Holders.kebab.width());
+        assertEquals(vanilla("kebab"), RegistryNames1182.getRegistryName(Holders.kebab), "what the mod asks the field for");
         var painting = new PaintingVariant(2, 1, id("sunset"));
         assertTrue(BuiltinRegistries1192.registerData(Registries.PAINTING_VARIANT, id("sunset"), painting));
         assertTrue(fill("ownPainting", "minecraft:painting_variant", id("sunset"), "1.19.2"));
         assertSame(painting, Holders.ownPainting);
+        assertEquals(id("sunset"), RegistryNames1182.getRegistryName(painting));
+        assertNull(RegistryNames1182.getRegistryName(new PaintingVariant(5, 1, id("unregistered"))));
     }
 
     @Test
     void surfaceBuildersAreTheGamesAndTheMods() throws Exception {
         assertTrue(fill("vanillaBuilder", "", vanilla("default"), "1.16.5"));
         assertSame(SurfaceBuilder1165.vanilla("default"), Holders.vanillaBuilder);
+        assertEquals(vanilla("default"), RegistryNames1182.getRegistryName(Holders.vanillaBuilder));
+        assertNull(RegistryNames1182.getRegistryName(new SurfaceBuilder1165((Object) "a mod's, never registered")));
         SurfaceBuilder1165 mine = SurfaceBuilder1165.vanilla("mountain");
         net.minecraft.core.Registry.register(SurfaceBuilders1165.own(), id("mine"), mine);
         assertTrue(fill("ownBuilder", "", id("mine"), "1.16.5"));
