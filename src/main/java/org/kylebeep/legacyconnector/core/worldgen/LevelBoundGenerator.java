@@ -21,8 +21,8 @@ public interface LevelBoundGenerator {
     /** Called once a level is closed. */
     static void closed(ServerLevel level) {
         var generator = level.getChunkSource().getGenerator();
-        // asked before the generator lets go: one that is made per world (SeededChunkGenerator) would make itself again from the closed level to answer
-        var biomes = generator.getBiomeSource();
+        // A seeded generator's public getter can build a delegate even during shutdown.
+        var biomes = generator instanceof SeededChunkGenerator seeded ? seeded.existingBiomeSource() : generator.getBiomeSource();
         if (generator instanceof LevelBoundGenerator bound) bound.releaseLevel(level);
         if (biomes instanceof LevelBoundGenerator bound) bound.releaseLevel(level);
     }

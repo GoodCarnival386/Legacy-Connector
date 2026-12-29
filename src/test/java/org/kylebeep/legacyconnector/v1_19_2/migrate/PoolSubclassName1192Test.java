@@ -87,4 +87,29 @@ class PoolSubclassName1192Test {
         StructureTemplatePool pool = new StructureTemplatePool(Pools1192.fallbackHolder(ResourceLocation.withDefaultNamespace("empty")), List.of());
         assertEquals(net.minecraft.data.worldgen.Pools.EMPTY.location(), Pools1192.getName(pool));
     }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void removingABuildingRemovesEveryMatchingRowFromTheWorldPool() {
+        // Pool edits are process-wide; use a different key from the legacy write-back tests.
+        var id = ResourceLocation.withDefaultNamespace("village/savanna/houses");
+        var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.TEMPLATE_POOL, id);
+        var registry = (net.minecraft.core.WritableRegistry) BuiltinRegistries1192.registry("TEMPLATE_POOL");
+        var original = (StructureTemplatePool) registry.get(id);
+        var elements = new ArrayList<>(Pools1192.rawTemplates(original));
+        elements.removeFirst();
+        Pools1192.registerOrOverride(registry, java.util.OptionalInt.empty(), key,
+                Pools1192.newPool(id, Pools1192.getName(original), elements), com.mojang.serialization.Lifecycle.stable());
+
+        var data = net.minecraft.data.registries.VanillaRegistries.createLookup();
+        var vanilla = data.lookupOrThrow(net.minecraft.core.registries.Registries.TEMPLATE_POOL).getOrThrow(key).value();
+        var rows = new ArrayList<>(Pools1192.rawTemplates(vanilla));
+        var removed = rows.getFirst();
+        rows.add(Pair.of(removed.getFirst(), 2));
+        var world = new StructureTemplatePool(vanilla.getFallback(), rows);
+        Pools1192.applyTo(k -> k.equals(key) ? world : null, data.createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE));
+
+        assertEquals(rows.subList(1, rows.size() - 1), Pools1192.rawTemplates(world));
+        assertFalse(world.getShuffledTemplates(net.minecraft.util.RandomSource.create(0)).contains(removed.getFirst()));
+    }
 }

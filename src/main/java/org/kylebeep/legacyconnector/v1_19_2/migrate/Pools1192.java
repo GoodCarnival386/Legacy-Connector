@@ -337,7 +337,7 @@ public final class Pools1192 {
                     List<Pair<StructurePoolElement, Integer>> rawList = new java.util.ArrayList<>(rawTemplates(pool));
                     @SuppressWarnings("unchecked")
                     it.unimi.dsi.fastutil.objects.ObjectArrayList<StructurePoolElement> templates = (it.unimi.dsi.fastutil.objects.ObjectArrayList<StructurePoolElement>) flat.get(pool);
-                    for (Reweighted change : reweighted) reweigh(key.location(), change, rawList, templates, ops);
+                    for (Reweighted change : reweighted) reweigh(key.location(), change, rawList, ops);
                     for (Pair<com.google.gson.JsonElement, Integer> add : additions) {
                         var element = StructurePoolElement.CODEC.parse(ops, add.getFirst());
                         if (element.result().isEmpty()) {
@@ -345,9 +345,10 @@ public final class Pools1192 {
                             continue;
                         }
                         rawList.add(Pair.of(element.result().get(), add.getSecond()));
-                        for (int i = 0; i < add.getSecond(); i++) templates.add(element.result().get());
                     }
                     raw.set(pool, List.copyOf(rawList));
+                    templates.clear();
+                    for (var entry : rawList) for (int i = 0; i < entry.getSecond(); i++) templates.add(entry.getFirst());
                 } catch (ReflectiveOperationException | RuntimeException ex) {
                     log.warn("Elements of 1.19.2 mods could not be added to template pool {}: {}", key.location(), ex.toString());
                 }
@@ -359,24 +360,31 @@ public final class Pools1192 {
      * One of the game's elements in a world's pool: left out when the mod left it out, else its weight changed by as much as the mod changed it (never
      * below 1), so what a data pack or another mod did to it stays. An element the world's pool does not have is left alone.
      */
-    private static void reweigh(ResourceLocation id, Reweighted change, List<Pair<StructurePoolElement, Integer>> rawList, List<StructurePoolElement> templates,
+    private static void reweigh(ResourceLocation id, Reweighted change, List<Pair<StructurePoolElement, Integer>> rawList,
             com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> ops) {
+        List<Integer> matches = new java.util.ArrayList<>();
+        int total = 0;
         for (int i = 0; i < rawList.size(); i++) {
-            Pair<StructurePoolElement, Integer> entry = rawList.get(i);
-            StructurePoolElement element = entry.getFirst();
-            if (!StructurePoolElement.CODEC.encodeStart(ops, element).result().map(change.element()::equals).orElse(false)) continue;
-            int weight = change.after() == 0 ? 0 : Math.max(1, entry.getSecond() + change.after() - change.before());
-            int last = -1;
-            for (int k = 0; k < templates.size(); k++) if (templates.get(k) == element) last = k;
-            for (int k = entry.getSecond(); k < weight; k++) templates.add(++last, element);
-            for (int k = entry.getSecond(); k > weight && last >= 0; k--) {
-                templates.remove(last);
-                last = templates.subList(0, last).lastIndexOf(element);
+            var entry = rawList.get(i);
+            if (StructurePoolElement.CODEC.encodeStart(ops, entry.getFirst()).result().map(change.element()::equals).orElse(false)) {
+                matches.add(i);
+                total += entry.getSecond();
             }
-            if (weight == 0) rawList.remove(i);
-            else rawList.set(i, Pair.of(element, weight));
+        }
+        if (matches.isEmpty()) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Pools1192").info("Template pool {} of this world has no {}: nothing to change", id, change.element());
             return;
         }
-        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Pools1192").info("Template pool {} of this world has no {}: nothing to change", id, change.element());
+        int delta = change.after() == 0 ? -total : Math.max(1 - total, change.after() - change.before());
+        // Apply the delta once to the total; a data pack can list the same element on several rows.
+        for (int j = matches.size() - 1; j >= 0 && delta != 0; j--) {
+            int i = matches.get(j);
+            var entry = rawList.get(i);
+            int adjustment = Math.max(-entry.getSecond(), delta);
+            int weight = entry.getSecond() + adjustment;
+            if (weight == 0) rawList.remove(i);
+            else rawList.set(i, Pair.of(entry.getFirst(), weight));
+            delta -= adjustment;
+        }
     }
 }
