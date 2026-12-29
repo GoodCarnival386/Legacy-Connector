@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnNode;
@@ -13,7 +14,7 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
-/** Two methods 1.13's {@code Biome} had and 1.14's has not. A mod's biome calls the first in its constructor, so without a target the mod did not load. */
+/** Methods of 1.13's {@code Biome} that 1.14 dropped or gave another type. A mod's biome calls them in its constructor, so without a target the mod did not load. */
 class Biome1132Test {
     private static final String BIOME = "net/minecraft/world/level/biome/Biome", MOD = "test/ModBiome";
 
@@ -31,6 +32,14 @@ class Biome1132Test {
         assertEquals("org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.biome" + desc, translated(Opcodes.INVOKESTATIC, BIOME, "func_180276_a", desc));
     }
 
+    @Test
+    void aCarverWithAnyConfiguration() {
+        String carver = "net/minecraft/world/level/levelgen/carver/", result = ")L" + carver + "ConfiguredWorldCarver;";
+        assertEquals("org/kylebeep/legacyconnector/v1_16_5/world/WorldCarver1165.configured(L" + carver + "WorldCarver;Ljava/lang/Object;" + result,
+                translated(Opcodes.INVOKESTATIC, MOD, "makeCarver",
+                        "(L" + carver + "WorldCarver;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;" + result));
+    }
+
     private static String translated(int opcode, String owner, String name, String desc) {
         ClassNode n = new ClassNode();
         n.version = Opcodes.V1_8;
@@ -38,12 +47,11 @@ class Biome1132Test {
         n.name = MOD;
         n.superName = BIOME;
         n.interfaces = new ArrayList<>();
-        boolean number = opcode == Opcodes.INVOKESTATIC;
-        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "test", number ? "(I)V" : "()V", null, null);
-        m.instructions.add(new VarInsnNode(number ? Opcodes.ILOAD : Opcodes.ALOAD, number ? 1 : 0));
-        if (number) m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "test", "()V", null, null);
+        if (opcode != Opcodes.INVOKESTATIC) m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        for (Type argument : Type.getArgumentTypes(desc)) m.instructions.add(new InsnNode(argument.getSort() == Type.INT ? Opcodes.ICONST_0 : Opcodes.ACONST_NULL));
         m.instructions.add(new MethodInsnNode(opcode, owner, name, desc, false));
-        if (number) m.instructions.add(new InsnNode(Opcodes.POP));
+        if (!desc.endsWith("V")) m.instructions.add(new InsnNode(Opcodes.POP));
         m.instructions.add(new InsnNode(Opcodes.RETURN));
         m.maxStack = m.maxLocals = 2;
         n.methods.add(m);
