@@ -775,6 +775,17 @@ class Server:
         except OSError:
             return ""
 
+    def whole_log(self):
+        """The logs of every start of the server (`serverrestart`), the current one last."""
+        out = []
+        for n in range(1, self.starts + 1):
+            try:
+                with open(os.path.join(os.path.dirname(self.log), "server-start%d-latest.log" % n), encoding="utf-8", errors="replace") as f:
+                    out.append(f.read())
+            except OSError:
+                pass
+        return "\n".join(out + [self.latest_log()])
+
     def eval(self, js, timeout):
         """Evaluates the JavaScript on the server thread through the layer's ServerDevScript folder and returns what it printed or answered."""
         self.asked += 1
@@ -872,11 +883,12 @@ class Server:
 
     def restart(self, timeout):
         """Stops the server and starts it again on the same folder (world, mods, configs and translated jars stay); None, or why it failed. A server
-        whose log does not say that the world is saved is a failure: the next start would read an older one. The logs of the start that ended are kept as server-start<n>*.log."""
+        whose log does not say after the stop that the world is saved is a failure: the next start would read an older one. The logs of the start that ended are kept as server-start<n>*.log."""
         if self.proc is None or self.proc.poll() is not None:
             return "the dedicated server is not running"
+        before = len(self.latest_log())  # a save-all writes the same line
         self.stop()
-        if "All dimensions are saved" not in self.latest_log():
+        if "All dimensions are saved" not in self.latest_log()[before:]:
             return "the dedicated server ended without saving its world (exit %s)" % self.proc.returncode
         self.starts += 1
         out = os.path.dirname(self.log)
@@ -1309,7 +1321,7 @@ def run_step(cl, st, server=None):
         hit = log_hit(st.pattern, cl.log())
         return "log contains: " + hit[:200] if hit else None
     if st.kind == "serverlogabsent":
-        hit = log_hit(st.pattern, server.latest_log() if server is not None else "")
+        hit = log_hit(st.pattern, server.whole_log() if server is not None else "")
         return "server log contains: " + hit[:200] if hit else None
     if st.kind in ("expect", "serverexpect"):
         end = time.time() + (st.within if st.within is not None else EXPECT_RETRY)

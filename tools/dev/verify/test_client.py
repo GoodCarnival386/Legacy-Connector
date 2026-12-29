@@ -1,6 +1,7 @@
 import contextlib
 import io
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -343,18 +344,22 @@ class ServerTest(unittest.TestCase):
             server.log = os.path.join(out, "server.log")
             server.env = dict(os.environ)
             os.makedirs(os.path.join(server.dir, "logs"))
-            server.cmd = [sys.executable, "-c", "import sys; print('[x]: Done (1s)', flush=True); sys.stdin.readline(); "
-                          "open('logs/latest.log', 'w').write(%r)" % ("ThreadedAnvilChunkStorage: All dimensions are saved" if saves else "Stopping server")]
+            # its log has the line of an earlier save-all; only what comes after the stop counts
+            server.cmd = [sys.executable, "-c", "import os, sys; f = open('logs/latest.log', 'w'); "
+                          "f.write('All dimensions are saved\\nstart of %%d\\n' %% os.getpid()); f.flush(); print('[x]: Done (1s)', flush=True); "
+                          "sys.stdin.readline(); f.write(%r); f.close()" % ("ThreadedAnvilChunkStorage: All dimensions are saved" if saves else "Stopping server")]
             server.launch(60)
             first = server.proc.pid
             bad = server.restart(60)
             running = server.proc.poll() is None
             new = server.proc.pid != first
+            self.starts_seen = len(re.findall(r"start of \d+", server.whole_log()))
             server.stop()
             return bad, running and new, os.path.isdir(os.path.join(server.dir, "world")), sorted(os.listdir(out))
 
     def test_a_restart_is_a_new_process_on_the_same_world(self):
         self.assertEqual((None, True, True, ["server-latest.log", "server-start1-latest.log", "server-start1.log", "server.log"]), self.restarted(True))
+        self.assertEqual(2, self.starts_seen, "serverlogabsent reads the first start's log too")
 
     def test_a_server_that_did_not_save_fails_the_restart(self):
         bad, running, world, _ = self.restarted(False)
