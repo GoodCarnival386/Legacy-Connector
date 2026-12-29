@@ -1,6 +1,5 @@
 package org.kylebeep.legacyconnector.v1_15_2.world;
 
-import java.util.LinkedHashSet;
 import java.util.Set;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
@@ -13,7 +12,8 @@ import org.kylebeep.legacyconnector.v1_16_5.world.OverworldBiomeSource1165;
 /**
  * 1.15's {@code OverworldBiomeSource(settings)}: the 1.16 stand-in made from the settings' seed and world type.
  * <p>A mod's subclass (Biomes O' Plenty's) answers biomes of its own, and the list its super class made never held them: 1.15 decorated whatever biome a
- * chunk had. 1.21.1 decorates a chunk and starts structures only for the biomes a source names, so what the subclass answers is named too.
+ * chunk had. 1.21.1 decorates a chunk and starts structures only for the biomes a source names, so a subclass names every biome there is
+ * ({@link LegacyBiomeSource1152#withEveryBiome}).
  */
 public class LegacyOverworldSource1152 extends OverworldBiomeSource1165 {
     public LegacyOverworldSource1152(LegacyOverworldSourceSettings1152 settings) {
@@ -27,9 +27,7 @@ public class LegacyOverworldSource1152 extends OverworldBiomeSource1165 {
         if (getClass() == LegacyOverworldSource1152.class) return super.possibleBiomes();
         Set<Holder<Biome>> known = all;
         if (known == null) {
-            known = new LinkedHashSet<>();
-            for (Holder<Biome> h : told()) known.add(Biomes1165.holder(h.value()));
-            for (Biome b : LegacyBiomeSource1152.sampled(getClass(), (x, y, z) -> getNoiseBiome(x, y, z, Climate.empty()).value())) known.add(Biomes1165.holder(b));
+            known = LegacyBiomeSource1152.withEveryBiome(told().stream().map(h -> Biomes1165.holder(h.value())).distinct().toList());
             all = known;
         }
         return known;

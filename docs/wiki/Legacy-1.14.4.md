@@ -301,8 +301,8 @@ for 1.13.2 to 1.20.1 and, through `JavaCompatRedirects` and `LegacyRemapper`, fo
 They use 1.15.2's stand-ins (`v1_15_2/world`, `LegacyDimension1152`), which also have 1.14.4's shapes: the two-argument `Dimension` constructor with
 `updateLightRamp()`, biome source types and settings made empty, biome sources with `super()` asked `getBiome(x, z)` or `getNoiseBiome(x, z)`, generator steps
 without a region or biome manager. Carvers (`WorldCarver1165`) are asked in the shape the mod wrote: no biome function in 1.14.4, an `AtomicBoolean` for the opened
-surface before 1.16. A 1.14.4 biome source never says which biomes it has: the layer samples it and adds the other biomes of the same mods
-(`LegacyBiomeSource1152.sampled`). Not run on a server yet.
+surface before 1.16. A 1.14.4 biome source never says which biomes it has, and the game decorates only those a source names: every
+registered biome is named (`LegacyBiomeSource1152.withEveryBiome`), less one whose features contradict the order of the others (logged).
 
 ## Overrides nothing called any more (2026-12-23)
 
