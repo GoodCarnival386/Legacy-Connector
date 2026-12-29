@@ -1001,7 +1001,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
      * the icon then depends on the stack, not just its damage.
      */
     static boolean stackIcons(Item item) {
-        if (damageIcons(item)) return true;
+        if (damageIcons(item) || CHANGES_ICON.get(item.getClass())) return true;
         for (Class<?> c = item.getClass(); c != null && c != Item.class; c = c.getSuperclass()) {
             if (c.getName().startsWith("legacyconnector.")) continue; // shim classes forward to the damage-based icons
             try {
@@ -1029,6 +1029,24 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether a mod class gives its item another icon while the game runs (a tool whose mode is its picture sets {@code itemIcon} as it ticks): the old
+     * game read the field for every drawing. Setting it where icons are registered, or in the constructor, is the usual single icon.
+     */
+    private static final ClassValue<Boolean> CHANGES_ICON = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            if (type == null || type == Item.class || type == Object.class || type.getName().startsWith("legacyconnector.")) return false;
+            return org.kylebeep.legacyconnector.util.OwnMethods.setsField(type, java.util.Set.of("itemIcon", "iconIndex"), Assets1710::registersNoIcons)
+                    || type.getSuperclass() != null && get(type.getSuperclass());
+        }
+    };
+
+    private static boolean registersNoIcons(org.kylebeep.legacyconnector.util.OwnMethods.Sig method) {
+        for (int i = 0; i < method.count(); i++) if (method.takes(i, IIconRegister.class)) return false;
+        return true;
     }
 
     /**
