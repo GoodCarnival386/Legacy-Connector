@@ -225,4 +225,26 @@ class DroppedMembers1201Test {
         assertTrue(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(Allocated.of(net.neoforged.neoforge.event.level.block.CropGrowEvent.Pre.class)));
         assertTrue(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(new net.neoforged.bus.api.Event() {}));
     }
+
+    /** The Midnight reads all of Forge's registry fields when it loads: one missing, or of another type, ended its construction. */
+    @Test
+    void forgesRegistryFields() throws Exception {
+        var forge = legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.class;
+        for (String name : List.of("DISPLAY_CONTEXTS", "ENTITY_DATA_SERIALIZERS", "GLOBAL_LOOT_MODIFIER_SERIALIZERS", "BIOME_MODIFIER_SERIALIZERS",
+                "STRUCTURE_MODIFIER_SERIALIZERS", "FLUID_TYPES", "HOLDER_SET_TYPES")) {
+            assertSame(java.util.function.Supplier.class, forge.getField(name).getType(), name);
+        }
+        assertSame(net.minecraft.core.registries.Registries.CHUNK_STATUS, legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.Keys.CHUNK_STATUS);
+    }
+
+    @Test
+    void olderForgeReadsTheSerializerRegistryItself() {
+        assertSame(net.neoforged.neoforge.registries.NeoForgeRegistries.ENTITY_DATA_SERIALIZERS.key(),
+                org.kylebeep.legacyconnector.v1_19_2.migrate.DataSerializers1192.registry().getRegistryKey());
+    }
+
+    @Test
+    void anAbsentChannelIsNotRequired() {
+        assertFalse(legacyconnector.v1_20_1.net.minecraftforge.network.NetworkRegistry.ABSENT_DATA.required());
+    }
 }
