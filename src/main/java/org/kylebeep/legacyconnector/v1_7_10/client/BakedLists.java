@@ -311,6 +311,7 @@ final class BakedLists {
             else if (!run.clean()) why = "changes real GL state or leaves attributes pushed";
             else if (!RenderContext.bakeStateIs(now, !dep, e.slot != null)) why = "leaves the emulated state changed: " + RenderContext.bakeStateDiff(now);
             else if (!run.poseBack()) why = "leaves its matrix changed";
+            else if (run.s.bakeFacing) why = "points, which face the camera of each call";
             else if (!run.projectionKept()) why = "texture projection of its own";
         } catch (Throwable t) {
             why = "threw " + t;
@@ -359,8 +360,8 @@ final class BakedLists {
         if (BAKED.get() < 12) {
             StringBuilder sb = new StringBuilder();
             for (Seg s : segs) sb.append(s.type.mode()).append(' ');
-            LOG.info("display list baked: {} actions, {} bytes, replay drew {} primitives, segments {}, key lineMode={} colour={},{},{},{} light={}", e.actions.length,
-                    bytes, RenderContext.quads() - quads0, sb, now.lineMode(), now.r(), now.g(), now.b(), now.a(), now.light());
+            LOG.info("display list baked: {} actions, {} bytes, replay drew {} primitives, segments {}, key polygonMode={} colour={},{},{},{} light={}", e.actions.length,
+                    bytes, RenderContext.quads() - quads0, sb, now.polygonFront(), now.r(), now.g(), now.b(), now.a(), now.light());
         }
         Baked nb = new Baked(now, segs.toArray(new Seg[0]), bytes, dep, dep ? null : sets, bounds[0] <= bounds[3] ? bounds : null, litFor);
         Baked old = (Baked) e.baked;

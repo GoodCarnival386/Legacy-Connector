@@ -148,14 +148,14 @@ public final class RenderContext {
         int atlasUvLeft;
         /** glBegin/glEnd geometry (GL11's immediate mode). */
         final LegacyVertices immediate = new LegacyVertices();
-        /** {@code glPolygonMode(..., GL_LINE)}: filled primitives are drawn as their edges (CustomOreGen's wireframes). */
-        boolean lineMode;
+        /** {@code glPolygonMode} of the front and the back faces: filled primitives, their edges (CustomOreGen's wireframes) or their corners. */
+        int polygonFront = GL_FILL, polygonBack = GL_FILL;
         ResourceLocation texture = UNKNOWN_TEXTURE;
         float r = 1, g = 1, b = 1, a = 1;
         /** While a display list is baked: 1 until the list sets a colour itself, 2 after; 0 when none is. {@link #bakeColorDep}: it read the colour it was called with first. */
         int bakeColor;
-        /** While a list is baked: it set something of its own that no {@link BakeState} holds (see {@link #unkept}). */
-        boolean bakeOwn;
+        /** While a list is baked: something was turned towards the camera, which is another one at the next call. */
+        boolean bakeFacing;
         boolean bakeColorDep;
         /** While a display list is baked: the light directions in the list's own space, and whether a colour was made for them ({@link LitTint}). */
         org.joml.Vector3f[] bakeLights;
@@ -1197,13 +1197,20 @@ public final class RenderContext {
         return st().immediate;
     }
 
-    /** {@code glPolygonMode(..., GL_LINE)} on this thread. */
-    public static boolean lineMode() {
-        return st().lineMode;
+    static final int GL_POINT = 0x1B00, GL_LINE = 0x1B01, GL_FILL = 0x1B02;
+    private static final int GL_FRONT = 1028, GL_BACK = 1029;
+
+    /** {@code glPolygonMode} on this thread. */
+    public static void mcc$polygonMode(int face, int mode) {
+        if (mode < GL_POINT || mode > GL_FILL) return; // GL_INVALID_ENUM: nothing changes
+        State s = st();
+        if (face != GL_BACK) s.polygonFront = mode;
+        if (face != GL_FRONT) s.polygonBack = mode;
     }
 
-    public static void setLineMode(boolean on) {
-        st().lineMode = on;
+    /** How filled primitives are drawn now: as the back faces are when the front ones are culled (outlines around a model), else as the front ones. */
+    static int polygonMode(State s) {
+        return s.cull && s.cullFace == GL_FRONT ? s.polygonBack : s.polygonFront;
     }
 
     // ------------------------------------------------------------------ texture and color
@@ -2044,6 +2051,7 @@ public final class RenderContext {
             case 0x0BC2: return s.alphaRef; // GL_ALPHA_TEST_REF
             case 0x0B54: return s.smooth ? 0x1D01 : 0x1D00; // GL_SHADE_MODEL
             case 0x0BA0: return s.matrixMode; // GL_MATRIX_MODE
+            case 0x0B40: return s.polygonFront; // GL_POLYGON_MODE
             case 0x0C40: return org.kylebeep.legacyconnector.core.glsl.RenderModes.mode(); // GL_RENDER_MODE
             case 0x0D70: return org.kylebeep.legacyconnector.core.glsl.RenderModes.nameDepth(); // GL_NAME_STACK_DEPTH
             case 0x0D37: return 64; // GL_MAX_NAME_STACK_DEPTH
@@ -2962,7 +2970,8 @@ public final class RenderContext {
             boolean lineStipple, int stippleFactor, int stipplePattern, boolean logic, int logicOp,
             boolean colorSum, float[] secondary, boolean polygonStipple, int[] stippleRows, float[] rasterAt, float[] rasterColour,
             boolean rasterValid, float zoomX, float zoomY, boolean fogCoord, boolean colorMaterial, int colorMaterialMode,
-            PixelTransfer.Modes pixels, Evaluators.Saved evaluators, float fogAt, boolean edge, Buffers buffers) {}
+            PixelTransfer.Modes pixels, Evaluators.Saved evaluators, float fogAt, boolean edge, Buffers buffers,
+            int polygonFront, int polygonBack) {}
 
     /**
      * The buffers read from (GL_PIXEL_MODE_BIT) and drawn to (GL_COLOR_BUFFER_BIT) as they were before the code after a push chose others. They are asked for only
@@ -3072,7 +3081,7 @@ public final class RenderContext {
                 org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterial(), org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterialMode(),
                 (mask & GL_PIXEL_MODE_BIT) != 0 ? PixelTransfer.modes() : null,
                 (mask & (GL_ENABLE_BIT | GL_EVAL_BIT)) != 0 ? Evaluators.modes() : null, s.fogAt, s.immediate.edge(),
-                (mask & (GL_COLOR_BUFFER_BIT | GL_PIXEL_MODE_BIT)) != 0 ? new Buffers() : null));
+                (mask & (GL_COLOR_BUFFER_BIT | GL_PIXEL_MODE_BIT)) != 0 ? new Buffers() : null, s.polygonFront, s.polygonBack));
     }
 
     private static float[][] copyPlanes(float[][] planes) {
@@ -3134,6 +3143,8 @@ public final class RenderContext {
             st.cullSet = s.cullSet();
         }
         if ((m & GL_POLYGON_BIT) != 0) {
+            st.polygonFront = s.polygonFront();
+            st.polygonBack = s.polygonBack();
             if (s.cullFace() != st.cullFace) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glCullFace(s.cullFace());
             if (s.frontFace() != st.frontFace) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glFrontFace(s.frontFace());
         }
@@ -3448,7 +3459,7 @@ public final class RenderContext {
 
     /** Everything a display list's output depends on that it does not set itself: the emulated state at the call and the frame's light. */
     record BakeState(ResourceLocation texture, String sheet, boolean texture2d, boolean blend, boolean depthTest, boolean additive,
-            boolean additiveAlpha, boolean lighting, boolean lightmap, boolean legacyDepthTest, boolean depthWrite, boolean lineMode, float lineWidth,
+            boolean additiveAlpha, boolean lighting, boolean lightmap, boolean legacyDepthTest, boolean depthWrite, int polygonFront, int polygonBack, float lineWidth,
             boolean armorLayering, boolean exactDepthState, boolean compatPack, int forcedLight, int blendSrc, int blendDst, int depthFunc,
             int colorWrite, int light, int overlay, int kind, float r, float g, float b, float a, boolean alphaTest, int alphaFunc, float alphaRef,
             boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat, boolean smooth, LegacyFog.WorldFog worldFog,
@@ -3544,7 +3555,7 @@ public final class RenderContext {
             return null;
         }
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
-                s.legacyDepthTest, s.depthWrite, s.lineMode, s.lineWidth, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
+                s.legacyDepthTest, s.depthWrite, s.polygonFront, s.polygonBack, s.lineWidth, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
                 s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, s.smooth, LegacyFog.worldFog(), bakeSkyFog(s, f), projected(s));
     }
@@ -3686,7 +3697,7 @@ public final class RenderContext {
         s.bakeLit = false;
         s.frames.push(f);
         s.bakeColor = 1;
-        s.bakeOwn = false;
+        s.bakeFacing = false;
         s.bakeColorDep = false;
         s.bakeProj = slot == null && projected(s) ? texProj(s, pose) : null;
         s.bakeProjLost = false;
@@ -3716,7 +3727,7 @@ public final class RenderContext {
     /** The same state with the colour left out of the comparison. */
     static BakeState withoutColor(BakeState k) {
         return new BakeState(k.texture(), k.sheet(), k.texture2d(), k.blend(), k.depthTest(), k.additive(), k.additiveAlpha(), k.lighting(), k.lightmap(),
-                k.legacyDepthTest(), k.depthWrite(), k.lineMode(), k.lineWidth(), k.armorLayering(), k.exactDepthState(), k.compatPack(), k.forcedLight(), k.blendSrc(),
+                k.legacyDepthTest(), k.depthWrite(), k.polygonFront(), k.polygonBack(), k.lineWidth(), k.armorLayering(), k.exactDepthState(), k.compatPack(), k.forcedLight(), k.blendSrc(),
                 k.blendDst(), k.depthFunc(), k.colorWrite(), k.light(), k.overlay(), k.kind(), 0, 0, 0, 0, k.alphaTest(), k.alphaFunc(), k.alphaRef(),
                 k.fog(), k.cull(), k.startCulled(), k.cullFace(), k.frontFace(), k.flat(), k.smooth(), k.worldFog(), k.skyFog(), k.projected());
     }
@@ -3742,7 +3753,8 @@ public final class RenderContext {
         s.lightmap = before.lightmap();
         s.legacyDepthTest = before.legacyDepthTest();
         s.depthWrite = before.depthWrite();
-        s.lineMode = before.lineMode();
+        s.polygonFront = before.polygonFront();
+        s.polygonBack = before.polygonBack();
         s.armorLayering = before.armorLayering();
         s.forcedLight = before.forcedLight();
         s.blendSrc = before.blendSrc();
@@ -3810,7 +3822,7 @@ public final class RenderContext {
 
     static BakeState bakeStateNow(State s, Frame f) {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
-                s.legacyDepthTest, s.depthWrite, s.lineMode, s.lineWidth, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
+                s.legacyDepthTest, s.depthWrite, s.polygonFront, s.polygonBack, s.lineWidth, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
                 s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, s.smooth, LegacyFog.worldFog(), bakeSkyFog(s, f), projected(s));
     }

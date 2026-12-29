@@ -404,7 +404,7 @@ public final class LegacyVertices {
         try {
             st.cornerNormals = s.varied;
             // compiled from the second emit on: a snapshot drawn once (1.12.2's buffer uploads) is not worth it
-            if (s.kept && !st.lineMode && filled(s.mode) && (s.compiled != null || s.emits++ > 0)) emitCompiled(st, s);
+            if (s.kept && RenderContext.polygonMode(st) == RenderContext.GL_FILL && filled(s.mode) && (s.compiled != null || s.emits++ > 0)) emitCompiled(st, s);
             else emitPrimitives(st, s);
         } finally {
             st.inDraw = false;
@@ -532,7 +532,11 @@ public final class LegacyVertices {
                 for (int i = 0; i + 2 < n; i += 3) emit(st, s, vertices.get(i), vertices.get(i + 1), vertices.get(i + 2), vertices.get(i + 2));
             }
             case GL_POLYGON -> {
-                if (st.lineMode) {
+                int drawn = RenderContext.polygonMode(st);
+                if (drawn == RenderContext.GL_POINT) {
+                    Points frame = n > 2 ? Points.current(st) : null;
+                    if (frame != null) for (int i = 0; i < n; i++) frame.corner(st, s, vertices.get(i));
+                } else if (drawn == RenderContext.GL_LINE) {
                     // its outline, not the triangles it is filled with
                     LineStrip strip = LineStrip.inScreen(st) ? LineStrip.current(st) : null;
                     st.stippleCount[0] = 0;
@@ -573,7 +577,7 @@ public final class LegacyVertices {
             case GL_POINTS -> {
                 // no point primitive in the modern pipelines: a square glPointSize window pixels wide around each point, facing the
                 // camera, as GL rasterised it (JER's ore distribution graphs plot their curves as points)
-                Points frame = Points.current();
+                Points frame = Points.current(st);
                 if (frame == null) return;
                 for (int i = 0; i < n; i++) frame.emit(st, s, vertices.get(i));
             }
@@ -670,13 +674,19 @@ public final class LegacyVertices {
             this.height = height;
         }
 
-        static Points current() {
+        static Points current(RenderContext.State st) {
+            if (st.bakeColor != 0) st.bakeFacing = true;
             var window = net.minecraft.client.Minecraft.getInstance().getWindow();
             Points p = new Points(RenderContext.pointSize(), Math.max(1, window.getWidth()), Math.max(1, window.getHeight()));
             if (!RenderContext.legacyViewMatrices(p.modelView, p.projection)) return null;
             if (Math.abs(p.modelView.determinant()) < 1.0E-20F) return null;
             p.modelView.invert(p.inverse);
             return p;
+        }
+
+        /** A corner of a filled primitive under {@code glPolygonMode(GL_POINT)}: not the ones whose edge {@code glEdgeFlag} took out. */
+        void corner(RenderContext.State st, Snapshot s, double[] v) {
+            if (v.length <= NO_EDGE || v[NO_EDGE] == 0.0D) emit(st, s, v);
         }
 
         void emit(RenderContext.State st, Snapshot s, double[] v) {
@@ -688,7 +698,8 @@ public final class LegacyVertices {
             float hx = size * w / (Math.abs(projection.m00()) * width), hy = size * w / (Math.abs(projection.m11()) * height);
             org.joml.Vector3f right = inverse.transformDirection(new org.joml.Vector3f(hx, 0.0F, 0.0F));
             org.joml.Vector3f up = inverse.transformDirection(new org.joml.Vector3f(0.0F, hy, 0.0F));
-            RenderContext.unculled(() -> LegacyVertices.emit(st, s, corner(v, right, up, -1, -1), corner(v, right, up, 1, -1), corner(v, right, up, 1, 1), corner(v, right, up, -1, 1)));
+            // filled whatever the polygon mode, which is not for points
+            RenderContext.unculled(() -> emitFilled(st, s, corner(v, right, up, -1, -1), corner(v, right, up, 1, -1), corner(v, right, up, 1, 1), corner(v, right, up, -1, 1)));
         }
 
         private static double[] corner(double[] v, org.joml.Vector3f right, org.joml.Vector3f up, int sx, int sy) {
@@ -705,8 +716,18 @@ public final class LegacyVertices {
     }
 
     private static void emit(RenderContext.State st, Snapshot s, double[] a, double[] b, double[] c, double[] d) {
-        // glPolygonMode(..., GL_LINE), per thread: filled primitives are drawn as their edges (CustomOreGen's wireframes)
-        if (st.lineMode) {
+        int drawn = RenderContext.polygonMode(st);
+        if (drawn == RenderContext.GL_POINT) {
+            Points frame = Points.current(st);
+            if (frame == null) return;
+            frame.corner(st, s, a);
+            frame.corner(st, s, b);
+            frame.corner(st, s, c);
+            if (c != d) frame.corner(st, s, d);
+            return;
+        }
+        // filled primitives are drawn as their edges (CustomOreGen's wireframes)
+        if (drawn == RenderContext.GL_LINE) {
             LineStrip strip = LineStrip.inScreen(st) ? LineStrip.current(st) : null;
             st.stippleCount[0] = 0;
             edge(st, s, a, b, strip);

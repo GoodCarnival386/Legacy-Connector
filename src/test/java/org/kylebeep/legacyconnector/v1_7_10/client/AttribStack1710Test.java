@@ -44,6 +44,50 @@ class AttribStack1710Test {
         assertEquals(2, PixelTransfer.get(GL11.GL_RED_SCALE), "not saved by another bit");
     }
 
+    @Test
+    void thePolygonModeComesBack() {
+        try {
+            for (int mask : new int[] {0x8, 0xFFFFF}) { // GL_POLYGON_BIT, GL_ALL_ATTRIB_BITS
+                RenderContext.pushAttrib(mask);
+                GL11.glPolygonMode(1032, GL11.GL_LINE);
+                assertEquals(GL11.GL_LINE, GL11.glGetInteger(GL11.GL_POLYGON_MODE));
+                RenderContext.popAttrib();
+                assertEquals(GL11.GL_FILL, GL11.glGetInteger(GL11.GL_POLYGON_MODE), "mask " + mask);
+                GL11.glPolygonMode(1032, GL11.GL_LINE);
+                RenderContext.pushAttrib(mask);
+                GL11.glPolygonMode(1032, GL11.GL_FILL);
+                RenderContext.popAttrib();
+                assertEquals(GL11.GL_LINE, GL11.glGetInteger(GL11.GL_POLYGON_MODE), "mask " + mask);
+                GL11.glPolygonMode(1032, GL11.GL_FILL);
+            }
+            RenderContext.pushAttrib(ENABLE);
+            GL11.glPolygonMode(1032, GL11.GL_POINT);
+            RenderContext.popAttrib();
+            assertEquals(GL11.GL_POINT, GL11.glGetInteger(GL11.GL_POLYGON_MODE), "not saved by another bit");
+        } finally {
+            GL11.glPolygonMode(1032, GL11.GL_FILL);
+        }
+    }
+
+    @Test
+    void theBackFacesHaveAPolygonModeOfTheirOwn() {
+        RenderContext.State s = RenderContext.state();
+        boolean cull = s.cull;
+        int face = s.cullFace;
+        try {
+            GL11.glPolygonMode(1029, GL11.GL_LINE); // GL_BACK
+            s.cull = true;
+            s.cullFace = 1029;
+            assertEquals(GL11.GL_FILL, RenderContext.polygonMode(s), "the front faces are seen");
+            s.cullFace = 1028; // GL_FRONT
+            assertEquals(GL11.GL_LINE, RenderContext.polygonMode(s), "the back faces are seen");
+        } finally {
+            s.cull = cull;
+            s.cullFace = face;
+            GL11.glPolygonMode(1032, GL11.GL_FILL);
+        }
+    }
+
     private static double curveAt(int gridPoint) {
         RenderContext.immediate().begin(GL11.GL_POINTS);
         GL11.glEvalPoint1(gridPoint);
