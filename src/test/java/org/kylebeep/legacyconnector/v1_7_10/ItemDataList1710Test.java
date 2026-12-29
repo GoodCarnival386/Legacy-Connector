@@ -10,6 +10,7 @@ import java.util.Map;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.LoadController;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.registry.GameData;
 import legacyconnector.v1_7_10.net.minecraft.block.Block;
+import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
 import legacyconnector.v1_7_10.net.minecraft.block.material.Material;
 import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemBlock;
@@ -83,10 +84,40 @@ class ItemDataList1710Test {
             assertSame(ids, copy.idMap);
             assertSame(snapshot.blockSubstitutions, copy.blockSubstitutions);
             assertSame(snapshot.itemSubstitutions, copy.itemSubstitutions);
+
+            Item oreItem = Item.getItemFromBlock(ore);
+            int start = Item.getIdFromItem(oreItem), own = oreItem.mcc$registeredIdPlusOne - 1;
+            assertSame(oreItem, Item.getItemById(start));
+            assertSame(oreItem, Item.getItemById(own), "what was saved before the item had its block's number");
+            List<legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLModIdMappingEvent> events = new java.util.ArrayList<>();
+            var lane = new org.kylebeep.legacyconnector.v1_7_10.bridge.Numbers1710(events::add);
+            var saved = Map.of("block", new org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Saved(Map.of("ListedMod:listedOre", 900), Map.of()));
+            try {
+                lane.use(lane.build(saved, false), true);
+                assertEquals(900, Block.getIdFromBlock(ore));
+                assertEquals(900, Item.getIdFromItem(oreItem), "the item moves with its block");
+                assertSame(oreItem, Item.getItemById(900));
+                var moves = events.get(0).remappedIds.stream().filter(r -> r.tag.equals("ListedMod:listedOre")).toList();
+                assertEquals(2, moves.size(), "one of the block, one of its item");
+                for (var move : moves) assertEquals(900, move.newId);
+            } finally {
+                lane.use(null, false);
+            }
         } finally {
             LoadController.mcc$setActive(null);
             ItemDataList1710Test.<List<LegacyModRecord>>field("MODS").remove(mod);
             ItemDataList1710Test.<Map<String, LegacyModRecord>>field("BY_LEGACY_ID").remove("listedmod");
         }
+    }
+
+    @Test
+    void blocksTheGameGaveNoItemHaveNone() {
+        for (Block block : new Block[] {Blocks.bed, Blocks.cake, Blocks.lit_redstone_lamp, Blocks.wall_sign, Blocks.redstone_wire}) {
+            org.junit.jupiter.api.Assertions.assertNull(Item.getItemFromBlock(block), block.getUnlocalizedName());
+        }
+        for (Block block : new Block[] {Blocks.stone, Blocks.redstone_lamp, Blocks.water, Blocks.fire, Blocks.lit_furnace}) {
+            org.junit.jupiter.api.Assertions.assertNotNull(Item.getItemFromBlock(block), block.getUnlocalizedName());
+        }
+        org.junit.jupiter.api.Assertions.assertNotNull(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(Blocks.bed).getItem());
     }
 }

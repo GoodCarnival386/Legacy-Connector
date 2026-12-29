@@ -1076,7 +1076,9 @@ public final class ItemBridge {
                     block == null ? null : block.getClass().getName(), blockId);
         }
         final ResourceLocation id = blockId;
-        index(legacyName, takeId(), item);
+        if (BLOCK_ITEMS.get(block) instanceof ItemBlock before) before.mcc$ofItsBlock = false;
+        item.mcc$ofItsBlock = block != null;
+        index(legacyName, takeId(), item); // its own number still finds it: worlds saved before items took their block's hold it
         MOD_ITEMS.add(item);
         BLOCK_ITEMS.put(block, item);
         ITEM_BLOCKS.put(item, block);
@@ -2170,7 +2172,10 @@ public final class ItemBridge {
     public static int idOf(Item item) {
         if (item == null) return idOfLocked(null);
         int registered = item.mcc$registeredIdPlusOne;
-        if (registered != 0) return worldId(registered - 1);
+        if (registered != 0) {
+            int block = numberOfItsBlock(item);
+            return block >= 0 ? block : worldId(registered - 1);
+        }
         if (item instanceof ItemBlock ib && !onlyLikeOld(item, ib)) {
             int block = BlockBridge.registeredIdOf(ib.mcc$block());
             if (block >= 0) return block;
@@ -2193,9 +2198,25 @@ public final class ItemBridge {
                 && ib.mcc$block() != null && ib.mcc$block().mcc$vanilla != null && ib.mcc$block().mcc$vanilla.legacyId() >= 0;
     }
 
+    /** The number of a mod's block for its item (GameData.registerItem gave an ItemBlock its block's), or -1: above 4095 it may be another item's. */
+    private static int numberOfItsBlock(Item item) {
+        if (!item.mcc$ofItsBlock || !(item instanceof ItemBlock ib)) return -1;
+        int block = BlockBridge.registeredIdOf(ib.mcc$block());
+        return block < FIRST_MOD_ID ? block : -1;
+    }
+
+    /** The name of a block's item that has the block's number, for the event about numbers that moved. */
+    static boolean hasItsBlocksNumber(String name) {
+        Item item = byName(name);
+        return item != null && numberOfItsBlock(item) >= 0;
+    }
+
     private static synchronized int idOfLocked(Item item) {
         Integer id = IDS.get(item);
-        if (id != null) return worldId(id);
+        if (id != null) {
+            int block = numberOfItsBlock(item);
+            return block >= 0 ? block : worldId(id);
+        }
         if (item instanceof ItemBlock ib && !onlyLikeOld(item, ib)) {
             int block = BlockBridge.registeredIdOf(ib.mcc$block());
             if (block >= 0) return block;
