@@ -5345,4 +5345,77 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(m, MIGRATE + "MissingMembers1201", "filterElements"));
         assertNotNull(find(m, MIGRATE + "MissingMembers1201", "effectsAnd"));
     }
+
+    /** Calls of game and library methods that lost or changed an argument, as the mods of a large 1.20.1 pack make them. */
+    @Test
+    void openReferencesOfALargePackLink() {
+        String math = "Lcom/mojang/math/Transformation;", dir = "Lnet/minecraft/core/Direction;";
+        String fluid = "Lnet/minecraft/world/level/material/Fluid;", tag = "L" + CT + ";", acceptor = "mezz/jei/api/gui/builder/IIngredientAcceptor", slot = "mezz/jei/api/gui/builder/IRecipeSlotBuilder";
+        String lg = "Lnet/minecraft/world/level/levelgen/", terrain = lg + "blending/Blender;" + lg + "RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/concurrent/CompletableFuture;";
+        String drop = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;L" + BE + ";Lnet/minecraft/world/entity/Entity;L" + STACK + ";Z)V";
+        String jade = "snownee/jade/api/fluid/JadeFluidObject", generator = "net/minecraft/world/level/chunk/ChunkGenerator";
+        ClassNode c = cls("test/Calls", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "all", "()V");
+        call(m, INVOKESTATIC, "net/minecraft/core/BlockMath", "getUVLockTransform", "(" + math + dir + "Ljava/util/function/Supplier;)" + math);
+        call(m, INVOKEVIRTUAL, generator, "fillFromNoise", "(Ljava/util/concurrent/Executor;" + terrain);
+        call(m, INVOKESTATIC, "net/minecraft/world/level/block/Block", "dropResources", drop);
+        call(m, INVOKEINTERFACE, slot, "addFluidStack", "(" + fluid + "J" + tag + ")L" + acceptor + ";");
+        call(m, INVOKESTATIC, jade, "of", "(" + fluid + "J" + tag + ")L" + jade + ";");
+        m.instructions.add(new InsnNode(RETURN));
+        apply(c);
+        assertEquals("(" + math + dir + ")" + math, find(m, "net/minecraft/core/BlockMath", "getUVLockTransform").desc);
+        assertEquals("(" + terrain, find(m, generator, "fillFromNoise").desc);
+        assertEquals(drop, find(m, MIGRATE + "BlockDrops1201", "dropResources").desc);
+        assertNotNull(find(m, MIGRATE + "JeiCompat", "acceptFluidStack"));
+        assertNotNull(find(m, MIGRATE + "JadeCompat", "fluidWithTag"));
+    }
+
+    /** Pushes a default for the receiver and each argument, calls and drops the answer. */
+    private static void call(MethodNode m, int opcode, String owner, String name, String desc) {
+        if (opcode != INVOKESTATIC) m.instructions.add(new InsnNode(ACONST_NULL));
+        for (org.objectweb.asm.Type t : org.objectweb.asm.Type.getArgumentTypes(desc)) {
+            m.instructions.add(new InsnNode(t.getSort() == org.objectweb.asm.Type.LONG ? LCONST_0 : t.getSort() == org.objectweb.asm.Type.OBJECT ? ACONST_NULL : ICONST_0));
+        }
+        m.instructions.add(new MethodInsnNode(opcode, owner, name, desc, opcode == INVOKEINTERFACE));
+        if (org.objectweb.asm.Type.getReturnType(desc).getSort() != org.objectweb.asm.Type.VOID) m.instructions.add(new InsnNode(POP));
+    }
+
+    /** A mod's own fluid stack class ({@code super(fluid, amount, tag)}): a super call cannot go to the factory the plain row names. */
+    @Test
+    void aFluidStackSubclassPassesItsTagAsComponents() {
+        String stack = "net/neoforged/neoforge/fluids/FluidStack", desc = "(Lnet/minecraft/world/level/material/Fluid;IL" + CT + ";)V";
+        ClassNode c = cls("test/SimulatedFluidStack", stack);
+        MethodNode m = method(c, ACC_PUBLIC, "<init>", desc);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new VarInsnNode(ALOAD, 1));
+        m.instructions.add(new VarInsnNode(ILOAD, 2));
+        m.instructions.add(new VarInsnNode(ALOAD, 3));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, stack, "<init>", desc, false));
+        m.instructions.add(new InsnNode(RETURN));
+        apply(c);
+        assertEquals("(Lnet/minecraft/core/Holder;ILnet/minecraft/core/component/DataComponentPatch;)V", find(m, stack, "<init>").desc);
+        assertNotNull(find(m, MIGRATE + "ApiCompat", "fluidHolder"));
+        assertNotNull(find(m, MIGRATE + "ApiCompat", "customDataPatch"));
+    }
+
+    /** A container type registered as a lambda of Forge's menu extension itself: the game hands it a registry buffer now. */
+    @Test
+    void aMenuExtensionLambdaTakesTheRegistryBuffer() {
+        String ext = "net/neoforged/neoforge/common/extensions/IMenuTypeExtension", head = "(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/network/";
+        ClassNode c = cls("test/Menus", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "make", "()Ljava/lang/Object;");
+        org.objectweb.asm.Handle bsm = new org.objectweb.asm.Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;"
+                        + "Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        String own = head + "FriendlyByteBuf;)Ltest/Menu;";
+        m.instructions.add(new org.objectweb.asm.tree.InvokeDynamicInsnNode("create", "()L" + ext + ";", bsm,
+                org.objectweb.asm.Type.getMethodType(head + "FriendlyByteBuf;)Ljava/lang/Object;"),
+                new org.objectweb.asm.Handle(H_INVOKESTATIC, "test/Menus", "lambda$make$0", own, false), org.objectweb.asm.Type.getMethodType(own)));
+        m.instructions.add(new InsnNode(ARETURN));
+        apply(c);
+        org.objectweb.asm.tree.InvokeDynamicInsnNode indy = null;
+        for (AbstractInsnNode in : m.instructions) if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d) indy = d;
+        assertNotNull(indy);
+        assertEquals(head + "RegistryFriendlyByteBuf;)Ljava/lang/Object;", ((org.objectweb.asm.Type) indy.bsmArgs[0]).getDescriptor());
+    }
 }
