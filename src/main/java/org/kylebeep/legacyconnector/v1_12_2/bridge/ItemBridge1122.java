@@ -553,6 +553,10 @@ public final class ItemBridge1122 {
             }
         }
         if (out.isEmpty() || (!subtypes && !out.contains(0))) out.add(0, 0);
+        // the ids must not depend on the order the mod lists its stacks in: Dragon Mounts' eggs come from a hash map of enum constants, whose order
+        // differs from start to start. The first one took the block's own id, so a server and its client named different items, and metadata 0,
+        // whose id is always the plain one, lost its item when it was not first
+        java.util.Collections.sort(out);
         return out;
     }
 
