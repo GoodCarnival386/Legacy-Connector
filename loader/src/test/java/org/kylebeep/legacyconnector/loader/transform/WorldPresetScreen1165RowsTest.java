@@ -34,6 +34,14 @@ class WorldPresetScreen1165RowsTest {
         assertNull(Mc1201Tables.forSource("1.19.2").classes.get(O + "WorldGenSettingsComponent"));
     }
 
+    /** What {@code Minecraft.screen} is while a new world's screen opens; from 1.19 on the game's own message stood there too. */
+    @Test
+    void theOpenScreenIsReadThroughTheLayerUpTo1182() {
+        String row = "net/minecraft/client/Minecraft.$get$screen()Lnet/minecraft/client/gui/screens/Screen;";
+        for (String version : List.of("1.16.5", "1.17.1", "1.18.1", "1.18.2")) assertNotNull(Mc1201Tables.forSource(version).calls.get(row), version);
+        for (String version : List.of("1.19.2", "1.20.1")) assertNull(Mc1201Tables.forSource(version).calls.get(row), version);
+    }
+
     /** {@code screen.worldGenSettingsComponent.preset = screen.worldGenSettingsComponent.preset} (names as the class remapper leaves them). */
     @Test
     void theComponentFieldsAreReadAndWrittenThroughTheStandIn() {

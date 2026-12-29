@@ -1021,6 +1021,8 @@ net/minecraft/server/network/ServerGamePacketListenerImpl	send	(Lnet/minecraft/n
 net/minecraft/network/Connection	send	(Lnet/minecraft/network/protocol/Packet;Lio/netty/util/concurrent/GenericFutureListener;)V	org/kylebeep/legacyconnector/v1_18_2/migrate/PacketSending1182	send	(Lnet/minecraft/network/Connection;Lnet/minecraft/network/protocol/Packet;Lio/netty/util/concurrent/GenericFutureListener;)V
 net/neoforged/neoforge/client/event/ScreenEvent$Opening	getScreen	()Lnet/minecraft/client/gui/screens/Screen;	=	getNewScreen
 net/minecraft/client/searchtree/SearchTree	clear	()V	org/kylebeep/legacyconnector/v1_18_2/client/SearchTrees1182	clear	-
+# the screen a new world's screen is opened from: 1.19 put its "Preparing" message in between (ScreenBefore1182)
+net/minecraft/client/Minecraft	$get$screen	()Lnet/minecraft/client/gui/screens/Screen;	org/kylebeep/legacyconnector/v1_18_2/client/ScreenBefore1182	screen	-
 # 1.16 create-world screen: the world type part (WorldGenSettingsComponent1165, WorldPreset1165) reads and writes the screen's 1.21.1 state
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$get$worldGenSettingsComponent	()Lorg/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165;	org/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	of	-
 org/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$get$preset	()Ljava/util/Optional;	org/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	preset	-
