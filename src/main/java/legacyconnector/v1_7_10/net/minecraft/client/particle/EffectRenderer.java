@@ -173,8 +173,9 @@ public class EffectRenderer {
      */
     public void mcc$render(float partialTicks, float rx, float rxz, float rz, float ryz, float rxy, net.minecraft.client.renderer.culling.Frustum frustum,
             boolean cullBuiltIn, boolean cullMods) {
-        mcc$renderUnlit(partialTicks, rx, rxz, rz, ryz, rxy, frustum, cullBuiltIn, cullMods);
+        // the lit layer first, as EntityRenderer.renderWorld did: the other layers write no depth, so it would be drawn over those in front of it
         mcc$renderLayers(3, 3, partialTicks, rx, rxz, rz, ryz, rxy, frustum, cullBuiltIn, cullMods);
+        mcc$renderUnlit(partialTicks, rx, rxz, rz, ryz, rxy, frustum, cullBuiltIn, cullMods);
     }
 
     /**
@@ -194,7 +195,14 @@ public class EffectRenderer {
             mcc$renderLayers(layer, layer, partialTicks, rx, rxz, rz, ryz, rxy, frustum, cullBuiltIn, cullMods);
         }
         RenderContext.setAlphaFunc(516, 0.1F);
-        RenderContext.setLighting(true); // the lit layer, drawn before them in the old game, had it on
+        mcc$depthMask(true);
+        RenderContext.setLighting(true); // as the lit layer has it, for a renderer that draws its lists in another order
+    }
+
+    /** glDepthMask, for what goes through the layer's state and for what a particle draws with GL itself. */
+    private static void mcc$depthMask(boolean on) {
+        RenderContext.setDepthWrite(on);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthMask(on);
     }
 
     /** The culling of the frame being drawn, for renderParticles / renderLitParticles (set by the layer's particle pass). */
@@ -244,6 +252,8 @@ public class EffectRenderer {
             // the default of 1.7.10's switch: a layer a coremod adds draws from the particle sheet too, unless its hook binds another
             if (layer == 0 || layer > 3) RenderContext.bindTexture(TextureLocations.modern(particleTextures.getResourceDomain(), particleTextures.getResourcePath()));
             if (layer == 1 || layer == 2) RenderContext.bindTexture(TextureLocations.modern(BLOCKS.getResourceDomain(), BLOCKS.getResourcePath()));
+            // renderParticles: glDepthMask(false) before each layer. With depth written, the see-through part of a puff cut a square out of those behind it
+            if (layer != 3) mcc$depthMask(false);
             if (layer != 3) RenderContext.color(1.0F, 1.0F, 1.0F, 1.0F); // renderParticles reset the colour per layer: a particle's glColor tinted the next layers
             if (layer != 3 && org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.PARTICLE_LAYER_TEXTURE.active())
                 org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.PARTICLE_LAYER_TEXTURE.fire(layer);

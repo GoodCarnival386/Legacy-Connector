@@ -71,10 +71,11 @@ public final class LegacyParticles {
                         legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft());
                 EffectRenderer.mcc$beginFrame(event.getFrustum(), CULL_BUILT_IN, CULL_MODS);
                 try {
-                    RenderContext.setLighting(false); // as before 1.7.10's renderParticles; the lit layer has it on
-                    effects.renderParticles(viewer, partialTicks);
+                    // EntityRenderer.renderWorld's order: the lit layer with GL lighting, then the others without
                     RenderContext.setLighting(true);
                     effects.renderLitParticles(viewer, partialTicks);
+                    RenderContext.setLighting(false);
+                    effects.renderParticles(viewer, partialTicks);
                 } catch (RuntimeException | LinkageError e) {
                     org.slf4j.LoggerFactory.getLogger("LegacyConnector/Particles").debug("Legacy particle renderer {} failed: {}",
                             effects.getClass().getName(), e.toString());
