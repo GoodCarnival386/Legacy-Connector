@@ -108,7 +108,7 @@ public final class Structures1171 {
                 continue;
             }
             JsonObject set = asked ? everyChunkSet(e.getKey().toString())
-                    : structureSet(e.getKey().toString(), grid, FeatureGridPlacement1171.picksOwnChunk(feature));
+                    : structureSet(e.getKey().toString(), grid, feature);
             byte[] bytes = set.toString().getBytes(StandardCharsets.UTF_8);
             out.put("data/" + e.getKey().getNamespace() + "/worldgen/structure_set/" + e.getKey().getPath() + ".json", () -> bytes);
         }
@@ -119,11 +119,15 @@ public final class Structures1171 {
      * separation below the spacing, as 1.21.1's codec requires; 1.17 clamped the same way when it drew the offset).
      */
     static JsonObject structureSet(String structure, StructureFeatureConfiguration1171 grid) {
-        return structureSet(structure, grid, false);
+        return structureSet(structure, grid, null);
     }
 
-    /** As above; a feature that picks its own chunk in a cell (it overrides {@code getPotentialFeatureChunk}) gets the layer's feature grid placement. */
-    static JsonObject structureSet(String structure, StructureFeatureConfiguration1171 grid, boolean ownChunk) {
+    /**
+     * As above, for a feature: one that picks its own chunk in a cell (it overrides {@code getPotentialFeatureChunk}) gets the layer's feature grid
+     * placement, one whose {@code linearSeparation} is false the spread of end cities and mansions (the mean of two offsets).
+     */
+    static JsonObject structureSet(String structure, StructureFeatureConfiguration1171 grid, StructureFeature1171<?> feature) {
+        boolean ownChunk = feature != null && FeatureGridPlacement1171.picksOwnChunk(feature);
         JsonObject set = new JsonObject();
         JsonArray structures = new JsonArray();
         JsonObject entry = new JsonObject();
@@ -138,6 +142,7 @@ public final class Structures1171 {
         placement.addProperty("spacing", spacing);
         placement.addProperty("separation", Math.max(0, Math.min(grid.separation(), spacing - 1)));
         placement.addProperty("salt", grid.salt());
+        if (!ownChunk && feature != null && !feature.linearSeparation()) placement.addProperty("spread_type", "triangular");
         set.add("placement", placement);
         return set;
     }
