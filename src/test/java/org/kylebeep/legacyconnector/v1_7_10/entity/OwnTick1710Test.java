@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityMob;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 import org.junit.jupiter.api.BeforeAll;
@@ -67,6 +68,7 @@ class OwnTick1710Test {
             serverIn.countDown();
             await(clientIn);
             own[0] = LegacyMobHost.mcc$inOwnTick(serverHost);
+            assertFalse(LegacyMobHost.mcc$inOwnTick(clientHost), "the client tick belongs to a different thread");
         };
         client.update = () -> {
             clientIn.countDown();
@@ -74,8 +76,12 @@ class OwnTick1710Test {
             own[1] = LegacyMobHost.mcc$inOwnTick(clientHost);
         };
         var serverSide = CompletableFuture.runAsync(() -> {
-            serverHost.tick();
-            serverOut.countDown();
+            try {
+                serverHost.tick();
+                assertFalse(LegacyMobHost.mcc$inOwnTick(serverHost), "the server thread clears its own tick");
+            } finally {
+                serverOut.countDown();
+            }
         });
         await(serverIn);
         clientHost.tick();
@@ -84,6 +90,41 @@ class OwnTick1710Test {
         assertTrue(own[1], "the client's mob, after the server's has ended");
         assertFalse(LegacyMobHost.mcc$inOwnTick(serverHost), "nothing is left of the server's tick");
         assertFalse(LegacyMobHost.mcc$inOwnTick(clientHost), "nothing is left of the client's tick");
+    }
+
+    @Test
+    void aNestedTickCanPushTheOuterMob() throws Exception {
+        Told outer = mob(), inner = mob();
+        var outerHost = HostedMob1710.host(outer);
+        var innerHost = HostedMob1710.host(inner);
+        inner.update = () -> {
+            Entity.mcc$set$motionX(inner, 0.25);
+            assertFalse(innerHost.hurtMarked, "the inner mob's own motion does not need a packet");
+            Entity.mcc$set$motionX(outer, 0.5);
+            assertTrue(outerHost.hurtMarked, "a push by a different ticking mob must be synced");
+        };
+        outer.update = () -> {
+            Entity.mcc$set$motionX(outer, 0.25);
+            assertFalse(outerHost.hurtMarked);
+            innerHost.tick();
+            outerHost.hurtMarked = false;
+            Entity.mcc$set$motionX(outer, 0.75);
+            assertFalse(outerHost.hurtMarked, "the outer mob resumes its own tick");
+        };
+        outerHost.tick();
+        Entity.mcc$set$motionX(outer, 1.0);
+        assertTrue(outerHost.hurtMarked, "outside the tick, the push must be synced");
+    }
+
+    @Test
+    void tickScopeIsClearedWhenTheCallbackThrows() throws Exception {
+        Told mob = mob();
+        var host = HostedMob1710.host(mob);
+        mob.update = () -> { throw new IllegalStateException("test tick failure"); };
+        host.tick();
+        assertFalse(LegacyMobHost.mcc$inOwnTick(host));
+        Entity.mcc$set$motionX(mob, 0.5);
+        assertTrue(host.hurtMarked);
     }
 
     @Test

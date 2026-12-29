@@ -238,17 +238,17 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     }
 
     /**
-     * Whether this host's legacy {@code onUpdate} runs right now. Its own motion writes (AI, leaps, its own movement code)
+     * The host whose legacy {@code onUpdate} is running on this thread. Its own motion writes (AI, leaps, its own movement code)
      * are routine: 1.7.10 sent such a mob's position only (velocity went out for {@code velocityChanged} and the tracker's own delta check),
      * so they do not force a velocity packet every tick ({@code Entity.mcc$velocityChanged}).
      *
-     * <p>Kept in the host: the client's and the server's mobs tick at the same time in single player, and one static field for both could be left with the
-     * other side's mob in it, which held that whole world in memory after the player had left it.
+     * <p>Keep only the innermost tick on each thread: a nested tick can push its caller, and the client and server tick concurrently.
+     * Remove the entry on exit from the outermost tick so the thread cannot retain a mob or its world.
      */
-    private boolean inOwnTick;
+    private static final ThreadLocal<LegacyMobHost> TICKING = new ThreadLocal<>();
 
     public static boolean mcc$inOwnTick(net.minecraft.world.entity.Entity e) {
-        return e instanceof LegacyMobHost host && host.inOwnTick;
+        return e instanceof LegacyMobHost && TICKING.get() == e;
     }
 
     @Override
@@ -257,10 +257,20 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             if (!level().isClientSide()) discard();
             return;
         }
-        boolean outer = inOwnTick;
-        inOwnTick = true;
         var ticked = legacy;
-        ticked.mcc$beginTick();
+        var outer = TICKING.get();
+        TICKING.set(this);
+        try {
+            ticked.mcc$beginTick();
+            tickLegacy(ticked);
+        } finally {
+            if (outer == null) TICKING.remove();
+            else TICKING.set(outer);
+        }
+        parts.follow();
+    }
+
+    private void tickLegacy(Entity ticked) {
         try {
             legacy.onUpdate();
             // 1.7.10 called it from EntityLiving.onUpdate; the modern mob only keeps the lead
@@ -272,9 +282,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             if (LegacyHosts.tickFailed(this, legacy.getClass(), e, ++failedTicks)) discard();
         } finally {
             ticked.mcc$endTick();
-            inOwnTick = outer;
         }
-        parts.follow();
     }
 
     @Override
