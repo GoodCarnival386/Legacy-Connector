@@ -120,6 +120,7 @@ net/minecraft/inventory/ContainerBrewingStand$Ingredient	net/minecraft/inventory
 net/minecraft/inventory/ContainerHorseChest	net/minecraft/inventory/Inventory
 net/minecraft/inventory/SlotShulkerBox	net/minecraft/inventory/container/ShulkerBoxSlot
 net/minecraft/item/ItemAppleGoldEnchanted	net/minecraft/item/EnchantedGoldenAppleItem
+net/minecraft/item/ItemArmorDyeable	net/minecraft/item/DyeableArmorItem
 net/minecraft/item/ItemBlockTall	net/minecraft/item/TallBlockItem
 net/minecraft/item/ItemBucketMilk	net/minecraft/item/MilkBucketItem
 net/minecraft/item/ItemEmptyMap	net/minecraft/item/MapItem

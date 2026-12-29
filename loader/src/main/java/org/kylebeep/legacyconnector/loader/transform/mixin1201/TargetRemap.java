@@ -238,6 +238,15 @@ public final class TargetRemap {
             return flag("voidCancel=");
         }
 
+        /**
+         * {@code source=<version>}: the row is for hooks of jars built for that version. The same descriptor held other elements elsewhere (the list of
+         * {@code BiomeSource(List)} holds biomes until 1.18.1 and their holders in 1.18.2).
+         */
+        public boolean holdsFor(String source) {
+            String v = flag("source=");
+            return v == null || v.equals(source) || source != null && source.equals("fabric-" + v);
+        }
+
         /** The old parameters were supertypes of the new ones ({@code FriendlyByteBuf} became {@code RegistryFriendlyByteBuf}): the new argument is passed as it is. */
         public boolean narrowed() {
             return flags.contains("narrowed");

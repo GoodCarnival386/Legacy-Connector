@@ -641,8 +641,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
         mcc$player().sweepAttack();
     }
 
+    /** A hit may put the raised shield away for five seconds: one in four, more with Efficiency, and surely for a sprinting attacker. */
     public void disableShield(boolean always) {
-        mcc$player().disableShield();
+        float chance = 0.25F + legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.getEfficiencyModifier(this) * 0.05F;
+        if (always) chance += 0.75F;
+        if (getRNG().nextFloat() < chance) mcc$player().disableShield();
     }
 
     /** 1.8: a right click on an entity; whether anything happened. */
@@ -707,8 +710,9 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp && sp.isRespawnForced();
     }
 
+    /** Whether the spawn point of that dimension holds without a bed; a player has one spawn point now, in one dimension. */
     public boolean isSpawnForced(int dimension) {
-        return isSpawnForced();
+        return isSpawnForced() && dimension == mcc$spawnDimension();
     }
 
     public void setSpawnPoint(BlockPos pos, boolean forced) {

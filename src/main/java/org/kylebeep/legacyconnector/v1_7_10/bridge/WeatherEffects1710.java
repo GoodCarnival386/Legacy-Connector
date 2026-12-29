@@ -49,6 +49,7 @@ public final class WeatherEffects1710 {
     }
 
     private static void tick(LevelTickEvent.Post event) {
+        if (!org.kylebeep.legacyconnector.core.WorldRuns.now(event.getLevel())) return;
         List<Effect> mine = new ArrayList<>();
         synchronized (WeatherEffects1710.class) {
             for (Effect e : ACTIVE) if (e.level == event.getLevel()) mine.add(e);

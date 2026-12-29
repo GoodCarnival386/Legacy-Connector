@@ -165,6 +165,11 @@ public final class RegistryNames1182 {
                 if (key.isPresent()) return key.get().location();
             }
         }
+        // the game's own paintings (data since 1.21) and Forge 36's surface builders (no registry any more), as an @ObjectHolder field holds them
+        if (entry instanceof net.minecraft.world.entity.decoration.PaintingVariant painting) return Members1182.paintingName(painting);
+        if (entry instanceof org.kylebeep.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165 builder) {
+            return org.kylebeep.legacyconnector.v1_16_5.world.SurfaceBuilders1165.nameOf(builder);
+        }
         // a biome (or another data entry) of the game handed out before any world, as ForgeRegistries.BIOMES gives them to a mod's common setup
         ResourceLocation vanilla = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.vanillaName(entry);
         // a mod's biome registered under a name it never set on the object: the biome list walked before a world has it under that name

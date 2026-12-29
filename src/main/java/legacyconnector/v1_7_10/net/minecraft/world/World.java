@@ -1990,6 +1990,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     @Override
     public boolean isAirBlock(int x, int y, int z) {
+        GenerationReads reads = mcc$reads;
+        if (reads != null && reads.mine() && MCC_OWN_ACTIVE.get() == 0 && (x != 0 || y != 0 || z != 0)) { // the origin has a rule of its own, below
+            BlockState read = reads.state(x, y, z);
+            if (read != null) return read.isAir();
+        }
         if (mcc$aboveLegacyTop(y)) return true;
         if (mcc$aboveDeepLayer(y)) return false;
         int under = mcc$underWorld(y);

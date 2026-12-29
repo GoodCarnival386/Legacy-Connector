@@ -1120,7 +1120,8 @@ its name key when that differs from damage 0's; then `<base>_<own name>`. The fi
 (Artifice's `bucket` subtypes are `fuel_bucket`, `creosote_bucket`, `bitumen_bucket`). The numbered id (`bucket_1`) stays an alias, so
 saved worlds, recipes and commands that use it still resolve. Only a subtype nothing tells apart keeps the number.
 Some mods can only name a subtype once they have fully loaded (RotaryCraft builds machine names from its own item tables, others from the
-entity list or a language file their own loader reads), so it is registered under its number first. Once every mod has loaded, and again
+entity list or a language file their own loader reads), so it is registered under its number first. (A 1.7.10 block or item that registers itself
+inside its own name setter has no name at that moment; it is asked as if it had the one it is registered under, so its subtypes are named in the first start.) Once every mod has loaded, and again
 when a world starts (the client's languages are loaded then), the layer asks every numbered subtype for its name and keeps the answers in
 `config/legacyconnector/learned-names.txt` (`core/LearnedNames`, English only): from the next start on those subtypes have their names, the number
 an alias. Names a mod built from an error ("Invalid item: java.lang...Exception") are never used. Every subtype name is kept in that file (a cache, read

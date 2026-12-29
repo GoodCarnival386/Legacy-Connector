@@ -2980,7 +2980,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     protected boolean canBeRidden(Entity entity) {
-        return true;
+        return mcc$get$rideCooldown(this) <= 0;
     }
 
     protected boolean canFitPassenger(Entity passenger) {
@@ -3465,8 +3465,19 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (m == null || pos == null) return;
         var level = m.level();
         var modernPos = pos.mcc$modern();
-        var state = level.getBlockState(modernPos.above()).is(net.minecraft.world.level.block.Blocks.SNOW)
-                ? level.getBlockState(modernPos.above()) : level.getBlockState(modernPos);
+        boolean snow = level.getBlockState(modernPos.above()).is(net.minecraft.world.level.block.Blocks.SNOW);
+        var state = snow ? level.getBlockState(modernPos.above()) : level.getBlockState(modernPos);
+        if (!snow && block != null) {
+            // a mod may name another block than the one there: the sound is that block's
+            World world = mcc$get$world(this);
+            var here = world.getBlockState(pos);
+            if (here.getBlock() != block) {
+                if (block.getDefaultState().getMaterial().isLiquid()) return;
+                var own = block.getSoundType(here, world, pos, this);
+                playSound(own.getStepSound(), own.getVolume() * 0.15F, own.getPitch());
+                return;
+            }
+        }
         if (state.isAir() || state.liquid()) return;
         var sound = state.getSoundType(level, modernPos, m);
         m.playSound(sound.getStepSound(), sound.getVolume() * 0.15F, sound.getPitch());

@@ -4,15 +4,24 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.mojang.serialization.MapCodec;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.FeatureSorter;
 import net.minecraft.world.level.biome.FixedBiomeSource;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.mixin.BiomeSourcePossibleBiomesAccessor;
 
 /** 1.18.2's {@code BiomeSource.featuresPerStep()}: the per-step feature lists of the source's biomes, built once per source. */
 class WorldMembers1182Test {
@@ -64,5 +73,64 @@ class WorldMembers1182Test {
         var section = WorldMembers1182.newSection(-3, states, states);
         assertSame(states, section.getStates());
         assertEquals(Integer.MIN_VALUE, org.kylebeep.legacyconnector.core.SectionBottoms.get(section), "no mixin in unit tests");
+    }
+
+    /** A source as the game holds it: one biome of its own, and the accessor of its lazy set that the layer's mixin gives it. */
+    private static final class Source extends BiomeSource implements BiomeSourcePossibleBiomesAccessor {
+        private Holder<Biome> own;
+        private Supplier<Set<Holder<Biome>>> set = () -> Set.of(own);
+
+        @Override
+        protected Stream<Holder<Biome>> collectPossibleBiomes() {
+            return Stream.of(own);
+        }
+
+        @Override
+        public Set<Holder<Biome>> possibleBiomes() {
+            return set.get();
+        }
+
+        @Override
+        public Supplier<Set<Holder<Biome>>> legacyconnector$possibleBiomes() {
+            return set;
+        }
+
+        @Override
+        public void legacyconnector$setPossibleBiomes(Supplier<Set<Holder<Biome>>> biomes) {
+            set = biomes;
+        }
+
+        @Override
+        protected MapCodec<? extends BiomeSource> codec() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Holder<Biome> getNoiseBiome(int x, int y, int z, Climate.Sampler sampler) {
+            return own;
+        }
+    }
+
+    /** A region mod appends its biomes to a source: the source names them, and their plants have a place in its feature lists. */
+    @Test
+    void aSourceTakesTheBiomesARegionModAdds() {
+        var biomes = net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.BIOME);
+        Holder<Biome> plains = biomes.getOrThrow(Biomes.PLAINS), grove = biomes.getOrThrow(Biomes.CHERRY_GROVE);
+        Source source = new Source();
+        // the hook of the constructor runs before the source knows its biomes
+        List<Holder<Biome>> first = WorldMembers1182.firstBiomes(source);
+        source.own = plains;
+        int plants = GenerationStep.Decoration.VEGETAL_DECORATION.ordinal();
+        var cherry = grove.value().getGenerationSettings().features().get(plants).stream().map(Holder::value)
+                .filter(f -> plains.value().getGenerationSettings().features().get(plants).stream().noneMatch(p -> p.value() == f)).findFirst().orElseThrow();
+        assertTrue(!WorldMembers1182.featuresPerStep(source).get(plants).features().contains(cherry));
+
+        Set<Holder<Biome>> all = new java.util.LinkedHashSet<>(first);
+        all.add(grove);
+        WorldMembers1182.setPossibleBiomes(source, all);
+        WorldMembers1182.setFeaturesPerStep(source, () -> WorldMembers1182.buildFeaturesPerStep(source, List.copyOf(source.possibleBiomes()), true));
+        assertEquals(Set.of(plains, grove), source.possibleBiomes());
+        assertTrue(WorldMembers1182.featuresPerStepSupplier(source).get().get(plants).features().contains(cherry));
+        assertEquals(List.of(plains), first, "what the source was built with");
     }
 }

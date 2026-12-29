@@ -50,9 +50,22 @@ public final class BiomeTerrain1165 {
         if (category != null) PENDING_CATEGORY.put(builder, category);
     }
 
+    /** The category a mod gave a biome object itself (1.16's constructor, a 1.15 biome class, the field Forge opened). */
+    public static void category(Biome biome, Object category) {
+        if (biome == null || category == null) return;
+        BUILT_CATEGORY.put(biome, category);
+        String id = Biomes1165.idOf(biome);
+        if (id != null) CATEGORY_BY_ID.put(ResourceLocation.parse(id), category);
+    }
+
     /** The {@code BiomeCategory1182} the biome registered under {@code id} was built with in code, or null. */
     public static Object categoryOf(ResourceLocation id) {
         return CATEGORY_BY_ID.get(id);
+    }
+
+    /** The {@code BiomeCategory1182} a biome object was built with in code, or null (its id need not be known yet). */
+    public static Object categoryOf(Biome biome) {
+        return BUILT_CATEGORY.get(biome);
     }
 
     /** 1.16 {@code Biome.Builder.build()}: the biome, remembered with the depth and scale its builder was given. */
@@ -150,9 +163,22 @@ public final class BiomeTerrain1165 {
         return surface;
     }
 
-    /** The surface the generation settings were built with in code, or null. */
+    // the ids of the world's biomes by their settings: read from data, these are other objects than the ones the mod built
+    private static final Map<Object, String> SETTINGS_ID = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * The surface the generation settings were built with in code, else the surface of the world's biome that has them (a feature asks the biome it
+     * stands in for its top block), or null.
+     */
     public static ConfiguredSurfaceBuilder1165 surfaceOfSettings(Object settings) {
-        return resolve(SETTINGS_SURFACE.get(settings)) instanceof ConfiguredSurfaceBuilder1165 configured ? configured : null;
+        if (resolve(SETTINGS_SURFACE.get(settings)) instanceof ConfiguredSurfaceBuilder1165 configured) return configured;
+        String id = SETTINGS_ID.get(settings);
+        if (id == null) {
+            id = Biomes1165.idOfSettings(settings);
+            if (id == null) return null;
+            SETTINGS_ID.put(settings, id);
+        }
+        return surfaceOfId(id);
     }
 
     /** The surface given to a generation builder that has not been built yet (Forge's {@code getSurfaceBuilder()}), or null. */

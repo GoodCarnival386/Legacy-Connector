@@ -3,8 +3,12 @@ package org.kylebeep.legacyconnector.v1_14_4.migrate;
 import com.mojang.serialization.Codec;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelSimulatedRW;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -20,9 +24,12 @@ import net.minecraft.world.level.levelgen.feature.configurations.SimpleBlockConf
 import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
 import net.minecraft.world.level.levelgen.placement.HeightmapPlacement;
 import net.minecraft.data.worldgen.placement.PlacementUtils;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import org.kylebeep.legacyconnector.v1_15_2.migrate.Misc1152;
 import org.kylebeep.legacyconnector.v1_17_1.world.ConfiguredDecorator1171;
 import org.kylebeep.legacyconnector.v1_17_1.world.Features1171;
 import org.kylebeep.legacyconnector.v1_17_1.world.VanillaFeatures1171;
+import org.kylebeep.legacyconnector.v1_18_2.migrate.Random1182;
 
 /**
  * The features 1.15 turned into configurations: until 1.14 each tree, flower, grass and block pile of the game was a {@code Feature} constant of its own,
@@ -57,12 +64,21 @@ public final class Plants1144 {
 
     /** A read of one of the constants. */
     public static Feature<?> feature(String name) {
-        return MADE.computeIfAbsent(name, n -> org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.named(n.endsWith("_FLOWER") ? new Flower(n) : new Plant(n), n.toLowerCase(java.util.Locale.ROOT))); // one stand-in per constant, whichever type it is read as
+        return MADE.computeIfAbsent(name, n -> org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.named(n.endsWith("_FLOWER") ? new Flower(n) : isTree(n) ? new Tree(n) : new Plant(n), n.toLowerCase(java.util.Locale.ROOT))); // one stand-in per constant, whichever type it is read as
     }
 
     /** A read of one of the flower constants ({@code DEFAULT_FLOWER}, ...), typed as a flower feature. */
     public static FlowerFeature1144 flower(String name) {
         return (FlowerFeature1144) feature(name);
+    }
+
+    /** A read of one of the tree constants typed as a tree, as 1.13 had them ({@code BIRCH_TREE}, ...). */
+    public static TreeFeature1144<?> tree(String name) {
+        return (TreeFeature1144<?>) feature(name);
+    }
+
+    private static boolean isTree(String name) {
+        return name.endsWith("_TREE") || name.equals("JUNGLE_GROUND_BUSH");
     }
 
     static ConfiguredFeature<?, ?> configured(String name, FeatureConfiguration config) {
@@ -106,6 +122,37 @@ public final class Plants1144 {
         @Override
         public boolean place(FeaturePlaceContext<FeatureConfiguration> context) {
             return Plants1144.place(name, context);
+        }
+    }
+
+    private static final class Tree extends TreeFeature1144<NoneFeatureConfiguration> implements Features1171.SelfConfigured {
+        private final String name;
+
+        Tree(String name) {
+            super(data -> NoneFeatureConfiguration.INSTANCE, false);
+            this.name = name;
+        }
+
+        @Override
+        public ConfiguredFeature<?, ?> configure(FeatureConfiguration config) {
+            return Plants1144.configured(name, config);
+        }
+
+        @Override
+        public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+            return Plants1144.place(name, context);
+        }
+
+        /** Placed by a mod itself, or grown from its sapling. */
+        @Override
+        boolean grow(LevelAccessor level, Random random, BlockPos pos) {
+            WorldGenLevel world = Misc1152.genLevel(level);
+            return Plants1144.configured(name, NoneFeatureConfiguration.INSTANCE).place(world, world.getLevel().getChunkSource().getGenerator(), Random1182.source(random), pos);
+        }
+
+        @Override
+        protected boolean doPlace(Set<BlockPos> logs, LevelSimulatedRW level, Random random, BlockPos pos, BoundingBox box) {
+            return grow((LevelAccessor) level, random, pos);
         }
     }
 

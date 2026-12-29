@@ -1,8 +1,11 @@
 package org.kylebeep.legacyconnector.v1_13_2.migrate;
 
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import org.kylebeep.legacyconnector.v1_15_2.migrate.Biomes1152;
 import org.kylebeep.legacyconnector.v1_15_2.migrate.LegacyDecorator1152;
+import org.kylebeep.legacyconnector.v1_16_5.newbiome.LegacyBiomeIds1165;
 import org.kylebeep.legacyconnector.v1_17_1.world.FeatureDecorator1171;
 
 /**
@@ -11,6 +14,11 @@ import org.kylebeep.legacyconnector.v1_17_1.world.FeatureDecorator1171;
  */
 public final class Biomes1132 {
     private Biomes1132() {}
+
+    /** 1.13's {@code Biome.getBiome(number, fallback)}: the biome of an old number, else the fallback. */
+    public static Biome biome(int number, Biome fallback) {
+        return LegacyBiomeIds1165.registryById(Biomes1152.registry(), number) instanceof Biome biome ? biome : fallback;
+    }
 
     /** The decorator under its 1.14 name. */
     public static FeatureDecorator1171 decorator(String field) {

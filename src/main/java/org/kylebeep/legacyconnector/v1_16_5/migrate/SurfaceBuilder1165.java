@@ -76,6 +76,11 @@ public class SurfaceBuilder1165 {
         return null;
     }
 
+    /** The 1.16 id of a vanilla builder ({@code minecraft:mountain}), or null for a mod's. */
+    public static net.minecraft.resources.ResourceLocation vanillaId(SurfaceBuilder1165 builder) {
+        return vanilla(builder.name) == builder ? net.minecraft.resources.ResourceLocation.withDefaultNamespace(builder.name) : null;
+    }
+
     /** 1.16 {@code initNoise(seed)}: called before every {@link #apply}; builders with their own noise (badlands bands) seed it here. */
     public void initNoise(long seed) {
     }
@@ -87,6 +92,38 @@ public class SurfaceBuilder1165 {
      */
     public void apply(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
             BlockState defaultFluid, int seaLevel, long seed, SurfaceBuilderConfiguration1165 config) {
+        lay(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, config);
+    }
+
+    /** 1.16 {@code DefaultSurfaceBuilder.apply(...)} with its own configuration type: what a mod's builder that extends it names in {@code super.apply}. */
+    public void apply(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
+            BlockState defaultFluid, int seaLevel, long seed, SurfaceBuilderConfig1165 config) {
+        lay(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, config);
+    }
+
+    /**
+     * 1.17's {@code apply}: the lowest surface level stands before the seed (0 in each of the game's own dimensions). The layer calls this form: a 1.17
+     * mod's builder overrides it, and one made for an older game gets its own form from here.
+     */
+    public void apply(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
+            BlockState defaultFluid, int seaLevel, int minSurfaceLevel, long seed, SurfaceBuilderConfiguration1165 config) {
+        apply(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, seed, config);
+    }
+
+    /** 1.17's {@code apply} with the base configuration type: what a mod's builder that extends one of the game's names in {@code super.apply}. */
+    public void apply(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
+            BlockState defaultFluid, int seaLevel, int minSurfaceLevel, long seed, SurfaceBuilderConfig1165 config) {
+        apply(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, seed, config);
+    }
+
+    /** 1.17 {@code DefaultSurfaceBuilder.apply(..., top, under, underwater, seaLevel, minSurfaceLevel)}. */
+    public void apply(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
+            BlockState defaultFluid, BlockState topMaterial, BlockState underMaterial, BlockState underwaterMaterial, int seaLevel, int minSurfaceLevel) {
+        apply(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, topMaterial, underMaterial, underwaterMaterial, seaLevel);
+    }
+
+    private void lay(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
+            BlockState defaultFluid, int seaLevel, SurfaceBuilderConfiguration1165 config) {
         SurfaceBuilderConfiguration1165 c = switch (name) {
             case "nope" -> null;
             case "mountain" -> noise > 1.0D ? CONFIG_STONE : config;
@@ -164,7 +201,8 @@ public class SurfaceBuilder1165 {
 
     /**
      * 1.16 {@code BiomeGenerationSettings.getSurfaceBuilder()}: the surface the settings were built with in code
-     * ({@code Builder.surfaceBuilder}), else the default overworld surface (grass) the dimension's rules give every other biome now.
+     * ({@code Builder.surfaceBuilder}), else that of the world's biome with these settings (its own, or 1.16 vanilla's for a biome of the game), else
+     * 1.16's default surface (grass).
      */
     public static Supplier<ConfiguredSurfaceBuilder1165> surfaceBuilderOf(BiomeGenerationSettings settings) {
         ConfiguredSurfaceBuilder1165 own = org.kylebeep.legacyconnector.v1_16_5.world.BiomeTerrain1165.surfaceOfSettings(settings);
@@ -172,7 +210,7 @@ public class SurfaceBuilder1165 {
         return () -> surface;
     }
 
-    /** 1.16 {@code BiomeGenerationSettings.getSurfaceBuilderConfig()}: the config of {@link #surfaceBuilderOf} (grass over dirt, gravel under water). */
+    /** 1.16 {@code BiomeGenerationSettings.getSurfaceBuilderConfig()}: the config of {@link #surfaceBuilderOf}. */
     public static SurfaceBuilderConfiguration1165 surfaceConfigOf(BiomeGenerationSettings settings) {
         ConfiguredSurfaceBuilder1165 own = org.kylebeep.legacyconnector.v1_16_5.world.BiomeTerrain1165.surfaceOfSettings(settings);
         return own != null && own.config != null ? own.config : CONFIG_GRASS;

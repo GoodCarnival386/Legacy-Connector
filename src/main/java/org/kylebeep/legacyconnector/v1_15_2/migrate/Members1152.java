@@ -112,9 +112,10 @@ public final class Members1152 {
         if (player instanceof ServerPlayer server) furnace.awardUsedRecipesAndPopExperience(server);
     }
 
-    /** {@code =args} token: the category of a game rule registered without one. */
-    public static GameRules.Category miscCategory() {
-        return GameRules.Category.MISC;
+    /** {@code GameRules.register(name, type)}: 1.16 added the category. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static GameRules.Key gameRule(String name, GameRules.Type type) {
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.LaterNames1201.gameRule(name, GameRules.Category.MISC, type);
     }
 
     // ------------------------------------------------------------------ entities
