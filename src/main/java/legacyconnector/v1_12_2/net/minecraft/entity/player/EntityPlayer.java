@@ -1143,16 +1143,16 @@ public abstract class EntityPlayer extends EntityLivingBase {
         var p = mcc$player();
         if (p == null || isRiding()) return;
         int cm = Math.round((float) Math.sqrt(dx * dx + dz * dz) * 100.0F);
+        int far = Math.round((float) Math.sqrt(dx * dx + dy * dy + dz * dz) * 100.0F); // with the height: under water and gliding
         if (p.isEyeInFluid(net.minecraft.tags.FluidTags.WATER)) {
-            if (cm > 0) {
-                p.awardStat(net.minecraft.stats.Stats.WALK_UNDER_WATER_ONE_CM, cm);
-                p.causeFoodExhaustion(0.01F * cm * 0.01F);
+            if (far > 0) {
+                p.awardStat(net.minecraft.stats.Stats.WALK_UNDER_WATER_ONE_CM, far);
+                p.causeFoodExhaustion(0.01F * far * 0.01F);
             }
         } else if (p.isInWater()) {
-            int swum = Math.round((float) Math.sqrt(dx * dx + dy * dy + dz * dz) * 100.0F);
-            if (swum > 0) {
-                p.awardStat(net.minecraft.stats.Stats.SWIM_ONE_CM, swum);
-                p.causeFoodExhaustion(0.01F * swum * 0.01F);
+            if (cm > 0) {
+                p.awardStat(net.minecraft.stats.Stats.SWIM_ONE_CM, cm);
+                p.causeFoodExhaustion(0.01F * cm * 0.01F);
             }
         } else if (p.onClimbable()) {
             if (dy > 0.0D) p.awardStat(net.minecraft.stats.Stats.CLIMB_ONE_CM, (int) Math.round(dy * 100.0D));
@@ -1163,7 +1163,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
                 p.causeFoodExhaustion((p.isSprinting() ? 0.1F : 0.0F) * cm * 0.01F);
             }
         } else if (p.isFallFlying()) {
-            p.awardStat(net.minecraft.stats.Stats.AVIATE_ONE_CM, cm);
+            p.awardStat(net.minecraft.stats.Stats.AVIATE_ONE_CM, far);
         } else if (cm > 25) {
             p.awardStat(net.minecraft.stats.Stats.FLY_ONE_CM, cm);
         }

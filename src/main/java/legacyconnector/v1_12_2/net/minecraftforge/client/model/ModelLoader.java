@@ -323,6 +323,8 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
             ModelResourceLocation m = mcc$model(item, meta);
             if (m != null && !names.contains(m.toString())) names.add(m.toString());
         }
+        var registered = item == null ? null : LOCATIONS.get(item.delegate); // also at a metadata that is no subtype
+        if (registered != null) for (var m : registered.values()) if (m != null && !names.contains(m.toString())) names.add(m.toString());
         for (ResourceLocation v : mcc$itemVariants(item)) if (!names.contains(v.toString())) names.add(v.toString());
         if (names.isEmpty() && item != null) names.add(String.valueOf(Item.REGISTRY.getNameForObject(item)));
         return names;

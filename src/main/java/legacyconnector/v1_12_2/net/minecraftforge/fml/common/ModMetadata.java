@@ -46,7 +46,7 @@ public class ModMetadata {
     }
 
     public String getChildModCountString() {
-        return childMods == null || childMods.isEmpty() ? "" : String.format("(%d child mod%s)", childMods.size(), childMods.size() == 1 ? "" : "s");
+        return String.format("%d child mod%s", childMods.size(), childMods.size() != 1 ? "s" : "");
     }
 
     public String getAuthorList() {

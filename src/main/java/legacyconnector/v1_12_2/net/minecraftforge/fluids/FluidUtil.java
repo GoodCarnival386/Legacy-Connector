@@ -317,7 +317,7 @@ public class FluidUtil {
             }
             return false;
         }
-        destroyBlockOnFluidPlacement(world, pos);
+        // (a mod's fluid block breaks what is there itself in place(); water and lava take the place of a plant without a drop)
         FluidStack result = tryFluidTransfer(mcc$blockHandler(fluid, world, pos), fluidSource, resource, true);
         if (result == null) return false;
         world.playSound(player, pos, fluid.getEmptySound(resource), legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.BLOCKS, 1.0F, 1.0F);

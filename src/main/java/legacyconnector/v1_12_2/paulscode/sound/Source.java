@@ -244,8 +244,11 @@ public class Source {
 
     /** Culling frees the source's channel; activate makes it playable again. */
     public void cull() {
+        if (!active) return;
+        boolean again = playing() && toLoop || rawDataStream;
         active = false;
         stop();
+        if (again) toPlay = true;
     }
 
     public void activate() {

@@ -301,11 +301,11 @@ public class GuiIngame extends Gui {
     protected String displayedTitle;
 
     public static String mcc$get$displayedTitle(GuiIngame g) {
-        return mcc$text("title");
+        return mcc$titles[0].read("title");
     }
 
     public static void mcc$set$displayedTitle(GuiIngame g, String value) {
-        setField("title", value == null || value.isEmpty() ? null : net.minecraft.network.chat.Component.literal(value));
+        setField("title", mcc$titles[0].write(value));
     }
 
     /** Phantom: the line below the title. */
@@ -313,12 +313,30 @@ public class GuiIngame extends Gui {
     protected String displayedSubTitle;
 
     public static String mcc$get$displayedSubTitle(GuiIngame g) {
-        return mcc$text("subtitle");
+        return mcc$titles[1].read("subtitle");
     }
 
     public static void mcc$set$displayedSubTitle(GuiIngame g, String value) {
-        setField("subtitle", value == null || value.isEmpty() ? null : net.minecraft.network.chat.Component.literal(value));
+        setField("subtitle", mcc$titles[1].write(value));
     }
+
+    /** A title line a mod wrote reads back as the string it wrote; one the server sent as its formatted text. */
+    private static final class TitleLine {
+        private String written = "";
+        private net.minecraft.network.chat.Component shown;
+
+        net.minecraft.network.chat.Component write(String value) {
+            written = value;
+            return shown = value == null || value.isEmpty() ? null : net.minecraft.network.chat.Component.literal(value);
+        }
+
+        String read(String field) {
+            Object now = org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(hudClass(), hud(), field);
+            return now != null && now == shown ? written : mcc$text(field);
+        }
+    }
+
+    private static final TitleLine[] mcc$titles = {new TitleLine(), new TitleLine()};
 
     private static String mcc$text(String field) {
         Object text = org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(hudClass(), hud(), field);
@@ -410,8 +428,8 @@ public class GuiIngame extends Gui {
             h.clear();
             return;
         }
-        if (title != null) h.setTitle(net.minecraft.network.chat.Component.literal(title));
-        if (subTitle != null) h.setSubtitle(net.minecraft.network.chat.Component.literal(subTitle));
+        if (title != null) h.setTitle(title.isEmpty() ? net.minecraft.network.chat.Component.empty() : mcc$titles[0].write(title));
+        if (subTitle != null) h.setSubtitle(subTitle.isEmpty() ? net.minecraft.network.chat.Component.empty() : mcc$titles[1].write(subTitle));
         if (timeFadeIn >= 0 || displayTime >= 0 || timeFadeOut >= 0) h.setTimes(timeFadeIn, displayTime, timeFadeOut);
     }
 

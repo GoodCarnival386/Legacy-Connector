@@ -2204,14 +2204,17 @@ public abstract class EntityLivingBase extends Entity {
         e.mcc$base$setRevengeTarget(v);
     }
 
-    /** Ticks since the last attack (the modern attack strength ticker for players; kept locally for other entities). */
+    private static final org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122 mcc$SWING =
+            new org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122(net.minecraft.world.entity.LivingEntity.class, "attackStrengthTicker");
+
+    /** Ticks since the last attack, without a limit (the modern attack strength ticker for players; kept locally for other entities). */
     public static int mcc$get$ticksSinceLastSwing(EntityLivingBase e) {
-        if (e.mcc$entity instanceof net.minecraft.world.entity.player.Player p) return (int) (p.getAttackStrengthScale(0.0F) * p.getCurrentItemAttackStrengthDelay());
+        if (e.mcc$entity instanceof net.minecraft.world.entity.player.Player p) return mcc$SWING.getInt(p);
         return e.mcc$local_ticksSinceLastSwing;
     }
 
     public static void mcc$set$ticksSinceLastSwing(EntityLivingBase e, int v) {
-        if (e.mcc$entity instanceof net.minecraft.world.entity.player.Player p && v == 0) p.resetAttackStrengthTicker();
+        if (e.mcc$entity instanceof net.minecraft.world.entity.player.Player p) mcc$SWING.set(p, v);
         e.mcc$local_ticksSinceLastSwing = v;
     }
 

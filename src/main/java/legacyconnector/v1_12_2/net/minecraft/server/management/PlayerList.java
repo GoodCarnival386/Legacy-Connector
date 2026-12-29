@@ -37,7 +37,7 @@ public class PlayerList {
 
     private static java.lang.reflect.Field mcc$allowCommandsField() {
         try {
-            return net.neoforged.fml.util.ObfuscationReflectionHelper.findField(net.minecraft.server.players.PlayerList.class, "allowCommandsForAll");
+            return net.neoforged.fml.util.ObfuscationReflectionHelper.findField(net.minecraft.server.players.PlayerList.class, "allowCommandsForAllPlayers");
         } catch (RuntimeException e) {
             return null;
         }

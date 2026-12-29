@@ -135,7 +135,9 @@ public class FMLCommonHandler {
 
     /** The thread a message handler hands its work to: the server's for a player's connection, else the client's. */
     public legacyconnector.v1_12_2.net.minecraft.util.IThreadListener getWorldThread(legacyconnector.v1_12_2.net.minecraft.network.INetHandler net) {
-        if (net instanceof legacyconnector.v1_12_2.net.minecraft.network.play.INetHandlerPlayServer || !FMLEnvironment.dist.isClient()) {
+        if (net instanceof legacyconnector.v1_12_2.net.minecraft.network.play.INetHandlerPlayServer
+                || net instanceof legacyconnector.v1_12_2.net.minecraft.network.login.INetHandlerLoginServer
+                || net instanceof legacyconnector.v1_12_2.net.minecraft.network.status.INetHandlerStatusServer || !FMLEnvironment.dist.isClient()) {
             return getMinecraftServerInstance();
         }
         return ClientThread.get();

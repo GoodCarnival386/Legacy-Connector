@@ -105,8 +105,20 @@ public class IntegratedServer extends legacyconnector.v1_12_2.net.minecraft.serv
     }
 
     public boolean isWorldIconSet() {
-        java.io.File f = getWorldIconFile();
-        return f != null && f.isFile();
+        if (!mcc$iconSet) {
+            java.io.File f = getWorldIconFile();
+            mcc$iconSet = f != null && f.isFile();
+        }
+        return mcc$iconSet;
+    }
+
+    /** Once the world had its icon it stays so for this server. */
+    private boolean mcc$iconSet;
+
+    /** The mode the world was made with; {@code setGameType} changes the mode of new players only. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.world.GameType getGameType() {
+        return worldSettings != null ? worldSettings.getGameType() : super.getGameType();
     }
 
     /** 1.12 opens the world folder here; the game loads its worlds itself before a mod can ask, so there is nothing to load. */

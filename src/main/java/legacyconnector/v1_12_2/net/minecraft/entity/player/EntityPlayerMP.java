@@ -41,6 +41,7 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
             legacyconnector.v1_12_2.net.minecraft.server.management.PlayerInteractionManager manager) {
         super(world, profile);
         if (manager != null) mcc$set$interactionManager(this, manager);
+        mcc$set$stepHeight(this, 1.0F);
     }
 
     public EntityPlayerMP(net.minecraft.server.level.ServerPlayer modern) {
@@ -603,10 +604,10 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
         if (sp != null) sp.setPlayerInput(strafe, forward, jumping, sneaking);
     }
 
-    /** Registers the player's own inventory menu as the listener of the player's crafting inventory. */
+    /** Makes the player a listener of the open container (the own inventory when nothing else is open). */
     public void addSelfToInternalCraftingInventory() {
         var sp = mcc$serverPlayer();
-        if (sp != null) sp.initInventoryMenu();
+        if (sp != null) sp.initMenu(sp.containerMenu);
     }
 
     private static final org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122 mcc$SEEN_CREDITS =
