@@ -65,11 +65,10 @@ public record OldChestDraws(int min, int max, int weight, int slots) {
      * The pool with the mods' entries, the old number of draws and the draws that bring none of these entries.
      *
      * @param items weight of the mods' entries in the old list
-     * @param scale what the entries have for a weight of 1
      */
-    public LootPool pool(String name, List<LootPoolEntryContainer.Builder<?>> entries, int items, int scale) {
+    public LootPool pool(String name, List<LootPoolEntryContainer.Builder<?>> entries, int items) {
         LootPool.Builder pool = LootPool.lootPool().name(name);
-        int none = (int) Math.round(scale * ((weight + items) / kept() - items));
+        int none = (int) Math.round((weight + items) / kept() - items);
         if (none > 0) pool.add(EmptyLootItem.emptyItem().setWeight(none));
         entries.forEach(pool::add);
         return pool.setRolls(min < last() ? UniformGenerator.between(min, last()) : ConstantValue.exactly(min)).build();

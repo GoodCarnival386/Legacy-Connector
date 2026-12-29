@@ -99,6 +99,6 @@ public final class ChestLoot189 {
         if (added == 0) return null;
         OldChestDraws draws = OldChestDraws.of189(category).drawn(info.getMin(), info.getMax());
         LOG.info("1.8.9 loot for {}: {} entries, about {} stacks a chest", category, added, (float) draws.perChest(weight));
-        return draws.pool("legacyconnector:legacy_chest_loot_189", entries, weight, 1);
+        return draws.pool("legacyconnector:legacy_chest_loot_189", entries, weight);
     }
 }
