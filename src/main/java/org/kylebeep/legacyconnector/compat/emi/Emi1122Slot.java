@@ -122,15 +122,25 @@ final class Emi1122Slot extends SlotWidget {
     @Override
     public void drawStack(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         int i = now();
-        if (i >= 0 && placed.kind == Kind.FLUID) tanks.get(i).drawStack(graphics, mouseX, mouseY, delta);
+        if (i >= 0 && placed.drawsItself()) placed.draw(graphics, Emi1122Stacks.modern(stacks.get(i)), placed.x, placed.y);
+        else if (i >= 0 && placed.kind == Kind.FLUID) tanks.get(i).drawStack(graphics, mouseX, mouseY, delta);
+        else if (i >= 0 && stacks.get(i) instanceof Emi1122Stacks.Own own) placed.drawnAs(own.type).draw(graphics, own.value, placed.x, placed.y);
         else if (i >= 0) stacks.get(i).render(graphics, placed.x, placed.y, delta);
-        if (placed.kind == Kind.FLUID && placed.overlay() != null) {
+        if (placed.kind == Kind.FLUID && placed.overlay() != null && !placed.drawsItself()) {
             // the tank's scale marks lie over the fluid, which EMI draws at height 1, with the depth test on in a page's first slot
             graphics.pose().pushPose();
             graphics.pose().translate(0, 0, OVER_FLUID);
             Emi1122Host.drawn(placed.overlay(), graphics, placed.x, placed.y);
             graphics.pose().popPose();
         }
+    }
+
+    @Override
+    public List<ClientTooltipComponent> getTooltip(int mouseX, int mouseY) {
+        if (!(getStack() instanceof Emi1122Stacks.Own own)) return super.getTooltip(mouseX, mouseY);
+        List<ClientTooltipComponent> out = own.tooltip(placed.drawnAs(own.type));
+        addSlotTooltip(out);
+        return out;
     }
 
     @Override

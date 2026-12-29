@@ -12,6 +12,7 @@ import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
@@ -669,10 +670,11 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
         if (fluid) {
             slot.setFluidRenderer(p.capacity(), p.showsCapacity(), p.width(), p.height());
             slot.addIngredients(NeoForgeTypes.FLUID_STACK, (List) p.stacks);
-            if (p.overlay() != null) slot.setOverlay(modern(p.overlay()), 0, 0);
+            if (p.overlay() != null && !p.drawsItself()) slot.setOverlay(modern(p.overlay()), 0, 0);
         } else {
             slot.addItemStacks((List) p.stacks);
         }
+        if (p.drawsItself()) slot.setCustomRenderer((mezz.jei.api.ingredients.IIngredientType) (fluid ? NeoForgeTypes.FLUID_STACK : VanillaTypes.ITEM_STACK), new SlotRenderer<>(p));
         int edge = fluid ? 0 : -1;
         if (p.background() != null) slot.setBackground(modern(p.background()), edge, edge);
         if (p.hasTooltips()) {
@@ -682,14 +684,39 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
         return slot;
     }
 
-    /** A slot of a mod's own ingredient type: the bridged modern type, drawn by the legacy renderer at the size the slot gave. */
+    /** An item or fluid slot drawn by the renderer its category gave it. */
+    private record SlotRenderer<T>(Placed slot) implements mezz.jei.api.ingredients.IIngredientRenderer<T> {
+        @Override
+        public void render(GuiGraphics graphics, T shown) {
+            slot.draw(graphics, shown, 0, 0);
+        }
+
+        @Override
+        public List<net.minecraft.network.chat.Component> getTooltip(T shown, net.minecraft.world.item.TooltipFlag flag) {
+            if (!(shown instanceof net.minecraft.world.item.ItemStack stack)) return slot.described(shown, flag.isAdvanced());
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            return stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(mc.level), mc.player, flag);
+        }
+
+        @Override
+        public int getWidth() {
+            return slot.kind == Kind.ITEM ? 16 : slot.width();
+        }
+
+        @Override
+        public int getHeight() {
+            return slot.kind == Kind.ITEM ? 16 : slot.height();
+        }
+    }
+
+    /** A slot of a mod's own ingredient type: the bridged modern type, drawn by the slot's own legacy renderer or the type's, at the size the slot gave. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void emitOwn(Placed p, IRecipeLayoutBuilder builder) {
         var bridged = (ModIngredientTypes.Bridged) ModIngredientTypes.of(p.cls);
         if (bridged == null) return;
         IRecipeSlotBuilder slot = builder.addSlot(role(p.input), p.x, p.y);
         slot.addIngredients(bridged.type(), (List) p.stacks);
-        slot.setCustomRenderer(bridged.type(), ((ModIngredientTypes.Renderer) bridged.renderer()).sized(p.width(), p.height()));
+        slot.setCustomRenderer(bridged.type(), ((ModIngredientTypes.Renderer) bridged.renderer()).in(p));
     }
 
     /** A legacy drawable where the modern JEI draws (icons, slot backgrounds and overlays). */

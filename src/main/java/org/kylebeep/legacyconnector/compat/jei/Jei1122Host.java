@@ -1175,6 +1175,8 @@ public abstract class Jei1122Host {
         int insetX, insetY;
         int capacity;
         boolean showCapacity;
+        /** What the category gave to draw this slot with, or null for the renderer of the type. */
+        legacyconnector.v1_12_2.mezz.jei.api.ingredients.IIngredientRenderer<T> renderer;
         IDrawable overlay;
         IDrawable background;
         final List<T> stacks = new ArrayList<>();
@@ -1306,10 +1308,12 @@ public abstract class Jei1122Host {
             var s = new Slot<T>(slot, input, x, y, width, height);
             s.insetX = insetX;
             s.insetY = insetY;
+            s.renderer = renderer;
             if (renderer instanceof legacyconnector.v1_12_2.mezz.jei.plugins.vanilla.ingredients.fluid.FluidStackRenderer f) {
                 // JEI 4's own fluid renderer: the modern JEI draws the fluid at its capacity
                 s.capacity = Math.max(1, f.mcc$capacity());
                 s.showCapacity = f.mcc$showCapacity();
+                s.overlay = f.mcc$overlay();
             }
             slots.put(slot, s);
         }
@@ -1552,7 +1556,7 @@ public abstract class Jei1122Host {
                     var m = o instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack st ? FluidBridge1122.toModern(st) : null;
                     if (m != null && !m.isEmpty()) stacks.add(m);
                 }
-                out.add(new Placed(Kind.FLUID, null, e.getKey(), isInput(s), s.x, s.y, s, stacks, fluids.tooltips));
+                out.add(new Placed(Kind.FLUID, null, e.getKey(), isInput(s), s.x + s.insetX, s.y + s.insetY, s, stacks, fluids.tooltips));
             }
             for (var group : others.entrySet()) {
                 if (!OWN_TYPES.contains(group.getKey())) continue;
@@ -1613,13 +1617,43 @@ public abstract class Jei1122Host {
             return index;
         }
 
-        /** The size of the ingredient: an own type and a fluid fill their slot. */
+        /** The size of the ingredient: an own type and a fluid fill their slot up to its inset. */
         public int width() {
-            return kind == Kind.OWN ? Math.max(1, slot.w - 2 * slot.insetX) : slot.w;
+            return kind != Kind.ITEM ? Math.max(1, slot.w - 2 * slot.insetX) : slot.w;
         }
 
         public int height() {
-            return kind == Kind.OWN ? Math.max(1, slot.h - 2 * slot.insetY) : slot.h;
+            return kind != Kind.ITEM ? Math.max(1, slot.h - 2 * slot.insetY) : slot.h;
+        }
+
+        /** The mod's type as this slot draws and describes it: a category may give a slot a renderer of its own (a tank instead of an icon). */
+        public OwnType drawnAs(OwnType type) {
+            return slot.renderer == null ? type : new OwnType(type.cls(), type.helper(), slot.renderer, type.all());
+        }
+
+        /** Whether an item or fluid slot has a renderer of the mod's own (a chance written over the item); the viewer draws JEI's own two itself. */
+        public boolean drawsItself() {
+            return kind != Kind.OWN && slot.renderer != null
+                    && slot.renderer.getClass() != legacyconnector.v1_12_2.mezz.jei.plugins.vanilla.ingredients.item.ItemStackRenderer.class
+                    && slot.renderer.getClass() != legacyconnector.v1_12_2.mezz.jei.plugins.vanilla.ingredients.fluid.FluidStackRenderer.class;
+        }
+
+        /** Draws one of the viewer's stacks with the slot's own renderer. */
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        public void draw(GuiGraphics graphics, Object shown, int x, int y) {
+            Object legacy = shown == null ? null : legacyIngredient(shown);
+            if (legacy == null) return;
+            graphics.pose().pushPose();
+            graphics.pose().translate(x, y, 0);
+            drawOwn((legacyconnector.v1_12_2.mezz.jei.api.ingredients.IIngredientRenderer) slot.renderer, graphics, legacy);
+            graphics.pose().popPose();
+        }
+
+        /** What the slot's own renderer says about one of the viewer's stacks. */
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        List<Component> described(Object shown, boolean advanced) {
+            Object legacy = shown == null ? null : legacyIngredient(shown);
+            return legacy == null ? List.of() : tooltipOfOwn((legacyconnector.v1_12_2.mezz.jei.api.ingredients.IIngredientRenderer) slot.renderer, legacy, advanced);
         }
 
         public int capacity() {
