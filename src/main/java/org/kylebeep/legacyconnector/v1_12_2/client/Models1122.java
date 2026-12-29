@@ -326,6 +326,13 @@ public final class Models1122 {
         MAPPED.clear();
     }
 
+    /** Model files a mod put into 1.12's model loader by name, without a blockstate file: their key is {@code name#normal}; baked as standalone models. */
+    private static volatile java.util.Set<net.minecraft.resources.ResourceLocation> namedFiles = java.util.Set.of();
+
+    static void setNamedFiles(java.util.Collection<net.minecraft.resources.ResourceLocation> files) {
+        namedFiles = java.util.Set.copyOf(files);
+    }
+
     /** The modern locations a legacy model location stands for (several item subtypes may share an inventory model). */
     public static List<net.minecraft.client.resources.model.ModelResourceLocation> modernLocations(ModelResourceLocation location) {
         Map<String, List<net.minecraft.client.resources.model.ModelResourceLocation>> map = locationIndex().modern();
@@ -360,6 +367,7 @@ public final class Models1122 {
         }
         List<net.minecraft.client.resources.model.ModelResourceLocation> viaMapper = viaCurrentMapper(location);
         if (viaMapper != null) return viaMapper;
+        if (variant.equals("normal") && namedFiles.contains(id)) return List.of(net.minecraft.client.resources.model.ModelResourceLocation.standalone(id));
         return List.of(new net.minecraft.client.resources.model.ModelResourceLocation(id, variant.equals("normal") ? "" : variant));
     }
 

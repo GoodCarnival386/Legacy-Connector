@@ -29,4 +29,9 @@ public interface IFMLSidedHandler {
 
     default void queryUser(Object query) {
     }
+
+    /** Lines FML's side adds to the title screen's branding: OptiFine's version, which is not there; a server has none. */
+    default java.util.List<String> getAdditionalBrandingInformation() {
+        return java.util.List.of();
+    }
 }

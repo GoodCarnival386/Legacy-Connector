@@ -306,9 +306,10 @@ public class FMLCommonHandler {
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) ClientLanguage.show(clientGuiScreen);
     }
 
-    /** The modern level saves its own data; FML's save hooks have nothing to add. */
+    /** The coremods' data for the level data of a world a mod saves itself; the game's own world asks them through {@code WorldNotes}. */
     public void handleWorldDataSave(legacyconnector.v1_12_2.net.minecraft.world.storage.SaveHandler handler, legacyconnector.v1_12_2.net.minecraft.world.storage.WorldInfo worldInfo,
             legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tagCompound) {
+        org.kylebeep.legacyconnector.v1_12_2.bridge.WorldNotes1122.save(handler, worldInfo, tagCompound);
     }
 
     public boolean isDisplayCloseRequested() {
