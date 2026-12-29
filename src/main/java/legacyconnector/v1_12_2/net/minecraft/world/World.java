@@ -1181,6 +1181,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         modernState = mcc$outOfWall(p, modernState);
         modernState = joinChest(p, modernState, flags);
         modernState = joinDoor(p, modernState, flags);
+        modernState = org.kylebeep.legacyconnector.core.PlantHalves.join(p, modernState, q -> outsideRegion(q) ? null : acc().getBlockState(q),
+                (q, half) -> acc().setBlock(q, half, 2 | 16));
         if (!org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(acc(), p, modernState)) {
             org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_STRUCTURE_GUARD);
             return false; // into a modern structure / observed as a build
