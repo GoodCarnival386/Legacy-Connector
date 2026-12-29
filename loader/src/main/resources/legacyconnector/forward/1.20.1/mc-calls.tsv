@@ -3282,3 +3282,14 @@ net/minecraft/world/level/storage/loot/LootTable	removePool	(Ljava/lang/String;)
 net/minecraft/world/item/CreativeModeTab	<init>	(Lnet/minecraft/world/item/CreativeModeTab$Row;ILnet/minecraft/world/item/CreativeModeTab$Type;Lnet/minecraft/network/chat/Component;Ljava/util/function/Supplier;Lnet/minecraft/world/item/CreativeModeTab$DisplayItemsGenerator;)V	=args	MiscCompat.tabBuilder@0+1+2+3+4+5	(Lnet/minecraft/world/item/CreativeModeTab$Builder;)V
 # the server list of the multiplayer screen took its top and bottom, like the other lists
 net/minecraft/client/gui/screens/multiplayer/ServerSelectionList	<init>	(Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/Minecraft;IIIII)V	=args	0,1,2,Round12ClientCompat.listHeight@3+4+5,4,6	(Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/Minecraft;IIII)V
+# BlockMath.getUVLockTransform lost its last argument, the text of a warning
+net/minecraft/core/BlockMath	getUVLockTransform	(Lcom/mojang/math/Transformation;Lnet/minecraft/core/Direction;Ljava/util/function/Supplier;)Lcom/mojang/math/Transformation;	=pop	-	(Lcom/mojang/math/Transformation;Lnet/minecraft/core/Direction;)Lcom/mojang/math/Transformation;
+# a generator that hands the terrain to another one: 1.21.1 takes no executor
+net/minecraft/world/level/chunk/ChunkGenerator	fillFromNoise	(Ljava/util/concurrent/Executor;Lnet/minecraft/world/level/levelgen/blending/Blender;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/concurrent/CompletableFuture;	=args	1,2,3,4	(Lnet/minecraft/world/level/levelgen/blending/Blender;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/concurrent/CompletableFuture;
+# Forge's Block.dropResources with its dropXp flag (a laser that keeps the experience)
+net/minecraft/world/level/block/Block	dropResources	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Z)V	BlockDrops1201	dropResources	-
+# super(fluid, amount, tag) of a mod's own FluidStack: the plain row names a factory
+net/neoforged/neoforge/fluids/FluidStack	<init>	(Lnet/minecraft/world/level/material/Fluid;ILnet/minecraft/nbt/CompoundTag;)V@special	=args	ApiCompat.fluidHolder@0,1,ApiCompat.customDataPatch@2	(Lnet/minecraft/core/Holder;ILnet/minecraft/core/component/DataComponentPatch;)V
+# The brand: Forge's own answers, which mods compare with the loaders they know.
+net/minecraft/client/ClientBrandRetriever	getClientModName	()Ljava/lang/String;	Brand1201	client	-
+net/minecraft/server/MinecraftServer	getServerModName	()Ljava/lang/String;	Brand1201	server	-
