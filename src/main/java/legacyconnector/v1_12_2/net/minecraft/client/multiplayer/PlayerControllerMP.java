@@ -147,10 +147,10 @@ public class PlayerControllerMP {
         if (m != null && local != null) m.releaseUsingItem(local);
     }
 
-    /** Whether the player rides a mount that can jump (a horse). */
+    /** Whether the player sits on a horse, donkey, mule or llama, tamed and saddled or not. */
     public boolean isRidingHorse() {
         var local = net.minecraft.client.Minecraft.getInstance().player;
-        return local != null && local.isPassenger() && local.getControlledVehicle() instanceof net.minecraft.world.entity.PlayerRideableJumping;
+        return local != null && local.isPassenger() && local.getVehicle() instanceof net.minecraft.world.entity.animal.horse.AbstractHorse;
     }
 
     /** A click on a container button (enchanting table slots, mod GUIs' buttons): the server container's enchantItem. */

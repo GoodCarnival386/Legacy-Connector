@@ -14,7 +14,7 @@ public class GameSettings {
     public int thirdPersonView;
     @Deprecated
     /** Whether usage statistics are sent (the layer never sends any: the setting only reads back what was set). */
-    public boolean snooperEnabled;
+    public boolean snooperEnabled = true;
     /** 1.12's free debug camera switch (the F3+C view): kept for mods that read it. */
     public boolean debugCamEnable;
     public boolean fancyGraphics;

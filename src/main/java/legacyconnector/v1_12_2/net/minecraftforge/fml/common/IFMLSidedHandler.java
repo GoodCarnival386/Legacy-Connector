@@ -22,6 +22,11 @@ public interface IFMLSidedHandler {
     default void processWindowMessages() {
     }
 
+    /** What is left of a text for this side: a client's font has only some characters, a server keeps everything. */
+    default String stripSpecialChars(String message) {
+        return message;
+    }
+
     default void queryUser(Object query) {
     }
 }

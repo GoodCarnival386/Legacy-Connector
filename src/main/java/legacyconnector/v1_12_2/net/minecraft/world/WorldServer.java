@@ -64,12 +64,12 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
 
     /**
      * 1.12's lightning aiming: a living entity near the column that can see the sky draws the strike (its position is returned);
-     * with none, the highest position of the column (two blocks up when that is the void floor).
+     * with none, the place rain falls to in the column (two blocks up when that is the void floor).
      */
     protected legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos adjustPosToNearbyEntity(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos top = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(pos.getX(), getHeight(), pos.getZ());
+        legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos top = getPrecipitationHeight(pos);
         legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB box = new legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB(top,
-                new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(pos.getX(), 0, pos.getZ())).grow(3.0D);
+                new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(top.getX(), getHeight(), top.getZ())).grow(3.0D);
         java.util.List<?> found = getEntitiesWithinAABB(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.class, box);
         java.util.List<legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase> list = new ArrayList<>();
         for (Object o : found) {

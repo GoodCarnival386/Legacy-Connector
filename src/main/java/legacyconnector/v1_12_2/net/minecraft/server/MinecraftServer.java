@@ -758,18 +758,19 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
         if (server != null && motd != null) server.setMotd(motd);
     }
 
-    /** The build height limit (the overworld's maximum build height). */
+    /** The build height limit: what a mod set, else the overworld's maximum build height. */
     public int getBuildLimit() {
+        if (mcc$buildLimit != null) return mcc$buildLimit;
         var server = mcc$modern();
         return server == null ? 256 : server.overworld().getMaxBuildHeight();
     }
 
     /** 1.12 stored a server-wide build limit; the modern game's is the dimension's height, so only mods' own reads of it are kept. */
     public void setBuildLimit(int maxBuildHeight) {
-        mcc$buildLimit = Math.max(64, Math.min(256, maxBuildHeight));
+        mcc$buildLimit = maxBuildHeight;
     }
 
-    private int mcc$buildLimit = 256;
+    private Integer mcc$buildLimit;
 
     /** Whether animals may live in the server's levels. */
     public void setCanSpawnAnimals(boolean spawnAnimals) {

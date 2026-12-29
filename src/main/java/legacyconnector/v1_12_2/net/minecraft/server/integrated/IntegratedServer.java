@@ -47,6 +47,12 @@ public class IntegratedServer extends legacyconnector.v1_12_2.net.minecraft.serv
             legacyconnector.v1_12_2.net.minecraft.server.management.PlayerProfileCache profileCache) {
     }
 
+    /** 1.12's single player server answers false whatever its world was made with (the world's own setting decides about structures). */
+    @Override
+    public boolean canStructuresSpawn() {
+        return false;
+    }
+
     /** Phantom field: {@link #mcc$get$isGamePaused}. */
     @Deprecated
     private boolean isGamePaused;
