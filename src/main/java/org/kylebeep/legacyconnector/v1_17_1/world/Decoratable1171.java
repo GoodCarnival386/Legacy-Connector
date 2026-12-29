@@ -20,11 +20,11 @@ public interface Decoratable1171<R> {
     }
 
     default R count(int count) {
-        return decorated(ConfiguredDecorator1171.of(CountPlacement.of(count)));
+        return decorated(ConfiguredDecorator1171.of(CountPlacement.of(Counts1171.of(count))));
     }
 
     default R count(IntProvider count) {
-        return decorated(ConfiguredDecorator1171.of(CountPlacement.of(count)));
+        return decorated(ConfiguredDecorator1171.of(CountPlacement.of(Counts1171.of(count))));
     }
 
     /** 1.17: on average once every {@code chance} times (the chance decorator). */

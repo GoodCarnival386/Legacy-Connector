@@ -22,7 +22,7 @@ public class OreDictionary {
     private static final List<String> ID_TO_NAME = new ArrayList<>();
     private static final Map<String, Integer> NAME_TO_ID = new HashMap<>();
     /** Index = ore id, like Forge's field of the same name (mods remove an ore by reflection: RebornCore's OreUtil.remove replaces the list at the id). */
-    private static final List<NonNullList<ItemStack>> idToStack = new ArrayList<>();
+    private static final List<NonNullList<ItemStack>> idToStack = new org.kylebeep.legacyconnector.v1_12_2.bridge.OreIndex1122();
     /** Forge's second table of the same lists, and its other names of the two maps (CraftTweaker reads them by reflection, #393). */
     @SuppressWarnings("unused")
     private static final List<NonNullList<ItemStack>> idToStackUn = idToStack;
@@ -131,10 +131,21 @@ public class OreDictionary {
         return ids.stream().mapToInt(Integer::intValue).toArray();
     }
 
+    private static org.kylebeep.legacyconnector.v1_12_2.bridge.OreIndex1122 index() {
+        return (org.kylebeep.legacyconnector.v1_12_2.bridge.OreIndex1122) idToStack;
+    }
+
+    /** A mod put a stack in the name's list itself. */
+    public static synchronized void mcc$put(String name, ItemStack stack) {
+        Integer id = NAME_TO_ID.get(name);
+        if (id != null) index().put(id, stack);
+    }
+
     private static synchronized int[] ownOreIDs(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return new int[0];
         List<Integer> ids = new ArrayList<>();
-        for (int oreId = 0; oreId < idToStack.size(); oreId++) {
+        java.util.BitSet some = index().idsWith(stack.getItem());
+        for (int oreId = some.nextSetBit(0); oreId >= 0; oreId = some.nextSetBit(oreId + 1)) {
             for (ItemStack ore : OreList1122.registered(idToStack.get(oreId))) {
                 if (!ore.isEmpty() && itemMatches(ore, stack, false)) {
                     ids.add(oreId);
@@ -242,6 +253,7 @@ public class OreDictionary {
             for (ItemStack have : registered) if (ItemStack.areItemsEqual(have, ore)) return;
             stored = ore.copy();
             registered.add(stored);
+            index().put(id, stored);
             if (idToStack.get(id) instanceof OreList1122 list) list.registering(ore);
         }
         org.kylebeep.legacyconnector.core.crossversion.CrossOreDict.changed("1.12.2");

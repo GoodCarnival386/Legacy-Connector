@@ -26,6 +26,7 @@ the scenario: the steps after it run too and every failure is reported), and `la
   serverexpect <regex> :: <JavaScript>   an expect evaluated on the dedicated server's thread (binding `server`; needs `server:`)
   serverlogabsent <regex>          the same for the scenario's dedicated server (needs `server:`)
   # comment
+A scenario also fails when the layer gave up a mod's renderer during it ("the renderer <class> failed and is left out from now on"), whatever its steps say.
 
 Speed: one Gradle run per client.py run (writeScreenshotTestLaunch) builds the game and writes the client's java command; every scenario then
 starts java itself in its game directory (tools/dev/quick-shots.sh, LAUNCH_FILE) instead of a Gradle run of its own. VERIFY_CLIENT_GRADLE=1: a
@@ -293,6 +294,19 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
 
 def matches(pattern, answer):
     return re.search(pattern, answer.strip(), re.S) is not None
+
+
+# a mod's renderer that threw: the layer goes on without it, so its blocks are drawn incompletely (TranslatedRenderGuard)
+DROPPED_RENDERER = r"the renderer \S+ failed and is left out from now on"
+
+
+def dropped_renderer(sc, log_text):
+    """The failure text when a mod's renderer was given up during the scenario, whatever its steps said; None when not, or when a step of the scenario
+    names that line itself."""
+    if any("left out from now on" in st.line for st in sc.steps):
+        return None
+    hit = log_hit(DROPPED_RENDERER, log_text)
+    return "log contains: " + hit[:200] if hit else None
 
 
 def log_hit(pattern, log_text):
@@ -1163,6 +1177,9 @@ def run_scenarios(scs, out_root, without=()):
                     if gone or not goes_on(sc, st):
                         break
                     print("  FAILED line %d, going on: %s" % (st.no, bad[:ANSWER_CHARS + 300]), file=sys.stderr, flush=True)
+            dropped = dropped_renderer(sc, cl.log())
+            if dropped:
+                status, detail = "FAIL", " | ".join(failures + [dropped])
             copy_shots(game_dir, shots_of[sc.name], since)
             results.append((status, detail))
             ran.append(sc.name)

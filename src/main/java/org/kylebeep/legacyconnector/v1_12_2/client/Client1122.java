@@ -206,6 +206,7 @@ public final class Client1122 {
                 (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
                     PostShaders1122.clear();
                     // 1.12's startGame registered the game's font renderer: its width tables are read again with the resources
+                    legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$makeFonts();
                     legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE.onResourceManagerReload(null);
                     if (legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getResourceManager()
                             instanceof legacyconnector.v1_12_2.net.minecraft.client.resources.SimpleReloadableResourceManager m) m.mcc$reloaded();

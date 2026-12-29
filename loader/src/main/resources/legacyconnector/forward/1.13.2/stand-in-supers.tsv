@@ -34,9 +34,13 @@ org/kylebeep/legacyconnector/v1_13_2/migrate/ModLocator1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/JarFileLocator1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/LockableContainer1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/Sorter1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/VillageType1132	java/lang/Enum
 org/kylebeep/legacyconnector/v1_13_2/migrate/LootEntry1132	net/minecraft/world/level/storage/loot/entries/LootPoolSingletonContainer
 org/kylebeep/legacyconnector/v1_13_2/migrate/EntityProperty1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/EntityProperties1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/OnFireProperty1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/EntityProperty1132$Serializer	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/OnFireProperty1132$Serializer	org/kylebeep/legacyconnector/v1_13_2/migrate/EntityProperty1132$Serializer
+org/kylebeep/legacyconnector/v1_13_2/client/SecondPassModel1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/world/AreaDimension1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/world/BiomeCache1132	java/lang/Object

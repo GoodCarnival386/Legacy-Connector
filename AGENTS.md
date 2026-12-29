@@ -79,7 +79,7 @@ Releases and store publishing use repository secrets (`MODRINTH_TOKEN`, `CURSEFO
 | Real client | `tools/dev/quick-shots.sh`, `tools/dev/verify-client.sh` | rendering, GUIs, JEI, anything visible; performance mods (Sodium etc.) are on by default |
 
 Things that bite:
-- Use JDK 21.
+- `JAVA_HOME` is a JDK 21 or 25; the build compiles with that one, for Java 21.
 - The translation cache (`run-*/.legacyconnector/cache`) hides loader and shim changes: delete it when in doubt. A loader change re-translates by itself (the cache key holds a content hash of the loader build); there is no version number to bump.
 - When several servers run on one machine give each its own ports (`VERIFY_PORT_BASE=<n>`); a clash looks like every metric being 0.
 - Never compile in a checkout while a game started from it is running.

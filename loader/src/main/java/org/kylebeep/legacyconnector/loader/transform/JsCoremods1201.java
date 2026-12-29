@@ -529,6 +529,12 @@ final class JsCoremods1201 {
                   // a vanilla method the patch targets that 1.21.1 lacks, moved to the 1.21.1 method with the same slots (coremod-targets.tsv)
                   if (e && e.target && e.target.type === 'METHOD' && typeof lcRetargets !== 'undefined') {
                     var moved = lcRetargets[String(e.target['class']).split('.').join('/') + '.' + e.target.methodName + e.target.methodDesc];
+                    if (moved && moved.length > 3 && typeof e.transformer === 'function') {
+                      // the 1.21.1 method keeps other slots there: the adapter runs the patch on the old code it was written for and carries over what it added
+                      e.transformer = lcAdapters[moved[3]](key, moved, e.transformer, lcLog);
+                      e.target = {type: 'METHOD', 'class': moved[0].split('/').join('.'), methodName: moved[1], methodDesc: moved[2]};
+                      continue;
+                    }
                     if (moved) {
                       lcLog('Legacy Connector: legacy coremod patch ' + key + ' of ' + e.target['class'] + '.' + e.target.methodName
                           + ' moved to ' + moved[0] + '.' + moved[1] + moved[2] + ' (the 1.21.1 method with the same slots)');
@@ -558,19 +564,116 @@ final class JsCoremods1201 {
         return converted + GUARD;
     }
 
+    /**
+     * The adapters a {@code coremod-targets.tsv} row can name (its seventh column), for a patch whose slot numbers and anchors are those of the old method.
+     *
+     * <p>{@code jigsaw-elements}: the loop over a pool's elements in the jigsaw assembler's {@code tryPlacingChildren}. Up to 1.15.2 a mod adds a static hook
+     * {@code (List pieces, StructurePoolElement element)boolean} right after the loop takes its next element and goes on with the next one when the hook answers
+     * true (an element that may stand once in a structure). The patch runs on that loop as 1.14.4 and 1.15.2 compiled it (the element in slot 27, a label
+     * at the loop's head and after the store); the hook it added there is then called at the same place of the 1.21.1 loop, whatever slot holds the element
+     * now. A patch that adds anything else is skipped and logged, and the method stays as it is.
+     */
+    static final String ADAPTERS = """
+
+            var lcAdapters = (function () {
+              var N = 'org.objectweb.asm.tree.', Method = Java.type(N + 'MethodNode'), Insn = Java.type(N + 'InsnNode'), Var = Java.type(N + 'VarInsnNode');
+              var Call = Java.type(N + 'MethodInsnNode'), Field = Java.type(N + 'FieldInsnNode'), TypeInsn = Java.type(N + 'TypeInsnNode');
+              var Jump = Java.type(N + 'JumpInsnNode'), Label = Java.type(N + 'LabelNode'), Frame = Java.type(N + 'FrameNode'), List = Java.type(N + 'InsnList');
+              var POOLS = 'net/minecraft/world/level/levelgen/structure/pools/', ELEMENT = POOLS + 'StructurePoolElement', PLACER = POOLS + 'JigsawPlacement$Placer';
+              function oldElementLoop() {
+                var m = new Method(1, 'tryPlacingChildren', '()V', null, null), c = m.instructions;
+                var head = new Label(), body = new Label(), place = new Label(), end = new Label();
+                var add = [new Var(25, 10), new Call(185, 'java/util/Iterator', 'hasNext', '()Z', true), new Jump(153, end),
+                           new Var(25, 25), new Call(185, 'java/util/List', 'iterator', '()Ljava/util/Iterator;', true), new Var(58, 26),
+                           head, new Frame(3, 0, null, 0, null), new Var(25, 26), new Call(185, 'java/util/Iterator', 'hasNext', '()Z', true), new Jump(153, end),
+                           new Var(25, 26), new Call(185, 'java/util/Iterator', 'next', '()Ljava/lang/Object;', true), new TypeInsn(192, ELEMENT), new Var(58, 27),
+                           body, new Var(25, 27), new Field(178, POOLS + 'EmptyPoolElement', 'INSTANCE', 'L' + POOLS + 'EmptyPoolElement;'), new Jump(166, place),
+                           new Jump(167, end), place, new Frame(3, 0, null, 0, null), new Jump(167, head), end, new Frame(3, 0, null, 0, null), new Insn(177)];
+                for (var i = 0; i < add.length; i++) c.add(add[i]);
+                return {method: m, nodes: add, head: head, body: body, stored: add[14]};
+              }
+              // the hook call the patch added, or the reason it cannot be carried over
+              function elementHook(old) {
+                var list = old.method.instructions.toArray(), added = [], at = -1;
+                for (var i = 0, kept = 0; i < list.length; i++) {
+                  if (kept < old.nodes.length && list[i] === old.nodes[kept]) { kept++; continue; }
+                  if (list[i].getOpcode() < 0) continue;
+                  if (at < 0) at = kept;
+                  if (at !== kept) return 'it adds code in more than one place';
+                  added.push(list[i]);
+                }
+                if (kept < old.nodes.length) return 'it changes the loop itself';
+                if (added.length === 0) return 'it adds nothing to the loop over the elements';
+                // after the store (14), before or after the label that follows it (15)
+                var ops = added.map(function (n) { return n.getOpcode(); }).join(' ');
+                if (at !== 15 && at !== 16 || ops !== '25 180 25 184 153 167' && ops !== '25 180 25 184 154') return 'it adds other code than a check of the element';
+                var hook = added[3], skip = added[added.length - 1];
+                if (added[0]['var'] !== 0 || String(added[1].name) !== 'pieces' || added[2]['var'] !== 27) return 'its check takes other values';
+                if (String(hook.desc) !== '(Ljava/util/List;L' + ELEMENT + ';)Z') return 'its check is ' + hook.owner + '.' + hook.name + hook.desc;
+                if (skip.label !== old.head || added.length === 6 && added[4].label !== old.body) return 'its check does not go on with the next element';
+                return hook;
+              }
+              function real(n, step) { do { n = step > 0 ? n.getNext() : n.getPrevious(); } while (n !== null && n.getOpcode() < 0); return n; }
+              return {
+                'jigsaw-elements': function (key, moved, transformer, log) {
+                  function skipped(why) {
+                    log('Legacy Connector: skipped the legacy coremod patch ' + key + ' of ' + moved[0] + '.' + moved[1] + ': ' + why);
+                  }
+                  return function (method) {
+                    var old = oldElementLoop(), hook;
+                    try {
+                      var out = transformer(old.method);
+                      hook = out && out !== old.method ? 'it returns another method' : elementHook(old);
+                    } catch (e) {
+                      hook = 'it fails on the loop over the elements (' + e + ')';
+                    }
+                    if (typeof hook === 'string') { skipped(hook); return method; }
+                    var list = method.instructions.toArray(), stored = null, head = null;
+                    for (var i = 0; i < list.length; i++) {
+                      if (list[i].getOpcode() !== 192 || String(list[i].desc) !== ELEMENT) continue;
+                      var next = real(list[i], -1), store = real(list[i], 1);
+                      if (next === null || String(next.name) !== 'next' || String(next.owner) !== 'java/util/Iterator' || store === null || store.getOpcode() !== 58) continue;
+                      if (stored !== null) { skipped('the 1.21.1 method has more than one loop over elements'); return method; }
+                      var test = real(real(real(next, -1), -1), -1), load = test === null ? null : real(test, -1);
+                      if (load === null || String(test.name) !== 'hasNext' || load.getOpcode() !== 25) continue;
+                      for (head = load.getPrevious(); head !== null && head.getOpcode() < 0 && head.getType() !== 8;) head = head.getPrevious();
+                      if (head === null || head.getType() !== 8) { head = null; continue; }
+                      stored = store;
+                    }
+                    if (stored === null) { skipped('the 1.21.1 method has no loop over the elements'); return method; }
+                    var add = new List();
+                    add.add(new Var(25, 0));
+                    add.add(new Field(180, PLACER, 'pieces', 'Ljava/util/List;'));
+                    add.add(new Var(25, stored['var']));
+                    add.add(new Call(184, hook.owner, hook.name, hook.desc, hook.itf));
+                    add.add(new Jump(154, head));
+                    method.instructions.insert(stored, add);
+                    log('Legacy Connector: legacy coremod patch ' + key + ': its check ' + hook.owner + '.' + hook.name
+                        + ' is asked for every element of a jigsaw pool, as in the version it was written for', 'INFO');
+                    return method;
+                  };
+                }
+              };
+            })();
+            """;
+
     /** As {@link #guarded(String)}, with the retargets of {@code coremod-targets.tsv} that the script names defined for the guard. */
     static String guarded(String converted, Map<String, String[]> retargets) {
         StringBuilder defs = new StringBuilder();
+        boolean adapted = false;
         for (var e : retargets.entrySet()) {
             String key = e.getKey();
             String owner = key.substring(0, key.indexOf('.'));
             if (!converted.contains(owner.replace('/', '.')) && !converted.contains(owner)) continue;
             String[] v = e.getValue();
             defs.append(defs.isEmpty() ? "" : ",\n  ").append(js(key)).append(": [").append(js(v[0])).append(", ").append(js(v[1])).append(", ")
-                    .append(js(v[2])).append("]");
+                    .append(js(v[2]));
+            if (v.length > 3) defs.append(", ").append(js(v[3]));
+            defs.append("]");
+            adapted |= v.length > 3;
         }
         if (defs.isEmpty()) return guarded(converted);
-        return converted + "\nvar lcRetargets = {\n  " + defs + "\n};\n" + GUARD;
+        return converted + "\nvar lcRetargets = {\n  " + defs + "\n};\n" + (adapted ? ADAPTERS : "") + GUARD;
     }
 
     private static String js(String s) {

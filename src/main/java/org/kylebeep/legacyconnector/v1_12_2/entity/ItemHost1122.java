@@ -331,6 +331,7 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
     @Override
     public void lerpMotion(double x, double y, double z) {
         if (legacy != null && (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityFireworkRocket
+                || legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityEnderEye
                 || Hosts1122.overrides(legacy.getClass(), "setVelocity", double.class, double.class, double.class))) legacy.setVelocity(x, y, z);
         else super.lerpMotion(x, y, z);
     }

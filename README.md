@@ -339,7 +339,7 @@ All taken in a real NeoForge 1.21.1 client, with unmodified legacy mods that hav
 
 ## Building from source
 
-You need JDK 21:
+You need JDK 21 or 25 (the build uses the one in `JAVA_HOME`):
 
 ```sh
 ./gradlew bundleJar        # the distributable jar: build/dist/legacyconnector-<version>.jar

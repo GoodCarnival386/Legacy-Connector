@@ -4,3 +4,5 @@
 net/minecraft/client/color/block/BlockColor	getColor	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;I)I	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;I)I	-,org/kylebeep/legacyconnector/v1_13_2/migrate/ClientWorld1132.reader,-,-
 # LootCondition.testCondition(random, context): 1.14 asks a Predicate of the context, 1.16 its type as well
 net/minecraft/world/level/storage/loot/predicates/LootItemCondition	func_186618_a	(Ljava/util/Random;Lnet/minecraft/world/level/storage/loot/LootContext;)Z	interface:org/kylebeep/legacyconnector/v1_13_2/migrate/OldLootCondition1132
+# a biome layer's factory made the area of a window; since 1.14 it makes one for all cells (v1_13_2/world/Areas1132)
+org/kylebeep/legacyconnector/v1_16_5/newbiome/area/AreaFactory	make	(Lorg/kylebeep/legacyconnector/v1_13_2/world/AreaDimension1132;)Lorg/kylebeep/legacyconnector/v1_16_5/newbiome/area/Area;	interface:org/kylebeep/legacyconnector/v1_13_2/world/AreaFactory1132

@@ -29,7 +29,7 @@ public class LanguageManager implements IResourceManagerReloadListener {
         if (m == null) {
             var options = net.minecraft.client.Minecraft.getInstance().options;
             String code = options != null && options.languageCode != null ? options.languageCode : "en_us";
-            return of(code, null);
+            return of(code, org.kylebeep.legacyconnector.core.client.EarlyLanguages.all().get(code));
         }
         String code = m.getSelected();
         return of(code, m.getLanguage(code));
@@ -55,8 +55,7 @@ public class LanguageManager implements IResourceManagerReloadListener {
     }
 
     public void setCurrentLanguage(Language language) {
-        var m = modern();
-        if (language != null && m != null) m.setSelected(language.getLanguageCode());
+        if (language != null) org.kylebeep.legacyconnector.core.client.EarlyLanguages.select(language.getLanguageCode());
     }
 
     /** Whether the font has to use the unicode pages (the player forced it). */
@@ -70,12 +69,12 @@ public class LanguageManager implements IResourceManagerReloadListener {
 
     public java.util.SortedSet<Language> getLanguages() {
         java.util.SortedSet<Language> out = new java.util.TreeSet<>();
-        modern().getLanguages().forEach((code, info) -> out.add(of(code, info)));
+        org.kylebeep.legacyconnector.core.client.EarlyLanguages.all().forEach((code, info) -> out.add(of(code, info)));
         return out;
     }
 
     public Language getLanguage(String code) {
-        var info = modern().getLanguage(code);
+        var info = org.kylebeep.legacyconnector.core.client.EarlyLanguages.all().get(code);
         return info == null ? null : of(code, info);
     }
 
