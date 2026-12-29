@@ -30,6 +30,8 @@ public final class ClientArrays {
     private static final Pointer EDGE = new Pointer(), FOG = new Pointer(), SECONDARY = new Pointer();
     /** The coordinates of the lightmap's unit: each vertex's own light. */
     private static final Pointer LIGHT = new Pointer();
+    /** What GL_CLIENT_VERTEX_ARRAY_BIT saves. */
+    private static final Pointer[] ALL = {VERTEX, NORMAL, TEXCOORD, COLOR, LIGHT, EDGE, FOG, SECONDARY};
     /** glClientActiveTexture: the unit {@link #TEXTURE_COORD_ARRAY} calls mean (0 the texture, 1 the lightmap). */
     private static int clientUnit;
 
@@ -374,8 +376,8 @@ public final class ClientArrays {
             SAVED.push(new Saved(null, 0, 0, 0, store));
             return;
         }
-        Pointer[] now = {VERTEX, NORMAL, TEXCOORD, COLOR, LIGHT}, kept = new Pointer[now.length];
-        for (int i = 0; i < now.length; i++) (kept[i] = new Pointer()).set(now[i]);
+        Pointer[] kept = new Pointer[ALL.length];
+        for (int i = 0; i < ALL.length; i++) (kept[i] = new Pointer()).set(ALL[i]);
         SAVED.push(new Saved(kept, boundArray, boundElements, clientUnit, store));
     }
 
@@ -385,8 +387,7 @@ public final class ClientArrays {
         Saved s = SAVED.pop();
         if (s.store != null) PixelTransfer.restoreStore(s.store);
         if (s.pointers == null) return;
-        Pointer[] now = {VERTEX, NORMAL, TEXCOORD, COLOR, LIGHT};
-        for (int i = 0; i < now.length; i++) now[i].set(s.pointers[i]);
+        for (int i = 0; i < ALL.length; i++) ALL[i].set(s.pointers[i]);
         boundArray = alive(s.array);
         boundElements = alive(s.elements);
         clientUnit = s.unit;

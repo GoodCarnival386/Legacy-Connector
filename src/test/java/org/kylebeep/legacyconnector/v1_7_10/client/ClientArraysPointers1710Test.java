@@ -84,6 +84,22 @@ class ClientArraysPointers1710Test {
         ClientArrays.deleteBuffer(id);
     }
 
+    @Test
+    void edgesFogAndSecondaryColourComeBackToo() {
+        int[] arrays = {ClientArrays.EDGE_FLAG_ARRAY, ClientArrays.FOG_COORD_ARRAY, ClientArrays.SECONDARY_COLOR_ARRAY};
+        GL11.glPushClientAttrib(2);
+        for (int array : arrays) {
+            ClientArrays.setPointer(array, 1, SHORT, 0, ShortBuffer.wrap(new short[] {1, 2}));
+            ClientArrays.enable(array, true);
+        }
+        GL11.glPopClientAttrib();
+        try {
+            for (int array : arrays) assertEquals(false, ClientArrays.hasArray(array), "array " + array);
+        } finally {
+            for (int array : arrays) ClientArrays.enable(array, false);
+        }
+    }
+
     private static String drawn() {
         StringBuilder out = new StringBuilder();
         ClientArrays.draw(7, 0, 2, new ClientArrays.Emitter() {
