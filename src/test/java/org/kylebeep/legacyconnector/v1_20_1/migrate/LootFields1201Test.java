@@ -62,7 +62,7 @@ class LootFields1201Test {
         var function = (LootItemConditionalFunction) SetItemCountFunction.setCount(ConstantValue.exactly(2)).when(ExplosionCondition.survivesExplosion()).build();
         assertEquals(1, LootFields1201.conditions(function).length);
         var all = AllOfCondition.allOf(ExplosionCondition.survivesExplosion(), WeatherCheck.weather()).build();
-        assertEquals(2, LootFields1201.terms(all).length);
+        assertEquals(2, LootFields1201.terms((net.minecraft.world.level.storage.loot.predicates.CompositeLootItemCondition) all).length);
     }
 
     @Test

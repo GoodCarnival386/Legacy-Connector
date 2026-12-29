@@ -320,7 +320,8 @@ class RetypedShadows1201Test {
             if (!e.getKey().matches("(net/minecraft|com/mojang)/.*\\$\\d+")) continue;
             rows++;
             boolean gone = e.getValue().endsWith("$gone");
-            assertEquals(!gone, McMembers1201.get(e.getValue()) != null, e.toString());
+            // the member index leaves the Realms classes out
+            if (!e.getKey().startsWith("com/mojang/realmsclient/")) assertEquals(!gone, McMembers1201.get(e.getValue()) != null, e.toString());
             assertTrue(taken.add(e.getValue()), e.toString());
         }
         assertTrue(rows > 40, rows + " rows");
