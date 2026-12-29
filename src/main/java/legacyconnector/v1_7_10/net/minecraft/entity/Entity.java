@@ -1192,12 +1192,16 @@ public abstract class Entity implements ICommandSender {
 
     public static void mcc$set$noClip(Entity e, boolean v) {
         var m = e.mcc$entity;
+        e.mcc$local_noClip = v;
         if (m != null) {
             if (!v && m.isSpectator()) return;
             m.noPhysics = v;
-        } else {
-            e.mcc$local_noClip = v;
         }
+    }
+
+    /** What legacy code last wrote as noClip. A player's own field is set to {@code isSpectator()} at the start of every tick now; 1.7.10 left it alone. */
+    public static boolean mcc$heldNoClip(Entity e) {
+        return e.mcc$local_noClip;
     }
 
     public static boolean mcc$get$ignoreFrustumCheck(Entity e) {
