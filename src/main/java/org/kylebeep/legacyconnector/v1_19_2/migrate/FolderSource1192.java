@@ -45,7 +45,7 @@ public final class FolderSource1192 extends FolderRepositorySource implements Re
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                Class<?> declares = type.getMethod("loadPacks", Consumer.class, PackConstructor1192.class).getDeclaringClass();
+                Class<?> declares = org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "loadPacks", Consumer.class, PackConstructor1192.class);
                 return declares != FolderRepositorySource.class && declares != RepositorySource1192.class;
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;

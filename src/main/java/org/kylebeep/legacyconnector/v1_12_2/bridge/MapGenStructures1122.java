@@ -192,7 +192,7 @@ public final class MapGenStructures1122 {
     /** True when the generator class places its structures its own way (overrides the per-chunk generation). */
     private static boolean ownPlacement(Class<?> type) {
         try {
-            return Declared.publicMethod(type, "generateStructure", World.class, Random.class, ChunkPos.class).getDeclaringClass() != MapGenStructure.class;
+            return Declared.publicOwner(type, "generateStructure", World.class, Random.class, ChunkPos.class) != MapGenStructure.class;
         } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
             return true;
         }
@@ -218,7 +218,7 @@ public final class MapGenStructures1122 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return Declared.publicMethod(type, "generateStructure", World.class, Random.class, StructureBoundingBox.class).getDeclaringClass() != StructureStart.class;
+                return Declared.publicOwner(type, "generateStructure", World.class, Random.class, StructureBoundingBox.class) != StructureStart.class;
             } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
                 return true;
             }

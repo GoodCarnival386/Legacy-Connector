@@ -142,8 +142,8 @@ public class EffectRenderer {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                Class<?> owner = type.getMethod("renderParticle", Tessellator.class, float.class, float.class, float.class, float.class, float.class,
-                        float.class).getDeclaringClass();
+                Class<?> owner = org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "renderParticle", Tessellator.class, float.class, float.class, float.class, float.class, float.class,
+                        float.class);
                 return owner.getName().startsWith("legacyconnector.v1_7_10.net.minecraft.") && owner != EntityLargeExplodeFX.class;
             } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
                 return false;
@@ -220,8 +220,8 @@ public class EffectRenderer {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("renderParticles", Entity.class, float.class).getDeclaringClass() != EffectRenderer.class
-                        || type.getMethod("renderLitParticles", Entity.class, float.class).getDeclaringClass() != EffectRenderer.class;
+                return org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "renderParticles", Entity.class, float.class) != EffectRenderer.class
+                        || org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "renderLitParticles", Entity.class, float.class) != EffectRenderer.class;
             } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
                 return false;
             }
