@@ -4,8 +4,6 @@ import org.kylebeep.legacyconnector.core.flags.Flags;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,7 +15,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import org.kylebeep.legacyconnector.core.LegacyModRecord;
 import org.kylebeep.legacyconnector.core.LegacyMods;
-import org.kylebeep.legacyconnector.util.Declared;
+import org.kylebeep.legacyconnector.util.OwnMethods;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -1955,7 +1953,7 @@ public final class CoremodSites {
     }
 
     /** The guard of a hook on its entity parameter (the one the place fills from its entity value), or null. */
-    private static CoremodHookGuard guardOf(Class<?> owner, Method method, int[] from, Class<?>[] offered) {
+    private static CoremodHookGuard guardOf(Class<?> owner, OwnMethods.Sig method, int[] from, Class<?>[] offered) {
         for (int i = 0; i < from.length; i++) {
             if (from[i] >= 0 && offered[from[i]].getName().endsWith(".net.minecraft.entity.Entity")) return CoremodHookGuard.of(owner, method, i);
         }
@@ -2216,11 +2214,14 @@ public final class CoremodSites {
             // an instance hook: the method is called on what the coremod's static getter answers (asked at every call: a singleton made late)
             boolean instance = l.op.startsWith(INSTANCE);
             String[] params = parameters(l.desc);
-            Method method = null;
-            for (Method m : Declared.methods(owner)) {
-                if (Modifier.isStatic(m.getModifiers()) == instance || !m.getName().equals(l.name) || m.getParameterCount() != params.length) continue;
+            // only the methods of that name: the patched game called the hook itself, so another method of the class that names a client class
+            // (its rendering hooks, on a dedicated server) or a class of an absent mod was never looked at
+            List<OwnMethods.Shape> named = OwnMethods.named(owner, l.name);
+            OwnMethods.Shape method = null;
+            for (OwnMethods.Shape m : named) {
+                if (m.sig().isStatic() == instance || m.type().parameterCount() != params.length) continue;
                 boolean same = true;
-                for (int i = 0; i < params.length && same; i++) same = legacyName(m.getParameterTypes()[i]).equals(params[i]);
+                for (int i = 0; i < params.length && same; i++) same = legacyName(m.type().parameterType(i)).equals(params[i]);
                 if (same) {
                     method = m;
                     break;
@@ -2229,8 +2230,8 @@ public final class CoremodSites {
             if (method == null) {
                 // older versions: a parameter class the forward layer renamed; the only static method of that name and size is the hook
                 int n = 0;
-                for (Method m : Declared.methods(owner)) {
-                    if (Modifier.isStatic(m.getModifiers()) != instance && m.getName().equals(l.name) && m.getParameterCount() == params.length && n++ == 0) method = m;
+                for (OwnMethods.Shape m : named) {
+                    if (m.sig().isStatic() != instance && m.type().parameterCount() == params.length && n++ == 0) method = m;
                 }
                 if (n != 1) method = null;
             }
@@ -2239,11 +2240,11 @@ public final class CoremodSites {
                 return null;
             }
             // returns(Object.class): any reference type (a hook that builds an object of its own mod, e.g. an event to post)
-            if (result != null && (result == Object.class ? method.getReturnType().isPrimitive() || method.getReturnType() == void.class : method.getReturnType() != result)) {
-                LOG.debug("Coremod hook {}.{}{} returns {}, this place wants {}", className, l.name, l.desc, method.getReturnType(), result);
+            if (result != null && (result == Object.class ? method.type().returnType().isPrimitive() : method.type().returnType() != result)) {
+                LOG.debug("Coremod hook {}.{}{} returns {}, this place wants {}", className, l.name, l.desc, method.type().returnType(), result);
                 return null;
             }
-            Class<?>[] types = method.getParameterTypes();
+            Class<?>[] types = method.type().parameterArray();
             int[] from = new int[types.length];
             Class<?>[] narrowed = new Class<?>[types.length];
             Object[] fixed = new Object[types.length];
@@ -2274,9 +2275,7 @@ public final class CoremodSites {
             // every reference parameter fits only values of its type: a hook typed narrower than its site's value (a mob hook given a
             // living entity that is no EntityLiving, which the patched 1.7.10 class never passed it) does not apply to that value
             for (int i = 0; i < types.length; i++) if (from[i] >= 0 && narrowed[i] == null && !types[i].isPrimitive()) narrowed[i] = types[i];
-            method.setAccessible(true);
-            // fixed arity: a varargs hook (RandomPatches' particle hook ends in int...) would otherwise take its array as one element to collect
-            MethodHandle handle = MethodHandles.lookup().unreflect(method).asFixedArity();
+            MethodHandle handle = method.handle();
             if (instance) {
                 MethodHandle getter = getter(l.op.substring(INSTANCE.length()), owner);
                 if (getter == null) {
@@ -2287,16 +2286,16 @@ public final class CoremodSites {
             }
             handle = handle.asType(handle.type().generic().changeReturnType(Object.class)).asSpreader(Object[].class, types.length)
                     .asType(MethodType.methodType(Object.class, Object[].class));
-            return new Bound(className + "." + l.name + l.desc, handle, from, narrowed, fixed, combiner, owner.getClassLoader(), combiner ? null : guardOf(owner, method, from, offered),
+            return new Bound(className + "." + l.name + l.desc, handle, from, narrowed, fixed, combiner, owner.getClassLoader(), combiner ? null : guardOf(owner, method.sig(), from, offered),
                     instance ? "" : l.op);
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+        } catch (LinkageError | RuntimeException e) {
             LOG.warn("Coremod hook {}.{} is not available: {}", className, l.name, e.toString());
             return null;
         }
     }
 
     /** The static no-argument method {@code <owner>.<name>()<desc>} (owner in internal form) that answers an instance hook's receiver, or null. */
-    private static MethodHandle getter(String spec, Class<?> receiver) throws IllegalAccessException {
+    private static MethodHandle getter(String spec, Class<?> receiver) {
         int paren = spec.indexOf('(');
         int dot = paren < 0 ? -1 : spec.lastIndexOf('.', paren);
         if (dot <= 0 || !spec.startsWith("()", paren)) return null;
@@ -2307,11 +2306,8 @@ public final class CoremodSites {
             return null;
         }
         String name = spec.substring(dot + 1, paren);
-        for (Method m : Declared.methods(owner)) {
-            if (Modifier.isStatic(m.getModifiers()) && m.getName().equals(name) && m.getParameterCount() == 0 && receiver.isAssignableFrom(m.getReturnType())) {
-                m.setAccessible(true);
-                return MethodHandles.lookup().unreflect(m);
-            }
+        for (OwnMethods.Shape m : OwnMethods.named(owner, name)) {
+            if (m.sig().isStatic() && m.type().parameterCount() == 0 && receiver.isAssignableFrom(m.type().returnType())) return m.handle();
         }
         return null;
     }
