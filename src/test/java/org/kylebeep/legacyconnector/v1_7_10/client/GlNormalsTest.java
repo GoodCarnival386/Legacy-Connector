@@ -63,6 +63,30 @@ class GlNormalsTest {
         check(new float[] {0.68F, 0.68F, 0.74F, 0.74F, 0.74F, 0.74F}, p.last(), SlotLight.WORLD, true);
     }
 
+    /**
+     * 1.7.10 (Thermal Expansion 4.1.5's Cache, CoFHCore's renderItemOnBlockSide): GL_RESCALE_NORMAL is off, the lights are the slot's, set under the flattened
+     * matrix. The values are worked out apart from this code, from the matrices read in the mods and in ForgeHooksClient.renderInventoryItem. Order: the three
+     * faces turned away and the three seen (top, front left, front right) in turns.
+     */
+    @Test
+    void aBlocksIconOf1710() {
+        check1710(1 / 128F, new float[] {0.40F, 1.00F, 1.00F, 1.00F, 1.00F, 1.00F}, new float[] {0.40F, 0.642F, 0.475F, 0.47F, 0.47F, 0.41F});
+        check1710(1 / 32F, new float[] {0.40F, 1.00F, 1.00F, 1.00F, 1.00F, 0.564F}, new float[] {0.40F, 0.462F, 0.419F, 0.418F, 0.418F, 0.403F});
+    }
+
+    private static void check1710(float scale, float[] plain, float[] rescaled) {
+        PoseStack p = new PoseStack();
+        p.scale(scale, scale, -1 / 1024F);
+        p.mulPose(Axis.ZP.rotationDegrees(180));
+        SlotLight.Lights own = SlotLight.Lights.underGui(p.last().pose());
+        p.scale(10, 10, 10);
+        p.scale(1, 1, -1);
+        p.mulPose(Axis.XP.rotationDegrees(210));
+        p.mulPose(Axis.YP.rotationDegrees(-45));
+        check(plain, p.last(), own, false);
+        check(rescaled, p.last(), own, true);
+    }
+
     /** In the Nether today's two lights stand opposite each other, the old ones did not: every old brightness still has a normal that takes it. */
     @Test
     void theNethersLightsGiveTheOldBrightnessToo() {
