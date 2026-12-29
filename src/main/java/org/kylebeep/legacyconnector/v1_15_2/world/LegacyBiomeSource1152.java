@@ -138,8 +138,10 @@ public abstract class LegacyBiomeSource1152 extends BiomeSource {
 
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        Stream<Holder<Biome>> named = possibleBiomes.stream().filter(Objects::nonNull).map(Biomes1165::holder).distinct();
-        return told && !moreThanTold() ? named : withEveryBiome(named.toList()).stream();
+        // the mod's set is in another order at every start (a biome hashes by identity)
+        Set<Holder<Biome>> named = org.kylebeep.legacyconnector.core.worldgen.PossibleBiomes.with(List.of(),
+                possibleBiomes.stream().filter(Objects::nonNull).map(Biomes1165::holder).toList());
+        return told && !moreThanTold() ? named.stream() : withEveryBiome(named).stream();
     }
 
     /** Whether the set given to the constructor may lack biomes the source answers (a mod's subclass of a game source, which fixes its own set). */
