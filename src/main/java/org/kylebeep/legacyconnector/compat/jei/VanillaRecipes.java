@@ -63,7 +63,7 @@ final class VanillaRecipes {
 
     /** A plugin's recipe in the vanilla crafting category as the modern crafting recipe JEI shows (shaped when the wrapper says so). */
     static net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe> crafting(IRecipeWrapper w, int n) {
-        var ing = new Jei1122Bridge.Ingredients();
+        var ing = new Jei1122Host.Ingredients();
         w.getIngredients(ing);
         List<List<?>> inputs = ing.inputs.getOrDefault(ItemStack.class, List.of());
         List<List<?>> outputs = ing.outputs.getOrDefault(ItemStack.class, List.of());
@@ -86,7 +86,7 @@ final class VanillaRecipes {
 
     /** A plugin's recipe in the vanilla smelting category: one input, one output. */
     static net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.SmeltingRecipe> smelting(IRecipeWrapper w, int n) {
-        var ing = new Jei1122Bridge.Ingredients();
+        var ing = new Jei1122Host.Ingredients();
         w.getIngredients(ing);
         List<List<?>> inputs = ing.inputs.getOrDefault(ItemStack.class, List.of());
         List<List<?>> outputs = ing.outputs.getOrDefault(ItemStack.class, List.of());
