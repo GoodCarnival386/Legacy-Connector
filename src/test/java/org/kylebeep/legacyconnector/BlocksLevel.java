@@ -164,7 +164,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
         @Override
         public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos, EntityCreationType type) {
-            return in.writes ? null : super.getBlockEntity(pos, type);
+            return in.madeTiles != null ? in.getBlockEntity(pos) : in.writes ? null : super.getBlockEntity(pos, type);
         }
     }
 

@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.core;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -29,5 +30,87 @@ class NeighbourUpdatesTest {
         assertFalse(NeighbourUpdates.besideMissing(new BlockPos(8, 64, -8), (cx, cz) -> {
             throw new AssertionError("asked for a chunk");
         }));
+    }
+
+    /** Up to 1.12 a write without flag 1 told nobody: what stands beside it stays, but still connects. */
+    @Test
+    void aQuietWriteTakesNothingAway() {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        var fence = net.minecraft.world.level.block.Blocks.OAK_FENCE.defaultBlockState();
+        int after = NeighbourUpdates.quiet(2) & ~33; // as the game hands the flags on
+        assertTrue(NeighbourUpdates.stays(fence, air, after));
+        assertFalse(NeighbourUpdates.stays(fence, fence.setValue(net.minecraft.world.level.block.FenceBlock.NORTH, true), after));
+        assertFalse(NeighbourUpdates.stays(fence, air, NeighbourUpdates.quiet(3) & ~33));
+        org.junit.jupiter.api.Assertions.assertEquals(2, NeighbourUpdates.quiet(2) & 0xFFFF);
+        org.junit.jupiter.api.Assertions.assertEquals(18, NeighbourUpdates.quiet(18));
+    }
+
+    /** When the mod tells them, what has no support goes; an observer hears nothing of the question. */
+    @Test
+    void aToldBlockWithoutSupportGoes() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        var at = new BlockPos(5, 64, 5);
+        var torch = net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState();
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        var upper = net.minecraft.world.level.block.Blocks.OAK_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+        var bare = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of());
+        var floor = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of(at.below(), stone));
+        assertTrue(NeighbourUpdates.told(torch, bare, at).isAir());
+        assertFalse(NeighbourUpdates.told(torch, floor, at).isAir());
+        assertTrue(NeighbourUpdates.told(upper, floor, at).isAir());
+        assertFalse(NeighbourUpdates.told(stone, bare, at).isAir());
+        assertFalse(NeighbourUpdates.told(net.minecraft.world.level.block.Blocks.OBSERVER.defaultBlockState(), bare, at).isAir());
+    }
+
+    /** {@code BlockVine.recheckGrownSides}: told, it keeps the sides that hang on something; a quiet write takes none. */
+    @Test
+    void aVineKeepsTheSidesThatHold() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        var at = new BlockPos(5, 64, 5);
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        var one = net.minecraft.world.level.block.Blocks.VINE.defaultBlockState().setValue(net.minecraft.world.level.block.VineBlock.NORTH, true);
+        var two = one.setValue(net.minecraft.world.level.block.VineBlock.EAST, true);
+        var wall = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of(at.north(), stone));
+        assertEquals(one, NeighbourUpdates.told(two, wall, at));
+        assertEquals(one, NeighbourUpdates.told(one, wall, at));
+        assertTrue(NeighbourUpdates.told(two, org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of()), at).isAir());
+        assertTrue(NeighbourUpdates.stays(two, one, NeighbourUpdates.quiet(2)));
+        assertFalse(NeighbourUpdates.stays(two, one, 3));
+    }
+
+    /** {@code BlockBed.neighborChanged}: half a bed goes when it is told, though it needs no ground. */
+    @Test
+    void halfABedGoes() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        var at = new BlockPos(5, 64, 5);
+        var part = net.minecraft.world.level.block.BedBlock.PART;
+        var foot = net.minecraft.world.level.block.Blocks.RED_BED.defaultBlockState(); // facing north
+        var head = foot.setValue(part, net.minecraft.world.level.block.state.properties.BedPart.HEAD);
+        assertTrue(NeighbourUpdates.told(foot, org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of()), at).isAir());
+        assertTrue(NeighbourUpdates.told(head, org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of(at.north(), foot)), at).isAir());
+        assertEquals(foot, NeighbourUpdates.told(foot, org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of(at.north(), head)), at));
+        assertEquals(head, NeighbourUpdates.told(head, org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of(at.south(), foot)), at));
+    }
+
+    /** {@code BlockBush.updateTick}: plants looked for their ground without being told; the look comes at a time the place gives, 1365 ticks away on average. */
+    @Test
+    void plantsLookThemselves() {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        for (var plant : new net.minecraft.world.level.block.Block[] {net.minecraft.world.level.block.Blocks.SHORT_GRASS, net.minecraft.world.level.block.Blocks.POPPY,
+                net.minecraft.world.level.block.Blocks.TALL_GRASS, net.minecraft.world.level.block.Blocks.DEAD_BUSH, net.minecraft.world.level.block.Blocks.WHEAT,
+                net.minecraft.world.level.block.Blocks.COCOA, net.minecraft.world.level.block.Blocks.SUGAR_CANE}) assertTrue(NeighbourUpdates.checksItself(plant.defaultBlockState()), plant.toString());
+        for (var other : new net.minecraft.world.level.block.Block[] {net.minecraft.world.level.block.Blocks.VINE, net.minecraft.world.level.block.Blocks.TORCH,
+                net.minecraft.world.level.block.Blocks.OAK_DOOR}) assertFalse(NeighbourUpdates.checksItself(other.defaultBlockState()), other.toString());
+        long sum = 0;
+        for (int i = 0; i < 4096; i++) {
+            var at = new BlockPos(i & 63, 64, i >> 6);
+            int delay = NeighbourUpdates.delay(at, 3);
+            assertTrue(delay >= 1 && delay <= 2730, "" + delay);
+            assertEquals(delay, NeighbourUpdates.delay(at, 3));
+            sum += delay;
+        }
+        assertTrue(sum / 4096 > 1200 && sum / 4096 < 1530, "" + sum / 4096);
     }
 }

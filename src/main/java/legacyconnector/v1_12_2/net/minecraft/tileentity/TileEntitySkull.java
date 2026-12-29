@@ -9,7 +9,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.ITickable;
  * floor and the player profile of a player head (completed with its skin from the session service). A head of the game is seen
  * through a view of the modern head.
  */
-public class TileEntitySkull extends TileEntity implements ITickable, org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.Refreshable {
+public class TileEntitySkull extends TileEntity implements ITickable, org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.Refreshable, org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock {
     private int skullType;
     private int skullRotation;
     private GameProfile playerProfile;
@@ -18,7 +18,7 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
     private static com.mojang.authlib.minecraft.MinecraftSessionService sessionService;
     /** The server's profile cache as set by the server (the game's own cache answers lookups). */
     private static legacyconnector.v1_12_2.net.minecraft.server.management.PlayerProfileCache profileCache;
-    private final net.minecraft.world.level.block.entity.SkullBlockEntity mcc$skull;
+    private net.minecraft.world.level.block.entity.SkullBlockEntity mcc$skull;
 
     public TileEntitySkull() {
         this.mcc$skull = null;
@@ -48,6 +48,27 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
         playerProfile = owner == null ? null : owner.gameProfile();
     }
 
+    @Override
+    public void mcc$from(net.minecraft.world.level.block.state.BlockState state) {
+        skullType = Math.max(0, org.kylebeep.legacyconnector.core.flatten.ToldByTile.headKind(state));
+        if (state.hasProperty(net.minecraft.world.level.block.SkullBlock.ROTATION)) skullRotation = state.getValue(net.minecraft.world.level.block.SkullBlock.ROTATION);
+    }
+
+    @Override
+    public net.minecraft.world.level.block.state.BlockState mcc$told(net.minecraft.world.level.block.state.BlockState now) {
+        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.head(now, skullType, skullRotation);
+    }
+
+    /** What this head is goes into the game's one it is the view of: its kind is a block of its own today. */
+    private void mcc$write() {
+        if (mcc$skull == null) return;
+        var now = org.kylebeep.legacyconnector.core.flatten.ToldByTile.head(world == null ? null : world.mcc$access(), mcc$skull, skullType, skullRotation, playerProfile);
+        if (now == mcc$skull) return;
+        mcc$skull = now;
+        mcc$host = now;
+        org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.adopt(now, this);
+    }
+
     public static void setSessionService(com.mojang.authlib.minecraft.MinecraftSessionService sessionServiceIn) {
         sessionService = sessionServiceIn;
     }
@@ -63,7 +84,7 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
         compound.setByte("SkullType", (byte) (skullType & 255));
         compound.setByte("Rot", (byte) (skullRotation & 255));
         if (playerProfile != null) {
-            compound.setString("ExtraType", playerProfile.getName() == null ? "" : playerProfile.getName());
+            compound.setTag("Owner", legacyconnector.v1_12_2.net.minecraft.nbt.NBTUtil.writeGameProfile(new NBTTagCompound(), playerProfile));
         }
         return compound;
     }
@@ -73,13 +94,16 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
         super.readFromNBT(compound);
         skullType = compound.getByte("SkullType");
         skullRotation = compound.getByte("Rot");
-        if (skullType == 3 && compound.hasKey("ExtraType", 8)) {
+        if (skullType == 3 && compound.hasKey("Owner", 10)) {
+            playerProfile = legacyconnector.v1_12_2.net.minecraft.nbt.NBTUtil.readGameProfileFromNBT(compound.getCompoundTag("Owner"));
+        } else if (skullType == 3 && compound.hasKey("ExtraType", 8)) {
             String s = compound.getString("ExtraType");
             if (!s.isEmpty()) {
                 playerProfile = new GameProfile(net.minecraft.Util.NIL_UUID, s);
                 updatePlayerProfile();
             }
         }
+        mcc$write();
     }
 
     /** The dragon head's jaw moves while it is powered. */
@@ -111,13 +135,14 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
     public void setType(int type) {
         this.skullType = type;
         this.playerProfile = null;
+        mcc$write();
     }
 
     public void setPlayerProfile(GameProfile playerProfile) {
         this.skullType = 3;
         this.playerProfile = playerProfile;
         updatePlayerProfile();
-        if (mcc$skull != null && playerProfile != null) mcc$skull.setOwner(new net.minecraft.world.item.component.ResolvableProfile(playerProfile));
+        mcc$write();
     }
 
     private void updatePlayerProfile() {
@@ -140,19 +165,20 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
 
     public void setSkullRotation(int rotation) {
         this.skullRotation = rotation;
+        mcc$write();
     }
 
     @Override
     public void mirror(legacyconnector.v1_12_2.net.minecraft.util.Mirror mirrorIn) {
         if (world != null && world.getBlockState(pos).getValue(legacyconnector.v1_12_2.net.minecraft.block.BlockDirectional.FACING) == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP) {
-            skullRotation = mirrorIn.mirrorRotation(skullRotation, 16);
+            setSkullRotation(mirrorIn.mirrorRotation(skullRotation, 16));
         }
     }
 
     @Override
     public void rotate(legacyconnector.v1_12_2.net.minecraft.util.Rotation rotationIn) {
         if (world != null && world.getBlockState(pos).getValue(legacyconnector.v1_12_2.net.minecraft.block.BlockDirectional.FACING) == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP) {
-            skullRotation = rotationIn.rotate(skullRotation, 16);
+            setSkullRotation(rotationIn.rotate(skullRotation, 16));
         }
     }
 

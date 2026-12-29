@@ -5,9 +5,10 @@ import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 
 /** 1.12.2's note block tile entity: the note (0-24) and playing it with the instrument of the block below (mods' note blocks extend it). */
-public class TileEntityNote extends TileEntity implements org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.Refreshable {
+public class TileEntityNote extends TileEntity implements org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.Refreshable, org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock {
     public byte note;
     public boolean previousRedstoneState;
+    private boolean mcc$ofGame;
 
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound compound) {
@@ -23,6 +24,33 @@ public class TileEntityNote extends TileEntity implements org.kylebeep.legacycon
         note = compound.getByte("note");
         note = (byte) Math.max(0, Math.min(24, note));
         previousRedstoneState = compound.getBoolean("powered");
+        mcc$write();
+    }
+
+    @Override
+    public void markDirty() {
+        mcc$write();
+        super.markDirty();
+    }
+
+    @Override
+    public void mcc$from(net.minecraft.world.level.block.state.BlockState state) {
+        if (state.hasProperty(net.minecraft.world.level.block.NoteBlock.NOTE)) note = state.getValue(net.minecraft.world.level.block.NoteBlock.NOTE).byteValue();
+    }
+
+    @Override
+    public net.minecraft.world.level.block.state.BlockState mcc$told(net.minecraft.world.level.block.state.BlockState now) {
+        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.note(now, note);
+    }
+
+    /** The note goes into the game's note block this is the view of. */
+    private void mcc$write() {
+        var level = !mcc$ofGame || world == null || pos == null ? null : world.mcc$access();
+        if (level == null || level.isClientSide()) return;
+        var p = new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ());
+        var state = level.getBlockState(p);
+        var then = org.kylebeep.legacyconnector.core.flatten.ToldByTile.note(state, note);
+        if (then != state) level.setBlock(p, then, 3);
     }
 
     /** A view of a game note block (it keeps its note in the block state): the note is read from there. */
@@ -32,6 +60,7 @@ public class TileEntityNote extends TileEntity implements org.kylebeep.legacycon
         var level = world == null ? null : world.mcc$access();
         if (level == null || pos == null) return;
         var state = level.getBlockState(new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
+        mcc$ofGame = state.getBlock() instanceof net.minecraft.world.level.block.NoteBlock;
         if (state.hasProperty(net.minecraft.world.level.block.NoteBlock.NOTE)) note = state.getValue(net.minecraft.world.level.block.NoteBlock.NOTE).byteValue();
         if (state.hasProperty(net.minecraft.world.level.block.NoteBlock.POWERED)) previousRedstoneState = state.getValue(net.minecraft.world.level.block.NoteBlock.POWERED);
     }

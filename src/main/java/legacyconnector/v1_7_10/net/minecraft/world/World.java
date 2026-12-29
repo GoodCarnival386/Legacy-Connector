@@ -1556,6 +1556,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         state = mcc$pairDoorHalves(p, state);
         state = mcc$turnFromWalls(p, state);
         state = mcc$pairChests(p, state, flags);
+        // the same old block written again keeps its tile entity (Chunk.func_150807_a), and with it the plant, the head's kind, the pitch
+        if (state.hasBlockEntity() || org.kylebeep.legacyconnector.core.flatten.ToldByTile.alone(state)) {
+            state = org.kylebeep.legacyconnector.core.flatten.ToldByTile.stays(genLevel.getBlockState(p), state);
+        }
         if (meta == 0) state = mcc$attachTorch(p, state);
         // a waterloggable block written into water holds it (a generator's stairs in the sea, a mod's ladder placed underwater), as modern placement does
         state = org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyWaterlogging.inWater(state, genLevel, p);
@@ -2434,7 +2438,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     public void notifyBlocksOfNeighborChange(int x, int y, int z, Block block) {
         if (editingBlocks) return;
-        org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(lvl(), pos(x, y, z), () -> lvl().blockUpdated(pos(x, y, z), BlockBridge.modernBlock(block)));
+        org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(lvl(), pos(x, y, z), () -> {
+            lvl().blockUpdated(pos(x, y, z), BlockBridge.modernBlock(block));
+            org.kylebeep.legacyconnector.core.NeighbourUpdates.dropUnsupported(lvl(), pos(x, y, z), null);
+        });
     }
 
     public void notifyBlocksOfNeighborChange(int x, int y, int z, Block block, int skipSide) {
@@ -2442,13 +2449,19 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         Level level = mcc$liveLevel();
         if (level == null) return;
         Direction skip = skipSide >= 0 && skipSide < 6 ? Direction.from3DDataValue(skipSide) : null;
-        org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(level, pos(x, y, z), () -> level.updateNeighborsAtExceptFromFacing(pos(x, y, z), BlockBridge.modernBlock(block), skip));
+        org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(level, pos(x, y, z), () -> {
+            level.updateNeighborsAtExceptFromFacing(pos(x, y, z), BlockBridge.modernBlock(block), skip);
+            org.kylebeep.legacyconnector.core.NeighbourUpdates.dropUnsupported(level, pos(x, y, z), skip);
+        });
     }
 
     public void notifyBlockOfNeighborChange(int x, int y, int z, Block block) {
         if (editingBlocks) return;
         Level level = mcc$liveLevel();
-        if (level != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(level, pos(x, y, z), () -> level.neighborChanged(pos(x, y, z), BlockBridge.modernBlock(block), pos(x, y, z)));
+        if (level != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(level, pos(x, y, z), () -> {
+            level.neighborChanged(pos(x, y, z), BlockBridge.modernBlock(block), pos(x, y, z));
+            org.kylebeep.legacyconnector.core.NeighbourUpdates.dropIfUnsupported(level, pos(x, y, z));
+        });
     }
 
     public void notifyBlockChange(int x, int y, int z, Block block) {
@@ -2589,6 +2602,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
                         te = TileEntityBridge.viewOf(detached);
                     }
                 }
+                if (te == null && modernState.getBlock() instanceof net.minecraft.world.level.block.NoteBlock) {
+                    te = new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityNote(); // has no block entity today
+                }
+                if (te instanceof org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock says) says.mcc$from(modernState);
                 if (te != null) {
                     te.worldObj = this;
                     te.xCoord = p.getX();
@@ -2605,7 +2622,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             if (stand instanceof TileEntity te && be instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockEntity host) {
                 te.worldObj = null; // the generation region is gone: the host gives it the real world
                 host.replaceLegacy(te);
-            } else if (stand instanceof TileEntity te && be != null) {
+            } else if (stand instanceof TileEntity te && be == null) {
+                mcc$wrap(r.getLevel()).setTileEntity(p.getX(), p.getY(), p.getZ(), te); // a pot or a note block, which has none
+            } else if (stand instanceof TileEntity te) {
                 // a vanilla block entity (spawner, chest, ...) got what the populator put into the stand-in: copy it over, else
                 // everything generated past the region came out empty (Roguelike Dungeons' spawners and chests, #124)
                 copyStandIn(te, be);
@@ -2645,6 +2664,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
                     ItemStack stack = a.getStackInSlot(i);
                     if (stack != null) b.setInventorySlotContents(i, stack);
                 }
+            } else if (be.getLevel() == null || TileEntityBridge.legacyAt(mcc$wrap(be.getLevel()), be.getBlockPos()) != null) {
+                // a head, a sign: whatever its tag says (the view knows its world, whose block a head's kind is)
+                var level = be.getLevel();
+                var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+                if (level != null || server != null) TileEntityBridge.fill(be, te, level != null ? level.registryAccess() : server.registryAccess());
             }
         } catch (RuntimeException | LinkageError e) {
             // keep the block entity as generated

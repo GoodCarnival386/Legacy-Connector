@@ -7,16 +7,40 @@ import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
  * A mob head on the ground or a wall: type 0 skeleton, 1 wither skeleton, 2 zombie, 3 player (with the player's profile),
  * 4 creeper; the rotation (0-15) is set for heads standing on the ground. Saved as 1.7.10 did ("SkullType", "Rot", "Owner").
  */
-public class TileEntitySkull extends TileEntity {
+public class TileEntitySkull extends TileEntity implements org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock {
     private int skullType;
     private int skullRotation;
     private GameProfile field_152110_j;
+    /** The game's head this is the view of, or null. */
+    private net.minecraft.world.level.block.entity.SkullBlockEntity mcc$skull;
+
+    @Override
+    public void mcc$from(net.minecraft.world.level.block.state.BlockState state) {
+        skullType = Math.max(0, org.kylebeep.legacyconnector.core.flatten.ToldByTile.headKind(state));
+        if (state.hasProperty(net.minecraft.world.level.block.SkullBlock.ROTATION)) skullRotation = state.getValue(net.minecraft.world.level.block.SkullBlock.ROTATION);
+    }
+
+    @Override
+    public net.minecraft.world.level.block.state.BlockState mcc$told(net.minecraft.world.level.block.state.BlockState now) {
+        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.head(now, skullType, skullRotation);
+    }
+
+    /** What this head is goes into the game's one: its kind is a block of its own today. */
+    private void mcc$write() {
+        if (mcc$skull == null) return;
+        var now = org.kylebeep.legacyconnector.core.flatten.ToldByTile.head(worldObj == null ? null : worldObj.mcc$level(), mcc$skull, skullType, skullRotation, field_152110_j);
+        if (now == mcc$skull) return;
+        mcc$skull = now;
+        mcc$host = now;
+        org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge.adopt(now, this);
+    }
 
     /**
      * Reads a modern head block entity into this view: the head type from its block (the 1.7.10 type numbers), the rotation of a floor
      * head and the owner profile of a player head. Witchery's vampire ritual finds its skeleton skull through {@code getSkullType}.
      */
     public void mcc$sync(net.minecraft.world.level.block.entity.SkullBlockEntity be) {
+        mcc$skull = be;
         var state = be.getBlockState();
         if (state.getBlock() instanceof net.minecraft.world.level.block.AbstractSkullBlock skull) {
             var type = skull.getType();
@@ -35,12 +59,14 @@ public class TileEntitySkull extends TileEntity {
     public void func_152107_a(int type) {
         this.skullType = type;
         this.field_152110_j = null;
+        mcc$write();
     }
 
     /** {@code func_152106_a}: makes this a player head with that profile. */
     public void func_152106_a(GameProfile profile) {
         this.skullType = 3;
         this.field_152110_j = profile;
+        mcc$write();
         markDirty();
     }
 
@@ -59,12 +85,14 @@ public class TileEntitySkull extends TileEntity {
 
     public void setSkullRotation(int rotation) {
         this.skullRotation = rotation;
+        mcc$write();
     }
 
     /** 1.7.2: head type and player name. */
     public void func_145905_a(int type, String owner) {
         this.skullType = type;
         this.field_152110_j = owner == null || owner.isEmpty() ? null : mcc$named(owner);
+        mcc$write();
     }
 
     public int func_145906_b() {
@@ -117,6 +145,7 @@ public class TileEntitySkull extends TileEntity {
                 field_152110_j = mcc$named(tag.getString("ExtraType"));
             }
         }
+        mcc$write();
     }
 
     /** The clients are told what it holds. */

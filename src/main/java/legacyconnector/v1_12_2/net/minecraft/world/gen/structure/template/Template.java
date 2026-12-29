@@ -195,7 +195,10 @@ public class Template {
      * so no chunk is loaded for an update.
      */
     private void notifyPlaced(World world, BlockPos origin, PlacementSettings placement, Block replaced, StructureBoundingBox box) {
-        if (!mcc$liveThread(world.mcc$access())) return;
+        if (!mcc$liveThread(world.mcc$access())) {
+            if (world.mcc$access() instanceof net.minecraft.server.level.WorldGenRegion) tellInRegion(world, origin, placement, replaced, box);
+            return;
+        }
         var level = (net.minecraft.world.level.Level) world.mcc$access();
         for (BlockInfo info : blocks) {
             Block block = info.blockState == null ? null : info.blockState.getBlock();
@@ -205,10 +208,26 @@ public class Template {
             var p = new net.minecraft.core.BlockPos(at.getX(), at.getY(), at.getZ());
             if (!level.hasChunksAt(p.offset(-1, 0, -1), p.offset(1, 0, 1))) continue;
             world.notifyNeighborsRespectDebug(at, block, false);
+            world.mcc$tellDoors(at);
             if (info.tileentityData != null) {
                 TileEntity te = world.getTileEntity(at);
                 if (te != null) te.markDirty();
             }
+        }
+    }
+
+    /**
+     * 1.12's second pass ran in a generation region too. The game tells nobody there, so each block of the template looks itself: a door that another part
+     * of the building cut in two, a plant without ground or half a bed goes, and a vine loses the sides that hang on nothing.
+     */
+    private void tellInRegion(World world, BlockPos origin, PlacementSettings placement, Block replaced, StructureBoundingBox box) {
+        for (BlockInfo info : blocks) {
+            Block block = info.blockState == null ? null : info.blockState.getBlock();
+            if (block == null || replaced != null && replaced == block) continue;
+            BlockPos at = transformedBlockPos(placement, info.pos).add(origin);
+            if (box != null && !box.isVecInside(at)) continue;
+            world.mcc$tellDoors(at);
+            org.kylebeep.legacyconnector.core.NeighbourUpdates.toldInRegion(world.mcc$access(), new net.minecraft.core.BlockPos(at.getX(), at.getY(), at.getZ()));
         }
     }
 
@@ -488,6 +507,9 @@ public class Template {
             String name = idx >= 0 && idx < palette.tagCount() ? mcc$lower(palette.getCompoundTagAt(idx).getString("Name")) : "";
             if (modernStates != null && idx >= 0 && idx < modernStates.size() && (name.startsWith("minecraft:") || name.indexOf(':') < 0)) {
                 info.mcc$modern = modernStates.get(idx);
+                // a head, a bed's colour, a banner's, a pot's plant, a note: the tile entity said it, the block is it today
+                var told = org.kylebeep.legacyconnector.v1_12_2.bridge.StructurePalette1122.told(palette.getCompoundTagAt(idx).mcc$modern(), nbt == null ? null : nbt.mcc$modern());
+                if (told != null) info.mcc$modern = told;
             }
             // a name no block has is air (NBTUtil.readBlockState asks the registry, whose default is air), and air is placed like any block
             if (state == null && info.mcc$modern == null) info.mcc$modern = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();

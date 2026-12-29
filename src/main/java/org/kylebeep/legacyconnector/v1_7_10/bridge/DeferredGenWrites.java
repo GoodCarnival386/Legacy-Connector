@@ -945,6 +945,12 @@ public final class DeferredGenWrites {
                     }
                 });
             }
+            blocksOfTiles(level).forEach((pos, state) -> { // behind the plain ones
+                data.add(pos.getX());
+                data.add(pos.getY());
+                data.add(pos.getZ());
+                data.add((int) palette.computeIfAbsent(state, k -> palette.size()));
+            });
             var tiles = tileContents(level);
             var redstone = redstoneUpdates(level);
             if (data.isEmpty() && told.isEmpty() && tiles.isEmpty() && redstone.length == 0) {
@@ -1027,6 +1033,25 @@ public final class DeferredGenWrites {
             n++;
         }
         return n;
+    }
+
+    /** The waiting blocks that are another one by what their tile says (a head's kind, a bed's colour, a pot's plant, a note), as they will be placed. */
+    static Map<BlockPos, BlockState> blocksOfTiles(ServerLevel level) {
+        var out = new java.util.LinkedHashMap<BlockPos, BlockState>();
+        Map<BlockPos, Object> tiles = TILES.get(level);
+        Map<Long, Waiting> byChunk = PENDING.get(level);
+        if (tiles == null || byChunk == null) return out;
+        tiles.forEach((pos, tile) -> {
+            BlockState now = tile instanceof org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock ? stateIn(byChunk.get(key(pos)), pos) : null;
+            if (now == null) return;
+            try {
+                BlockState then = ((org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock) tile).mcc$told(now);
+                if (then != now) out.put(pos, then);
+            } catch (RuntimeException | LinkageError e) {
+                LOG.warn("Which block the waiting tile entity {} at {} names is not saved", tile.getClass().getName(), pos, e);
+            }
+        });
+        return out;
     }
 
     /** What the waiting block entities hold, for the save: position and tag. One that cannot be written is left out. */
@@ -1180,7 +1205,7 @@ public final class DeferredGenWrites {
                 if (w.attach != null) {
                     if (replaced(level, w)) continue;
                     BlockEntity be = region.getBlockEntity(w.pos);
-                    if (be != null) w.attach.accept(be);
+                    if (be != null || w.attach instanceof Fill && org.kylebeep.legacyconnector.core.flatten.ToldByTile.alone(region.getBlockState(w.pos))) w.attach.accept(be);
                     Map<BlockPos, Object> tiles = TILES.get(level);
                     if (tiles != null) tiles.remove(w.pos);
                     continue;
@@ -1434,7 +1459,7 @@ public final class DeferredGenWrites {
                 if (w.attach != null) {
                     if (replaced(level, w)) continue;
                     BlockEntity be = level.getBlockEntity(w.pos);
-                    if (be != null) w.attach.accept(be);
+                    if (be != null || w.attach instanceof Fill && org.kylebeep.legacyconnector.core.flatten.ToldByTile.alone(level.getBlockState(w.pos))) w.attach.accept(be);
                     Map<BlockPos, Object> tiles = TILES.get(level);
                     if (tiles != null) tiles.remove(w.pos);
                     continue;

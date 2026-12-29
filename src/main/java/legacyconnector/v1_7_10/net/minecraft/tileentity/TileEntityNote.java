@@ -10,11 +10,11 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
  * vanilla note block this is a view: {@link #note} is read from the state when the view is handed out and written back on
  * {@link #markDirty()}.
  */
-public class TileEntityNote extends TileEntity {
+public class TileEntityNote extends TileEntity implements org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock {
     public byte note;
     public boolean previousRedstoneState;
     /** The modern note block this views; null for a standalone tile entity. */
-    private final net.minecraft.world.level.Level mcc$level;
+    private final net.minecraft.world.level.LevelAccessor mcc$level;
     private final net.minecraft.core.BlockPos mcc$pos;
     /** The note read from the block: the block is only changed when a mod changed the note since. */
     private byte mcc$seen;
@@ -25,7 +25,7 @@ public class TileEntityNote extends TileEntity {
     }
 
     /** View of the vanilla note block at a position. */
-    public TileEntityNote(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+    public TileEntityNote(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
         this.mcc$level = level;
         this.mcc$pos = pos.immutable();
         var state = level.getBlockState(pos);
@@ -46,18 +46,32 @@ public class TileEntityNote extends TileEntity {
         note = tag.getByte("note");
         if (note < 0) note = 0;
         if (note > 24) note = 24;
+        mcc$write();
     }
 
     @Override
     public void markDirty() {
-        if (mcc$level != null && note != mcc$seen) {
-            mcc$seen = note;
-            var state = mcc$level.getBlockState(mcc$pos);
-            var key = net.minecraft.world.level.block.NoteBlock.NOTE;
-            int want = Math.max(0, Math.min(24, note));
-            if (state.hasProperty(key) && state.getValue(key) != want) mcc$level.setBlock(mcc$pos, state.setValue(key, want), 3);
-        }
+        mcc$write();
         super.markDirty();
+    }
+
+    @Override
+    public void mcc$from(net.minecraft.world.level.block.state.BlockState state) {
+        if (state.hasProperty(net.minecraft.world.level.block.NoteBlock.NOTE)) note = state.getValue(net.minecraft.world.level.block.NoteBlock.NOTE).byteValue();
+    }
+
+    @Override
+    public net.minecraft.world.level.block.state.BlockState mcc$told(net.minecraft.world.level.block.state.BlockState now) {
+        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.note(now, note);
+    }
+
+    /** The note goes into the block when a mod changed it since it was read. */
+    private void mcc$write() {
+        if (mcc$level == null || note == mcc$seen) return;
+        mcc$seen = note;
+        var state = mcc$level.getBlockState(mcc$pos);
+        var then = org.kylebeep.legacyconnector.core.flatten.ToldByTile.note(state, note);
+        if (then != state) mcc$level.setBlock(mcc$pos, then, 3);
     }
 
     /** One step up in pitch (wrapping after 24). */
@@ -73,7 +87,7 @@ public class TileEntityNote extends TileEntity {
     public void triggerNote(World world, int x, int y, int z) {
         if (world.getBlock(x, y + 1, z).getMaterial() != Material.air) return;
         if (mcc$level != null) {
-            mcc$level.blockEvent(mcc$pos, mcc$level.getBlockState(mcc$pos).getBlock(), 0, 0);
+            if (mcc$level instanceof net.minecraft.world.level.Level live) live.blockEvent(mcc$pos, mcc$level.getBlockState(mcc$pos).getBlock(), 0, 0);
             return;
         }
         Material below = world.getBlock(x, y - 1, z).getMaterial();

@@ -6,9 +6,11 @@ import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 
 /** 1.12.2's flower pot tile entity: the item planted and its metadata (mods' pots extend it). */
-public class TileEntityFlowerPot extends TileEntity implements org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.Refreshable {
+public class TileEntityFlowerPot extends TileEntity implements org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.Refreshable, org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock {
     private Item flowerPotItem;
     private int flowerPotData;
+    /** Whether this shows a pot of the game (its plant is the block) and not the tile of a mod's own pot. */
+    private boolean mcc$ofGame;
 
     public TileEntityFlowerPot() {
     }
@@ -33,6 +35,7 @@ public class TileEntityFlowerPot extends TileEntity implements org.kylebeep.lega
         if (compound.hasKey("Item", 8)) flowerPotItem = Item.getByNameOrId(compound.getString("Item"));
         else flowerPotItem = Item.getItemById(compound.getInteger("Item"));
         flowerPotData = compound.getInteger("Data");
+        mcc$write();
     }
 
     @Override
@@ -47,21 +50,38 @@ public class TileEntityFlowerPot extends TileEntity implements org.kylebeep.lega
         var level = world == null ? null : world.mcc$access();
         if (level == null || pos == null) return;
         var block = level.getBlockState(new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ())).getBlock();
-        if (!(block instanceof net.minecraft.world.level.block.FlowerPotBlock pot)) return;
-        var plant = pot.getPotted();
-        if (plant == null || plant == net.minecraft.world.level.block.Blocks.AIR) {
-            flowerPotItem = null;
-            flowerPotData = 0;
-            return;
-        }
-        ItemStack legacy = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(new net.minecraft.world.item.ItemStack(plant));
-        flowerPotItem = legacy.isEmpty() ? null : legacy.getItem();
-        flowerPotData = legacy.isEmpty() ? 0 : legacy.mcc$rawDamage();
+        mcc$ofGame = block instanceof net.minecraft.world.level.block.FlowerPotBlock;
+        if (mcc$ofGame) mcc$from(block.defaultBlockState());
+    }
+
+    @Override
+    public void mcc$from(net.minecraft.world.level.block.state.BlockState state) {
+        var plant = state.getBlock() instanceof net.minecraft.world.level.block.FlowerPotBlock pot ? pot.getPotted() : null;
+        ItemStack legacy = plant == null || plant == net.minecraft.world.level.block.Blocks.AIR ? null
+                : org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(new net.minecraft.world.item.ItemStack(plant));
+        flowerPotItem = legacy == null || legacy.isEmpty() ? null : legacy.getItem();
+        flowerPotData = legacy == null || legacy.isEmpty() ? 0 : legacy.mcc$rawDamage();
+    }
+
+    @Override
+    public net.minecraft.world.level.block.state.BlockState mcc$told(net.minecraft.world.level.block.state.BlockState now) {
+        var plant = flowerPotItem == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(new ItemStack(flowerPotItem, 1, flowerPotData));
+        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.pot(now, plant != null && plant.getItem() instanceof net.minecraft.world.item.BlockItem b ? b.getBlock() : null);
+    }
+
+    /** The plant goes into the game's pot: every filled pot is a block of its own today. */
+    private void mcc$write() {
+        var level = !mcc$ofGame || world == null || pos == null ? null : world.mcc$access();
+        if (level == null || level.isClientSide()) return;
+        var p = new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ());
+        var now = level.getBlockState(p);
+        if (now.getBlock() instanceof net.minecraft.world.level.block.FlowerPotBlock) org.kylebeep.legacyconnector.core.flatten.ToldByTile.put(level, p, mcc$told(now));
     }
 
     public void setItemStack(ItemStack stack) {
         flowerPotItem = stack == null || stack.isEmpty() ? null : stack.getItem();
         flowerPotData = stack == null || stack.isEmpty() ? 0 : stack.mcc$rawDamage();
+        mcc$write();
     }
 
     public ItemStack getFlowerItemStack() {
