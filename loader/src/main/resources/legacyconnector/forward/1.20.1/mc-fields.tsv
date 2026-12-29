@@ -678,3 +678,5 @@ net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_GAME_
 net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_RAIDS	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugRaids
 net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_GAME_EVENT	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugGameEvent
 net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_GAME_EVENT_LISTENER	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugGameEventListeners
+net/minecraft/advancements/critereon/EntityTypePredicate	ANY	Lnet/minecraft/advancements/critereon/EntityTypePredicate;	-	none	LootFields1201.anyType
+net/minecraft/advancements/critereon/EntitySubPredicate	ANY	Lnet/minecraft/advancements/critereon/EntitySubPredicate;	-	none	LootFields1201.anySub
