@@ -73,6 +73,7 @@
     "SodiumDistanceRangeMixin",
     "SodiumExpFogMixin",
     "SodiumQuadTintMixin",
+    "SodiumSpriteMarkMixin",
     "SodiumModelPartsMixin",
     "SodiumHookedQuadsMixin",
     "SodiumNeighborLightMixin",
