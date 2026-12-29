@@ -3048,7 +3048,8 @@ public final class InjectionRepair {
             if (re != null && re.adapt() && re.newDesc().equals(shape) && TargetRemap.wrapsMethod(re, shape))
                 return Outcome.remap(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + shape, re);
         }
-        if (desc != null && lk.declared().contains(desc)) return Outcome.EXACT;
+        // (a point an S row moved to where the body holds other locals: a handler that captures them needs the wrapper below, whatever the selector says)
+        if (desc != null && lk.declared().contains(desc) && !(INJECT.equals(injector) && hasLocalsCapture(a) && TargetRemap.capturesMoved(a))) return Outcome.EXACT;
         boolean inject = INJECT.equals(injector);
         if (inject && desc == null && lk.declared().size() > 1) {
             // a name-only @Inject into a method the host overloads (the 1.19.2 LootTables.apply(json, resources, profiler) the loot stand-in keeps beside
