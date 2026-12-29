@@ -382,10 +382,11 @@ public final class JavaCompatRedirects {
         staticToStatic(gl30, "glBlitFramebuffer", blit, gl, "glBlitFramebuffer");
         staticToStatic("org/lwjgl/opengl/ARBFramebufferObject", "glBlitFramebuffer", blit, gl, "glBlitFramebuffer");
         staticToStatic("org/lwjgl/opengl/EXTFramebufferBlit", "glBlitFramebufferEXT", blit, gl, "glBlitFramebuffer");
-        // the game's depth buffer by its number, a texture today (SharedDepth)
-        for (String[] fbo : new String[][] {{gl30, ""}, {"org/lwjgl/opengl/ARBFramebufferObject", ""}, {"org/lwjgl/opengl/EXTFramebufferObject", "EXT"}}) {
-            staticToStatic(fbo[0], "glBindRenderbuffer" + fbo[1], "(II)V", gl, "glBindRenderbuffer");
-            staticToStatic(fbo[0], "glFramebufferRenderbuffer" + fbo[1], "(IIII)V", gl, "glFramebufferRenderbuffer");
+        // glPopAttrib(GL_COLOR_BUFFER_BIT) brings the choice back; LWJGL 3 also lacks the extension's form with one buffer and ATI's class
+        for (String d : new String[] {"(Ljava/nio/IntBuffer;)V", "(I)V"}) {
+            staticToStatic(gl20, "glDrawBuffers", d, gl, "glDrawBuffers");
+            staticToStatic("org/lwjgl/opengl/ARBDrawBuffers", "glDrawBuffersARB", d, gl, "glDrawBuffers");
+            staticToStatic("org/lwjgl/opengl/ATIDrawBuffers", "glDrawBuffersATI", d, gl, "glDrawBuffers");
         }
         // Apple's extension of the same functions: LWJGL 3 has no class for it
         String apple = "org/lwjgl/opengl/APPLEVertexArrayObject";
