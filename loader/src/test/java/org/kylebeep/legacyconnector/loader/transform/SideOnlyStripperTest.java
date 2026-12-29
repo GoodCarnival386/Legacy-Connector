@@ -340,6 +340,19 @@ class SideOnlyStripperTest implements Opcodes {
     }
 
     @Test
+    void theTabsAListingIsAskedForStayOnTheServer() {
+        for (String name : java.util.List.of("getCreativeTabs", "getCreativeTab", "func_77640_w", "getCreativeTabToDisplayOn", "func_149708_J")) {
+            ClassNode node = new ClassNode();
+            node.name = "t/ManyTabs";
+            node.superName = "java/lang/Object";
+            node.methods.add(clientOnly(name, "()Lnet/minecraft/creativetab/CreativeTabs;"));
+            node.methods.add(clientOnly("draw", "()V"));
+            SideOnlyStripper.apply(node, "", "SERVER");
+            assertEquals(Set.of(name), names(node));
+        }
+    }
+
+    @Test
     void creativeListingMethodsStayOnTheServer() {
         ClassWriter cw = new ClassWriter(0);
         cw.visit(V21, ACC_PUBLIC, OWNER, null, "java/lang/Object", null);
