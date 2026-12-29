@@ -40,13 +40,10 @@ class BiomeSearchAreasTest {
         assertFalse(new BiomeSearchAreas().worth(4), "a small search");
     }
 
-    private static void spend(long nanos) {
-        for (long end = System.nanoTime() + nanos; System.nanoTime() < end; ) Thread.onSpinWait();
-    }
-
     /** Areas and points asked for in {@code searches} searches of a map that needs so long per question and per block; its cache asks for 256 blocks. */
     private static int[] asked(int searches, long perCall, long perBlock, long perColumn) {
-        var areas = new BiomeSearchAreas();
+        long[] now = new long[1];
+        var areas = new BiomeSearchAreas(() -> now[0]);
         int[] asked = new int[3];
         for (int i = 1; i <= searches; i++) {
             int[] sizes = new int[1];
@@ -56,10 +53,10 @@ class BiomeSearchAreasTest {
             }
             Integer[] got = areas.quarts(i * 57, 0, 57, (x, z, w, h) -> {
                 sizes[0] = w;
-                spend(perCall + perBlock * w * h);
+                now[0] += perCall + perBlock * w * h;
                 return area(x, z, w, h);
             }, (x, z) -> {
-                spend(perColumn);
+                now[0] += perColumn;
                 return biome(x, z);
             });
             assertEquals(biome((i * 57 + 30) * 4 + 2, 30), got[7 * 57 + 30]);

@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.core.worldgen;
 
 import com.mojang.serialization.MapCodec;
+import java.util.function.LongSupplier;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -52,6 +53,16 @@ public final class BiomeSearchAreas {
     private final Way area = new Way(), points = new Way();
     private int searches;
     private long columnNanos;
+    private final LongSupplier clock;
+
+    public BiomeSearchAreas() {
+        this(System::nanoTime);
+    }
+
+    /** With a clock of the caller's (tests: a pause of a busy machine must not decide). */
+    BiomeSearchAreas(LongSupplier clock) {
+        this.clock = clock;
+    }
 
     /** The way of the next search; null: the columns. The points are only tried where the area does not pay. */
     private Way next() {
@@ -76,17 +87,17 @@ public final class BiomeSearchAreas {
             way = next();
         }
         if (way == null) return null;
-        long start = System.nanoTime();
+        long start = clock.getAsLong();
         int at = (side - PIECE) / 2;
         Object[] piece = new Object[PIECE * PIECE];
         for (int z = 0; z < PIECE; z++) {
             for (int x = 0; x < PIECE; x++) piece[z * PIECE + x] = column.at(middle(qx + at + x), middle(qz + at + z));
         }
-        long between = System.nanoTime();
+        long between = clock.getAsLong();
         T[] out = way == area ? area(qx, qz, side, map) : points(qx, qz, side, map);
         boolean same = out != null;
         for (int i = 0; same && i < piece.length; i++) same = piece[i] == out[(at + i / PIECE) * side + at + i % PIECE];
-        long end = System.nanoTime();
+        long end = clock.getAsLong();
         synchronized (this) {
             if (!same) {
                 way.differs = true;
