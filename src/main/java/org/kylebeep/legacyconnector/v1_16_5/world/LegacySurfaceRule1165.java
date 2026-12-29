@@ -188,7 +188,7 @@ public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockStat
             }
             try {
                 builder.initNoise(seed);
-                builder.apply(random, chunk, biome.value(), x, z, height, noise, rule.defaultBlock, rule.defaultFluid, rule.seaLevel, seed, config);
+                builder.apply(random, chunk, biome.value(), x, z, height, noise, rule.defaultBlock, rule.defaultFluid, rule.seaLevel, 0, seed, config);
                 if (rule.bedrock.isPresent()) rule.bedrock.get().place(chunk, x, z, bedrockRandom);
                 return true;
             } catch (Throwable t) {
