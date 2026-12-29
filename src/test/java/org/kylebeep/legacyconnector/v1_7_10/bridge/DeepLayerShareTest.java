@@ -139,12 +139,14 @@ class DeepLayerShareTest {
         var veins = new oldmod.OldVeins();
         veins.building = DeepLayer1710::structure;
         var tower = new Tower();
-        var world = World.mcc$wrap(org.kylebeep.legacyconnector.GenRegionForTests.modernHeights());
-        var run = DeepLayer1710.class.getDeclaredMethod("run", DeepLayer1710.Generator.class, Random.class, long.class, int.class, int.class, World.class);
+        var region = org.kylebeep.legacyconnector.GenRegionForTests.modernHeights();
+        var world = World.mcc$wrap(region);
+        var run = DeepLayer1710.class.getDeclaredMethod("run", DeepLayer1710.Generator.class, Random.class, long.class,
+                net.minecraft.world.level.WorldGenLevel.class, int.class, int.class, World.class);
         run.setAccessible(true);
         for (IWorldGenerator g : new IWorldGenerator[] {veins, tower}) {
             var registered = DeepLayer1710.register(g, 0, org.kylebeep.legacyconnector.core.LegacyModLocks.of(g)); // a run takes the mod's own lock
-            run.invoke(null, registered, new Random(), 1L, 0, 0, world);
+            run.invoke(null, registered, new Random(), 1L, region, 0, 0, world);
         }
         assertEquals(1, veins.behind);
         assertEquals(0, tower.behind, "one that names no veins ends at its building");
