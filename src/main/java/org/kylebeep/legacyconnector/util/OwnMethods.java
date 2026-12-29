@@ -177,6 +177,31 @@ public final class OwnMethods {
         });
     }
 
+    /** A declared method with its own types loaded, and the way to call it (static: its arguments; otherwise the receiver first). */
+    public record Shape(Sig sig, MethodType type, MethodHandle handle) {}
+
+    /**
+     * The methods called {@code name} that {@code owner} itself declares, static ones as well. Only their own types are loaded; one whose types do not load
+     * is left out, and another method of the class that names such a type does not matter.
+     */
+    public static List<Shape> named(Class<?> owner, String name) {
+        List<Shape> out = new ArrayList<>();
+        for (Sig s : of(owner)) {
+            if (!s.name.equals(name)) continue;
+            try {
+                MethodType type = MethodType.fromMethodDescriptorString(s.desc, owner.getClassLoader());
+                OwnMethods.class.getModule().addReads(owner.getModule());
+                MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(owner, MethodHandles.lookup());
+                // fixed arity: a varargs method would otherwise take its array as one element to collect
+                MethodHandle handle = s.isStatic() ? lookup.findStatic(owner, name, type) : lookup.findVirtual(owner, name, type);
+                out.add(new Shape(s, type, handle.asFixedArity()));
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError | MixinError e) {
+                // one of its types is of an absent mod or of the other side
+            }
+        }
+        return out;
+    }
+
     /** The handle of an instance method of {@code owner} (a call is virtual); only its own types are loaded. Null when they do not load. */
     public static MethodHandle handle(Class<?> owner, Sig method) {
         try {
