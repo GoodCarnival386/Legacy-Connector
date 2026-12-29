@@ -493,7 +493,7 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   total drops, look at these first. The comparison stays on the totals: within one run of 14 villages the first 6 differ from the whole by up to a
   quarter, so the ratio needs a tolerance of its own, which takes several runs of one suite with different counts to measure.
 - **Jars** are never downloaded or committed. They are looked up in the gitignored folders of the main checkout
-  (`JAR_ROOT`, default `Y:/Programming/Minecraft/Retrofit`: `test-mods*`, `run-subtest/mods`, `run-screenshots/mods`, ...; the list is `SEARCH` in the
+  (`JAR_ROOT` overrides it: `test-mods*`, `run-subtest/mods`, `run-screenshots/mods`, ...; the list is `SEARCH` in the
   script; jar folders elsewhere, e.g. on another drive: absolute entries of `SEARCH_EXTRA`, `VERIFY_JAR_DIRS` (separated by newlines or `;`, so
   names may hold spaces) or the gitignored `tools/dev/verify/jar-dirs.local`, one folder per line, see `jar-dirs.example`; a worktree without one
   reads the main checkout's) by `tools/dev/verify/picker.py`. Each jar has an inferred Minecraft version (a version token in its file name. A mod's own version can read as one, as in `Baubles-1.12-1.5.2` or `twilightforest-1.20.1` for 1.6.4: a version folder that agrees with the token settles it; else the jar's `mcmod.info` `mcversion` decides when it names another Minecraft line (1.12 against 1.5.2; within one line, 1.7.2 against 1.7.10, the name wins, since those files are often left from an older build), then a version folder the name also carries, then a Minecraft major.minor written before the token. Without a token, its folder such as
@@ -810,7 +810,7 @@ properties, config or other files of the game folder, `title`, `connect`, `quit`
 `VERIFY_NO_GROUP=1`) runs every scenario alone, and so do runs with `VERIFY_KEEP_SAVES` or `-PshotLoadWorld`. Results stay per scenario: a
 scenario's `logabsent` reads the launch part of the log and its own part, its folder gets its screenshots, the group's `latest.log` and
 `group.txt`. The first failure ends the group: the scenarios after it run again alone, each in its own client. A launch is about 60% of a
-scenario's time (36 s median on lcbox), so a group of n saves about n-1 launches.
+scenario's time (36 s median on a Linux machine), so a group of n saves about n-1 launches.
 
 Shipped: `tc4-book`, `tc4-bow`, `villager-professions`, `fluid-bucket`, `te147-gauge`, `zen-client-forms`
 (legacy ZenScript on KubeJS with TConstruct 1.12.2: a liquid's tooltip on its bucket, a `setLocalization` name, an ore-tag fuel burning, a script-hardened
@@ -846,8 +846,8 @@ on a heap buffer instead of reading its raw address; that found the xycraft147 c
 ATM 6) places Botania blocks, checks their block entities, opens the lexicon (Patchouli's book) and the inventory:
 
 ```
-NOPERF=1 LEGACYCONNECTOR_TMP=H:/legacyconnector-temp/<worktree> SEARCH_EXTRA=H:/legacyconnector-test-mods/<worktree>/test-mods-1165-client \
-  VERIFY_CLIENT_DIR=H:/legacyconnector-temp/<worktree>/verify-client tools/dev/verify-client.sh botania1165
+NOPERF=1 LEGACYCONNECTOR_TMP=<temp-folder>/<worktree> SEARCH_EXTRA=<folder-of-test-jars>/<worktree>/test-mods-1165-client \
+  VERIFY_CLIENT_DIR=<temp-folder>/<worktree>/verify-client tools/dev/verify-client.sh botania1165
 ```
 
 **Missing blocks and items.** A world saved with mods that are gone is asked about before it opens ([Configuration](Configuration.md#worlds-with-missing-mods)), which
@@ -1302,8 +1302,8 @@ actually installed beside the set, and only their libraries are left out.
 **Temporary folders.** Without `-Pgap.translated.dir` the gap tools translate into a temporary folder (`gap1201-*`), and the offline check (`checkLegacyMod`, `probe.py`)
 into `legacyconnector-check*` folders; a run over a few hundred jars fills gigabytes. The tools (`loader/.../tools/ToolTemp`) delete these folders when they end, after a
 failure or `System.exit` too; `-Dlegacyconnector.tmp.keep=true` keeps them. To keep them off the system drive, give every tool, game run and test one temporary root:
-`-PlcTmp=<dir>` on the Gradle command line, or the environment variable `LEGACYCONNECTOR_TMP` once for the shell (on this project's Windows machines
-`H:\legacyconnector-temp`). It sets `legacyconnector.tmp` (the tools' folders) and `java.io.tmpdir` (everything else the JVM writes to the temp folder) for every
+`-PlcTmp=<dir>` on the Gradle command line, or the environment variable `LEGACYCONNECTOR_TMP` once for the shell (for example a folder on a drive
+with room). It sets `legacyconnector.tmp` (the tools' folders) and `java.io.tmpdir` (everything else the JVM writes to the temp folder) for every
 `JavaExec` and `Test` task of both builds. Test: `ToolTempTest` (the folder is gone after a tool ends normally, with an exception and with `System.exit`).
 The scripts follow the same variable: `tools/compat/probe.py` makes its scratch folders (`probe-links-*`, `gap1165-*`... with the translated jars) under
 `LEGACYCONNECTOR_TMP` and deletes them when it ends (`LEGACYCONNECTOR_TMP_KEEP=1` keeps them); `tools/dev/verify.sh` starts the server from the launch file
@@ -1311,8 +1311,8 @@ Gradle writes, which carries the two properties. Every local build also deletes 
 `loader/build/libs`; release builds with `-Pmod_version` keep theirs).
 
 ```
-$env:LEGACYCONNECTOR_TMP = 'H:\legacyconnector-temp'      # PowerShell, or: export LEGACYCONNECTOR_TMP=/h/legacyconnector-temp
-./gradlew gap1165 -Pgap.translate=true ... -PlcTmp=H:/legacyconnector-temp                    # or per command
+$env:LEGACYCONNECTOR_TMP = '<temp-folder>'      # PowerShell, or: export LEGACYCONNECTOR_TMP='<temp-folder>'
+./gradlew gap1165 -Pgap.translate=true ... -PlcTmp='<temp-folder>'                    # or per command
 ```
 
 - **`tools/compat/link_rate_1192.py`**: a jar links when no Minecraft/Forge symbol is unresolved, "fully" when nothing is. Since 2026-12-17 a missing member of the layer's own
