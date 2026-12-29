@@ -71,7 +71,8 @@ final class EmiFill implements EmiRecipeHandler<LegacyMenu> {
     public void render(EmiRecipe recipe, EmiCraftContext<LegacyMenu> context, List<Widget> widgets, GuiGraphics graphics) {
         var fill = fill(recipe, context.getScreenHandler());
         var button = fill == null ? null : fill.marks();
-        if (button != null) PageButtons.drawMarks(button, graphics, fill.page().frameX(), fill.page().frameY());
+        var fit = recipe instanceof LegacyConnectorEmiPlugin.Recipe own ? own.fit() : org.kylebeep.legacyconnector.compat.nei.PageFit.FULL;
+        if (button != null) PageButtons.drawMarks(button, graphics, 0, 0, fit, fill.page().frameX(), fill.page().frameY());
     }
 
     private static OverlayFill.Fill fill(EmiRecipe recipe, LegacyMenu menu) {

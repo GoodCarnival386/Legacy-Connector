@@ -22,6 +22,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.kylebeep.legacyconnector.compat.nei.NeiBridge;
 import org.kylebeep.legacyconnector.compat.nei.PageInput;
+import org.kylebeep.legacyconnector.compat.nei.PageFit;
+import org.kylebeep.legacyconnector.compat.nei.PageSize;
 import org.kylebeep.legacyconnector.compat.nei.RecipeGroupName;
 import org.kylebeep.legacyconnector.compat.nei.RecipeGroups;
 import org.kylebeep.legacyconnector.compat.nei.RecipeScreen;
@@ -36,7 +38,6 @@ import org.kylebeep.legacyconnector.compat.nei.TechnicalItems;
 @JeiPlugin
 public final class LegacyConnectorJeiPlugin implements IModPlugin {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/NEI");
-    private static final int WIDTH = 166;
     /** NEI's recipe area: two recipes of 65 pixels a page; a handler showing one recipe a page has the height of both. */
     private static final int HEIGHT = 65;
     /** Handlers whose drawing threw (logged once each). */
@@ -46,7 +47,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
 
     @Override
     public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath("legacyconnector", "nei_bridge");
+        return JeiNames.plugin("nei_bridge");
     }
 
     /**
@@ -134,14 +135,15 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
                 // under the mod's namespace (JEI names a category's mod after it), with the mod's machine as icon and catalyst
                 NeiBridge.Presentation shown = NeiBridge.present(handler, recipes);
                 if (!shown.listed()) continue;
-                RecipeType<NeiBridge.Recipe> type = RecipeType.create(shown.namespace(), path, NeiBridge.Recipe.class);
+                RecipeType<NeiBridge.Recipe> type = RecipeType.create(JeiNames.category(shown.namespace()), path, NeiBridge.Recipe.class);
                 net.minecraft.world.item.ItemStack iconStack = !shown.catalysts().isEmpty() ? shown.catalysts().get(0)
                         : !recipes.isEmpty() && !recipes.get(0).outputs().isEmpty() && !recipes.get(0).outputs().get(0).stacks().isEmpty()
                         ? recipes.get(0).outputs().get(0).stacks().get(0)
                         : new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CRAFTING_TABLE);
                 IDrawable icon = gui.createDrawableItemStack(iconStack);
                 NeiBridge.measurePageStep(handler, recipes);
-                categories.add(new Category(type, Component.literal(shown.title()), height(handler, recipes), icon, recipes, handler, shown.catalysts()));
+                PageSize.listed(handler, recipes);
+                categories.add(new Category(type, Component.literal(shown.title()), new PageSize.Frame(height(handler, recipes), recipes), icon, recipes, handler, shown.catalysts()));
             } catch (RuntimeException | LinkageError e) {
                 LOG.warn("NEI handler {} could not become a JEI category: {}", handler.getClass().getName(), e.toString());
             }
@@ -305,6 +307,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
                 for (int[] a : org.kylebeep.legacyconnector.client.LegacyWidgets.areas(net.minecraft.client.Minecraft.getInstance().screen)) {
                     out.add(new net.minecraft.client.renderer.Rect2i(a[0], a[1], a[2], a[3]));
                 }
+                if (jeiRuntime != null && net.minecraft.client.Minecraft.getInstance().screen == (Object) jeiRuntime.getRecipesGui()) out.addAll(JeiSpill.areas());
                 return out;
             }
         });
@@ -355,6 +358,14 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
 
     /** JEI's runtime while it is up (key mappings for the NEI input of recipe pages). */
     private static volatile IJeiRuntime jeiRuntime;
+
+    /** The right side of JEI's recipe window, 0 when it is not open. */
+    static int recipeWindowEdge() {
+        IJeiRuntime runtime = jeiRuntime;
+        var screen = net.minecraft.client.Minecraft.getInstance().screen;
+        if (runtime == null || screen == null) return 0;
+        return runtime.getScreenHelper().getGuiProperties(screen).map(p -> p.guiLeft() + p.guiXSize()).orElse(0);
+    }
 
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
@@ -429,10 +440,10 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
      * {@code gui.usage} keys, mouse buttons as themselves. JEI asks first whether a click would be taken (simulate) and only then sends it: the
      * handler is asked with its lookups only probed ({@link NeiBridge#probing}), so it answers as it would without anything opening.
      */
-    private record NeiInput(java.util.function.Supplier<NeiBridge.Recipe> page, int height) implements mezz.jei.api.gui.inputs.IJeiInputHandler {
+    private record NeiInput(java.util.function.Supplier<NeiBridge.Recipe> page, NeiBridge.Recipe whole, Category category) implements mezz.jei.api.gui.inputs.IJeiInputHandler {
         @Override
         public net.minecraft.client.gui.navigation.ScreenRectangle getArea() {
-            return new net.minecraft.client.gui.navigation.ScreenRectangle(0, 0, WIDTH, height);
+            return new net.minecraft.client.gui.navigation.ScreenRectangle(0, 0, category.getWidth(), category.getHeight());
         }
 
         @Override
@@ -445,27 +456,30 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             boolean showUses = input.is(runtime.getKeyMappings().getShowUses());
             if (!mouse && !showRecipe && !showUses) return false;
             NeiBridge.Recipe recipe = page.get();
-            return PageInput.handle(recipe, (int) Math.floor(mouseX), (int) Math.floor(mouseY) + NeiBridge.pageShift(recipe), mouse ? key.getValue() : -1,
+            PageFit fit = PageFit.shown(whole);
+            return PageInput.handle(recipe, fit.x(mouseX) + PageSize.x(recipe), fit.y(mouseY) + PageSize.y(recipe), mouse ? key.getValue() : -1,
                     showRecipe, showUses, input.isSimulate(), key.getName(), (usage, fluid) -> show(runtime, usage, fluid));
         }
 
         @Override
         public boolean handleMouseScrolled(double mouseX, double mouseY, double scrollDeltaX, double scrollDeltaY) {
             NeiBridge.Recipe recipe = page.get();
-            return PageInput.scroll(recipe, (int) Math.floor(mouseX), (int) Math.floor(mouseY) + NeiBridge.pageShift(recipe), (int) Math.signum(scrollDeltaY));
+            PageFit fit = PageFit.shown(whole);
+            return PageInput.scroll(recipe, fit.x(mouseX) + PageSize.x(recipe), fit.y(mouseY) + PageSize.y(recipe), (int) Math.signum(scrollDeltaY));
         }
     }
 
     /** The slots of a page whose handler may move them (a list that scrolls), put where the handler has them each frame. */
     private static final class MovingSlots implements mezz.jei.api.gui.widgets.IRecipeWidget {
         private final NeiBridge.Recipe recipe;
-        private final int shift;
+        private final int left, shift;
         private final List<NeiBridge.Slot> slots = new ArrayList<>();
         private final List<mezz.jei.api.gui.ingredient.IRecipeSlotDrawable> drawn = new ArrayList<>();
 
         MovingSlots(NeiBridge.Recipe recipe, mezz.jei.api.gui.ingredient.IRecipeSlotDrawablesView view) {
             this.recipe = recipe;
-            this.shift = NeiBridge.pageShift(recipe);
+            this.left = PageSize.x(recipe);
+            this.shift = PageSize.y(recipe);
             for (var list : List.of(recipe.inputs(), recipe.outputs(), recipe.others())) {
                 for (NeiBridge.Slot slot : list) {
                     if (slot.from() < 0) continue;
@@ -486,7 +500,8 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         public void drawWidget(GuiGraphics graphics, double mouseX, double mouseY) {
             if (slots.isEmpty()) return;
             var places = SlotExtras.places(recipe, slots);
-            for (int i = 0; i < drawn.size(); i++) drawn.get(i).setPosition(places.get(i).x, places.get(i).y - shift);
+            PageFit fit = PageFit.shown(recipe);
+            for (int i = 0; i < drawn.size(); i++) drawn.get(i).setPosition(JeiFit.x(fit, places.get(i).x - left), JeiFit.y(fit, places.get(i).y - shift));
         }
     }
 
@@ -508,7 +523,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         }
     }
 
-    private record Category(RecipeType<NeiBridge.Recipe> type, Component title, int height, IDrawable icon,
+    private record Category(RecipeType<NeiBridge.Recipe> type, Component title, PageSize.Frame frame, IDrawable icon,
                             List<NeiBridge.Recipe> recipes, TemplateRecipeHandler handler,
                             List<net.minecraft.world.item.ItemStack> catalysts) implements IRecipeCategory<NeiBridge.Recipe> {
         @Override
@@ -528,12 +543,14 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
 
         @Override
         public int getWidth() {
-            return WIDTH;
+            var size = frame.size(jeiRuntime != null);
+            return JeiFit.of(jeiRuntime, size.width(), size.height()).size(size.width());
         }
 
         @Override
         public int getHeight() {
-            return height;
+            var size = frame.size(jeiRuntime != null);
+            return JeiFit.of(jeiRuntime, size.width(), size.height()).size(size.height());
         }
 
         @Override
@@ -544,7 +561,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         @Override
         public void createRecipeExtras(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder, NeiBridge.Recipe recipe, IFocusGroup focuses) {
             if (recipe.handler() == null) return;
-            builder.addInputHandler(new NeiInput(() -> shown(recipe, () -> builder.getRecipeSlots().findSlotByName(GROUP_SLOT)), height));
+            builder.addInputHandler(new NeiInput(() -> shown(recipe, () -> builder.getRecipeSlots().findSlotByName(GROUP_SLOT)), recipe, this));
             builder.addWidget(new MovingSlots(recipe, builder.getRecipeSlots()));
         }
 
@@ -556,15 +573,20 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
 
         @Override
         public void setRecipe(IRecipeLayoutBuilder builder, NeiBridge.Recipe recipe, IFocusGroup focuses) {
-            int shift = NeiBridge.pageShift(recipe);
+            frame.layingOut(recipe);
+            var size = frame.size(jeiRuntime != null);
+            PageFit fit = JeiFit.of(jeiRuntime, size.width(), size.height());
+            PageFit.show(recipe, fit);
+            if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) org.kylebeep.legacyconnector.compat.nei.PageSpill.forget(recipe);
+            int left = PageSize.x(recipe), shift = PageSize.y(recipe);
             RecipeGroups.Variants v = recipe.variants();
             List<mezz.jei.api.gui.builder.IRecipeSlotBuilder> stepping = new ArrayList<>();
             for (int i = 0; i < recipe.inputs().size(); i++) {
-                var slot = slot(builder, recipe, RecipeIngredientRole.INPUT, recipe.inputs().get(i), shift);
+                var slot = slot(builder, recipe, RecipeIngredientRole.INPUT, recipe.inputs().get(i), left, shift, fit);
                 if (v != null && v.inputs().contains(i)) stepping.add(slot);
             }
             for (int i = 0; i < recipe.outputs().size(); i++) {
-                var slot = slot(builder, recipe, RecipeIngredientRole.OUTPUT, recipe.outputs().get(i), shift);
+                var slot = slot(builder, recipe, RecipeIngredientRole.OUTPUT, recipe.outputs().get(i), left, shift, fit);
                 if (v != null && i == v.output()) stepping.add(slot);
             }
             if (v != null) {
@@ -581,23 +603,28 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
                 mezz.jei.api.gui.ingredient.IRecipeSlotRichTooltipCallback lines = (view, tooltip) -> name.forEach(tooltip::add);
                 for (var slot : stepping) slot.addRichTooltipCallback(lines);
             }
-            for (NeiBridge.Slot s : recipe.others()) slot(builder, recipe, RecipeIngredientRole.RENDER_ONLY, s, shift);
+            for (NeiBridge.Slot s : recipe.others()) slot(builder, recipe, RecipeIngredientRole.RENDER_ONLY, s, left, shift, fit);
         }
 
         private static mezz.jei.api.gui.builder.IRecipeSlotBuilder slot(IRecipeLayoutBuilder builder, NeiBridge.Recipe recipe, RecipeIngredientRole role,
-                                                                           NeiBridge.Slot s, int shift) {
-            var slot = builder.addSlot(role, s.x(), s.y() - shift);
+                                                                           NeiBridge.Slot s, int left, int shift, PageFit fit) {
+            int x = s.x() - left, y = s.y() - shift;
+            var slot = builder.addSlot(role, JeiFit.x(fit, x), JeiFit.y(fit, y));
+            if (!fit.full() && !s.stacks().isEmpty()) {
+                var type = mezz.jei.api.constants.VanillaTypes.ITEM_STACK;
+                slot.setCustomRenderer(type, JeiFit.of(jeiRuntime.getIngredientManager().getIngredientRenderer(type), fit, x, y));
+            }
             if (!s.stacks().isEmpty()) slot.addItemStacks(s.stacks());
             if (!s.fluids().isEmpty()) {
                 slot.addIngredients(mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, s.fluids());
                 int amount = s.fluids().get(0).getAmount();
                 var tank = SlotExtras.tank(recipe, s);
-                if (tank == null) slot.setFluidRenderer(Math.max(1000, amount), false, 16, 16);
-                else slot.setFluidRenderer(tank.getCapacity() > 0 ? tank.getCapacity() : Math.max(1, amount), false, tank.width, tank.height);
+                if (tank == null) slot.setFluidRenderer(Math.max(1000, amount), false, fit.size(16), fit.size(16));
+                else slot.setFluidRenderer(tank.getCapacity() > 0 ? tank.getCapacity() : Math.max(1, amount), false, fit.size(tank.width), fit.size(tank.height));
             }
             if (recipe.handler() == null) return slot;
             if (s.from() >= 0) slot.setSlotName(SLOT + s.from()); // a group's first slot is renamed after this: its pages do not move
-            slot.setOverlay(new SlotTexts(recipe, s), 0, 0);
+            slot.setOverlay(JeiFit.of(new SlotTexts(recipe, s), fit), 0, 0);
             slot.addRichTooltipCallback((view, tooltip) -> {
                 List<String> lines = SlotExtras.tooltip(recipe, s);
                 if (!lines.isEmpty()) org.kylebeep.legacyconnector.core.PrivateUseColors.components(lines).forEach(tooltip::add);
@@ -616,7 +643,8 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             TemplateRecipeHandler h = recipe.handler();
             if (h == null) return List.of();
             try {
-                int mx = (int) Math.floor(mouseX), my = (int) Math.floor(mouseY) + NeiBridge.pageShift(recipe);
+                PageFit fit = PageFit.shown(page);
+                int mx = fit.x(mouseX) + PageSize.x(recipe), my = fit.y(mouseY) + PageSize.y(recipe);
                 List<String> tips = new RecipeScreen(h, recipe.index(), mx, my).getTooltip(h, recipe.index());
                 if (tips == null || tips.isEmpty()) tips = NeiBridge.fluidTooltip(recipe, mx, my);
                 if (tips.isEmpty()) return List.of();
@@ -640,13 +668,18 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             TemplateRecipeHandler h = recipe.handler();
             if (h == null) return;
             h.cycleticks = (int) (net.minecraft.Util.getMillis() / 50L);
-            int shift = NeiBridge.pageShift(recipe);
-            graphics.pose().pushPose();
-            graphics.pose().translate(0.0F, (float) -shift, 0.0F);
+            int left = PageSize.x(recipe), shift = PageSize.y(recipe);
+            PageFit fit = PageFit.shown(page);
+            if (org.kylebeep.legacyconnector.compat.nei.PageSpill.known(page) == null) {
+                var size = frame.size(jeiRuntime != null);
+                org.kylebeep.legacyconnector.compat.nei.PageSpill.show(page, PageSize.spill(recipe, size.width(), size.height(), fit));
+            }
+            fit.push(graphics);
+            graphics.pose().translate((float) -left, (float) -shift, 0.0F);
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.beginGui(graphics);
             org.kylebeep.legacyconnector.v1_7_10.client.IconDrawLog.begin();
             try {
-                new RecipeScreen(h, recipe.index(), (int) Math.floor(mouseX), (int) Math.floor(mouseY) + shift).draw(h, recipe.index());
+                new RecipeScreen(h, recipe.index(), fit.x(mouseX) + left, fit.y(mouseY) + shift).draw(h, recipe.index());
             } catch (RuntimeException | LinkageError e) {
                 if (DRAW_FAILED.add(h.getClass())) LOG.warn("NEI handler {} failed to draw a recipe: {}", h.getClass().getName(), e.toString());
             } finally {

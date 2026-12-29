@@ -23,6 +23,7 @@ import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.gui.GuiGraphics;
+import org.kylebeep.legacyconnector.compat.nei.PageFit;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122;
@@ -46,12 +47,12 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
 
     @Override
     public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath("legacyconnector", "jei1122_bridge");
+        return JeiNames.plugin("jei1122_bridge");
     }
 
     @Override
     protected Page page(IRecipeCategory<IRecipeWrapper> legacy, String namespace, String path, String uid) {
-        return new Category(legacy, RecipeType.create(namespace, path, Recipe.class), uid);
+        return new Category(legacy, RecipeType.create(JeiNames.category(namespace), path, Recipe.class), uid);
     }
 
     @Override
@@ -540,22 +541,56 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
             } catch (RuntimeException | LinkageError e) {
                 if (FAILED.add(legacy.getClass())) LOG.debug("1.12.2 JEI focus of {} not passed on: {}", uid, e.toString());
             }
-            emit(layoutOf(recipe, focus), builder);
+            PageFit fit = fit();
+            PageFit.show(recipe, fit);
+            if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) org.kylebeep.legacyconnector.compat.nei.PageSpill.forget(recipe);
+            emit(layoutOf(recipe, focus), builder, fit);
+        }
+
+        /** How a page is shown in JEI's recipe window as it is now. */
+        private PageFit fit() {
+            return JeiFit.of(runtime, super.getWidth(), super.getHeight());
+        }
+
+        @Override
+        public int getWidth() {
+            return fit().size(super.getWidth());
+        }
+
+        @Override
+        public int getHeight() {
+            return fit().size(super.getHeight());
         }
 
         @Override
         public void draw(Recipe recipe, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
-            draw(recipe, graphics, mouseX, mouseY);
+            PageFit fit = PageFit.shown(recipe);
+            if (org.kylebeep.legacyconnector.compat.nei.PageSpill.known(recipe) == null) {
+                org.kylebeep.legacyconnector.compat.nei.PageSpill.show(recipe, org.kylebeep.legacyconnector.compat.nei.PageSpill.measure(super.getWidth(),
+                        super.getHeight(), fit, off -> draw(recipe, off, -10_000, -10_000)));
+            }
+            fit.push(graphics);
+            try {
+                draw(recipe, graphics, fit.full() ? mouseX : fit.x(mouseX), fit.full() ? mouseY : fit.y(mouseY));
+            } finally {
+                graphics.pose().popPose();
+            }
         }
 
         @Override
         public List<Component> getTooltipStrings(Recipe recipe, IRecipeSlotsView slots, double mouseX, double mouseY) {
-            return tooltip(recipe, mouseX, mouseY);
+            PageFit fit = PageFit.shown(recipe);
+            return fit.full() ? tooltip(recipe, mouseX, mouseY) : tooltip(recipe, fit.x(mouseX), fit.y(mouseY));
         }
 
         @Override
         @SuppressWarnings({"deprecation", "removal"})
         public boolean handleInput(Recipe recipe, double mouseX, double mouseY, com.mojang.blaze3d.platform.InputConstants.Key input) {
+            PageFit fit = PageFit.shown(recipe);
+            if (!fit.full()) {
+                mouseX = fit.x(mouseX);
+                mouseY = fit.y(mouseY);
+            }
             return input.getType() == com.mojang.blaze3d.platform.InputConstants.Type.MOUSE && click(recipe, mouseX, mouseY, input.getValue());
         }
     }
@@ -593,7 +628,8 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
                         focuses = factory.createFocusGroup(List.of(factory.createFocus(role, NeoForgeTypes.FLUID_STACK, FluidBridge1122.toModern(f))));
                     }
                 }
-                modern = rt.getRecipeManager().createRecipeLayoutDrawable(owner, recipe, focuses).orElse(null);
+                var asked = focuses;
+                modern = PageFit.whole(() -> rt.getRecipeManager().createRecipeLayoutDrawable(owner, recipe, asked).orElse(null));
                 if (modern != null) modern.setPosition(posX, posY);
             } catch (RuntimeException | LinkageError e) {
                 if (FAILED.add(owner.legacy.getClass())) LOG.warn("1.12.2 JEI category {} has no recipe layout to draw: {}", owner.uid, e.toString());
@@ -611,14 +647,20 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
         public void drawRecipe(legacyconnector.v1_12_2.net.minecraft.client.Minecraft minecraft, int mouseX, int mouseY) {
             var gui = RenderContext.gui();
             var m = gui == null ? null : modern();
-            if (m != null) m.drawRecipe(gui, mouseX, mouseY);
+            if (m != null) PageFit.whole(() -> {
+                m.drawRecipe(gui, mouseX, mouseY);
+                return null;
+            });
         }
 
         @Override
         public void drawOverlays(legacyconnector.v1_12_2.net.minecraft.client.Minecraft minecraft, int mouseX, int mouseY) {
             var gui = RenderContext.gui();
             var m = gui == null ? null : modern();
-            if (m != null) m.drawOverlays(gui, mouseX, mouseY);
+            if (m != null) PageFit.whole(() -> {
+                m.drawOverlays(gui, mouseX, mouseY);
+                return null;
+            });
         }
 
         @Override
@@ -641,11 +683,11 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
     }
 
     /** The legacy slots as modern ones. */
-    static void emit(Layout layout, IRecipeLayoutBuilder builder) {
+    static void emit(Layout layout, IRecipeLayoutBuilder builder, PageFit fit) {
         Map<Placed, IRecipeSlotBuilder> built = new IdentityHashMap<>();
         var slots = layout.placed();
         for (var p : slots) {
-            if (p.kind != Kind.OWN) built.put(p, emit(p, builder));
+            if (p.kind != Kind.OWN) built.put(p, emit(p, builder, fit));
         }
         for (var together : Layout.linked(slots)) {
             try {
@@ -654,7 +696,7 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
                 // a JEI without focus links keeps the slots independent
             }
         }
-        for (var p : slots) if (p.kind == Kind.OWN) emitOwn(p, builder);
+        for (var p : slots) if (p.kind == Kind.OWN) emitOwn(p, builder, fit);
         for (var h : layout.hidden()) {
             var hidden = builder.addInvisibleIngredients(role(h.input()));
             if (h.items() != null) hidden.addItemStacks(h.items());
@@ -664,19 +706,22 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static IRecipeSlotBuilder emit(Placed p, IRecipeLayoutBuilder builder) {
-        IRecipeSlotBuilder slot = builder.addSlot(role(p.input), p.x, p.y);
+    private static IRecipeSlotBuilder emit(Placed p, IRecipeLayoutBuilder builder, PageFit fit) {
+        IRecipeSlotBuilder slot = builder.addSlot(role(p.input), JeiFit.x(fit, p.x), JeiFit.y(fit, p.y));
         boolean fluid = p.kind == Kind.FLUID;
         if (fluid) {
-            slot.setFluidRenderer(p.capacity(), p.showsCapacity(), p.width(), p.height());
+            slot.setFluidRenderer(p.capacity(), p.showsCapacity(), fit.size(p.width()), fit.size(p.height()));
             slot.addIngredients(NeoForgeTypes.FLUID_STACK, (List) p.stacks);
-            if (p.overlay() != null && !p.drawsItself()) slot.setOverlay(modern(p.overlay()), 0, 0);
+            if (p.overlay() != null && !p.drawsItself()) slot.setOverlay(JeiFit.of(modern(p.overlay()), fit), 0, 0);
         } else {
             slot.addItemStacks((List) p.stacks);
+            if (!fit.full() && !p.drawsItself()) {
+                slot.setCustomRenderer(VanillaTypes.ITEM_STACK, JeiFit.of(runtime.getIngredientManager().getIngredientRenderer(VanillaTypes.ITEM_STACK), fit, p.x, p.y));
+            }
         }
-        if (p.drawsItself()) slot.setCustomRenderer((mezz.jei.api.ingredients.IIngredientType) (fluid ? NeoForgeTypes.FLUID_STACK : VanillaTypes.ITEM_STACK), new SlotRenderer<>(p));
+        if (p.drawsItself()) slot.setCustomRenderer((mezz.jei.api.ingredients.IIngredientType) (fluid ? NeoForgeTypes.FLUID_STACK : VanillaTypes.ITEM_STACK), JeiFit.of(new SlotRenderer<>(p), fit, p.x, p.y));
         int edge = fluid ? 0 : -1;
-        if (p.background() != null) slot.setBackground(modern(p.background()), edge, edge);
+        if (p.background() != null) slot.setBackground(JeiFit.of(modern(p.background()), fit), edge, edge);
         if (p.hasTooltips()) {
             slot.addRichTooltipCallback((view, tooltip) -> tooltip.addAll(p.tooltip(fluid
                     ? view.getDisplayedIngredient(NeoForgeTypes.FLUID_STACK).orElse(null) : view.getDisplayedItemStack().orElse(null))));
@@ -711,12 +756,12 @@ public final class Jei1122Bridge extends Jei1122Host implements mezz.jei.api.IMo
 
     /** A slot of a mod's own ingredient type: the bridged modern type, drawn by the slot's own legacy renderer or the type's, at the size the slot gave. */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static void emitOwn(Placed p, IRecipeLayoutBuilder builder) {
+    private static void emitOwn(Placed p, IRecipeLayoutBuilder builder, PageFit fit) {
         var bridged = (ModIngredientTypes.Bridged) ModIngredientTypes.of(p.cls);
         if (bridged == null) return;
-        IRecipeSlotBuilder slot = builder.addSlot(role(p.input), p.x, p.y);
+        IRecipeSlotBuilder slot = builder.addSlot(role(p.input), JeiFit.x(fit, p.x), JeiFit.y(fit, p.y));
         slot.addIngredients(bridged.type(), (List) p.stacks);
-        slot.setCustomRenderer(bridged.type(), ((ModIngredientTypes.Renderer) bridged.renderer()).in(p));
+        slot.setCustomRenderer(bridged.type(), JeiFit.of(((ModIngredientTypes.Renderer) bridged.renderer()).in(p), fit, p.x, p.y));
     }
 
     /** A legacy drawable where the modern JEI draws (icons, slot backgrounds and overlays). */

@@ -15,9 +15,25 @@ public final class Emi1122Plugin implements EmiPlugin {
 
     @Override
     public void register(EmiRegistry registry) {
+        if (!runs()) return;
+        host().register(registry);
+    }
+
+    private static boolean runs() {
         var mods = ModList.get();
-        if (mods == null || !org.kylebeep.legacyconnector.compat.jei.Jei1122Host.onEmi(mods::isLoaded)) return;
+        return mods != null && org.kylebeep.legacyconnector.compat.jei.Jei1122Host.onEmi(mods::isLoaded);
+    }
+
+    private static synchronized Emi1122Host host() {
         if (host == null) host = new Emi1122Host();
-        host.register(registry);
+        return host;
+    }
+
+    /**
+     * The server's recipes have arrived (client thread). JEI 4 had started by the time the server's mods could send the player anything, so their handlers
+     * ask for its runtime at once (item stages hidden by the player's progress); EMI asks its plugins later, on its own thread.
+     */
+    public static void recipesArrived() {
+        if (runs()) host().startEarly();
     }
 }

@@ -72,6 +72,14 @@ public final class RecipeScreen extends GuiRecipe {
         return current;
     }
 
+    /** {@link #current} for code that asks the game for the open screen: another thread sees the real one. */
+    public static RecipeScreen open() {
+        RecipeScreen page = current;
+        if (page == null) return null;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        return mc == null || mc.isSameThread() ? page : null;
+    }
+
     /** Runs a handler's own code with this as NEI's open screen and its mouse. */
     public <T> T during(Supplier<T> code) {
         RecipeScreen before = current;

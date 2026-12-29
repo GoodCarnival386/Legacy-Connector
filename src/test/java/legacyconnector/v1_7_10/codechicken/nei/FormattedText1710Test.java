@@ -33,7 +33,12 @@ class FormattedText1710Test {
 
     @Test
     void searchWordsTakeTheirProvidersColour() {
-        var mod = new SearchField.SearchParserProvider('@', "modName", EnumChatFormatting.LIGHT_PURPLE, pattern -> null);
+        var mod = new SearchField.SearchParserProvider('@', "modName", EnumChatFormatting.LIGHT_PURPLE, pattern -> null) {
+            @Override
+            public SearchTokenParser.SearchMode getSearchMode() {
+                return SearchTokenParser.SearchMode.PREFIX; // the player's setting
+            }
+        };
         var formatter = new SearchTextFormatter(new SearchTokenParser(List.of(mod)));
         String text = "-iron|@gregtech \"a b\" x@y", shown = formatter.format(text);
         assertEquals(text, EnumChatFormatting.getTextWithoutFormattingCodes(shown));

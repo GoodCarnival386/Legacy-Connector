@@ -87,6 +87,11 @@
     "JeiFabricPluginsMixin",
     "EmiFabricPluginsMixin",
     "EmiLookupMixin",
+    "EmiRecipePlaceMixin",
+    "EmiRecipeSpillMixin",
+    "JeiRecipePlaceMixin",
+    "JeiRecipeSpillMixin",
+    "JeiRecipeSpillMouseMixin",
     "EmiStackListMixin"
   ],
   "injectors": {

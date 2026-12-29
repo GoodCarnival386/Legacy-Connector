@@ -49,10 +49,10 @@ final class JeiPageButtons implements IRecipeButtonControllerFactory {
             lastButtons = PageButtons.added(PageButtons.openGui(), OverlayFill.Page.of(recipe), rect.getWidth(), rect.getHeight());
             lastLayout = new WeakReference<>(layout);
         }
-        return place < lastButtons.size() ? new Controller(lastButtons.get(place), layout, NeiBridge.pageShift(recipe)) : null;
+        return place < lastButtons.size() ? new Controller(lastButtons.get(place), layout, OverlayFill.Page.of(recipe)) : null;
     }
 
-    private record Controller(GuiRecipeButton button, IRecipeLayoutDrawable<?> layout, int shift) implements IIconButtonController {
+    private record Controller(GuiRecipeButton button, IRecipeLayoutDrawable<?> layout, OverlayFill.Page page) implements IIconButtonController {
         /** The button draws itself. */
         private static final IDrawable NOTHING = new IDrawable() {
             @Override
@@ -96,7 +96,8 @@ final class JeiPageButtons implements IRecipeButtonControllerFactory {
         public void drawExtras(GuiGraphics graphics, Rect2i area, int mouseX, int mouseY, float partialTicks) {
             PageButtons.draw(button, graphics, area.getX() + (area.getWidth() - button.width) / 2, area.getY() + (area.getHeight() - button.height) / 2,
                     mouseX, mouseY);
-            if (area.contains(mouseX, mouseY)) PageButtons.drawMarks(button, graphics, layout.getRect().getX(), layout.getRect().getY() - shift);
+            if (area.contains(mouseX, mouseY)) PageButtons.drawMarks(button, graphics, layout.getRect().getX(), layout.getRect().getY(),
+                    org.kylebeep.legacyconnector.compat.nei.PageFit.shown(layout.getRecipe()), page.frameX(), page.frameY());
         }
     }
 }

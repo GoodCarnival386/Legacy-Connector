@@ -7,7 +7,9 @@ import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import org.kylebeep.legacyconnector.compat.nei.NeiBridge;
+import org.kylebeep.legacyconnector.compat.nei.PageFit;
 import org.kylebeep.legacyconnector.compat.nei.PageInput;
+import org.kylebeep.legacyconnector.compat.nei.PageSize;
 import org.kylebeep.legacyconnector.compat.nei.SlotExtras;
 
 /** A legacy recipe page's tooltips, and the keys and clicks on it that no slot takes, for the handler that drew it ({@link PageInput}). Draws nothing. */
@@ -26,7 +28,7 @@ final class PageInputWidget extends Widget {
             PageInputWidget over = hovered;
             if (scroll == 0 || over == null || net.minecraft.Util.getMillis() - hoveredAt > 500 || !e.getScreen().getClass().getName().equals("dev.emi.emi.screen.RecipeScreen")) return;
             NeiBridge.Recipe recipe = over.page.get();
-            if (PageInput.scroll(recipe, over.lastX, over.lastY + NeiBridge.pageShift(recipe), scroll)) e.setCanceled(true);
+            if (PageInput.scroll(recipe, over.lastX + PageSize.x(recipe), over.lastY + PageSize.y(recipe), scroll)) e.setCanceled(true);
         });
     }
 
@@ -39,8 +41,11 @@ final class PageInputWidget extends Widget {
         List<ClientTooltipComponent> at(int mouseX, int mouseY);
     }
 
-    PageInputWidget(Supplier<NeiBridge.Recipe> page, int width, int height, Tooltip tooltip) {
+    private final PageFit fit;
+
+    PageInputWidget(Supplier<NeiBridge.Recipe> page, int width, int height, PageFit fit, Tooltip tooltip) {
         this.page = page;
+        this.fit = fit;
         this.tooltip = tooltip;
         this.bounds = new Bounds(0, 0, width, height);
     }
@@ -55,8 +60,8 @@ final class PageInputWidget extends Widget {
         if (bounds.contains(mouseX, mouseY)) {
             hovered = this;
             hoveredAt = net.minecraft.Util.getMillis();
-            lastX = mouseX;
-            lastY = mouseY;
+            lastX = fit.x(mouseX);
+            lastY = fit.y(mouseY);
         } else if (hovered == this) {
             hovered = null;
         }
@@ -65,7 +70,8 @@ final class PageInputWidget extends Widget {
     @Override
     public boolean mouseClicked(int mouseX, int mouseY, int button) {
         NeiBridge.Recipe recipe = page.get();
-        return !onSlot(recipe, mouseX, mouseY) && send(recipe, mouseX, mouseY, button, false, false, "mouse button " + button);
+        int x = fit.x(mouseX), y = fit.y(mouseY);
+        return !onSlot(recipe, x, y) && send(recipe, x, y, button, false, false, "mouse button " + button);
     }
 
     @Override
@@ -79,15 +85,15 @@ final class PageInputWidget extends Widget {
     }
 
     private static boolean send(NeiBridge.Recipe recipe, int x, int y, int button, boolean recipes, boolean uses, String name) {
-        return PageInput.handle(recipe, x, y + NeiBridge.pageShift(recipe), button, recipes, uses, false, name,
+        return PageInput.handle(recipe, x + PageSize.x(recipe), y + PageSize.y(recipe), button, recipes, uses, false, name,
                 (usage, fluid) -> EmiViewer.show(usage, fluid));
     }
 
     /** EMI gives the click to every widget there, a slot takes it when the button is let go. */
     private static boolean onSlot(NeiBridge.Recipe recipe, int x, int y) {
-        int shift = NeiBridge.pageShift(recipe);
+        int left = PageSize.x(recipe), shift = PageSize.y(recipe);
         for (var slots : List.of(recipe.inputs(), recipe.outputs(), recipe.others())) {
-            for (var place : SlotExtras.places(recipe, slots)) if (new Bounds(place.x - 1, place.y - shift - 1, 18, 18).contains(x, y)) return true;
+            for (var place : SlotExtras.places(recipe, slots)) if (new Bounds(place.x - left - 1, place.y - shift - 1, 18, 18).contains(x, y)) return true;
         }
         return false;
     }
@@ -97,9 +103,9 @@ final class PageInputWidget extends Widget {
 
     @Override
     public List<ClientTooltipComponent> getTooltip(int mouseX, int mouseY) {
-        lastX = mouseX;
-        lastY = mouseY;
-        return tooltip.at(mouseX, mouseY);
+        lastX = fit.x(mouseX);
+        lastY = fit.y(mouseY);
+        return tooltip.at(lastX, lastY);
     }
 
     private int[] mouse() {

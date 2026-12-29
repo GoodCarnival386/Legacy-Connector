@@ -29,6 +29,15 @@ final class Emi1122Slot extends SlotWidget {
     private final List<TankWidget> tanks = new ArrayList<>();
     private final Bounds place;
 
+    /** How the page is shown; while the slot draws, it is in the page's own pixels. */
+    private org.kylebeep.legacyconnector.compat.nei.PageFit fit = org.kylebeep.legacyconnector.compat.nei.PageFit.FULL;
+    private boolean drawing;
+
+    Emi1122Slot fit(org.kylebeep.legacyconnector.compat.nei.PageFit fit) {
+        this.fit = fit;
+        return this;
+    }
+
     private Emi1122Slot(Placed placed, List<EmiStack> stacks, int[] shown) {
         super(stacks.isEmpty() ? EmiStack.EMPTY : stacks.get(0), placed.x - 1, placed.y - 1);
         this.placed = placed;
@@ -110,7 +119,19 @@ final class Emi1122Slot extends SlotWidget {
 
     @Override
     public Bounds getBounds() {
-        return place;
+        return drawing ? place : EmiPageFit.out(fit, place);
+    }
+
+    @Override
+    public void render(GuiGraphics draw, int mouseX, int mouseY, float delta) {
+        drawing = true;
+        fit.push(draw);
+        try {
+            super.render(draw, fit.x(mouseX), fit.y(mouseY), delta);
+        } finally {
+            draw.pose().popPose();
+            drawing = false;
+        }
     }
 
     @Override

@@ -23,10 +23,20 @@ final class PageTank extends TankWidget {
     /** How far the handler has moved the slot from its first place (a list that scrolls). */
     private int movedX, movedY;
 
+    /** How the page is shown; while the slot draws, it is in the page's own pixels. */
+    private org.kylebeep.legacyconnector.compat.nei.PageFit fit = org.kylebeep.legacyconnector.compat.nei.PageFit.FULL;
+    private boolean drawing;
+
+    PageTank fit(org.kylebeep.legacyconnector.compat.nei.PageFit fit) {
+        this.fit = fit;
+        return this;
+    }
+
     @Override
     public Bounds getBounds() {
         Bounds b = super.getBounds();
-        return movedX == 0 && movedY == 0 ? b : new Bounds(b.x() + movedX, b.y() + movedY, b.width(), b.height());
+        if (movedX != 0 || movedY != 0) b = new Bounds(b.x() + movedX, b.y() + movedY, b.width(), b.height());
+        return drawing ? b : EmiPageFit.out(fit, b);
     }
 
     @Override
@@ -34,7 +44,14 @@ final class PageTank extends TankWidget {
         var place = SlotExtras.places(page, List.of(slot)).get(0);
         movedX = place.x - slot.x();
         movedY = place.y - slot.y();
-        super.render(draw, mouseX, mouseY, delta);
+        drawing = true;
+        fit.push(draw);
+        try {
+            super.render(draw, fit.x(mouseX), fit.y(mouseY), delta);
+        } finally {
+            draw.pose().popPose();
+            drawing = false;
+        }
     }
 
     @Override

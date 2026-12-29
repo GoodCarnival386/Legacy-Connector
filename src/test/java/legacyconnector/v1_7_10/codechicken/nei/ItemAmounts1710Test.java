@@ -18,8 +18,10 @@ import org.junit.jupiter.api.Test;
 class ItemAmounts1710Test {
     @BeforeAll
     static void bootstrap() {
+        net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
     @Test
@@ -28,7 +30,7 @@ class ItemAmounts1710Test {
         assertEquals(2, amounts.size());
         assertEquals(67L, amounts.get(new ItemStack(Items.iron_ingot)));
         assertEquals(5L, amounts.getOrDefault(new ItemStack(Items.diamond), 5));
-        assertEquals(List.of(67, 1), amounts.values().stream().map(ItemStack::mcc$get$stackSize).toList());
+        assertEquals(List.of(67, 1), amounts.values().stream().map(s -> ItemStack.mcc$get$stackSize(s)).toList());
     }
 
     @Test
