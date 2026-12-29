@@ -22,6 +22,11 @@ class LevelBoundGeneratorTest {
         var old = new LegacyBiomeSource(0, HolderSet.direct(lookup.listElements().toList()));
         assertTrue(LevelBoundGenerator.needsLevel(old));
         for (int i = 0; i < 40; i++) assertTrue(old.getNoiseBiome(i * 512, 0, i * -512, null).is(Biomes.PLAINS), "no level, no biomes of its own");
+        var game = VanillaRegistries.createLookup();
+        var presets = game.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST);
+        var layered = new org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLayeredBiomeSource(
+                presets.getOrThrow(net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists.OVERWORLD), "a world type", game.lookupOrThrow(Registries.BIOME));
+        assertTrue(LevelBoundGenerator.needsLevel(layered), "a world type's own layers are built from its world");
         assertFalse(LevelBoundGenerator.needsLevel(new FixedBiomeSource(lookup.getOrThrow(Biomes.DESERT))));
     }
 

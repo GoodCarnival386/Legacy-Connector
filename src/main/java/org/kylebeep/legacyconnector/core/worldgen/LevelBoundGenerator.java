@@ -12,6 +12,9 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * dimensions: whatever still holds that registry after a world was left (an idle worker, a mod's static field) held every level through them (#744).
  */
 public interface LevelBoundGenerator {
+    /** A biome source that holds nothing of its level, but answers from another map until the level is there. */
+    interface NeedsLevel {}
+
     /** {@code level} is closed, no chunk of it is made any more: forgets it and what was made from it. */
     void releaseLevel(ServerLevel level);
 
@@ -28,7 +31,7 @@ public interface LevelBoundGenerator {
      * ran before that, so the places changed from start to start. They are searched once the level loads instead.
      */
     static boolean needsLevel(BiomeSource source) {
-        return source instanceof LevelBoundGenerator || source instanceof LateBiomes.Source;
+        return source instanceof LevelBoundGenerator || source instanceof LateBiomes.Source || source instanceof NeedsLevel;
     }
 
     /** When the server has stopped, not when its levels unload: chunks may still be finished and saved then. */
