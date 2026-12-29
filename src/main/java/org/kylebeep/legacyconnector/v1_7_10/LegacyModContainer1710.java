@@ -76,8 +76,17 @@ public final class LegacyModContainer1710 extends legacyconnector.v1_7_10.cpw.mo
 
     @Override
     public ModMetadata getMetadata() {
+        synchronized (metadata) {
+            if (!described) {
+                described = true;
+                legacyconnector.v1_7_10.cpw.mods.fml.common.MetadataCollection.mcc$describe(metadata, record.originalFile());
+            }
+        }
         return metadata;
     }
+
+    /** Whether the jar's {@code mcmod.info} was read into {@link #metadata} (when a mod or the mod list asks first). */
+    private boolean described;
 
     @Override
     public Object getMod() {

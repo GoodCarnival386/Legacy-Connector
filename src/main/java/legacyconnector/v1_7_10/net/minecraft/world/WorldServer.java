@@ -42,7 +42,14 @@ public class WorldServer extends World {
 
     /** Saves the world's chunks and level data (1.7.10 {@code saveAllChunks(flush, progress)}). */
     public void saveAllChunks(boolean flush, legacyconnector.v1_7_10.net.minecraft.util.IProgressUpdate progress) {
-        if (mcc$fullLevel() instanceof ServerLevel s) s.save(null, flush, false);
+        if (!(mcc$fullLevel() instanceof ServerLevel s)) return;
+        s.save(progress == null ? null : new net.minecraft.util.ProgressListener() {
+            @Override public void progressStartNoAbort(net.minecraft.network.chat.Component title) { progress.displayProgressMessage("Saving level"); }
+            @Override public void progressStart(net.minecraft.network.chat.Component title) { progress.displayProgressMessage("Saving level"); }
+            @Override public void progressStage(net.minecraft.network.chat.Component stage) { progress.resetProgresAndWorkingMessage("Saving chunks"); }
+            @Override public void progressStagePercentage(int percent) { progress.setLoadingProgress(percent); }
+            @Override public void stop() { progress.setDoneWorking(); }
+        }, flush, false);
     }
 
     public MinecraftServer func_73046_m() {

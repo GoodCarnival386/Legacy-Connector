@@ -1793,6 +1793,7 @@ public final class EventBridge1710 {
     private static void worldTick(net.minecraft.world.level.Level level, TickEvent.Phase phase) {
         if (level instanceof net.minecraft.server.level.ServerLevel sl && org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions.emptyPlaceholder(sl)) return; // no world of 1.7.10's
         if (phase == TickEvent.Phase.START && level.isClientSide && org.kylebeep.legacyconnector.core.WorldRuns.now(level)) providerWeather(level, false);
+        if (phase == TickEvent.Phase.END) World.mcc$wrap(level).mcc$dropMarked();
         // 1.7.10 posted WorldTickEvent for server worlds only (the client had ClientTickEvent); handlers cast event.world to
         // WorldServer without checking the side (Galacticraft's TickHandlerServer).
         if (level.isClientSide) return;

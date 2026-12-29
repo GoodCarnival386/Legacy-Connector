@@ -13,6 +13,12 @@ public class IntegratedServer extends MinecraftServer {
         mcc$modern().setUsesAuthentication(online);
     }
 
+    /** The mode the world was made with; {@code setGameType} changes the mode of new players only. */
+    @Override
+    public WorldSettings.GameType getGameType() {
+        return mcc$modern() == null ? super.getGameType() : WorldSettings.GameType.getByID(mcc$modern().getWorldData().getGameType().getId());
+    }
+
     public boolean getPublic() {
         return mcc$modern().isPublished();
     }

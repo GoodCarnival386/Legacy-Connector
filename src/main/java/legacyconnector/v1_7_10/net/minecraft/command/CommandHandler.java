@@ -65,11 +65,57 @@ public class CommandHandler implements ICommandManager {
             return org.kylebeep.legacyconnector.v1_7_10.bridge.OldCommands1710.run(mcc$server, sender,
                     c instanceof CommandToggleDownfall t ? t.mcc$line(new String[0]) : line.trim());
         }
-        if (c == null || !c.canCommandSenderUseCommand(sender)) return 0;
         String[] args = new String[parts.length - 1];
         System.arraycopy(parts, 1, args, 0, args.length);
-        c.processCommand(sender, args);
-        return 1;
+        int done = 0;
+        try {
+            if (c == null) throw new CommandNotFoundException();
+            if (!c.canCommandSenderUseCommand(sender)) {
+                mcc$tell(sender, "commands.generic.permission");
+                return 0;
+            }
+            int target = CommandBridge1710.usernameIndex(c, args);
+            var event = new legacyconnector.v1_7_10.net.minecraftforge.event.CommandEvent(c, sender, args);
+            if (legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) {
+                if (event.exception != null) throw event.exception;
+                return 1;
+            }
+            if (target < 0) {
+                try {
+                    c.processCommand(sender, args);
+                    done++;
+                } catch (CommandException e) {
+                    mcc$tell(sender, e.getMessage(), e.getErrorOjbects());
+                }
+                return done;
+            }
+            String selector = args[target]; // once for each player it finds
+            var players = PlayerSelector.matchPlayers(sender, selector);
+            if (players != null) for (var player : players) {
+                args[target] = player.getCommandSenderName();
+                try {
+                    c.processCommand(sender, args);
+                    done++;
+                } catch (CommandException e) {
+                    mcc$tell(sender, e.getMessage(), e.getErrorOjbects());
+                }
+            }
+            args[target] = selector;
+        } catch (WrongUsageException e) {
+            mcc$tell(sender, "commands.generic.usage", new legacyconnector.v1_7_10.net.minecraft.util.ChatComponentTranslation(e.getMessage(), e.getErrorOjbects()));
+        } catch (CommandException e) {
+            mcc$tell(sender, e.getMessage(), e.getErrorOjbects());
+        } catch (Throwable t) {
+            mcc$tell(sender, "commands.generic.exception");
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Commands").error("Couldn't process command: '{}'", command, t);
+        }
+        return done;
+    }
+
+    private static void mcc$tell(ICommandSender sender, String key, Object... args) {
+        var text = new legacyconnector.v1_7_10.net.minecraft.util.ChatComponentTranslation(key, args == null ? new Object[0] : args);
+        text.getChatStyle().setColor(legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting.RED);
+        sender.addChatMessage(text);
     }
 
     @Override

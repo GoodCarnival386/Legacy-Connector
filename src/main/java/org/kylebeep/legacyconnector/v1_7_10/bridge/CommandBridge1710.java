@@ -274,7 +274,7 @@ public final class CommandBridge1710 {
     }
 
     /** 1.7.10's CommandHandler.getUsernameIndex: the first argument the command takes a name at that holds a selector for several players, or -1. */
-    static int usernameIndex(ICommand command, String[] args) {
+    public static int usernameIndex(ICommand command, String[] args) {
         for (int i = 0; i < args.length; i++) {
             if (command.isUsernameIndex(args, i) && legacyconnector.v1_7_10.net.minecraft.command.PlayerSelector.matchesMultiplePlayers(args[i])) return i;
         }

@@ -39,6 +39,12 @@ public class ServerConfigurationManager {
     }
 
     /** Whether the name is an operator. */
+    /** Whether every player may use commands (a world opened to the local network with cheats). */
+    public void setCommandsAllowedForAll(boolean allowed) {
+        var list = mcc$playerList();
+        if (list != null) list.setAllowCommandsForAllPlayers(allowed);
+    }
+
     public boolean func_152596_g(com.mojang.authlib.GameProfile profile) {
         var list = mcc$playerList();
         return list != null && list.isOp(profile);

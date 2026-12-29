@@ -2253,7 +2253,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** Re-checks the light at a block: mods call it when a tile entity changes the light its block gives. */
     public boolean updateAllLightTypes(int x, int y, int z) {
-        return updateLightByType(EnumSkyBlock.Block, x, y, z);
+        boolean sky = mcc$get$provider(this) != null && !mcc$get$provider(this).hasNoSky && updateLightByType(EnumSkyBlock.Sky, x, y, z);
+        return updateLightByType(EnumSkyBlock.Block, x, y, z) | sky;
     }
 
     public legacyconnector.v1_7_10.net.minecraft.world.storage.ISaveHandler getSaveHandler() {
@@ -4044,6 +4045,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** Entities and tile entities are ticked by the modern level. */
     public void updateEntities() {
+        mcc$dropMarked();
     }
 
     /** A scheduled update read back from a save ({@code func_147446_b}): scheduled like any other. */
@@ -4065,10 +4067,22 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     /**
-     * 1.7.10 took the tile entity off the ticking list at the end of the tick, leaving it in its chunk (multiparts do this when they
-     * stop needing ticks). The modern host block entity decides ticking from {@code canUpdate()}, so the tile stays as it is.
+     * The tile entity is told {@code onChunkUnload} and leaves the ticking list at the end of the tick; its chunk keeps it (multiparts do this when
+     * they stop needing ticks).
      */
     public void markTileEntityForRemoval(TileEntity te) {
+        if (te != null) mcc$marked.add(te);
+    }
+
+    private final List<TileEntity> mcc$marked = new ArrayList<>();
+
+    /** What {@link #updateEntities} did with the marked tile entities; the level's tick asks for it. */
+    public final void mcc$dropMarked() {
+        if (mcc$marked.isEmpty()) return;
+        var marked = new ArrayList<>(mcc$marked);
+        for (TileEntity te : marked) te.onChunkUnload();
+        mcc$get$loadedTileEntityList(this).removeAll(marked);
+        mcc$marked.clear();
     }
 
     /** Notifies the world listeners that static entities (paintings, item frames) changed. */
@@ -4352,6 +4366,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     public boolean updateLightByType(EnumSkyBlock type, int x, int y, int z) {
         LevelAccessor level = lvl();
+        if (!doChunksNearChunkExist(x, y, z, 17)) return false;
         if (level instanceof Level live) org.kylebeep.legacyconnector.core.network.LightRecheck.check(live, pos(x, y, z));
         else if (level.getLightEngine() != null) level.getLightEngine().checkBlock(pos(x, y, z));
         return true;
