@@ -24,9 +24,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.kylebeep.legacyconnector.compat.nei.NeiBridge;
+import org.kylebeep.legacyconnector.compat.nei.OverlayFill;
+import org.kylebeep.legacyconnector.compat.nei.PageButtons;
 import org.kylebeep.legacyconnector.compat.nei.RecipeGroupName;
 import org.kylebeep.legacyconnector.compat.nei.RecipeGroups;
 import org.kylebeep.legacyconnector.compat.nei.RecipeScreen;
+import org.kylebeep.legacyconnector.compat.nei.SlotExtras;
 import org.kylebeep.legacyconnector.core.data.CompatComponents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,6 +60,7 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
         // buttons legacy mods add to the game's screens (an inventory tab beside the inventory): EMI's panels keep clear of them
         registry.addGenericExclusionArea((screen, out) -> {
             for (int[] a : org.kylebeep.legacyconnector.client.LegacyWidgets.areas(screen)) out.accept(new dev.emi.emi.api.widget.Bounds(a[0], a[1], a[2], a[3]));
+            if (NeiBridge.emiNative()) sidePanels(screen, out);
         });
         if (!NeiBridge.emiNative()) return; // the real JEI is installed: EMI shows the JEI half's categories
         boolean configs = true;
@@ -66,10 +70,10 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             LOG.warn("NEI configs could not be loaded for EMI: {}", e.toString());
             configs = false;
         }
-        // stacks hidden by NEI plugins (they do it in their configs, so after those) and subtypes their items stopped listing after init
-        for (ItemStack hidden : NeiBridge.hiddenItems()) {
-            registry.removeEmiStacks(s -> sameLegacyStack(s.getItemStack(), hidden));
-        }
+        // what NEI plugins hide and add (they do it in their configs, so after those) and subtypes their items stopped listing after init
+        EmiList.register(registry);
+        registry.addRecipeHandler(org.kylebeep.legacyconnector.LegacyConnector.LEGACY_MENU_1_7_10.get(), new EmiFill());
+        registry.addGenericStackProvider((screen, x, y) -> underMouse(screen, x, y));
         if (!configs) return;
         Map<String, EmiRecipeCategory> shown = new java.util.HashMap<>();
         legacyComparisons(registry);
@@ -120,6 +124,10 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             for (ItemStack station : org.kylebeep.legacyconnector.v1_7_10.bridge.CraftingStations.find(legacyconnector.v1_7_10.codechicken.nei.ItemList.items)) {
                 registry.addWorkstation(VanillaEmiRecipeCategories.CRAFTING, EmiStack.of(station));
             }
+            // powered furnaces smelt everything the furnace list holds
+            for (ItemStack smelter : org.kylebeep.legacyconnector.v1_7_10.bridge.CraftingStations.findSmelters(legacyconnector.v1_7_10.codechicken.nei.ItemList.items)) {
+                registry.addWorkstation(VanillaEmiRecipeCategories.SMELTING, EmiStack.of(smelter));
+            }
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("Could not list the legacy crafting stations: {}", e.toString());
         }
@@ -149,9 +157,32 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
         return pages;
     }
 
-    private static boolean sameLegacyStack(ItemStack a, ItemStack b) {
-        return !a.isEmpty() && a.getItem() == b.getItem()
-                && java.util.Objects.equals(a.get(CompatComponents.legacyMeta()), b.get(CompatComponents.legacyMeta()));
+    /** The side tabs a legacy GUI opens over EMI's panels: what a mod's NEI handler hides, and what the GUI drew beside itself. */
+    private static void sidePanels(net.minecraft.client.gui.screens.Screen screen, java.util.function.Consumer<dev.emi.emi.api.widget.Bounds> out) {
+        List<int[]> areas = new ArrayList<>();
+        if (screen instanceof org.kylebeep.legacyconnector.v1_7_10.client.LegacyContainerScreen s && s.legacy() != null) {
+            areas.addAll(NeiBridge.hiddenPanelAreas(s.legacy(), s.getGuiLeft(), s.getXSize(), s.width, s.height));
+            areas.addAll(s.sidePanelAreas());
+        } else if (screen instanceof org.kylebeep.legacyconnector.v1_7_10.client.LegacyHostedScreen s) {
+            areas.addAll(s.sidePanelAreas());
+        }
+        for (int[] a : areas) out.accept(new dev.emi.emi.api.widget.Bounds(a[0], a[1], a[2], a[3]));
+    }
+
+    /** Fluid gauges a legacy GUI draws, and what an NEI object handler shows under the mouse: EMI's keys on them, as on a slot. */
+    private static dev.emi.emi.api.stack.EmiStackInteraction underMouse(net.minecraft.client.gui.screens.Screen screen, int x, int y) {
+        List<org.kylebeep.legacyconnector.compat.nei.GuiIngredients.Found> found = List.of();
+        if (screen instanceof org.kylebeep.legacyconnector.v1_7_10.client.LegacyContainerScreen s) {
+            found = org.kylebeep.legacyconnector.compat.nei.GuiIngredients.under(s.legacy(), s.getGuiLeft(), s.getGuiTop(), x, y);
+        } else if (screen instanceof org.kylebeep.legacyconnector.v1_12_2.client.LegacyContainerScreen1122 s) {
+            found = org.kylebeep.legacyconnector.compat.nei.GuiIngredients.under1122(s.legacy(), s.getGuiLeft(), s.getGuiTop(), x, y);
+        }
+        for (var f : found) {
+            EmiStack stack = EmiViewer.stack(f.ingredient());
+            // not clickable: a click on a gauge is the GUI's own
+            if (!stack.isEmpty()) return new dev.emi.emi.api.stack.EmiStackInteraction(stack, null, false);
+        }
+        return dev.emi.emi.api.stack.EmiStackInteraction.EMPTY;
     }
 
     /** The recipes of handlers without a list of their own: every item of the list asked once ("recipes of", then "uses of" when nothing makes it). */
@@ -316,7 +347,7 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
         return stacks.size() == 1 ? stacks.get(0) : EmiIngredient.of(stacks);
     }
 
-    private static final class Recipe implements EmiRecipe {
+    static final class Recipe implements EmiRecipe {
         private final Category category;
         private final NeiBridge.Recipe recipe;
         private final List<EmiIngredient> inputs = new ArrayList<>();
@@ -342,6 +373,14 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             }
             // what a machine merely needs or shows (fuel, a catalyst): shown, and found under its "uses" as the JEI half does
             for (NeiBridge.Slot s : recipe.others()) catalysts.add(ingredient(s));
+        }
+
+        /** The recipe the page shows: its own, or of a page of several the one shown now. */
+        NeiBridge.Recipe shown() {
+            RecipeGroups.Variants v = recipe.variants();
+            if (v == null) return recipe;
+            int asked = EmiSteps.askedFor(v);
+            return v.members().get(asked >= 0 ? asked : EmiSteps.now(v.members().size()));
         }
 
         @Override
@@ -397,7 +436,7 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             java.util.function.IntSupplier step = v == null ? () -> 0 : asked >= 0 ? () -> asked : () -> EmiSteps.now(v.members().size());
             java.util.function.Supplier<NeiBridge.Recipe> now = v == null ? () -> recipe : () -> v.members().get(step.getAsInt());
             TemplateRecipeHandler h = recipe.handler();
-            widgets.addDrawable(0, 0, WIDTH, category.height, (graphics, mouseX, mouseY, delta) -> draw(now.get(), graphics));
+            widgets.addDrawable(0, 0, WIDTH, category.height, (graphics, mouseX, mouseY, delta) -> draw(now.get(), graphics, mouseX, mouseY));
             RecipeGroupName name = v == null ? null : RecipeGroupName.of(v);
             for (int i = 0; i < recipe.inputs().size(); i++) {
                 if (v != null && v.inputs().contains(i)) groupSlot(widgets, recipe.inputs().get(i), step, name);
@@ -415,21 +454,28 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
                 NeiBridge.Slot out = recipe.outputs().get(0);
                 widgets.addSlot(stations.size() == 1 ? stations.get(0) : EmiIngredient.of(stations), out.x() - 1, tableRowY(recipe) - 1).catalyst(true);
             }
-            if (h != null) widgets.addTooltip((mouseX, mouseY) -> tooltip(now.get(), mouseX, mouseY), 0, 0, WIDTH, category.height);
+            if (h != null) widgets.add(new PageInputWidget(now, WIDTH, category.height, (mouseX, mouseY) -> tooltip(now.get(), mouseX, mouseY)));
+            if (h == null) return;
+            var shown = OverlayFill.Page.of(now.get());
+            var buttons = PageButtons.added(PageButtons.openGui(), shown, WIDTH, category.height);
+            for (int i = 0; i < buttons.size(); i++) widgets.add(new PageButtonWidget(buttons.get(i), i, -shown.frameY()));
         }
 
         private SlotWidget slot(WidgetHolder widgets, NeiBridge.Slot s, boolean output) {
-            SlotWidget slot = widgets.addSlot(ingredient(s), s.x() - 1, s.y() - NeiBridge.pageShift(recipe) - 1).drawBack(false); // the handler's background has the slot
+            int x = s.x() - 1, y = s.y() - NeiBridge.pageShift(recipe) - 1;
+            var tank = SlotExtras.tank(recipe, s);
+            SlotWidget slot = widgets.add(tank == null ? new PageSlot(ingredient(s), recipe, s, x, y) : new PageTank(ingredient(s), recipe, s, tank, x, y))
+                    .drawBack(false); // the handler's background has the slot
             return output ? slot.recipeContext(this) : slot;
         }
 
         private SlotWidget groupSlot(WidgetHolder widgets, NeiBridge.Slot s, java.util.function.IntSupplier step, RecipeGroupName name) {
             List<EmiStack> stacks = new ArrayList<>(s.stacks().size());
             for (ItemStack st : s.stacks()) stacks.add(EmiStack.of(st));
-            return widgets.add(new GroupSlot(ingredient(s), stacks, step, name, s.x() - 1, s.y() - NeiBridge.pageShift(recipe) - 1)).drawBack(false);
+            return widgets.add(new GroupSlot(ingredient(s), recipe, s, stacks, step, name, s.x() - 1, s.y() - NeiBridge.pageShift(recipe) - 1)).drawBack(false);
         }
 
-        private static void draw(NeiBridge.Recipe recipe, net.minecraft.client.gui.GuiGraphics graphics) {
+        private static void draw(NeiBridge.Recipe recipe, net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY) {
             TemplateRecipeHandler h = recipe.handler();
             if (h == null) return;
             h.cycleticks = (int) (net.minecraft.Util.getMillis() / 50L);
@@ -438,8 +484,7 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.beginGui(graphics);
             org.kylebeep.legacyconnector.v1_7_10.client.IconDrawLog.begin();
             try {
-                h.drawBackground(recipe.index());
-                h.drawForeground(recipe.index());
+                new RecipeScreen(h, recipe.index(), mouseX, mouseY + NeiBridge.pageShift(recipe)).draw(h, recipe.index());
             } catch (RuntimeException | LinkageError e) {
                 if (DRAW_FAILED.add(h.getClass())) LOG.warn("NEI handler {} failed to draw a recipe: {}", h.getClass().getName(), e.toString());
             } finally {
@@ -456,9 +501,7 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
                 List<String> tips = new RecipeScreen(h, recipe.index(), mouseX, my).getTooltip(h, recipe.index());
                 if (tips == null || tips.isEmpty()) tips = NeiBridge.fluidTooltip(recipe, mouseX, my);
                 if (tips.isEmpty()) return List.of();
-                List<ClientTooltipComponent> out = new ArrayList<>(tips.size());
-                for (String line : tips) out.add(ClientTooltipComponent.create(Component.literal(line).getVisualOrderText()));
-                return out;
+                return org.kylebeep.legacyconnector.compat.nei.TipLines.components(tips);
             } catch (RuntimeException | LinkageError e) {
                 if (TOOLTIP_FAILED.add(h.getClass())) LOG.warn("NEI handler {} failed to give a tooltip: {}", h.getClass().getName(), e.toString());
                 return List.of();

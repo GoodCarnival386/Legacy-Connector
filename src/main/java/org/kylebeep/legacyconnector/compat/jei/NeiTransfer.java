@@ -2,12 +2,9 @@ package org.kylebeep.legacyconnector.compat.jei;
 
 import java.util.List;
 import java.util.Optional;
-import legacyconnector.v1_7_10.codechicken.nei.api.IOverlayHandler;
-import legacyconnector.v1_7_10.codechicken.nei.recipe.IRecipeHandler;
-import legacyconnector.v1_7_10.codechicken.nei.recipe.RecipeInfo;
-import legacyconnector.v1_7_10.codechicken.nei.recipe.ShapedRecipeHandler;
+import legacyconnector.v1_7_10.codechicken.nei.recipe.GuiOverlayButton;
 import legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer;
-import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
+import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
@@ -15,13 +12,16 @@ import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.ShapedRecipe;
 import org.kylebeep.legacyconnector.compat.nei.NeiBridge;
+import org.kylebeep.legacyconnector.compat.nei.OverlayFill;
+import org.kylebeep.legacyconnector.compat.nei.OverlayFill.Page;
+import org.kylebeep.legacyconnector.compat.nei.PageButtons;
 import org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu;
 
 /**
@@ -31,21 +31,15 @@ import org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu;
  */
 final class NeiTransfer {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/NEI");
-    /** NEI's slot order of a recipe without a shape. */
-    private static final int[][] SHAPELESS = {{0, 0}, {1, 0}, {0, 1}, {1, 1}, {0, 2}, {1, 2}, {2, 0}, {2, 1}, {2, 2}};
 
     private NeiTransfer() {}
-
-    /** A legacy recipe page: the handler that shows the recipe and its index there. */
-    record Page(IRecipeHandler handler, int index) {}
 
     /** {@code shown}: the recipe a page shows at the moment (a page may stand for several). */
     static void register(IRecipeTransferRegistration registration, List<RecipeType<NeiBridge.Recipe>> types,
                          java.util.function.BiFunction<NeiBridge.Recipe, IRecipeSlotsView, NeiBridge.Recipe> shown) {
         IRecipeTransferHandlerHelper helper = registration.getTransferHelper();
         for (RecipeType<NeiBridge.Recipe> type : types) add(registration, helper, type, (gui, page, slots) -> {
-            NeiBridge.Recipe recipe = shown.apply(page, slots);
-            return new Page(recipe.handler(), recipe.index());
+            return Page.of(shown.apply(page, slots));
         });
         add(registration, helper, mezz.jei.api.constants.RecipeTypes.CRAFTING, NeiTransfer::crafting);
     }
@@ -82,18 +76,12 @@ final class NeiTransfer {
         public IRecipeTransferError transferRecipe(LegacyMenu menu, R recipe, IRecipeSlotsView slots, Player player, boolean maxTransfer, boolean doTransfer) {
             if (!(menu.clientGui() instanceof GuiContainer gui)) return helper.createInternalError();
             try {
-                Page page = pages.of(gui, recipe, slots);
-                IOverlayHandler overlay = page == null ? null : page.handler().getOverlayHandler(gui, page.index());
-                if (overlay != null && !overlay.canFillCraftingGrid(gui, page.handler(), page.index())) overlay = null;
-                if (overlay == null) {
-                    if (page == null || !(page.handler().getOverlayRenderer(gui, page.index())
-                            instanceof legacyconnector.v1_7_10.codechicken.nei.api.DefaultOverlayRenderer ghosts)) return helper.createInternalError();
-                    if (doTransfer) org.kylebeep.legacyconnector.compat.nei.GhostRecipes.show(gui, ghosts);
-                    return null;
-                }
-                if (!menu.getCarried().isEmpty()) return helper.createUserErrorWithTooltip(Component.literal("Put down the held items first"));
-                if (doTransfer) overlay.overlayRecipe(gui, page.handler(), page.index(), maxTransfer);
-                return null;
+                OverlayFill.Fill fill = OverlayFill.of(gui, pages.of(gui, recipe, slots));
+                if (fill == null) return helper.createInternalError();
+                if (fill.moves() && !menu.getCarried().isEmpty()) return helper.createUserErrorWithTooltip(Component.literal("Put down the held items first"));
+                if (doTransfer) fill.run(maxTransfer);
+                GuiOverlayButton marks = doTransfer ? null : fill.marks();
+                return marks == null ? null : new Marks(marks, fill.page());
             } catch (RuntimeException | LinkageError e) {
                 LOG.debug("NEI overlay handler for {} failed: {}", gui.getClass().getName(), e.toString());
                 return helper.createInternalError();
@@ -101,41 +89,34 @@ final class NeiTransfer {
         }
     }
 
-    /** A crafting table recipe as NEI's own crafting page showed it (overlay id {@code crafting}). */
+    /** The transfer works, but not all of it is at hand, or a mod's button has more to say. */
+    private record Marks(GuiOverlayButton button, Page page) implements IRecipeTransferError {
+        @Override
+        public Type getType() {
+            return Type.COSMETIC;
+        }
+
+        @Override
+        public int getButtonHighlightColor() {
+            return button.canFillCraftingGrid() ? 0 : IRecipeTransferError.super.getButtonHighlightColor();
+        }
+
+        @Override
+        public void showError(GuiGraphics graphics, int mouseX, int mouseY, IRecipeSlotsView slots, int recipeX, int recipeY) {
+            PageButtons.drawMarks(button, graphics, recipeX + page.frameX(), recipeY + page.frameY());
+        }
+
+        @Override
+        public void getTooltip(ITooltipBuilder tooltip) {
+            for (String line : PageButtons.tooltip(button, button.xPosition, button.yPosition)) tooltip.add(Component.literal(line));
+        }
+    }
+
     private static Page crafting(GuiContainer gui, RecipeHolder<CraftingRecipe> holder, IRecipeSlotsView slots) {
-        if (!RecipeInfo.hasOverlayHandler(gui, "crafting") && !RecipeInfo.hasDefaultOverlay(gui, "crafting")) return null;
-        CraftingRecipe recipe = holder.value();
-        List<ItemStack[]> ingredients = new java.util.ArrayList<>();
-        for (var ingredient : recipe.getIngredients()) ingredients.add(legacy(List.of(ingredient.getItems())));
-        int width = recipe instanceof ShapedRecipe shaped ? shaped.getWidth() : 0;
-        if (ingredients.isEmpty()) {
-            // a recipe that lists no ingredients (a special one): what JEI's page shows, which has the nine slots of the grid
-            for (var slot : slots.getSlotViews(RecipeIngredientRole.INPUT)) ingredients.add(legacy(slot.getItemStacks().toList()));
-            width = 3;
-        }
-        Object[] grid = grid(ingredients, width);
-        if (grid == null) return null;
-        ShapedRecipeHandler handler = new ShapedRecipeHandler();
-        var result = recipe.getResultItem(net.minecraft.client.Minecraft.getInstance().level.registryAccess());
-        ItemStack out = result.isEmpty() ? new ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Blocks.crafting_table) : ItemStack.mcc$wrap(result.copy());
-        handler.arecipes.add(handler.new CachedShapedRecipe(3, 3, grid, out));
-        return new Page(handler, 0);
-    }
-
-    private static ItemStack[] legacy(List<net.minecraft.world.item.ItemStack> stacks) {
-        return stacks.stream().filter(s -> !s.isEmpty()).map(s -> ItemStack.mcc$wrap(s.copy())).toArray(ItemStack[]::new);
-    }
-
-    /** The nine cells of the grid; {@code width} 0: a recipe without a shape. Null when the recipe is larger than the grid. */
-    static <T> Object[] grid(List<T[]> ingredients, int width) {
-        Object[] grid = new Object[9];
-        for (int i = 0; i < ingredients.size(); i++) {
-            if (ingredients.get(i).length == 0) continue;
-            int x = width == 0 ? i < 9 ? SHAPELESS[i][0] : 3 : i % width;
-            int y = width == 0 ? i < 9 ? SHAPELESS[i][1] : 3 : i / width;
-            if (x > 2 || y > 2) return null;
-            grid[y * 3 + x] = ingredients.get(i);
-        }
-        return grid;
+        return OverlayFill.crafting(gui, holder.value(), () -> {
+            List<List<net.minecraft.world.item.ItemStack>> shown = new java.util.ArrayList<>();
+            for (var slot : slots.getSlotViews(RecipeIngredientRole.INPUT)) shown.add(slot.getItemStacks().toList());
+            return shown;
+        });
     }
 }
