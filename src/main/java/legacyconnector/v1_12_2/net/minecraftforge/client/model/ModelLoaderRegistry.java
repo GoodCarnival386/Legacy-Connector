@@ -484,8 +484,7 @@ public class ModelLoaderRegistry {
                 return game;
             }
             var key = net.minecraft.client.resources.model.ModelResourceLocation.standalone(location.mcc$modern());
-            var modern = org.kylebeep.legacyconnector.v1_12_2.client.CustomModels1122.bakingModel(key);
-            if (modern == null) modern = net.minecraft.client.Minecraft.getInstance().getModelManager().getModel(key);
+            var modern = org.kylebeep.legacyconnector.v1_12_2.client.Models1122.gameModel(key);
             if (modern == null) modern = org.kylebeep.legacyconnector.v1_12_2.client.Models1122.missingModern();
             return org.kylebeep.legacyconnector.v1_12_2.client.Models1122.legacy(modern);
         }
