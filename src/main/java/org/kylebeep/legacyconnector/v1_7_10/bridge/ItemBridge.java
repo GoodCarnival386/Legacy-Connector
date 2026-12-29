@@ -23,7 +23,9 @@ import net.minecraft.world.item.component.CustomData;
 import org.kylebeep.legacyconnector.core.Ids;
 import org.kylebeep.legacyconnector.core.data.CompatComponents;
 import org.kylebeep.legacyconnector.core.flatten.VanillaFlattening;
+import org.kylebeep.legacyconnector.core.registry.AbsentNames;
 import org.kylebeep.legacyconnector.core.registry.LegacyRegistrar;
+import org.kylebeep.legacyconnector.core.registry.SharedIdentityMap;
 import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.LegacyModContainer1710;
 import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
@@ -58,11 +60,11 @@ public final class ItemBridge {
     private static final CaseIndexedMap<Item> BY_NAME = new CaseIndexedMap<>();
     /** Modern item -> legacy wrapper answers of legacyOfModern; cleared whenever a name is indexed. */
     private static final Map<net.minecraft.world.item.Item, Item> LEGACY_OF_MODERN = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final Map<Item, String> NAMES = new IdentityHashMap<>();
+    private static final SharedIdentityMap<Item, String> NAMES = new SharedIdentityMap<>();
     private static final Map<Integer, Item> BY_ID = new HashMap<>();
     private static final Map<Item, Integer> IDS = new IdentityHashMap<>();
-    private static final Map<Block, Item> BLOCK_ITEMS = new IdentityHashMap<>();
-    private static final Map<Item, Block> ITEM_BLOCKS = new IdentityHashMap<>();
+    private static final SharedIdentityMap<Block, Item> BLOCK_ITEMS = new SharedIdentityMap<>();
+    private static final SharedIdentityMap<Item, Block> ITEM_BLOCKS = new SharedIdentityMap<>();
     /** modern vanilla item -> {legacy wrapper, meta}, built on first use ({@link #buildVanillaReverse}) and read-only afterwards. */
     private static volatile Map<net.minecraft.world.item.Item, Object[]> vanillaReverse;
     private static final List<Item> MOD_ITEMS = new ArrayList<>();
@@ -2116,9 +2118,25 @@ public final class ItemBridge {
 
     // ------------------------------------------------------------------ lookups
 
-    public static synchronized Item byName(String name) {
-        ensureVanilla();
+    private static final AbsentNames<String> ABSENT = new AbsentNames<>(() -> BY_NAME.changes() + BlockBridge.nameChanges());
+
+    public static Item byName(String name) {
         String full = name.indexOf(':') < 0 ? "minecraft:" + name : name;
+        if (vanillaReady && AbsentNames.closed()) {
+            Item known = BY_NAME.published(full);
+            if (known != null) return known;
+            if (ABSENT.has(full)) return null;
+        }
+        synchronized (ItemBridge.class) {
+            ensureVanilla();
+            Object asked = ABSENT.asking();
+            Item found = search(full);
+            if (found == null) ABSENT.add(full, asked);
+            return found;
+        }
+    }
+
+    private static Item search(String full) {
         Item i = BY_NAME.get(full);
         if (i != null) return i;
         Item ci = BY_NAME.getIgnoreCase(full);
@@ -2134,9 +2152,15 @@ public final class ItemBridge {
         return null;
     }
 
-    public static synchronized String nameOf(Item item) {
-        String n = NAMES.get(item);
-        if (n != null) return n;
+    public static String nameOf(Item item) {
+        if (AbsentNames.closed()) return nameOf(item, NAMES.published(item));
+        synchronized (ItemBridge.class) {
+            return nameOf(item, NAMES.get(item));
+        }
+    }
+
+    private static String nameOf(Item item, String registered) {
+        if (registered != null) return registered;
         return item != null && item.mcc$vanilla != null ? item.mcc$vanilla.legacyName() : null;
     }
 
@@ -2239,8 +2263,13 @@ public final class ItemBridge {
         return null;
     }
 
-    public static synchronized Item fromBlock(Block block) {
+    public static Item fromBlock(Block block) {
         if (block == null) return null;
+        Item known = AbsentNames.closed() ? BLOCK_ITEMS.published(block) : null;
+        return known != null ? known : fromBlockLocked(block);
+    }
+
+    private static synchronized Item fromBlockLocked(Block block) {
         Item i = BLOCK_ITEMS.get(block);
         if (i != null) return i;
         if (block.mcc$vanilla == null) {
@@ -2474,8 +2503,11 @@ public final class ItemBridge {
         return RUNS_AS.getOrDefault(item, item);
     }
 
-    public static synchronized Block blockOf(Item item) {
-        return ITEM_BLOCKS.get(item);
+    public static Block blockOf(Item item) {
+        if (AbsentNames.closed()) return ITEM_BLOCKS.published(item);
+        synchronized (ItemBridge.class) {
+            return ITEM_BLOCKS.get(item);
+        }
     }
 
     /** Stacks mods publish by name (FML's customItemStacks table), keyed "modid:name". */
