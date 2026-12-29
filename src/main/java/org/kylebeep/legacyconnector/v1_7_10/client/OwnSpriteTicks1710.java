@@ -9,11 +9,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap;
+import legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureUtil;
 import legacyconnector.v1_7_10.net.minecraft.client.resources.IResource;
 import legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManager;
 import legacyconnector.v1_7_10.net.minecraft.client.resources.data.AnimationMetadataSection;
 import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import org.kylebeep.legacyconnector.client.OwnSpriteUploads;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -56,6 +58,7 @@ public final class OwnSpriteTicks1710 {
     /** The atlas stands: the sprites get their frames and their place in it, and those with an animation are asked from now on. */
     public static void stitched(TextureMap... maps) {
         TICKED.clear();
+        OwnSpriteUploads.clear();
         if (NAMES.isEmpty()) return;
         for (TextureMap map : maps) {
             if (map == null) continue;
@@ -98,7 +101,10 @@ public final class OwnSpriteTicks1710 {
         needsMipmaps = false;
         for (TextureAtlasSprite sprite : TICKED) {
             atlas.bind(); // anew for each: a sprite may have bound something else
-            tick(sprite, first ? mipLevel : -1);
+            var sight = OwnSpriteUploads.sight(sprite, atlas, () -> net.minecraft.resources.ResourceLocation.tryParse(sprite.mcc$modernName()));
+            OwnSpriteUploads.tick(sprite, sight, sprite.getIconWidth0(), sprite.getIconHeight0(), sprite.getOriginX(), sprite.getOriginY(),
+                    () -> tick(sprite, first ? mipLevel : -1),
+                    p -> TextureUtil.uploadTextureMipmap(p.levels(), p.width(), p.height(), p.x(), p.y(), false, false));
         }
     }
 
