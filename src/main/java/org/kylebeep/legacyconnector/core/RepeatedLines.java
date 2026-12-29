@@ -1,0 +1,45 @@
+package org.kylebeep.legacyconnector.core;
+
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * How many lines of one kind a console shows: a mod's error that comes back with every hit, tick or chunk fills it otherwise. Of one kind are the
+ * lines of one logger with the same text before its values are filled in. The log file is not limited.
+ */
+final class RepeatedLines {
+    static final int A_MINUTE = 20;
+    private static final long MINUTE = 60_000L;
+    private static final int KINDS = 2048;
+
+    enum Answer { SHOW, SHOW_LAST, HIDE }
+
+    private static final class Count {
+        long since;
+        int lines;
+        boolean told;
+    }
+
+    private final ConcurrentHashMap<String, Count> kinds = new ConcurrentHashMap<>();
+
+    /** {@code SHOW_LAST}, once for a kind: this is the last line shown this minute and nobody was told so yet. */
+    Answer ask(String logger, String format, long now) {
+        String kind = logger + '|' + format;
+        Count count = kinds.get(kind);
+        if (count == null) {
+            // texts put together by hand are a kind each: forget them before they fill the memory
+            if (kinds.size() >= KINDS) kinds.clear();
+            count = kinds.computeIfAbsent(kind, k -> new Count());
+        }
+        synchronized (count) {
+            if (count.lines == 0 || now - count.since >= MINUTE) {
+                count.since = now;
+                count.lines = 0;
+            }
+            if (++count.lines < A_MINUTE) return Answer.SHOW;
+            if (count.lines > A_MINUTE) return Answer.HIDE;
+            if (count.told) return Answer.SHOW;
+            count.told = true;
+            return Answer.SHOW_LAST;
+        }
+    }
+}
