@@ -714,7 +714,7 @@
     "OldWallVariant1152Mixin",
     "EntityShadowAccess1144",
     "ForeignMultipartMixin",
-    "ClientPacketListenerBlockEntityDataLegacy1165Mixin",
+    "ClientPacketListenerConnectedMixin", "ClientPacketListenerBlockEntityDataLegacy1165Mixin",
     "ClientLevelChunkPosLegacy1165Mixin", "SendBlockActionLegacy1182Mixin", "GameRendererFovCall1165Mixin",
     "FrustumCameraWatchMixin", "LevelRendererCameraWatchMixin", "CameraViewGuardMixin", "GameRendererViewGuardMixin",
     "MeshDataSortedIndex1201Mixin", "MeshDataIndexAccess",
