@@ -137,6 +137,14 @@ public final class Pools1192 {
 
     /** Elements mods added to pools that are not their own, by pool: each element as data (its references by id) and its weight. */
     private static final Map<ResourceKey<StructureTemplatePool>, List<Pair<com.google.gson.JsonElement, Integer>>> ADDITIONS = new java.util.LinkedHashMap<>();
+    /**
+     * The game's own elements mods left out of a pool or gave another weight, by pool: the element as data, its weight before and after. 1.14 to 1.19.2
+     * mods share the weight of one of the game's houses with their own in its place (Vampirism's temples), or drop it.
+     */
+    private static final Map<ResourceKey<StructureTemplatePool>, List<Reweighted>> REWEIGHTED = new java.util.LinkedHashMap<>();
+
+    record Reweighted(com.google.gson.JsonElement element, int before, int after) {}
+
     private static final Map<StructureTemplatePool, Boolean> APPLIED = Collections.synchronizedMap(new WeakHashMap<>());
     private static boolean listening;
 
@@ -167,14 +175,21 @@ public final class Pools1192 {
         var ops = BuiltinRegistries1192.dataOps(com.mojang.serialization.JsonOps.INSTANCE);
         int added = 0;
         // a copy of one of the game's pools (read before a world, BuiltinRegistries1192.vanillaValue): its own elements are the world's pool's already
-        java.util.Set<StructurePoolElement> own = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        Map<StructurePoolElement, Integer> own = Map.of();
         if (BuiltinRegistries1192.vanillaValue(Registries.TEMPLATE_POOL, key.location()) instanceof StructureTemplatePool vanilla) {
-            for (Pair<StructurePoolElement, Integer> e : rawTemplates(vanilla)) own.add(e.getFirst());
+            own = HANDED_OUT.getOrDefault(vanilla, own);
+            for (Pair<StructurePoolElement, Integer> e : rawTemplates(vanilla)) {
+                if (own.containsKey(e.getFirst())) continue;
+                // added in place to the pool itself: collectInPlace carries it
+                own = new java.util.IdentityHashMap<>(own);
+                own.put(e.getFirst(), 0);
+            }
         }
+        reweigh((ResourceKey<StructureTemplatePool>) key, own, pool, true);
         synchronized (ADDITIONS) {
             List<Pair<com.google.gson.JsonElement, Integer>> list = ADDITIONS.computeIfAbsent((ResourceKey<StructureTemplatePool>) key, k -> new java.util.ArrayList<>());
             for (Pair<StructurePoolElement, Integer> e : rawTemplates(pool)) {
-                if (own.contains(e.getFirst())) continue;
+                if (own.containsKey(e.getFirst())) continue;
                 var json = StructurePoolElement.CODEC.encodeStart(ops, e.getFirst()).result();
                 if (json.isEmpty()) {
                     org.slf4j.LoggerFactory.getLogger("LegacyConnector/Pools1192").warn("1.19.2 template pool element {} of {} cannot be written as data; left out", e.getFirst(), key.location());
@@ -193,7 +208,7 @@ public final class Pools1192 {
     }
 
     @SuppressWarnings("unchecked")
-    private static List<Pair<StructurePoolElement, Integer>> rawTemplates(StructureTemplatePool pool) {
+    static List<Pair<StructurePoolElement, Integer>> rawTemplates(StructureTemplatePool pool) {
         try {
             java.lang.reflect.Field f = StructureTemplatePool.class.getDeclaredField("rawTemplates");
             f.setAccessible(true);
@@ -205,8 +220,8 @@ public final class Pools1192 {
 
     // ---- elements added in place: a mod's add to the element list of one of the game's pools it read before a world ----------------------------------
 
-    /** The game's pools handed out before a world (copies, or placeholders), with the elements each had then, by identity. */
-    private static final Map<StructureTemplatePool, java.util.Set<StructurePoolElement>> HANDED_OUT = Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+    /** The game's pools handed out before a world (copies, or placeholders), with the elements each had then and their weights, by identity. */
+    private static final Map<StructureTemplatePool, Map<StructurePoolElement, Integer>> HANDED_OUT = Collections.synchronizedMap(new java.util.IdentityHashMap<>());
     private static final Map<StructureTemplatePool, ResourceLocation> HANDED_OUT_IDS = Collections.synchronizedMap(new java.util.IdentityHashMap<>());
     private static boolean collected;
 
@@ -214,12 +229,10 @@ public final class Pools1192 {
      * One of the game's pools read by id before a world exists ({@code BuiltinRegistries1192.vanillaValue}, or a {@link #placeholder}): 1.16 to 1.19.2
      * mods added their elements to it in place (its weighted list and its flat list, as 1.16's jigsaw pool was built in code and kept), where 1.21.1's
      * pool of the world is data loaded later. What the pool holds beyond its elements now is added to the world's pool of that id at server start,
-     * as {@link #registerOrOverride} does for a copy put back.
+     * as {@link #registerOrOverride} does for a copy put back; an element of its own left out or given another weight changes there too.
      */
     static void handedOut(StructureTemplatePool pool, ResourceLocation id) {
-        java.util.Set<StructurePoolElement> now = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        for (Pair<StructurePoolElement, Integer> e : rawTemplates(pool)) now.add(e.getFirst());
-        HANDED_OUT.putIfAbsent(pool, now);
+        HANDED_OUT.putIfAbsent(pool, weights(pool));
         HANDED_OUT_IDS.putIfAbsent(pool, id);
         synchronized (ADDITIONS) {
             if (!listening) {
@@ -229,9 +242,42 @@ public final class Pools1192 {
         }
     }
 
+    /** The elements of a pool, by identity, and the weight each has in it (an element listed twice has the sum). */
+    private static Map<StructurePoolElement, Integer> weights(StructureTemplatePool pool) {
+        Map<StructurePoolElement, Integer> out = new java.util.IdentityHashMap<>();
+        for (Pair<StructurePoolElement, Integer> e : rawTemplates(pool)) out.merge(e.getFirst(), e.getSecond(), Integer::sum);
+        return out;
+    }
+
+    /**
+     * The elements of {@code before} that {@code pool} no longer has, or has with another weight, into {@link #REWEIGHTED}. {@code copy}: a mod's copy of
+     * the pool; one that holds none of the pool's own elements is a pool of its own making, and the game's elements stay beside it.
+     */
+    private static void reweigh(ResourceKey<StructureTemplatePool> key, Map<StructurePoolElement, Integer> before, StructureTemplatePool pool, boolean copy) {
+        Map<StructurePoolElement, Integer> now = weights(pool);
+        if (before.isEmpty() || copy && before.keySet().stream().noneMatch(now::containsKey)) return;
+        int changed = 0;
+        for (var e : before.entrySet()) {
+            int after = now.getOrDefault(e.getKey(), 0);
+            if (after == e.getValue() || e.getValue() == 0) continue;
+            var json = StructurePoolElement.CODEC.encodeStart(BuiltinRegistries1192.vanillaOps(com.mojang.serialization.JsonOps.INSTANCE), e.getKey()).result();
+            if (json.isEmpty()) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Pools1192").warn("The game's template pool element {} of {} cannot be written as data; its weight stays",
+                        e.getKey(), key.location());
+                continue;
+            }
+            synchronized (ADDITIONS) {
+                REWEIGHTED.computeIfAbsent(key, k -> new java.util.ArrayList<>()).add(new Reweighted(json.get(), e.getValue(), after));
+            }
+            changed++;
+        }
+        if (changed > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Pools1192")
+                .info("{} element(s) of the game in template pool {} left out or given another weight by legacy mods", changed, key.location());
+    }
+
     /** The elements mods added in place to the pools {@link #handedOut} gave, into {@link #ADDITIONS} (once). */
     @SuppressWarnings("unchecked")
-    private static void collectInPlace() {
+    static void collectInPlace() {
         if (collected) return;
         collected = true;
         var ops = BuiltinRegistries1192.dataOps(com.mojang.serialization.JsonOps.INSTANCE);
@@ -241,11 +287,12 @@ public final class Pools1192 {
             pools = new java.util.ArrayList<>(HANDED_OUT.keySet());
         }
         for (StructureTemplatePool pool : pools) {
-            java.util.Set<StructurePoolElement> before = HANDED_OUT.get(pool);
+            Map<StructurePoolElement, Integer> before = HANDED_OUT.get(pool);
             ResourceLocation id = HANDED_OUT_IDS.get(pool);
             int added = 0;
+            reweigh(ResourceKey.create(Registries.TEMPLATE_POOL, id), before, pool, false);
             for (Pair<StructurePoolElement, Integer> e : rawTemplates(pool)) {
-                if (before.contains(e.getFirst())) continue;
+                if (before.containsKey(e.getFirst())) continue;
                 var json = StructurePoolElement.CODEC.encodeStart(ops, e.getFirst()).result();
                 if (json.isEmpty()) {
                     log.warn("Template pool element {} added to {} cannot be written as data; left out", e.getFirst(), id);
@@ -264,13 +311,21 @@ public final class Pools1192 {
         collectInPlace();
         var access = event.getServer().registryAccess();
         Registry<StructureTemplatePool> pools = access.registryOrThrow(Registries.TEMPLATE_POOL);
-        var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, access);
+        applyTo(pools::get, net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, access));
+    }
+
+    /** What mods changed in the game's pools, into the pools of a world. */
+    static void applyTo(Function<ResourceKey<StructureTemplatePool>, StructureTemplatePool> pools, com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> ops) {
         var log = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Pools1192");
         synchronized (ADDITIONS) {
-            for (var e : ADDITIONS.entrySet()) {
-                StructureTemplatePool pool = pools.get(e.getKey());
+            java.util.Set<ResourceKey<StructureTemplatePool>> keys = new java.util.LinkedHashSet<>(REWEIGHTED.keySet());
+            keys.addAll(ADDITIONS.keySet());
+            for (var key : keys) {
+                List<Pair<com.google.gson.JsonElement, Integer>> additions = ADDITIONS.getOrDefault(key, List.of());
+                List<Reweighted> reweighted = REWEIGHTED.getOrDefault(key, List.of());
+                StructureTemplatePool pool = pools.apply(key);
                 if (pool == null) {
-                    log.warn("1.19.2 mods added {} elements to template pool {}, which this world does not have", e.getValue().size(), e.getKey().location());
+                    log.warn("1.19.2 mods added {} elements to template pool {}, which this world does not have", additions.size(), key.location());
                     continue;
                 }
                 if (APPLIED.put(pool, Boolean.TRUE) != null) continue;
@@ -282,10 +337,11 @@ public final class Pools1192 {
                     List<Pair<StructurePoolElement, Integer>> rawList = new java.util.ArrayList<>(rawTemplates(pool));
                     @SuppressWarnings("unchecked")
                     it.unimi.dsi.fastutil.objects.ObjectArrayList<StructurePoolElement> templates = (it.unimi.dsi.fastutil.objects.ObjectArrayList<StructurePoolElement>) flat.get(pool);
-                    for (Pair<com.google.gson.JsonElement, Integer> add : e.getValue()) {
+                    for (Reweighted change : reweighted) reweigh(key.location(), change, rawList, templates, ops);
+                    for (Pair<com.google.gson.JsonElement, Integer> add : additions) {
                         var element = StructurePoolElement.CODEC.parse(ops, add.getFirst());
                         if (element.result().isEmpty()) {
-                            log.warn("A 1.19.2 element for template pool {} does not read back: {}", e.getKey().location(), element.error().map(Object::toString).orElse("?"));
+                            log.warn("A 1.19.2 element for template pool {} does not read back: {}", key.location(), element.error().map(Object::toString).orElse("?"));
                             continue;
                         }
                         rawList.add(Pair.of(element.result().get(), add.getSecond()));
@@ -293,9 +349,34 @@ public final class Pools1192 {
                     }
                     raw.set(pool, List.copyOf(rawList));
                 } catch (ReflectiveOperationException | RuntimeException ex) {
-                    log.warn("Elements of 1.19.2 mods could not be added to template pool {}: {}", e.getKey().location(), ex.toString());
+                    log.warn("Elements of 1.19.2 mods could not be added to template pool {}: {}", key.location(), ex.toString());
                 }
             }
         }
+    }
+
+    /**
+     * One of the game's elements in a world's pool: left out when the mod left it out, else its weight changed by as much as the mod changed it (never
+     * below 1), so what a data pack or another mod did to it stays. An element the world's pool does not have is left alone.
+     */
+    private static void reweigh(ResourceLocation id, Reweighted change, List<Pair<StructurePoolElement, Integer>> rawList, List<StructurePoolElement> templates,
+            com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> ops) {
+        for (int i = 0; i < rawList.size(); i++) {
+            Pair<StructurePoolElement, Integer> entry = rawList.get(i);
+            StructurePoolElement element = entry.getFirst();
+            if (!StructurePoolElement.CODEC.encodeStart(ops, element).result().map(change.element()::equals).orElse(false)) continue;
+            int weight = change.after() == 0 ? 0 : Math.max(1, entry.getSecond() + change.after() - change.before());
+            int last = -1;
+            for (int k = 0; k < templates.size(); k++) if (templates.get(k) == element) last = k;
+            for (int k = entry.getSecond(); k < weight; k++) templates.add(++last, element);
+            for (int k = entry.getSecond(); k > weight && last >= 0; k--) {
+                templates.remove(last);
+                last = templates.subList(0, last).lastIndexOf(element);
+            }
+            if (weight == 0) rawList.remove(i);
+            else rawList.set(i, Pair.of(element, weight));
+            return;
+        }
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Pools1192").info("Template pool {} of this world has no {}: nothing to change", id, change.element());
     }
 }

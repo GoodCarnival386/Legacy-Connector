@@ -3278,6 +3278,10 @@ public final class InjectionRepair {
         // a condition's wrapper hands over the call's own values only
         if (condition && ha.length != natural) return null;
         if (natural < 0 && WRAP_OPERATION.equals(injector)) natural = bareNewNatural(idx, at, ha);
+        if (natural < 0 && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector))) {
+            natural = javaCallNatural(at, re);
+            if (natural >= 0 && WRAP_OPERATION.equals(injector)) natural++;
+        }
         if (natural < 0) return null;
         if (ha.length == natural) return Outcome.repair(selector, List.of());
         // captured parameters named by their type (@Local(argsOnly = true)): Mixin finds them in the new method as in the old one. No wrapper is made for them,
@@ -3524,6 +3528,25 @@ public final class InjectionRepair {
         }
         if (st == null) return -1;
         return st ? args : args + 1;
+    }
+
+    /**
+     * {@link #invokeNatural} for a call of a Java class ({@code Iterator.next()}), which the host index does not hold: the receiver (of an instance method) and
+     * the arguments. Only where the row says the new method makes the class's calls in the old order ({@link TargetRemap.Entry#sameCalls}); -1 otherwise.
+     */
+    private static int javaCallNatural(AnnotationNode at, TargetRemap.Entry re) {
+        String target = at == null || !"INVOKE".equals(string(at, "value")) ? null : string(at, "target");
+        Matcher m = target == null ? null : AT_TARGET.matcher(target);
+        if (m == null || !m.matches() || m.group(3) == null || !m.group(3).startsWith("(") || !m.group(1).startsWith("java/") || !re.sameCalls(m.group(1))) return -1;
+        try {
+            for (java.lang.reflect.Method j : Class.forName(m.group(1).replace('/', '.'), false, null).getMethods()) {
+                if (!j.getName().equals(m.group(2)) || !Type.getMethodDescriptor(j).equals(m.group(3))) continue;
+                return j.getParameterCount() + (java.lang.reflect.Modifier.isStatic(j.getModifiers()) ? 0 : 1);
+            }
+        } catch (ClassNotFoundException e) {
+            return -1;
+        }
+        return -1;
     }
 
     /** The index of the {@code ordinal}-th parameter of type {@code t} ({@code ordinal} -1: the only one), or -1. */

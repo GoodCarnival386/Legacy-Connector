@@ -88,6 +88,8 @@ Scope, measurements and the worklist: [Legacy-1.14.4-Estimate](Legacy-1.14.4-Est
 - A start that overrides `postProcess` (1.14, 1.15) or `placeInChunk` (1.16, 1.17) did work beside its pieces, such as filling the ground below. It is asked after the game placed
   the pieces, through the structure's own `afterPlace`. This was never called for 1.16.5 and 1.17.1 mods either.
 - Jigsaw pools and elements built in code, the piece helpers with a `LevelAccessor`, `(SharedSeedRandom) random` casts (every version up to 1.18.2).
+- A mod that takes one of the game's buildings out of a village pool, or gives it another weight, changes that in the world's pool too (`Pools1192`, 1.14.4 to 1.19.2). Before,
+  only what the mod added arrived. How a building is named as text: [Legacy-1.15.2](Legacy-1.15.2.md).
 - 1.16.5 and 1.17.1 structures get a set when their grid is in the shared settings or `DEFAULTS` before the data packs load. A grid a mod adds only in the world load event comes too
   late: the structure is not placed, and the log says so once.
 
