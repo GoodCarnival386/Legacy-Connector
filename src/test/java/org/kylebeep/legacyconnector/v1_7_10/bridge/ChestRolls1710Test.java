@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.v1_7_10.bridge;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.mojang.serialization.JsonOps;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -21,6 +22,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.GameForTests;
@@ -101,5 +103,21 @@ class ChestRolls1710Test {
         var chests = chests(100, 1_000_000, (random, original) -> asked[0]++ < 20 ? original : star(1, original.itemWeight));
         assertTrue(chests.stream().filter(c -> c.stream().anyMatch(s -> s.contains("nether_star"))).count() >= 79, "chests with what it rolled later");
         assertEquals(100, asked[0], 1, "once a chest");
+    }
+
+    /** Whoever writes the game's tables out (a data dump, a loot viewer) reads that this one cannot be written. */
+    @Test
+    void aTableWithSuchAnEntryIsNotWrittenAndThrowsNothing() {
+        var info = ChestGenHooks.getInfo(ChestGenHooks.DUNGEON_CHEST);
+        var stack = new ItemStack(new ChestRoller1710((random, original) -> original));
+        info.addItem(new WeightedRandomChestContent(stack, 1, 1, 1));
+        try {
+            var table = LootTable.lootTable().build();
+            table.addPool(ChestLootBridge1710.pool(ChestGenHooks.DUNGEON_CHEST, registries));
+            var written = LootTable.DIRECT_CODEC.encodeStart(registries.createSerializationContext(JsonOps.INSTANCE), table);
+            assertTrue(written.isError(), "written: " + written);
+        } finally {
+            info.removeItem(stack);
+        }
     }
 }
