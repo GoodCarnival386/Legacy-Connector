@@ -214,11 +214,11 @@ public final class Round6Compat {
 
     /**
      * Argument producer for {@code new SimpleCookingSerializer(baker, time)} and {@code super(baker, time)} of a mod's own serializer class: the 1.21.1
-     * factory has no recipe id; the 1.20.1 constructor gets {@link RoundCompat}'s unknown id.
+     * factory has no recipe id; the 1.20.1 constructor gets the id of the recipe being read.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.minecraft.world.item.crafting.AbstractCookingRecipe.Factory cookingFactory(LegacyCookieBaker baker) {
-        return (group, category, ingredient, result, xp, time) -> baker.create(RoundCompat.UNKNOWN_RECIPE, (String) group,
+        return (group, category, ingredient, result, xp, time) -> baker.create(RecipeCompat.idForSerializer(), (String) group,
                 (net.minecraft.world.item.crafting.CookingBookCategory) category, (net.minecraft.world.item.crafting.Ingredient) ingredient,
                 (net.minecraft.world.item.ItemStack) result, (Float) xp, (Integer) time);
     }

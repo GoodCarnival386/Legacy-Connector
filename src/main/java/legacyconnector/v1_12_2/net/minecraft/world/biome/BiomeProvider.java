@@ -218,11 +218,12 @@ public class BiomeProvider {
         return event.getNewBiomeGens();
     }
 
+    /** Whether the customized world has one biome everywhere. */
     public boolean isFixedBiome() {
-        return false;
+        return settings != null && settings.fixedBiome >= 0;
     }
 
     public Biome getFixedBiome() {
-        return null;
+        return isFixedBiome() ? Biome.getBiomeForId(settings.fixedBiome) : null;
     }
 }
