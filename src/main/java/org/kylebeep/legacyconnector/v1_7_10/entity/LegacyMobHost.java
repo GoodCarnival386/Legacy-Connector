@@ -238,14 +238,17 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     }
 
     /**
-     * The mob host whose legacy {@code onUpdate} runs right now on this thread. Its own motion writes (AI, leaps, its own movement code)
+     * The host whose legacy {@code onUpdate} is running on this thread. Its own motion writes (AI, leaps, its own movement code)
      * are routine: 1.7.10 sent such a mob's position only (velocity went out for {@code velocityChanged} and the tracker's own delta check),
      * so they do not force a velocity packet every tick ({@code Entity.mcc$velocityChanged}).
+     *
+     * <p>Keep only the innermost tick on each thread: a nested tick can push its caller, and the client and server tick concurrently.
+     * Remove the entry on exit from the outermost tick so the thread cannot retain a mob or its world.
      */
-    private static net.minecraft.world.entity.Entity ticking;
+    private static final ThreadLocal<LegacyMobHost> TICKING = new ThreadLocal<>();
 
     public static boolean mcc$inOwnTick(net.minecraft.world.entity.Entity e) {
-        return ticking == e;
+        return e instanceof LegacyMobHost && TICKING.get() == e;
     }
 
     @Override
@@ -254,10 +257,20 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             if (!level().isClientSide()) discard();
             return;
         }
-        var outer = ticking;
-        ticking = this;
         var ticked = legacy;
-        ticked.mcc$beginTick();
+        var outer = TICKING.get();
+        TICKING.set(this);
+        try {
+            ticked.mcc$beginTick();
+            tickLegacy(ticked);
+        } finally {
+            if (outer == null) TICKING.remove();
+            else TICKING.set(outer);
+        }
+        parts.follow();
+    }
+
+    private void tickLegacy(Entity ticked) {
         try {
             legacy.onUpdate();
             // 1.7.10 called it from EntityLiving.onUpdate; the modern mob only keeps the lead
@@ -269,9 +282,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             if (LegacyHosts.tickFailed(this, legacy.getClass(), e, ++failedTicks)) discard();
         } finally {
             ticked.mcc$endTick();
-            ticking = outer;
         }
-        parts.follow();
     }
 
     @Override
