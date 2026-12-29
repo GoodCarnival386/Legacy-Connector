@@ -5,7 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.lang.reflect.Proxy;
 import java.util.List;
+import legacyconnector.v1_7_10.net.minecraft.block.Block;
+import legacyconnector.v1_7_10.net.minecraft.block.material.Material;
+import legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.level.ServerChunkCache;
@@ -14,8 +18,10 @@ import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LightChunk;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
 
 /** On a light thread nothing reads the level: its block reads wait for the server thread, which waits for the light. */
 class LightViewsTest {
@@ -78,6 +84,25 @@ class LightViewsTest {
         var view = LightViews.forGame(stone, level(chunk), AT);
         assertEquals(stone, view.getBlockState(AT));
         assertEquals(stone, view.getBlockState(AT.east(20)));
+    }
+
+    @Test
+    void aHostedShapeStillReadsItsNeighboursThroughTheLightingView() throws Exception {
+        if (net.minecraft.core.registries.BuiltInRegistries.BLOCK instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
+        var legacy = new Block(Material.rock) {
+            @Override
+            public void setBlockBoundsBasedOnState(IBlockAccess world, int x, int y, int z) {
+                setBlockBounds(0, 0, 0, 1, world.isAirBlock(x + 1, y, z) ? 0.5F : 1, 1);
+            }
+        };
+        var state = LegacyBlockAdapter.create(legacy).block().defaultBlockState();
+        var chunk = (LightChunk) Proxy.newProxyInstance(LightChunk.class.getClassLoader(), new Class<?>[] {LightChunk.class}, (p, m, a) ->
+                m.getName().equals("getBlockState") ? AT.equals(a[0]) ? state : Blocks.AIR.defaultBlockState() : null);
+        var view = LightViews.forGame(state, level(chunk), AT);
+        assertEquals(0.5, state.getShape(view, AT, CollisionContext.empty()).max(Direction.Axis.Y), 1e-6);
+        var oldState = LightViews.forGame(state, level(chunk), AT.east(1)); // the light engine can ask before this state is placed
+        assertEquals(0.5, state.getShape(oldState, AT.east(1), CollisionContext.empty()).max(Direction.Axis.Y), 1e-6);
+        assertEquals(1.0, state.getShape(EmptyBlockGetter.INSTANCE, AT, CollisionContext.empty()).max(Direction.Axis.Y), 1e-6);
     }
 
     @Test

@@ -47,6 +47,12 @@ public final class LightViews {
         return view == null ? net.minecraft.world.level.EmptyBlockGetter.INSTANCE : view;
     }
 
+    /** A chunk-backed light-worker view, including one that overlays the state being queried; not a state-only or empty getter. */
+    public static boolean hasLitChunks(BlockGetter view) {
+        while (view instanceof StateAtView at) view = at.under;
+        return view instanceof LightingView;
+    }
+
     private static boolean onOwnThread(Level level) {
         if (level instanceof net.minecraft.server.level.ServerLevel server) return server.getServer().isSameThread();
         return com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread();

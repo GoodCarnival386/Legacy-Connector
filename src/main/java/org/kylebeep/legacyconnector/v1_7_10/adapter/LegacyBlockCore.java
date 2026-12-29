@@ -1785,7 +1785,7 @@ public final class LegacyBlockCore {
             return s;
         }
         // No world at all (a state cache built at resource load, e.g. MoreCulling's): legacy code that walks neighbours (Booze's grape vine) can loop forever on it
-        if (!(level instanceof net.minecraft.world.level.LevelReader)) return Shapes.block();
+        if (!(level instanceof net.minecraft.world.level.LevelReader) && !org.kylebeep.legacyconnector.core.LightViews.hasLitChunks(level)) return Shapes.block();
         synchronized (legacy) {
             int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
             try {
