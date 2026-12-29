@@ -43,6 +43,8 @@ public final class Render1144 {
         if (!(renderer instanceof OldBlockEntityRenderer old)) return;
         int before = Render1144.light;
         Render1144.light = light;
+        org.joml.Matrix4f root = queuedIn;
+        if (root == null) queuedIn = new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
         Render1165.pushMatrix();
         try {
             Render1165.multMatrix(pose.last().pose());
@@ -50,6 +52,7 @@ public final class Render1144 {
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(renderer.getClass().getName())) LOG.error("1.14.4 block entity renderer {} failed (logged once)", renderer.getClass().getName(), e);
         } finally {
+            queuedIn = root;
             Render1144.light = before;
             Render1165.popMatrix();
         }
@@ -239,12 +242,35 @@ public final class Render1144 {
     static void immediate(java.util.function.Consumer<MultiBufferSource> draw) {
         MultiBufferSource.BufferSource buffers = net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource();
         EntityPass outer = ENTITY_PASS.get();
+        drawQueued(buffers, outer != null ? outer.base() : queuedIn, Render1144::flush);
         ENTITY_PASS.set(new EntityPass(buffers, light, new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix())));
         try {
             WorldGl1144.kept(() -> draw.accept(buffers));
             flush(buffers);
         } finally {
             ENTITY_PASS.set(outer);
+        }
+    }
+
+    /** The model-view the game's batches are drawn in while a 1.14.4 block entity or item renderer runs under a matrix of its own; null outside of one. */
+    private static org.joml.Matrix4f queuedIn;
+
+    /**
+     * Draws what the game put into the shared buffers before a mod draws through them: its poses start at {@code root}, and the flush after the mod's
+     * drawing would draw it in the mod's matrix (beds and villagers left the picture when a totem's beam was drawn). 1.14 had drawn it by then, too.
+     * With nothing waiting, or in the same matrix, there is nothing to do.
+     */
+    static void drawQueued(MultiBufferSource.BufferSource buffers, org.joml.Matrix4f root, java.util.function.Consumer<MultiBufferSource.BufferSource> flush) {
+        if (root == null || org.kylebeep.legacyconnector.core.client.PendingBatches.nothingStarted(buffers)
+                || root.equals(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix())) return;
+        var stack = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+        stack.pushMatrix().set(root);
+        com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
+        try {
+            flush.accept(buffers);
+        } finally {
+            stack.popMatrix();
+            com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
         }
     }
 
@@ -343,6 +369,8 @@ public final class Render1144 {
         int before = Render1144.light;
         Render1144.light = light;
         ITEM_PASS.set(new ItemPass(context, pose, buffers, light, overlay));
+        org.joml.Matrix4f root = queuedIn;
+        if (root == null) queuedIn = new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
         Render1165.pushMatrix();
         try {
             Render1165.multMatrix(pose.last().pose());
@@ -354,6 +382,7 @@ public final class Render1144 {
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(renderer.getClass().getName())) LOG.error("1.14.4 item renderer {} failed (logged once)", renderer.getClass().getName(), e);
         } finally {
+            queuedIn = root;
             Render1165.popMatrix();
             ITEM_PASS.set(outer);
             Render1144.light = before;
