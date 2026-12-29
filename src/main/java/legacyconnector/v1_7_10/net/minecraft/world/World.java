@@ -1807,32 +1807,12 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         }
     }
 
-    /**
-     * The two halves of a double plant (sunflower, lilac, rose bush, peony, tall grass, large fern) are one modern block. In 1.7.10 only the
-     * lower half held the type (meta 0-5) and the upper half (meta 8) took it from the block below, so a legacy upper half alone became
-     * some default plant: lilac flowers on a rose bush, a sunflower head on tall grass. The upper half takes the lower half's plant; a lower
-     * half written under an upper half of another plant turns that upper half into its own.
-     */
+    /** See {@link org.kylebeep.legacyconnector.core.PlantHalves}. */
     private BlockState mcc$pairDoublePlant(BlockPos p, BlockState state) {
         try {
-            var halfProp = net.minecraft.world.level.block.DoublePlantBlock.HALF;
-            if (!state.hasProperty(halfProp)) return state;
-            boolean upper = state.getValue(halfProp) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER;
-            BlockPos otherPos = upper ? p.below() : p.above();
-            if (outsideRegion(otherPos)) return state;
-            BlockState other = lvl().getBlockState(otherPos);
-            if (!(other.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock) || !other.hasProperty(halfProp)
-                    || other.getValue(halfProp) == state.getValue(halfProp) || other.getBlock() == state.getBlock()) {
-                return state;
-            }
-            if (upper) {
-                // the plant below decides, as in 1.7.10
-                return other.getBlock().defaultBlockState().setValue(halfProp, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
-            }
-            // the partner first, without shape updates (they would remove the half that does not match yet)
-            lvl().setBlock(otherPos, state.getBlock().defaultBlockState().setValue(halfProp, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER),
-                    net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
-            return state;
+            return org.kylebeep.legacyconnector.core.PlantHalves.join(p, state, q -> outsideRegion(q) ? null : lvl().getBlockState(q),
+                    (q, half) -> lvl().setBlock(q, half,
+                            net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE));
         } catch (RuntimeException e) {
             return state;
         }
