@@ -28,7 +28,7 @@ public final class JeiMachines {
 
     /** Every category that has recipes and at least one machine {@code wanted} accepts. */
     public static List<Shown> categories(java.util.function.Predicate<ItemStack> wanted) {
-        IJeiRuntime runtime = Jei1122Bridge.Helpers.runtime;
+        IJeiRuntime runtime = Jei1122Bridge.runtime;
         List<Shown> out = new ArrayList<>();
         if (runtime == null) return out;
         List<IRecipeCategory<?>> categories;

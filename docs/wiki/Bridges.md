@@ -1589,8 +1589,8 @@ the capability are also visible to legacy code (1.7.10: `ModernCapabilityTile` i
 
 1.12.2 mods integrated with JEI 4 directly (`mezz.jei.api`). Those packages share their names with the modern JEI's but not their
 shapes, so references to `mezz.jei` in legacy jars are relocated into the 1.12.2 shim (bridge `jei1122`,
-`bridges.jei1122.enabled=false` switches it off); a JEI 1.12.2 jar itself is not loaded. The runtime (`compat/jei/Jei1122Bridge`, a
-modern `@JeiPlugin`) finds the legacy plugins by their `@JEIPlugin` annotation and calls them in JEI 4's order: `registerItemSubtypes`,
+`bridges.jei1122.enabled=false` switches it off); a JEI 1.12.2 jar itself is not loaded. The runtime (`compat/jei/Jei1122Host`, shown
+by the modern `@JeiPlugin` `Jei1122Bridge`, or by [EMI alone](#jei-112--emi-alone)) finds the legacy plugins by their `@JEIPlugin` annotation and calls them in JEI 4's order: `registerItemSubtypes`,
 `registerIngredients`, `registerCategories`, then `register(IModRegistry)` (already while the modern JEI registers its categories,
 because it asks for catalysts before recipes), and `onRuntimeAvailable`.
 
@@ -1649,6 +1649,23 @@ because it asks for catalysts before recipes), and `onRuntimeAvailable`.
 
 Example: Techguns registers 11 categories (ammo press, metal press, chemistry lab, fabricator, camo bench, charging station,
 reaction chamber, ore drill, blast furnace, grinder, upgrade bench), each with its machine as catalyst and its GUI's click areas.
+
+### JEI 1.12 → EMI alone
+
+With a modern JEI beside EMI, EMI shows JEI's categories by itself. With EMI and no JEI, `compat/emi/Emi1122Plugin` runs the plugins, also when Too Many
+Recipe Viewers emulates JEI on EMI (it skips the recipes, catalysts and screens of a JEI plugin whose mod has an EMI plugin, as this one has; `Jei1122Bridge`
+then does nothing). Both work over the same `Jei1122Host`: categories with their background, foreground, tooltips and
+slots, workstations, information pages, recipes for the crafting table, furnace, anvil and brewing stand, the mods' own ingredient types, hidden and added
+ingredients, the fill button, click areas, areas EMI keeps clear, ingredients under the mouse in a mod's own window, and ingredients dragged into one.
+
+- Slots with several entries change once a second by one clock, so that linked slots stay in step; a page opened for one ingredient shows only its entries.
+- EMI has no way to change its recipes or its list between two reloads. What a mod hides or adds while the game runs shows after a reload of EMI, which the
+  layer asks for half a second after the last change; the plugins are not asked again for it.
+- `IRecipeRegistryPlugin`: EMI asks no plugin about a single ingredient. The recipes a plugin lists for a whole category are there, those it only makes for an
+  asked ingredient are not.
+- A plugin's own transfer handler for one of the vanilla categories does not run (it reads JEI 4's layout of the recipe, which only the plugins' own categories
+  have here); slot ranges and `IRecipeTransferInfo` do.
+- EMI has no edit mode: `Config.isEditModeEnabled` stays false.
 
 ## Add-ons of one version on a mod of another
 
