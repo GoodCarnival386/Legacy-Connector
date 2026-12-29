@@ -3290,3 +3290,21 @@ net/neoforged/neoforge/fluids/FluidStack	<init>	(Lnet/minecraft/world/level/mate
 # The brand: Forge's own answers, which mods compare with the loaders they know.
 net/minecraft/client/ClientBrandRetriever	getClientModName	()Ljava/lang/String;	Brand1201	client	-
 net/minecraft/server/MinecraftServer	getServerModName	()Ljava/lang/String;	Brand1201	server	-
+# members the offline probe of 28 Dec found missing in twelve mods: DroppedMembers1201, glyph bounds in MiddleClientCompat
+net/minecraft/advancements/critereon/SimpleCriterionTrigger	createInstance	(Lcom/google/gson/JsonObject;Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyDeserializationContext;)Lnet/minecraft/advancements/CriterionTriggerInstance;	DroppedMembers1201	superCreateInstance	(Ljava/lang/Object;Lcom/google/gson/JsonObject;Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyDeserializationContext;)Lnet/minecraft/advancements/CriterionTriggerInstance;
+net/minecraft/advancements/critereon/DamagePredicate	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/advancements/critereon/DamagePredicate;	DroppedMembers1201	damageFromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/advancements/critereon/DamagePredicate;
+net/minecraft/advancements/critereon/DamagePredicate	serializeToJson	()Lcom/google/gson/JsonElement;	DroppedMembers1201	damageToJson	-
+net/minecraft/client/particle/FireworkParticles$Starter	createParticle	(DDDDDD[I[IZZ)V	=args	0,1,2,3,4,5,DroppedMembers1201.colours@6,DroppedMembers1201.colours@7,8,9	(DDDDDDLit/unimi/dsi/fastutil/ints/IntList;Lit/unimi/dsi/fastutil/ints/IntList;ZZ)V
+net/minecraft/world/item/FireworkRocketItem	setDuration	(Lnet/minecraft/world/item/ItemStack;B)V	DroppedMembers1201	setFireworkDuration	(Lnet/minecraft/world/item/ItemStack;B)V
+net/minecraft/world/item/component/FireworkExplosion$Shape	create	(Ljava/lang/String;ILjava/lang/String;)Lnet/minecraft/world/item/component/FireworkExplosion$Shape;	DroppedMembers1201	createFireworkShape	(Ljava/lang/String;ILjava/lang/String;)Lnet/minecraft/world/item/component/FireworkExplosion$Shape;
+net/minecraft/world/item/component/FireworkExplosion$Shape	save	(Lnet/minecraft/nbt/CompoundTag;)V	DroppedMembers1201	saveFireworkShape	-
+net/minecraft/world/item/component/FireworkExplosion$Shape	getShape	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/item/component/FireworkExplosion$Shape;	DroppedMembers1201	fireworkShape	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/item/component/FireworkExplosion$Shape;
+net/minecraft/core/registries/BuiltInRegistries	registerSimple	(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Lifecycle;Lnet/minecraft/core/registries/BuiltInRegistries$RegistryBootstrap;)Lnet/minecraft/core/Registry;	DroppedMembers1201	registerSimple	(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Lifecycle;Ljava/lang/Object;)Lnet/minecraft/core/Registry;
+net/minecraft/world/level/block/entity/HangingSignBlockEntity	<init>	(Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V@special	=args	DroppedMembers1201.keepSignType@1+0,2	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V
+net/minecraft/world/entity/ai/behavior/AnimalPanic	<init>	(FLjava/util/function/Predicate;)V@special	=args	0,DroppedMembers1201.keepPanic@1	(FLjava/util/function/Function;)V
+net/minecraft/world/entity/decoration/PaintingVariant	<init>	(II)V@special	=args	RoundCompat.paintingBlocks@0,RoundCompat.paintingBlocks@1,DroppedMembers1201.ownPaintingId@	(IILnet/minecraft/resources/ResourceLocation;)V
+net/minecraft/world/level/storage/loot/functions/ExplorationMapFunction$Builder	setMapDecoration	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType;)Lnet/minecraft/world/level/storage/loot/functions/ExplorationMapFunction$Builder;	=args	LegacyMapDecorationType.holder@0	(Lnet/minecraft/core/Holder;)Lnet/minecraft/world/level/storage/loot/functions/ExplorationMapFunction$Builder;
+com/mojang/blaze3d/font/SheetGlyphInfo	getUp	()F	MiddleClientCompat	glyphUp	-
+com/mojang/blaze3d/font/SheetGlyphInfo	getDown	()F	MiddleClientCompat	glyphDown	-
+com/mojang/blaze3d/font/SheetGlyphInfo	getBearingY	()F	MiddleClientCompat	glyphBearingY	-
+com/mojang/blaze3d/font/SheetGlyphInfo	getBearingX	()F	=	getBearingLeft	()F

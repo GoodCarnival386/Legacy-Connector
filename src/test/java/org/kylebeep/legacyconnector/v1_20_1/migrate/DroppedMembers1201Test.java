@@ -1,0 +1,161 @@
+package org.kylebeep.legacyconnector.v1_20_1.migrate;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonSyntaxException;
+import com.mojang.blaze3d.font.SheetGlyphInfo;
+import it.unimi.dsi.fastutil.ints.IntList;
+import java.util.List;
+import java.util.function.Predicate;
+import legacyconnector.v1_20_1.ForgeApiTail1201;
+import net.minecraft.advancements.critereon.TameAnimalTrigger;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.FireworkExplosion;
+import net.minecraft.world.item.component.Fireworks;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.neoforge.energy.EnergyStorage;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.GameForTests;
+
+/** Expected answers read from the bytecode of 1.20.1 and Forge 47.4.0. */
+class DroppedMembers1201Test {
+    @BeforeAll
+    static void game() {
+        GameForTests.boot();
+    }
+
+    @Test
+    void aTriggerMadeFromTheGamesReadsItsConditions() {
+        assertTrue(DroppedMembers1201.superCreateInstance(new TameAnimalTrigger(), new JsonObject(), null) instanceof TameAnimalTrigger.TriggerInstance);
+        JsonObject wrong = new JsonObject();
+        wrong.addProperty("entity", 5);
+        assertThrows(JsonSyntaxException.class, () -> DroppedMembers1201.superCreateInstance(new TameAnimalTrigger(), wrong, null));
+    }
+
+    @Test
+    void damagePredicates() {
+        assertEquals(RemovedMembers1201.damageAny(), DroppedMembers1201.damageFromJson(null));
+        assertTrue(DroppedMembers1201.damageToJson(RemovedMembers1201.damageAny()).isJsonNull());
+        JsonObject json = new JsonObject();
+        json.addProperty("blocked", true);
+        assertTrue(DroppedMembers1201.damageToJson(DroppedMembers1201.damageFromJson(json)).getAsJsonObject().get("blocked").getAsBoolean());
+    }
+
+    @Test
+    void theFlightTimeLeavesTheExplosions() {
+        ItemStack rocket = new ItemStack(Items.FIREWORK_ROCKET);
+        FireworkExplosion star = new FireworkExplosion(FireworkExplosion.Shape.STAR, IntList.of(1), IntList.of(), true, false);
+        rocket.set(DataComponents.FIREWORKS, new Fireworks(1, List.of(star)));
+        DroppedMembers1201.setFireworkDuration(rocket, (byte) 3);
+        assertEquals(new Fireworks(3, List.of(star)), rocket.get(DataComponents.FIREWORKS));
+    }
+
+    @Test
+    void aShapeIsReadByItsNameThenByItsNumber() {
+        CompoundTag tag = new CompoundTag();
+        DroppedMembers1201.saveFireworkShape(FireworkExplosion.Shape.CREEPER, tag);
+        assertEquals(3, tag.getByte("Type"));
+        assertEquals("CREEPER", tag.getString("forge:shape_type"));
+        tag.putByte("Type", (byte) 0);
+        assertSame(FireworkExplosion.Shape.CREEPER, DroppedMembers1201.fireworkShape(tag), "the name counts");
+        tag.putString("forge:shape_type", "GONE");
+        tag.putByte("Type", (byte) 2);
+        assertSame(FireworkExplosion.Shape.SMALL_BALL, DroppedMembers1201.fireworkShape(tag), "an unknown name is a small ball");
+        tag.remove("forge:shape_type");
+        assertSame(FireworkExplosion.Shape.STAR, DroppedMembers1201.fireworkShape(tag));
+        CompoundTag vanilla = new CompoundTag();
+        DroppedMembers1201.writeFireworkShape(FireworkExplosion.Shape.BURST, vanilla);
+        assertFalse(vanilla.contains("forge:shape_type"), "the game wrote its own shapes by number");
+    }
+
+    @Test
+    void whatASubclassPassedIsHandedOnOnce() {
+        BlockPos pos = new BlockPos(1, 2, 3);
+        assertSame(BlockEntityType.HANGING_SIGN, DroppedMembers1201.hangingSignType(BlockEntityType.HANGING_SIGN));
+        assertSame(pos, DroppedMembers1201.keepSignType(pos, BlockEntityType.SIGN));
+        assertSame(BlockEntityType.SIGN, DroppedMembers1201.hangingSignType(BlockEntityType.HANGING_SIGN));
+        assertSame(BlockEntityType.HANGING_SIGN, DroppedMembers1201.hangingSignType(BlockEntityType.HANGING_SIGN));
+        Predicate<PathfinderMob> own = mob -> true;
+        assertNotNull(DroppedMembers1201.keepPanic(own));
+        assertSame(own, DroppedMembers1201.takePanic());
+        assertNull(DroppedMembers1201.takePanic());
+        assertNotEquals(DroppedMembers1201.ownPaintingId(), DroppedMembers1201.ownPaintingId());
+    }
+
+    /** As the loader leaves a mod's storage that adds to Forge's own reading and writing. */
+    private static class OwnStorage extends EnergyStorage {
+        private int read;
+
+        private OwnStorage() {
+            super(100, 100, 100, 7);
+        }
+
+        public Tag serializeNBT() {
+            return ForgeApiTail1201.superEnergySerialize(this);
+        }
+
+        public void deserializeNBT(Tag tag) {
+            read++;
+            ForgeApiTail1201.superEnergyDeserialize(this, tag);
+        }
+    }
+
+    @Test
+    void anEnergyStoragesSuperCalls() {
+        OwnStorage storage = new OwnStorage();
+        assertEquals(IntTag.valueOf(7), storage.serializeNBT());
+        storage.deserializeNBT(IntTag.valueOf(42));
+        assertEquals(42, storage.getEnergyStored());
+        assertEquals(1, storage.read);
+        assertThrows(IllegalArgumentException.class, () -> storage.deserializeNBT(StringTag.valueOf("42")));
+    }
+
+    /** 1.20.1's defaults: bearing 3, down = up + height / oversample. */
+    @Test
+    void glyphBounds() {
+        SheetGlyphInfo glyph = new SheetGlyphInfo() {
+            @Override
+            public int getPixelWidth() {
+                return 6;
+            }
+
+            @Override
+            public int getPixelHeight() {
+                return 16;
+            }
+
+            @Override
+            public void upload(int x, int y) {}
+
+            @Override
+            public boolean isColored() {
+                return false;
+            }
+
+            @Override
+            public float getOversample() {
+                return 2.0F;
+            }
+        };
+        assertEquals(3.0F, MiddleClientCompat.glyphUp(glyph));
+        assertEquals(3.0F, MiddleClientCompat.glyphBearingY(glyph));
+        assertEquals(11.0F, MiddleClientCompat.glyphDown(glyph));
+    }
+}

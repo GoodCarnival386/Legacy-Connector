@@ -397,4 +397,21 @@ public final class MiddleClientCompat {
         net.minecraft.resources.ResourceLocation id = name == null ? null : net.minecraft.resources.ResourceLocation.tryParse(name.replace('#', '_'));
         return id != null ? id : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "unnamed_geometry");
     }
+
+    // ---- glyph bounds: 1.20.1 measured a glyph's upper edge 3 below the line's (BakedGlyph drew at up - 3), 1.21.1 measures it from the line
+
+    /** {@code SheetGlyphInfo.getUp()}. */
+    public static float glyphUp(com.mojang.blaze3d.font.SheetGlyphInfo glyph) {
+        return glyph.getTop() + 3.0F;
+    }
+
+    /** {@code SheetGlyphInfo.getDown()}. */
+    public static float glyphDown(com.mojang.blaze3d.font.SheetGlyphInfo glyph) {
+        return glyph.getBottom() + 3.0F;
+    }
+
+    /** {@code SheetGlyphInfo.getBearingY()}, the same edge. */
+    public static float glyphBearingY(com.mojang.blaze3d.font.SheetGlyphInfo glyph) {
+        return 10.0F - glyph.getBearingTop();
+    }
 }

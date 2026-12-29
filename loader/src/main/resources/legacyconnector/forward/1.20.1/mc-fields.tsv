@@ -661,3 +661,20 @@ net/minecraft/network/syncher/EntityDataSerializers	CAT_VARIANT	Lnet/minecraft/n
 net/minecraft/network/syncher/EntityDataSerializers	FROG_VARIANT	Lnet/minecraft/network/syncher/EntityDataSerializer;	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/PlainVariantSerializers1201.frogVariant
 net/minecraft/advancements/critereon/EntityEquipmentPredicate	ANY	Lnet/minecraft/advancements/critereon/EntityEquipmentPredicate;	-	none	RemovedCalls1201.anyEquipment
 net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	RECIPE_BOOK_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	-	StateSheet1201.whole
+# the game's debug packet channels (DebugChannels1201)
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_NEIGHBORSUPDATE_PACKET	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugNeighborsUpdate
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_STRUCTURES_PACKET	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugStructures
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_WORLDGENATTEMPT_PACKET	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugWorldgenAttempt
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_POI_TICKET_COUNT_PACKET	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugPoiTicketCount
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_POI_ADDED_PACKET	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugPoiAdded
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_POI_REMOVED_PACKET	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugPoiRemoved
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_VILLAGE_SECTIONS	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugVillageSections
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_GOAL_SELECTOR	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugGoalSelector
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_BRAIN	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugBrain
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_BEE	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugBee
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_HIVE	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugHive
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_GAME_TEST_ADD_MARKER	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugGameTestAddMarker
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_GAME_TEST_CLEAR	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugGameTestClear
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_RAIDS	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugRaids
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_GAME_EVENT	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugGameEvent
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	DEBUG_GAME_EVENT_LISTENER	Lnet/minecraft/resources/ResourceLocation;	-	none	DebugChannels1201.debugGameEventListeners

@@ -141,7 +141,7 @@
     "PlayerPose1201Mixin",
     "LevelAddBlockEntity1165Mixin",
     "BucketUse1201Mixin",
-    "EntityTickSoftLinkGuardMixin", "EffectTickGuardMixin", "OldLiquidNavigation1201Mixin", "OldEffectWork1201Mixin", "OldChanneling1201Mixin", "OldChannelingRod1201Mixin", "EntityRidesItselfMixin",
+    "EntityTickSoftLinkGuardMixin", "EffectTickGuardMixin", "OldLiquidNavigation1201Mixin", "OldHangingSign1201Mixin", "OldPanic1201Mixin", "OldEffectWork1201Mixin", "OldChanneling1201Mixin", "OldChannelingRod1201Mixin", "EntityRidesItselfMixin",
     "ItemStackComponentsReentryMixin",
     "ItemLegacyRarityMixin",
     "JukeboxLegacyTick1201Mixin",

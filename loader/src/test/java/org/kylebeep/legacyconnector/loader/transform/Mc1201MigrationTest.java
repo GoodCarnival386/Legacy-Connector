@@ -5480,4 +5480,65 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(now, MIGRATE + "BridgeHelpers", "spriteUnits"));
         assertEquals("(D)F", find(now, "test/OwnSprite", "getU").desc);
     }
+
+    /** Members 1.21.1 dropped, called as twelve mods of the offline probe call them: each call has to end at a member that exists. */
+    @Test
+    void droppedMembersAreAnswered() {
+        String dropped = MIGRATE + "DroppedMembers1201", stack = "Lnet/minecraft/world/item/ItemStack;", tag = "Lnet/minecraft/nbt/CompoundTag;";
+        String shape = "net/minecraft/world/item/component/FireworkExplosion$Shape", ctx = "L" + MIGRATE + "LegacyDeserializationContext;";
+        String glyph = "com/mojang/blaze3d/font/SheetGlyphInfo", damage = "net/minecraft/advancements/critereon/DamagePredicate";
+        String tame = "net/minecraft/advancements/critereon/TameAnimalTrigger", registries = "net/minecraft/core/registries/BuiltInRegistries";
+        Object[][] calls = {
+                {INVOKESPECIAL, tame, "createInstance", "(Lcom/google/gson/JsonObject;" + ctx + ")Lnet/minecraft/advancements/CriterionTriggerInstance;", dropped, "superCreateInstance"},
+                {INVOKESTATIC, damage, "fromJson", "(Lcom/google/gson/JsonElement;)L" + damage + ";", dropped, "damageFromJson"},
+                {INVOKEVIRTUAL, damage, "serializeToJson", "()Lcom/google/gson/JsonElement;", dropped, "damageToJson"},
+                {INVOKESTATIC, "net/minecraft/world/item/FireworkRocketItem", "setDuration", "(" + stack + "B)V", dropped, "setFireworkDuration"},
+                {INVOKESTATIC, shape, "create", "(Ljava/lang/String;ILjava/lang/String;)L" + shape + ";", dropped, "createFireworkShape"},
+                {INVOKEVIRTUAL, shape, "save", "(" + tag + ")V", dropped, "saveFireworkShape"},
+                {INVOKESTATIC, shape, "getShape", "(" + tag + ")L" + shape + ";", dropped, "fireworkShape"},
+                {INVOKESTATIC, registries, "registerSimple", "(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Lifecycle;L" + registries
+                        + "$RegistryBootstrap;)Lnet/minecraft/core/Registry;", dropped, "registerSimple"},
+                {INVOKEINTERFACE, glyph, "getUp", "()F", MIGRATE + "MiddleClientCompat", "glyphUp"},
+                {INVOKEINTERFACE, glyph, "getDown", "()F", MIGRATE + "MiddleClientCompat", "glyphDown"},
+                {INVOKEINTERFACE, glyph, "getBearingY", "()F", MIGRATE + "MiddleClientCompat", "glyphBearingY"},
+                {INVOKEINTERFACE, glyph, "getBearingX", "()F", glyph, "getBearingLeft"}};
+        for (Object[] r : calls) {
+            int op = (int) r[0];
+            ClassNode c = cls("test/Calls", op == INVOKESPECIAL ? (String) r[1] : "java/lang/Object");
+            MethodNode m = method(c, ACC_PUBLIC, "run", "()V");
+            if (op != INVOKESTATIC) m.instructions.add(new InsnNode(ACONST_NULL));
+            for (org.objectweb.asm.Type t : org.objectweb.asm.Type.getArgumentTypes((String) r[3])) {
+                m.instructions.add(new InsnNode(t.getSort() == org.objectweb.asm.Type.OBJECT ? ACONST_NULL : ICONST_0));
+            }
+            m.instructions.add(new MethodInsnNode(op, (String) r[1], (String) r[2], (String) r[3], op == INVOKEINTERFACE));
+            m.instructions.add(new InsnNode(RETURN));
+            apply(c);
+            assertNotNull(find(m, (String) r[4], (String) r[5]), r[1] + "." + r[2]);
+        }
+    }
+
+    /** Constructors of game classes that lost a parameter or changed it, called by a mod's subclass. */
+    @Test
+    void droppedConstructorsOfSubclassesAreAnswered() {
+        String pos = "Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;";
+        String[][] rows = {
+                {"net/minecraft/world/level/block/entity/HangingSignBlockEntity", "(Lnet/minecraft/world/level/block/entity/BlockEntityType;" + pos + ")V", "(" + pos + ")V", "keepSignType"},
+                {"net/minecraft/world/entity/ai/behavior/AnimalPanic", "(FLjava/util/function/Predicate;)V", "(FLjava/util/function/Function;)V", "keepPanic"},
+                {"net/minecraft/world/entity/decoration/PaintingVariant", "(II)V", "(IILnet/minecraft/resources/ResourceLocation;)V", "ownPaintingId"}};
+        for (String[] r : rows) {
+            ClassNode c = cls("test/Own", r[0]);
+            MethodNode m = method(c, ACC_PUBLIC, "<init>", r[1]);
+            m.instructions.add(new VarInsnNode(ALOAD, 0));
+            int local = 1;
+            for (org.objectweb.asm.Type t : org.objectweb.asm.Type.getArgumentTypes(r[1])) {
+                m.instructions.add(new VarInsnNode(t.getOpcode(ILOAD), local));
+                local += t.getSize();
+            }
+            m.instructions.add(new MethodInsnNode(INVOKESPECIAL, r[0], "<init>", r[1], false));
+            m.instructions.add(new InsnNode(RETURN));
+            apply(c);
+            assertEquals(r[2], find(m, r[0], "<init>").desc, r[0]);
+            assertNotNull(find(m, MIGRATE + "DroppedMembers1201", r[3]), r[0]);
+        }
+    }
 }
