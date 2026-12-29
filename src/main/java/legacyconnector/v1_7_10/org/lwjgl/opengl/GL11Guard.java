@@ -1672,7 +1672,7 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
         if (RenderSystem.isOnRenderThread()) {
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
             org.kylebeep.legacyconnector.client.WorldLastDepth.using();
-            org.lwjgl.opengl.GL11.glCopyTexImage1D(p0, p1, p2, p3, p4, p5, p6);
+            if (!org.kylebeep.legacyconnector.v1_7_10.client.PixelDraws.copyTexture(1, true, p0, p1, p2, 0, 0, 0, p3, p4, p5, 1, p6)) org.lwjgl.opengl.GL11.glCopyTexImage1D(p0, p1, p2, p3, p4, p5, p6);
         }
     }
 
@@ -1681,7 +1681,7 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
         if (RenderSystem.isOnRenderThread()) {
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
             org.kylebeep.legacyconnector.client.WorldLastDepth.using();
-            org.lwjgl.opengl.GL11.glCopyTexImage2D(p0, p1, p2, p3, p4, p5, p6, p7);
+            if (!org.kylebeep.legacyconnector.v1_7_10.client.PixelDraws.copyTexture(2, true, p0, p1, p2, 0, 0, 0, p3, p4, p5, p6, p7)) org.lwjgl.opengl.GL11.glCopyTexImage2D(p0, p1, p2, p3, p4, p5, p6, p7);
         }
     }
 
@@ -1690,7 +1690,7 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
         if (RenderSystem.isOnRenderThread()) {
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
             org.kylebeep.legacyconnector.client.WorldLastDepth.using();
-            org.lwjgl.opengl.GL11.glCopyTexSubImage1D(p0, p1, p2, p3, p4, p5);
+            if (!org.kylebeep.legacyconnector.v1_7_10.client.PixelDraws.copyTexture(1, false, p0, p1, 0, p2, 0, 0, p3, p4, p5, 1, 0)) org.lwjgl.opengl.GL11.glCopyTexSubImage1D(p0, p1, p2, p3, p4, p5);
         }
     }
 
@@ -1699,7 +1699,7 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
         if (RenderSystem.isOnRenderThread()) {
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
             org.kylebeep.legacyconnector.client.WorldLastDepth.using();
-            org.lwjgl.opengl.GL11.glCopyTexSubImage2D(p0, p1, p2, p3, p4, p5, p6, p7);
+            if (!org.kylebeep.legacyconnector.v1_7_10.client.PixelDraws.copyTexture(2, false, p0, p1, 0, p2, p3, 0, p4, p5, p6, p7, 0)) org.lwjgl.opengl.GL11.glCopyTexSubImage2D(p0, p1, p2, p3, p4, p5, p6, p7);
         }
     }
 

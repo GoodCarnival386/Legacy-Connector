@@ -2124,7 +2124,6 @@ public class GL11 extends GL11Guard {
         }
     }
 
-    /** Read back as the driver does it, or through the transfer and the maps while they are set (rows as GL_PACK_ALIGNMENT has them). */
     public static void glReadBuffer(int mode) {
         RenderContext.mcc$bufferChange(false);
         GL11Guard.glReadBuffer(mode);
@@ -2135,6 +2134,7 @@ public class GL11 extends GL11Guard {
         GL11Guard.glDrawBuffer(mode);
     }
 
+    /** Read back as the driver does it, or through the transfer and the maps while they are set (rows as GL_PACK_ALIGNMENT has them). */
     public static void glReadPixels(int x, int y, int width, int height, int format, int type, java.nio.ByteBuffer pixels) {
         if (!mcc$readChanged(x, y, width, height, format, type, pixels)) GL11Guard.glReadPixels(x, y, width, height, format, type, pixels);
     }

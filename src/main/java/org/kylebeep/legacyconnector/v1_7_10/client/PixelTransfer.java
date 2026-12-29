@@ -355,6 +355,15 @@ public final class PixelTransfer {
         return new Upload(GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, out);
     }
 
+    /** Colours or depths of the framebuffer (four floats a pixel, a depth in the first) on their way into a texture. */
+    static Upload copied(float[] read, boolean depth) {
+        int step = depth ? 4 : 1;
+        ByteBuffer out = ByteBuffer.allocateDirect(read.length / step * 4).order(ByteOrder.nativeOrder());
+        for (int i = 0; i < read.length; i += 4) finish(read, i, depth ? GL11.GL_DEPTH_COMPONENT : GL11.GL_RGBA);
+        for (int i = 0; i < read.length; i += step) out.putFloat(i / step * 4, read[i]);
+        return new Upload(depth ? GL11.GL_DEPTH_COMPONENT : GL11.GL_RGBA, GL11.GL_FLOAT, out);
+    }
+
     /** {@link #read} as bytes red to alpha in a buffer the driver takes as GL_RGBA and GL_UNSIGNED_BYTE with rows one after another. */
     public static ByteBuffer bytes(float[] rgba) {
         ByteBuffer out = ByteBuffer.allocateDirect(rgba.length).order(ByteOrder.nativeOrder());

@@ -110,6 +110,25 @@ class PixelTransferTest {
     }
 
     @Test
+    void aCopyIntoATextureTakesTheScales() {
+        PixelTransfer.set(GL11.GL_RED_SCALE, 0.5F);
+        PixelTransfer.set(GL11.GL_DEPTH_SCALE, 0.25F);
+        PixelTransfer.Upload colours = PixelTransfer.copied(new float[] {1, 1, 0, 1, 0.5F, 0, 1, 0}, false);
+        assertEquals(GL11.GL_RGBA, colours.format());
+        float[] was = new float[8];
+        colours.pixels().asFloatBuffer().get(was);
+        assertArrayEquals(new float[] {0.5F, 1, 0, 1, 0.25F, 0, 1, 0}, was);
+        PixelTransfer.Upload depths = PixelTransfer.copied(new float[] {1, 0, 0, 0, 0.5F, 0, 0, 0}, true);
+        assertEquals(GL11.GL_DEPTH_COMPONENT, depths.format());
+        float[] two = new float[2];
+        depths.pixels().asFloatBuffer().get(two);
+        assertArrayEquals(new float[] {0.25F, 0.125F}, two);
+        assertEquals(1, PixelDraws.depthFormat(GL11.GL_DEPTH_COMPONENT));
+        assertEquals(0, PixelDraws.depthFormat(GL11.GL_RGBA8));
+        assertEquals(-1, PixelDraws.depthFormat(org.lwjgl.opengl.GL30.GL_DEPTH24_STENCIL8));
+    }
+
+    @Test
     void whatIsReadBackKnowsItsOwnScales() {
         PixelTransfer.set(GL11.GL_RED_SCALE, 0.5F);
         assertEquals(false, PixelTransfer.changes(GL11.GL_DEPTH_COMPONENT), "the colours' scale is not the depth's");

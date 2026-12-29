@@ -148,6 +148,44 @@ public final class PixelDraws {
         return out;
     }
 
+    /** 1 for a texture format of depths, 0 for one of colours, -1 for depth and stencil in one, which the driver copies as it is. */
+    static int depthFormat(int internalFormat) {
+        return switch (internalFormat) {
+            case GL11.GL_DEPTH_COMPONENT, GL14.GL_DEPTH_COMPONENT16, GL14.GL_DEPTH_COMPONENT24, GL14.GL_DEPTH_COMPONENT32, GL30.GL_DEPTH_COMPONENT32F -> 1;
+            case GL30.GL_DEPTH_STENCIL, GL30.GL_DEPTH24_STENCIL8, GL30.GL_DEPTH32F_STENCIL8 -> -1;
+            default -> 0;
+        };
+    }
+
+    /**
+     * {@code glCopyTexImage} (whole) and {@code glCopyTexSubImage}: their pixels take the way of {@code glCopyPixels} (GL 2.1 section 3.8.2), so through
+     * {@code glPixelTransfer} and the maps. False while nothing of them is set: then the driver copies.
+     */
+    public static boolean copyTexture(int dimensions, boolean whole, int target, int level, int internalFormat, int toX, int toY, int toZ, int x, int y, int width, int height, int border) {
+        boolean depths = PixelTransfer.changes(GL11.GL_DEPTH_COMPONENT);
+        if (!depths && !PixelTransfer.active() || width <= 0 || height <= 0 || border != 0) return false;
+        int kind = depthFormat(whole ? internalFormat : GL11.glGetTexLevelParameteri(target, level, GL11.GL_TEXTURE_INTERNAL_FORMAT));
+        if (kind < 0 || !(kind == 1 ? depths : PixelTransfer.active())) return false;
+        PixelTransfer.Upload u = PixelTransfer.copied(kind == 1 ? readValues(x, y, width, height, true) : readColours(x, y, width, height), kind == 1);
+        int buffer = GL11.glGetInteger(GL21.GL_PIXEL_UNPACK_BUFFER_BINDING);
+        int[] names = {GL11.GL_UNPACK_ALIGNMENT, GL11.GL_UNPACK_ROW_LENGTH, GL11.GL_UNPACK_SKIP_ROWS, GL11.GL_UNPACK_SKIP_PIXELS, GL11.GL_UNPACK_SWAP_BYTES,
+            GL12.GL_UNPACK_SKIP_IMAGES, GL12.GL_UNPACK_IMAGE_HEIGHT};
+        int[] was = new int[names.length];
+        GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, 0);
+        for (int i = 0; i < names.length; i++) {
+            was[i] = GL11.glGetInteger(names[i]);
+            GL11.glPixelStorei(names[i], i == 0 ? 4 : 0);
+        }
+        if (dimensions == 1 && whole) GL11.glTexImage1D(target, level, internalFormat, width, 0, u.format(), u.type(), u.pixels());
+        else if (dimensions == 1) GL11.glTexSubImage1D(target, level, toX, width, u.format(), u.type(), u.pixels());
+        else if (dimensions == 3) GL12.glTexSubImage3D(target, level, toX, toY, toZ, width, height, 1, u.format(), u.type(), u.pixels());
+        else if (whole) GL11.glTexImage2D(target, level, internalFormat, width, height, 0, u.format(), u.type(), u.pixels());
+        else GL11.glTexSubImage2D(target, level, toX, toY, width, height, u.format(), u.type(), u.pixels());
+        for (int i = 0; i < names.length; i++) GL11.glPixelStorei(names[i], was[i]);
+        GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, buffer);
+        return true;
+    }
+
     /** What is drawn so far, its rows one after another: floats, or bytes for the stencil. The caller frees it. */
     private static ByteBuffer read(int x, int y, int width, int height, int kind) {
         RenderContext.mcc$beforeTargetChange();
