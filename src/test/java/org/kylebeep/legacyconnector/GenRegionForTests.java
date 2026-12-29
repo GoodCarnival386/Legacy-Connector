@@ -102,6 +102,12 @@ public class GenRegionForTests extends WorldGenRegion {
         return this;
     }
 
+    /** Makes this a region of the same dimension as the other one. */
+    public GenRegionForTests beside(GenRegionForTests other) {
+        level = other.level;
+        return this;
+    }
+
     /** The biome everywhere; null: none is asked for. */
     public net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome;
 

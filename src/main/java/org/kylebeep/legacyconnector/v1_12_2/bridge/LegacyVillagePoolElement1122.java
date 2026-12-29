@@ -337,8 +337,8 @@ public final class LegacyVillagePoolElement1122 extends StructurePoolElement {
         BoundingBox pieceBox = getBoundingBox(manager, offset, rotation);
         var counted = org.kylebeep.legacyconnector.core.worldgen.VillagePieceCount.before(level, pieceBox, box);
         // legacy code that runs during generation reads and writes through the generation region, never the real level
-        World world = WorldBridge1122.wrap(level);
-        try {
+        try (var step = WorldBridge1122.generation(level)) {
+            World world = step.world();
             boolean any = memory.place(level, new VillageBuildingMemory.Parts<StructureComponent>() {
                 @Override
                 public List<StructureComponent> make(Long seed) {
@@ -371,8 +371,6 @@ public final class LegacyVillagePoolElement1122 extends StructurePoolElement {
                 }
             });
             if (!any) return false;
-        } finally {
-            WorldBridge1122.mcc$releaseRegion();
         }
         org.kylebeep.legacyconnector.core.worldgen.VillagePieceCount.after(level, offset, rotation, counted);
         return true;
