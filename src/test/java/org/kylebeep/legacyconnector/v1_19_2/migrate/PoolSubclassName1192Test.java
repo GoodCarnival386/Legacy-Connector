@@ -91,7 +91,8 @@ class PoolSubclassName1192Test {
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
     void removingABuildingRemovesEveryMatchingRowFromTheWorldPool() {
-        var id = ResourceLocation.withDefaultNamespace("village/plains/houses");
+        // Pool edits are process-wide; use a different key from the legacy write-back tests.
+        var id = ResourceLocation.withDefaultNamespace("village/savanna/houses");
         var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.TEMPLATE_POOL, id);
         var registry = (net.minecraft.core.WritableRegistry) BuiltinRegistries1192.registry("TEMPLATE_POOL");
         var original = (StructureTemplatePool) registry.get(id);
