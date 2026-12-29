@@ -173,8 +173,8 @@ The first structure run on a server built all 12 asked structures of need_more_s
 ## Slice 12 (2026-12-22, n1144): Biomes O' Plenty, the shared leftovers, first single-jar gaps. Compiled and unit tested, not gated, not run in a game
 
 - **Biomes O' Plenty 1.14.4 links fully** (offline translation): count, huge mushroom (`HugeMushroomConfiguration1144`) and one-argument spring configurations; on a dedicated server the setup
-  event's `getServerSupplier()` answers null until the server exists, `getProperties()` reads `server.properties`, `levelType` can be read and written (`DedicatedSetup1165`). The world is still
-  made with the preset the file names: a mod's own world type has none.
+  event's `getServerSupplier()` answers null until the server exists, `getProperties()` reads `server.properties`, `levelType` can be read and written (`DedicatedSetup1165`). A new
+  world is made with the type a mod writes there, or the one the file names (a mod's own world type is a world preset, [1.15.2](Legacy-1.15.2.md)).
 - **World:** `Level.isHumidAt` (to 1.19.2); a chunk's biomes as 256 columns (`ChunkBiomes1144`; writes into the array reach the chunk at the end of the tick, 4x4 columns share a cell);
   `LevelData.getDimensionData/setDimensionData` (`DimensionData1152`, saved data of the overworld, shared with 1.15.2; an old level.dat is not read); `End.END_SPAWN_POINT`; `ChestSearchCallback` (`Chests1144`).
 - **Rendering:** `BufferBuilder` post-editing (`putColorRGBA`, `putColorMultiplier`, `putBrightness4`, `putPosition`, `putColor4`), `noColor()`, the translation's fields; `GuiCheckBox` (also 1.15.2).

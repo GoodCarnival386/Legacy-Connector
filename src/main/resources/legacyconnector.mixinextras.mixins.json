@@ -27,6 +27,7 @@
     "MultiNoiseBiomeSourceLegacyBiomeMixin",
     "OutputSignalEdgeMixin",
     "OverworldSurface1165Mixin",
+    "ServerLevelTypeNameMixin",
     "ShapeUpdateEdgeMixin",
     "SimpleNeighbourUpdateEdgeMixin",
     "PlacedStackNewItemMixin",

@@ -90,8 +90,12 @@ cache key carries the source version.
 - Block answers 1.16 made block properties (hardness, redstone conduction, suffocation, valid spawns, light) and a 1.15 block still overrides:
   `BlockOverrides1152Pass` hands them to the states after registration (`Blocks1152.overrides`). An answer that depends on the position is asked with the real level where
   1.21.1 passes one; hardness and light are taken once per state.
-- World types: `LegacyLevelType1152` answers which vanilla type the running world has (a client can tell only flat from not flat). A mod's own type can be created and looked
-  up, but it is not offered on the create-world screen and no world is made with it.
+- World types: `LegacyLevelType1152` answers which type the running world has (a client can tell only flat from not flat). A type a 1.13 to 1.15 mod
+  makes (`new WorldType(name)`) is a world preset (`WorldTypes1152`): on the create-world screen, preselected when the mod asks for that, and on a
+  dedicated server as `level-type`, by the old bare name or as `<modid>:<type>`; a type the mod writes into the server's properties itself also counts for
+  a new world. Forge asked the type for the generator of every dimension, so the overworld, the Nether and the End of the preset ask it
+  (`createChunkGenerator`) while their level is made; a dimension it leaves alone, or cannot make (logged), gets the game's own. As for 1.16 world
+  types the land is 0 to 255 high, with nothing below 0. The type's own settings screen is not opened.
 - Storage and resources: `world.getSaveHandler()` (a stand-in answering the world folder), `server.getStorageSource()`, `server.getResources()` (a loader registered there joins
   every later data reload; one registered while the server is about to start also runs once right after that event, `OldServerStart1152`). Forge's id mapping event
   comes after that event in a new world, as it did; in a world that exists it comes before it, since one event serves the mods of all versions and 1.16 posted it there.
@@ -155,7 +159,7 @@ flag of foods (`FoodMeat1201`). Details and open points: `docs/agent-notes/worke
 
 ## Limits
 
-Realms classes are not carried. Mod world types need an adapter not written yet. A mod dimension's own sky and cloud renderers are called where Forge 36's were; its weather renderer is not. No picture of either was taken yet.
+Realms classes are not carried. Mod world types are world presets. A mod dimension's own sky and cloud renderers are called where Forge 36's were; its weather renderer is not. No picture of either was taken yet.
 `BlockEvent.HarvestDropsEvent` exists but is never posted (its stand-in explains why). Codecs made from 1.15 deserializers read but cannot write. A 1.15 `PlantType`
 created by a mod takes the default branch of a switch. A block made of a stone or metal material does not ask for the right tool by itself (1.15 did, through the material). `Biome.getMobs` and `addFeature` only add. Attribute values a 1.15 mob sets outside `registerAttributes` are kept, but
 every 1.15 mod entity type gets all registered attributes (Mob's defaults otherwise).
