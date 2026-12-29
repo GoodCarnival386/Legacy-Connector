@@ -127,6 +127,13 @@ class DroppedMembers1201Test {
         assertThrows(IllegalArgumentException.class, () -> storage.deserializeNBT(StringTag.valueOf("42")));
     }
 
+    @Test
+    void aLootModifiersJson() {
+        com.google.gson.JsonPrimitive json = new com.google.gson.JsonPrimitive("a");
+        assertSame(json, ForgeApiTail1201.lootModifierJson(new com.mojang.serialization.Dynamic<>(com.mojang.serialization.JsonOps.INSTANCE, json)));
+        assertEquals(json, ForgeApiTail1201.lootModifierJson(new com.mojang.serialization.Dynamic<Tag>(net.minecraft.nbt.NbtOps.INSTANCE, StringTag.valueOf("a"))));
+    }
+
     /** 1.20.1's defaults: bearing 3, down = up + height / oversample. */
     @Test
     void glyphBounds() {

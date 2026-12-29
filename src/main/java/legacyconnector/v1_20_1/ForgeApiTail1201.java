@@ -138,6 +138,11 @@ public final class ForgeApiTail1201 {
         }
     }
 
+    /** Forge's static {@code IGlobalLootModifier.getJson(input)}: the JSON itself, or the value of other ops turned into it. */
+    public static <U> com.google.gson.JsonElement lootModifierJson(com.mojang.serialization.Dynamic<U> input) {
+        return input.getValue() instanceof com.google.gson.JsonElement json ? json : input.getOps().convertTo(com.mojang.serialization.JsonOps.INSTANCE, input.getValue());
+    }
+
     // ---- items
 
     /** Forge's relaxed stacking: same item and same data. */
