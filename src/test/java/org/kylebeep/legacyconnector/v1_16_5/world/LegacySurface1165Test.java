@@ -29,6 +29,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.ConfiguredSurfaceBuilder1165;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.SurfaceBuilder1165;
+import org.kylebeep.legacyconnector.v1_16_5.migrate.SurfaceBuilderConfig1165;
+import org.kylebeep.legacyconnector.v1_16_5.migrate.SurfaceBuilderConfiguration1165;
 import org.kylebeep.legacyconnector.v1_18_2.world.BiomeCategory1182;
 import org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192;
 import org.kylebeep.legacyconnector.v1_19_2.migrate.Worldgen1192;
@@ -111,6 +113,33 @@ class LegacySurface1165Test {
             Block want = y >= 20 && y <= 26 ? Blocks.AIR : y >= -40 && y <= -35 ? Blocks.LAVA : Blocks.STONE;
             assertEquals(want, at(chunk, y), "y " + y);
         }
+    }
+
+    /** As javac wrote a 1.16 mod's {@code class Mine extends DefaultSurfaceBuilder}: the general form hands over to its own, which calls {@code super.apply}. */
+    private static final class SandInstead extends SurfaceBuilder1165 {
+        SandInstead() {
+            super(com.mojang.serialization.Codec.unit(SurfaceBuilder1165.CONFIG_GRASS));
+        }
+
+        @Override
+        public void apply(Random random, net.minecraft.world.level.chunk.ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState stone,
+                BlockState water, int sea, long seed, SurfaceBuilderConfiguration1165 config) {
+            apply(random, chunk, biome, x, z, height, noise, stone, water, sea, seed, (SurfaceBuilderConfig1165) config);
+        }
+
+        @Override
+        public void apply(Random random, net.minecraft.world.level.chunk.ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState stone,
+                BlockState water, int sea, long seed, SurfaceBuilderConfig1165 config) {
+            super.apply(random, chunk, biome, x, z, height, noise, stone, water, sea, seed, SurfaceBuilder1165.CONFIG_FULL_SAND);
+        }
+    }
+
+    @Test
+    void aModsBuilderThatExtendsTheDefaultOneLaysItsGround() {
+        ProtoChunk chunk = chunk();
+        SurfaceBuilderConfiguration1165 grass = SurfaceBuilder1165.CONFIG_GRASS;
+        new SandInstead().apply(new Random(1), chunk, plains(), 3, 5, 81, 0.0D, STONE, WATER, 63, 1L, grass);
+        assertEquals(Blocks.SAND, at(chunk, 80));
     }
 
     /** 1.16 put bedrock down after the surface: a roof under a top layer of the biome is bedrock all the same. */

@@ -92,6 +92,17 @@ public class SurfaceBuilder1165 {
      */
     public void apply(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
             BlockState defaultFluid, int seaLevel, long seed, SurfaceBuilderConfiguration1165 config) {
+        lay(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, config);
+    }
+
+    /** 1.16 {@code DefaultSurfaceBuilder.apply(...)} with its own configuration type: what a mod's builder that extends it names in {@code super.apply}. */
+    public void apply(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
+            BlockState defaultFluid, int seaLevel, long seed, SurfaceBuilderConfig1165 config) {
+        lay(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, config);
+    }
+
+    private void lay(Random random, ChunkAccess chunk, Biome biome, int x, int z, int height, double noise, BlockState defaultBlock,
+            BlockState defaultFluid, int seaLevel, SurfaceBuilderConfiguration1165 config) {
         SurfaceBuilderConfiguration1165 c = switch (name) {
             case "nope" -> null;
             case "mountain" -> noise > 1.0D ? CONFIG_STONE : config;
