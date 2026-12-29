@@ -1879,3 +1879,9 @@ W	com/mojang/blaze3d/vertex/VertexConsumer	uv	(FF)Lcom/mojang/blaze3d/vertex/Ver
 W	net/minecraft/client/gui/Gui	renderHeart	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Gui$HeartType;IIIZZ)V	net/minecraft/client/gui/Gui	renderHeart	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Gui$HeartType;IIZZZ)V	0,1,2,3,4,MixinTargetCompat.heartRow@5,6,7	MixinTargetCompat.heartDraw@
 # ElytraLayer draws the wings without a colour (1.20.1: white)
 W	net/minecraft/client/model/ElytraModel	renderToBuffer	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	net/minecraft/client/model/ElytraModel	renderToBuffer	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;II)V	0,1,2,3,4,MixinTargetCompat.fullColor@,MixinTargetCompat.fullColor@,MixinTargetCompat.fullColor@,MixinTargetCompat.fullColor@	MixinTargetCompat.plainModelDraw@
+# The camel's dash, stand and sit sounds: playSound(sound, volume, pitch) is makeSound(sound), which takes volume and pitch from the camel
+W	net/minecraft/world/entity/animal/camel/Camel	playSound	(Lnet/minecraft/sounds/SoundEvent;FF)V	net/minecraft/world/entity/animal/camel/Camel	makeSound	(Lnet/minecraft/sounds/SoundEvent;)V	0,1,-,-	-	in=handleStartJump+sitDown+standUp
+# The loot tables of an advancement are a list of keys
+W	net/minecraft/advancements/AdvancementRewards	loot	:[Lnet/minecraft/resources/ResourceLocation;	net/minecraft/advancements/AdvancementRewards	loot	:Ljava/util/List;	-	-	in=grant,val=HookValues1201.rewardIds,back=HookValues1201.rewardKeys
+# The shadow's radius is asked with the entity, which scales it
+W	net/minecraft/client/renderer/entity/EntityRenderer	shadowRadius	:F	net/minecraft/client/renderer/entity/EntityRenderer	getShadowRadius	(Lnet/minecraft/world/entity/Entity;)F	0	-	in=render,combine=HookValues1201.shadow
