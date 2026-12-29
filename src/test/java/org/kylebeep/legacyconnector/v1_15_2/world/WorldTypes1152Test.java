@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.FixedBiomeSource;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.core.worldgen.CodeDimensionGenerator;
 import org.kylebeep.legacyconnector.core.worldgen.LegacyWorldPresetPack;
 import org.kylebeep.legacyconnector.v1_15_2.migrate.LegacyLevelType1152;
@@ -39,7 +41,7 @@ class WorldTypes1152Test {
     /** A mod's type, as Biomes O' Plenty writes it: its own land, the game's other dimensions. */
     static class LandType extends LegacyLevelType1152 {
         LegacyLevelType1152 seen;
-        boolean fails;
+        boolean fails, leaves;
 
         LandType() {
             super("lvtLand");
@@ -48,6 +50,7 @@ class WorldTypes1152Test {
         @Override
         public ChunkGenerator createChunkGenerator(Level level) {
             if (fails) throw new IllegalStateException("no land today");
+            if (leaves) return super.createChunkGenerator(level);
             LegacyOverworldSourceSettings1152 settings = new LegacyOverworldSourceSettings1152(null);
             seen = settings.getGeneratorType();
             return new LegacyOverworldGenerator1152(null, new FixedBiomeSource(lookup.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS)),
@@ -112,6 +115,21 @@ class WorldTypes1152Test {
             land.fails = false;
         }
         assertNull(WorldTypes1152.making());
+    }
+
+    /** The generator is made again while its level is there (the world is left, the data packs are read again): a type's {@code super} call names no generator. */
+    @Test
+    void aDimensionLeftToTheGameIsNeverItsOwnGenerator() throws ReflectiveOperationException {
+        CodeDimensionGenerator own = new CodeDimensionGenerator("world type of the test", LevelStem.END.location());
+        ServerLevel level = Allocated.withGenerator(own);
+        assertSame(own, plain.createChunkGenerator(level), "a mod that asks at another time gets the level's");
+        land.leaves = true;
+        try {
+            assertNull(source().ask(level, LevelStem.END.location()), "left to the game");
+        } finally {
+            land.leaves = false;
+        }
+        assertSame(own, plain.createChunkGenerator(level));
     }
 
     private static WorldTypes1152 source() {

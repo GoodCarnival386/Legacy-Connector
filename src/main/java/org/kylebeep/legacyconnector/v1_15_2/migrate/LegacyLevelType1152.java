@@ -160,8 +160,12 @@ public class LegacyLevelType1152 {
         return this;
     }
 
-    /** Forge 31's hook a mod's type overrides; the vanilla types' generators are the host's. Null while the level is made: the game's own is taken then. */
+    /**
+     * Forge 31's hook a mod's type overrides; the vanilla types' generators are the host's. Null while a type is asked for a level's generator: the game's
+     * own is taken then. A level that is there already has the generator that is being made, which must not become its own delegate.
+     */
     public ChunkGenerator createChunkGenerator(Level level) {
+        if (org.kylebeep.legacyconnector.v1_15_2.world.WorldTypes1152.making() != null) return null;
         return level instanceof net.minecraft.server.level.ServerLevel s && s.getChunkSource() != null ? s.getChunkSource().getGenerator() : null;
     }
 
