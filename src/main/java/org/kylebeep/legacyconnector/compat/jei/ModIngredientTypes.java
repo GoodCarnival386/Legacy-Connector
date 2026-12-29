@@ -42,6 +42,7 @@ final class ModIngredientTypes {
 
     static void clear() {
         BRIDGED.clear();
+        Jei1122Host.OWN_TYPES.clear();
     }
 
     record LegacyType<V>(Class<V> cls) implements IIngredientType<V> {
@@ -72,6 +73,7 @@ final class ModIngredientTypes {
         try {
             registration.register(type, list, modernHelper, modernRenderer, codec);
             BRIDGED.put(cls, new Bridged<>(cls, type, modernRenderer));
+            Jei1122Host.OWN_TYPES.add(cls);
             LOG.info("1.12.2 JEI ingredient type {}: {} ingredients", cls.getName(), list.size());
         } catch (RuntimeException e) {
             LOG.warn("JEI refused the 1.12.2 ingredient type {}: {}", cls.getName(), e.toString());
