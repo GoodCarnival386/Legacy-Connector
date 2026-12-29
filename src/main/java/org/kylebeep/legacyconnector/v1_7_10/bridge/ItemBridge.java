@@ -329,7 +329,7 @@ public final class ItemBridge {
                 if (cls != type && WITHOUT_WRAPPER.add(cls.getName())) LOG.warn("Vanilla item {} needs {} but it has no VanillaInfo constructor: a plain {} is used", full, cls.getName(), type.getName());
                 c = Declared.publicConstructor(type, VanillaInfo.class);
             }
-            T item = c.newInstance(new VanillaInfo(full, id, null));
+            T item = VanillaItemSwaps.of(full, type, c.newInstance(new VanillaInfo(full, id, null)));
             index(full, id, item);
             return item;
         } catch (ReflectiveOperationException e) {
@@ -968,7 +968,7 @@ public final class ItemBridge {
         discovering = item;
         try {
             List<Object> list = new ArrayList<>();
-            item.getSubItems(item, item.getCreativeTab(), list);
+            listKinds(item, list);
             java.util.Set<Integer> out = new java.util.HashSet<>();
             for (Object o : list) if (o instanceof ItemStack s && s.getItem() == item) out.add(s.getItemDamage() & 0x7FFF);
             return out;
@@ -984,6 +984,35 @@ public final class ItemBridge {
         List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
         for (var v : DROPPED_VARIANTS) out.add(new net.minecraft.world.item.ItemStack(v));
         return out;
+    }
+
+    /** The damage values of a vanilla item that the game itself has an item for (a fish's 0 to 3). */
+    static List<Integer> vanillaKinds(Item item) {
+        List<Integer> out = new ArrayList<>();
+        for (int meta = 0; meta < 16; meta++) {
+            if (item.mcc$variants.containsKey(meta)) continue;
+            if (meta == 0 || item.getHasSubtypes() && toModern(item, 1, meta).get(CompatComponents.legacyMeta()) == null) out.add(meta);
+        }
+        return out;
+    }
+
+    /**
+     * The kinds a mod's own class of a vanilla item ({@link VanillaItemSwaps}) lists and the game has no item for (Mariculture's fish species beyond the four):
+     * each gets a modern item, as {@code <mod>:<name>_<damage>}. Asked after the mod's init and again when every mod has loaded.
+     */
+    static void registerExtraKinds(Item item, String name) {
+        if (!item.getHasSubtypes()) return;
+        var owner = BlockBridge.ownerByPackage(item.getClass());
+        String namespace = owner != null ? owner.modernId : Ids.modernModId(item.getClass().getName().replaceFirst("\\..*", ""));
+        ResourceLocation base = ResourceLocation.fromNamespaceAndPath(namespace, name);
+        List<Integer> own = vanillaKinds(item);
+        if (MOD_ITEMS.stream().noneMatch(known -> known == item)) MOD_ITEMS.add(item); // its icons, models and colours
+        for (int meta : discoverMetas(item)) {
+            if (own.contains(meta) || item.mcc$variants.containsKey(meta)) continue;
+            item.mcc$variants.put(meta, LegacyRegistrar.register(BuiltInRegistries.ITEM, variantId(item, base, meta), new LegacyItemAdapter(item, meta, properties(item))));
+        }
+        LEGACY_OF_MODERN.clear();
+        cacheGeneration++;
     }
 
     /** The entries registered by one mod (its modern id), or all of them for null. */
@@ -1019,6 +1048,19 @@ public final class ItemBridge {
         } finally {
             retrying = lastAttempt = false;
         }
+        VanillaItemSwaps.made().forEach((item, name) -> {
+            var by = BlockBridge.ownerByPackage(item.getClass());
+            if (owner != null && (by == null || !owner.equals(by.modernId))) return;
+            retrying = true;
+            lastAttempt = owner == null;
+            try {
+                registerExtraKinds(item, name);
+            } catch (RuntimeException | LinkageError e) {
+                LOG.warn("The kinds {} adds to minecraft:{} could not be registered", item.getClass().getName(), name, e);
+            } finally {
+                retrying = lastAttempt = discoveryFailed = false;
+            }
+        });
         if (!todo.isEmpty()) LOG.debug("Late subtype discovery: {} item(s), {} more item variant(s)", todo.size(), BuiltInRegistries.ITEM.size() - before);
     }
 
@@ -1414,6 +1456,41 @@ public final class ItemBridge {
         return new ArrayList<>(List.of(0));
     }
 
+    /**
+     * Every subtype the item lists, over all the creative tabs it is in. 1.7.10's {@code CreativeTabs.displayAllReleventItems} (with Forge) asked an item once
+     * for each tab of {@code getCreativeTabs()}, and a mod may answer each tab with other subtypes: Mariculture's materials name two tabs, neither of which has
+     * to be the item's own one, so asked for that one alone they listed nothing and all shared the first subtype's modern item, picture and ore names.
+     * A stack listed for two tabs is in the list twice. When one tab's answer fails and another's does not, the item is asked again later.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void listKinds(Item item, List list) {
+        java.util.Set<legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs> tabs = Collections.newSetFromMap(new IdentityHashMap<>());
+        List<legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs> asked = new ArrayList<>();
+        var own = item.getCreativeTab();
+        tabs.add(own);
+        asked.add(own);
+        try {
+            var named = item.getCreativeTabs();
+            if (named != null) for (var tab : named) if (tab != null && tabs.add(tab)) asked.add(tab);
+        } catch (RuntimeException | LinkageError e) {
+            LOG.debug("The creative tabs of {} could not be read: only its own tab is asked", item, e);
+        }
+        Throwable failed = null;
+        for (var tab : asked) {
+            List<Object> answer = new ArrayList<>();
+            try {
+                item.getSubItems(item, tab, answer);
+                list.addAll(answer);
+            } catch (RuntimeException | LinkageError e) {
+                if (failed == null) failed = e;
+            }
+        }
+        if (failed == null) return;
+        if (!list.isEmpty()) discoveryPartial = true;
+        else if (failed instanceof LinkageError e) throw e;
+        else throw (RuntimeException) failed;
+    }
+
     private static List<Integer> listMetas(Item item) {
         TreeSet<Integer> metas = new TreeSet<>();
         metas.add(0);
@@ -1431,22 +1508,23 @@ public final class ItemBridge {
             discoveryPartial = false;
             try {
                 try {
-                    item.getSubItems(item, item.getCreativeTab(), list);
+                    listKinds(item, list);
                 } catch (RuntimeException firstFailure) {
                     // Many getSubItems read arrays that registerIcons fills (icons.length), which only runs on the client in
                     // 1.7.10; run it against a detached register and ask again.
                     list.clear();
                     registerIconsForDiscovery(item);
-                    item.getSubItems(item, item.getCreativeTab(), list);
+                    listKinds(item, list);
                 }
-                if (distinctMetas(item, list) < 2) {
+                if (distinctMetas(item, list) < 2 || discoveryPartial) {
                     // No failure, but an item whose subtype list is built from arrays registerIcons fills (icons.length) answers with
                     // one stack, or none, until the icons exist: on the client those are registered before any creative tab is filled
                     // (Ars Magica 2's ore, essence and runes only got their first variant). Ask again with the icons registered.
                     List<Object> again = new ArrayList<>();
                     registerIconsForDiscovery(item);
+                    discoveryPartial = false;
                     try {
-                        item.getSubItems(item, item.getCreativeTab(), again);
+                        listKinds(item, again);
                         if (distinctMetas(item, again) > distinctMetas(item, list)) {
                             list.clear();
                             list.addAll(again);
@@ -1563,6 +1641,8 @@ public final class ItemBridge {
         }
         if (item.mcc$vanilla != null) {
             VanillaInfo info = item.mcc$vanilla;
+            net.minecraft.world.item.Item kind = item.mcc$variants.get(meta); // a kind the mod's own class of a vanilla item adds
+            if (kind != null) return new net.minecraft.world.item.ItemStack(kind, count);
             if (info.legacyId() < 0 && meta != Short.MAX_VALUE) {
                 net.minecraft.world.item.Item copy = VanillaEquivalents.item(item, meta); // one item for several of the game's (compat/backport)
                 if (copy != null) return new net.minecraft.world.item.ItemStack(copy, count);
@@ -1865,7 +1945,16 @@ public final class ItemBridge {
      * becomes that variant; anything else comes back unchanged.
      */
     public static net.minecraft.world.item.ItemStack upgradeVariant(Item item, net.minecraft.world.item.ItemStack stack) {
-        if (item == null || item.mcc$vanilla != null || stack.isEmpty()) return stack;
+        if (item == null || stack.isEmpty()) return stack;
+        if (item.mcc$vanilla != null) {
+            // a kind a mod's own class of the vanilla item lists: a stack made or saved before the kind had an item is the vanilla item with its damage
+            Integer damage = item.mcc$variants.isEmpty() || stack.getItem() instanceof LegacyItemHolder ? null : stack.get(CompatComponents.legacyMeta());
+            net.minecraft.world.item.Item kind = damage == null ? null : item.mcc$variants.get(damage);
+            if (kind == null) return stack;
+            net.minecraft.world.item.ItemStack moved = stack.transmuteCopy(kind, stack.getCount());
+            moved.remove(CompatComponents.legacyMeta());
+            return moved;
+        }
         if (stack.is(Items.BARRIER) && item != discovering && !item.mcc$variants.isEmpty()) {
             // A stack made before the item was registered (a crop's seed prototype, built while the mod initialises) was a
             // placeholder: it becomes the real item once the item has its modern counterparts (Witchery's crops dropped barriers).

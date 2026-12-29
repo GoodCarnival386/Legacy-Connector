@@ -19,6 +19,17 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
     private legacyconnector.v1_12_2.net.minecraft.network.NetHandlerPlayServer mcc$connection;
     /** The window id {@link #getNextWindowId} last counted to (1..100, as 1.12's), 0 before the first; a container a mod opens by hand gets it. */
     public int mcc$windowCounter;
+    /** The container a mod gave a fake player, which no window hosts: it is the open one until the mod closes or replaces it. */
+    legacyconnector.v1_12_2.net.minecraft.inventory.Container mcc$unhostedContainer;
+
+    /** Closes the container only a fake player has open; false when there is none. */
+    final boolean mcc$closeUnhosted() {
+        var open = mcc$unhostedContainer;
+        if (open == null) return false;
+        mcc$unhostedContainer = null;
+        open.onContainerClosed(this);
+        return true;
+    }
 
     public EntityPlayerMP(World world) {
         super(world, null);
@@ -332,7 +343,7 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
     }
 
     public void closeContainer() {
-        mcc$serverPlayer().doCloseContainer();
+        if (!mcc$closeUnhosted()) mcc$serverPlayer().doCloseContainer();
     }
 
     public void getNextWindowId() {

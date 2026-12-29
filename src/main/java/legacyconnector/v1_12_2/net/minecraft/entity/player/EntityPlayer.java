@@ -527,7 +527,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public void closeScreen() {
-        mcc$player().closeContainer();
+        if (!(this instanceof EntityPlayerMP mp && mp.mcc$closeUnhosted())) mcc$player().closeContainer();
     }
 
     /** Opens a mod's GUI (FML's IGuiHandler); the GUI bridge does the opening. */
@@ -866,6 +866,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     public static legacyconnector.v1_12_2.net.minecraft.inventory.Container mcc$get$openContainer(EntityPlayer p) {
         Player m = p.mcc$player();
         if (m == null) return null;
+        if (p instanceof EntityPlayerMP mp && mp.mcc$unhostedContainer != null) return mp.mcc$unhostedContainer;
         if (m.containerMenu == null || m.containerMenu == m.inventoryMenu) return mcc$get$inventoryContainer(p);
         return org.kylebeep.legacyconnector.v1_12_2.entity.MenuView1122.of(m.containerMenu);
     }
@@ -875,6 +876,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
         Player m = p.mcc$player();
         if (m == null) return;
         var menu = org.kylebeep.legacyconnector.v1_12_2.entity.MenuView1122.modern(v);
+        if (p instanceof EntityPlayerMP mp) mp.mcc$unhostedContainer = m instanceof net.neoforged.neoforge.common.util.FakePlayer && v != null && menu == null ? v : null;
         if (v == null || menu == m.inventoryMenu) m.containerMenu = m.inventoryMenu;
         else if (menu != null) m.containerMenu = menu;
         else if (p instanceof EntityPlayerMP mp && m instanceof net.minecraft.server.level.ServerPlayer sp) {

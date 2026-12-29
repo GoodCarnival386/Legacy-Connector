@@ -23,6 +23,14 @@ class InventoryChangeTriggerTest {
         net.minecraft.server.Bootstrap.bootStrap();
     }
 
+    /** Misty World hands its whole conditions, {"items": [{}]}, to the reader of one item: 1.12.2 skipped the key and any stack matched. */
+    @Test void keysTheOldReaderDidNotKnowAreSkipped() {
+        for (String json : List.of("{\"items\":[{}]}", "{\"items\":[\"minecraft:stone\"]}", "{\"items\":[]}", "{\"tag\":\"a:b\"}")) {
+            var predicate = legacyconnector.v1_12_2.net.minecraft.advancements.critereon.ItemPredicate.deserialize(com.google.gson.JsonParser.parseString(json));
+            assertTrue(predicate.test(legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY), json);
+        }
+    }
+
     @Test void exposesRegisteredVanillaTrigger() {
         assertNotNull(CriteriaTriggers.INVENTORY_CHANGED);
         assertSame(CriteriaTriggers.INVENTORY_CHANGED, CriteriaTriggers.get(new ResourceLocation("minecraft:inventory_changed")));
