@@ -46,7 +46,7 @@ public class PathNavigate {
     }
 
     public boolean getCanBreakDoors() {
-        return nav() instanceof GroundPathNavigation g && g.canOpenDoors();
+        return nav() instanceof GroundPathNavigation g && g.getNodeEvaluator().canOpenDoors(); // the navigation's own canOpenDoors() tells canPassDoors
     }
 
     public void setAvoidSun(boolean b) {

@@ -29,6 +29,13 @@ public final class GenerationChunkWait {
 
     private GenerationChunkWait() {}
 
+    /** The threads that wait here now. */
+    private static final java.util.Set<Thread> WAITING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    public static boolean waits(Thread thread) {
+        return WAITING.contains(thread);
+    }
+
     /** The chunk when it arrives in time (null when there is none and it was not to be loaded), else an {@link IllegalStateException}. */
     public static <T> T await(CompletableFuture<ChunkResult<T>> chunk, int x, int z, boolean load) {
         return await(chunk, x, z, load, inVain ? NEXT_MILLIS : FIRST_MILLIS);
@@ -36,6 +43,7 @@ public final class GenerationChunkWait {
 
     static <T> T await(CompletableFuture<ChunkResult<T>> chunk, int x, int z, boolean load, long millis) {
         ChunkResult<T> result;
+        boolean first = WAITING.add(Thread.currentThread());
         try {
             result = chunk.get(millis, TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
@@ -49,6 +57,8 @@ public final class GenerationChunkWait {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while waiting for chunk [" + x + ", " + z + "]", e);
+        } finally {
+            if (first) WAITING.remove(Thread.currentThread());
         }
         T got = result.orElse(null);
         if (got == null && load) throw new IllegalStateException("Chunk [" + x + ", " + z + "] was not there: " + result.getError());

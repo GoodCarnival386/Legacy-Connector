@@ -177,6 +177,10 @@ public final class LegacySpawn1710 {
          * the chunks the search may load, the first one on dry land serves, else the biome provider's own.
          */
         public static int[] choose(long seed, BiomePosition biomes, Column column, Terrain terrain) {
+            return choose(seed, biomes, column, terrain, MAX_MILLIS);
+        }
+
+        static int[] choose(long seed, BiomePosition biomes, Column column, Terrain terrain, long maxMillis) {
             Random random = new Random(seed);
             int[] found = biomes.find(0, 0, 256, random);
             int x = 0;
@@ -193,8 +197,10 @@ public final class LegacySpawn1710 {
             long start = System.nanoTime();
             for (int tries = 0; tries < 1000; tries++) {
                 if (chunks.add((long) (x >> 4) << 32 | (z >> 4) & 0xFFFFFFFFL)) {
-                    if (chunks.size() > MAX_CHUNKS || System.nanoTime() - start > MAX_MILLIS * 1_000_000L) break;
+                    if (chunks.size() > MAX_CHUNKS || System.nanoTime() - start > maxMillis * 1_000_000L) break;
                     terrain.load(x >> 4, z >> 4);
+                    // the level's first chunk also waits for the places of all strongholds, once and wherever the search goes
+                    if (chunks.size() == 1) start = System.nanoTime();
                 }
                 if (column.canSpawn(x, z)) return new int[] {x, z};
                 if (dry == null && terrain.dry(x, z)) dry = new int[] {x, z};

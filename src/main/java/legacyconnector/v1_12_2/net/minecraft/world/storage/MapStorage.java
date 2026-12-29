@@ -15,6 +15,7 @@ public class MapStorage {
     private static final String VERSION = "1.12.2";
     private final DimensionDataStorage storage;
     private final Map<String, WorldSavedData> loadedDataMap = new HashMap<>();
+    private final org.kylebeep.legacyconnector.core.SavedDataTurns turns = new org.kylebeep.legacyconnector.core.SavedDataTurns();
 
     public MapStorage(DimensionDataStorage storage) {
         this.storage = storage;
@@ -50,15 +51,31 @@ public class MapStorage {
         return org.kylebeep.legacyconnector.core.SavedDataFiles.file(storage, name);
     }
 
-    /** The saved data, or null when none was saved yet (mods then create it and call {@link #setData}). */
-    public synchronized WorldSavedData getOrLoadData(Class<? extends WorldSavedData> clazz, String dataIdentifier) {
-        WorldSavedData cached = loadedDataMap.get(dataIdentifier);
-        if (cached != null || storage == null) return cached;
+    /** Runs {@code read}, a look for the data {@code name} that makes it when there is none, as the only one for that name. */
+    public <T> T mcc$one(String name, java.util.function.Supplier<T> read) {
+        return turns.one(name, read);
+    }
+
+    private synchronized WorldSavedData known(String name) {
+        return loadedDataMap.get(name);
+    }
+
+    /** The saved data, or null when none was saved yet (mods then create it and call {@link #setData}). The monitor is not held while the mod reads it. */
+    public WorldSavedData getOrLoadData(Class<? extends WorldSavedData> clazz, String dataIdentifier) {
+        WorldSavedData known = known(dataIdentifier);
+        return known != null || storage == null ? known : turns.one(dataIdentifier, () -> read(clazz, dataIdentifier));
+    }
+
+    private WorldSavedData read(Class<? extends WorldSavedData> clazz, String dataIdentifier) {
+        WorldSavedData known = known(dataIdentifier);
+        if (known != null) return known;
         org.kylebeep.legacyconnector.core.SavedDataFiles.adoptOriginal(storage, dataIdentifier);
         Adapter adapter = (Adapter) org.kylebeep.legacyconnector.core.LayerSavedData.load(storage, file(dataIdentifier), VERSION, tag -> Adapter.load(create(clazz, dataIdentifier), tag));
         if (adapter == null || adapter.legacy == null || !clazz.isInstance(adapter.legacy)) return null;
-        loadedDataMap.put(dataIdentifier, adapter.legacy);
-        return adapter.legacy;
+        synchronized (this) {
+            WorldSavedData meanwhile = loadedDataMap.putIfAbsent(dataIdentifier, adapter.legacy);
+            return meanwhile != null ? meanwhile : adapter.legacy;
+        }
     }
 
     /** Phantom: the data to save; redirected to {@link #mcc$get$loadedDataList}. */
@@ -119,7 +136,7 @@ public class MapStorage {
     }
 
     /** Writes one saved data to its file at once, changed or not (private in the game, mods open it with an access transformer). The dirty mark stays the caller's. */
-    public synchronized void saveData(WorldSavedData data) {
+    public void saveData(WorldSavedData data) {
         if (storage == null) return;
         try {
             NBTTagCompound tag = new NBTTagCompound();
@@ -130,7 +147,11 @@ public class MapStorage {
         }
     }
 
-    public synchronized int getUniqueDataId(String key) {
+    public int getUniqueDataId(String key) {
+        return turns.one("idcounts", () -> next(key));
+    }
+
+    private int next(String key) {
         WorldSavedData counts = getOrLoadData(IdCounts.class, "idcounts");
         if (counts == null) {
             IdCounts fresh = new IdCounts("idcounts");
@@ -187,7 +208,7 @@ public class MapStorage {
             super(name);
         }
 
-        int next(String key) {
+        synchronized int next(String key) {
             short id = (short) (counts.getOrDefault(key, (short) -1) + 1);
             counts.put(key, id);
             markDirty();
@@ -195,12 +216,12 @@ public class MapStorage {
         }
 
         @Override
-        public void readFromNBT(NBTTagCompound tag) {
+        public synchronized void readFromNBT(NBTTagCompound tag) {
             for (String k : tag.getKeySet()) counts.put(k, tag.getShort(k));
         }
 
         @Override
-        public NBTTagCompound writeToNBT(NBTTagCompound tag) {
+        public synchronized NBTTagCompound writeToNBT(NBTTagCompound tag) {
             counts.forEach(tag::setShort);
             return tag;
         }
