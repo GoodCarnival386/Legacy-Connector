@@ -82,10 +82,22 @@ public final class LayerSavedData extends SavedData {
     }
 
     private static LayerSavedData open(DimensionDataStorage storage, String file) {
-        original(storage, file);
-        SavedData found = storage.get(new Factory<SavedData>(() -> new LayerSavedData(new CompoundTag()), (tag, registries) -> new LayerSavedData(tag), null), file);
+        SavedData found;
+        synchronized (storage) { // its map takes one thread at a time; no mod's code runs in here
+            original(storage, file);
+            found = storage.get(new Factory<SavedData>(() -> new LayerSavedData(new CompoundTag()), (tag, registries) -> new LayerSavedData(tag), null), file);
+        }
         if (found == null || found instanceof LayerSavedData) return (LayerSavedData) found;
         throw new IllegalStateException("the name is used by " + found.getClass().getName());
+    }
+
+    /** The data of {@code file}, made empty when there is none. */
+    private static LayerSavedData openOrCreate(DimensionDataStorage storage, String file) {
+        synchronized (storage) {
+            LayerSavedData all = open(storage, file);
+            if (all == null) storage.set(file, all = new LayerSavedData(new CompoundTag()));
+            return all;
+        }
     }
 
     /** The part of {@code version} in {@code file}, read with {@code read} the first time; null when that layer saved none or it cannot be read. */
@@ -111,12 +123,11 @@ public final class LayerSavedData extends SavedData {
         if (refused(storage, file)) return;
         LayerSavedData all;
         try {
-            all = open(storage, file);
+            all = openOrCreate(storage, file);
         } catch (IllegalStateException e) {
             LOG.warn("Legacy saved data {} of {} is not saved: {}", file, version, e.getMessage());
             return;
         }
-        if (all == null) storage.set(file, all = new LayerSavedData(new CompoundTag()));
         all.put(version, part);
     }
 
@@ -126,8 +137,7 @@ public final class LayerSavedData extends SavedData {
      */
     public static void write(DimensionDataStorage storage, String file, String version, CompoundTag written) throws IllegalAccessException {
         if (refused(storage, file)) return;
-        LayerSavedData all = open(storage, file);
-        if (all == null) storage.set(file, all = new LayerSavedData(new CompoundTag()));
+        LayerSavedData all = openOrCreate(storage, file);
         all.write(version, written, SavedDataFiles.folder(storage).resolve(file + ".dat").toFile());
     }
 
@@ -144,13 +154,20 @@ public final class LayerSavedData extends SavedData {
         }
     }
 
-    private synchronized Part part(String version, Function<CompoundTag, ? extends Part> read) {
-        Part live = parts.get(version);
-        if (live != null) return live;
-        CompoundTag saved = saved(version);
+    /** The mod reads its data without this object's monitor: it may wait for a chunk. What became the data meanwhile stays it. */
+    private Part part(String version, Function<CompoundTag, ? extends Part> read) {
+        CompoundTag saved;
+        synchronized (this) {
+            Part live = parts.get(version);
+            if (live != null) return live;
+            saved = saved(version);
+        }
         Part part = saved == null ? null : read.apply(saved);
-        if (part != null) parts.put(version, part);
-        return part;
+        if (part == null) return null;
+        synchronized (this) {
+            Part meanwhile = parts.putIfAbsent(version, part);
+            return meanwhile != null ? meanwhile : part;
+        }
     }
 
     private synchronized boolean holds(String version) {
