@@ -140,6 +140,16 @@ final class EmiInside {
         }
     }
 
+    /** What the list holds so far while plugins are registering: EMI takes a stack it has a second time. */
+    @SuppressWarnings("unchecked")
+    static List<EmiStack> known() {
+        try {
+            return List.copyOf((List<EmiStack>) field("registry.EmiStackList", "stacks", null));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return failed("what its list holds", e, List.of());
+        }
+    }
+
     /** What the shown page of the list holds. */
     @SuppressWarnings("unchecked")
     static List<EmiIngredient> page() {

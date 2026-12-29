@@ -155,9 +155,11 @@ final class ModIngredientTypes {
             this.height = height;
         }
 
-        /** The same renderer for a slot of another size (a legacy slot says how large its ingredient is drawn). */
-        Renderer<V> sized(int w, int h) {
-            return new Renderer<>(legacy, Math.max(1, w), Math.max(1, h));
+        /** The renderer in a slot, which says how large its ingredient is drawn and may bring a renderer of its own. */
+        @SuppressWarnings("unchecked")
+        Renderer<V> in(Jei1122Host.Placed slot) {
+            var drawn = slot.drawnAs(new Jei1122Host.OwnType(slot.cls, null, legacy, List.of())).renderer();
+            return new Renderer<V>(drawn, Math.max(1, slot.width()), Math.max(1, slot.height()));
         }
 
         @Override

@@ -149,6 +149,10 @@ final class Emi1122Stacks {
 
         @Override
         public List<Component> getTooltipText() {
+            return text(type);
+        }
+
+        private List<Component> text(Jei1122Host.OwnType type) {
             var mc = Minecraft.getInstance();
             List<Component> out = new ArrayList<>(type.tooltip(value, mc != null && mc.options.advancedItemTooltips));
             if (out.isEmpty()) out.add(getName());
@@ -157,8 +161,13 @@ final class Emi1122Stacks {
 
         @Override
         public List<ClientTooltipComponent> getTooltip() {
+            return tooltip(type);
+        }
+
+        /** The tooltip in a slot that describes the ingredient in its own way. */
+        List<ClientTooltipComponent> tooltip(Jei1122Host.OwnType type) {
             List<ClientTooltipComponent> out = new ArrayList<>();
-            for (Component line : getTooltipText()) out.add(ClientTooltipComponent.create(line.getVisualOrderText()));
+            for (Component line : text(type)) out.add(ClientTooltipComponent.create(line.getVisualOrderText()));
             out.addAll(super.getTooltip());
             return out;
         }

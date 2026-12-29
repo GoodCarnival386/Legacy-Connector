@@ -331,16 +331,21 @@ final class Emi1122Host extends Jei1122Host {
                 if (!s.isEmpty()) stacks.add(s);
             }
             List<Component> lines = new ArrayList<>();
-            for (String key : info.keys()) lines.add(Component.translatable(key));
+            for (String key : info.keys()) lines(net.minecraft.locale.Language.getInstance().getOrDefault(key), lines);
             var id = ResourceLocation.fromNamespaceAndPath("legacyconnector", "/jei1122/info/" + n++);
             if (!stacks.isEmpty()) registry.addRecipe(new EmiInfoRecipe(stacks, lines, id));
         }
     }
 
+    /** JEI 4 broke a text where its translation says {@code \n} and kept empty lines; EMI's page does neither. */
+    static void lines(String text, List<Component> out) {
+        for (String line : text.split("\\\\n")) out.add(Component.literal(line.isEmpty() ? " " : line));
+    }
+
     // ------------------------------------------------------------------ the ingredient list
 
     private void list(EmiRegistry registry, Set<Fluid> used) {
-        for (EmiStack s : viewer.listed()) registry.addEmiStack(s);
+        for (EmiStack s : Emi1122Viewer.missing(viewer.listed(), EmiInside.known())) registry.addEmiStack(s);
         List<EmiStack> hide = new ArrayList<>(viewer.unlisted());
         List<ItemStack> items = new ArrayList<>();
         List<FluidStack> fluids = new ArrayList<>();

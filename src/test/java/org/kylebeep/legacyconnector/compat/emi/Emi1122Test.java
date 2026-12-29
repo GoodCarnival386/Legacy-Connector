@@ -96,6 +96,13 @@ class Emi1122Test {
         assertTrue(Emi1122Stacks.of(new Object()).isEmpty());
     }
 
+    @Test
+    void anInfoTextBreaksWhereItsTranslationSays() {
+        List<net.minecraft.network.chat.Component> out = new ArrayList<>();
+        Emi1122Host.lines("first\\nsecond\\n\\nlast", out);
+        assertEquals(List.of("first", "second", " ", "last"), out.stream().map(net.minecraft.network.chat.Component::getString).toList());
+    }
+
     /** EMI fills crafting slot {@code i} with input {@code i}: a two wide recipe leaves the third column out. */
     @Test
     void aSmallShapedRecipeKeepsItsRows() {
@@ -120,6 +127,16 @@ class Emi1122Test {
         assertTrue(Emi1122Viewer.note(stick, hidden, listed));
         assertTrue(hidden.isEmpty());
         assertEquals(1, listed.size());
+    }
+
+    @Test
+    void aStackEmiAlreadyListsIsNotAddedAgain() {
+        var named = new ItemStack(Items.STICK);
+        named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("a"));
+        var known = List.of(EmiStack.of(Items.STICK), EmiStack.of(Items.COAL));
+        var missing = Emi1122Viewer.missing(List.of(EmiStack.of(Items.STICK), EmiStack.of(named), EmiStack.of(Items.APPLE)), known);
+        assertEquals(List.of(Items.STICK, Items.APPLE), missing.stream().map(s -> s.getItemStack().getItem()).toList());
+        assertTrue(missing.get(0).getItemStack().has(net.minecraft.core.component.DataComponents.CUSTOM_NAME));
     }
 
     @Test
