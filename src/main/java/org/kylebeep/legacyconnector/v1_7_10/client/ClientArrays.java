@@ -262,6 +262,12 @@ public final class ClientArrays {
         return read(LIGHT, source(LIGHT), index, component);
     }
 
+    /** glIsEnabled of a vertex array; the driver has none of them (the core profile answers with an error). */
+    public static boolean isEnabled(int array) {
+        Pointer p = selected(array);
+        return p != null && p.enabled;
+    }
+
     public static void enable(int array, boolean on) {
         Pointer p = selected(array);
         if (p != null) p.enabled = on;
