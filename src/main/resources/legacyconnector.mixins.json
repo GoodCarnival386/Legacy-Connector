@@ -544,6 +544,8 @@
     "FurnaceResultHookMixin",
     "LoomLayersHookMixin",
     "BeaconEffectsHookMixin",
+    "BannerPatternOneObject1201Mixin",
+    "PaintingVariantOneObject1201Mixin",
     "BannerTooltipLayersHookMixin",
     "ItemStackComponentHookMixin",
     "SlimeChunkHookMixin",

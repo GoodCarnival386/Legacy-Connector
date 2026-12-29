@@ -41,7 +41,7 @@ public final class Banners1165 {
                 if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType() != net.minecraft.resources.ResourceKey.class) continue;
                 try {
                     ResourceLocation id = ((net.minecraft.resources.ResourceKey<?>) f.get(null)).location();
-                    out.add(new BannerPattern(id, "block.minecraft.banner." + id.toShortLanguageKey()));
+                    out.add(org.kylebeep.legacyconnector.v1_20_1.migrate.OneObjectPerEntry1201.of(new BannerPattern(id, "block.minecraft.banner." + id.toShortLanguageKey())));
                 } catch (IllegalAccessException ignored) {
                     // public constants only
                 }
