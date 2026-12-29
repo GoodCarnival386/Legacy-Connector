@@ -382,6 +382,12 @@ public final class JavaCompatRedirects {
         staticToStatic(gl30, "glBlitFramebuffer", blit, gl, "glBlitFramebuffer");
         staticToStatic("org/lwjgl/opengl/ARBFramebufferObject", "glBlitFramebuffer", blit, gl, "glBlitFramebuffer");
         staticToStatic("org/lwjgl/opengl/EXTFramebufferBlit", "glBlitFramebufferEXT", blit, gl, "glBlitFramebuffer");
+        // glPopAttrib(GL_COLOR_BUFFER_BIT) brings the choice back; LWJGL 3 also lacks the extension's form with one buffer and ATI's class
+        for (String d : new String[] {"(Ljava/nio/IntBuffer;)V", "(I)V"}) {
+            staticToStatic(gl20, "glDrawBuffers", d, gl, "glDrawBuffers");
+            staticToStatic("org/lwjgl/opengl/ARBDrawBuffers", "glDrawBuffersARB", d, gl, "glDrawBuffers");
+            staticToStatic("org/lwjgl/opengl/ATIDrawBuffers", "glDrawBuffersATI", d, gl, "glDrawBuffers");
+        }
         // Apple's extension of the same functions: LWJGL 3 has no class for it
         String apple = "org/lwjgl/opengl/APPLEVertexArrayObject";
         staticToStatic(apple, "glBindVertexArrayAPPLE", "(I)V", gl, "glBindVertexArrayARB");

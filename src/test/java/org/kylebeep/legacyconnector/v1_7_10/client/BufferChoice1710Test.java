@@ -1,6 +1,6 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -29,14 +29,25 @@ class BufferChoice1710Test {
         assertSame(outer, RenderContext.mcc$savedBuffers(false));
         outer.keep(false, 3, GL11.GL_BACK);
         outer.keep(false, 3, GL11.GL_FRONT);
-        assertEquals(GL11.GL_BACK, outer.was(false, 3));
-        assertEquals(-1, outer.was(false, 4), "another framebuffer has its own");
+        assertArrayEquals(new int[] {GL11.GL_BACK}, outer.was(false, 3));
+        assertNull(outer.was(false, 4), "another framebuffer has its own");
         assertFalse(outer.changed(true));
         RenderContext.popAttrib();
         assertSame(outer, RenderContext.mcc$savedBuffers(false));
         outer.keep(false, 3, GL11.GL_FRONT);
-        assertEquals(GL11.GL_BACK, outer.was(false, 3));
+        assertArrayEquals(new int[] {GL11.GL_BACK}, outer.was(false, 3));
         RenderContext.pushAttrib(PIXEL_MODE);
         assertNotSame(outer, RenderContext.mcc$savedBuffers(false));
+    }
+
+    @Test
+    void severalBuffersAreKeptAtOnce() {
+        RenderContext.Buffers buffers = new RenderContext.Buffers();
+        buffers.keep(true, 3, 0x8CE0, 0, 0x8CE2);
+        buffers.keep(true, 3, 0x8CE1);
+        assertArrayEquals(new int[] {0x8CE0, 0, 0x8CE2}, buffers.was(true, 3));
+        assertNull(buffers.was(false, 3));
+        assertArrayEquals(new int[] {0x8CE0, 0, 0x8CE2}, RenderContext.withoutUnusedEnd(new int[] {0x8CE0, 0, 0x8CE2, 0, 0}));
+        assertArrayEquals(new int[] {0}, RenderContext.withoutUnusedEnd(new int[] {0, 0, 0}), "nothing is drawn");
     }
 }

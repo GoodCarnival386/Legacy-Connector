@@ -56,6 +56,21 @@ class JavaCompatRedirectsTest implements Opcodes {
     }
 
     @Test
+    void theChoiceOfDrawBuffersGoesThroughTheLayer() {
+        ClassNode n = node("t/Buffers");
+        MethodNode m = method(n, "f", "()V");
+        List<String> expected = new ArrayList<>();
+        for (String d : new String[] {"(Ljava/nio/IntBuffer;)V", "(I)V"}) {
+            m.visitMethodInsn(INVOKESTATIC, "org/lwjgl/opengl/GL20", "glDrawBuffers", d, false);
+            m.visitMethodInsn(INVOKESTATIC, "org/lwjgl/opengl/ARBDrawBuffers", "glDrawBuffersARB", d, false);
+            m.visitMethodInsn(INVOKESTATIC, "org/lwjgl/opengl/ATIDrawBuffers", "glDrawBuffersATI", d, false);
+            for (int i = 0; i < 3; i++) expected.add(op(INVOKESTATIC, COMPAT + "GlCompat.glDrawBuffers" + d));
+        }
+        assertEquals(6, JavaCompatRedirects.apply(n));
+        assertEquals(expected, insns(m));
+    }
+
+    @Test
     void framebufferBlitsGoThroughTheLayer() {
         ClassNode n = node("t/Blit");
         MethodNode m = method(n, "f", "()V");

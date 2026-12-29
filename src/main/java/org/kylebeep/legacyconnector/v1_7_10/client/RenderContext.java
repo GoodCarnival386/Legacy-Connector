@@ -2870,9 +2870,10 @@ public final class RenderContext {
      * then, so that a push costs no question to the driver, and belong to the framebuffer bound at that time.
      */
     static final class Buffers {
-        private int readOf = -1, read, drawOf = -1, draw;
+        private int readOf = -1, drawOf = -1;
+        private int[] read, draw;
 
-        void keep(boolean drawn, int framebuffer, int was) {
+        void keep(boolean drawn, int framebuffer, int... was) {
             if (drawn && drawOf < 0) {
                 drawOf = framebuffer;
                 draw = was;
@@ -2882,9 +2883,9 @@ public final class RenderContext {
             }
         }
 
-        /** The buffer to choose again in this framebuffer, or -1 when it was not changed. */
-        int was(boolean drawn, int framebuffer) {
-            return drawn ? drawOf == framebuffer ? draw : -1 : readOf == framebuffer ? read : -1;
+        /** The buffers to choose again in this framebuffer, or null when they were not changed. */
+        int[] was(boolean drawn, int framebuffer) {
+            return drawn ? drawOf == framebuffer ? draw : null : readOf == framebuffer ? read : null;
         }
 
         boolean changed(boolean drawn) {
@@ -2902,27 +2903,50 @@ public final class RenderContext {
         return org.lwjgl.opengl.GL11.glGetInteger(drawn ? org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING : org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER_BINDING);
     }
 
-    /** Before {@code glDrawBuffer} or {@code glReadBuffer}. */
+    /** What {@code glDrawBuffer}, {@code glDrawBuffers} or {@code glReadBuffer} chose last; without the outputs at the end that go nowhere. */
+    private static int[] chosen(boolean drawn) {
+        if (!drawn) return new int[] {org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL11.GL_READ_BUFFER)};
+        int[] out = new int[Math.max(1, org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL20.GL_MAX_DRAW_BUFFERS))];
+        for (int i = 0; i < out.length; i++) out[i] = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL20.GL_DRAW_BUFFER0 + i);
+        return withoutUnusedEnd(out);
+    }
+
+    static int[] withoutUnusedEnd(int[] buffers) {
+        int used = buffers.length;
+        while (used > 1 && buffers[used - 1] == org.lwjgl.opengl.GL11.GL_NONE) used--;
+        return java.util.Arrays.copyOf(buffers, used);
+    }
+
+    /** {@code glDrawBuffers} of GL20 and its extensions. */
+    public static void mcc$drawBuffers(int... buffers) {
+        if (!RenderSystem.isOnRenderThread()) return;
+        GuiHold.settle();
+        mcc$bufferChange(true);
+        org.lwjgl.opengl.GL20.glDrawBuffers(buffers);
+    }
+
+    /** Before {@code glDrawBuffer}, {@code glDrawBuffers} or {@code glReadBuffer}. */
     public static void mcc$bufferChange(boolean drawn) {
         if (!RenderSystem.isOnRenderThread()) return;
         if (drawn) mcc$beforeTargetChange();
         Buffers saved = mcc$savedBuffers(drawn);
         if (saved != null && !saved.changed(drawn))
-            saved.keep(drawn, bound(drawn), org.lwjgl.opengl.GL11.glGetInteger(drawn ? org.lwjgl.opengl.GL11.GL_DRAW_BUFFER : org.lwjgl.opengl.GL11.GL_READ_BUFFER));
+            saved.keep(drawn, bound(drawn), chosen(drawn));
     }
 
     private static void restoreBuffers(Buffers saved) {
         if (!RenderSystem.isOnRenderThread()) return;
         if (saved.changed(true)) {
-            int was = saved.was(true, bound(true));
-            if (was >= 0) {
+            int[] was = saved.was(true, bound(true));
+            if (was != null) {
                 mcc$beforeTargetChange();
-                org.lwjgl.opengl.GL11.glDrawBuffer(was);
+                if (was.length == 1) org.lwjgl.opengl.GL11.glDrawBuffer(was[0]); // the window's own names are not for glDrawBuffers
+                else org.lwjgl.opengl.GL20.glDrawBuffers(was);
             }
         }
         if (saved.changed(false)) {
-            int was = saved.was(false, bound(false));
-            if (was >= 0) org.lwjgl.opengl.GL11.glReadBuffer(was);
+            int[] was = saved.was(false, bound(false));
+            if (was != null) org.lwjgl.opengl.GL11.glReadBuffer(was[0]);
         }
     }
 
