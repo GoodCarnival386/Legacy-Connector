@@ -42,6 +42,15 @@ public final class EmbeddiumCompat {
         }
     }
 
+    /** {@code Option.getId()} of a mod's own option class: it had a body that gave null, for no id. The new one is abstract, and no id is {@code EMPTY}. */
+    public static Object noId(Object option) {
+        try {
+            return find("OptionIdentifier").getField("EMPTY").get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Embeddium's options are not available", e);
+        }
+    }
+
     private static Object withId(Object builder, String type, Object id) throws ReflectiveOperationException {
         return find(type).getMethod("setId", find("OptionIdentifier")).invoke(builder, id);
     }

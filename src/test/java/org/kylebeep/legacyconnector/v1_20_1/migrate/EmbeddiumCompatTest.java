@@ -23,6 +23,11 @@ class EmbeddiumCompatTest {
         assertSame(own, builder.setId(own).build().id, "an id the mod gives counts");
     }
 
+    @Test
+    void aModsOwnOptionHasNoId() {
+        assertSame(OptionIdentifier.EMPTY, EmbeddiumCompat.noId(new Object()));
+    }
+
     /** ... and a group its {@code DEFAULT_ID}. */
     @Test
     void aGroupWithoutAnIdIsBuilt() {
