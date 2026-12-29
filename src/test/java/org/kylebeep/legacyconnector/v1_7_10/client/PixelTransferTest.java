@@ -110,6 +110,38 @@ class PixelTransferTest {
     }
 
     @Test
+    void whatIsReadBackKnowsItsOwnScales() {
+        PixelTransfer.set(GL11.GL_RED_SCALE, 0.5F);
+        assertEquals(false, PixelTransfer.changes(GL11.GL_DEPTH_COMPONENT), "the colours' scale is not the depth's");
+        PixelTransfer.reset();
+        PixelTransfer.set(GL11.GL_DEPTH_SCALE, 0.5F);
+        PixelTransfer.set(GL11.GL_DEPTH_BIAS, 0.25F);
+        assertEquals(true, PixelTransfer.changes(GL11.GL_DEPTH_COMPONENT));
+        assertEquals(false, PixelTransfer.changes(GL11.GL_RGBA));
+        ByteBuffer out = ByteBuffer.allocate(16).order(ByteOrder.nativeOrder());
+        assertEquals(true, PixelTransfer.write(new float[] {0.5F, 0, 0, 0, 1, 0, 0, 0}, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, 2, 1, PixelTransfer.Store.DEFAULT, out));
+        assertEquals(0.5F, out.getFloat(0));
+        assertEquals(0.75F, out.getFloat(4));
+        assertEquals(true, PixelTransfer.write(new float[] {1.5F, 0, 0, 0}, GL11.GL_DEPTH_COMPONENT, GL11.GL_UNSIGNED_INT, 1, 1, PixelTransfer.Store.DEFAULT, out));
+        assertEquals(-1, out.getInt(0), "a full depth is every bit");
+        assertEquals(false, PixelTransfer.write(new float[4], GL11.GL_DEPTH_COMPONENT, GL11.GL_INT, 1, 1, PixelTransfer.Store.DEFAULT, out));
+    }
+
+    @Test
+    void aStencilValueReadBackIsAnIndex() {
+        PixelTransfer.set(GL11.GL_INDEX_SHIFT, 1);
+        PixelTransfer.set(GL11.GL_INDEX_OFFSET, 3);
+        assertEquals(true, PixelTransfer.changes(GL11.GL_STENCIL_INDEX));
+        ByteBuffer out = ByteBuffer.allocate(16).order(ByteOrder.nativeOrder());
+        // rows of four pixels, the first row and the first pixel left out
+        PixelTransfer.Store store = new PixelTransfer.Store(1, 4, 1, 1, false, false);
+        assertEquals(true, PixelTransfer.write(new float[] {5, 0, 0, 0, 0, 0, 0, 0}, GL11.GL_STENCIL_INDEX, GL11.GL_UNSIGNED_BYTE, 2, 1, store, out));
+        assertEquals(0, out.get(4));
+        assertEquals(13, out.get(5));
+        assertEquals(3, out.get(6));
+    }
+
+    @Test
     void indicesAreLookedUpInTheMaps() {
         PixelTransfer.map(GL11.GL_PIXEL_MAP_I_TO_G, new float[] {0, 1});
         PixelTransfer.map(GL11.GL_PIXEL_MAP_I_TO_A, new float[] {1});

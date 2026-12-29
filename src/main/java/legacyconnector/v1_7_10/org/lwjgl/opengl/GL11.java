@@ -2136,10 +2136,31 @@ public class GL11 extends GL11Guard {
     }
 
     public static void glReadPixels(int x, int y, int width, int height, int format, int type, java.nio.ByteBuffer pixels) {
-        if (RenderSystem.isOnRenderThread() && PixelTransfer.active() && format != GL_DEPTH_COMPONENT && format != GL_STENCIL_INDEX && width > 0 && height > 0) {
-            float[] read = PixelDraws.readColours(x, y, width, height);
-            if (PixelTransfer.write(read, format, type, width, height, org.lwjgl.opengl.GL11.glGetInteger(GL_PACK_ALIGNMENT), pixels)) return;
-        }
-        GL11Guard.glReadPixels(x, y, width, height, format, type, pixels);
+        if (!mcc$readChanged(x, y, width, height, format, type, pixels)) GL11Guard.glReadPixels(x, y, width, height, format, type, pixels);
+    }
+
+    public static void glReadPixels(int x, int y, int width, int height, int format, int type, java.nio.ShortBuffer pixels) {
+        if (!PixelTransfer.changes(format) || !mcc$readChanged(x, y, width, height, format, type, org.lwjgl.system.MemoryUtil.memByteBuffer(pixels)))
+            GL11Guard.glReadPixels(x, y, width, height, format, type, pixels);
+    }
+
+    public static void glReadPixels(int x, int y, int width, int height, int format, int type, java.nio.IntBuffer pixels) {
+        if (!PixelTransfer.changes(format) || !mcc$readChanged(x, y, width, height, format, type, org.lwjgl.system.MemoryUtil.memByteBuffer(pixels)))
+            GL11Guard.glReadPixels(x, y, width, height, format, type, pixels);
+    }
+
+    public static void glReadPixels(int x, int y, int width, int height, int format, int type, java.nio.FloatBuffer pixels) {
+        if (!PixelTransfer.changes(format) || !mcc$readChanged(x, y, width, height, format, type, org.lwjgl.system.MemoryUtil.memByteBuffer(pixels)))
+            GL11Guard.glReadPixels(x, y, width, height, format, type, pixels);
+    }
+
+    /** Reads through {@code glPixelTransfer} and {@code glPixelMap}; false when nothing of them is set for this format, or for the driver to do. */
+    private static boolean mcc$readChanged(int x, int y, int width, int height, int format, int type, java.nio.ByteBuffer pixels) {
+        if (!PixelTransfer.changes(format) || !RenderSystem.isOnRenderThread() || width <= 0 || height <= 0) return false;
+        PixelTransfer.Store store = new PixelTransfer.Store(org.lwjgl.opengl.GL11.glGetInteger(GL_PACK_ALIGNMENT), org.lwjgl.opengl.GL11.glGetInteger(GL_PACK_ROW_LENGTH),
+                org.lwjgl.opengl.GL11.glGetInteger(GL_PACK_SKIP_ROWS), org.lwjgl.opengl.GL11.glGetInteger(GL_PACK_SKIP_PIXELS), org.lwjgl.opengl.GL11.glGetInteger(GL_PACK_SWAP_BYTES) != 0, false);
+        float[] read = format == GL_DEPTH_COMPONENT || format == GL_STENCIL_INDEX ? PixelDraws.readValues(x, y, width, height, format == GL_DEPTH_COMPONENT)
+                : PixelDraws.readColours(x, y, width, height);
+        return PixelTransfer.write(read, format, type, width, height, store, pixels);
     }
 }

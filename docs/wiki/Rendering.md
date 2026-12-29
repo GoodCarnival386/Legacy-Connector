@@ -453,7 +453,8 @@ missing or does nothing; the few that may do nothing stand with their reason in 
 | `glEdgeFlag*`, `glPolygonMode(GL_LINE)` | `LegacyVertices` leaves the marked edges out; a polygon is its outline |
 
 Limits: the secondary colour and the fog coordinate are one value for a draw, not one per corner. Pixels at the raster position are drawn
-without fog and texture. `glPolygonMode(GL_POINT)` still fills. Extensions of one maker (NV, ATI, APPLE) are reported as not there, as on a card
+without fog and texture. A read into a pixel buffer object, or as a signed or packed type, comes without `glPixelTransfer`.
+`glPolygonMode(GL_POINT)` still fills. Extensions of one maker (NV, ATI, APPLE) are reported as not there, as on a card
 of another maker; a mod asks for them before it uses them.
 
 ## Colored block light (RPLE colors for Colorful Lighting)
