@@ -163,6 +163,29 @@ public class LaunchClassLoader extends URLClassLoader {
         super.addURL(url);
     }
 
+    /** The class files of the JDK a transformer has read, by name: they are the same for the whole launch. */
+    private final Map<String, byte[]> mcc$jdkClassFiles = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * A transformer that follows the supertypes of every class it is shown ends each time at {@code java/lang/Object}, and one that notes only classes with a
+     * superclass reads that file again for each of them: 650,000 times in a set of 190 jars, each time through every loader up to the JDK's.
+     */
+    @Override
+    public InputStream getResourceAsStream(String name) {
+        if (!name.endsWith(".class")) return super.getResourceAsStream(name);
+        if (!name.startsWith("java/")) return mcc$readClassResource(name);
+        byte[] bytes = mcc$jdkClassFiles.get(name);
+        if (bytes == null) {
+            try (InputStream in = super.getResourceAsStream(name)) {
+                if (in == null) return null; // a jar added later may bring it
+                mcc$jdkClassFiles.put(name, bytes = in.readAllBytes());
+            } catch (IOException e) {
+                return super.getResourceAsStream(name);
+            }
+        }
+        return new java.io.ByteArrayInputStream(bytes);
+    }
+
     public List<URL> getSources() {
         return List.of(getURLs());
     }
@@ -178,7 +201,27 @@ public class LaunchClassLoader extends URLClassLoader {
             // is a TileEntity). A declaration-only stand-in with the real superclass and interfaces answers that; findClass never defines it
             return mcc$vanillaStubs.apply(name);
         }
-        return mcc$ownBytes(name);
+        byte[] own = mcc$ownBytes(name);
+        return own == null || mcc$classFiles == null ? own : mcc$classFiles.apply(own);
+    }
+
+    private UnaryOperator<byte[]> mcc$classFiles;
+
+    /** Applied to a class file of the jars that a coremod reads (hook libraries read their hook classes so); classes are defined without it. */
+    public void mcc$setClassFiles(UnaryOperator<byte[]> shown) {
+        mcc$classFiles = java.util.Objects.requireNonNull(shown);
+    }
+
+    private InputStream mcc$readClassResource(String name) {
+        // The stream lookup is parent-first: a same-named local resource does not make a parent's bytes ours.
+        if (mcc$classFiles == null || getParent() != null && getParent().getResource(name) != null) return super.getResourceAsStream(name);
+        InputStream in = super.getResourceAsStream(name);
+        if (in == null || findResource(name) == null) return in;
+        try (in) {
+            return new java.io.ByteArrayInputStream(mcc$classFiles.apply(in.readAllBytes()));
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     private java.util.function.Function<String, byte[]> mcc$vanillaStubs = name -> null;

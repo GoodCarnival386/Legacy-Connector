@@ -300,7 +300,7 @@ public final class LegacyCoreModTransformers {
             embeddedApi.extract(apiJar);
             System.setProperty("java.awt.headless", "true");
             if (side != null) LoaderFlags.SIDE.set(side);
-            ClassLoader parent = LegacyCoreModTransformers.class.getClassLoader();
+            ClassLoader parent = HostClassFiles.of(LegacyCoreModTransformers.class.getClassLoader(), LegacyCoreModTransformers.class.getModule().getLayer());
             ApiLoader apiLoader = new ApiLoader(apiJar.toUri().toURL(), parent);
             Path runtimeClasses = runtimeJar != null ? runtimeJar
                     : LoaderFlags.RUNTIME_CLASSES.get() != null ? Path.of(LoaderFlags.RUNTIME_CLASSES.get()) : null;
@@ -340,6 +340,7 @@ public final class LegacyCoreModTransformers {
                     .newInstance(urls.toArray(URL[]::new), fml);
             lclClass.getMethod("mcc$setKnownParentClass", java.util.function.Predicate.class).invoke(lcl,
                     (java.util.function.Predicate<String>) name -> fml instanceof ShimLoader shim && shim.canProbe(name));
+            if ("SERVER".equals(side)) lclClass.getMethod("mcc$setClassFiles", UnaryOperator.class).invoke(lcl, (UnaryOperator<byte[]>) ListingHooks::forServer);
             lclClass.getMethod("mcc$setVanillaStubs", java.util.function.Function.class).invoke(lcl,
                     VanillaClassStubs.forVersion(lead.id()));
             // Forge 1.12 plugins bootstrap SpongePowered Mixin (MixinBooter and mixin-only coremods): their copy lives in the isolated loader, the game's own is not theirs to drive

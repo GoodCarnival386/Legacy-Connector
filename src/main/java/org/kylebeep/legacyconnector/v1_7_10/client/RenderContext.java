@@ -1143,6 +1143,8 @@ public final class RenderContext {
         bindNow(RawGlTextures.location(glId));
     }
 
+    private static final ResourceLocation INVENTORY = ResourceLocation.withDefaultNamespace("textures/gui/container/inventory.png");
+
     private static void bindNow(ResourceLocation rl) {
         // the vanilla sheets 1.20.2 split into sprites, composed the first time they are bound by any path (1.12's GuiUtils binds the button
         // sheet here directly: Techguns' redstone and security buttons drew the missing texture as their frame)
@@ -1150,6 +1152,7 @@ public final class RenderContext {
             if (rl.equals(LegacyWidgets.LOCATION)) LegacyWidgets.ensure();
             else if (rl.equals(LegacyCreativeTabs.LOCATION)) LegacyCreativeTabs.ensure();
             else if (rl.equals(LegacyIcons.LOCATION)) LegacyIcons.ensure();
+            else if (rl.equals(INVENTORY)) rl = org.kylebeep.legacyconnector.core.client.LegacySplitSheets.LEGACY_INVENTORY; // with the effects' icons
         }
         checkExists(rl);
         State st = st();
@@ -3104,12 +3107,13 @@ public final class RenderContext {
                 // the eye cube sits inside the claw), but a shader pack's entity pass showed it as a solid red cube on every claw
                 if (TextureAlpha.sparse(texture)) return DISCARD;
                 RenderType cutout = RenderType.entityCutoutNoCull(texture);
-                return buffers.getBuffer(programmed(s, cullable ? statedState(s, cutout, true) : cutout));
+                return buffers.getBuffer(programmed(s, statedState(s, cutout, cullable)));
             }
             return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.translucent(texture, false), cullable), LegacyFixedFunction.Kind.LIT));
         }
         RenderType solid = RenderType.entityCutoutNoCull(texture);
-        return buffers.getBuffer(fixed(s, cullable ? statedState(s, solid, true) : solid, LegacyFixedFunction.Kind.LIT));
+        // two-sided boxes keep the depth function too: a dying dragon's tail, drawn "equal" over what its second picture left, was solid
+        return buffers.getBuffer(fixed(s, statedState(s, solid, cullable), LegacyFixedFunction.Kind.LIT));
     }
 
     /** Model boxes: the legacy alpha test and fog (see LegacyFixedFunction). */

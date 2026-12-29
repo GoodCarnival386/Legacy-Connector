@@ -100,7 +100,7 @@ public final class MinecraftForgeClient {
 
     public static float getPartialTick() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.getTimer().getGameTimeDeltaPartialTick(!mc.isPaused());
+        return mc.getTimer().getGameTimeDeltaPartialTick(false);
     }
 
     public static Locale getLocale() {

@@ -1392,6 +1392,7 @@ public final class LegacyJarTransformer {
         org.kylebeep.legacyconnector.loader.Provenance.addManifest(outManifest.getMainAttributes(), jar, originalSha);
         outResources.put(org.kylebeep.legacyconnector.loader.Provenance.RESOURCE,
                 org.kylebeep.legacyconnector.loader.Provenance.json(jar, originalSha, TRANSFORMER_VERSION));
+        ServiceFiles.dropDangling(outResources, outClasses.keySet(), result.notes);
         write(output, outManifest, outClasses, outResources, overlayOriginal(jar, output));
         return result;
     }

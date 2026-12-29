@@ -37,7 +37,7 @@ public final class DimensionHooks1710 {
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, org.kylebeep.legacyconnector.core.AskedRespawn::place);
         gameBus.addListener((LevelTickEvent.Post e) -> {
             // 1.7.10 asked the teleporters on every tick; their own work is a modulo 100 check, so every 20th tick is plenty
-            if (!(e.getLevel() instanceof ServerLevel level)) return;
+            if (!(e.getLevel() instanceof ServerLevel level) || !org.kylebeep.legacyconnector.core.WorldRuns.now(level)) return;
             villages(level);
             if ((level.getGameTime() % 20L) == 0L) staleTeleporters(level);
         });

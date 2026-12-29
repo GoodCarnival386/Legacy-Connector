@@ -368,7 +368,9 @@ public final class Registry1182 {
         }
         // Forge 36's surface builders (no 1.21.1 registry): before the biomes that name them
         org.kylebeep.legacyconnector.v1_16_5.world.SurfaceBuilders1165.post(modIds);
+        org.kylebeep.legacyconnector.v1_20_1.ObjectHolders1201.inject();
         postBiomes(modIds);
+        org.kylebeep.legacyconnector.v1_20_1.ObjectHolders1201.afterBiomes();
     }
 
     /** Forge 40's {@code RegistryEvent.Register<Biome>}: the biomes become data pack files through the 1.19.2 built-in registry stand-in. */
@@ -376,10 +378,10 @@ public final class Registry1182 {
     private static void postBiomes(Collection<String> modIds) {
         Registry standIn = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registry("BIOME");
         ForgeRegistryWrapper registry = new ForgeRegistryWrapper(standIn);
-        int before = standIn.size();
+        int before = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registeredIds(Registries.BIOME).size();
         Buses1182.postEach(modIds, () -> new RegistryEvent.Register(Registries.BIOME.location(), net.minecraft.world.level.biome.Biome.class, registry),
                 "RegistryEvent.Register<Biome>");
-        int added = standIn.size() - before;
+        int added = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registeredIds(Registries.BIOME).size() - before;
         if (added > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.18.2").info("1.18.2 biomes registered at their registry event: {} (written as data)", added);
     }
 
