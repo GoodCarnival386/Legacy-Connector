@@ -20,10 +20,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.NumberTablesReset;
 import org.kylebeep.legacyconnector.core.NameMappings;
 
 /** The ids of a block item's subtypes, through the registration: which one has the plain id, and where the id it had before leads. */
+@ExtendWith(NumberTablesReset.class)
 class PlainSubtypeIds1122Test {
     private static final String MOD = "plainids";
 
