@@ -1727,4 +1727,21 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     public void mcc$knockBack(double strength, double x, double z) {
         org.kylebeep.legacyconnector.core.LegacyKnockback.knock(this, strength, x, z, true);
     }
+
+    /** 1.7.10's {@code moveEntity} of a mod's class. */
+    @Override
+    public void move(net.minecraft.world.entity.MoverType type, net.minecraft.world.phys.Vec3 by) {
+        if (!HostForwards1710.moved(legacy, by)) super.move(type, by);
+    }
+
+    /** 1.7.10's {@code updatePotionEffects} of a mod's class. */
+    @Override
+    protected void tickEffects() {
+        if (!HostForwards1710.potionEffects(legacy)) super.tickEffects();
+    }
+
+    @Override
+    public void mcc$superTickEffects() {
+        super.tickEffects();
+    }
 }
