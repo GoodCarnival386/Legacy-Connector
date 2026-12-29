@@ -15,7 +15,7 @@ class RepeatedLinesTest {
 
     @Test
     void oneKindIsLimitedAndOthersAreNot() {
-        RepeatedLines lines = new RepeatedLines();
+        RepeatedLines lines = new RepeatedLines(RepeatedLines.nobodyTold());
         assertEquals(20, shown(lines, "{} threw {}", 1_000, 500));
         assertEquals(5, shown(lines, "{} is missing", 1_000, 5));
         assertEquals(20, shown(lines, "{} threw {}", 61_000, 500), "the next minute starts again");
@@ -23,7 +23,7 @@ class RepeatedLinesTest {
 
     @Test
     void thePlayerIsToldOnceForAKind() {
-        RepeatedLines lines = new RepeatedLines();
+        RepeatedLines lines = new RepeatedLines(RepeatedLines.nobodyTold());
         int told = 0;
         for (int minute = 0; minute < 5; minute++) {
             for (int i = 0; i < 100; i++) if (lines.ask("LegacyConnector", "again", minute * 60_000L + i) == Answer.SHOW_LAST) told++;
