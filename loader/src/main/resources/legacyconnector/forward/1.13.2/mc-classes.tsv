@@ -36,3 +36,4 @@ net/minecraft/world/level/levelgen/feature/MegaTreeFeature	org/kylebeep/legacyco
 net/minecraft/world/biome/BiomeCache	org/kylebeep/legacyconnector/v1_13_2/world/BiomeCache1132	hand
 net/minecraft/world/biome/BiomeCache$Entry	org/kylebeep/legacyconnector/v1_13_2/world/BiomeCache1132$Entry	hand
 net/minecraft/world/gen/area/AreaDimension	org/kylebeep/legacyconnector/v1_13_2/world/AreaDimension1132	hand
+net/minecraft/client/renderer/entity/model/IMultipassModel	org/kylebeep/legacyconnector/v1_13_2/client/SecondPassModel1132	hand

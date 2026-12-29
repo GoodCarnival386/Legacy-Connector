@@ -637,3 +637,5 @@ net/minecraft/world/level/levelgen/feature/configurations/SpringConfiguration	<i
 net/minecraft/client/renderer/entity/layers/ItemInHandLayer	<init>	(Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;)V	=args	0	(Lnet/minecraft/client/renderer/entity/RenderLayerParent;)V
 net/minecraft/client/Camera	func_197924_a	(Lnet/minecraft/world/entity/player/Player;ZF)V	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	updateRenderInfo	(Lnet/minecraft/world/entity/player/Player;ZF)V
 net/minecraft/client/model/BookModel	render	(Lnet/minecraft/world/entity/Entity;FFFFFF)V	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	renderBook	(Lnet/minecraft/client/model/BookModel;Lnet/minecraft/world/entity/Entity;FFFFFF)V
+# Forge's grass seeds (a mod's own grass drops one)
+net/neoforged/neoforge/common/CommonHooks	getGrassSeed	(Ljava/util/Random;I)Lnet/minecraft/world/item/ItemStack;	org/kylebeep/legacyconnector/v1_13_2/migrate/Items1132	grassSeed	-
