@@ -20,4 +20,9 @@ public interface IContainerTooltipHandler {
     default List<String> handleItemTooltip(GuiContainer gui, ItemStack itemstack, int mousex, int mousey, List<String> currenttip) {
         return currenttip;
     }
+
+    /** What keys do here, for a hint that lists them: the key's name and what it does. */
+    default java.util.Map<String, String> handleHotkeys(GuiContainer gui, int mousex, int mousey, java.util.Map<String, String> hotkeys) {
+        return hotkeys;
+    }
 }

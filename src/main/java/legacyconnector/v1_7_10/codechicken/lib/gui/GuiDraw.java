@@ -25,6 +25,10 @@ public class GuiDraw {
             this.zLevel = z;
         }
 
+        public void incZLevel(float by) {
+            this.zLevel += by;
+        }
+
         public float getZLevel() {
             return this.zLevel;
         }
@@ -74,26 +78,38 @@ public class GuiDraw {
     /** x, y, width, height (not corners, unlike {@link Gui#drawRect}). */
     /** A tooltip box with the lines at (x, y), in vanilla's tooltip style, kept inside the screen. */
     public static void drawMultilineTip(FontRenderer font, int x, int y, java.util.List<String> list) {
+        drawMultilineTip(font, x, y, list, 0xF0100010, 0xF0100010, 0x505000FF, 0x5028007F);
+    }
+
+    /** With the colours of its background and border, each from the top one to the bottom one. */
+    public static void drawMultilineTip(FontRenderer font, int x, int y, java.util.List<String> list, int background1, int background2, int border1, int border2) {
         if (list == null || list.isEmpty()) return;
-        int w = 0;
-        for (String line : list) w = Math.max(w, font.getStringWidth(line));
-        int h = list.size() > 1 ? 8 + (list.size() - 1) * 10 : 8;
-        Dimension screen = displaySize();
-        if (x + w + 6 > screen.width) x -= w + 24;
-        if (y + h + 6 > screen.height) y = screen.height - h - 6;
-        int bg = 0xF0100010;
-        int border1 = 0x505000FF;
-        int border2 = 0x5028007F;
-        drawGradientRect(x - 3, y - 3, w + 6, h + 6, bg, bg);
-        drawGradientRect(x - 4, y - 3, 1, h + 6, bg, bg);
-        drawGradientRect(x + w + 3, y - 3, 1, h + 6, bg, bg);
-        drawGradientRect(x - 3, y - 2, 1, h + 4, border1, border2);
-        drawGradientRect(x + w + 2, y - 2, 1, h + 4, border1, border2);
-        drawGradientRect(x - 3, y - 3, w + 6, 1, border1, border1);
-        drawGradientRect(x - 3, y + h + 2, w + 6, 1, border2, border2);
+        int w = 0, h = -2;
         for (int i = 0; i < list.size(); i++) {
-            font.drawStringWithShadow(list.get(i), x, y + i * 10 + (i > 0 ? 2 : 0), -1);
+            Dimension line = mcc$lineSize(font, list, i);
+            w = Math.max(w, line.width);
+            h += line.height;
         }
+        Dimension screen = displaySize();
+        if (x < 8) x = 8;
+        else if (x > screen.width - w - 8) x = Math.max(8, x - 24 - w);
+        y = Math.max(8, Math.min(y, screen.height - 8 - h));
+        drawTooltipBox(x - 4, y - 4, w + 7, h + 7, background1, background2, border1, border2);
+        for (int i = 0; i < list.size(); i++) {
+            ITooltipLineHandler own = getTipLine(list.get(i));
+            if (own != null) own.draw(x, y);
+            else font.drawStringWithShadow(list.get(i), x, y, -1);
+            y += mcc$lineSize(font, list, i).height;
+        }
+        org.kylebeep.legacyconnector.compat.nei.TipLines.drawn();
+    }
+
+    /** What a line of a tooltip takes: a handler's as it says, a text 10 pixels and 2 more below one that asks for a gap. */
+    public static Dimension mcc$lineSize(FontRenderer font, java.util.List<String> list, int index) {
+        String line = list.get(index);
+        ITooltipLineHandler own = getTipLine(line);
+        if (own != null) return own.getSize();
+        return new Dimension(font.getStringWidth(line), line.endsWith(TOOLTIP_LINESPACE) && index + 1 < list.size() ? 12 : 10);
     }
 
     public static void drawMultilineTip(int x, int y, java.util.List<String> list) {
@@ -106,14 +122,15 @@ public class GuiDraw {
 
     /** The background and border of a tooltip (without its text). */
     public static void drawTooltipBox(int x, int y, int w, int h) {
-        int bg = 0xF0100010;
-        int top = 0x505000FF;
-        int bottom = 0x5028007F;
+        drawTooltipBox(x, y, w, h, 0xF0100010, 0xF0100010, 0x505000FF, 0x5028007F);
+    }
+
+    public static void drawTooltipBox(int x, int y, int w, int h, int bg, int bg2, int top, int bottom) {
         drawGradientRect(x + 1, y, w - 1, 1, bg, bg);
-        drawGradientRect(x + 1, y + h, w - 1, 1, bg, bg);
-        drawGradientRect(x + 1, y + 1, w - 1, h - 1, bg, bg);
-        drawGradientRect(x, y + 1, 1, h - 1, bg, bg);
-        drawGradientRect(x + w, y + 1, 1, h - 1, bg, bg);
+        drawGradientRect(x + 1, y + h, w - 1, 1, bg2, bg2);
+        drawGradientRect(x + 1, y + 1, w - 1, h - 1, bg, bg2);
+        drawGradientRect(x, y + 1, 1, h - 1, bg, bg2);
+        drawGradientRect(x + w, y + 1, 1, h - 1, bg, bg2);
         drawGradientRect(x + 1, y + 2, 1, h - 3, top, bottom);
         drawGradientRect(x + w - 1, y + 2, 1, h - 3, top, bottom);
         drawGradientRect(x + 1, y + 1, w - 1, 1, top, top);
@@ -183,6 +200,20 @@ public class GuiDraw {
             i = TIP_LINES.size() - 1;
         }
         return i;
+    }
+
+    /** The end of a line with a gap below it. */
+    public static final String TOOLTIP_LINESPACE = "\u00a7h";
+    /** The start of a line that a handler draws; its number follows. */
+    public static final String TOOLTIP_HANDLER = "\u00a7x";
+
+    /** The handler a line of a tooltip names, null for a text. */
+    public static ITooltipLineHandler getTipLine(String line) {
+        return org.kylebeep.legacyconnector.compat.nei.TipLines.handler(line);
+    }
+
+    public static void mcc$clearTipLines() {
+        TIP_LINES.clear();
     }
 
     public static ITooltipLineHandler getTipLine(int id) {

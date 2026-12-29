@@ -2546,6 +2546,7 @@ public final class RenderContext {
         // a legacy HUD handler runs: where it draws (client HudLayout keeps such overlays apart)
         if (org.kylebeep.legacyconnector.client.hud.HudLayout.measuring && s.capture == null && gui(s) != null) {
             org.kylebeep.legacyconnector.client.hud.HudLayout.markQuad(p.last().pose(), v0, v1, v2, v3);
+            if (s.texture2d) org.kylebeep.legacyconnector.client.hud.HudLayout.markTexture(p.last().pose(), s.texture, v0, v2);
         }
         Capture capture = s.capture;
         if (capture != null) {
@@ -2862,11 +2863,11 @@ public final class RenderContext {
         if ((m & (GL_ENABLE_BIT | GL_SCISSOR_BIT)) != 0 && RenderSystem.isOnRenderThread()) enable(3089, s.scissor()); // GL_SCISSOR_TEST
         if (s.viewport() != null) {
             int[] v = s.viewport();
-            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glViewport(v[0], v[1], v[2], v[3]);
+            org.kylebeep.legacyconnector.compat.nei.PageWindow.asIs(() -> legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glViewport(v[0], v[1], v[2], v[3]));
         }
         if (s.scissorBox() != null) {
             int[] b = s.scissorBox();
-            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glScissor(b[0], b[1], b[2], b[3]);
+            org.kylebeep.legacyconnector.compat.nei.PageWindow.asIs(() -> legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glScissor(b[0], b[1], b[2], b[3]));
         }
         if ((m & (GL_ENABLE_BIT | GL_FOG_BIT)) != 0) enable(2912, s.fog()); // GL_FOG
         if ((m & (GL_ENABLE_BIT | GL_POLYGON_BIT)) != 0) enable(2884, s.cull()); // GL_CULL_FACE

@@ -19,7 +19,7 @@ import org.kylebeep.legacyconnector.vb1_7_3.client.OriginalInventoryScreenB173;
 public final class LegacyInventoryJeiPlugin implements IModPlugin {
     @Override
     public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath("legacyconnector", "inventory_layout");
+        return JeiNames.plugin("inventory_layout");
     }
 
     @Override

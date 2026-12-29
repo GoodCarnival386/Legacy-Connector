@@ -8,7 +8,7 @@ import legacyconnector.v1_12_2.mezz.jei.api.recipe.IVanillaRecipeFactory;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 
 /** JEI 1.12's vanilla recipe factory: wrappers a legacy plugin adds to the anvil or brewing category, turned into the modern recipes on registration. */
-final class VanillaRecipes {
+public final class VanillaRecipes {
     private VanillaRecipes() {}
 
     record Anvil(ItemStack left, List<ItemStack> rights, List<ItemStack> outputs) implements IRecipeWrapper {
@@ -25,6 +25,39 @@ final class VanillaRecipes {
             in.setInputLists(ItemStack.class, List.of(single(input), ingredients));
             in.setOutput(ItemStack.class, output);
         }
+    }
+
+    /**
+     * A recipe for one of the viewer's own categories ({@code uid}): crafting and smelting as the game's recipe, an anvil recipe as its left stacks,
+     * right stacks and results, a brewing recipe as its potion, ingredients and result.
+     */
+    public record Modern(String uid, net.minecraft.world.item.crafting.RecipeHolder<?> holder, List<net.minecraft.world.item.ItemStack> first,
+            List<net.minecraft.world.item.ItemStack> second, List<net.minecraft.world.item.ItemStack> made) {}
+
+    /** What a plugin gave for a category ({@code uid}, or null when only the class tells), or null when it is for none of these. */
+    public static Modern modern(Object recipe, String uid, int n) {
+        if (recipe instanceof Anvil a) return anvil(single(a.left()), a.rights(), a.outputs());
+        if (recipe instanceof legacyconnector.v1_12_2.mezz.jei.plugins.vanilla.anvil.AnvilRecipeWrapper a) return anvil(a.mcc$left(), a.mcc$right(), a.mcc$outputs());
+        if (recipe instanceof Brewing b) return brewing(b.input(), b.ingredients(), b.output());
+        if (recipe instanceof legacyconnector.v1_12_2.mezz.jei.plugins.vanilla.brewing.BrewingRecipeWrapper b) return brewing(b.getPotionInput(), b.getIngredients(), b.getPotionOutput());
+        if (!(recipe instanceof IRecipeWrapper w)) return null;
+        String smelting = legacyconnector.v1_12_2.mezz.jei.api.recipe.VanillaRecipeCategoryUid.SMELTING, crafting = legacyconnector.v1_12_2.mezz.jei.api.recipe.VanillaRecipeCategoryUid.CRAFTING;
+        if (smelting.equals(uid) || recipe instanceof legacyconnector.v1_12_2.mezz.jei.plugins.vanilla.furnace.SmeltingRecipe) return holder(smelting, smelting(w, n));
+        return crafting.equals(uid) ? holder(crafting, crafting(w, n)) : null;
+    }
+
+    private static Modern holder(String uid, net.minecraft.world.item.crafting.RecipeHolder<?> holder) {
+        return holder == null ? null : new Modern(uid, holder, List.of(), List.of(), List.of());
+    }
+
+    private static Modern anvil(List<ItemStack> left, List<ItemStack> right, List<ItemStack> made) {
+        return new Modern(legacyconnector.v1_12_2.mezz.jei.api.recipe.VanillaRecipeCategoryUid.ANVIL, null,
+                Jei1122Host.modernStacks(left), Jei1122Host.modernStacks(right), Jei1122Host.modernStacks(made));
+    }
+
+    private static Modern brewing(ItemStack potion, List<ItemStack> ingredients, ItemStack made) {
+        return new Modern(legacyconnector.v1_12_2.mezz.jei.api.recipe.VanillaRecipeCategoryUid.BREWING, null,
+                Jei1122Host.modernStacks(single(potion)), Jei1122Host.modernStacks(ingredients), Jei1122Host.modernStacks(single(made)));
     }
 
     private static List<ItemStack> single(ItemStack s) {
@@ -63,7 +96,7 @@ final class VanillaRecipes {
 
     /** A plugin's recipe in the vanilla crafting category as the modern crafting recipe JEI shows (shaped when the wrapper says so). */
     static net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe> crafting(IRecipeWrapper w, int n) {
-        var ing = new Jei1122Bridge.Ingredients();
+        var ing = new Jei1122Host.Ingredients();
         w.getIngredients(ing);
         List<List<?>> inputs = ing.inputs.getOrDefault(ItemStack.class, List.of());
         List<List<?>> outputs = ing.outputs.getOrDefault(ItemStack.class, List.of());
@@ -86,7 +119,7 @@ final class VanillaRecipes {
 
     /** A plugin's recipe in the vanilla smelting category: one input, one output. */
     static net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.SmeltingRecipe> smelting(IRecipeWrapper w, int n) {
-        var ing = new Jei1122Bridge.Ingredients();
+        var ing = new Jei1122Host.Ingredients();
         w.getIngredients(ing);
         List<List<?>> inputs = ing.inputs.getOrDefault(ItemStack.class, List.of());
         List<List<?>> outputs = ing.outputs.getOrDefault(ItemStack.class, List.of());
