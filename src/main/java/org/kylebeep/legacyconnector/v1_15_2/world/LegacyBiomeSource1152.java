@@ -31,6 +31,34 @@ import org.slf4j.LoggerFactory;
 public abstract class LegacyBiomeSource1152 extends BiomeSource {
     protected final Set<Biome> possibleBiomes;
     private final boolean told;
+    /** A 1.13 source: it answers squares of cells ({@link #func_201535_a}) and block columns ({@link #func_180300_a}), which 1.14 renamed and reshaped. */
+    private final boolean squares = writes("func_201535_a", int.class, int.class, int.class, int.class);
+    private final boolean columns = writes("func_180300_a", BlockPos.class, Biome.class);
+
+    private boolean writes(String name, Class<?>... parameters) {
+        for (Class<?> c = getClass(); c != null && c != LegacyBiomeSource1152.class; c = c.getSuperclass()) {
+            try {
+                c.getDeclaredMethod(name, parameters);
+                return true;
+            } catch (NoSuchMethodException e) {
+                // the next class up
+            }
+        }
+        return false;
+    }
+
+    /** 1.13's {@code getBiomes(x, z, width, depth)}: the biomes of a square of cells of 4x4 blocks, row by row. */
+    public Biome[] func_201535_a(int x, int z, int width, int depth) {
+        Biome[] out = new Biome[width * depth];
+        for (int dz = 0; dz < depth; dz++) for (int dx = 0; dx < width; dx++) out[dz * width + dx] = getNoiseBiome(x + dx, z + dz);
+        return out;
+    }
+
+    /** 1.13's {@code getBiome(pos, otherwise)}: the biome of a block column. */
+    public Biome func_180300_a(BlockPos pos, Biome otherwise) {
+        Biome biome = getBiome(pos.getX(), pos.getZ());
+        return biome == null ? otherwise : biome;
+    }
 
     protected LegacyBiomeSource1152(Set<Biome> biomes) {
         this.possibleBiomes = new HashSet<>(biomes);
@@ -50,12 +78,12 @@ public abstract class LegacyBiomeSource1152 extends BiomeSource {
 
     /** 1.14.4's question for a cell of 4x4 blocks. */
     public Biome getNoiseBiome(int x, int z) {
-        return getBiome(x << 2, z << 2);
+        return squares ? func_201535_a(x, z, 1, 1)[0] : getBiome(x << 2, z << 2);
     }
 
     /** 1.14.4's question for a block column. (A source writes one of the three questions: a 1.15 one is asked by cell here.) */
     public Biome getBiome(int x, int z) {
-        return getNoiseBiome(x >> 2, 16, z >> 2);
+        return columns ? func_180300_a(new BlockPos(x, 0, z), null) : getNoiseBiome(x >> 2, 16, z >> 2);
     }
 
     public Biome getBiome(BlockPos pos) {
