@@ -251,16 +251,41 @@ public final class Structures1171 {
 
     // ------------------------------------------------------------------ biomes
 
-    /** {@code generation.getStructures()}: a list whose additions put the structure into the biome being loaded. */
+    /** {@code generation.getStructures()}: the structures of the biome being loaded; what a mod adds or takes out changes the biome. */
     public static List<Supplier<?>> structures(BiomeGenerationSettings.PlainBuilder builder) {
         ResourceLocation biome = BiomeLoading1182.biomeOf(builder);
-        return new ArrayList<>() {
-            @Override
-            public boolean add(Supplier<?> s) {
-                record(biome, s == null ? null : s.get());
-                return super.add(s);
-            }
-        };
+        return biome == null ? new ArrayList<>()
+                : org.kylebeep.legacyconnector.v1_16_5.world.BiomeStarts1165.of(org.kylebeep.legacyconnector.v1_18_2.world.GenerationSettingsBuilder1182.unwrap(builder), biome);
+    }
+
+    /** What mods took a structure of their own (or another mod's) out of while biomes loaded, and the features they added then. */
+    private static final Map<Object, Set<ResourceLocation>> TAKEN_OUT = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, Set<StructureFeature1171<?>>> LOADED = new ConcurrentHashMap<>();
+
+    /** The biome loads for another world: what mods did to it for the last one is asked again. */
+    public static void loadsAgain(ResourceLocation biome) {
+        for (Set<ResourceLocation> s : TAKEN_OUT.values()) s.remove(biome);
+        Set<StructureFeature1171<?>> added = LOADED.remove(biome);
+        if (added != null) for (StructureFeature1171<?> f : added) if (BIOMES.get(f) != null) BIOMES.get(f).remove(biome);
+        RESOLVED.clear();
+    }
+
+    /** A mod put a structure into the loading biome's list ({@code in}), or took it out. */
+    public static void inLoadingBiome(ResourceLocation biome, Object structure, boolean in) {
+        if (!(structure instanceof ConfiguredStructureFeature1182<?> c) || !(c.feature instanceof StructureFeature1171<?> f)) return;
+        ResourceLocation vanilla = org.kylebeep.legacyconnector.v1_16_5.world.StructureFeatures1165.structureOf(c);
+        if (vanilla != null) {
+            org.kylebeep.legacyconnector.v1_16_5.world.BiomeStarts1165.change(vanilla, biome, in);
+            return;
+        }
+        if (in) {
+            if (BIOMES.computeIfAbsent(f, k -> ConcurrentHashMap.newKeySet()).add(biome)) LOADED.computeIfAbsent(biome, k -> ConcurrentHashMap.newKeySet()).add(f);
+            Set<ResourceLocation> out = TAKEN_OUT.get(c);
+            if (out != null) out.remove(biome);
+        } else {
+            TAKEN_OUT.computeIfAbsent(c, k -> ConcurrentHashMap.newKeySet()).add(biome);
+        }
+        RESOLVED.clear();
     }
 
     /** {@code generation.addStructureStart(configuredStructure)}. */
@@ -269,7 +294,7 @@ public final class Structures1171 {
         ResourceLocation vanilla = org.kylebeep.legacyconnector.v1_16_5.world.StructureFeatures1165.structureOf(structure);
         // a biome built in code (not loading): the structure joins its biome tag once the biome is registered
         if (biome == null && vanilla != null) org.kylebeep.legacyconnector.v1_16_5.world.BiomeTerrain1165.structureStart(builder, vanilla);
-        record(biome, structure);
+        if (biome != null) structures(builder).add(() -> structure);
         return builder instanceof BiomeGenerationSettings.Builder b ? b : null;
     }
 
@@ -314,6 +339,8 @@ public final class Structures1171 {
         java.util.LinkedHashSet<Holder<Biome>> holders = new java.util.LinkedHashSet<>();
         started.ifPresent(t -> t.forEach(holders::add));
         if (ids != null) for (ResourceLocation id : ids) registry.getHolder(ResourceKey.create(Registries.BIOME, id)).ifPresent(holders::add);
+        Set<ResourceLocation> out = TAKEN_OUT.get(structure);
+        if (out != null) holders.removeIf(h -> h.unwrapKey().map(k -> out.contains(k.location())).orElse(false));
         HolderSet<Biome> set = HolderSet.direct(new ArrayList<>(holders));
         RESOLVED.put(structure, set);
         return set;
