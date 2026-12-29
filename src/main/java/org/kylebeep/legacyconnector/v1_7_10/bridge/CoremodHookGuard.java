@@ -139,7 +139,7 @@ public final class CoremodHookGuard {
             LOG.debug("Coremod hook {}.{}: entity guard nullFails={} mustBe={}", owner.getName(), name, nullFails, mustBe);
             return new CoremodHookGuard(nullFails, mustBe);
         } catch (IOException | ClassNotFoundException | LinkageError | RuntimeException e) {
-            LOG.debug("The first instructions of coremod hook {}.{} could not be read: {}", owner.getName(), name, e.toString());
+            LOG.debug("The first instructions of coremod hook {}.{} could not be read: {}", owner.getName(), method.name(), e.toString());
             return null;
         }
     }
