@@ -306,7 +306,17 @@ public final class Structures1165 {
     public static Collection<java.util.function.Supplier<ConfiguredStructureFeature1171<?>>> structures(BiomeGenerationSettings settings) {
         RegistryAccess registries = registries();
         if (registries == null) return List.of();
-        Holder<Biome> biome = biomeOf(registries, settings);
+        return structures(registries, biomeOf(registries, settings));
+    }
+
+    /** The same for a biome by its id, while it loads. */
+    static Collection<java.util.function.Supplier<ConfiguredStructureFeature1171<?>>> structures(net.minecraft.resources.ResourceLocation biome) {
+        RegistryAccess registries = registries();
+        return registries == null ? List.of() : structures(registries, registries.registryOrThrow(Registries.BIOME)
+                .getHolder(net.minecraft.resources.ResourceKey.create(Registries.BIOME, biome)).orElse(null));
+    }
+
+    private static Collection<java.util.function.Supplier<ConfiguredStructureFeature1171<?>>> structures(RegistryAccess registries, Holder<Biome> biome) {
         if (biome == null) return List.of();
         List<java.util.function.Supplier<ConfiguredStructureFeature1171<?>>> out = new ArrayList<>();
         registries.registryOrThrow(Registries.STRUCTURE).holders().forEach(h -> {
