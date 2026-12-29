@@ -553,9 +553,26 @@ public abstract class Entity implements ICommandSender {
         return !org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(getClass(), "moveEntity", double.class, double.class, double.class);
     }
 
+    /** Whether a coremod's hook that stands in for {@code moveEntity} is moving the entity now. */
+    private boolean mcc$hookMoves;
+
+    /**
+     * Runs a coremod's hook that stands in for a part of {@code moveEntity}: like an entity's own {@code moveEntity} it moves the box and then writes
+     * {@code posX}, {@code posY} and {@code posZ} from it, so none of the three may take the box back ({@link #mcc$posWriteMovesBox}).
+     */
+    public static boolean mcc$movedByHook(Entity e, java.util.function.BooleanSupplier hook) {
+        boolean outer = e.mcc$hookMoves;
+        e.mcc$hookMoves = true;
+        try {
+            return hook.getAsBoolean();
+        } finally {
+            e.mcc$hookMoves = outer;
+        }
+    }
+
     /** A position field write: the modern position, with the legacy box left where it was for entities that opt out. */
     private static void mcc$writePos(Entity e, net.minecraft.world.entity.Entity m, double x, double y, double z) {
-        if (e.mcc$posWriteMovesBox()) {
+        if (!e.mcc$hookMoves && e.mcc$posWriteMovesBox()) {
             m.setPos(x, y, z);
             return;
         }
