@@ -319,6 +319,11 @@ described below (for 1.12.2 it means no ores below y=0, as before this mode exis
 generator, `<modid>:legacy_worldgen_deep/<name>` (type `legacyconnector:legacy_generator_deep` for 1.12.2; `legacyconnector:legacy_worldgen_deep` for
 1.7.10), step `underground_ores`, placed `above_bottom 0`.
 
+**Veins of another pass (1.7.10).** The game's own vein generator (`WorldGenMinable`) draws the same random numbers whatever stands there. In a deep pass a
+vein that belongs to another pass is therefore drawn but not looked at, which saves its block reads (`core/worldgen/VeinDraws`). Such veins are looked at after all when the same
+generator dug a room, because the wall of a room may be made of them (`core/worldgen/StructureWalls`). The blocks and the random's state stay the same per seed. The normal pass, veins at the
+world's floor or the region's edge, mods' own vein generators and 1.12.2 are looked at as before.
+
 **Generators that build once per world.** The deep passes run before the normal pass. A generator that builds a landmark once and notes that in a static flag of its own
 (Dragon Block C's Kami Lookout) used the flag up in a deep pass, where its blocks are refused, and the landmark was never built. Such a generator
 (`core/worldgen/OneTimeFlags`, read from its class) has no deep pass; its ores stay at their old heights.

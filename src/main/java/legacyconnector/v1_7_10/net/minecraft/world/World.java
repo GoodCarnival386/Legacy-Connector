@@ -750,6 +750,43 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         else if (!state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES)) walls.block(p);
     }
 
+    /**
+     * Whether a vein of the game's own generator can be left out in the running deep pass without a look at its places: another pass keeps it ({@code OreSpread}
+     * tells which from the start of the vein), and this one would refuse every block of it. Not near the floor of the world, where bedrock has a rule of its own,
+     * and not past the region, where refused blocks are looked at differently. To be asked while the vein is being made ({@code OreSpread.vein}).
+     */
+    public boolean mcc$veinOfAnotherPass(Block ore, int meta, int x, int y, int z, int count) {
+        if (!shiftedPass() || !(lvl() instanceof net.minecraft.server.level.WorldGenRegion region)) return false;
+        int min = region.getMinBuildHeight(), shift = deepShift();
+        int passes = org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(min);
+        if (passes < 2) return false;
+        int reach = org.kylebeep.legacyconnector.core.worldgen.VeinDraws.reach(count);
+        if (y - 2 - reach + shift < min + 5) return false;
+        for (int side = 0; side < 4; side++) {
+            int cx = x + 8 + ((side & 1) == 0 ? -reach : reach) >> 4, cz = z + 8 + ((side & 2) == 0 ? -reach : reach) >> 4;
+            if (!org.kylebeep.legacyconnector.core.worldgen.RegionChunks.writable(region, cx, cz)) return false;
+        }
+        BlockState state = BlockBridge.toModern(ore, meta);
+        // air opens a room, a tile entity belongs to a building: both are noted although they are refused
+        if (state == null || state.isAir() || state.hasBlockEntity() || org.kylebeep.legacyconnector.api.internal.LegacyPlacements.replaced(state.getBlock())) return false;
+        var walls = WALLS.get();
+        if (walls != null && !walls.canLeave()) return false;
+        return org.kylebeep.legacyconnector.core.worldgen.OreSpread.passIndex(shift, min, passes)
+                != org.kylebeep.legacyconnector.core.worldgen.OreSpread.veinPass(x, y, z, passes, this::mcc$ground);
+    }
+
+    /** A vein {@link #mcc$veinOfAnotherPass} left out: its untagged blocks are part of what the generator run builds, should it turn out to build. */
+    public void mcc$unseenVein(Block ore, int meta, Block target, java.util.function.Consumer<org.kylebeep.legacyconnector.core.worldgen.VeinDraws.Cells> vein) {
+        var walls = WALLS.get();
+        if (walls == null || BlockBridge.toModern(ore, meta).is(net.neoforged.neoforge.common.Tags.Blocks.ORES)) return;
+        walls.leave((stood, written) -> vein.accept((x, y, z) -> {
+            BlockPos p = pos(x, y, z);
+            BlockState then = stood.get(p.asLong());
+            Block existing = then == null ? getBlock(x, y, z) : mcc$isDeepslateHost(then) ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone : BlockBridge.legacyBlock(then);
+            if (existing != null && existing.isReplaceableOreGen(this, x, y, z, target)) written.accept(p);
+        }));
+    }
+
     private boolean mcc$solidFar(BlockPos p) {
         BlockState there = mcc$farGenState(p.getX(), p.getY() - deepShift(), p.getZ());
         return there != null && there.blocksMotion();
@@ -1571,6 +1608,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
                 TileEntityBridge.beforeSetBlock(this, p, state);
                 boolean placed = region.setBlock(p, state, flags);
                 if (placed) region.getChunk(p).markPosForPostprocessing(p);
+                if (placed && genDeep && walls != null) walls.wrote(p, replaced);
                 if (placed && asks && !walls.ask(p, new PlacedDeep(stood, state)) && DEEP_KEPT.get() == null) DEEP_KEPT.set(Boolean.FALSE);
                 if (placed) mcc$fixSnowy(region, p, replaced, state);
                 ensureGeneratedBlockEntity(region, p, state);
@@ -1591,6 +1629,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             org.kylebeep.legacyconnector.v1_7_10.adapter.SetAgain1710.end(again);
         }
         if (placed) org.kylebeep.legacyconnector.core.ClickAim.wrote(genLevel, p, flags);
+        if (placed && genDeep && walls != null && before != null) walls.wrote(p, before);
         if (placed && asks && !walls.ask(p, new PlacedDeep(stood, state)) && DEEP_KEPT.get() == null) DEEP_KEPT.set(Boolean.FALSE);
         if (placed && genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {
             mcc$fixSnowy(region, p, before, state);
