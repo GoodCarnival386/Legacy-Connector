@@ -260,7 +260,7 @@ public final class Render1144 {
 
     /**
      * Draws what the game put into the shared buffers before a mod draws through them: it was made for the matrix and the fog of {@code game}, and the flush
-     * after the mod's drawing would draw it in the mod's (beds and villagers left the picture when a totem's beam was drawn). 1.14 had drawn it by then, too.
+     * after the mod's drawing would draw it in the mod's (beds left the picture when a totem's beam was drawn, item frames when such an item was in them). 1.14 had drawn it by then, too.
      * With nothing waiting, or with nothing changed, there is nothing to do.
      */
     static void drawQueued(MultiBufferSource.BufferSource buffers, GameState1144 game, java.util.function.Consumer<MultiBufferSource.BufferSource> flush) {

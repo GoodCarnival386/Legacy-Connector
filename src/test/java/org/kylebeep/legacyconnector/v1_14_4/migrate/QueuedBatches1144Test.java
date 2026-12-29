@@ -16,7 +16,7 @@ import org.kylebeep.legacyconnector.v1_16_5.migrate.Render1165;
 
 /**
  * What the game put into its shared buffers before a 1.14.4 renderer draws belongs to the matrix, the fog and the colour the game had then. The renderer's own
- * matrix moved it: beds and villagers were gone from the picture as soon as a totem's beam was drawn after them.
+ * matrix moved it: beds were gone from the picture as soon as a totem's beam was drawn after them.
  */
 class QueuedBatches1144Test {
     /** Something waits in it, as far as anyone can tell: a source of another class than the game's. */
