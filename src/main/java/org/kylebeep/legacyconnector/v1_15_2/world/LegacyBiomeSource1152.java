@@ -111,13 +111,18 @@ public abstract class LegacyBiomeSource1152 extends BiomeSource {
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
         Set<Biome> all = new LinkedHashSet<>(possibleBiomes);
-        if (!told || moreThanTold()) all.addAll(sampled());
+        if (!told || moreThanTold()) all.addAll(sampled(getClass(), this::getNoiseBiome));
         return all.stream().filter(Objects::nonNull).map(Biomes1165::holder).distinct();
     }
 
     /** Whether the set given to the constructor may lack biomes the source answers (a mod's subclass of a game source, which fixes its own set). */
     protected boolean moreThanTold() {
         return false;
+    }
+
+    /** What a source answers for a cell of 4x4x4 blocks. */
+    interface Cells {
+        Biome at(int x, int y, int z);
     }
 
     private static final int SAMPLES = 32;
@@ -128,17 +133,17 @@ public abstract class LegacyBiomeSource1152 extends BiomeSource {
      * for the biomes a source names, so they are looked for: those of the cells of a grid of 128 blocks around the origin, and, as a rare biome can be missed
      * there, every biome of the mods those belong to.
      */
-    private Collection<Biome> sampled() {
+    static Collection<Biome> sampled(Class<?> source, Cells cells) {
         Set<Biome> found = new LinkedHashSet<>();
         try {
             for (int i = -SAMPLES; i < SAMPLES; i++) {
                 for (int k = -SAMPLES; k < SAMPLES; k++) {
-                    Biome biome = getNoiseBiome(i * STEP, 16, k * STEP);
+                    Biome biome = cells.at(i * STEP, 16, k * STEP);
                     if (biome != null) found.add(Biomes1165.holder(biome).value());
                 }
             }
         } catch (RuntimeException | LinkageError e) {
-            LoggerFactory.getLogger("LegacyConnector/1.14.4").error("The biome source {} failed when asked for its biomes", getClass().getName(), e);
+            LoggerFactory.getLogger("LegacyConnector/1.14.4").error("The biome source {} failed when asked for its biomes", source.getName(), e);
         }
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server == null) return found;
