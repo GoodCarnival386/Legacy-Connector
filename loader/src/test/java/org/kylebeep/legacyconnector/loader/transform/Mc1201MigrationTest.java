@@ -486,6 +486,22 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals(INVOKESTATIC, find(draw, MIGRATE + "RoundCompat", "defaultScale").getOpcode());
     }
 
+    /** Shimmer picks the class for its loader by the client's brand and stops at one it does not know. */
+    @Test
+    void theBrandAskedForIsForges() {
+        ClassNode mod = cls("com/example/Services", "java/lang/Object");
+        MethodNode load = method(mod, ACC_STATIC, "load", "(Lnet/minecraft/server/MinecraftServer;)V");
+        load.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/client/ClientBrandRetriever", "getClientModName", "()Ljava/lang/String;", false));
+        load.instructions.add(new InsnNode(POP));
+        load.instructions.add(new VarInsnNode(ALOAD, 0));
+        load.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "net/minecraft/server/MinecraftServer", "getServerModName", "()Ljava/lang/String;", false));
+        load.instructions.add(new InsnNode(POP));
+        load.instructions.add(new InsnNode(RETURN));
+        apply(mod);
+        assertEquals("()Ljava/lang/String;", find(load, MIGRATE + "Brand1201", "client").desc);
+        assertEquals("(Lnet/minecraft/server/MinecraftServer;)Ljava/lang/String;", find(load, MIGRATE + "Brand1201", "server").desc);
+    }
+
     @Test
     void legacyTextColorFromRgbKeepsTheHighByte() {
         // up to 1.20.1 a TextColor kept the whole int (a mod's #AARRGGBB tooltip colour kept its alpha); 1.21.1 masks it to 24 bits

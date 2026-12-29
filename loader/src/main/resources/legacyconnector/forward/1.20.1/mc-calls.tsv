@@ -3287,3 +3287,6 @@ net/minecraft/world/level/chunk/ChunkGenerator	fillFromNoise	(Ljava/util/concurr
 net/minecraft/world/level/block/Block	dropResources	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Z)V	BlockDrops1201	dropResources	-
 # super(fluid, amount, tag) of a mod's own FluidStack: the plain row names a factory
 net/neoforged/neoforge/fluids/FluidStack	<init>	(Lnet/minecraft/world/level/material/Fluid;ILnet/minecraft/nbt/CompoundTag;)V@special	=args	ApiCompat.fluidHolder@0,1,ApiCompat.customDataPatch@2	(Lnet/minecraft/core/Holder;ILnet/minecraft/core/component/DataComponentPatch;)V
+# The brand: Forge's own answers, which mods compare with the loaders they know.
+net/minecraft/client/ClientBrandRetriever	getClientModName	()Ljava/lang/String;	Brand1201	client	-
+net/minecraft/server/MinecraftServer	getServerModName	()Ljava/lang/String;	Brand1201	server	-
