@@ -1222,7 +1222,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             }
             // the other blockstate variants the item registered (ModelBakery.registerItemVariants), which no mesh definition of it names: a mod's
             // baked model asks for them by name
-            for (var registered : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$itemVariants(item)) {
+            var others = new ArrayList<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation>(
+                    legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$itemVariants(item));
+            others.addAll(legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$modelsBeside(item));
+            for (var registered : others) {
                 if (registered instanceof legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation variant
                         && variantModel(variant.toString()) == null) registeredVariantModel(variant, out);
             }
