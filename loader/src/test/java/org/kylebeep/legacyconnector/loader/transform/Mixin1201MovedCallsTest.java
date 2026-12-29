@@ -332,6 +332,143 @@ class Mixin1201MovedCallsTest implements Opcodes {
         assertEquals(1, st.repair.dropped, String.valueOf(st.repair.notes));
     }
 
+    private static final String STACK = "Lnet/minecraft/world/item/ItemStack;";
+    private static final String HOLDER = "Lnet/minecraft/core/Holder;";
+    private static final String EFFECT = "Lnet/minecraft/world/effect/MobEffect;";
+
+    /** The method that carries the hook's injector: the wrapper when one was made. */
+    private static MethodNode wrapper(ClassNode n, String name) {
+        return n.methods.stream().filter(m -> m.name.startsWith(name + "$")).findFirst().orElseThrow();
+    }
+
+    private static MethodNode same(ClassNode n, String name) {
+        return n.methods.stream().filter(m -> m.name.equals(name)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void theCameraDistanceIsAFloat() {
+        String setup = "setup(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V", zoom = "Lnet/minecraft/client/Camera;getMaxZoom(D)D";
+        ClassNode n = mixin("net/minecraft/client/Camera");
+        MethodNode h = hook(n, 0, "farther", "(D)D", ARG, setup, "INVOKE", zoom);
+        injector(h).values.addAll(List.of("index", 0));
+        run(n);
+        assertEquals("(F)F", wrapper(n, "farther").desc);
+        assertEquals("Lnet/minecraft/client/Camera;getMaxZoom(F)F", at(wrapper(n, "farther"), "target"));
+        n = mixin("net/minecraft/client/Camera");
+        hook(n, 0, "farther", "(Lnet/minecraft/client/Camera;D)D", REDIRECT, setup, "INVOKE", zoom);
+        run(n);
+        assertEquals("(Lnet/minecraft/client/Camera;F)F", wrapper(n, "farther").desc);
+        assertEquals(List.of("floatToDouble", "farther", "zoomValue"), calls(wrapper(n, "farther")));
+    }
+
+    @Test
+    void anEffectIsAskedByItsHolderInMoreMethods() {
+        String living = "net/minecraft/world/entity/LivingEntity", local = "net/minecraft/client/player/LocalPlayer";
+        ClassNode n = mixin(living);
+        hook(n, 0, "resists", "(L" + living + ";" + EFFECT + ")Z", REDIRECT, "getDamageAfterMagicAbsorb(Lnet/minecraft/world/damagesource/DamageSource;F)F", "INVOKE",
+                "L" + living + ";hasEffect(" + EFFECT + ")Z");
+        run(n);
+        assertEquals("(L" + living + ";" + HOLDER + ")Z", wrapper(n, "resists").desc);
+        n = mixin("net/minecraft/client/renderer/LightTexture");
+        hook(n, 0, "sees", "(L" + local + ";" + EFFECT + ")Z", REDIRECT, "updateLightTexture(F)V", "INVOKE", "L" + local + ";hasEffect(" + EFFECT + ")Z");
+        run(n);
+        assertEquals("(L" + local + ";" + HOLDER + ")Z", wrapper(n, "sees").desc);
+        assertEquals("L" + local + ";hasEffect(" + HOLDER + ")Z", at(wrapper(n, "sees"), "target"));
+    }
+
+    @Test
+    void anItemsDamageQuestionIsItsComponent() {
+        ClassNode n = mixin("net/minecraft/world/item/Item");
+        hook(n, 0, "always", "(Lnet/minecraft/world/item/Item;" + STACK + ")Z", REDIRECT, "isEnchantable(" + STACK + ")Z", "INVOKE",
+                "Lnet/minecraft/world/item/Item;isDamageable(" + STACK + ")Z");
+        run(n);
+        assertEquals("(" + STACK + "Lnet/minecraft/core/component/DataComponentType;)Z", wrapper(n, "always").desc);
+        assertEquals(STACK + "has(Lnet/minecraft/core/component/DataComponentType;)Z", at(wrapper(n, "always"), "target"));
+    }
+
+    @Test
+    void theBreakingSoundIsTheStacksOwn() {
+        String sound = "Lnet/minecraft/sounds/SoundEvent;";
+        ClassNode n = mixin("net/minecraft/world/entity/LivingEntity");
+        hook(n, 0, "breaks", "(" + STACK + ")" + sound, REDIRECT, "breakItem(" + STACK + ")V", "FIELD", "Lnet/minecraft/sounds/SoundEvents;ITEM_BREAK:" + sound);
+        run(n);
+        MethodNode w = wrapper(n, "breaks");
+        assertEquals("(" + STACK + STACK + ")" + sound, w.desc);
+        assertEquals(List.of("breaks", "breakingSound"), calls(w));
+        assertEquals("INVOKE", at(w, "value"));
+        assertEquals(STACK + "getBreakingSound()" + sound, at(w, "target"));
+    }
+
+    @Test
+    void anArmourPiecesTintFloatsArePartsOfThePackedColour() {
+        String layer = "net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer", head = "(" + POSE + "Lnet/minecraft/client/renderer/MultiBufferSource;";
+        String[] with = {"withRed", "withGreen", "withBlue"};
+        for (int c = 0; c < 3; c++) {
+            ClassNode n = mixin(layer);
+            MethodNode h = hook(n, 0, "tint", "(F)F", ARG, "renderArmorPiece" + head
+                    + "Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/EquipmentSlot;ILnet/minecraft/client/model/HumanoidModel;)V", "INVOKE", "L" + layer + ";renderModel" + head
+                    + "ILnet/minecraft/world/item/ArmorItem;Lnet/minecraft/client/model/Model;ZFFFLnet/minecraft/resources/ResourceLocation;)V");
+            injector(h).values.addAll(List.of("index", 6 + c));
+            run(n);
+            MethodNode w = wrapper(n, "tint");
+            assertEquals("(I)I", w.desc);
+            assertTrue(calls(w).contains(with[c]), calls(w).toString());
+            assertEquals(4, injector(w).values.get(injector(w).values.indexOf("index") + 1));
+        }
+        ClassNode n = mixin(layer);
+        String type = "Lnet/minecraft/client/renderer/RenderType;";
+        hook(n, 0, "glint", "(" + type + ")" + type, VALUE, "renderGlint" + head + "ILnet/minecraft/client/model/HumanoidModel;)V", "INVOKE", type + "armorEntityGlint()" + type);
+        run(n);
+        assertEquals("renderGlint" + head + "ILnet/minecraft/client/model/Model;)V", selector(same(n, "glint")));
+    }
+
+    @Test
+    void aSplitSlimeIsHookedWhereItIsCollected() {
+        String slime = "Lnet/minecraft/world/entity/monster/Slime;", reason = "Lnet/minecraft/world/entity/Entity$RemovalReason;";
+        ClassNode n = mixin("net/minecraft/world/entity/monster/Slime");
+        MethodNode h = hook(n, 0, "small", "(" + reason + CI + "I" + COMPONENT + "ZFIIIFF" + slime + ")V", INJECT, "remove(" + reason + ")V", "INVOKE",
+                "Lnet/minecraft/world/level/Level;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z");
+        injector(h).values.addAll(List.of("locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILHARD"}));
+        run(n);
+        MethodNode w = wrapper(n, "small");
+        assertEquals("(" + reason + CI + "I" + COMPONENT + "ZFFIILjava/util/ArrayList;IFF" + slime + ")V", w.desc);
+        assertEquals("Ljava/util/ArrayList;add(Ljava/lang/Object;)Z", at(w, "target"));
+    }
+
+    @Test
+    void pointsThatMovedInsideTheirMethod() {
+        String shader = "Lnet/minecraft/client/renderer/ShaderInstance;", slot = "Lnet/minecraft/world/inventory/Slot;";
+        String[][] rows = {
+                {"com/mojang/blaze3d/vertex/VertexBuffer", "_drawWithShader(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;" + shader + ")V", "Lcom/mojang/blaze3d/systems/RenderSystem;setupShaderLights(" + shader + ")V",
+                        shader + "apply()V", null},
+                {"net/minecraft/client/gui/screens/inventory/AbstractContainerScreen", "renderSlot(" + GRAPHICS + slot + ")V",
+                        GRAPHICS + "renderItemDecorations(Lnet/minecraft/client/gui/Font;" + STACK + "IILjava/lang/String;)V",
+                        "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderSlotContents(" + GRAPHICS + STACK + slot + "Ljava/lang/String;)V", "AFTER"},
+                {"net/minecraft/client/multiplayer/ClientPacketListener", "handleOpenBook(Lnet/minecraft/network/protocol/game/ClientboundOpenBookPacket;)V", STACK + "is(Lnet/minecraft/world/item/Item;)Z",
+                        "Lnet/minecraft/client/gui/screens/inventory/BookViewScreen$BookAccess;fromItem(" + STACK + ")Lnet/minecraft/client/gui/screens/inventory/BookViewScreen$BookAccess;", null},
+                {"net/minecraft/client/MouseHandler", "onMove(JDD)V", "Lnet/minecraft/client/MouseHandler;turnPlayer()V", "Lnet/minecraft/client/Minecraft;isWindowActive()Z", null}};
+        for (String[] r : rows) {
+            ClassNode n = mixin(r[0]);
+            hook(n, 0, "here", "(" + r[1].substring(r[1].indexOf('(') + 1, r[1].indexOf(')')) + CI + ")V", INJECT, r[1], "INVOKE", r[2]);
+            run(n);
+            assertEquals(r[1], selector(same(n, "here")));
+            assertEquals(r[3], at(same(n, "here"), "target"));
+            assertEquals(r[4], at(same(n, "here"), "shift"));
+        }
+    }
+
+    @Test
+    void anAdvancementsNameInTheChatLine() {
+        String holder = "Lnet/minecraft/advancements/AdvancementHolder;", type = "Lnet/minecraft/advancements/AdvancementType;";
+        ClassNode n = mixin("net/minecraft/server/PlayerAdvancements");
+        hook(n, 0, "title", "(" + holder + ")" + COMPONENT, REDIRECT, "award(" + holder + "Ljava/lang/String;)Z", "INVOKE", holder + "getChatComponent()" + COMPONENT);
+        run(n);
+        MethodNode w = wrapper(n, "title");
+        assertEquals("(" + type + holder + "Lnet/minecraft/server/level/ServerPlayer;)Lnet/minecraft/network/chat/MutableComponent;", w.desc);
+        assertEquals(List.of("title", "announcement"), calls(w));
+        assertTrue(selector(w).startsWith("name=/^lambda"), selector(w));
+    }
+
     private static void run(ClassNode n) {
         Mixin1201.Stats st = new Mixin1201.Stats();
         Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);

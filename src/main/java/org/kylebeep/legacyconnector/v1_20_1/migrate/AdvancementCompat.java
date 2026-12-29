@@ -107,6 +107,12 @@ public final class AdvancementCompat {
         return Advancement.name(holder);
     }
 
+    /** The chat line of an earned advancement ({@code AdvancementType.createAnnouncement}) with the name a mod's hook answered. */
+    public static net.minecraft.network.chat.MutableComponent announcement(Component name, net.minecraft.advancements.AdvancementType type,
+            AdvancementHolder holder, net.minecraft.server.level.ServerPlayer player) {
+        return Component.translatable("chat.type.advancement." + type.getSerializedName(), player.getDisplayName(), name);
+    }
+
     /** The parent advancement, looked up where the holder lives: the connected client's tree, else the server's advancement manager. */
     @Nullable
     public static AdvancementHolder getParent(AdvancementHolder holder) {
