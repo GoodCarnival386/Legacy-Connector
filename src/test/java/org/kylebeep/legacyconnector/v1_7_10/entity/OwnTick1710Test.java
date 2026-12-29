@@ -38,7 +38,7 @@ class OwnTick1710Test {
 
     @BeforeAll
     static void boot() {
-        org.kylebeep.legacyconnector.GameForTests.boot();
+        org.kylebeep.legacyconnector.GameForTests.living();
     }
 
     private static Told mob() throws ReflectiveOperationException {
