@@ -265,6 +265,13 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     public void setWorldAndLoadRenderers(legacyconnector.v1_12_2.net.minecraft.client.multiplayer.WorldClient worldClientIn) {
         if (this == instance) return;
         mcc$boundWorld = worldClientIn;
+        if (worldClientIn != null) return;
+        chunksToUpdate.clear();
+        renderInfos.clear();
+        if (viewFrustum != null) viewFrustum.deleteGlResources();
+        viewFrustum = null;
+        if (renderDispatcher != null) renderDispatcher.stopWorkerThreads();
+        renderDispatcher = null;
     }
 
     /** Tile entities drawn outside their chunks (the modern renderer tracks block entities itself). */
@@ -817,7 +824,7 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
                 GlStateManager.DestFactor.ZERO);
         GlStateManager.enableBlend();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 0.5F);
-        GlStateManager.doPolygonOffset(-3.0F, -3.0F);
+        GlStateManager.doPolygonOffset(-1.0F, -10.0F);
         GlStateManager.enablePolygonOffset();
         GlStateManager.alphaFunc(516, 0.1F);
         GlStateManager.enableAlpha();

@@ -22,6 +22,9 @@ public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraf
      */
     public volatile boolean mcc$untickable;
 
+    /** Marked for removal by a mod ({@code World.markTileEntityForRemoval}): in no list of the world any more, though its chunk keeps it. */
+    public boolean mcc$unlisted;
+
     public TileEntity() {
     }
 

@@ -212,7 +212,14 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
 
     public void saveAllChunks(boolean all, legacyconnector.v1_12_2.net.minecraft.util.IProgressUpdate progress) {
         ServerLevel s = server();
-        if (s != null && mcc$liveLevel() != null) s.save(null, true, false);
+        if (s == null || mcc$liveLevel() == null) return;
+        s.save(progress == null ? null : new net.minecraft.util.ProgressListener() {
+            @Override public void progressStartNoAbort(net.minecraft.network.chat.Component title) { progress.displaySavingString("Saving level"); }
+            @Override public void progressStart(net.minecraft.network.chat.Component title) { progress.displaySavingString("Saving level"); }
+            @Override public void progressStage(net.minecraft.network.chat.Component stage) { progress.displayLoadingString("Saving chunks"); }
+            @Override public void progressStagePercentage(int percent) { progress.setLoadingProgress(percent); }
+            @Override public void stop() { progress.setDoneWorking(); }
+        }, true, false);
     }
 
     public void flushToDisk() {
