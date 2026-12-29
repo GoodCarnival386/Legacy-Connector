@@ -1,6 +1,5 @@
 package org.kylebeep.legacyconnector.v1_12_2.entity;
 
-import com.google.common.collect.ImmutableSet;
 import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -38,8 +37,7 @@ public final class Professions1122 {
         if (name == null || MODERN.containsKey(legacy)) return;
         ResourceLocation key = name.mcc$modern();
         try {
-            // legacy professions name no workplace
-            var profession = new VillagerProfession(key.getPath(), holder -> false, holder -> false, ImmutableSet.of(), ImmutableSet.of(), null);
+            var profession = LegacyProfessions.withoutWorkplace(key.getPath());
             VillagerProfession modern = LegacyRegistrar.register(BuiltInRegistries.VILLAGER_PROFESSION, key, profession);
             if (modern != profession) return; // the id is another mod's
             if (MODERN.isEmpty()) GeneratedPack.addContributor(Professions1122::names);
