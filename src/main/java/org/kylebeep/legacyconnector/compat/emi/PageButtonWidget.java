@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
 import org.kylebeep.legacyconnector.compat.nei.PageButtons;
+import org.kylebeep.legacyconnector.compat.nei.PageFit;
 
 /** A button a mod added beside a recipe of an NEI handler ({@link PageButtons}). EMI's own are on the right, these are on the left from the top. */
 final class PageButtonWidget extends Widget {
@@ -16,12 +17,16 @@ final class PageButtonWidget extends Widget {
     private static final int LEFT = -17, STEP = 14;
 
     private final GuiRecipeButton button;
-    private final int shift;
+    /** Where the frame of the handler's page starts in EMI's. */
+    private final int frameX, frameY;
     private final Bounds bounds;
+    private final PageFit fit;
 
-    PageButtonWidget(GuiRecipeButton button, int place, int shift) {
+    PageButtonWidget(GuiRecipeButton button, int place, int frameX, int frameY, PageFit fit) {
+        this.fit = fit;
         this.button = button;
-        this.shift = shift;
+        this.frameX = frameX;
+        this.frameY = frameY;
         this.bounds = new Bounds(LEFT, place * STEP, button.width, button.height);
     }
 
@@ -33,7 +38,7 @@ final class PageButtonWidget extends Widget {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         PageButtons.draw(button, graphics, bounds.x(), bounds.y(), mouseX, mouseY);
-        if (bounds.contains(mouseX, mouseY)) PageButtons.drawMarks(button, graphics, 0, -shift);
+        if (bounds.contains(mouseX, mouseY)) PageButtons.drawMarks(button, graphics, 0, 0, fit, frameX, frameY);
     }
 
     @Override

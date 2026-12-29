@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 class MovedSlotsTest {
     @BeforeAll
     static void bootstrap() {
+        net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
     }

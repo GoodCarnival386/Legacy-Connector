@@ -1008,6 +1008,12 @@ public abstract class Jei1122Host {
          * Recipes whose category read the layout's screen position while laying them out ({@code RecipeLayout.getPosX}), with the position
          * they were laid out at: drawn somewhere else, they are laid out again there ({@link #draw}).
          */
+        /**
+         * The page made last for a recipe. JEI 4 placed a page before each drawing, and a recipe may keep its page and ask for the place only then
+         * (GregTech's structure preview, which was drawn at the corner of the screen).
+         */
+        private final Map<IRecipeWrapper, java.lang.ref.WeakReference<Layout>> latest = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
         final Map<IRecipeWrapper, int[]> positioned = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
         /** Runs the category's own code on the wrapper into {@code layout}, placed at ({@code x}, {@code y}) on the screen. */
@@ -1015,6 +1021,7 @@ public abstract class Jei1122Host {
             Ingredients ingredients = new Ingredients();
             layout.setPosition(x, y);
             layout.focus = focus;
+            latest.put(recipe.wrapper(), new java.lang.ref.WeakReference<>(layout));
             layout.mcc$recipeWrapper(recipe.wrapper());
             layout.ingredients = ingredients;
             try {
@@ -1040,12 +1047,16 @@ public abstract class Jei1122Host {
                 legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
                 if (background != null) background.draw(mc); // JEI 4 asked the one-argument method, which a mod may override
                 int[] at = positioned.get(recipe.wrapper());
+                var m = graphics.pose().last().pose();
+                int px = Math.round(m.m30()), py = Math.round(m.m31());
+                if (Math.abs(m.m00() - 1) > 0.001F) org.kylebeep.legacyconnector.compat.nei.PageWindow.begin(m.m30(), m.m31(), m.m00());
                 if (at != null) {
                     // JEI 4 placed the layout before the category laid it out; here the recipe's place is known when it is drawn
-                    var m = graphics.pose().last().pose();
-                    int px = Math.round(m.m30()), py = Math.round(m.m31());
                     if (px != at[0] || py != at[1]) layOut(recipe, null, new Layout(legacy), px, py);
                 }
+                var kept = latest.get(recipe.wrapper());
+                Layout page = kept == null ? null : kept.get();
+                if (page != null) page.setPosition(px, py);
                 legacy.drawExtras(mc);
                 legacy.drawAnimations(mc);
                 recipe.wrapper().drawAnimations(mc, getWidth(), getHeight());
@@ -1055,6 +1066,7 @@ public abstract class Jei1122Host {
             } catch (RuntimeException | LinkageError e) {
                 if (FAILED.add(recipe.wrapper().getClass())) LOG.warn("1.12.2 JEI category {} failed to draw a recipe", uid, e);
             } finally {
+                org.kylebeep.legacyconnector.compat.nei.PageWindow.end();
                 RenderContext.end();
             }
         }

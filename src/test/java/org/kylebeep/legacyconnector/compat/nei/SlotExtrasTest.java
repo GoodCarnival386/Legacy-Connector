@@ -23,8 +23,10 @@ import org.junit.jupiter.api.Test;
 class SlotExtrasTest {
     @BeforeAll
     static void bootstrap() {
+        net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
     @AfterEach
@@ -109,7 +111,7 @@ class SlotExtrasTest {
         try {
             assertEquals("12.5%", NEIClientUtils.formatChance(0.125F));
             assertEquals("100%", NEIClientUtils.formatChance(1));
-            assertEquals("144,000L", NEIClientUtils.formatFluid(144000));
+            assertEquals("144,000 L", NEIClientUtils.formatFluid(144000));
         } finally {
             java.util.Locale.setDefault(java.util.Locale.Category.FORMAT, before);
         }

@@ -33,11 +33,11 @@ public final class OverlayFill {
 
         /** Where the frame of the handler's page starts in the viewer's: NEI's crafting grid began at 25, 6, the viewers' at 1, 1. */
         public int frameX() {
-            return recipe instanceof NeiBridge.Recipe ? 0 : -24;
+            return recipe instanceof NeiBridge.Recipe own ? -PageSize.x(own) : -24;
         }
 
         public int frameY() {
-            return recipe instanceof NeiBridge.Recipe own ? -NeiBridge.pageShift(own) : -5;
+            return recipe instanceof NeiBridge.Recipe own ? -PageSize.y(own) : -5;
         }
     }
 

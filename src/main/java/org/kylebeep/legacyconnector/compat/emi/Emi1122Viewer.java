@@ -63,6 +63,11 @@ final class Emi1122Viewer implements Jei1122Viewer {
         unlisted.clear();
     }
 
+    /** Everything changed until now is in the registration that begins. */
+    void registering() {
+        waiting = -1;
+    }
+
     private void changed() {
         if (!starting) waiting = 0;
     }

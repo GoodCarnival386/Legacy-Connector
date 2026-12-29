@@ -118,6 +118,16 @@ public final class PageButtons {
         });
     }
 
+    /** As below on a page shown smaller, whose room starts at ({@code x}, {@code y}). */
+    public static void drawMarks(GuiRecipeButton button, GuiGraphics graphics, int x, int y, PageFit fit, int frameX, int frameY) {
+        fit.push(graphics, x, y);
+        try {
+            drawMarks(button, graphics, frameX, frameY);
+        } finally {
+            graphics.pose().popPose();
+        }
+    }
+
     /** The button's marks on the ingredients; {@code x}, {@code y}: where the frame of the handler's page starts. */
     public static void drawMarks(GuiRecipeButton button, GuiGraphics graphics, int x, int y) {
         graphics.pose().pushPose();

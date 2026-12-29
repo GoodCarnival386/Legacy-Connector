@@ -39,6 +39,14 @@ class PageButtonsTest {
         MinecraftForge.EVENT_BUS.register(this.listener = listener);
     }
 
+    /** IC2's ore washing page casts the game's open screen to NEI's recipe window. */
+    @Test
+    void thePagesOwnCodeSeesNeisWindowAsTheOpenScreen() {
+        RecipeScreen screen = new RecipeScreen(new NeiResultSideTest.BetweenInputs(), 0, 0, 0);
+        assertSame(screen, screen.during(() -> legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$currentScreen(null)));
+        assertEquals(null, RecipeScreen.open());
+    }
+
     @Test
     void withoutAModThereIsOnlyTheTransferButton() {
         assertEquals(List.of(GuiOverlayButton.class), PageButtons.all(null, page(), 160, 60).stream().map(Object::getClass).toList());

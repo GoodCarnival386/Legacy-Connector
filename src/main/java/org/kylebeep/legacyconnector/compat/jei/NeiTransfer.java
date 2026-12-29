@@ -81,7 +81,7 @@ final class NeiTransfer {
                 if (fill.moves() && !menu.getCarried().isEmpty()) return helper.createUserErrorWithTooltip(Component.literal("Put down the held items first"));
                 if (doTransfer) fill.run(maxTransfer);
                 GuiOverlayButton marks = doTransfer ? null : fill.marks();
-                return marks == null ? null : new Marks(marks, fill.page());
+                return marks == null ? null : new Marks(marks, fill.page(), org.kylebeep.legacyconnector.compat.nei.PageFit.shown(recipe));
             } catch (RuntimeException | LinkageError e) {
                 LOG.debug("NEI overlay handler for {} failed: {}", gui.getClass().getName(), e.toString());
                 return helper.createInternalError();
@@ -90,7 +90,7 @@ final class NeiTransfer {
     }
 
     /** The transfer works, but not all of it is at hand, or a mod's button has more to say. */
-    private record Marks(GuiOverlayButton button, Page page) implements IRecipeTransferError {
+    private record Marks(GuiOverlayButton button, Page page, org.kylebeep.legacyconnector.compat.nei.PageFit fit) implements IRecipeTransferError {
         @Override
         public Type getType() {
             return Type.COSMETIC;
@@ -103,7 +103,7 @@ final class NeiTransfer {
 
         @Override
         public void showError(GuiGraphics graphics, int mouseX, int mouseY, IRecipeSlotsView slots, int recipeX, int recipeY) {
-            PageButtons.drawMarks(button, graphics, recipeX + page.frameX(), recipeY + page.frameY());
+            PageButtons.drawMarks(button, graphics, recipeX, recipeY, fit, page.frameX(), page.frameY());
         }
 
         @Override

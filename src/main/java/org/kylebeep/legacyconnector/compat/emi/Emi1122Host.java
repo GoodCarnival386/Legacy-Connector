@@ -70,6 +70,8 @@ final class Emi1122Host extends Jei1122Host {
     private final Map<Recipe, Emi1122Recipe> made = new IdentityHashMap<>();
     /** Set for the next registration when only what is kept here changed. */
     private volatile boolean refreshing;
+    /** The plugins have run since EMI last asked: its next registration takes what they gave (client thread). */
+    private boolean collected;
     private boolean listening;
 
     void refreshNext() {
@@ -137,7 +139,11 @@ final class Emi1122Host extends Jei1122Host {
         boolean again = refreshing;
         refreshing = false;
         long start = System.nanoTime();
-        if (!again) onClient(this::collectAll);
+        onClient(() -> {
+            if (!again && !collected) collectAll();
+            collected = false;
+            viewer.registering();
+        });
         onClient(() -> {
             step("subtypes", () -> comparisons(registry));
             step("own ingredients", () -> ownIngredients(registry));
@@ -155,6 +161,11 @@ final class Emi1122Host extends Jei1122Host {
             LOG.info("1.12.2 JEI plugins on EMI: {} categories, {} recipes{} in {} ms", categories.size(), count, again ? " (shown again after a change)" : "",
                     (System.nanoTime() - start) / 1_000_000L);
         }
+    }
+
+    void startEarly() {
+        collectAll();
+        collected = true;
     }
 
     private void collectAll() {

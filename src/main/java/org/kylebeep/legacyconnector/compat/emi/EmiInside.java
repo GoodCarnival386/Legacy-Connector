@@ -47,6 +47,26 @@ final class EmiInside {
 
     // ---------------------------------------------------------------- recipes
 
+    /** A recipe on EMI's recipe screen and its frame there. */
+    record Shown(EmiRecipe recipe, int x, int y, int width, int height) {}
+
+    /** What the recipe screen shows now; nothing on another screen. */
+    static List<Shown> shown(Object screen) {
+        if (screen == null || !screen.getClass().getName().equals(ROOT + "screen.RecipeScreen")) return List.of();
+        try {
+            List<Shown> out = new ArrayList<>();
+            for (Object group : (List<?>) field("screen.RecipeScreen", "currentPage", screen)) {
+                Object recipe = field("screen.WidgetGroup", "recipe", group);
+                if (recipe == null) continue;
+                out.add(new Shown((EmiRecipe) recipe, (int) field("screen.WidgetGroup", "x", group), (int) field("screen.WidgetGroup", "y", group),
+                        (int) field("screen.WidgetGroup", "width", group), (int) field("screen.WidgetGroup", "height", group)));
+            }
+            return out;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return failed("which recipes it shows", e, List.of());
+        }
+    }
+
     /** Opens the recipes of several categories; EMI's API opens one. */
     static boolean show(List<EmiRecipeCategory> categories) {
         Map<EmiRecipeCategory, List<EmiRecipe>> pages = new LinkedHashMap<>();
@@ -89,9 +109,10 @@ final class EmiInside {
 
     // ---------------------------------------------------------------- reloading
 
+    /** Loaded, and done with the second round over the recipes that EMI starts on a thread of its own: a reload would empty what that one reads. */
     static boolean loaded() {
         try {
-            return (boolean) method("runtime.EmiReloadManager", "isLoaded").invoke(null);
+            return (boolean) method("runtime.EmiReloadManager", "isLoaded").invoke(null) && field("registry.EmiRecipes", "activeWorker", null) == null;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return failed("whether it has loaded", e, false);
         }
