@@ -2972,8 +2972,8 @@ public final class RenderContext {
                 // user clip planes: their enables are GL_ENABLE_BIT and GL_TRANSFORM_BIT state, the planes GL_TRANSFORM_BIT state
                 s.clipMask, (mask & GL_TRANSFORM_BIT) != 0 ? copyPlanes(s.clipPlanes) : null, s.lineWidth,
                 s.lineStipple, s.stippleFactor, s.stipplePattern, s.logic, s.logicOp,
-                s.colorSum, s.secondary.clone(), s.polygonStipple, (mask & GL_POLYGON_STIPPLE_BIT) != 0 ? s.stippleRows.clone() : null,
-                PixelDraws.position(), PixelDraws.colour(), PixelDraws.get(0x0B08) != 0, PixelDraws.get(0x0D16), PixelDraws.get(0x0D17), s.fogCoord,
+                s.colorSum, (mask & GL_CURRENT_BIT) != 0 ? s.secondary.clone() : null, s.polygonStipple, (mask & GL_POLYGON_STIPPLE_BIT) != 0 ? s.stippleRows.clone() : null,
+                (mask & GL_CURRENT_BIT) != 0 ? PixelDraws.position() : null, (mask & GL_CURRENT_BIT) != 0 ? PixelDraws.colour() : null, PixelDraws.get(0x0B08) != 0, PixelDraws.get(0x0D16), PixelDraws.get(0x0D17), s.fogCoord,
                 org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterial(), org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterialMode(),
                 (mask & GL_PIXEL_MODE_BIT) != 0 ? PixelTransfer.modes() : null,
                 (mask & (GL_ENABLE_BIT | GL_EVAL_BIT)) != 0 ? Evaluators.modes() : null, s.fogAt, s.immediate.edge()));
