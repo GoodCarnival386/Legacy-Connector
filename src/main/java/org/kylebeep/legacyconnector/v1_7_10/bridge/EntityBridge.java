@@ -88,8 +88,9 @@ public final class EntityBridge {
         if (VIEWS.get(modern) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase living) living.mcc$saveOwnAttributes(modern.getPersistentData());
     }
 
+    /** Not on a client. A mob without a world is read as well: what is not read would be written over at the next save. */
     static void readAttributes(Entity view, net.minecraft.world.entity.Entity modern) {
-        if (view instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase living && !modern.level().isClientSide()) living.mcc$loadOwnAttributes(modern.getPersistentData());
+        if (view instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase living && (modern.level() == null || !modern.level().isClientSide())) living.mcc$loadOwnAttributes(modern.getPersistentData());
     }
 
     /** The legacy view of a modern entity if one exists already (never creates one). */
