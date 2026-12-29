@@ -57,7 +57,17 @@ public class GuiIngame extends Gui {
     public void renderHorseJumpBar(ScaledResolution resolution, int x) {
         var player = net.minecraft.client.Minecraft.getInstance().player;
         var ridden = player == null ? null : player.jumpableVehicle();
-        if (ridden != null) drawKeepingBlend("renderJumpMeter", ridden, x);
+        if (ridden != null) {
+            drawKeepingBlend("renderJumpMeter", ridden, x);
+            return;
+        }
+        // 1.12.2 asked for no mount: a mod that draws the bar itself gets it empty, or filled by the jump power the player has
+        var self = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$player(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft());
+        if (self == null) return;
+        legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getTextureManager().bindTexture(ICONS);
+        int filled = (int) (self.getHorseJumpPower() * 183.0F), y = resolution.getScaledHeight() - 32 + 3;
+        drawTexturedModalRect(x, y, 0, 84, 182, 5);
+        if (filled > 0) drawTexturedModalRect(x, y, 0, 89, filled, 5);
     }
 
     /** The experience bar and the level above it. */

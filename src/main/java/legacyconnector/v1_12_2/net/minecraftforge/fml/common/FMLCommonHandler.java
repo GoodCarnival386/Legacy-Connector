@@ -234,12 +234,20 @@ public class FMLCommonHandler {
         exitJava(retVal, false);
     }
 
+    private static final class OnClient {
+        static void quit() {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            mc.execute(mc::stop);
+        }
+    }
+
     /** A mod asking the game to quit: the modern server or client is told to stop instead of the JVM being halted under it. */
     public void exitJava(int exitCode, boolean hardExit) {
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.12.2").warn("A 1.12.2 mod asked the game to exit with code {}", exitCode, new Throwable("exit request"));
         if (hardExit) Runtime.getRuntime().halt(exitCode);
         var server = ServerLifecycleHooks.getCurrentServer();
-        if (server != null) server.halt(false);
+        if (FMLEnvironment.dist.isClient() && server != null) OnClient.quit(); // the world is saved, then the whole game ends
+        else if (server != null) server.halt(false);
         else System.exit(exitCode);
     }
 
