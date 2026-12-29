@@ -81,7 +81,7 @@ public final class NameTags1144 {
     public static void superNameTag(Object renderer, Entity entity, String text, double x, double y, double z, int distance) {
         if (tooFar(entity, distance)) return;
         Render1144.emit(x, y, z, (pose, buffers, light) -> Renderers1144.superCall(renderer, "renderNameTag", Handles.NAME_TAG.type().dropParameterTypes(0, 1),
-                entity, text(text), pose, buffers, light, Client1152.frame()));
+                entity, text(text), pose, buffers, light, Client1152.entityFrame(entity)));
     }
 
     /** {@code super.renderNameTags(entity, x, y, z, text, distanceSqr)}. */
@@ -109,7 +109,7 @@ public final class NameTags1144 {
         if (tooFar(entity, distance)) return;
         Render1144.emit(x, y, z, (pose, buffers, light) -> {
             try {
-                Handles.NAME_TAG.invoke(renderer, entity, name, pose, buffers, light, Client1152.frame());
+                Handles.NAME_TAG.invoke(renderer, entity, name, pose, buffers, light, Client1152.entityFrame(entity));
             } catch (Throwable t) {
                 throw unchecked(t);
             }

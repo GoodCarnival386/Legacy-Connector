@@ -35,10 +35,7 @@ public final class SideOnlyStripper {
      * dedicated server without them registers other keys than its clients (the join fails with "registries with unknown keys").
      */
     private static boolean listsSubtypes(MethodNode m) {
-        return switch (m.name) {
-            case "getSubBlocks", "getSubItems", "func_149666_a", "func_150895_a" -> true;
-            default -> false;
-        };
+        return ListingHooks.isListing(m.name);
     }
 
     /**
@@ -58,7 +55,7 @@ public final class SideOnlyStripper {
     }
 
     /** True when the method's descriptor or code names a type of a {@code client} package (the game's, Forge's, FML's or the mod's own). */
-    private static boolean namesClientClass(MethodNode m) {
+    static boolean namesClientClass(MethodNode m) {
         if (m.desc.contains("/client/") || m.signature != null && m.signature.contains("/client/")) return true;
         if (m.instructions == null) return false;
         for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
@@ -179,7 +176,7 @@ public final class SideOnlyStripper {
             Set<String> keepMethods = new HashSet<>();
             Set<String> keepFields = new HashSet<>(listingFields(node));
             for (MethodNode m : node.methods) {
-                if (registersIcons(m) && onlyTouchesCommonTypes(node, m, shimPrefix) || !listsSubtypes(m) && listingHelper(m)) {
+                if (registersIcons(m) && onlyTouchesCommonTypes(node, m, shimPrefix) || !listsSubtypes(m) && (listingHelper(m) || ListingHooks.isHook(m))) {
                     keepMethods.add(m.name + m.desc);
                     keepFields.addAll(ownFieldsUsed(node, m));
                 }
