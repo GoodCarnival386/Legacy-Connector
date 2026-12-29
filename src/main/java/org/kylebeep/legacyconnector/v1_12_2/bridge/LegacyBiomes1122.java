@@ -341,9 +341,8 @@ public final class LegacyBiomes1122 {
 
     static boolean hasOwnSurface(Biome legacy) {
         try {
-            return org.kylebeep.legacyconnector.util.Declared.publicMethod(legacy.getClass(), "genTerrainBlocks", legacyconnector.v1_12_2.net.minecraft.world.World.class,
-                    java.util.Random.class, legacyconnector.v1_12_2.net.minecraft.world.chunk.ChunkPrimer.class, int.class, int.class, double.class)
-                    .getDeclaringClass() != Biome.class;
+            return org.kylebeep.legacyconnector.util.Declared.publicOwner(legacy.getClass(), "genTerrainBlocks", legacyconnector.v1_12_2.net.minecraft.world.World.class,
+                    java.util.Random.class, legacyconnector.v1_12_2.net.minecraft.world.chunk.ChunkPrimer.class, int.class, int.class, double.class) != Biome.class;
         } catch (NoSuchMethodException | LinkageError e) {
             return false;
         }

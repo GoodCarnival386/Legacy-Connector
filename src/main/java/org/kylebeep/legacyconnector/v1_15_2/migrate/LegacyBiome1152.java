@@ -114,7 +114,7 @@ public class LegacyBiome1152 extends Biome {
 
     private boolean overridden(String name, Class<?>... parameters) {
         try {
-            Class<?> owner = Declared.publicMethod(getClass(), name, parameters).getDeclaringClass();
+            Class<?> owner = Declared.publicOwner(getClass(), name, parameters);
             return owner != Biome.class && owner != LegacyBiome1152.class;
         } catch (ReflectiveOperationException | LinkageError e) {
             return false;

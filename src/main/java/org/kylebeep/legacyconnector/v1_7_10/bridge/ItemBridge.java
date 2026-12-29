@@ -1448,9 +1448,11 @@ public final class ItemBridge {
     private static List<Integer> discoverMetas(Item item) {
         if (lastAttempt || allInitDone) return listMetas(item);
         Item outer = discovering;
+        boolean counted = item.mcc$damageCounter;
         List<Integer> metas = new ArrayList<>();
         if (!org.kylebeep.legacyconnector.core.RegistryWalk.asks(item, () -> metas.addAll(listMetas(item)))) return metas;
         discovering = outer;
+        item.mcc$damageCounter = counted; // judged by a list that ended
         discoveryPartial = false;
         discoveryFailed = true; // asked again
         return new ArrayList<>(List.of(0));
