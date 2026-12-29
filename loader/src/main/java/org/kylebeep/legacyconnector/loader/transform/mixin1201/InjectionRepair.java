@@ -1147,6 +1147,11 @@ public final class InjectionRepair {
             if (at == null) continue;
             String target = string(at, "target");
             String sel = onlySelector(methods, hosts, target);
+            if (target != null && sel == null && methods != null && methods.size() > 1) {
+                // one handler for several methods, each put back with the same call: the call keeps its arguments, so Mixin picks the same one
+                changed |= scopedCall(a, hosts, null, id, counts);
+                continue;
+            }
             if (target == null || sel == null) continue;
             Matcher m = SELECTOR.matcher(sel);
             if (!m.matches()) continue;
