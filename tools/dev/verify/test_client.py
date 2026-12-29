@@ -324,6 +324,61 @@ class ServerTest(unittest.TestCase):
         with self.assertRaises(client.ScenarioError):
             client.parse_scenario("t", "server: abc\nwait 1\n")
 
+    def test_serverrestart_needs_a_server(self):
+        sc = client.parse_scenario("t", "server:\nconnect\nserverrestart\n")
+        self.assertEqual("serverrestart", sc.steps[1].kind)
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("t", "serverrestart\n")
+
+    def restarted(self, saves):
+        """A stand-in server process restarted once: (what restart answered, the server, its result folder's files)."""
+        import sys
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            os = client.os
+            server = client.Server(os.path.join(d, "game"), 25760)
+            os.makedirs(os.path.join(server.dir, "world"))
+            out = os.path.join(d, "out")
+            os.makedirs(out)
+            server.log = os.path.join(out, "server.log")
+            server.env = dict(os.environ)
+            os.makedirs(os.path.join(server.dir, "logs"))
+            server.cmd = [sys.executable, "-c", "import sys; print('[x]: Done (1s)', flush=True); sys.stdin.readline(); "
+                          "open('logs/latest.log', 'w').write(%r)" % ("ThreadedAnvilChunkStorage: All dimensions are saved" if saves else "Stopping server")]
+            server.launch(60)
+            first = server.proc.pid
+            bad = server.restart(60)
+            running = server.proc.poll() is None
+            new = server.proc.pid != first
+            server.stop()
+            return bad, running and new, os.path.isdir(os.path.join(server.dir, "world")), sorted(os.listdir(out))
+
+    def test_a_restart_is_a_new_process_on_the_same_world(self):
+        self.assertEqual((None, True, True, ["server-latest.log", "server-start1-latest.log", "server-start1.log", "server.log"]), self.restarted(True))
+
+    def test_a_server_that_did_not_save_fails_the_restart(self):
+        bad, running, world, _ = self.restarted(False)
+        self.assertIn("without saving its world", bad)
+        self.assertFalse(running)
+        self.assertTrue(world)
+
+    def test_the_client_leaves_before_the_server_stops_and_joins_again(self):
+        done = []
+
+        class Cl:
+            def send(self, text, timeout):
+                done.append(text)
+                return "ok" if text == "title" else "connected 127.0.0.1:25760"
+
+        class Srv:
+            port = 25760
+
+            def restart(self, timeout):
+                done.append("restart")
+
+        self.assertIsNone(client.run_step(Cl(), client.Step("serverrestart", "serverrestart", 1), Srv()))
+        self.assertEqual(["title", "restart", "connect 127.0.0.1:25760"], done)
+
     def test_server_properties(self):
         props = client.server_properties(25760, "minecraft:flat")
         self.assertIn("server-port=25760", props)
