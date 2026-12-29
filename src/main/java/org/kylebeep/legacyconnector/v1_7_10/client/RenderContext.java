@@ -1447,10 +1447,40 @@ public final class RenderContext {
         return gui(s) != null && !s.depthTest;
     }
 
-    /** gui.fill, over everything already drawn when the legacy code runs without depth testing. */
+    /** gui.fill in exactly this colour, over everything already drawn when the legacy code runs without depth testing. */
     public static void mcc$fill(GuiGraphics gui, int x1, int y1, int x2, int y2, int color) {
-        if (mcc$guiDepthOff()) gui.fill(net.minecraft.client.renderer.RenderType.guiOverlay(), x1, y1, x2, y2, color);
-        else gui.fill(x1, y1, x2, y2, color);
+        mcc$unmodulated(gui, () -> {
+            if (mcc$guiDepthOff()) gui.fill(net.minecraft.client.renderer.RenderType.guiOverlay(), x1, y1, x2, y2, color);
+            else gui.fill(x1, y1, x2, y2, color);
+        });
+    }
+
+    /**
+     * 1.7.10's and 1.12.2's drawRect/drawGradientRect set their own colour, so a glColor4f left behind by earlier drawing never touched them.
+     * The modern fill is multiplied by the shader colour at flush time: a pulsing panel (glColor4f(.5,.5,.5,alpha)) turned the
+     * black name field of a book binder translucent. The fill is drawn with a white shader colour and flushed before the colour returns.
+     */
+    public static void mcc$unmodulated(GuiGraphics gui, Runnable draw) {
+        float[] before = mcc$beginText(gui);
+        try {
+            draw.run();
+        } finally {
+            mcc$endText(gui, before);
+        }
+    }
+
+    /**
+     * A textured rectangle drawn while GL_TEXTURE_2D is off is a flat one in the current colour (a translucent background behind a line of text).
+     * True when it was drawn here; false when the texture is on and the caller draws it.
+     */
+    public static boolean mcc$flat(GuiGraphics gui, float x, float y, float z, int width, int height) {
+        if (texture2dEnabled()) return false;
+        var pose = gui.pose();
+        pose.pushPose();
+        pose.translate(x, y, z);
+        mcc$fill(gui, 0, 0, width, height, argb());
+        pose.popPose();
+        return true;
     }
 
     /**
