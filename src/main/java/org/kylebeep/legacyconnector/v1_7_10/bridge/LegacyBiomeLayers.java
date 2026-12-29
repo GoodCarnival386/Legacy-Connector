@@ -52,7 +52,10 @@ public final class LegacyBiomeLayers {
     private final long seed;
     volatile GenLayer layer;
     private final Map<Integer, Holder<Biome>> biomes;
-    private final Map<Long, int[]> regions = new ConcurrentHashMap<>();
+    private final Map<Long, Region> regions = new ConcurrentHashMap<>();
+
+    /** A piece of the map and the layers that drew it: a piece of the stack that stands in before the overworld exists may be finished after it does. */
+    private record Region(GenLayer by, int[] ids) {}
 
     LegacyBiomeLayers(MinecraftServer server, WorldType type, long seed, Map<Integer, Holder<Biome>> biomes) {
         this.server = server;
@@ -234,14 +237,19 @@ public final class LegacyBiomeLayers {
         int rx = Math.floorDiv(x, REGION);
         int rz = Math.floorDiv(z, REGION);
         long key = ((long) rx << 32) ^ (rz & 0xFFFFFFFFL);
-        int[] region = regions.get(key);
-        if (region == null) {
+        Region region = regions.get(key);
+        GenLayer now = layer;
+        if (region == null || now != null && region.by != now) {
             GenLayer l = layer();
             synchronized (l) { // legacy layers keep per-call state and are not thread-safe
-                region = regions.computeIfAbsent(key, k -> l.getInts(rx * REGION, rz * REGION, REGION, REGION).clone()); // it may hand out an array it writes again
+                region = regions.get(key);
+                if (region == null || region.by != l) {
+                    region = new Region(l, l.getInts(rx * REGION, rz * REGION, REGION, REGION).clone()); // it may hand out an array it writes again
+                    regions.put(key, region);
+                }
             }
             if (regions.size() > 4096) regions.clear();
         }
-        return region[Math.floorMod(x, REGION) + Math.floorMod(z, REGION) * REGION];
+        return region.ids[Math.floorMod(x, REGION) + Math.floorMod(z, REGION) * REGION];
     }
 }
