@@ -337,6 +337,24 @@ public final class PixelTransfer {
         }
     }
 
+    /** Pixels for the driver, their rows one after another. */
+    public record Upload(int format, int type, ByteBuffer pixels) {}
+
+    /**
+     * The pixels of a texture upload the driver cannot read itself: a transfer or a map is set, or they are indices into the maps; null for all others. A depth
+     * stays a depth and knows only its own scale and bias.
+     */
+    public static Upload upload(ByteBuffer data, int width, int height, int format, int type) {
+        boolean depth = format == GL11.GL_DEPTH_COMPONENT;
+        if (depth ? SCALE[4] == 1 && BIAS[4] == 0 : format != GL11.GL_COLOR_INDEX && !active()) return null;
+        float[] read = read(data, width, height, format, type, Store.current());
+        if (read == null) return null;
+        if (!depth) return new Upload(GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, bytes(read));
+        ByteBuffer out = ByteBuffer.allocateDirect(read.length).order(ByteOrder.nativeOrder());
+        for (int i = 0; i < read.length; i += 4) out.putFloat(i, read[i]);
+        return new Upload(GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, out);
+    }
+
     /** {@link #read} as bytes red to alpha in a buffer the driver takes as GL_RGBA and GL_UNSIGNED_BYTE with rows one after another. */
     public static ByteBuffer bytes(float[] rgba) {
         ByteBuffer out = ByteBuffer.allocateDirect(rgba.length).order(ByteOrder.nativeOrder());
