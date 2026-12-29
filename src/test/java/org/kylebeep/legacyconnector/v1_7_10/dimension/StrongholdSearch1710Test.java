@@ -109,4 +109,54 @@ class StrongholdSearch1710Test {
         assertEquals(places(layered(), false), places(layered(), true));
     }
 
+    private static final class PlainLayer extends GenLayer {
+        PlainLayer() {
+            super(5L);
+        }
+
+        @Override
+        public int[] getInts(int x, int z, int w, int h) {
+            int[] out = new int[w * h];
+            java.util.Arrays.fill(out, BiomeGenBase.plains.biomeID);
+            return out;
+        }
+    }
+
+    /** A mod's manager that lets one caller in at a time. */
+    private static final class OneAtATimeManager extends WorldChunkManager {
+        OneAtATimeManager(GenLayer layer) {
+            super(1L, WorldType.DEFAULT);
+            genBiomes = biomeIndexLayer = layer;
+        }
+
+        @Override
+        public synchronized BiomeGenBase[] getBiomeGenAt(BiomeGenBase[] out, int x, int z, int w, int h, boolean cache) {
+            return super.getBiomeGenAt(out, x, z, w, h, cache);
+        }
+    }
+
+    /** A generator has the manager and asks for a column while another thread asks through a biome cache: neither may wait for the other's lock. */
+    @Test
+    void aManagerWithLocksOfItsOwnDoesNotStopTheWorld() throws Exception {
+        GameForTests.boot();
+        for (GenLayer layer : List.of(new PlainLayer(), new DrawingLayer())) {
+            var manager = new OneAtATimeManager(layer);
+            var cache = new BiomeCache(manager);
+            var asking = new Thread(() -> cache.getBiomeGenAt(1000, 1000), "biome cache");
+            var generating = new Thread(() -> {
+                synchronized (manager) {
+                    asking.start();
+                    while (asking.getState() != Thread.State.BLOCKED) Thread.onSpinWait(); // it stands before the manager
+                    manager.getBiomeGenAt(0, 0);
+                }
+            }, "generator");
+            asking.setDaemon(true);
+            generating.setDaemon(true);
+            generating.start();
+            generating.join(30_000);
+            assertEquals(Thread.State.TERMINATED, generating.getState(), layer.getClass().getSimpleName());
+            asking.join(30_000);
+            assertEquals(Thread.State.TERMINATED, asking.getState(), layer.getClass().getSimpleName());
+        }
+    }
 }

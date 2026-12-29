@@ -93,13 +93,23 @@ public final class LayerRandoms {
      * @param lock held meanwhile, but only when there are randoms to exchange
      */
     public <T> T area(Object root, Object lock, int x, int z, int w, int h, Supplier<T> map) {
+        return area(root, lock, lock, x, z, w, h, map);
+    }
+
+    /**
+     * As above with two locks, taken in this order and again only when there are randoms to exchange: a map without them runs a mod's code, which may have
+     * locks of its own, and must hold none of ours.
+     */
+    public <T> T area(Object root, Object lock, Object inner, int x, int z, int w, int h, Supplier<T> map) {
         List<Object> all = reached(root);
         if (all.stream().noneMatch(OwnRandoms::hasPlain)) return map.get();
         long seed = 0;
         for (Object o : all) if (layerType.isInstance(o)) seed = mix(seed + layerSeed.applyAsLong(o));
         seed = mix(mix(mix(mix(seed + x) + z) + w) + h);
         synchronized (lock) {
-            return OwnRandoms.runPlain(all, seed, map);
+            synchronized (inner) {
+                return OwnRandoms.runPlain(all, seed, map);
+            }
         }
     }
 
