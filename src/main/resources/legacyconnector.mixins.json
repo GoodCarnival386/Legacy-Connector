@@ -291,6 +291,7 @@
     "WorldCarverReplaceableMixin",
     "CopyNameOwnHasNameLegacy1201Mixin",
     "EntityPortalWaitMixin",
+    "EntityEndPortalAsksMixin",
     "FoodDataEatLegacy1201Mixin",
     "CrossbowLoadLegacy1201Mixin",
     "PlayerEatLegacy1201Mixin",

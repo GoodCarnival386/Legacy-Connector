@@ -865,6 +865,7 @@ public final class MixinTargetCompat {
 
     /** {@code Entity.changeDimension(ServerLevel)} became {@code changeDimension(DimensionTransition)}: the destination level the old handler was handed. */
     public static net.minecraft.server.level.ServerLevel destinationLevel(net.minecraft.world.level.portal.DimensionTransition transition) {
+        org.kylebeep.legacyconnector.core.entity.EndPortalAsks.oldModAsked();
         return transition.newLevel();
     }
 
