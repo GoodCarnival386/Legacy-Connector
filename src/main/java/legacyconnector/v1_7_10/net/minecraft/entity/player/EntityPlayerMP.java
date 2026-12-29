@@ -300,4 +300,9 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
         var m = e.mcc$serverPlayer();
         if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.PLAYER_MP_RESPAWN_INVULNERABILITY.set(m, v);
     }
+
+    /** The fall bookkeeping of a move the client reported ({@code NetHandlerPlayServer} called it with the vertical movement). */
+    public void handleFalling(double y, boolean onGround) {
+        super.updateFallState(y, onGround);
+    }
 }

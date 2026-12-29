@@ -1758,7 +1758,21 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean containsAnyLiquid(AxisAlignedBB bb) {
-        return acc() != null && acc().containsAnyLiquid(bb.mcc$modern());
+        if (acc() == null) return false;
+        var box = bb.mcc$modern();
+        var p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int x = (int) Math.floor(box.minX); x < Math.ceil(box.maxX); x++) {
+            for (int y = (int) Math.floor(box.minY); y < Math.ceil(box.maxY); y++) {
+                for (int z = (int) Math.floor(box.minZ); z < Math.ceil(box.maxZ); z++) {
+                    p.set(x, y, z);
+                    IBlockState s = StatesBridge1122.toLegacy(mcc$state(p));
+                    // Forge: the block may answer for itself (one that holds water in a part of its space)
+                    Boolean own = s == null ? null : s.getBlock().isAABBInsideLiquid(this, new BlockPos(x, y, z), bb);
+                    if (own != null ? own : s != null && s.getMaterial().isLiquid() || !mcc$state(p).getFluidState().isEmpty()) return true;
+                }
+            }
+        }
+        return false;
     }
 
     public boolean isMaterialInBB(AxisAlignedBB bb, Material material) {

@@ -70,6 +70,14 @@ public class WorldRenderer {
         posXMinus = x - posXClip;
         posYMinus = y - posYClip;
         posZMinus = z - posZClip;
+        rendererBoundingBox = legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.getBoundingBox(x - 6.0F, y - 6.0F, z - 6.0F, x + 16 + 6.0F, y + 16 + 6.0F, z + 16 + 6.0F);
+    }
+
+    /** The section with a margin of 6 blocks, as 1.7.10 asked the view frustum about it. */
+    public legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB rendererBoundingBox;
+
+    public void updateInFrustum(legacyconnector.v1_7_10.net.minecraft.client.renderer.culling.ICamera camera) {
+        isInFrustum = camera.isBoundingBoxInFrustum(rendererBoundingBox);
     }
 
     /** Rebuilds the section's geometry: the modern renderer rebuilds it on its next pass. */
@@ -108,7 +116,7 @@ public class WorldRenderer {
     public void markDirty() {
         needsUpdate = true;
         var mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.levelRenderer == null || mc.level == null) return;
+        if (mc == null || mc.levelRenderer == null || mc.level == null) return;
         try {
             mc.levelRenderer.setSectionDirty(posX >> 4, posY >> 4, posZ >> 4);
         } catch (RuntimeException e) {

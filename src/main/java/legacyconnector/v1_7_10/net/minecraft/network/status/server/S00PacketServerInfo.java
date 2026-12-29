@@ -71,4 +71,23 @@ public class S00PacketServerInfo extends Packet {
         }
         data.writeStringToBuffer(json.toString());
     }
+
+    @Override
+    public void processPacket(legacyconnector.v1_7_10.net.minecraft.network.INetHandler handler) {
+        ((legacyconnector.v1_7_10.net.minecraft.network.status.INetHandlerStatusClient) handler).handleServerInfo(this);
+    }
+
+    /** The reply of a modern server, as 1.7.10's client read it. */
+    public static S00PacketServerInfo mcc$of(net.minecraft.network.protocol.status.ServerStatus status) {
+        ServerStatusResponse out = new ServerStatusResponse();
+        out.setServerDescription(legacyconnector.v1_7_10.net.minecraft.util.IChatComponent.mcc$fromModern(status.description()));
+        status.players().ifPresent(p -> {
+            var players = new ServerStatusResponse.PlayerCountData(p.max(), p.online());
+            players.setPlayers(p.sample().toArray(new com.mojang.authlib.GameProfile[0]));
+            out.setPlayerCountData(players);
+        });
+        status.version().ifPresent(v -> out.setProtocolVersionInfo(new ServerStatusResponse.MinecraftProtocolVersionIdentifier(v.name(), v.protocol())));
+        status.favicon().ifPresent(f -> out.setFavicon("data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(f.iconBytes())));
+        return new S00PacketServerInfo(out);
+    }
 }

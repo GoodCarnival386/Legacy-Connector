@@ -493,4 +493,18 @@ public class MinecraftServer implements ICommandSender, Runnable {
         }
         return out;
     }
+
+    /**
+     * Starts the server's thread. The game starts its own server's before a mod can see it, so this only does it for one that has not run yet; a server a mod
+     * made itself runs its {@link #run} on a thread of its own.
+     */
+    public void startServerThread() {
+        legacyconnector.v1_7_10.cpw.mods.fml.common.StartupQuery.reset();
+        if (mcc$server == null) {
+            new Thread(this, "Server thread").start();
+            return;
+        }
+        Thread thread = mcc$server.getRunningThread();
+        if (thread != null && thread.getState() == Thread.State.NEW) thread.start();
+    }
 }

@@ -32,10 +32,15 @@ public class Village implements legacyconnector.v1_12_2.net.minecraftforge.commo
     private int tickCounter;
     private int noBreedTicks;
 
+    /** What mods attached (AttachCapabilitiesEvent), or null. */
+    private final legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher capabilities;
+
     public Village() {
+        capabilities = legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.gatherCapabilities(this);
     }
 
     public Village(World world) {
+        capabilities = legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.gatherCapabilities(this);
         this.mcc$world = world;
     }
 
@@ -355,7 +360,7 @@ public class Village implements legacyconnector.v1_12_2.net.minecraftforge.commo
 
     /** Whether the village holds something the world's points of interest do not know. */
     boolean mcc$hasState() {
-        return noBreedTicks != 0 || !playerReputation.isEmpty() || !villageDoorInfoList.isEmpty();
+        return capabilities != null || noBreedTicks != 0 || !playerReputation.isEmpty() || !villageDoorInfoList.isEmpty();
     }
 
     /** 1.12.2's keys, without the counts and a meeting point's homes, which are taken from the world each time. */
@@ -391,6 +396,7 @@ public class Village implements legacyconnector.v1_12_2.net.minecraftforge.commo
             players.appendTag(player);
         });
         compound.setTag("Players", players);
+        if (capabilities != null) compound.setTag("ForgeCaps", capabilities.serializeNBT());
     }
 
     public void readVillageDataFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound compound) {
@@ -413,6 +419,7 @@ public class Village implements legacyconnector.v1_12_2.net.minecraftforge.commo
             var player = players.getCompoundTagAt(i);
             playerReputation.put(player.hasKey("UUID") ? java.util.UUID.fromString(player.getString("UUID")) : findUUID(player.getString("Name")), player.getInteger("S"));
         }
+        if (capabilities != null && compound.hasKey("ForgeCaps")) capabilities.deserializeNBT(compound.getCompoundTag("ForgeCaps"));
     }
 
     public boolean isAnnihilated() {
@@ -433,11 +440,11 @@ public class Village implements legacyconnector.v1_12_2.net.minecraftforge.commo
 
     public <T> T getCapability(legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<T> capability,
             legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing) {
-        return null;
+        return capabilities == null ? null : capabilities.getCapability(capability, facing);
     }
 
     public boolean hasCapability(legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<?> capability,
             legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing) {
-        return false;
+        return capabilities != null && capabilities.hasCapability(capability, facing);
     }
 }
