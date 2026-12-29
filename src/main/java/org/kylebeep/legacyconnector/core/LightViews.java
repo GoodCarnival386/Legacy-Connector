@@ -36,6 +36,17 @@ public final class LightViews {
         return view;
     }
 
+    /**
+     * What the game's own rule for a block's opacity may read, which goes by the block's shape: the level itself on its own thread; on the light engine's
+     * threads the chunks being lit. A hosted block's shape asks its legacy code, and a block read of the level there waits for the server thread, which
+     * waits for that light: a world with such a block at the edge of the lit land never finished loading.
+     */
+    public static BlockGetter forGame(BlockState state, BlockGetter level, BlockPos pos) {
+        if (!(level instanceof Level l) || onOwnThread(l)) return level;
+        BlockGetter view = forQuery(state, level, pos);
+        return view == null ? net.minecraft.world.level.EmptyBlockGetter.INSTANCE : view;
+    }
+
     private static boolean onOwnThread(Level level) {
         if (level instanceof net.minecraft.server.level.ServerLevel server) return server.getServer().isSameThread();
         return com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread();
