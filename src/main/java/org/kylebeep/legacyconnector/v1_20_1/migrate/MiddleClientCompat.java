@@ -69,6 +69,11 @@ public final class MiddleClientCompat {
         return player.getSkin().capeTexture();
     }
 
+    /** 1.20.1's body: {@code getCapeLocation() != null}. */
+    public static boolean isCapeLoaded(PlayerInfo info) {
+        return getCapeLocation(info) != null;
+    }
+
     public static boolean isCapeLoaded(AbstractClientPlayer player) {
         return player.getSkin().capeTexture() != null;
     }

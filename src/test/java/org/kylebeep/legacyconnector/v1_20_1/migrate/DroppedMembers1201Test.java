@@ -127,6 +127,19 @@ class DroppedMembers1201Test {
         assertThrows(IllegalArgumentException.class, () -> storage.deserializeNBT(StringTag.valueOf("42")));
     }
 
+    /** Forge kept suppliers in the list, vanilla instances: both become possible effects with their chance. */
+    @Test
+    void aFoodsOwnEffects() {
+        var speed = new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 40);
+        java.util.function.Supplier<net.minecraft.world.effect.MobEffectInstance> made = () -> speed;
+        var out = RecordFactories1201.possibleEffects(java.util.List.of(com.mojang.datafixers.util.Pair.of(speed, 0.5F), com.mojang.datafixers.util.Pair.of(made, 1F)));
+        assertEquals(2, out.size());
+        assertEquals(0.5F, out.get(0).probability());
+        assertEquals(speed, out.get(0).effect());
+        assertEquals(speed, out.get(1).effect());
+        assertTrue(RecordFactories1201.possibleEffects(null).isEmpty());
+    }
+
     @Test
     void aLootModifiersJson() {
         com.google.gson.JsonPrimitive json = new com.google.gson.JsonPrimitive("a");

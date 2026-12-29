@@ -476,6 +476,7 @@ net/minecraft/client/multiplayer/PlayerInfo	getModelName	()Ljava/lang/String;	Mi
 net/minecraft/client/multiplayer/PlayerInfo	getCapeLocation	()Lnet/minecraft/resources/ResourceLocation;	MiddleClientCompat	getCapeLocation
 net/minecraft/client/multiplayer/PlayerInfo	getElytraLocation	()Lnet/minecraft/resources/ResourceLocation;	MiddleClientCompat	getElytraLocation
 net/minecraft/client/multiplayer/PlayerInfo	isSkinLoaded	()Z	MiddleClientCompat	isSkinLoaded
+net/minecraft/client/multiplayer/PlayerInfo	isCapeLoaded	()Z	MiddleClientCompat	isCapeLoaded
 net/minecraft/client/player/AbstractClientPlayer	getModelName	()Ljava/lang/String;	MiddleClientCompat	getModelName
 net/minecraft/client/player/AbstractClientPlayer	getCloakTextureLocation	()Lnet/minecraft/resources/ResourceLocation;	MiddleClientCompat	getCloakTextureLocation
 net/minecraft/client/player/AbstractClientPlayer	isCapeLoaded	()Z	MiddleClientCompat	isCapeLoaded
@@ -2810,6 +2811,7 @@ net/minecraft/world/entity/animal/Cat	getResourceLocation	()Lnet/minecraft/resou
 net/minecraft/world/entity/ai/navigation/PathNavigation	isInLiquid	()Z	org/kylebeep/legacyconnector/v1_16_5/migrate/Pathing1165	isInLiquid	-
 net/minecraft/world/effect/MobEffectInstance	applyEffect	(Lnet/minecraft/world/entity/LivingEntity;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	applyEffect	-
 net/minecraft/world/entity/player/StackedContents	getBiggestCraftableStack	(Lnet/minecraft/world/item/crafting/Recipe;Lit/unimi/dsi/fastutil/ints/IntList;)I	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	biggestCraftableStack	-
+net/minecraft/world/entity/player/StackedContents	getBiggestCraftableStack	(Lnet/minecraft/world/item/crafting/Recipe;ILit/unimi/dsi/fastutil/ints/IntList;)I	=args	AbstractGaps1201.recipeHolder@0,1,2	(Lnet/minecraft/world/item/crafting/RecipeHolder;ILit/unimi/dsi/fastutil/ints/IntList;)I
 net/minecraft/world/entity/decoration/ArmorStand	brokenByPlayer	(Lnet/minecraft/world/damagesource/DamageSource;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	brokenByPlayer	-
 net/minecraft/world/item/SpawnEggItem	spawnsEntity	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/entity/EntityType;)Z	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	spawnsEntity	-
 net/minecraft/world/item/CrossbowItem	getArrow	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/AbstractArrow;	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	crossbowArrow	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/AbstractArrow;

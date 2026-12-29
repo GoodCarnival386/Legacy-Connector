@@ -5481,6 +5481,33 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(D)F", find(now, "test/OwnSprite", "getU").desc);
     }
 
+    /** Overrides whose old form 1.21.1 no longer calls: a keg's count, a combiner's grid, a food's own effects, a loot shulker's table. */
+    @Test
+    void recipeFoodAndLootOverridesAreAskedAgain() {
+        String recipe = "Lnet/minecraft/world/item/crafting/Recipe;", holder = "Lnet/minecraft/world/item/crafting/RecipeHolder;", ints = "Lit/unimi/dsi/fastutil/ints/IntList;";
+        String gaps = MIGRATE + "AbstractGaps1201";
+        String[][] rows = {
+                {"net/minecraft/recipebook/ServerPlaceRecipe", "placeRecipe", "(III" + recipe + "Ljava/util/Iterator;I)V", "placeRecipe",
+                        "(III" + holder + "Ljava/util/Iterator;I)V", gaps, "recipeValue"},
+                {"net/minecraft/world/entity/player/StackedContents", "getBiggestCraftableStack", "(" + recipe + "I" + ints + ")I", "getBiggestCraftableStack",
+                        "(" + holder + "I" + ints + ")I", gaps, "recipeValue"},
+                {"net/minecraft/world/food/FoodProperties", "getEffects", "()Ljava/util/List;", "effects", "()Ljava/util/List;", MIGRATE + "RecordFactories1201", "possibleEffects"},
+                {"net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity", "setLootTable", "(Lnet/minecraft/resources/ResourceLocation;J)V", "setLootTable",
+                        "(Lnet/minecraft/resources/ResourceKey;J)V", gaps, "lootTableLocation"}};
+        for (String[] r : rows) {
+            ClassNode c = cls("test/Own" + r[1], r[0]);
+            MethodNode old = method(c, ACC_PUBLIC, r[1], r[2]);
+            int answer = org.objectweb.asm.Type.getReturnType(r[2]).getOpcode(IRETURN);
+            if (answer == IRETURN) old.instructions.add(new InsnNode(ICONST_1));
+            else if (answer == ARETURN) old.instructions.add(new InsnNode(ACONST_NULL));
+            old.instructions.add(new InsnNode(answer));
+            apply(c);
+            MethodNode now = findDeclared(c, r[3], r[4]);
+            assertNotNull(find(now, r[5], r[6]), r[1]);
+            assertEquals(r[2], find(now, c.name, r[1]).desc);
+        }
+    }
+
     /** Members 1.21.1 dropped, called as twelve mods of the offline probe call them: each call has to end at a member that exists. */
     @Test
     void droppedMembersAreAnswered() {
