@@ -91,6 +91,24 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
         return out;
     }
 
+    /** Whether the mod has given this atlas to the texture manager. */
+    private volatile boolean mcc$loaded;
+
+    /**
+     * 1.7.10 loaded every texture again once all mods had started: an atlas a mod made before it registered its {@code TextureStitchEvent} handler
+     * got its icons only then.
+     */
+    public static void mcc$loadOwnAgain() {
+        for (TextureMap map : MOD_MAPS.values()) {
+            if (!map.mcc$loaded) continue;
+            try {
+                map.loadTexture(null);
+            } catch (RuntimeException | LinkageError e) {
+                logger.warn("Loading atlas {} again failed: {}", map.basePath, e.toString());
+            }
+        }
+    }
+
     /** The atlas of a sprite number: a mod's own, or the item atlas as 1.7.10 used for any type but blocks. */
     public static TextureMap mcc$forSpriteNumber(int spriteNumber, TextureMap blocks, TextureMap items) {
         if (spriteNumber == 0) return blocks;
@@ -190,6 +208,7 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
     @Override
     public void loadTexture(legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManager manager) {
         if (textureType == 0 || textureType == 1) return;
+        mcc$loaded = true;
         var bus = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
         bus.post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.TextureStitchEvent.Pre(this));
         for (var item : org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.modItems()) {
