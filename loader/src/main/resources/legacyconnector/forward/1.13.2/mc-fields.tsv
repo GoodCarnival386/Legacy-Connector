@@ -246,3 +246,5 @@ net/minecraft/world/level/levelgen/feature/Feature	NORMAL_TREE	Lorg/kylebeep/leg
 net/minecraft/world/level/levelgen/feature/Feature	MEGA_JUNGLE_TREE	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
 net/minecraft/world/level/levelgen/feature/Feature	MEGA_PINE_TREE	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
 net/minecraft/world/level/levelgen/feature/Feature	MEGA_SPRUCE_TREE	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
+# 1.13 typed the witch's hut as any structure
+net/minecraft/world/level/levelgen/feature/Feature	SWAMP_HUT	Lorg/kylebeep/legacyconnector/v1_17_1/world/structure/StructureFeature1171;	-	none	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132.swampHut
