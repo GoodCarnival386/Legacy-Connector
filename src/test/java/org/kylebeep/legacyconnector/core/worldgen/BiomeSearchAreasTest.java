@@ -40,6 +40,24 @@ class BiomeSearchAreasTest {
         assertFalse(new BiomeSearchAreas().worth(4), "a small search");
     }
 
+    /** ATG's biome layer writes into 32768 numbers, a stronghold's search is 225 x 225 blocks. */
+    @Test
+    void aMapThatCannotAnswerAnAreaIsAskedForItOnce() {
+        var areas = new BiomeSearchAreas();
+        int[] large = new int[1];
+        BiomeSearchAreas.Map<Integer> map = (x, z, w, h) -> {
+            if (w * h > 32768) {
+                large[0]++;
+                throw new ArrayIndexOutOfBoundsException(32768);
+            }
+            return area(x, z, w, h);
+        };
+        assertNull(areas.quarts(0, 0, 57, map, BiomeSearchAreasTest::biome));
+        Integer[] got = areas.quarts(0, 0, 57, map, BiomeSearchAreasTest::biome);
+        assertEquals(biome(30 * 4 + 2, 7 * 4 + 2), got[7 * 57 + 30]);
+        assertEquals(1, large[0]);
+    }
+
     /** Areas and points asked for in {@code searches} searches of a map that needs so long per question and per block; its cache asks for 256 blocks. */
     private static int[] asked(int searches, long perCall, long perBlock, long perColumn) {
         long[] now = new long[1];

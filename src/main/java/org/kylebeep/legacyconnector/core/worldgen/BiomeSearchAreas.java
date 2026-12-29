@@ -13,7 +13,8 @@ import net.minecraft.world.level.biome.Climate;
  * One old biome map's answers for the game's horizontal searches (128 strongholds of a new or loaded world, each over 225 x 225 blocks). An old
  * layer stack answers a whole area in one call for little more than one of the 16 x 16 pieces its cache asks for. The positions must stay what the
  * single columns give (they are worked out again at every load, and the strongholds of an existing world stand there), so every search compares a
- * piece of the area with them; a map whose two answers differ, or whose areas cost more than the columns, keeps the columns.
+ * piece of the area with them; a map whose two answers differ, or whose areas cost more than the columns, keeps the columns. So does one that cannot
+ * answer that much at once (layers that write into an array of a fixed size).
  *
  * <p>A map that works out every block by itself (noise, no layers) gains nothing from an area, but its cache asks for 16 x 16 blocks to answer the 16
  * a search wants of them. Such a map is asked for these blocks one by one.
@@ -94,7 +95,12 @@ public final class BiomeSearchAreas {
             for (int x = 0; x < PIECE; x++) piece[z * PIECE + x] = column.at(middle(qx + at + x), middle(qz + at + z));
         }
         long between = clock.getAsLong();
-        T[] out = way == area ? area(qx, qz, side, map) : points(qx, qz, side, map);
+        T[] out;
+        try {
+            out = way == area ? area(qx, qz, side, map) : points(qx, qz, side, map);
+        } catch (RuntimeException | LinkageError e) {
+            out = null; // asked once, not in each of the searches
+        }
         boolean same = out != null;
         for (int i = 0; same && i < piece.length; i++) same = piece[i] == out[(at + i / PIECE) * side + at + i % PIECE];
         long end = clock.getAsLong();
