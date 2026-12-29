@@ -47,11 +47,16 @@ public final class PackResources1192 {
 
     // ---- calls of the 1.19.2 members on any pack ----------------------------------------------------------------------------
 
+    // a mod's own pack is asked through the member it wrote, as its call did: what it takes (Dynamic Trees passes no pack type for its trees) is its own
+    // matter, and the way through the 1.21.1 member would ask more of the pack than 1.19.2 did
+
     public static boolean hasResource(PackResources pack, PackType type, ResourceLocation id) {
+        if (pack instanceof Has has) return has.hasResource(type, id);
         return pack.getResource(type, id) != null;
     }
 
     public static InputStream getResource(PackResources pack, PackType type, ResourceLocation id) throws IOException {
+        if (pack instanceof Open open) return open.getResource(type, id);
         IoSupplier<InputStream> supplier = pack.getResource(type, id);
         if (supplier == null) throw new FileNotFoundException(type.getDirectory() + "/" + id.getNamespace() + "/" + id.getPath() + " in " + pack.packId());
         return supplier.get();
@@ -90,9 +95,10 @@ public final class PackResources1192 {
         Collection<ResourceLocation> ids = ((Listing) self).getResources(type, namespace, org.kylebeep.legacyconnector.v1_20_1.migrate.PackPaths1201.path(type, path),
                 id -> true);
         if (ids == null) return;
-        PackResources pack = (PackResources) self;
         for (ResourceLocation id : ids) {
-            IoSupplier<InputStream> supplier = pack.getResource(type, id);
+            // 1.19.2's resource manager opened a listed file with the pack's getResource and never asked hasResource first: a pack that keeps its files
+            // apart from data and assets lists and opens them with no pack type (Dynamic Trees), and the base class's hasResource needs one
+            IoSupplier<InputStream> supplier = self instanceof Open open ? () -> open.getResource(type, id) : ((PackResources) self).getResource(type, id);
             if (supplier != null) listed(type, path, id, supplier, out);
         }
     }
