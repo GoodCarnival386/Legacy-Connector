@@ -1,10 +1,11 @@
 # A 1.14.4 mod whose block entity renderers share a base class of the mod's own (Vampirism): the pedestal shows its item, the village totem its beam.
 # Run: tools/dev/verify-client.sh vampirism1144-renderer-base with SEARCH_EXTRA=<test jars>
 # Pictures: -pedestals: a diamond block, a sword and a golden apple float over three pedestals; -pedestals-again: the same after the resources were read
-#   again; -totem: the light beam over the village's totem.
+#   again; -totem: the light beam over the totem of a village, the four beds and the
+#   villagers beside it in their places.
 failures: all
 mods: 1.14.4 Vampirism-1.14.4
-world: minecraft:normal
+world: minecraft:flat
 cmd /gamerule doMobSpawning false
 cmd /gamerule doDaylightCycle false
 cmd /gamerule doWeatherCycle false
@@ -43,17 +44,32 @@ wait 200
 expect within 60 ^null$ :: String(mc.getOverlay())
 wait 40
 shot pedestals-again
-# the village of the fixed seed; its totem, or one set there when the houses fell out without
+# a village as the mod counts one: four beds, two places to work, four villagers, and the totem among them. shouldRenderBeam climbs to 1 only while the
+# totem's renderer asks for it every frame
 cmd /gamemode spectator @s
-cmd /tp @s -5108 110 -5424
-wait 400
-js totem=null; findTotem=function(){var L=server.overworld(),r=null;server.executeBlocking(function(){for(var c=-326;c<=-312;c++)for(var d=-346;d<=-332;d++){L.getChunk(c,d).getBlockEntities().forEach(function(p,b){if(String(b.getClass().getName()).indexOf("TotemTileEntity")>=0)r=p.immutable();});}});totem=r;return r==null?"none":"totem "+r.getX()+" "+r.getY()+" "+r.getZ();}; 'ready'
-js findTotem()
-js var L0=server.overworld(); if(totem==null){var H0=Java.type("net.minecraft.world.level.levelgen.Heightmap$Types"),y0=L0.getHeight(H0.WORLD_SURFACE,-5108,-5424);var S0=server.createCommandSourceStack();server.executeBlocking(function(){server.getCommands().performPrefixedCommand(S0,"setblock -5108 "+y0+" -5424 vampirism:totem_base");server.getCommands().performPrefixedCommand(S0,"setblock -5108 "+(y0+1)+" -5424 vampirism:totem_top_vampirism_vampire");});} findTotem()
-expect ^totem :: findTotem()
-js var S1=server.createCommandSourceStack(); server.executeBlocking(function(){server.getCommands().performPrefixedCommand(S1,"tp @a "+(totem.getX()+0.5)+" "+(totem.getY()+9)+" "+(totem.getZ()+16.5)+" 180 12");}); 'at the totem'
-wait 300
-js var w=null; mc.level.getChunkAt(totem).getBlockEntities().forEach(function(p,b){if(p.equals(totem)){var m=b.getClass().getMethod("shouldRenderBeam");w=m.invoke(b);}}); 'beam '+w
+cmd /tp @s 3.5 206 2.5 180 5
+wait 40
+cmd /fill -8 199 -24 14 199 -10 minecraft:smooth_stone
+cmd /setblock -6 200 -17 minecraft:red_bed[part=foot,facing=north]
+cmd /setblock -6 200 -18 minecraft:red_bed[part=head,facing=north]
+cmd /setblock -4 200 -17 minecraft:red_bed[part=foot,facing=north]
+cmd /setblock -4 200 -18 minecraft:red_bed[part=head,facing=north]
+cmd /setblock -2 200 -17 minecraft:red_bed[part=foot,facing=north]
+cmd /setblock -2 200 -18 minecraft:red_bed[part=head,facing=north]
+cmd /setblock 0 200 -17 minecraft:red_bed[part=foot,facing=north]
+cmd /setblock 0 200 -18 minecraft:red_bed[part=head,facing=north]
+cmd /setblock 6 200 -18 minecraft:composter
+cmd /setblock 8 200 -18 minecraft:composter
+cmd /summon minecraft:villager 6.5 200 -14.5 {NoAI:1b,Invulnerable:1b,PersistenceRequired:1b,Silent:1b}
+cmd /summon minecraft:villager 8.5 200 -14.5 {NoAI:1b,Invulnerable:1b,PersistenceRequired:1b,Silent:1b}
+cmd /summon minecraft:villager 10.5 200 -14.5 {NoAI:1b,Invulnerable:1b,PersistenceRequired:1b,Silent:1b}
+cmd /summon minecraft:villager 12.5 200 -14.5 {NoAI:1b,Invulnerable:1b,PersistenceRequired:1b,Silent:1b}
+cmd /setblock 3 200 -16 vampirism:totem_base
+cmd /setblock 3 201 -16 vampirism:totem_top_vampirism_vampire
+wait 200
+js beam=function(){var w='none';var b=mc.level.getBlockEntity(new pos(3,201,-16));w=b.getClass().getMethod("shouldRenderBeam").invoke(b);return "beam "+Number(w).toFixed(2);}; 'ready'
+expect within 30 ^beam 1.00$ :: beam()
+js var o=[];mc.level.entitiesForRendering().forEach(function(e){if(e!==mc.player)o.push(e.getType().toShortString()+' '+e.getX().toFixed(1)+' '+e.getY().toFixed(1)+' '+e.getZ().toFixed(1));}); 'mobs '+o.sort().join(', ')
 shot totem
 js mc.options.hideGui=false; 'hud'
 logabsent left out from now on
