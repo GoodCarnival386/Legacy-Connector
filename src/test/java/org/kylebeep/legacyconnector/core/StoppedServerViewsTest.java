@@ -421,4 +421,45 @@ class StoppedServerViewsTest {
             assertEquals(3.5F, seven != null ? seven.getSaturationLevel() : twelve.getSaturationLevel());
         }
     }
+
+    /** The game's border is listened to by the server's player list: a kept world must not lead there. */
+    @Test
+    void theBorderOfAKeptWorldStaysWithoutTheServer() throws Exception {
+        var server = Allocated.of(DedicatedServer.class);
+        ServerLevel level = level(server);
+        var border = new net.minecraft.world.level.border.WorldBorder();
+        Allocated.set(level, net.minecraft.world.level.Level.class, "worldBorder", border);
+        border.setCenter(12, -7);
+        border.setSize(300);
+        border.setWarningBlocks(9);
+        var world = new legacyconnector.v1_12_2.net.minecraft.world.World(level) {};
+        var old = world.getWorldBorder();
+        assertSame(border, old.mcc$modern());
+        StoppedServerViews.letGo(server);
+        var ref = new WeakReference<>(border);
+        Allocated.set(level, net.minecraft.world.level.Level.class, "worldBorder", null);
+        border = null;
+        assertTrue(collected(ref), "the kept world holds the border of the stopped server");
+        assertSame(old, world.getWorldBorder());
+        assertEquals(12, old.getCenterX());
+        assertEquals(-7, old.getCenterZ());
+        assertEquals(300, old.getDiameter());
+        assertEquals(9, old.getWarningDistance());
+    }
+
+    @Test
+    void theCooldownsOfAKeptPlayerStayWithoutThePlayer() throws Exception {
+        var pearl = net.minecraft.world.item.Items.ENDER_PEARL;
+        var own = new net.minecraft.world.item.ItemCooldowns();
+        for (int i = 0; i < 5; i++) own.tick();
+        own.addCooldown(pearl, 20);
+        for (int i = 0; i < 5; i++) own.tick();
+        var tracker = legacyconnector.v1_12_2.net.minecraft.util.CooldownTracker.mcc$of(own);
+        tracker.mcc$left();
+        var f = legacyconnector.v1_12_2.net.minecraft.util.CooldownTracker.class.getDeclaredField("modern");
+        f.setAccessible(true);
+        var last = (net.minecraft.world.item.ItemCooldowns) f.get(tracker);
+        assertFalse(last == own, "the kept player's cooldowns lead to the player who left");
+        assertEquals(0.75F, last.getCooldownPercent(pearl, 0));
+    }
 }

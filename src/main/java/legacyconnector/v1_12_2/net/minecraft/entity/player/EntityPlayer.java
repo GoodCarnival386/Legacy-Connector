@@ -124,6 +124,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
         mcc$get$inventory(this).mcc$left();
         mcc$get$capabilities(this).mcc$left();
         getFoodStats().mcc$left();
+        if (mcc$cooldowns != null) mcc$cooldowns.mcc$left();
         super.mcc$left();
     }
 
