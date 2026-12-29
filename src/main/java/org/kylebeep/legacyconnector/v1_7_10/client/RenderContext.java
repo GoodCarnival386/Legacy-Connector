@@ -40,7 +40,7 @@ public final class RenderContext {
     }
 
     /** {@code open}: the matrices this frame's legacy code pushed and has not popped yet (what the frame may still pop at its end). */
-    private record Frame(GuiGraphics gui, PoseStack pose, MultiBufferSource buffers, int light, int overlay, PoseStack.Pose base, boolean locked,
+    record Frame(GuiGraphics gui, PoseStack pose, MultiBufferSource buffers, int light, int overlay, PoseStack.Pose base, boolean locked,
             int kind, boolean exactDepthState, int[] open, boolean isolated, DrawOrder order) {
         Frame(GuiGraphics gui, PoseStack pose, MultiBufferSource buffers, int light, int overlay, PoseStack.Pose base, boolean locked, int kind) {
             this(gui, pose, buffers, light, overlay, base, locked, kind, false, new int[1], false);
@@ -154,6 +154,8 @@ public final class RenderContext {
         float r = 1, g = 1, b = 1, a = 1;
         /** While a display list is baked: 1 until the list sets a colour itself, 2 after; 0 when none is. {@link #bakeColorDep}: it read the colour it was called with first. */
         int bakeColor;
+        /** While a list is baked: it set something of its own that no {@link BakeState} holds (see {@link #unkept}). */
+        boolean bakeOwn;
         boolean bakeColorDep;
         /** While a display list is baked: the light directions in the list's own space, and whether a colour was made for them ({@link LitTint}). */
         org.joml.Vector3f[] bakeLights;
@@ -922,6 +924,7 @@ public final class RenderContext {
     public static void mcc$clipPlane(int index, double a, double b, double c, double d) {
         if (index < 0 || index >= 6) return;
         State s = st();
+        s.bakeOwn = true;
         PoseStack p = pose();
         org.joml.Matrix4f m = p == null ? new org.joml.Matrix4f() : new org.joml.Matrix4f(p.last().pose());
         if (p != null && s.projection == null && RenderSystem.isOnRenderThread()) m.mulLocal(RenderSystem.getModelViewMatrix());
@@ -946,6 +949,7 @@ public final class RenderContext {
         State s = st();
         int mask = on ? s.clipMask | (1 << index) : s.clipMask & ~(1 << index);
         if (mask == s.clipMask) return;
+        s.bakeOwn = true;
         s.clipMask = mask;
         clipChanged(s);
     }
@@ -964,6 +968,7 @@ public final class RenderContext {
     public static void mcc$colorSum(boolean on) {
         State s = st();
         if (s.colorSum == on) return;
+        s.bakeOwn = true;
         s.colorSum = on;
         clipChanged(s);
     }
@@ -975,6 +980,7 @@ public final class RenderContext {
     /** {@code glSecondaryColor3}: added to what is drawn while GL_COLOR_SUM is on; one colour for a draw, the one set last. */
     public static void mcc$secondaryColor(float r, float g, float b) {
         State s = st();
+        s.bakeOwn = true;
         r = Math.max(0, Math.min(1, r));
         g = Math.max(0, Math.min(1, g));
         b = Math.max(0, Math.min(1, b));
@@ -991,6 +997,7 @@ public final class RenderContext {
     public static void mcc$fogSource(int source) {
         State s = st();
         if (s.fogCoord == (source == GL_FOG_COORD)) return;
+        s.bakeOwn = true;
         s.fogCoord = source == GL_FOG_COORD;
         clipChanged(s);
     }
@@ -998,6 +1005,7 @@ public final class RenderContext {
     /** {@code glFogCoord}: one for a draw, the one set last. */
     public static void mcc$fogCoord(float at) {
         State s = st();
+        s.bakeOwn = true;
         if (s.fogAt == at) return;
         s.fogAt = at;
         if (s.fogCoord) clipChanged(s);
@@ -1007,6 +1015,7 @@ public final class RenderContext {
     public static void mcc$polygonStipple(boolean on) {
         State s = st();
         if (s.polygonStipple == on) return;
+        s.bakeOwn = true;
         s.polygonStipple = on;
         clipChanged(s);
     }
@@ -1018,6 +1027,7 @@ public final class RenderContext {
     /** {@code glPolygonStipple}: 32 rows from the bottom up, the left pixel in the highest bit. */
     public static void mcc$stipplePattern(int[] rows) {
         State s = st();
+        s.bakeOwn = true;
         if (java.util.Arrays.equals(s.stippleRows, rows)) return;
         System.arraycopy(rows, 0, s.stippleRows, 0, 32);
         if (s.polygonStipple) clipChanged(s);
@@ -3001,6 +3011,7 @@ public final class RenderContext {
         if (s == null) return;
         int m = s.mask();
         int current = st.activeUnit;
+        boolean own = st.bakeOwn; // what is put back below is the caller's
         st.activeUnit = 0; // GL_TEXTURE_2D below is the main texture's
         if ((m & (GL_ENABLE_BIT | GL_TEXTURE_BIT)) != 0) {
             enable(3553, s.texture2d()); // GL_TEXTURE_2D
@@ -3093,6 +3104,7 @@ public final class RenderContext {
             st.sheet = s.sheet();
         }
         st.activeUnit = (m & GL_TEXTURE_BIT) != 0 ? s.activeUnit() : current;
+        st.bakeOwn = own;
     }
 
     private static void enable(int cap, boolean on) {
@@ -3349,8 +3361,8 @@ public final class RenderContext {
             boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat, LegacyFog.WorldFog worldFog,
             LegacyFog.SkyFog skyFog, boolean projected) {}
 
-    /** Calls that could not be baked by reason (1 no frame, 2 screen, 3 no buffers, 4 capture, 5 projection, 6 texture matrix, 7 texgen, 8 bounds, 9 matrix mode, 10 texture unit, 11 glBegin open, 12 item, 13 nested frames, 14 shadow pass); racy counts for logs. */
-    static final int[] NOT_ELIGIBLE = new int[15];
+    /** Calls that could not be baked by reason (1 no frame, 2 screen, 3 no buffers, 4 capture, 5 projection, 6 texture matrix, 7 texgen, 8 bounds, 9 matrix mode, 10 texture unit, 11 glBegin open, 12 item, 13 nested frames, 14 shadow pass, 15 see unkept); racy counts for logs. */
+    static final int[] NOT_ELIGIBLE = new int[16];
 
     /** A baking run: the frame the list's draws go to, instead of the caller's. */
     static final class BakeRun {
@@ -3358,7 +3370,11 @@ public final class RenderContext {
         final PoseStack pose;
         private final Frame frame;
         private final int glChanges, attribs;
-        private final boolean cullSet;
+        private final boolean cullSet, ownBefore, colorSum;
+        private final float[][] clipPlanes = new float[6][];
+        private final float[] secondary;
+        private final int[] stippleRows;
+        private final float fogAt;
 
         private final org.joml.Matrix4f startPose;
         private final org.joml.Matrix3f startNormal;
@@ -3372,6 +3388,33 @@ public final class RenderContext {
             this.glChanges = s.gl.changes;
             this.attribs = s.attribs.size();
             this.cullSet = s.cullSet;
+            this.ownBefore = s.bakeOwn;
+            this.colorSum = s.colorSum;
+            for (int i = 0; i < 6; i++) clipPlanes[i] = s.clipPlanes[i].clone();
+            this.secondary = s.secondary.clone();
+            this.stippleRows = s.stippleRows.clone();
+            this.fogAt = s.fogAt;
+        }
+
+        /** Whether the list set a clip plane, the secondary colour, the stipple, the fog coordinate or the edge flag, which no {@link BakeState} holds. */
+        boolean ownState() {
+            return s.bakeOwn || !s.immediate.edge();
+        }
+
+        /** Puts back what {@link #ownState} is about; all of it was off at the call ({@link RenderContext#unkept}). */
+        private void restoreOwn() {
+            for (int i = 0; i < 6; i++) System.arraycopy(clipPlanes[i], 0, s.clipPlanes[i], 0, 4);
+            System.arraycopy(secondary, 0, s.secondary, 0, 3);
+            System.arraycopy(stippleRows, 0, s.stippleRows, 0, 32);
+            s.fogAt = fogAt;
+            s.immediate.edge(true);
+            if (s.clip != null || s.clipMask != 0 || s.polygonStipple || s.fogCoord || s.colorSum != colorSum) {
+                s.clipMask = 0;
+                s.polygonStipple = s.fogCoord = false;
+                s.colorSum = colorSum;
+                clipChanged(s);
+            }
+            s.bakeOwn = ownBefore;
         }
 
         /** Whether every draw used the texture projection the list was called under, and the list left it as it was. */
@@ -3402,7 +3445,7 @@ public final class RenderContext {
         int no = f == null ? 1 : f.gui != null ? 2 : f.buffers == null || s.armorGlint != null ? 3 : s.capture != null ? 4 : s.projection != null ? 5
                 : s.textureMatrix != null && !projected(s) ? 6 : s.texGenMask != 0 && !projected(s) || s.lineStipple || s.logic ? 7 : s.bounds != null ? 8 : s.matrixMode != GL_MODELVIEW ? 9
                 : s.activeUnit != 0 ? 10 : s.immediate.isDrawing() ? 11 : !s.itemBrightness.isEmpty() || s.slotLight != null ? 12 : s.frames.size() > 4 ? 13
-                : IrisState.compatShadowPass() ? 14 : 0;
+                : IrisState.compatShadowPass() ? 14 : unkept() ? 15 : 0;
         if (no != 0) {
             NOT_ELIGIBLE[no]++;
             return null;
@@ -3520,9 +3563,13 @@ public final class RenderContext {
         return pose == null ? 0 : pose.pose().hashCode();
     }
 
-    /** Whether a legacy clip plane is on. */
-    static boolean clipped() {
-        return st().clip != null;
+    /**
+     * Whether something is on that a baked list or kept draw cannot follow, as no {@link BakeState} holds it: a clip plane, the secondary colour, the polygon
+     * stipple or a fog coordinate ({@link State#clip}), corners without their edge, or a mod's own shader program, which draws no kept mesh.
+     */
+    static boolean unkept() {
+        State s = st();
+        return s.clip != null || !s.immediate.edge() || org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.anyCurrent();
     }
 
     /** The caller's current pose (positions of a baked list are placed with it). */
@@ -3546,6 +3593,7 @@ public final class RenderContext {
         s.bakeLit = false;
         s.frames.push(f);
         s.bakeColor = 1;
+        s.bakeOwn = false;
         s.bakeColorDep = false;
         s.bakeProj = slot == null && projected(s) ? texProj(s, pose) : null;
         s.bakeProjLost = false;
@@ -3585,6 +3633,7 @@ public final class RenderContext {
         State s = run.s;
         Frame f = s.frames.peek();
         if (f == run.frame) s.frames.pop();
+        run.restoreOwn();
         s.bakeColor = 0;
         s.bakeLights = null;
         s.bakeProj = null;
@@ -3665,7 +3714,7 @@ public final class RenderContext {
         return f.kind == KIND_SKY && s.fog && !s.texture2d ? LegacyFog.skyFog() : null;
     }
 
-    private static BakeState bakeStateNow(State s, Frame f) {
+    static BakeState bakeStateNow(State s, Frame f) {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
                 s.legacyDepthTest, s.depthWrite, s.lineMode, s.lineWidth, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
