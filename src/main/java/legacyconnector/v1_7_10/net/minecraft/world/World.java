@@ -844,9 +844,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             int min = lvl().getMinBuildHeight();
             int passes = org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(min);
             int pass = deep ? org.kylebeep.legacyconnector.core.worldgen.OreSpread.passIndex(deepShift(), min, passes) : 0;
+            if (org.kylebeep.legacyconnector.core.worldgen.OreSpread.swapsOre(current, state)) return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuseSwap(x, y, z, pass, min);
             int vein = ore ? org.kylebeep.legacyconnector.core.worldgen.OreSpread.veinPass(x, y, z, passes, this::mcc$ground) : 0;
             return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuse(ore, false, pass, deep && deepShift() == min, vein);
         }
+        if (deep && p.getY() < 0 && org.kylebeep.legacyconnector.core.worldgen.OreSpread.swapsOre(current, state)) return false;
         // The deep pass above modern 0 (the crossing band) shares the cells of the normal pass there, keyed by modern height.
         int ky = deep && p.getY() >= 0 ? p.getY() : y;
         boolean toDeep = (cellHash(x >> 3, ky >> 3, z >> 3) & 1) == 0;
@@ -1201,6 +1203,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             if (read != null) {
                 boolean host = reads.deepslateHost(read);
                 if (host && reads.deep()) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+                if (reads.deep() || mcc$oreVeinBelowZero(y)) read = org.kylebeep.legacyconnector.core.worldgen.StoneOres.of(read);
                 // rock below 0 in the normal pass and the origin have rules of their own, below
                 if (!(host && y < 0) && (x != 0 || y != 0 || z != 0)) return BlockBridge.legacyBlock(read);
             }
@@ -1218,7 +1221,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         BlockState state = offThread != null ? offThread : lvl().getBlockState(mcc$readPos(x, y, z));
         // Ore generators replace stone; the deep layer is deepslate and tuff.
         // (the tag question last: it is the slow one)
-        if ((inDeepPass() || mcc$oreVeinBelowZero(y)) && mcc$isDeepslateHost(state)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+        if (inDeepPass() || mcc$oreVeinBelowZero(y)) {
+            if (mcc$isDeepslateHost(state)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+            state = org.kylebeep.legacyconnector.core.worldgen.StoneOres.of(state);
+        }
         if (mcc$bedrockFloor(x, y, z, state)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock;
         return BlockBridge.legacyBlock(state);
     }
@@ -1372,6 +1378,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         boolean deep = shiftedPass();
         // the normal pass is the only one that builds structures: a wall set into rock looks like an ore of a mod that tags none, so only a tagged ore is refused here
         if (!deep && (MCC_ORE_SPLIT.get() != 2 || !state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES))) return false;
+        if (org.kylebeep.legacyconnector.core.worldgen.OreSpread.swapsOre(there, state)) {
+            int min = lvl().getMinBuildHeight(), shift = deep ? deepShift() : 0;
+            return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuseSwap(p.getX(), p.getY() - deepShift(), p.getZ(),
+                    org.kylebeep.legacyconnector.core.worldgen.OreSpread.passIndex(shift, min, org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(min)), min);
+        }
         if (!there.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) return deep;
         return org.kylebeep.legacyconnector.core.worldgen.OreSpread.farOreOfOtherPass(p.getX(), p.getY() - deepShift(), p.getZ(), deep ? deepShift() : 0, lvl().getMinBuildHeight(), this::mcc$ground);
     }

@@ -40,6 +40,7 @@ public final class Mc1201Hierarchy {
     private Map<String, org.kylebeep.legacyconnector.loader.shim.ClassInfo> peers = Map.of();
 
     private org.kylebeep.legacyconnector.loader.shim.ShimIndex shim;
+    private String source;
 
     /**
      * Marker interfaces of the layer that the migration itself adds to a class (bridge rows {@code mark:I} and {@code self:H.m:I}, see
@@ -75,6 +76,20 @@ public final class Mc1201Hierarchy {
     public Mc1201Hierarchy peers(Map<String, org.kylebeep.legacyconnector.loader.shim.ClassInfo> peers) {
         this.peers = peers == null ? Map.of() : peers;
         return this;
+    }
+
+    /** The version the jar was written for: its classes are known by the superclass they get ({@link #superOf}), {@code null} for one that keeps them. */
+    public Mc1201Hierarchy source(String source) {
+        this.source = source;
+        return this;
+    }
+
+    /**
+     * The superclass a class of the jar has once it is translated. The classes are translated one after the other, and one may come before its own base:
+     * asked for the superclass in the base's class file, it was not below the layer's class that the base is about to get, and its overrides got no bridge.
+     */
+    private String superOf(ClassNode node) {
+        return source == null ? node.superName : StageInterfaces.superOf(node.superName, node.interfaces, node.access, source);
     }
 
     /** Adds the classes of the jar being translated. */
@@ -264,14 +279,14 @@ public final class Mc1201Hierarchy {
      */
     public boolean concreteModAncestor(String name) {
         ClassNode self = mod.get(name);
-        String c = self != null ? self.superName : (peers.containsKey(name) ? peers.get(name).superName : null);
+        String c = self != null ? superOf(self) : (peers.containsKey(name) ? peers.get(name).superName : null);
         for (int guard = 0; guard < 64 && c != null; guard++) {
             int access;
             String sup;
             ClassNode n = mod.get(c);
             if (n != null) {
                 access = n.access;
-                sup = n.superName;
+                sup = superOf(n);
             } else if (peers.containsKey(c)) {
                 access = peers.get(c).access;
                 sup = peers.get(c).superName;
@@ -292,7 +307,7 @@ public final class Mc1201Hierarchy {
             ClassNode local = mod.get(owner);
             if (local != null) {
                 if (local.fields.stream().anyMatch(field -> field.name.equals(name) && field.desc.equals(desc))) return false;
-                owner = local.superName;
+                owner = superOf(local);
                 continue;
             }
             var peer = peers.get(owner);
@@ -314,7 +329,7 @@ public final class Mc1201Hierarchy {
             ClassNode local = mod.get(owner);
             if (local != null) {
                 if (local.fields.stream().anyMatch(field -> field.name.equals(name) && field.desc.equals(desc))) return true;
-                owner = local.superName;
+                owner = superOf(local);
                 continue;
             }
             var peer = peers.get(owner);
@@ -337,7 +352,7 @@ public final class Mc1201Hierarchy {
             ClassNode local = mod.get(owner);
             if (local == null) return owner.startsWith("net/minecraft/") ? owner : null;
             if (local.methods.stream().anyMatch(m -> m.name.equals(name) && m.desc.equals(desc))) return null;
-            owner = local.superName;
+            owner = superOf(local);
         }
         return null;
     }
@@ -391,7 +406,9 @@ public final class Mc1201Hierarchy {
         List<String> out = new ArrayList<>(3);
         ClassNode n = mod.get(name);
         if (n != null) {
-            if (n.superName != null) out.add(n.superName);
+            String sup = superOf(n);
+            if (sup != null) out.add(sup);
+            if (n.superName != null && !n.superName.equals(sup) && !n.superName.equals("java/lang/Object")) out.add(n.superName); // an interface now, which sup stands in for
             if (n.interfaces != null) out.addAll(n.interfaces);
             return out;
         }
@@ -680,7 +697,7 @@ public final class Mc1201Hierarchy {
             for (String c = name; c != null && seen.add(c); ) {
                 above.add(c);
                 ClassNode n = mod.get(c);
-                c = n != null ? n.superName : mc().containsKey(c) ? mc().get(c).superName() : peers.containsKey(c) ? peers.get(c).superName : superOfStandIn(c);
+                c = n != null ? superOf(n) : mc().containsKey(c) ? mc().get(c).superName() : peers.containsKey(c) ? peers.get(c).superName : superOfStandIn(c);
             }
         }
         for (int i = 1; i < above.size(); i++) {
@@ -1039,7 +1056,7 @@ public final class Mc1201Hierarchy {
             if (c.equals("java/lang/Object")) return out;
             String sup;
             ClassNode n = mod.get(c);
-            if (n != null) sup = n.superName;
+            if (n != null) sup = superOf(n);
             else if (mc().containsKey(c)) sup = mc().get(c).superName();
             else if (peers.containsKey(c)) sup = peers.get(c).superName;
             // a stand-in class of the layer (LegacyMegaTreeGrower extends LegacyTreeGrower): Productive Trees picks one of two anonymous tree growers, one of
@@ -1071,7 +1088,7 @@ public final class Mc1201Hierarchy {
         for (int guard = 0; guard < 64 && c != null; guard++) {
             if (c.equals(target)) return true;
             ClassNode n = mod.get(c);
-            if (n != null) c = n.superName;
+            if (n != null) c = superOf(n);
             else if (mc().containsKey(c)) c = mc().get(c).superName();
             else if (peers.containsKey(c)) c = peers.get(c).superName;
             else if (nativeSuper(c) != null) c = nativeSuper(c);
@@ -1113,7 +1130,7 @@ public final class Mc1201Hierarchy {
         String c = a;
         for (int guard = 0; guard < 64 && c != null; guard++) {
             ClassNode n = mod.get(c);
-            String sup = n != null ? n.superName : (mc().containsKey(c) ? mc().get(c).superName() : (peers.containsKey(c) ? peers.get(c).superName : null));
+            String sup = n != null ? superOf(n) : (mc().containsKey(c) ? mc().get(c).superName() : (peers.containsKey(c) ? peers.get(c).superName : null));
             if (sup == null) {
                 // a class of an installed native library on the way up (Ars Elemental's summons extend native Ars Nouveau entities): its jar names the superclass;
                 // stopping here typed the merge of two such mod classes Object, which the JVM rejects where the value is used as an Entity (VerifyError)

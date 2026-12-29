@@ -52,11 +52,24 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
     private static final Set<Class<?>> DRAW_FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final Set<Class<?>> TOOLTIP_FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** The side tabs a legacy GUI opens over EMI's panels: what a mod's NEI handler hides, and what the GUI drew beside itself. */
+    private static void sidePanels(net.minecraft.client.gui.screens.Screen screen, java.util.function.Consumer<dev.emi.emi.api.widget.Bounds> out) {
+        List<int[]> areas = new ArrayList<>();
+        if (screen instanceof org.kylebeep.legacyconnector.v1_7_10.client.LegacyContainerScreen s && s.legacy() != null) {
+            areas.addAll(NeiBridge.hiddenPanelAreas(s.legacy(), s.getGuiLeft(), s.getXSize(), s.width, s.height));
+            areas.addAll(s.sidePanelAreas());
+        } else if (screen instanceof org.kylebeep.legacyconnector.v1_7_10.client.LegacyHostedScreen s) {
+            areas.addAll(s.sidePanelAreas());
+        }
+        for (int[] a : areas) out.accept(new dev.emi.emi.api.widget.Bounds(a[0], a[1], a[2], a[3]));
+    }
+
     @Override
     public void register(EmiRegistry registry) {
         // buttons legacy mods add to the game's screens (an inventory tab beside the inventory): EMI's panels keep clear of them
         registry.addGenericExclusionArea((screen, out) -> {
             for (int[] a : org.kylebeep.legacyconnector.client.LegacyWidgets.areas(screen)) out.accept(new dev.emi.emi.api.widget.Bounds(a[0], a[1], a[2], a[3]));
+            if (NeiBridge.emiNative()) sidePanels(screen, out); // beside the real JEI, EMI asks the JEI half for them
         });
         if (!NeiBridge.emiNative()) return; // the real JEI is installed: EMI shows the JEI half's categories
         boolean configs = true;
