@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.Allocated;
 
 /** A closed level is let go for good: the generator made for it is not made again by the question for its biomes. */
-class LevelBoundGeneratorTest {
+class ClosedLevelGeneratorTest {
     @BeforeAll
     static void bootstrap() {
         net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
