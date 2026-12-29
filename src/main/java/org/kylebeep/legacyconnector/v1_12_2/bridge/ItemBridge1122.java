@@ -489,7 +489,16 @@ public final class ItemBridge1122 {
         return false;
     }
 
+    /** The subtypes of an item; those of one that goes through every block or item for them only once every mod has loaded (facades). */
     static List<Integer> metas(Item item) {
+        if (completingSubtypes) return listMetas(item);
+        List<Integer> metas = new ArrayList<>();
+        if (!org.kylebeep.legacyconnector.core.RegistryWalk.asks(item, () -> metas.addAll(listMetas(item)))) return metas;
+        DEFERRED_ENUMERATION.add(item);
+        return new ArrayList<>(List.of(0));
+    }
+
+    private static List<Integer> listMetas(Item item) {
         List<Integer> out = new ArrayList<>();
         // an item that never called setHasSubtypes but lists stacks of several metadata values in the creative inventory is still one item per
         // value in 1.12 (Galacticraft's buggy: 0 to 3 are the storage sizes); an item with durability uses its damage as damage instead
