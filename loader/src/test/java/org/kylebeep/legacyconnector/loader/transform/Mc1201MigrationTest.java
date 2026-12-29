@@ -2844,6 +2844,32 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(find(m, MIGRATE + "LootCompat", "compositeSerializer"));
     }
 
+    /** A mod's own single loot entry built in code ({@code simpleBuilder((weight, quality, conditions, functions) -> ...)}): the game hands lists, the lambda takes arrays. */
+    @Test
+    void singleEntryConstructorLambdaTakesTheLists() {
+        String e = "net/minecraft/world/level/storage/loot/entries/", l = "net/minecraft/world/level/storage/loot/";
+        String ctor = e + "LootPoolSingletonContainer$EntryConstructor", answer = ")L" + e + "LootPoolSingletonContainer;";
+        String arrays = "(II[L" + l + "predicates/LootItemCondition;[L" + l + "functions/LootItemFunction;";
+        ClassNode c = cls("test/TagEntry", e + "LootPoolSingletonContainer");
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "tagged", "()Ljava/lang/Object;");
+        org.objectweb.asm.Handle bsm = new org.objectweb.asm.Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;"
+                        + "Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        m.instructions.add(new org.objectweb.asm.tree.InvokeDynamicInsnNode("build", "()L" + ctor + ";", bsm, org.objectweb.asm.Type.getMethodType(arrays + answer),
+                new org.objectweb.asm.Handle(H_INVOKESTATIC, "test/TagEntry", "lambda$tagged$0", arrays + answer, false), org.objectweb.asm.Type.getMethodType(arrays + answer)));
+        m.instructions.add(new InsnNode(ARETURN));
+        apply(c);
+        org.objectweb.asm.tree.InvokeDynamicInsnNode indy = null;
+        for (AbstractInsnNode in : m.instructions) if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d) indy = d;
+        assertNotNull(indy);
+        assertEquals("(IILjava/util/List;Ljava/util/List;" + answer, ((org.objectweb.asm.Type) indy.bsmArgs[0]).getDescriptor());
+        org.objectweb.asm.Handle adapted = (org.objectweb.asm.Handle) indy.bsmArgs[1];
+        MethodNode tramp = findDeclared(c, adapted.getName(), adapted.getDesc());
+        assertNotNull(tramp);
+        assertNotNull(find(tramp, MIGRATE + "LootCompat", "conditionArray"));
+        assertNotNull(find(tramp, MIGRATE + "LootCompat", "functionArray"));
+    }
+
     /** Datafixer Upper 6's {@code buildOptimized(types, executor)} (Steam 'n' Rails' own fixer): 8 builds a result; the helper optimises and returns the fixer. */
     @Test
     void buildOptimizedGoesToTheHelper() {
