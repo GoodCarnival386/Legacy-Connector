@@ -3045,6 +3045,7 @@ public final class InjectionRepair {
             List<TargetRemap.Entry> heads = point != null && "HEAD".equals(string(point, "value")) ? TargetRemap.methodsAtHead(owner, name, remapOld, idx.allSupers(owner)) : List.of();
             TargetRemap.Entry re = heads.isEmpty() ? null : heads.get(0);
             if (re == null) re = TargetRemap.method(owner, name, remapOld, idx.allSupers(owner));
+            if (re != null && !re.holdsFor(idx.source())) re = null;
             // a row that also renames the target (name=) is proved against the new name's overloads
             HostIndex.Lookup at = re != null && re.newName() != null ? idx.methods(owner, re.newName()) : lk;
             // captured locals the handler never reads need not exist in the new body: it captures none, and the row applies as to any other handler

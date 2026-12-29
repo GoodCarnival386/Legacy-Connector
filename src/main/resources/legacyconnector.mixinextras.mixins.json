@@ -26,6 +26,7 @@
     "MultiNeighbourUpdateEdgeMixin",
     "MultiNoiseBiomeSourceLegacyBiomeMixin",
     "OutputSignalEdgeMixin",
+    "OtherSurfaces1165Mixin",
     "OverworldSurface1165Mixin",
     "ShapeUpdateEdgeMixin",
     "SimpleNeighbourUpdateEdgeMixin",

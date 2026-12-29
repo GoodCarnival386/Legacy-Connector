@@ -1296,7 +1296,7 @@ public final class ForgeApi1201 {
     public static void registerEventValue(RegisterEvent event, net.minecraft.resources.ResourceKey key, ResourceLocation id, Supplier supplier) {
         if (!event.getRegistryKey().equals(key)) return; // NeoForge's register does nothing for the other registries either (the supplier is not called)
         if (org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.EVENT_KEYS.contains(key)) {
-            org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.record(key, id, supplier);
+            org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.record(key, id, com.google.common.base.Suppliers.memoize(supplier::get)); // one object, as Forge asked once
             return;
         }
         Object value;
