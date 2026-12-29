@@ -800,6 +800,8 @@
     "ChatComponentEarly1201Mixin",
     "ClientHooksArmorTextureMixin", "HumanoidArmorLayerResource1201Mixin", "HumanoidArmorLayerDyed1201Mixin", "ClientHooksLegacyPerspectiveMixin",
     "ShaderContainmentMixin",
+    "GlslRemovedUniformsMixin",
+    "ShaderImportsAgainMixin",
     "ProgramLegacyGlslMixin",
     "ProgramExpFogMixin",
     "BufferUploaderLegacyProgramMixin",
