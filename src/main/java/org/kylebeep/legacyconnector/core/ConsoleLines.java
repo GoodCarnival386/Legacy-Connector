@@ -14,12 +14,14 @@ import org.apache.logging.log4j.core.filter.AbstractFilterable;
  * fork). Lines that repeat are limited ({@link RepeatedLines}). Log files are left complete, since a bug report needs them.
  */
 final class ConsoleLines extends AbstractFilter {
+    private final LoggerContext context;
     private final Level least;
     /** Null in a development build: its test tools read the console. */
     private final RepeatedLines repeated;
 
-    private ConsoleLines(Level least, RepeatedLines repeated) {
+    private ConsoleLines(LoggerContext context, Level least, RepeatedLines repeated) {
         super(Filter.Result.NEUTRAL, Filter.Result.NEUTRAL);
+        this.context = context;
         this.least = least;
         this.repeated = repeated;
     }
@@ -35,14 +37,22 @@ final class ConsoleLines extends AbstractFilter {
         };
     }
 
-    private static boolean ours(String logger) {
-        return logger != null && (logger.equals("LegacyConnector") || logger.startsWith("LegacyConnector/"));
+    /** The layer writes under both spellings of its name, alone or with a part after a slash, and under the names of its classes. */
+    static boolean ours(String logger) {
+        if (logger == null) return false;
+        int slash = logger.indexOf('/');
+        String name = slash < 0 ? logger : logger.substring(0, slash);
+        return name.equals("LegacyConnector") || name.equals("Legacy Connector") || name.equals("legacyconnector")
+                || name.startsWith("legacyconnector.") || name.startsWith("org.kylebeep.legacyconnector.");
     }
 
-    /** Whether an appender writes a file. */
+    /** Whether an appender writes a file, or hands its lines to other appenders, a file among them: those are asked one by one. */
     static boolean file(Appender appender) {
-        return appender.getClass().getSimpleName().contains("File");
+        String type = appender.getClass().getSimpleName();
+        return type.contains("File") || PASSING_ON.contains(type);
     }
+
+    private static final java.util.Set<String> PASSING_ON = java.util.Set.of("AsyncAppender", "RewriteAppender", "RoutingAppender", "FailoverAppender");
 
     /** Adds the filter to every console; answers how many there are. */
     static int install(LoggerContext context, String setting, boolean limit) {
@@ -52,10 +62,11 @@ final class ConsoleLines extends AbstractFilter {
             least = Level.ALL;
         }
         if (least == Level.ALL && !limit) return 0;
+        java.util.Set<String> told = RepeatedLines.nobodyTold();
         int consoles = 0;
         for (Appender appender : context.getConfiguration().getAppenders().values()) {
             if (file(appender) || !(appender instanceof AbstractFilterable filterable)) continue;
-            filterable.addFilter(new ConsoleLines(least, limit ? new RepeatedLines() : null));
+            filterable.addFilter(new ConsoleLines(context, least, limit ? new RepeatedLines(told) : null));
             consoles++;
         }
         return consoles;
@@ -74,7 +85,8 @@ final class ConsoleLines extends AbstractFilter {
             case SHOW_LAST -> {
                 // not from here: this line is still being written
                 String text = event.getMessage().getFormattedMessage(), logger = event.getLoggerName();
-                java.util.concurrent.CompletableFuture.runAsync(() -> org.slf4j.LoggerFactory.getLogger("LegacyConnector").info(
+                Level level = event.getLevel(); // a notice less important than the lines would be hidden where only warnings are shown
+                java.util.concurrent.CompletableFuture.runAsync(() -> context.getLogger("LegacyConnector").log(level,
                         "{} lines like this in a minute; the console leaves out more of them, the log file has all: [{}] {}", RepeatedLines.A_MINUTE, logger, text));
                 yield Filter.Result.NEUTRAL;
             }

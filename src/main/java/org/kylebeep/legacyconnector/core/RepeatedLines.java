@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.core;
 
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -16,10 +17,19 @@ final class RepeatedLines {
     private static final class Count {
         long since;
         int lines;
-        boolean told;
     }
 
     private final ConcurrentHashMap<String, Count> kinds = new ConcurrentHashMap<>();
+    private final Set<String> told;
+
+    /** @param told the kinds somebody was told about, shared by the consoles of one log: a notice goes to all of them */
+    RepeatedLines(Set<String> told) {
+        this.told = told;
+    }
+
+    static Set<String> nobodyTold() {
+        return ConcurrentHashMap.newKeySet();
+    }
 
     /** {@code SHOW_LAST}, once for a kind: this is the last line shown this minute and nobody was told so yet. */
     Answer ask(String logger, String format, long now) {
@@ -27,7 +37,10 @@ final class RepeatedLines {
         Count count = kinds.get(kind);
         if (count == null) {
             // texts put together by hand are a kind each: forget them before they fill the memory
-            if (kinds.size() >= KINDS) kinds.clear();
+            if (kinds.size() >= KINDS) {
+                kinds.clear();
+                told.clear();
+            }
             count = kinds.computeIfAbsent(kind, k -> new Count());
         }
         synchronized (count) {
@@ -37,9 +50,7 @@ final class RepeatedLines {
             }
             if (++count.lines < A_MINUTE) return Answer.SHOW;
             if (count.lines > A_MINUTE) return Answer.HIDE;
-            if (count.told) return Answer.SHOW;
-            count.told = true;
-            return Answer.SHOW_LAST;
+            return told.add(kind) ? Answer.SHOW_LAST : Answer.SHOW;
         }
     }
 }
