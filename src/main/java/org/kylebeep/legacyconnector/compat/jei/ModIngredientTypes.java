@@ -16,7 +16,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.TooltipFlag;
-import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 
 /**
  * Ingredient types a 1.12.2 plugin registers for its own objects (gases, essentia, ...): each becomes a modern JEI ingredient type whose
@@ -163,27 +162,12 @@ final class ModIngredientTypes {
 
         @Override
         public void render(GuiGraphics graphics, V ingredient) {
-            RenderContext.beginGui(graphics);
-            try {
-                legacy.render(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft(), 0, 0, ingredient);
-            } catch (RuntimeException | LinkageError e) {
-                if (FAILED.add(legacy.getClass())) LOG.debug("1.12.2 JEI renderer {} failed: {}", legacy.getClass().getName(), e.toString());
-            } finally {
-                RenderContext.end();
-            }
+            Jei1122Host.drawOwn(legacy, graphics, ingredient);
         }
 
         @Override
         public List<Component> getTooltip(V ingredient, TooltipFlag flag) {
-            List<Component> out = new ArrayList<>();
-            try {
-                var lines = legacy.getTooltip(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft(), ingredient,
-                        legacyconnector.v1_12_2.net.minecraft.client.util.ITooltipFlag.mcc$of(flag.isAdvanced()));
-                if (lines != null) out.addAll(org.kylebeep.legacyconnector.core.PrivateUseColors.components(lines));
-            } catch (RuntimeException | LinkageError e) {
-                if (FAILED.add(legacy.getClass())) LOG.debug("1.12.2 JEI tooltip of {} failed: {}", legacy.getClass().getName(), e.toString());
-            }
-            return out;
+            return Jei1122Host.tooltipOfOwn(legacy, ingredient, flag.isAdvanced());
         }
 
         @Override
@@ -196,6 +180,4 @@ final class ModIngredientTypes {
             return height;
         }
     }
-
-    private static final java.util.Set<Class<?>> FAILED = ConcurrentHashMap.newKeySet();
 }

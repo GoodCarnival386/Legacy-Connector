@@ -19,19 +19,19 @@ import org.kylebeep.legacyconnector.v1_12_2.gui.LegacyMenu1122;
  * Recipe transfer for 1.12.2 JEI plugins: the plus button of a bridged category moves the recipe's ingredients into the open legacy
  * container. Here is what the plugins registered and how it applies to a container, for {@link Jei1122Fill} (JEI) and EMI.
  */
-final class Jei1122Transfer {
+public final class Jei1122Transfer {
     private Jei1122Transfer() {}
 
     /** What a legacy plugin registered. */
-    sealed interface Entry permits Basic, Handler, Info {
+    public sealed interface Entry permits Basic, Handler, Info {
         String uid();
     }
 
-    record Basic(Class<?> containerClass, String uid, int recipeStart, int recipeCount, int inventoryStart, int inventoryCount) implements Entry {}
+    public record Basic(Class<?> containerClass, String uid, int recipeStart, int recipeCount, int inventoryStart, int inventoryCount) implements Entry {}
 
-    record Handler(IRecipeTransferHandler<?> handler, String uid) implements Entry {}
+    public record Handler(IRecipeTransferHandler<?> handler, String uid) implements Entry {}
 
-    record Info(IRecipeTransferInfo<?> info) implements Entry {
+    public record Info(IRecipeTransferInfo<?> info) implements Entry {
         @Override
         public String uid() {
             return info.getRecipeCategoryUid();
@@ -67,7 +67,7 @@ final class Jei1122Transfer {
     // ------------------------------------------------------------------ errors
 
     /** JEI 4's transfer errors, kept as data until the viewer shows them. */
-    record Error(IRecipeTransferError.Type type, String message, Collection<Integer> slots) implements IRecipeTransferError {
+    public record Error(IRecipeTransferError.Type type, String message, Collection<Integer> slots) implements IRecipeTransferError {
         @Override
         public Type getType() {
             return type;
@@ -92,7 +92,7 @@ final class Jei1122Transfer {
     };
 
     /** The text of a legacy error, "" when it has none. */
-    static String message(IRecipeTransferError legacy) {
+    public static String message(IRecipeTransferError legacy) {
         return legacy instanceof Error e && e.message() != null ? e.message()
                 : legacy instanceof legacyconnector.v1_12_2.mezz.jei.transfer.RecipeTransferErrorTooltip t ? String.join("\n", t.mcc$message()) : "";
     }
@@ -110,7 +110,7 @@ final class Jei1122Transfer {
     }
 
     /** Whether the registration is for that container. */
-    static boolean accepts(Entry e, legacyconnector.v1_12_2.net.minecraft.inventory.Container container) {
+    public static boolean accepts(Entry e, legacyconnector.v1_12_2.net.minecraft.inventory.Container container) {
         if (e instanceof Basic b) return b.containerClass().isInstance(container);
         if (e instanceof Info i) return i.info().getContainerClass().isInstance(container);
         if (e instanceof Handler h) return h.handler().getContainerClass().isInstance(container);
@@ -118,14 +118,14 @@ final class Jei1122Transfer {
     }
 
     /** Slots of a container by their first number and count. */
-    static List<Slot> range(LegacyMenu1122 menu, int start, int count) {
+    public static List<Slot> range(LegacyMenu1122 menu, int start, int count) {
         List<Slot> out = new ArrayList<>();
         for (int i = Math.max(0, start); i < start + count && i < menu.slots.size(); i++) out.add(menu.getSlot(i));
         return out;
     }
 
     /** The modern slots of legacy ones. */
-    static List<Slot> slots(LegacyMenu1122 menu, List<legacyconnector.v1_12_2.net.minecraft.inventory.Slot> legacy) {
+    public static List<Slot> slots(LegacyMenu1122 menu, List<legacyconnector.v1_12_2.net.minecraft.inventory.Slot> legacy) {
         List<Slot> out = new ArrayList<>();
         if (legacy != null) for (var s : legacy) if (s != null && s.slotNumber >= 0 && s.slotNumber < menu.slots.size()) out.add(menu.getSlot(s.slotNumber));
         return out;
@@ -133,7 +133,7 @@ final class Jei1122Transfer {
 
     /** Runs a plugin's own handler on the recipe laid out again; its error, or null. */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    static IRecipeTransferError run(IRecipeTransferHandler handler, LegacyMenu1122 menu, Recipe recipe, Player player, boolean maxTransfer, boolean doTransfer) {
+    public static IRecipeTransferError run(IRecipeTransferHandler handler, LegacyMenu1122 menu, Recipe recipe, Player player, boolean maxTransfer, boolean doTransfer) {
         var layout = recipe.category().layoutOf(recipe);
         var legacyPlayer = EntityBridge1122.wrap(player);
         if (!(legacyPlayer instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer ep)) return HELPER.createInternalError();

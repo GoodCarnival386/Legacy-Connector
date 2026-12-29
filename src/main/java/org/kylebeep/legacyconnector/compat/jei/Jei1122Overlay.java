@@ -61,12 +61,12 @@ public final class Jei1122Overlay {
     }
 
     @FunctionalInterface
-    interface Hit {
+    public interface Hit {
         boolean test(int x, int y) throws ReflectiveOperationException;
     }
 
     /** The rectangle around a position of which only "is it inside" can be asked, or null when the position is outside. */
-    static Rectangle area(Hit hit, int x, int y) throws ReflectiveOperationException {
+    public static Rectangle area(Hit hit, int x, int y) throws ReflectiveOperationException {
         if (!hit.test(x, y)) return null;
         int left = x, right = x + 1, top = y, bottom = y + 1;
         while (x - left < REACH && hit.test(left - 1, y)) left--;
