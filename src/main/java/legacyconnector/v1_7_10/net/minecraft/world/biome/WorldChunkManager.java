@@ -88,8 +88,17 @@ public class WorldChunkManager {
      */
     private int[] mcc$ids(GenLayer layer, int x, int z, int w, int h) {
         synchronized (mcc$columnCache) {
-            return layer.getInts(x, z, w, h).clone();
+            return GenLayer.mcc$randoms.area(layer, mcc$columnCache, x, z, w, h, () -> layer.getInts(x, z, w, h).clone());
         }
+    }
+
+    /** The biomes of a 16x16 area for a biome cache, the same whatever was asked before (a mod's manager asks its layers itself). */
+    final BiomeGenBase[] mcc$cacheArea(int x, int z) {
+        return GenLayer.mcc$randoms.area(this, this, x, z, 16, 16, () -> {
+            synchronized (mcc$columnCache) { // the lock of mcc$ids, always after the manager's own
+                return getBiomeGenAt(null, x, z, 16, 16, false);
+            }
+        });
     }
 
     public BiomeGenBase getBiomeGenAt(int x, int z) {
