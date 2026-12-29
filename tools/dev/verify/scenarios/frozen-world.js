@@ -105,19 +105,22 @@ var FW = (function () {
         Java.type(BR + "vb1_7_3.AnimationsB173").add(new D(144) { tick: function () { b.incrementAndGet(); } });
         return "textures";
     };
-    /** The part of a tick that 1.12.2's Timer, Forge 1.20.1 and 1.15.2's name tags answer, least and most over the drawn frames. */
+    /** The part of a tick that 1.12.2's Timer and Forge 1.20.1 answer, least and most over the drawn frames. */
     self.frames = function (on) {
-        if (!on) { var r = frames; return "frames " + (r.n > 5) + " " + r.lo.toFixed(2) + " " + r.hi.toFixed(2); }
-        frames = { n: 0, lo: 9, hi: -9 };
+        if (!on) { var r = frames; return "frames " + (r.n > 5) + " " + r.lo.toFixed(2) + " " + r.hi.toFixed(2) + " entity " + r.entity; }
+        frames = { n: 0, lo: 9, hi: -9, entity: true, stand: Java.type("net.minecraft.world.entity.EntityType").ARMOR_STAND.create(mc.level) };
         return "frames counted";
     };
-    var T12 = Java.type(L12 + "util.Timer"), F20 = Java.type("legacyconnector.v1_20_1.net.minecraftforge.client.MinecraftForgeClient"), C15 = Java.type(BR + "v1_15_2.migrate.Client1152");
+    var T12 = Java.type(L12 + "util.Timer"), F20 = Java.type("legacyconnector.v1_20_1.net.minecraftforge.client.MinecraftForgeClient");
+    var C15 = Java.type(BR + "v1_15_2.migrate.Client1152");
     var timer = Java.type(L12 + "client.Minecraft").getMinecraft().timer;
     Java.type("net.neoforged.neoforge.common.NeoForge").EVENT_BUS.addListener(Java.type("net.neoforged.bus.api.EventPriority").NORMAL, false,
         Java.type("net.neoforged.neoforge.client.event.RenderFrameEvent.Post").class, new (Java.extend(Java.type("java.util.function.Consumer"), {
             accept: function (e) {
                 if (frames == null) return;
-                [T12.mcc$get$renderPartialTicks(timer), F20.getPartialTick(), C15.frame()].forEach(function (v) { frames.lo = Math.min(frames.lo, v); frames.hi = Math.max(frames.hi, v); });
+                [T12.mcc$get$renderPartialTicks(timer), F20.getPartialTick()].forEach(function (v) { frames.lo = Math.min(frames.lo, v); frames.hi = Math.max(frames.hi, v); });
+                frames.entity = frames.entity && C15.entityFrame(frames.stand) === 1.0
+                    && C15.entityFrame(mc.player) === mc.getTimer().getGameTimeDeltaPartialTick(true);
                 frames.n++;
             }
         }))());

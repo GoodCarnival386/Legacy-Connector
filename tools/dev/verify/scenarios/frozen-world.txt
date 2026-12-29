@@ -48,7 +48,7 @@ shot frozen-world-2
 expect ^GAINED 15 counters, all 0..0$ :: FW.gained("frozen",0,0)
 expect ^held 3$ :: FW.held7("FXBurst")
 expect ^held 3$ :: FW.held("EntityBulletTracer")
-expect ^frames true 1.00 1.00$ :: FW.frames(false)
+expect ^frames true 1.00 1.00 entity true$ :: FW.frames(false)
 expect ^the player goes on true$ :: "the player goes on "+(mc.player.tickCount-lcAge>=35)
 cmd /tick step 7
 wait 30

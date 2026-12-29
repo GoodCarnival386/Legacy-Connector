@@ -156,8 +156,8 @@ public final class Client1152 {
     }
 
     /** Bridge argument: 1.15's {@code getBlockLightLevel(entity, partialTick)} took the frame time where 1.16 takes the position. */
-    public static float partialTick(net.minecraft.core.BlockPos pos) {
-        return frame();
+    public static float partialTick(net.minecraft.world.entity.Entity entity, net.minecraft.core.BlockPos pos) {
+        return entityFrame(entity);
     }
 
     /** The position 1.16 reads an entity's light at, for a 1.15 call that gave the frame time. */
@@ -200,9 +200,18 @@ public final class Client1152 {
         };
     }
 
-    /** The partial tick 1.21 added to calls such as {@code renderNameTag}. */
-    public static float frame() {
-        return net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+    /** The render time of this entity, as used by 1.21's level renderer (not the global frozen-world render time). */
+    public static float entityFrame(net.minecraft.world.entity.Entity entity) {
+        return entityFrame(entity, entity.level().tickRateManager(), net.minecraft.client.Minecraft.getInstance().getTimer());
+    }
+
+    /** The player renderer's name-tag call has its own parameter descriptor. */
+    public static float entityFrame(net.minecraft.client.player.AbstractClientPlayer player) {
+        return entityFrame((net.minecraft.world.entity.Entity) player);
+    }
+
+    static float entityFrame(net.minecraft.world.entity.Entity entity, net.minecraft.world.TickRateManager rates, net.minecraft.client.DeltaTracker timer) {
+        return rates.isEntityFrozen(entity) ? 1.0F : timer.getGameTimeDeltaPartialTick(true);
     }
 
     /** 1.15's {@code gui.setTitles(title, subtitle, fadeIn, stay, fadeOut)} with texts. */
