@@ -5434,4 +5434,50 @@ class Mc1201MigrationTest implements Opcodes {
         assertNotNull(indy);
         assertEquals(head + "RegistryFriendlyByteBuf;)Ljava/lang/Object;", ((org.objectweb.asm.Type) indy.bsmArgs[0]).getDescriptor());
     }
+
+    /**
+     * Overrides 1.20.1's game called and 1.21.1 removed or reshaped: the class gets the 1.21.1 method that runs them, or the interface the layer asks them by
+     * ({@code AskedOverrides1201}).
+     */
+    @Test
+    void overridesTheOldGameCalledAreAskedAgain() {
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;", at = "Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;";
+        String living = "Lnet/minecraft/world/entity/LivingEntity;", node = "Lnet/minecraft/world/level/pathfinder/Node;", asked = MIGRATE + "AskedOverrides1201";
+        String player = "Lnet/minecraft/world/entity/player/Player;";
+        Object[][] rows = {
+                {"net/minecraft/world/level/block/ButtonBlock", "press", "(" + state + at + ")V", "Press", "press", "(" + state + at + player + ")V", "press"},
+                {"net/minecraft/world/level/block/LeverBlock", "pull", "(" + state + at + ")" + state, "Pull", "pull", "(" + state + at + player + ")V", "pull"},
+                {"net/minecraft/world/entity/Mob", "getMeleeAttackRangeSqr", "(" + living + ")D", "MeleeRange", "isWithinMeleeAttackRange", "(" + living + ")Z", "withinMeleeRange"},
+                {"net/minecraft/world/level/pathfinder/WalkNodeEvaluator", "isDiagonalValid", "(" + node.repeat(4) + ")Z", "Diagonal", "isDiagonalValid",
+                        "(" + node.repeat(3) + ")Z", "diagonalSides"},
+                {"net/minecraft/world/level/pathfinder/WalkNodeEvaluator", "isDiagonalValid", "(" + node.repeat(4) + ")Z", "Diagonal", "isDiagonalValid",
+                        "(" + node + ")Z", "diagonal"},
+                {"net/minecraft/world/entity/ai/navigation/WaterBoundPathNavigation", "isInLiquid", "()Z", "InLiquid", null, null, null},
+                {"net/minecraft/world/effect/MobEffectInstance", "applyEffect", "(" + living + ")V", "ApplyEffect", null, null, null},
+                {"net/minecraft/world/entity/projectile/ThrownTrident", "isChanneling", "()Z", "Channeling", null, null, null},
+                {"net/minecraft/world/entity/Entity", "getNameTagOffsetY", "()F", "NameTagHeight", null, null, null}};
+        for (Object[] r : rows) {
+            ClassNode c = cls("test/Own" + r[3], (String) r[0]);
+            String desc = (String) r[2];
+            MethodNode old = method(c, ACC_PROTECTED, (String) r[1], desc);
+            int answer = org.objectweb.asm.Type.getReturnType(desc).getOpcode(IRETURN);
+            if (answer == IRETURN) old.instructions.add(new InsnNode(ICONST_1));
+            else if (answer == DRETURN) old.instructions.add(new InsnNode(DCONST_1));
+            else if (answer == FRETURN) old.instructions.add(new InsnNode(FCONST_1));
+            else if (answer == ARETURN) old.instructions.add(new InsnNode(ACONST_NULL));
+            old.instructions.add(new InsnNode(answer));
+            apply(c);
+            assertTrue(c.interfaces.contains(asked + "$" + r[3]), r[1] + " " + c.interfaces);
+            assertTrue((old.access & ACC_PUBLIC) != 0, "the layer calls " + r[1]);
+            if (r[4] != null) assertNotNull(find(findDeclared(c, (String) r[4], (String) r[5]), asked, (String) r[6]), (String) r[1]);
+        }
+        ClassNode sprite = cls("test/OwnSprite", "net/minecraft/client/renderer/texture/TextureAtlasSprite");
+        MethodNode u = method(sprite, ACC_PUBLIC, "getU", "(D)F");
+        u.instructions.add(new InsnNode(FCONST_0));
+        u.instructions.add(new InsnNode(FRETURN));
+        apply(sprite);
+        MethodNode now = findDeclared(sprite, "getU", "(F)F");
+        assertNotNull(find(now, MIGRATE + "BridgeHelpers", "spriteUnits"));
+        assertEquals("(D)F", find(now, "test/OwnSprite", "getU").desc);
+    }
 }
