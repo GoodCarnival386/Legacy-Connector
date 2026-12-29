@@ -4154,13 +4154,13 @@ public final class InjectionRepair {
         return CallShape1201.Row.gained(owner, name, now.get(0), operands, isStatic);
     }
 
-    /** True when every method the injector names is called {@code scope} (a W row limited to that method). */
+    /** True when every method the injector names is one of {@code scope} (a W row limited to those methods, joined by {@code +}). */
     private static boolean inScope(AnnotationNode injector, String scope) {
         List<Object> methods = stringList(injector, "method");
         if (methods == null || methods.isEmpty()) return false;
         for (Object o : methods) {
             Matcher sm = o instanceof String text ? SELECTOR.matcher(text) : null;
-            if (sm == null || !sm.matches() || !sm.group(2).equals(scope)) return false;
+            if (sm == null || !sm.matches() || !List.of(scope.split("\\+")).contains(sm.group(2))) return false;
         }
         return true;
     }
@@ -4174,7 +4174,7 @@ public final class InjectionRepair {
         Matcher m = target == null ? null : AT_TARGET.matcher(target);
         if (m == null || !m.matches() || m.group(3) == null) return -1;
         CallShape1201.Row row = TargetRemap.callShape(m.group(1), m.group(2), m.group(3));
-        if (row == null || row.scope() != null && !row.scope().equals(scopeMethod)) return -1;
+        if (row == null || row.scope() != null && (scopeMethod == null || !List.of(row.scope().split("\\+")).contains(scopeMethod))) return -1;
         int n = (row.oldStatic() ? 0 : 1) + (m.group(3).startsWith(":") ? 0 : Type.getArgumentTypes(m.group(3)).length);
         return WRAP_OPERATION.equals(injector) ? n + 1 : n;
     }
