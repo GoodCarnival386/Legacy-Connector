@@ -134,6 +134,22 @@ class OreSpreadTest {
         assertEquals(0, OreSpread.veinPass(103, 62, 98, 4), "its lower part follows the origin");
     }
 
+    /** A layer of rock that puts its own form of each ore into the ores it meets: the ore form has to come from the pass whose rock stands around it. */
+    @Test
+    void anOreTurnedIntoTheRocksOwnFormFollowsTheRock() {
+        int passes = OreSpread.deepPasses(-64);
+        for (int x = 0; x < 640; x += 32) {
+            OreSpread.reset();
+            int kept = OreSpread.veinPass(x, 20, 0, passes);
+            for (int pass = 0; pass <= passes; pass++) {
+                assertEquals(pass != kept, OreSpread.refuseSwap(x + 3, 21, 4, pass));
+                assertFalse(OreSpread.refuseSwap(x + 200, 21, 4, pass), "far from the layer: a generator replacing single ores");
+            }
+        }
+        OreSpread.reset();
+        for (int pass = 0; pass <= passes; pass++) assertFalse(OreSpread.refuseSwap(0, 21, 4, pass), "no layer is being laid");
+    }
+
     @Test
     void exactlyOnePassKeepsAnOreAndOnlyTheNormalPassKeepsTheRest() {
         int passes = 4;
