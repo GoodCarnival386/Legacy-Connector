@@ -16,8 +16,10 @@ public interface LevelBoundGenerator {
     /** Called once a level is closed. */
     static void closed(ServerLevel level) {
         var generator = level.getChunkSource().getGenerator();
+        // asked before the generator lets go: one that is made per world (SeededChunkGenerator) would make itself again from the closed level to answer
+        var biomes = generator.getBiomeSource();
         if (generator instanceof LevelBoundGenerator bound) bound.releaseLevel(level);
-        if (generator.getBiomeSource() instanceof LevelBoundGenerator bound) bound.releaseLevel(level);
+        if (biomes instanceof LevelBoundGenerator bound) bound.releaseLevel(level);
     }
 
     /** When the server has stopped, not when its levels unload: chunks may still be finished and saved then. */
