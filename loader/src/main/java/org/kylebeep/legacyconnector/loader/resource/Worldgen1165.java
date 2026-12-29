@@ -79,7 +79,7 @@ final class Worldgen1165 {
 
     private Worldgen1165() {}
 
-    /** Whether the jar's worldgen is in 1.16/1.17's form: configured features with decorators, no placed features. */
+    /** Whether the jar's worldgen is in 1.16/1.17's form: configured features with decorators (or 1.17's growing plant, which 1.18 dropped), no placed features. */
     static boolean isOld(Map<String, byte[]> entries) {
         boolean decorated = false;
         for (var e : entries.entrySet()) {
@@ -87,7 +87,7 @@ final class Worldgen1165 {
             if (k.contains("/worldgen/placed_feature/")) return false;
             if (decorated || !k.contains("/worldgen/configured_feature/") || !k.endsWith(".json")) continue;
             String text = new String(e.getValue(), StandardCharsets.UTF_8);
-            if (text.contains("\"decorator\"") || text.contains("minecraft:decorated")) decorated = true;
+            if (text.contains("\"decorator\"") || text.contains("minecraft:decorated") || text.contains("minecraft:growing_plant")) decorated = true;
         }
         if (decorated) return true;
         for (var e : entries.entrySet()) {
@@ -226,13 +226,20 @@ final class Worldgen1165 {
     private static boolean isOldConfigured(JsonObject o) {
         String type = withNamespace(str(o, "type"));
         if (type.equals("minecraft:decorated") || type.equals("minecraft:decorated_flower")) return true;
+        if (isOldVegetation(type, o.get("config"))) return true;
         return type.startsWith("minecraft:") && OLD_CONFIG_TYPES.contains(type.substring("minecraft:".length()));
+    }
+
+    /** A 1.17 vegetation patch names the tag of the blocks it replaces by the plain id, since 1.18.2 with a {@code #}. */
+    private static boolean isOldVegetation(String type, JsonElement config) {
+        return (type.equals("minecraft:vegetation_patch") || type.equals("minecraft:waterlogged_vegetation_patch")) && config instanceof JsonObject c
+                && str(c, "replaceable") != null && !str(c, "replaceable").startsWith("#");
     }
 
     /** Vanilla feature types whose 1.16 configuration does not decode in 1.21.1 (the ones {@code feature} rewrites). */
     private static final Set<String> OLD_CONFIG_TYPES = Set.of("ore", "no_surface_ore", "emerald_ore", "replace_single_block", "random_patch",
             "flower", "no_bonemeal_flower", "random_selector", "simple_random_selector", "random_boolean_selector", "tree", "lake", "disk",
-            "ice_patch", "huge_fungus", "nether_forest_vegetation", "twisting_vines", "simple_block", "fossil");
+            "ice_patch", "huge_fungus", "nether_forest_vegetation", "twisting_vines", "simple_block", "fossil", "growing_plant");
 
     private static Map<String, byte[]> features(Map<String, byte[]> entries, DataConverter1201.Stats stats) {
         Map<String, byte[]> out = new LinkedHashMap<>(entries);
@@ -598,6 +605,15 @@ final class Worldgen1165 {
                     c = disk(c);
                     // up to 1.18.2 the features asked for water, and for a snow block, themselves; the game's disk of today asks for nothing
                     t = type.equals("minecraft:disk") ? Worldgen1182.DISK : Worldgen1182.ICE_PATCH;
+                }
+                case "minecraft:growing_plant" -> t = "legacyconnector:growing_plant_1171"; // 1.17's, gone since 1.18
+                case "minecraft:vegetation_patch", "minecraft:waterlogged_vegetation_patch" -> {
+                    if (isOldVegetation(type, c)) {
+                        JsonElement plants = placedRef(c.get("vegetation_feature"));
+                        if (plants == null) return null;
+                        c.addProperty("replaceable", "#" + str(c, "replaceable"));
+                        c.add("vegetation_feature", plants);
+                    }
                 }
                 case "minecraft:huge_fungus" -> {
                     if (!c.has("replaceable_blocks")) c.add("replaceable_blocks", type("minecraft:replaceable"));

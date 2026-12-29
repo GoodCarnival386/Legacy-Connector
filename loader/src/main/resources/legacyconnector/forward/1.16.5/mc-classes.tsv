@@ -143,7 +143,6 @@ net/minecraft/world/level/chunk/ChunkStatus$GenerationTask	org/kylebeep/legacyco
 net/minecraft/world/level/chunk/ChunkStatus$LoadingTask	org/kylebeep/legacyconnector/v1_16_5/world/ChunkStatuses1165$LoadingTask	hand
 net/minecraft/world/level/chunk/ChunkStatus$SimpleGenerationTask	org/kylebeep/legacyconnector/v1_16_5/world/ChunkStatuses1165$SimpleGenerationTask	hand
 # 1.16 overworld layers getDefaultLayer builds (Layers.getDefaultLayer)
-net/minecraft/client/gui/screens/worldselection/WorldGenSettingsComponent	org/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	hand
 net/minecraft/commands/CommandFunction$Entry	org/kylebeep/legacyconnector/v1_16_5/migrate/FunctionEntry1165	hand
 # a type for fields and lambdas that hold the packet; the constructors make the packets of today
 net/minecraft/network/protocol/game/ClientboundSetTitlesPacket	org/kylebeep/legacyconnector/v1_16_5/migrate/TitlesPacket1165	hand

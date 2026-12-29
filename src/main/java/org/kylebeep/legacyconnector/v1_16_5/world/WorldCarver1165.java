@@ -359,7 +359,7 @@ public class WorldCarver1165 extends WorldCarver<CarverConfiguration> {
         return new ConfiguredWorldCarver(carver, c);
     }
 
-    private static HolderSet<Block> replaceable(boolean nether) {
+    static HolderSet<Block> replaceable(boolean nether) {
         return BuiltinRegistries1192.tag(Registries.BLOCK, nether ? BlockTags.NETHER_CARVER_REPLACEABLES : BlockTags.OVERWORLD_CARVER_REPLACEABLES);
     }
 

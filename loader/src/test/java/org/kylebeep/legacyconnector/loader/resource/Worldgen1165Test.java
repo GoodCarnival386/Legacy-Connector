@@ -394,4 +394,29 @@ class Worldgen1165Test {
         assertEquals(6, m.getAsJsonObject("config").get("radius").getAsInt());
         assertNull(Worldgen1165.configuredDecorator("[]"));
     }
+
+    /** 1.17's growing plant is the layer's feature; its vegetation patch names a tag by the plain id and its plants as a configured feature. */
+    @Test
+    void growingPlantsAndVegetationPatchesOf1171() {
+        String provider = "{\"type\":\"minecraft:simple_state_provider\",\"state\":{\"Name\":\"minecraft:moss_block\"}}";
+        String plant = "{\"type\":\"minecraft:growing_plant\",\"config\":{\"height_distribution\":[{\"data\":3,\"weight\":1}],\"direction\":\"down\",\"body_provider\":"
+                + provider + ",\"head_provider\":" + provider + ",\"allow_water\":false}}";
+        String patch = "{\"type\":\"minecraft:vegetation_patch\",\"config\":{\"replaceable\":\"minecraft:moss_replaceable\",\"ground_state\":" + provider
+                + ",\"vegetation_feature\":\"m:plant\",\"surface\":\"floor\",\"depth\":1,\"extra_bottom_block_chance\":0,\"vertical_range\":5,"
+                + "\"vegetation_chance\":0.8,\"xz_radius\":4,\"extra_edge_column_chance\":0.3}}";
+        Map<String, byte[]> m = new LinkedHashMap<>();
+        m.put("data/m/worldgen/configured_feature/plant.json", plant.getBytes(StandardCharsets.UTF_8));
+        m.put("data/m/worldgen/configured_feature/patch.json", patch.getBytes(StandardCharsets.UTF_8));
+        Map<String, byte[]> out = Worldgen1165.applyAll(m, new DataConverter1201.Stats());
+        JsonObject p = json(out.get("data/m/worldgen/configured_feature/plant.json"));
+        assertEquals("legacyconnector:growing_plant_1171", p.get("type").getAsString());
+        assertEquals("down", p.getAsJsonObject("config").get("direction").getAsString());
+        JsonObject v = json(out.get("data/m/worldgen/configured_feature/patch.json"));
+        assertEquals("minecraft:vegetation_patch", v.get("type").getAsString());
+        assertEquals("#minecraft:moss_replaceable", v.getAsJsonObject("config").get("replaceable").getAsString());
+        assertEquals(5, v.getAsJsonObject("config").get("vertical_range").getAsInt());
+        // already in today's form: left alone
+        Map<String, byte[]> again = Worldgen1165.applyAll(out, new DataConverter1201.Stats());
+        assertEquals(v, json(again.get("data/m/worldgen/configured_feature/patch.json")));
+    }
 }

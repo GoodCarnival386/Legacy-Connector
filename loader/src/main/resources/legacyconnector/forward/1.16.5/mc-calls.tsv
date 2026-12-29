@@ -640,16 +640,6 @@ net/minecraft/world/level/levelgen/feature/Feature	place	(Lnet/minecraft/world/l
 net/minecraft/world/level/levelgen/feature/OreFeature	place	(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Ljava/util/Random;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/feature/configurations/OreConfiguration;)Z	org/kylebeep/legacyconnector/v1_16_5/world/Generators1165	placeFeature	(Lnet/minecraft/world/level/levelgen/feature/Feature;Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Ljava/util/Random;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;)Z
 # worldgen gaps of 2026-12-17, server run 1: a 1.16 registry used as its own codec
 # worldgen gaps of 2026-12-17, server run 2: more of a 1.16 registry used as its own codec
-# a vanilla biome looked up by its 1.16 name (data-file biome lists): 1.18 renamed many; the shared table gives the 1.21.1 name (biome registries only)
-net/minecraft/core/Registry	getOptional	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;	org/kylebeep/legacyconnector/v1_16_5/world/BiomeNames1165	getOptional	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;
-net/minecraft/core/Registry	get	(Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_16_5/world/BiomeNames1165	get	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;
-net/minecraft/core/Registry	containsKey	(Lnet/minecraft/resources/ResourceLocation;)Z	org/kylebeep/legacyconnector/v1_16_5/world/BiomeNames1165	containsKey	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Z
-net/minecraft/core/MappedRegistry	getOptional	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;	org/kylebeep/legacyconnector/v1_16_5/world/BiomeNames1165	getOptional	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;
-net/minecraft/core/MappedRegistry	get	(Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_16_5/world/BiomeNames1165	get	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;
-net/minecraft/core/MappedRegistry	containsKey	(Lnet/minecraft/resources/ResourceLocation;)Z	org/kylebeep/legacyconnector/v1_16_5/world/BiomeNames1165	containsKey	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Z
-net/minecraft/core/WritableRegistry	getOptional	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;	org/kylebeep/legacyconnector/v1_16_5/world/BiomeNames1165	getOptional	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;
-net/minecraft/core/WritableRegistry	get	(Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_16_5/world/BiomeNames1165	get	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;
-net/minecraft/core/WritableRegistry	containsKey	(Lnet/minecraft/resources/ResourceLocation;)Z	org/kylebeep/legacyconnector/v1_16_5/world/BiomeNames1165	containsKey	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Z
 # worldgen gaps of 2026-12-17, server run 4: 1.16's disk configuration took the radius as UniformInt (FeatureSpread): the 1.19.2 helper
 net/minecraft/world/level/levelgen/feature/configurations/DiskConfiguration	<init>	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/valueproviders/UniformInt;ILjava/util/List;)V	org/kylebeep/legacyconnector/v1_16_5/world/FeatureConfigs1165	disk	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/valueproviders/IntProvider;ILjava/util/List;)Lnet/minecraft/world/level/levelgen/feature/configurations/DiskConfiguration;
 # worldgen gaps of 2026-12-17, server run 4: a 1.16 treasure map trade names a structure feature (1.19: a structure tag and a map name)
@@ -3051,21 +3041,6 @@ net/minecraft/world/level/chunk/status/ChunkStatus	generate	(Lnet/minecraft/serv
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$playerRenderers	()Ljava/util/Map;	org/kylebeep/legacyconnector/v1_16_5/client/SkinRenderers1165	playerRenderers
 # 1.16's EntityRenderDispatcher.renderers was filled before client setup, where mods added layers to every mob; since 1.17 the reload builds it later (EntityRenderers1165)
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$renderers	()Ljava/util/Map;	org/kylebeep/legacyconnector/v1_16_5/client/EntityRenderers1165	renderers
-# loss row 103: Forge 36's BiomeRegistry.getKeyFromID (Biomes.byId) answered every biome number of the Forge registry, mods' too (abnormals_core's
-# hills mixin reads a mod parent's number back through it); the layer's own code keeps the vanilla table (DataBiomes1165.byId)
-org/kylebeep/legacyconnector/v1_16_5/world/DataBiomes1165	byId	(I)Lnet/minecraft/resources/ResourceKey;	org/kylebeep/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	key
-# loss row 103: a biome's raw id in 1.16's biome registry was its 1.16 number (vanilla's registered under their numbers, mods' under Forge's ids);
-# ForgeRegistry.getKey(number) of a biome: the 1.16 number, as getID answers it here (forge-call-rewrites.tsv); 1.17.1 and newer have the registry's own for both
-legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistry	getKey	(I)Lnet/minecraft/resources/ResourceKey;	org/kylebeep/legacyconnector/v1_16_5/migrate/LinkGaps1165	registryKeyById	-
-# getId/byId on a biome registry answer the layer's 1.16 numbering, every other map as it does (LegacyBiomeIds1165.registryGetId)
-net/minecraft/core/IdMap	getId	(Ljava/lang/Object;)I	org/kylebeep/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryGetId	(Lnet/minecraft/core/IdMap;Ljava/lang/Object;)I
-net/minecraft/core/IdMap	byId	(I)Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;
-net/minecraft/core/Registry	getId	(Ljava/lang/Object;)I	org/kylebeep/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryGetId	(Lnet/minecraft/core/IdMap;Ljava/lang/Object;)I
-net/minecraft/core/Registry	byId	(I)Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;
-net/minecraft/core/WritableRegistry	getId	(Ljava/lang/Object;)I	org/kylebeep/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryGetId	(Lnet/minecraft/core/IdMap;Ljava/lang/Object;)I
-net/minecraft/core/WritableRegistry	byId	(I)Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;
-net/minecraft/core/MappedRegistry	getId	(Ljava/lang/Object;)I	org/kylebeep/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryGetId	(Lnet/minecraft/core/IdMap;Ljava/lang/Object;)I
-net/minecraft/core/MappedRegistry	byId	(I)Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;
 # a mod's write of 1.16's FlatLevelGeneratorSettings.STRUCTURE_FEATURES (a copy holding its structure): the layer's superflat structure map takes it (reads: mc-fields.tsv)
 net/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings	$put$STRUCTURE_FEATURES	(Ljava/util/Map;)V	org/kylebeep/legacyconnector/v1_16_5/world/Structures1165	setFlatStructureFeatures	-
 # 1.16's BrainUtil melee reach (twice the attacker's width, squared, plus the target's width); 1.21.1 measures it on Mob
@@ -3080,13 +3055,6 @@ net/minecraft/world/level/levelgen/structure/BoundingBox	<init>	(IIII)V	org/kyle
 # 1.16 GrowingPlantBlock.canAttachToBlock(Block) is canAttachTo(BlockState) since 1.17: a call asks the new method (a legacy override is bridged), a super call the game class above
 net/minecraft/world/level/block/GrowingPlantBlock	canAttachToBlock	(Lnet/minecraft/world/level/block/Block;)Z	org/kylebeep/legacyconnector/v1_16_5/migrate/GrowingPlant1165	canAttachToBlock	-
 net/minecraft/world/level/block/GrowingPlantBlock	canAttachToBlock	(Lnet/minecraft/world/level/block/Block;)Z@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GrowingPlant1165	baseCanAttachToBlock	-
-# 1.16 create-world screen: the world type part (WorldGenSettingsComponent1165, WorldPreset1165) reads and writes the screen's 1.21.1 state
-net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	$get$worldGenSettingsComponent	()Lorg/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165;	org/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	of	-
-org/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$get$preset	()Ljava/util/Optional;	org/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	preset	-
-org/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$set$preset	(Ljava/util/Optional;)V	org/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	setPreset	-
-org/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$get$registryHolder	()Lnet/minecraft/core/RegistryAccess;	org/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	registryHolder	-
-org/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$get$settings	()Lnet/minecraft/world/level/levelgen/WorldGenSettings;	org/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	settings	-
-org/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	$set$settings	(Lnet/minecraft/world/level/levelgen/WorldGenSettings;)V	org/kylebeep/legacyconnector/v1_16_5/client/WorldGenSettingsComponent1165	setSettings	-
 # 1.16 Entity.getIndirectPassengers() answered a new Collection (a HashSet); 1.17 an Iterable of the same entities
 net/minecraft/world/entity/Entity	getIndirectPassengers	()Ljava/util/Collection;	org/kylebeep/legacyconnector/v1_16_5/migrate/Entities1165	indirectPassengers	-
 net/minecraft/world/entity/Entity	getPassengers	()Ljava/util/List;@virtual	org/kylebeep/legacyconnector/v1_16_5/migrate/Entities1165	passengers
