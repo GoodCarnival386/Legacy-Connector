@@ -2952,7 +2952,68 @@ public final class RenderContext {
             boolean lineStipple, int stippleFactor, int stipplePattern, boolean logic, int logicOp,
             boolean colorSum, float[] secondary, boolean polygonStipple, int[] stippleRows, float[] rasterAt, float[] rasterColour,
             boolean rasterValid, float zoomX, float zoomY, boolean fogCoord, boolean colorMaterial, int colorMaterialMode,
-            PixelTransfer.Modes pixels, Evaluators.Saved evaluators, float fogAt, boolean edge) {}
+            PixelTransfer.Modes pixels, Evaluators.Saved evaluators, float fogAt, boolean edge, Buffers buffers) {}
+
+    /**
+     * The buffers read from (GL_PIXEL_MODE_BIT) and drawn to (GL_COLOR_BUFFER_BIT) as they were before the code after a push chose others. They are asked for only
+     * then, so that a push costs no question to the driver, and belong to the framebuffer bound at that time.
+     */
+    static final class Buffers {
+        private int readOf = -1, read, drawOf = -1, draw;
+
+        void keep(boolean drawn, int framebuffer, int was) {
+            if (drawn && drawOf < 0) {
+                drawOf = framebuffer;
+                draw = was;
+            } else if (!drawn && readOf < 0) {
+                readOf = framebuffer;
+                read = was;
+            }
+        }
+
+        /** The buffer to choose again in this framebuffer, or -1 when it was not changed. */
+        int was(boolean drawn, int framebuffer) {
+            return drawn ? drawOf == framebuffer ? draw : -1 : readOf == framebuffer ? read : -1;
+        }
+
+        boolean changed(boolean drawn) {
+            return (drawn ? drawOf : readOf) >= 0;
+        }
+    }
+
+    /** The innermost push that saves this choice; null without one. */
+    static Buffers mcc$savedBuffers(boolean drawn) {
+        for (Attribs a : st().attribs) if ((a.mask() & (drawn ? GL_COLOR_BUFFER_BIT : GL_PIXEL_MODE_BIT)) != 0) return a.buffers();
+        return null;
+    }
+
+    private static int bound(boolean drawn) {
+        return org.lwjgl.opengl.GL11.glGetInteger(drawn ? org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING : org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER_BINDING);
+    }
+
+    /** Before {@code glDrawBuffer} or {@code glReadBuffer}. */
+    public static void mcc$bufferChange(boolean drawn) {
+        if (!RenderSystem.isOnRenderThread()) return;
+        if (drawn) mcc$beforeTargetChange();
+        Buffers saved = mcc$savedBuffers(drawn);
+        if (saved != null && !saved.changed(drawn))
+            saved.keep(drawn, bound(drawn), org.lwjgl.opengl.GL11.glGetInteger(drawn ? org.lwjgl.opengl.GL11.GL_DRAW_BUFFER : org.lwjgl.opengl.GL11.GL_READ_BUFFER));
+    }
+
+    private static void restoreBuffers(Buffers saved) {
+        if (!RenderSystem.isOnRenderThread()) return;
+        if (saved.changed(true)) {
+            int was = saved.was(true, bound(true));
+            if (was >= 0) {
+                mcc$beforeTargetChange();
+                org.lwjgl.opengl.GL11.glDrawBuffer(was);
+            }
+        }
+        if (saved.changed(false)) {
+            int was = saved.was(false, bound(false));
+            if (was >= 0) org.lwjgl.opengl.GL11.glReadBuffer(was);
+        }
+    }
 
     private static final int GL_CURRENT_BIT = 0x1, GL_LINE_BIT = 0x4, GL_POLYGON_BIT = 0x8, GL_POLYGON_STIPPLE_BIT = 0x10, GL_FOG_BIT = 0x80, GL_LIGHTING_BIT = 0x40, GL_DEPTH_BUFFER_BIT = 0x100, GL_ENABLE_BIT = 0x2000,
             GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE_BIT = 0x40000, GL_SCISSOR_BIT = 0x80000, GL_VIEWPORT_BIT = 0x800, GL_TRANSFORM_BIT = 0x1000, GL_PIXEL_MODE_BIT = 0x20, GL_EVAL_BIT = 0x10000;
@@ -2976,7 +3037,8 @@ public final class RenderContext {
                 (mask & GL_CURRENT_BIT) != 0 ? PixelDraws.position() : null, (mask & GL_CURRENT_BIT) != 0 ? PixelDraws.colour() : null, PixelDraws.get(0x0B08) != 0, PixelDraws.get(0x0D16), PixelDraws.get(0x0D17), s.fogCoord,
                 org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterial(), org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterialMode(),
                 (mask & GL_PIXEL_MODE_BIT) != 0 ? PixelTransfer.modes() : null,
-                (mask & (GL_ENABLE_BIT | GL_EVAL_BIT)) != 0 ? Evaluators.modes() : null, s.fogAt, s.immediate.edge()));
+                (mask & (GL_ENABLE_BIT | GL_EVAL_BIT)) != 0 ? Evaluators.modes() : null, s.fogAt, s.immediate.edge(),
+                (mask & (GL_COLOR_BUFFER_BIT | GL_PIXEL_MODE_BIT)) != 0 ? new Buffers() : null));
     }
 
     private static float[][] copyPlanes(float[][] planes) {
@@ -3057,6 +3119,7 @@ public final class RenderContext {
             mcc$fogCoord(s.fogAt());
             st.immediate.edge(s.edge());
         }
+        if (s.buffers() != null) restoreBuffers(s.buffers());
         if (s.evaluators() != null) Evaluators.restore(s.evaluators(), (m & GL_EVAL_BIT) != 0);
         if ((m & (GL_ENABLE_BIT | GL_FOG_BIT)) != 0) mcc$colorSum(s.colorSum());
         if ((m & GL_FOG_BIT) != 0) mcc$fogSource(s.fogCoord() ? GL_FOG_COORD : 0);

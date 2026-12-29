@@ -2125,6 +2125,16 @@ public class GL11 extends GL11Guard {
     }
 
     /** Read back as the driver does it, or through the transfer and the maps while they are set (rows as GL_PACK_ALIGNMENT has them). */
+    public static void glReadBuffer(int mode) {
+        RenderContext.mcc$bufferChange(false);
+        GL11Guard.glReadBuffer(mode);
+    }
+
+    public static void glDrawBuffer(int mode) {
+        RenderContext.mcc$bufferChange(true);
+        GL11Guard.glDrawBuffer(mode);
+    }
+
     public static void glReadPixels(int x, int y, int width, int height, int format, int type, java.nio.ByteBuffer pixels) {
         if (RenderSystem.isOnRenderThread() && PixelTransfer.active() && format != GL_DEPTH_COMPONENT && format != GL_STENCIL_INDEX && width > 0 && height > 0) {
             float[] read = PixelDraws.readColours(x, y, width, height);
