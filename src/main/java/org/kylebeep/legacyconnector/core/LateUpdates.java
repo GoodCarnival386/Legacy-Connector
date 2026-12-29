@@ -38,7 +38,7 @@ public final class LateUpdates {
             if (!listening) {
                 listening = true;
                 net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
-                    if (e.getLevel() instanceof ServerLevel server) run(server, server.getGameTime());
+                    if (e.getLevel() instanceof ServerLevel server && WorldRuns.now(server)) run(server, server.getGameTime());
                 });
                 // an update holds its level: one still waiting would keep the whole world after it closed
                 net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> {

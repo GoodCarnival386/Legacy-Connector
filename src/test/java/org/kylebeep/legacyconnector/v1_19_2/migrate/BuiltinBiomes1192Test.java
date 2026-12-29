@@ -93,4 +93,15 @@ class BuiltinBiomes1192Test {
         assertEquals(registry().size(), named);
         assertEquals(registry().size(), biomes.getEntries().size());
     }
+
+    @Test
+    void forgeQueriesAgreeWithThePreWorldBiomeListing() {
+        var biomes = legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.BIOMES;
+        assertFalse(biomes.isEmpty());
+        for (ResourceLocation id : List.of(ResourceLocation.withDefaultNamespace("nether_wastes"), OWN)) {
+            var entry = biomes.getEntries().stream().filter(e -> e.getKey().location().equals(id)).findFirst().orElseThrow();
+            assertTrue(biomes.containsValue(entry.getValue()), id.toString());
+        }
+        assertFalse(biomes.containsValue(null));
+    }
 }

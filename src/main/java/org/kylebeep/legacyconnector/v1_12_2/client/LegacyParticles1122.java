@@ -31,7 +31,7 @@ public final class LegacyParticles1122 {
             if (!effects().mcc$particles().isEmpty()) effects().clearEffects(null);
             return;
         }
-        if (!mc.isPaused()) effects().updateEffects();
+        if (!mc.isPaused() && org.kylebeep.legacyconnector.core.WorldRuns.now(mc.level)) effects().updateEffects();
     }
 
     /** Whether the particle's class draws itself (overrides renderParticle below the shim). */

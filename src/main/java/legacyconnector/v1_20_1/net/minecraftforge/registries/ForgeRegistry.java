@@ -140,7 +140,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     }
 
     public boolean containsValue(V value) {
-        Registry<V> r = mcc$registryOrNull();
+        Registry<V> r = mcc$listed();
         if (org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.registeredName(mcc$key(), value) != null) return true;
         if (r == null || value == null) return false;
         if (mcc$particles() && org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.oldName(value) != null) return true;
@@ -151,7 +151,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     public boolean isEmpty() {
         if (mcc$view() != null) return getValues().isEmpty();
-        Registry<V> r = mcc$registryOrNull();
+        Registry<V> r = mcc$listed();
         return r == null || r.keySet().isEmpty();
     }
 
