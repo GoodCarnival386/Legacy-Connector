@@ -112,4 +112,36 @@ class PoolSubclassName1192Test {
         assertEquals(rows.subList(1, rows.size() - 1), Pools1192.rawTemplates(world));
         assertFalse(world.getShuffledTemplates(net.minecraft.util.RandomSource.create(0)).contains(removed.getFirst()));
     }
+
+    /** The game chooses from the flat list alone: what another mod put into it, or took out, without the weighted list is not the change's to undo. */
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void whatAnotherModDidToTheListTheGameChoosesFromStays() {
+        // Pool edits are process-wide: a key of its own
+        var id = ResourceLocation.withDefaultNamespace("village/savanna/streets");
+        var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.TEMPLATE_POOL, id);
+        var registry = (net.minecraft.core.WritableRegistry) BuiltinRegistries1192.registry("TEMPLATE_POOL");
+        var original = (StructureTemplatePool) registry.get(id);
+        var elements = new ArrayList<>(Pools1192.rawTemplates(original));
+        elements.removeFirst();
+        Pools1192.registerOrOverride(registry, java.util.OptionalInt.empty(), key,
+                Pools1192.newPool(id, Pools1192.getName(original), elements), com.mojang.serialization.Lifecycle.stable());
+
+        var data = net.minecraft.data.registries.VanillaRegistries.createLookup();
+        var vanilla = data.lookupOrThrow(net.minecraft.core.registries.Registries.TEMPLATE_POOL).getOrThrow(key).value();
+        var rows = new ArrayList<>(Pools1192.rawTemplates(vanilla));
+        var world = new StructureTemplatePool(vanilla.getFallback(), rows);
+        var chosenFrom = org.kylebeep.legacyconnector.v1_18_2.migrate.Misc1182.poolTemplates(world);
+        var foreign = net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement.empty()
+                .apply(StructureTemplatePool.Projection.RIGID);
+        chosenFrom.add(foreign);
+        var takenOut = rows.getLast().getFirst();
+        chosenFrom.removeIf(e -> e == takenOut);
+        Pools1192.applyTo(k -> k.equals(key) ? world : null, data.createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE));
+
+        var now = org.kylebeep.legacyconnector.v1_18_2.migrate.Misc1182.poolTemplates(world);
+        assertFalse(now.contains(rows.getFirst().getFirst()), "the one the mod left out is gone");
+        assertTrue(now.contains(foreign), "another mod's piece stays");
+        assertFalse(now.contains(takenOut), "what another mod took out does not come back");
+    }
 }
