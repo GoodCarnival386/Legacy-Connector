@@ -171,18 +171,6 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
         return pages;
     }
 
-    /** The side tabs a legacy GUI opens over EMI's panels: what a mod's NEI handler hides, and what the GUI drew beside itself. */
-    private static void sidePanels(net.minecraft.client.gui.screens.Screen screen, java.util.function.Consumer<dev.emi.emi.api.widget.Bounds> out) {
-        List<int[]> areas = new ArrayList<>();
-        if (screen instanceof org.kylebeep.legacyconnector.v1_7_10.client.LegacyContainerScreen s && s.legacy() != null) {
-            areas.addAll(NeiBridge.hiddenPanelAreas(s.legacy(), s.getGuiLeft(), s.getXSize(), s.width, s.height));
-            areas.addAll(s.sidePanelAreas());
-        } else if (screen instanceof org.kylebeep.legacyconnector.v1_7_10.client.LegacyHostedScreen s) {
-            areas.addAll(s.sidePanelAreas());
-        }
-        for (int[] a : areas) out.accept(new dev.emi.emi.api.widget.Bounds(a[0], a[1], a[2], a[3]));
-    }
-
     /** Fluid gauges a legacy GUI draws, and what an NEI object handler shows under the mouse: EMI's keys on them, as on a slot. */
     private static dev.emi.emi.api.stack.EmiStackInteraction underMouse(net.minecraft.client.gui.screens.Screen screen, int x, int y) {
         List<org.kylebeep.legacyconnector.compat.nei.GuiIngredients.Found> found = List.of();
