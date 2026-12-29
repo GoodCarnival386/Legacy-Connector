@@ -2278,21 +2278,29 @@ public final class Legacy1122BlockCore {
     @HostOverride
     protected int getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
         if (!lightOpacity) {
-            int game = host.mcc$super$getLightBlock(state, level, pos);
             try {
-                return ownLightBlock(game, legacy.getLightOpacity(state(state)));
+                int own = legacy.getLightOpacity(state(state));
+                // the game's answer costs the block's shape, and only counts for a block that takes all light
+                return own < 15 ? ownLightBlock(15, own) : ownLightBlock(gameLightBlock(state, level, pos), own);
             } catch (RuntimeException | LinkageError e) {
                 LegacyCall.failed("getLightBlock", legacy, e, null);
-                return game;
+                return gameLightBlock(state, level, pos);
             }
         }
+        var view = org.kylebeep.legacyconnector.core.LightViews.forQuery(state, level, pos);
+        if (view == null) return gameLightBlock(state, level, pos);
         try {
-            return Math.max(0, Math.min(15, legacy.getLightOpacity(state(state), WorldBridge1122.access(level), pos(pos))));
+            return Math.max(0, Math.min(15, legacy.getLightOpacity(state(state), WorldBridge1122.access(view), pos(pos))));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getLightBlock", legacy, e, null);
             failure("getLightOpacity", e);
-            return host.mcc$super$getLightBlock(state, level, pos);
+            return gameLightBlock(state, level, pos);
         }
+    }
+
+    /** The game's own answer, which goes by the block's shape: never through the level on a light thread ({@link org.kylebeep.legacyconnector.core.LightViews#forGame}). */
+    private int gameLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        return host.mcc$super$getLightBlock(state, org.kylebeep.legacyconnector.core.LightViews.forGame(state, level, pos), pos);
     }
 
     /**
