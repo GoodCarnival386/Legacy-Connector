@@ -23,7 +23,7 @@ class PlayerNoClip1710Test {
 
     @BeforeAll
     static void game() {
-        GameForTests.entities();
+        GameForTests.living();
     }
 
     @BeforeEach

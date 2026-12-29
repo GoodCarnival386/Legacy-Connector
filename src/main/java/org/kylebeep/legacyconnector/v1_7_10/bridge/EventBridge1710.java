@@ -149,7 +149,8 @@ public final class EventBridge1710 {
      * move. {@code Player.tick} starts with {@code noPhysics = isSpectator()} now: what the mod last wrote is put back before the move.
      */
     static boolean keepNoClip(net.minecraft.world.entity.player.Player player) {
-        if (!player.noPhysics && EntityBridge.existing(player) instanceof Entity view && Entity.mcc$heldNoClip(view)) player.noPhysics = true;
+        var view = EntityBridge.existing(player);
+        if (!player.noPhysics && view != null && legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$heldNoClip(view)) player.noPhysics = true;
         return false;
     }
 
