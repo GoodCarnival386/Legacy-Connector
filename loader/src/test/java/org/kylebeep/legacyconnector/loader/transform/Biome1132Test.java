@@ -40,6 +40,33 @@ class Biome1132Test {
                         "(L" + carver + "WorldCarver;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;" + result));
     }
 
+    /** The constants of the game's trees were typed as trees; 1.14 typed them as plain features, so the read of 1.13 needs a row of its own. */
+    @Test
+    void aTreeOfTheGame() {
+        String tree = "org/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144";
+        ClassNode n = new ClassNode();
+        n.version = Opcodes.V1_8;
+        n.name = MOD;
+        n.superName = BIOME;
+        n.interfaces = new ArrayList<>();
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "test", "()V", null, null);
+        for (String name : List.of("BIRCH_TREE", "MEGA_PINE_TREE", "DARK_OAK_TREE")) {
+            m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETSTATIC, "net/minecraft/world/level/levelgen/feature/Feature", name, "L" + tree + ";"));
+            m.instructions.add(new InsnNode(Opcodes.POP));
+        }
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.maxStack = m.maxLocals = 1;
+        n.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h, Mc1201Tables.forSource("1.13.2"));
+        List<String> calls = new ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name + c.desc);
+        String helper = "org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree(Ljava/lang/String;)L" + tree + ";";
+        assertEquals(List.of(helper, helper, helper), calls);
+        assertEquals(tree, Mc1201Tables.forSource("1.13.2").classes.get("net/minecraft/world/level/levelgen/feature/MegaTreeFeature"));
+    }
+
     private static String translated(int opcode, String owner, String name, String desc) {
         ClassNode n = new ClassNode();
         n.version = Opcodes.V1_8;

@@ -30,3 +30,5 @@ net/minecraft/world/storage/loot/properties/EntityProperty$Serializer	org/kylebe
 net/minecraft/world/storage/loot/properties/EntityPropertyManager	org/kylebeep/legacyconnector/v1_13_2/migrate/EntityProperties1132	hand
 net/minecraft/world/storage/loot/properties/EntityOnFire	org/kylebeep/legacyconnector/v1_13_2/migrate/OnFireProperty1132	hand
 net/minecraft/world/storage/loot/properties/EntityOnFire$Serializer	org/kylebeep/legacyconnector/v1_13_2/migrate/OnFireProperty1132$Serializer	hand
+# the type of the constants of the giant trees (mc-fields.tsv); it only added helpers to the plain tree
+net/minecraft/world/level/levelgen/feature/MegaTreeFeature	org/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144	hand

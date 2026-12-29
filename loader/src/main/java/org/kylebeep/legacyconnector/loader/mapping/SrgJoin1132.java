@@ -191,7 +191,9 @@ public final class SrgJoin1132 {
         Map<String, String> members = new TreeMap<>();
         for (String id : a.owners.keySet()) {
             String name = mojangMembers.get(id);
-            if (name == null && !b.owners.containsKey(id)) name = handMembers.get(id);
+            String hand = handMembers.get(id);
+            if (hand != null && hand.startsWith("!")) name = hand.substring(1);   // 1.14.4 names something else with this id
+            else if (name == null && !b.owners.containsKey(id)) name = hand;
             if (name != null) members.put(id, name);
         }
         // an id that names two methods in 1.14.4 has a row per owner (SrgMojangTable.OWNER_KEY): the owners by their 1.13.2 names
