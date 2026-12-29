@@ -45,18 +45,20 @@ public final class AtlasUV {
         }
         java.lang.invoke.MethodHandle mark = sodiumMark;
         if (mark == null || !com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return;
-        TextureAtlas atlas = org.kylebeep.legacyconnector.core.client.StitchedAtlases.blocks();
-        if (atlas == null) return;
         try {
             var sprite = ANIMATED.get(spriteId);
             if (sprite == null) {
+                TextureAtlas atlas = org.kylebeep.legacyconnector.core.client.StitchedAtlases.blocks();
+                if (atlas == null) return;
                 ResourceLocation rl = ResourceLocation.tryParse(spriteId);
                 if (rl == null) return;
                 var found = atlas.getSprite(rl);
                 sprite = found.contents().getUniqueFrames().count() > 1 ? found : NOT_ANIMATED;
                 ANIMATED.put(spriteId, sprite);
             }
-            if (sprite != NOT_ANIMATED) mark.invoke((net.minecraft.client.renderer.texture.TextureAtlasSprite) sprite);
+            if (sprite == NOT_ANIMATED) return;
+            DisplayLists.drawsSprite(spriteId);
+            mark.invoke((net.minecraft.client.renderer.texture.TextureAtlasSprite) sprite);
         } catch (Throwable e) {
             // not stitched yet, or Sodium changed its API: the sprite just does not animate
         }

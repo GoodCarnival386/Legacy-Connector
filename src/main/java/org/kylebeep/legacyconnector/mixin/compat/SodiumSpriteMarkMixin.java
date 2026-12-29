@@ -9,7 +9,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * PACK COMPAT (Sodium 0.8, mod id "sodium"): everything that draws a sprite marks it here first. A sprite a legacy class redraws itself gets the picture
+ * PACK COMPAT (Sodium 0.8, mod id "sodium"): what draws a sprite marks it here first: Sodium itself, and old mods' own drawing
+ * when it asks for the icon's place or calls a display list made with it ({@code AtlasUV.markActive}). A sprite a legacy class redraws itself gets the picture
  * that was kept back while nobody drew it ({@link OwnSpriteUploads}) before it is seen. Costs one comparison otherwise; does nothing without Sodium.
  */
 @Pseudo
