@@ -95,6 +95,21 @@ class PixelTransferTest {
     }
 
     @Test
+    void aDepthStaysADepthInAnUpload() {
+        ByteBuffer half = ByteBuffer.allocate(4).order(ByteOrder.nativeOrder()).putFloat(0, 0.5F);
+        assertNull(PixelTransfer.upload(half, 1, 1, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT));
+        PixelTransfer.set(GL11.GL_RED_SCALE, 0.5F);
+        assertNull(PixelTransfer.upload(half, 1, 1, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT), "the colours' scale is not the depth's");
+        assertEquals(GL11.GL_RGBA, PixelTransfer.upload(bytes(255, 0, 0, 255), 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE).format());
+        PixelTransfer.set(GL11.GL_DEPTH_BIAS, 0.25F);
+        PixelTransfer.Upload changed = PixelTransfer.upload(half, 1, 1, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT);
+        assertEquals(GL11.GL_DEPTH_COMPONENT, changed.format());
+        assertEquals(GL11.GL_FLOAT, changed.type());
+        assertEquals(4, changed.pixels().remaining());
+        assertEquals(0.75F, changed.pixels().getFloat(0));
+    }
+
+    @Test
     void indicesAreLookedUpInTheMaps() {
         PixelTransfer.map(GL11.GL_PIXEL_MAP_I_TO_G, new float[] {0, 1});
         PixelTransfer.map(GL11.GL_PIXEL_MAP_I_TO_A, new float[] {1});

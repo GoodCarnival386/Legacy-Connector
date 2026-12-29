@@ -85,9 +85,9 @@ public class GL11 extends GL11Guard {
     // ------------------------------------------------------------------ texture uploads (see GlPixels)
 
     public static void glTexImage2D(int target, int level, int internalFormat, int width, int height, int border, int format, int type, java.nio.ByteBuffer pixels) {
-        java.nio.ByteBuffer changed = mcc$transferred(width, height, format, type, pixels);
+        PixelTransfer.Upload changed = mcc$transferred(width, height, format, type, pixels);
         if (changed != null) {
-            mcc$tight(() -> glTexImage2D(target, level, internalFormat, width, height, border, GL_RGBA, GL_UNSIGNED_BYTE, changed));
+            mcc$tight(() -> glTexImage2D(target, level, internalFormat, width, height, border, changed.format(), changed.type(), changed.pixels()));
             return;
         }
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexImage2D", target, level, internalFormat, width, height, border, format, type, pixels);
@@ -102,9 +102,9 @@ public class GL11 extends GL11Guard {
     }
 
     public static void glTexImage2D(int target, int level, int internalFormat, int width, int height, int border, int format, int type, java.nio.IntBuffer pixels) {
-        java.nio.ByteBuffer changed = mcc$transferred(width, height, format, type, pixels);
+        PixelTransfer.Upload changed = mcc$transferred(width, height, format, type, pixels);
         if (changed != null) {
-            mcc$tight(() -> glTexImage2D(target, level, internalFormat, width, height, border, GL_RGBA, GL_UNSIGNED_BYTE, changed));
+            mcc$tight(() -> glTexImage2D(target, level, internalFormat, width, height, border, changed.format(), changed.type(), changed.pixels()));
             return;
         }
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexImage2D", target, level, internalFormat, width, height, border, format, type, pixels);
@@ -119,9 +119,9 @@ public class GL11 extends GL11Guard {
     }
 
     public static void glTexSubImage2D(int target, int level, int xOffset, int yOffset, int width, int height, int format, int type, java.nio.ByteBuffer pixels) {
-        java.nio.ByteBuffer changed = mcc$transferred(width, height, format, type, pixels);
+        PixelTransfer.Upload changed = mcc$transferred(width, height, format, type, pixels);
         if (changed != null) {
-            mcc$tight(() -> glTexSubImage2D(target, level, xOffset, yOffset, width, height, GL_RGBA, GL_UNSIGNED_BYTE, changed));
+            mcc$tight(() -> glTexSubImage2D(target, level, xOffset, yOffset, width, height, changed.format(), changed.type(), changed.pixels()));
             return;
         }
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexSubImage2D", target, level, xOffset, yOffset, width, height, format, type, pixels);
@@ -137,9 +137,9 @@ public class GL11 extends GL11Guard {
     }
 
     public static void glTexSubImage2D(int target, int level, int xOffset, int yOffset, int width, int height, int format, int type, java.nio.IntBuffer pixels) {
-        java.nio.ByteBuffer changed = mcc$transferred(width, height, format, type, pixels);
+        PixelTransfer.Upload changed = mcc$transferred(width, height, format, type, pixels);
         if (changed != null) {
-            mcc$tight(() -> glTexSubImage2D(target, level, xOffset, yOffset, width, height, GL_RGBA, GL_UNSIGNED_BYTE, changed));
+            mcc$tight(() -> glTexSubImage2D(target, level, xOffset, yOffset, width, height, changed.format(), changed.type(), changed.pixels()));
             return;
         }
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexSubImage2D", target, level, xOffset, yOffset, width, height, format, type, pixels);
@@ -2091,11 +2091,10 @@ public class GL11 extends GL11Guard {
 
     private static boolean mcc$uploading;
 
-    /** The pixels of an upload the driver cannot read itself: a transfer or a map is set, or they are indices into the maps; null for all others. */
-    private static java.nio.ByteBuffer mcc$transferred(int width, int height, int format, int type, java.nio.Buffer pixels) {
-        if (pixels == null || mcc$uploading || !RenderSystem.isOnRenderThread() || format != GL_COLOR_INDEX && !PixelTransfer.active()) return null;
-        float[] read = PixelTransfer.read(mcc$bytes(pixels), width, height, format, type, PixelTransfer.Store.current());
-        return read == null ? null : PixelTransfer.bytes(read);
+    /** See {@link PixelTransfer#upload}. */
+    private static PixelTransfer.Upload mcc$transferred(int width, int height, int format, int type, java.nio.Buffer pixels) {
+        if (pixels == null || mcc$uploading || !RenderSystem.isOnRenderThread() || format != GL_COLOR_INDEX && format != GL_DEPTH_COMPONENT && !PixelTransfer.active()) return null;
+        return PixelTransfer.upload(mcc$bytes(pixels), width, height, format, type);
     }
 
     /** Runs an upload of pixels whose rows lie one after another. */
