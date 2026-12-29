@@ -12,12 +12,19 @@ import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.GameForTests;
 
 /** The manager of Forge's ModelBakeEvent (1.13.2 to 1.16.5) has the models of the bake the event is about, the game's own keeps the last ones until all is baked. */
 class BakeEventManager1165Test {
     private static final ModelResourceLocation STONE = new ModelResourceLocation(ResourceLocation.withDefaultNamespace("stone"), "");
     private static final ModelResourceLocation ABSENT = new ModelResourceLocation(ResourceLocation.withDefaultNamespace("absent"), "");
+
+    @BeforeAll
+    static void registries() {
+        GameForTests.boot();
+    }
 
     private static BakedModel model(String name) {
         return (BakedModel) Proxy.newProxyInstance(BakedModel.class.getClassLoader(), new Class<?>[] {BakedModel.class}, (self, method, args) -> switch (method.getName()) {
