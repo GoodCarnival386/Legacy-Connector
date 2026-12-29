@@ -119,6 +119,15 @@ public final class LegacyVertices {
         hasColor = true;
     }
 
+    /**
+     * {@code glColor} between glBegin and glEnd: the vertices already given keep the colour that was current when they were given, as in GL.
+     * Without this they took the last colour set before glEnd (a mod that sets the next part's colour just before ending the draw).
+     */
+    public void glColor(float r, float g, float b, float a) {
+        if (!hasColor) for (int i = 0, n = vertices.size(); i < n; i++) vertices.get(i)[7] = 1.0D;
+        color(r, g, b, a);
+    }
+
     public void disableColor() {
         colorDisabled = true;
     }

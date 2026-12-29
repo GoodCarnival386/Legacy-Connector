@@ -803,7 +803,7 @@ public class GL11 extends GL11Guard {
      */
     private static void mcc$color(float r, float g, float b, float a) {
         RenderContext.color(r, g, b, a);
-        if (RenderContext.immediate().isDrawing()) RenderContext.immediate().color(r, g, b, a);
+        if (RenderContext.immediate().isDrawing()) RenderContext.immediate().glColor(r, g, b, a);
     }
 
     public static void glColor4f(float r, float g, float b, float a) {
