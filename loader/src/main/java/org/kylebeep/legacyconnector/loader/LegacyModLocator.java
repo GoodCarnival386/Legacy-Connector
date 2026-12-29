@@ -2651,6 +2651,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         List<SideBySide.Unit> units = new ArrayList<>();
         Map<String, List<LegacyJar>> byId = new java.util.LinkedHashMap<>();
         for (LegacyJar j : legacy) for (LegacyModDecl m : j.mods) byId.computeIfAbsent(m.modernId(), k -> new ArrayList<>()).add(j);
+        // a build for the other side is no older or newer copy: otherSideBuilds leaves it out, and it must not win here
+        byId.replaceAll((id, jars) -> SideBuilds.forSide(jars, side));
         for (Map.Entry<String, List<LegacyJar>> e : byId.entrySet()) {
             List<LegacyJar> jars = e.getValue().stream().distinct().toList();
             if (jars.size() < 2) continue;
@@ -2699,8 +2701,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         return units;
     }
 
-    /** Mods of b1.7.3 and 1.2.5 were released as a client and a server build: the builds left out because the one for this side loads, with the reason. */
-    static Map<LegacyJar, String> otherSideBuilds(List<LegacyJar> legacy, String side) {
+    /**
+     * Mods of b1.7.3 and 1.2.5 were released as a client and a server build: the builds left out because the one for this side loads, with the reason.
+     * After {@link #dropDuplicateMods}: a copy that lost there is no choice any more.
+     */
+    static Map<LegacyJar, String> otherSideBuilds(List<LegacyJar> jars, String side) {
+        List<LegacyJar> legacy = jars.stream().filter(j -> !DUPLICATE_SKIPS.containsKey(j)).toList();
         Map<LegacyJar, String> out = new java.util.LinkedHashMap<>(BetaJars.selectBuilds(legacy, side));
         out.putAll(Mc125Builds.select(legacy, side));
         return out;

@@ -79,4 +79,23 @@ class BothBuildsInstalledTest {
         b.sourceVersion = null;
         assertEquals(List.of("b.zip"), loaded("CLIENT", a, b));
     }
+
+    /** Beta 1.7.3 mods came the same way; which side a jar is for is noted when the jar is read. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void theServerBuildOfABetaModIsNoOlderCopy() throws IOException, ReflectiveOperationException {
+        LegacyJar client = jar("x-client.zip", 'c', 0, "1", "mod_X"), server = jar("x-server.zip", 'c', 1, "1", "mod_X");
+        client.version = server.version = LegacyVersion.VB1_7_3;
+        client.sourceVersion = server.sourceVersion = null;
+        var field = BetaJars.class.getDeclaredField("SIDES");
+        field.setAccessible(true);
+        var sides = (java.util.Map<Path, org.kylebeep.legacyconnector.loader.mapping.BetaMappings.Side>) field.get(null);
+        sides.put(server.path, org.kylebeep.legacyconnector.loader.mapping.BetaMappings.Side.SERVER);
+        try {
+            LegacyModLocator.dropDuplicateMods(List.of(client, server), true, "SERVER");
+            assertFalse(LegacyModLocator.isDuplicate(server), "the server's build must be left to load on a server");
+        } finally {
+            sides.remove(server.path);
+        }
+    }
 }
