@@ -12,7 +12,9 @@ import legacyconnector.v1_12_2.net.minecraft.item.ItemBlock;
 import legacyconnector.v1_12_2.net.minecraft.util.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import org.kylebeep.legacyconnector.core.registry.AbsentNames;
 import org.kylebeep.legacyconnector.core.registry.LegacyRegistrar;
+import org.kylebeep.legacyconnector.core.registry.SharedIdentityMap;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockItem;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Item;
 import org.slf4j.Logger;
@@ -25,7 +27,7 @@ import org.slf4j.LoggerFactory;
 public final class ItemBridge1122 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Items");
     private static final Map<Item, Map<Integer, net.minecraft.world.item.Item>> VARIANTS = new IdentityHashMap<>();
-    private static final Map<Block, Item> BLOCK_ITEMS = new IdentityHashMap<>();
+    private static final SharedIdentityMap<Block, Item> BLOCK_ITEMS = new SharedIdentityMap<>();
     private static final List<Item> MOD_ITEMS = new ArrayList<>();
     private static final java.util.Set<Item> SUBTYPE_FAILURES = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
     /** Incomplete listings may depend on mod state that is populated only after item registration. */
@@ -95,7 +97,12 @@ public final class ItemBridge1122 {
 
     private ItemBridge1122() {}
 
-    public static synchronized Item itemOf(Block block) {
+    public static Item itemOf(Block block) {
+        Item known = AbsentNames.closed() ? BLOCK_ITEMS.published(block) : null;
+        return known != null ? known : itemOfLocked(block);
+    }
+
+    private static synchronized Item itemOfLocked(Block block) {
         Item item = BLOCK_ITEMS.get(block);
         if (item == null && block != null && block.getRegistryName() != null && "minecraft".equals(block.getRegistryName().getNamespace())) {
             // a vanilla block (Blocks.LOG): its item is the vanilla item of the same name
