@@ -695,3 +695,5 @@ net/neoforged/neoforge/fluids/IFluidTank	fill	(Lnet/neoforged/neoforge/fluids/Fl
 net/neoforged/neoforge/fluids/IFluidTank	drain	(IZ)Lnet/neoforged/neoforge/fluids/FluidStack;	org/kylebeep/legacyconnector/v1_14_4/migrate/Fluids1143	drainTank	-
 org/kylebeep/legacyconnector/v1_14_4/migrate/FluidTank1143	getFluid	()Lnet/neoforged/neoforge/fluids/FluidStack;	org/kylebeep/legacyconnector/v1_14_4/migrate/Fluids1143	content	(Lnet/neoforged/neoforge/fluids/IFluidTank;)Lnet/neoforged/neoforge/fluids/FluidStack;
 net/minecraft/world/entity/ai/village/VillageSiege	<init>	(Lnet/minecraft/server/level/ServerLevel;)V	=args		()V
+# FallbackResourceManager had no namespace of its own until 1.14.4
+net/minecraft/server/packs/resources/FallbackResourceManager	<init>	(Lnet/minecraft/server/packs/PackType;)V	org/kylebeep/legacyconnector/v1_14_4/migrate/AllNamespaces1144	of	-

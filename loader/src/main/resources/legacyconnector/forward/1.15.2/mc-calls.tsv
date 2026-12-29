@@ -1400,3 +1400,5 @@ net/neoforged/neoforge/client/event/RenderNameTagEvent	<init>	(Lnet/minecraft/wo
 net/minecraft/client/ClientRecipeBook	setupCollections	()V	org/kylebeep/legacyconnector/v1_15_2/migrate/RecipeBook1152	setupCollections	-
 # getBiomes answered Biome objects up to 1.15
 org/kylebeep/legacyconnector/v1_18_2/world/BiomeDictionary1182	getBiomes	(Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeDictionary1182$Type;)Ljava/util/Set;	org/kylebeep/legacyconnector/v1_15_2/migrate/Biomes1152	ofType	(Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeDictionary1182$Type;)Ljava/util/Set;
+# 1.13.2-1.15.2 made an empty pack list with a pack constructor; every source added later is handed it (1.16 takes the sources too, 1.19.3 dropped it)
+net/minecraft/server/packs/repository/PackRepository	<init>	(Lorg/kylebeep/legacyconnector/v1_19_2/migrate/PackConstructor1192;)V	org/kylebeep/legacyconnector/v1_15_2/migrate/Packs1152	newPackRepository	-
