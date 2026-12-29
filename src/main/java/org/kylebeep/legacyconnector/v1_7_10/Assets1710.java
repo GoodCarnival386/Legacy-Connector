@@ -804,10 +804,15 @@ public final class Assets1710 implements GeneratedPack.Contributor {
     }
 
     private static JsonObject model(Block b, String[] faces) {
+        return model(b, faces, false);
+    }
+
+    /** @param item the block's item: RenderBlocks.renderBlockAsItem drew all six faces without asking {@code shouldSideBeRendered} */
+    private static JsonObject model(Block b, String[] faces, boolean item) {
         JsonObject model = new JsonObject();
         JsonObject tex = new JsonObject();
         if (b.getRenderType() == 22 || b.getRenderType() == -1 || org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.drawnByNobody(b.getRenderType())
-                || noSides(b)) {
+                || !item && noSides(b)) {
             // 22: chest; -1: not drawn as a block at all (a TileEntitySpecialRenderer draws it, e.g. BiblioCraft); a standard
             // block that draws none of its sides is the same (Witchery's oven, distillery, candelabra: TESR models).
             // Chest-style: no geometry, the tile entity renderer draws it; keep the particle texture for breaking.
@@ -920,15 +925,18 @@ public final class Assets1710 implements GeneratedPack.Contributor {
      * The item's own model where the block's class gives its item a box of its own ({@code setBlockBoundsForItemRender}, which renderBlockAsItem asked
      * for the render types that are one box): a sensor that is a small bar was a full cube in slots and hands. Null: the item shows the block's model.
      */
-    private static JsonObject itemShape(Block b, int meta) {
+    static JsonObject itemShape(Block b, int meta) {
         double[] box = itemBox(b, meta);
-        if (box == null) return null;
+        if (box == null) {
+            if (!noSides(b)) return null;
+            box = bounds(b);
+        }
         double[] was = bounds(b);
         String[] faces = new String[6];
         for (int side = 0; side < 6; side++) faces[side] = iconName(b, side, meta);
         setBounds(b, box);
         try {
-            return model(b, faces);
+            return model(b, faces, true);
         } finally {
             setBounds(b, was);
         }

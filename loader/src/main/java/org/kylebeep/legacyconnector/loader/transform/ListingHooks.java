@@ -19,10 +19,12 @@ import org.objectweb.asm.tree.MethodNode;
 final class ListingHooks {
     private ListingHooks() {}
 
-    private static final Set<String> LISTINGS = Set.of("getSubBlocks", "getSubItems", "func_149666_a", "func_150895_a", "func_71879_a", "func_77633_a");
+    private static final Set<String> LISTINGS = Set.of("getSubBlocks", "getSubItems", "func_149666_a", "func_150895_a", "func_71879_a", "func_77633_a",
+            // the tabs a listing is asked for: with fewer tabs a server lists fewer subtypes
+            "getCreativeTabs", "getCreativeTab", "func_77640_w", "getCreativeTabToDisplayOn", "func_149708_J");
     private static final byte[] MARK = "/SideOnly;".getBytes(StandardCharsets.UTF_8);
 
-    /** {@code Block.getSubBlocks} or {@code Item.getSubItems}, by its mapped or SRG name (the last two: up to 1.6.4). */
+    /** {@code Block.getSubBlocks}, {@code Item.getSubItems} (mapped or SRG name, also up to 1.6.4), or a method that names the tabs they are asked for. */
     static boolean isListing(String method) {
         return LISTINGS.contains(method);
     }

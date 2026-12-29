@@ -12,7 +12,9 @@ import legacyconnector.v1_12_2.net.minecraft.item.ItemBlock;
 import legacyconnector.v1_12_2.net.minecraft.util.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import org.kylebeep.legacyconnector.core.registry.AbsentNames;
 import org.kylebeep.legacyconnector.core.registry.LegacyRegistrar;
+import org.kylebeep.legacyconnector.core.registry.SharedIdentityMap;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockItem;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Item;
 import org.slf4j.Logger;
@@ -25,7 +27,7 @@ import org.slf4j.LoggerFactory;
 public final class ItemBridge1122 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Items");
     private static final Map<Item, Map<Integer, net.minecraft.world.item.Item>> VARIANTS = new IdentityHashMap<>();
-    private static final Map<Block, Item> BLOCK_ITEMS = new IdentityHashMap<>();
+    private static final SharedIdentityMap<Block, Item> BLOCK_ITEMS = new SharedIdentityMap<>();
     private static final List<Item> MOD_ITEMS = new ArrayList<>();
     private static final java.util.Set<Item> SUBTYPE_FAILURES = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
     /** Incomplete listings may depend on mod state that is populated only after item registration. */
@@ -95,7 +97,12 @@ public final class ItemBridge1122 {
 
     private ItemBridge1122() {}
 
-    public static synchronized Item itemOf(Block block) {
+    public static Item itemOf(Block block) {
+        Item known = AbsentNames.closed() ? BLOCK_ITEMS.published(block) : null;
+        return known != null ? known : itemOfLocked(block);
+    }
+
+    private static synchronized Item itemOfLocked(Block block) {
         Item item = BLOCK_ITEMS.get(block);
         if (item == null && block != null && block.getRegistryName() != null && "minecraft".equals(block.getRegistryName().getNamespace())) {
             // a vanilla block (Blocks.LOG): its item is the vanilla item of the same name
@@ -114,6 +121,27 @@ public final class ItemBridge1122 {
             item = legacyconnector.v1_12_2.net.minecraftforge.registries.GameData.mcc$plainBlockItemMap().get(block);
         }
         return item;
+    }
+
+    /**
+     * The game's blocks {@code Item.registerItems} gave no item to: {@code Item.getItemFromBlock} answered air for them, also where an item of the same
+     * name places the block (a door, a cake). The modern game answers with the item of the unlit lamp for the lit one.
+     */
+    private static final java.util.Set<String> WITHOUT_ITEM = java.util.Set.of("acacia_door", "bed", "beetroots", "birch_door", "brewing_stand", "cake", "carrots",
+            "cauldron", "cocoa", "dark_oak_door", "daylight_detector_inverted", "end_gateway", "end_portal", "fire", "flower_pot", "flowing_lava", "flowing_water",
+            "frosted_ice", "iron_door", "jungle_door", "lava", "lit_furnace", "lit_redstone_lamp", "lit_redstone_ore", "melon_stem", "nether_wart",
+            "piston_extension", "piston_head", "portal", "potatoes", "powered_comparator", "powered_repeater", "pumpkin_stem", "redstone_wire", "reeds", "skull",
+            "spruce_door", "standing_sign", "tripwire", "unlit_redstone_torch", "unpowered_comparator", "unpowered_repeater", "wall_banner", "wall_sign", "water",
+            "wheat", "wooden_door");
+
+    /** The item the old game's table had for a block, null for none; one a mod registered for a block of the game counts. */
+    public static synchronized Item listedItemOf(Block block) {
+        if (block != null && block.getRegistryName() != null && "minecraft".equals(block.getRegistryName().getNamespace())
+                && WITHOUT_ITEM.contains(block.getRegistryName().getPath())) {
+            Item own = BLOCK_ITEMS.get(block);
+            return own != null ? own : legacyconnector.v1_12_2.net.minecraftforge.registries.GameData.mcc$plainBlockItemMap().get(block);
+        }
+        return itemOf(block);
     }
 
     public static synchronized List<Item> modItems() {

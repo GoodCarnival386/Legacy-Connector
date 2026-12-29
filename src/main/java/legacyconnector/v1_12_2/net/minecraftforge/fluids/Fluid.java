@@ -14,7 +14,7 @@ public class Fluid {
     protected String unlocalizedName;
     protected int luminosity;
     protected int density = 1000;
-    protected int temperature = 295;
+    protected int temperature = 300;
     protected int viscosity = 1000;
     protected boolean isGaseous;
     protected int color = 0xFFFFFFFF;
@@ -39,6 +39,10 @@ public class Fluid {
     public Fluid(String fluidName, ResourceLocation still, ResourceLocation flowing, ResourceLocation overlay) {
         this(fluidName, still, flowing);
         this.overlay = overlay;
+    }
+
+    public Fluid(String fluidName, ResourceLocation still, ResourceLocation flowing, ResourceLocation overlay, java.awt.Color color) {
+        this(fluidName, still, flowing, overlay, color.getRGB());
     }
 
     public Fluid(String fluidName, ResourceLocation still, ResourceLocation flowing, ResourceLocation overlay, int color) {

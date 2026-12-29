@@ -46,23 +46,60 @@ public class GameData {
         return legacyconnector.v1_6_4.facade.cpw.mods.fml.common.registry.GameData.mcc$modObjectTable();
     }
 
-    private static final GameData MAIN = new GameData();
+    /** The main (active) registry set; mods read it by reflection to call the two-step registration below. */
+    private static final GameData mainData = new GameData();
+
+    /** What FML saved of the ids with a world: each name, marked as a block's or an item's, with its id. */
+    public static class GameDataSnapshot {
+        public final java.util.Map<String, Integer> idMap;
+        public final java.util.Set<String> blockSubstitutions;
+        public final java.util.Set<String> itemSubstitutions;
+
+        public GameDataSnapshot(java.util.Map<String, Integer> idMap, java.util.Set<String> blockSubstitutions, java.util.Set<String> itemSubstitutions) {
+            this.idMap = idMap;
+            this.blockSubstitutions = blockSubstitutions;
+            this.itemSubstitutions = itemSubstitutions;
+        }
+    }
+
+    public static GameDataSnapshot buildItemDataList() {
+        java.util.Map<String, Integer> ids = new java.util.HashMap<>();
+        getBlockRegistry().serializeInto(ids);
+        getItemRegistry().serializeInto(ids);
+        return new GameDataSnapshot(ids, new java.util.HashSet<>(), new java.util.HashSet<>());
+    }
 
     /** The main (active) registry set. */
     public static GameData getMain() {
-        return MAIN;
+        return mainData;
     }
 
-    /** Registers an item under a name at a wanted id; ids are not numbered in the layer, so the wanted id is returned. */
+    /** Registers an item and returns its id; the layer numbers the ids itself, so the wanted one is not looked at. */
     public int registerItem(Item item, String name, int idHint) {
-        legacyconnector.v1_7_10.cpw.mods.fml.common.registry.GameRegistry.registerItem(item, name);
-        return idHint;
+        int colon = name.indexOf(':');
+        GameRegistry.registerItem(item, name.substring(colon + 1), colon < 0 ? null : name.substring(0, colon));
+        return Item.getIdFromItem(item);
     }
 
-    /** Registers a block under a name at a wanted id (FML's internal entry point, called by reflection); the wanted id is returned. */
+    int registerItem(Item item, String name) {
+        return registerItem(item, name, -1);
+    }
+
+    /** Registers a block alone: whoever calls this registers the block's item too, under the same name. */
     int registerBlock(Block block, String name, int idHint) {
-        legacyconnector.v1_7_10.cpw.mods.fml.common.registry.GameRegistry.registerBlock(block, name);
-        return idHint;
+        int colon = name.indexOf(':');
+        GameRegistry.registerBlock(block, null, name.substring(colon + 1), colon < 0 ? null : name.substring(0, colon));
+        return Block.getIdFromBlock(block);
+    }
+
+    int registerBlock(Block block, String name) {
+        return registerBlock(block, name, -1);
+    }
+
+    int register(Object thing, String name, int idHint) {
+        if (thing instanceof Block block) return registerBlock(block, name, idHint);
+        if (thing instanceof Item item) return registerItem(item, name, idHint);
+        throw new IllegalArgumentException("An invalid registry object is to be added, only instances of Block or Item are allowed.");
     }
 
     /** FML froze the registries after loading and reverted to the frozen copy on a failed world join; the host owns that cycle here. */

@@ -5,6 +5,11 @@ package legacyconnector.v1_7_10.net.minecraft.client.settings;
  * write to the modern options.
  */
 public class GameSettings {
+    public GameSettings() {}
+
+    /** Options of a mod's own: they are the game's, live from the modern options, so the file is not read. */
+    public GameSettings(legacyconnector.v1_7_10.net.minecraft.client.Minecraft mc, java.io.File directory) {}
+
     /** Phantom: the mipmap levels of the option; the textures follow with their next reload, as then. */
     @Deprecated
     public int mipmapLevels;
