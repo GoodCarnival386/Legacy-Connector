@@ -448,7 +448,8 @@ public abstract class Entity implements ICommandSender {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").debug("{} could not say what 1.7.10 saved while it is loaded", getClass().getName(), e);
         }
         mcc$loadExtended(tag);
-        mcc$readEntityFromNBT(tag);
+        if (mcc$entity != null) mcc$rememberPrev(mcc$entity.getX(), mcc$entity.getY(), mcc$entity.getZ()); // readFromNBT set prevPos too
+        mcc$callRead(tag); // this very tag: the name in it is plain already, and a copy would lose a property's own number tag
     }
 
     /** The end of 1.7.10's {@code writeToNBT}: the extended properties, the entity's own data, then what it rides. */
@@ -552,7 +553,15 @@ public abstract class Entity implements ICommandSender {
     public final void mcc$loadExtended(NBTTagCompound tag) {
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
-            Throwable e = mcc$unread.readShared(id, tag.mcc$modern(), t -> p.loadNBTData(t == tag.mcc$modern() ? tag : new NBTTagCompound(t)), t -> p.saveNBTData(new NBTTagCompound(t)));
+            Throwable e = mcc$unread.readShared(id, tag.mcc$modern(), t -> p.loadNBTData(t == tag.mcc$modern() ? tag : new NBTTagCompound(t)), t -> {
+                // only asked which keys are its own, which 1.7.10 never did here: what it puts into ridingEntity for the end of a save is taken out again
+                Entity mount = mcc$standIn;
+                try {
+                    p.saveNBTData(new NBTTagCompound(t));
+                } finally {
+                    mcc$standIn = mount;
+                }
+            });
             if (e != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
         });
     }

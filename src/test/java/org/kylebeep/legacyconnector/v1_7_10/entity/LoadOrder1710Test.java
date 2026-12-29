@@ -51,7 +51,9 @@ class LoadOrder1710Test {
     void whatAPropertyPutsIntoTheTagReachesTheMob() throws ReflectiveOperationException {
         var mob = HostedMob1710.of(LoadOrder1710.Golem.class);
         var back = load(save(mob), true);
-        assertEquals(List.of("load properties", "load entity 9 1"), back.log); // the mod's own tag answers, first with its other number
+        // the layer asks the property which keys are its own by a save that goes nowhere; then the mod's own tag answers, first with its other number
+        assertEquals(List.of("load properties", "save properties", "load entity 9 1"), back.log);
+        assertNull(Entity.mcc$get$ridingEntity(back), "nothing is left of that save");
     }
 
     @Test
