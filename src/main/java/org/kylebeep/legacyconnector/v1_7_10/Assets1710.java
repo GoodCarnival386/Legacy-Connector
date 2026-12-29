@@ -175,6 +175,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             }
         }
         postStitch(new legacyconnector.v1_7_10.net.minecraftforge.client.event.TextureStitchEvent.Pre(items));
+        if (client) legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap.mcc$loadOwnAgain();
         // this pass's subscribers replace the copies earlier icon passes left (ReflectiveEventBus.IconPass), before Post reaches them
         pass.close();
         // As 1.7.10: every icon is registered, the atlas is stitched, then TextureStitchEvent.Post lets mods set up icons
