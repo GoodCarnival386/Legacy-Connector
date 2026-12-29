@@ -110,6 +110,18 @@ public final class BiomeManager1165 {
 
     private BiomeManager1165() {}
 
+    /**
+     * Forge's private {@code setupBiomes()}: its own entries, one list per type. A mod with its own land asks for it by reflection and takes what
+     * {@link #getBiomes} has beyond it as the other mods' biomes (Biomes O' Plenty's world type). {@code getBiomes} lists no entries of Forge's, so these are empty.
+     */
+    @SuppressWarnings("unused")
+    private static List<BiomeEntry>[] setupBiomes() {
+        @SuppressWarnings("unchecked")
+        List<BiomeEntry>[] lists = new List[BiomeType.values().length];
+        java.util.Arrays.setAll(lists, i -> new ArrayList<>());
+        return lists;
+    }
+
     public static synchronized boolean addBiome(BiomeType type, BiomeEntry entry) {
         if (type == null || entry == null || entry.getKey() == null && entry.biome == null) return false;
         BIOMES.computeIfAbsent(type, t -> new ArrayList<>()).add(entry);

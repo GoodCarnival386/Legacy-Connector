@@ -102,7 +102,7 @@ public final class RemovedClient1152 {
         return LegacyLevelType1152.NORMAL.getId();
     }
 
-    /** Writes it: chooses the preset. A world type a mod made itself has none, and the choice stays as it is. */
+    /** Writes it: chooses the preset (a mod that wants its own world type chosen at first writes it when the screen opens). */
     public static void setLevelTypeIndex(CreateWorldScreen screen, int index) {
         LegacyLevelType1152 type = index < 0 || index >= LegacyLevelType1152.LEVEL_TYPES.length ? null : LegacyLevelType1152.LEVEL_TYPES[index];
         ResourceKey<WorldPreset> key = type == null ? null : preset(type);
@@ -125,7 +125,7 @@ public final class RemovedClient1152 {
         if (type == LegacyLevelType1152.AMPLIFIED) return WorldPresets.AMPLIFIED;
         if (type == LegacyLevelType1152.BUFFET) return WorldPresets.SINGLE_BIOME_SURFACE;
         if (type == LegacyLevelType1152.DEBUG_ALL_BLOCK_STATES) return WorldPresets.DEBUG;
-        return null;
+        return org.kylebeep.legacyconnector.v1_15_2.world.WorldTypes1152.preset(type);
     }
 
     /** 1.15 showed a Realms screen through a proxy ({@code proxy.getScreen()}); since 1.16 it is a screen itself, and the proxy's class is that one. */

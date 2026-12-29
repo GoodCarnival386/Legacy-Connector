@@ -19,8 +19,10 @@ import org.kylebeep.legacyconnector.v1_16_5.migrate.BiomeManager1165;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.BiomeManager1165.BiomeEntry;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.BiomeManager1165.BiomeType;
 import org.kylebeep.legacyconnector.v1_16_5.newbiome.area.LazyArea;
+import org.kylebeep.legacyconnector.v1_16_5.newbiome.context.Context;
 import org.kylebeep.legacyconnector.v1_16_5.newbiome.layer.BiomeInitLayer;
 import org.kylebeep.legacyconnector.v1_16_5.newbiome.layer.Layers;
+import org.kylebeep.legacyconnector.v1_16_5.newbiome.layer.traits.AreaTransformer0;
 import org.kylebeep.legacyconnector.v1_16_5.world.BiomeTerrain1165;
 
 /**
@@ -164,7 +166,12 @@ public final class OldBiomeMap1165 implements OldBiomeMap.Source {
 
     @Override
     public OldBiomeMap.Layers open(long seed, OldBiomeMap.Cells cells) {
-        LazyArea map = Layers.getLandLayer(seed, BIOME_SIZE, (context, x, z) -> cells.climate(x, z));
+        LazyArea map = Layers.getLandLayer(seed, BIOME_SIZE, new AreaTransformer0() {
+            @Override
+            public int applyPixel(Context context, int x, int z) {
+                return cells.climate(x, z);
+            }
+        });
         return (x, z, width, depth) -> {
             int[] out = new int[width * depth];
             for (int i = 0; i < out.length; i++) out[i] = map.get(x + i % width, z + i / width);

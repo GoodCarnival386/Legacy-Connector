@@ -241,6 +241,16 @@ public final class World1132 {
         return new OreConfiguration(oreTarget(target), state, size);
     }
 
+    /** 1.13's constant of the witch's hut, typed as any structure. */
+    public static org.kylebeep.legacyconnector.v1_17_1.world.structure.StructureFeature1171<?> swampHut() {
+        return org.kylebeep.legacyconnector.v1_17_1.world.structure.StructureFeature1171.SWAMP_HUT;
+    }
+
+    /** {@code new ReplaceBlockConfig(target, state)}: one block that passes the test (1.14: one that is the given state). */
+    public static net.minecraft.world.level.levelgen.feature.configurations.ReplaceBlockConfiguration replaceBlock(Predicate<BlockState> target, BlockState state) {
+        return new net.minecraft.world.level.levelgen.feature.configurations.ReplaceBlockConfiguration(List.of(OreConfiguration.target(oreTarget(target), state)));
+    }
+
     /** 1.13 {@code pos.getDistance(x, y, z)}: the distance itself, not its square. */
     public static double distance(net.minecraft.core.Vec3i pos, int x, int y, int z) {
         return Math.sqrt(pos.distToLowCornerSqr(x, y, z));
