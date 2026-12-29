@@ -2,7 +2,7 @@
 # Run: tools/dev/verify-client.sh vampirism1144-renderer-base with SEARCH_EXTRA=<test jars>
 # Pictures: -pedestals: a diamond block, a sword and a golden apple float over three pedestals; -pedestals-again: the same after the resources were read
 #   again; -totem: the light beam over the totem of a village, the four beds and the
-#   villagers beside it in their places.
+#   four villagers beside it, vampires by then, in their places.
 failures: all
 mods: 1.14.4 Vampirism-1.14.4
 world: minecraft:flat
@@ -45,7 +45,8 @@ expect within 60 ^null$ :: String(mc.getOverlay())
 wait 40
 shot pedestals-again
 # a village as the mod counts one: four beds, two places to work, four villagers, and the totem among them. shouldRenderBeam climbs to 1 only while the
-# totem's renderer asks for it every frame
+# totem's renderer asks for it every frame. The totem turns the villagers into vampires, which the mod removes on Peaceful
+cmd /difficulty normal
 cmd /gamemode spectator @s
 cmd /tp @s 3.5 206 2.5 180 5
 wait 40
@@ -70,7 +71,11 @@ wait 200
 js beam=function(){var w='none';var b=mc.level.getBlockEntity(new pos(3,201,-16));w=b.getClass().getMethod("shouldRenderBeam").invoke(b);return "beam "+Number(w).toFixed(2);}; 'ready'
 expect within 30 ^beam 1.00$ :: beam()
 js var o=[];mc.level.entitiesForRendering().forEach(function(e){if(e!==mc.player)o.push(e.getType().toShortString()+' '+e.getX().toFixed(1)+' '+e.getY().toFixed(1)+' '+e.getZ().toFixed(1));}); 'mobs '+o.sort().join(', ')
+expect ^vampires 4$ :: (function(){var n=0;mc.level.entitiesForRendering().forEach(function(e){if(/villager_converted/.test(e.getType().toString()))n++;});return 'vampires '+n;})()
+cmd /tp @s 3.5 204 -5.5 180 18
+wait 40
 shot totem
+cmd /difficulty peaceful
 js mc.options.hideGui=false; 'hud'
 logabsent left out from now on
 logabsent AbstractMethodError
