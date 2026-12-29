@@ -351,6 +351,10 @@ Iris and the test pack; with Complementary no crash.
 | Legacy cloud and weather renderers, `RenderWorldLastEvent` (`AFTER_LEVEL`), DragonAPI's entity loop events | entity types | entity programs (drawn into the gbuffers before Iris's composite passes) |
 | Screens and HUD (`guiUnlit`, `guiAdditive`, Stated wrappers) | position_tex_color, depth/blend state carried by the type | unchanged: Iris overrides nothing outside the level render |
 
+**Depth of 1.7.10 particles.** Layers 0 to 2 write no depth, as in `renderParticles`. The lit layer (3) wrote it in 1.7.10, so soft smoke cut
+squares out of the smoke behind it. On purpose unlike the old game, a lit particle that is one see-through quad writes none either
+(`RenderContext.seeThroughParticle`); solid ones and models still do.
+
 **Shadow pass.** Iris draws entities and block entities a second time from the sun (`ShadowRenderer`: `renderEntity`,
 `BlockEntityRenderDispatcher.render`; no render stage events), so legacy tile entity and entity renderers run twice a frame. Overlays
 (no depth test), lines and additive glows are not drawn into the shadow map (they are no surfaces and shadowed everything), and particles legacy

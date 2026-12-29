@@ -208,7 +208,13 @@ public class Tessellator {
             if (!DisplayLists.recording() || !DisplayLists.record(() -> LegacyVertices.emit(draw))) LegacyVertices.emit(draw);
             return draw.vertices().size();
         }
-        return vertices.end();
+        if (!org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.seeThroughParticle(drawMode, vertices.mcc$vertices())) return vertices.end();
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setDepthWrite(false);
+        try {
+            return vertices.end();
+        } finally {
+            org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setDepthWrite(true);
+        }
     }
 
     /** Whether a draw begun now would hold nothing but what is added to it, so what it drew may be kept and drawn again ({@code GroupObject}). */
