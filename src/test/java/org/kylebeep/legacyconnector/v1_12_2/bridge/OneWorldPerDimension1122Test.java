@@ -1,0 +1,229 @@
+package org.kylebeep.legacyconnector.v1_12_2.bridge;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
+import legacyconnector.v1_12_2.net.minecraft.world.World;
+import legacyconnector.v1_12_2.net.minecraftforge.fml.common.IWorldGenerator;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
+import org.kylebeep.legacyconnector.Allocated;
+import org.kylebeep.legacyconnector.BlocksLevel;
+import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.GenRegionForTests;
+
+/** 1.12.2 handed old generators the one World of their dimension for every chunk; mods keep it and empty what they worked out when they get another one. */
+@Timeout(120)
+class OneWorldPerDimension1122Test {
+    @BeforeAll
+    static void boot() throws Exception {
+        GameForTests.boot();
+        access = LevelStorageSource.createDefault(saves).createAccess("one-world");
+    }
+
+    @AfterAll
+    static void close() throws Exception {
+        access.close();
+    }
+
+    @TempDir
+    static Path saves;
+    private static LevelStorageSource.LevelStorageAccess access;
+
+    /** A region of a level that has a seed and a server with a save folder; the test's thread is one that generates, not the server's. */
+    private static GenRegionForTests region() throws ReflectiveOperationException {
+        var region = GenRegionForTests.empty();
+        var level = BlocksLevel.of(Map.of()).withWorldData().withServer();
+        Allocated.set(level, net.minecraft.world.level.Level.class, "dimension", net.minecraft.world.level.Level.END);
+        Allocated.set(level.getServer(), MinecraftServer.class, "serverThread", null);
+        Allocated.set(level.getServer(), MinecraftServer.class, "storageSource", access);
+        Allocated.set(region, GenRegionForTests.class, "level", level);
+        return region;
+    }
+
+    /** What CustomOreGen does: another world than last time means a new game, and everything worked out so far goes. */
+    private static final class Keeps implements IWorldGenerator {
+        final List<World> given = new ArrayList<>();
+        int emptied;
+        World last;
+
+        @Override
+        public void generate(java.util.Random random, int chunkX, int chunkZ, World world, legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkGenerator generator,
+                legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider provider) {
+            if (world != last) emptied++;
+            last = world;
+            given.add(world);
+            world.setBlockState(new BlockPos(3, 60, 3), legacyconnector.v1_12_2.net.minecraft.init.Blocks.STONE.getDefaultState(), 2);
+        }
+    }
+
+    private static void run(WorldGenLevel level, IWorldGenerator generator) throws ReflectiveOperationException {
+        var one = WorldGenBridge1122.class.getDeclaredMethod("generateOne", WorldGenLevel.class, int.class, int.class, IWorldGenerator.class, String.class);
+        one.setAccessible(true);
+        one.invoke(null, level, 0, 0, generator, "test");
+    }
+
+    private static final net.minecraft.core.BlockPos PLACE = new net.minecraft.core.BlockPos(3, 60, 3);
+
+    @Test
+    void aGeneratorSeesOneWorldInAllRegions() throws Exception {
+        var first = region();
+        var second = region().beside(first);
+        var other = region();
+        var generator = new Keeps();
+        run(first, generator);
+        run(second, generator);
+        assertEquals(2, generator.given.size(), "both chunks were generated");
+        assertEquals(1, generator.emptied, "one world, so what the mod worked out stays");
+        assertSame(WorldBridge1122.wrap(first.getLevel()), generator.last, "it is the dimension's own");
+        assertTrue(first.getBlockState(PLACE).is(Blocks.STONE), "written into the first region");
+        assertTrue(second.getBlockState(PLACE).is(Blocks.STONE), "written into the second region");
+        run(other, generator);
+        assertEquals(2, generator.emptied, "another dimension has another world");
+    }
+
+    @Test
+    void whatIsReadAndWrittenGoesToTheRegionOnlyDuringTheStep() throws Exception {
+        var region = region();
+        World world;
+        try (var step = WorldBridge1122.generation(region)) {
+            world = step.world();
+            assertSame(region, world.mcc$access());
+            assertSame(world, WorldBridge1122.wrap(region), "whoever wraps the region in the step gets the same world");
+            assertEquals(null, world.mcc$liveLevel(), "nothing reaches the level");
+        }
+        assertSame(region.getLevel(), world.mcc$access(), "after the step it is the level's world again");
+        assertNotSame(world, WorldBridge1122.wrap(region), "outside a step a region has a view of its own: its writes must not reach the level");
+        assertSame(region, WorldBridge1122.wrap(region).mcc$access());
+        WorldBridge1122.mcc$releaseRegion();
+    }
+
+    @Test
+    void aStepInsideAStepGivesTheOuterOneBack() throws Exception {
+        var outer = region();
+        var inner = region().beside(outer);
+        try (var step = WorldBridge1122.generation(outer)) {
+            try (var nested = WorldBridge1122.generation(inner)) {
+                assertSame(step.world(), nested.world());
+                assertSame(inner, nested.world().mcc$access());
+            }
+            assertSame(outer, step.world().mcc$access());
+        }
+        assertFalse(World.mcc$inRegion(outer));
+        assertTrue(World.mcc$notGenerating());
+    }
+
+    /** A chunk past the region is a stand-in; what a generator writes into it is gone with its step, as with a world of its own. */
+    @Test
+    void aChunkPastTheRegionIsTheStepsOwn() throws Exception {
+        var first = region();
+        var second = region().beside(first);
+        Object before;
+        try (var step = WorldBridge1122.generation(first)) {
+            before = step.world().getChunk(40, 40);
+            assertSame(before, step.world().getChunk(40, 40), "in one step it is one chunk");
+        }
+        try (var step = WorldBridge1122.generation(second)) {
+            assertNotSame(before, step.world().getChunk(40, 40));
+        }
+        try (var step = WorldBridge1122.generation(first)) {
+            assertNotSame(before, step.world().getChunk(40, 40));
+        }
+    }
+
+    @Test
+    void aFailingGeneratorLeavesTheRegion() throws Exception {
+        var region = region();
+        run(region, (random, x, z, world, generator, provider) -> { throw new IllegalStateException("a mod's fault"); });
+        assertTrue(World.mcc$notGenerating());
+        assertSame(region.getLevel(), WorldBridge1122.wrap(region.getLevel()).mcc$access());
+    }
+
+    @Test
+    void twoThreadsWriteEachIntoItsOwnRegion() throws Exception {
+        var first = region();
+        var second = region().beside(first);
+        var both = new CyclicBarrier(2);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var a = pool.submit(() -> fill(first, Blocks.STONE.defaultBlockState(), both));
+            var b = pool.submit(() -> fill(second, Blocks.DIRT.defaultBlockState(), both));
+            assertSame(a.get(60, TimeUnit.SECONDS), b.get(60, TimeUnit.SECONDS), "both threads have the same world");
+        }
+        for (int y = 40; y < 80; y++) {
+            var p = new net.minecraft.core.BlockPos(5, y, 5);
+            assertTrue(first.getBlockState(p).is(Blocks.STONE), "first region at " + y);
+            assertTrue(second.getBlockState(p).is(Blocks.DIRT), "second region at " + y);
+        }
+    }
+
+    private static World fill(GenRegionForTests region, net.minecraft.world.level.block.state.BlockState state, CyclicBarrier both) throws Exception {
+        try (var step = WorldBridge1122.generation(region)) {
+            var legacy = StatesBridge1122.toLegacy(state);
+            for (int y = 40; y < 80; y++) {
+                both.await(30, TimeUnit.SECONDS);
+                step.world().setBlockState(new BlockPos(5, y, 5), legacy, 2);
+                assertSame(legacy, step.world().getBlockState(new BlockPos(5, y, 5)));
+            }
+            return step.world();
+        }
+    }
+
+    /** The mobs generators spawn stand in the lists of the dimension's world until their chunk joins the level; those of a chunk that never does go in the end. */
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void aMobWhoseChunkNeverComesIsForgottenByTheWorldToo() throws Exception {
+        World world = WorldBridge1122.wrap(region().getLevel());
+        var more = World.class.getDeclaredMethod("mcc$spawnedForMore");
+        more.setAccessible(true);
+        Object spawned = more.invoke(world);
+        var modern = Allocated.of(net.minecraft.world.entity.animal.Pig.class);
+        Allocated.set(modern, net.minecraft.world.entity.Entity.class, "chunkPosition", new net.minecraft.world.level.ChunkPos(2, 3));
+        var legacy = Allocated.of(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityPig.class);
+        var all = (java.util.Collection) field(spawned, "all");
+        var byChunk = (java.util.Map) field(spawned, "byChunk");
+        var at = (java.util.Map) field(spawned, "at");
+        all.add(legacy);
+        byChunk.put(net.minecraft.world.level.ChunkPos.asLong(2, 3), new java.util.concurrent.CopyOnWriteArrayList<>(List.of(modern)));
+        long now = System.currentTimeMillis();
+        var pending = Class.forName(World.class.getName() + "$Pending").getDeclaredConstructors()[0];
+        pending.setAccessible(true);
+        var table = World.class.getDeclaredField("PENDING");
+        table.setAccessible(true);
+        var id = UUID.randomUUID();
+        ((java.util.Map) table.get(null)).put(id, pending.newInstance(world, spawned, legacy, modern, now));
+        var expire = World.class.getDeclaredMethod("mcc$expirePending", long.class);
+        expire.setAccessible(true);
+        expire.invoke(null, now + 300_000L);
+        assertEquals(1, all.size(), "its chunk may still come");
+        expire.invoke(null, now + 700_000L);
+        assertFalse(((java.util.Map) table.get(null)).containsKey(id));
+        assertTrue(all.isEmpty(), "the list of the world");
+        assertTrue(((List) byChunk.get(net.minecraft.world.level.ChunkPos.asLong(2, 3))).isEmpty(), "the list by chunk");
+        assertTrue(at.isEmpty());
+    }
+
+    private static Object field(Object of, String name) throws ReflectiveOperationException {
+        var f = of.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(of);
+    }
+}

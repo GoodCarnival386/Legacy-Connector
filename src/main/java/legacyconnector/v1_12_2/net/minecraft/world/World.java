@@ -273,6 +273,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return REGION.get() == null;
     }
 
+    /** Whether this thread's access to the level's world goes to that region now ({@link #mcc$enterRegion}). */
+    public static boolean mcc$inRegion(LevelAccessor region) {
+        return region != null && REGIONS.get() != 0 && REGION.get() == region;
+    }
+
     /** Routes this thread's access to the level's world through a generation region until {@link #mcc$leaveRegion}; returns the previous one. */
     public static net.minecraft.world.level.WorldGenLevel mcc$enterRegion(net.minecraft.world.level.WorldGenLevel region) {
         org.kylebeep.legacyconnector.core.ServerWork.enter(); // a legacy chunk generator on this thread (see ServerWork)
@@ -619,7 +624,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private volatile java.util.Map<Long, List<net.minecraft.world.entity.Entity>> mcc$liveByChunk = java.util.Map.of();
 
     /** A generator-spawned entity the level has not added yet: the proto chunk keeps a saved copy of it (same UUID) that joins later. */
-    private record Pending(World world, Spawned spawned, Entity legacy, net.minecraft.world.entity.Entity modern, long at) {}
+    private record Pending(World world, Spawned spawned, Entity legacy, net.minecraft.world.entity.Entity modern, long at) {
+        void forget() {
+            spawned.all.remove(legacy);
+            var list = spawned.byChunk.get(modern.chunkPosition().toLong());
+            if (list != null) list.remove(modern);
+            spawned.at.remove(modern);
+        }
+    }
 
     private static final java.util.concurrent.ConcurrentHashMap<java.util.UUID, Pending> PENDING = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -639,10 +651,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (PENDING.isEmpty()) return false;
         Pending p = PENDING.remove(id);
         if (p == null) return false;
-        p.spawned.all.remove(p.legacy);
-        var list = p.spawned.byChunk.get(p.modern.chunkPosition().toLong());
-        if (list != null) list.remove(p.modern);
-        p.spawned.at.remove(p.modern);
+        p.forget();
         p.world.mcc$entityListKey = Long.MIN_VALUE;
         return p.modern.isRemoved();
     }
@@ -675,11 +684,18 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     private static volatile long mcc$pendingSwept;
 
-    /** Entries of any world, a generation region's view included (nothing prunes that one): an entity whose chunk never loaded goes after ten minutes. */
+    /**
+     * Entries of any world: an entity whose chunk never loaded goes after ten minutes, from the list of its world too ({@link #mcc$pruneGenerated} runs only
+     * where a mod reads the entity list).
+     */
     private static void mcc$expirePending(long now) {
         if (now - mcc$pendingSwept < 60_000L) return;
         mcc$pendingSwept = now;
-        PENDING.values().removeIf(p -> p.at < now - 600_000L);
+        PENDING.values().removeIf(p -> {
+            if (p.at >= now - 600_000L) return false;
+            p.forget();
+            return true;
+        });
     }
 
     private long mcc$entityListKey = Long.MIN_VALUE;
