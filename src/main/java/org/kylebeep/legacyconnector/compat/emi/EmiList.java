@@ -39,7 +39,7 @@ public final class EmiList {
                 return relisted.contains(stack.getItem()) && listed.stream().noneMatch(l -> ItemStack.isSameItemSameComponents(l, stack));
             });
         }
-        for (ItemStack s : listed) registry.addEmiStack(EmiStack.of(s));
+        for (EmiStack s : EmiInside.missing(listed.stream().map(EmiStack::of).toList(), EmiInside.known())) registry.addEmiStack(s);
         NeiBridge.aliases().forEach((stack, names) -> {
             EmiIngredient of = EmiStack.of(stack);
             for (String name : names) registry.addAlias(of, Component.literal(name));

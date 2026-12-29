@@ -345,7 +345,7 @@ final class Emi1122Host extends Jei1122Host {
     // ------------------------------------------------------------------ the ingredient list
 
     private void list(EmiRegistry registry, Set<Fluid> used) {
-        for (EmiStack s : Emi1122Viewer.missing(viewer.listed(), EmiInside.known())) registry.addEmiStack(s);
+        for (EmiStack s : EmiInside.missing(viewer.listed(), EmiInside.known())) registry.addEmiStack(s);
         List<EmiStack> hide = new ArrayList<>(viewer.unlisted());
         List<ItemStack> items = new ArrayList<>();
         List<FluidStack> fluids = new ArrayList<>();
