@@ -183,28 +183,24 @@ public final class CoremodSitesGen {
      * same time. A thread that cannot get the lock soon runs unlocked: the server thread may hold it while it waits for a chunk a worker generates.
      */
     private static <T> T locked(Supplier<T> body) {
-        return locked(LOCK, 100, body);
-    }
-
-    /**
-     * Held for a whole patch of fire in a generation region: the end of one must not tell the mod "no fire is being generated" while another still sets its
-     * fire. Such a patch only touches its own region and waits for no chunk, so the others wait for it; the limit is a safeguard.
-     */
-    private static final ReentrantLock PATCH_LOCK = new ReentrantLock();
-
-    private static <T> T locked(ReentrantLock lock, long millis, Supplier<T> body) {
         boolean held = false;
         try {
-            held = lock.tryLock(millis, TimeUnit.MILLISECONDS);
+            held = LOCK.tryLock(100, TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
         try {
             return body.get();
         } finally {
-            if (held) lock.unlock();
+            if (held) LOCK.unlock();
         }
     }
+
+    /**
+     * Held for a whole patch of fire in a generation region: the end of one must not tell the mod "no fire is being generated" while another still sets its
+     * fire. Such a patch only touches its own region and waits for no chunk, so the others wait for it as long as it takes.
+     */
+    private static final ReentrantLock PATCH_LOCK = new ReentrantLock();
 
     private static Boolean bool(Object[] answer) {
         return answer != null && answer[0] instanceof Boolean b ? b : null;
@@ -306,14 +302,21 @@ public final class CoremodSitesGen {
             legacyconnector.v1_7_10.net.minecraft.world.World world, java.util.Random random, int x, int y, int z, Supplier<Boolean> patch) {
         // in the live world (a mod's generator on the server thread) a patch may wait for a chunk a worker generates: that one takes the short lock
         boolean region = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$inRegion();
-        return locked(region ? PATCH_LOCK : LOCK, region ? 5000 : 100, () -> {
+        Supplier<Boolean> hooked = () -> {
             if (FIRE_PATCH_START.active()) FIRE_PATCH_START.fire(generator, world, random, x, y, z);
             try {
                 return patch.get();
             } finally {
                 if (FIRE_PATCH_END.active()) FIRE_PATCH_END.fire(generator, world, random, x, y, z);
             }
-        });
+        };
+        if (!region) return locked(hooked);
+        PATCH_LOCK.lock();
+        try {
+            return hooked.get();
+        } finally {
+            PATCH_LOCK.unlock();
+        }
     }
 
     /** Runs legacy code against a generation region, never the live level. */
