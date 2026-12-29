@@ -214,3 +214,4 @@ net/minecraft/locale/Language	getElement	(Ljava/lang/String;)Ljava/lang/String;	
 net/minecraft/world/entity/Entity	doSprintParticleEffect	()V	spawnSprintParticle	hand
 net/minecraft/server/level/ServerLevel	closeToVillage	(Lnet/minecraft/core/BlockPos;I)Z	isCloseToVillage	hand
 net/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings	getPalette	(Ljava/util/List;Lnet/minecraft/core/BlockPos;)Ljava/util/List;	getRandomPalette	hand
+net/minecraft/world/entity/animal/horse/AbstractHorse	updateEquipment	()V	syncSaddleToClients	hand

@@ -8,6 +8,7 @@ import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
 import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
 import net.minecraft.world.level.levelgen.placement.RarityFilter;
 import org.kylebeep.legacyconnector.v1_17_1.world.ConfiguredDecorator1171;
+import org.kylebeep.legacyconnector.v1_17_1.world.Counts1171;
 import org.kylebeep.legacyconnector.v1_17_1.world.Decoratable1171;
 import org.kylebeep.legacyconnector.v1_17_1.world.Features1171;
 import org.kylebeep.legacyconnector.v1_17_1.world.RangeDecoratorConfiguration1171;
@@ -36,12 +37,12 @@ public final class Decoratables1165 {
 
     /** 1.16 {@code count(n)}: {@code COUNT} with a fixed spread. */
     public static Object count(Object target, int count) {
-        return decorated(target, ConfiguredDecorator1171.of(CountPlacement.of(count)));
+        return decorated(target, ConfiguredDecorator1171.of(CountPlacement.of(Counts1171.of(count))));
     }
 
     /** 1.16 {@code count(spread)} (1.16's {@code UniformInt}, 1.17's). */
     public static Object count(Object target, UniformInt count) {
-        return decorated(target, ConfiguredDecorator1171.of(CountPlacement.of((IntProvider) count)));
+        return decorated(target, ConfiguredDecorator1171.of(CountPlacement.of(Counts1171.of((IntProvider) count))));
     }
 
     /** 1.16 {@code countRandom(n)}: {@code COUNT} with {@code UniformInt.of(0, n)}, 0 to n. */

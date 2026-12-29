@@ -194,6 +194,7 @@ public final class BlockBridge1122 {
         }
         if (modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122EntityHost eb) TileEntityBridge1122.addBlock(eb);
         block.mcc$modern = modern;
+        legacyconnector.v1_12_2.net.minecraft.block.BlockFire.mcc$registered(block, null);
         synchronized (MODERN) {
             if (MODERN.put(block, modern) == null) ORDER.add(block);
         }
@@ -233,6 +234,7 @@ public final class BlockBridge1122 {
             }
         }
         replacement.mcc$modern = modern;
+        legacyconnector.v1_12_2.net.minecraft.block.BlockFire.mcc$registered(replacement, original);
         ItemBridge1122.adoptBlock(original, replacement);
         org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.refreshSwapped(hosts);
         log.info("Registry override: {} now runs {} in place of {} (by {}; {} modern block(s))", BuiltInRegistries.BLOCK.getKey(modern),

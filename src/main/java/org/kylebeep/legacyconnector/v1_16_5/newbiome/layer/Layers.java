@@ -7,6 +7,7 @@ import org.kylebeep.legacyconnector.v1_16_5.newbiome.area.AreaFactory;
 import org.kylebeep.legacyconnector.v1_16_5.newbiome.area.LazyArea;
 import org.kylebeep.legacyconnector.v1_16_5.newbiome.context.BigContext;
 import org.kylebeep.legacyconnector.v1_16_5.newbiome.context.LazyAreaContext;
+import org.kylebeep.legacyconnector.v1_16_5.newbiome.layer.traits.AreaTransformer0;
 import org.kylebeep.legacyconnector.v1_16_5.newbiome.layer.traits.AreaTransformer1;
 
 /**
@@ -60,12 +61,29 @@ public class Layers {
     /** 1.16's stack, step for step (salts and order as 1.16.5's {@code LayerUtil}). */
     public static <T extends Area, C extends BigContext<T>> AreaFactory<T> getDefaultLayer(boolean legacyBiomeInitLayer, int biomeSize, int riverSize,
             LongFunction<C> context) {
-        return getDefaultLayer(legacyBiomeInitLayer, -1, biomeSize, riverSize, context);
+        return getDefaultLayer(legacyBiomeInitLayer, -1, biomeSize, riverSize, context, null);
+    }
+
+    /**
+     * The same stack with its beginning from outside, for the old biome map over the modern overworld (core/worldgen/OldBiomeMap): {@code climates} takes the
+     * place of all layers before the climate edges and has land everywhere. Neither rivers nor oceans are mixed in, the modern terrain has its own.
+     */
+    public static LazyArea getLandLayer(long seed, int biomeSize, AreaTransformer0 climates) {
+        LongFunction<LazyAreaContext> context = salt -> new LazyAreaContext(25, seed, salt);
+        return getDefaultLayer(false, -1, biomeSize, 4, context, climates.run(context.apply(3L))).make();
+    }
+
+    /** The ids of the biomes the overworld's stack has on land; the shore, mushroom fields and stone shore are not asked for. */
+    public static java.util.List<Integer> landIds() {
+        return CATEGORIES.int2IntEntrySet().stream().filter(e -> switch (Category.values()[e.getIntValue()]) {
+            case OCEAN, RIVER, BEACH, MUSHROOM, NONE -> false;
+            default -> true;
+        }).map(e -> e.getIntKey()).sorted().toList();
     }
 
     /** The same with 1.14's and 1.15's fixed biome of the world settings (every pixel of the biome layer is that one, before rivers and oceans are mixed in; -1: none). */
     private static <T extends Area, C extends BigContext<T>> AreaFactory<T> getDefaultLayer(boolean legacyBiomeInitLayer, int fixedBiome, int biomeSize,
-            int riverSize, LongFunction<C> context) {
+            int riverSize, LongFunction<C> context, AreaFactory<T> climates) {
         AreaFactory<T> land = IslandLayer.INSTANCE.run(context.apply(1L));
         land = ZoomLayer.FUZZY.run(context.apply(2000L), land);
         land = AddIslandLayer.INSTANCE.run(context.apply(1L), land);
@@ -78,6 +96,7 @@ public class Layers {
         ocean = zoom(2001L, ZoomLayer.NORMAL, ocean, 6, context);
         land = AddSnowLayer.INSTANCE.run(context.apply(2L), land);
         land = AddIslandLayer.INSTANCE.run(context.apply(3L), land);
+        if (climates != null) land = climates;
         land = AddEdgeLayer.CoolWarm.INSTANCE.run(context.apply(2L), land);
         land = AddEdgeLayer.HeatIce.INSTANCE.run(context.apply(2L), land);
         land = AddEdgeLayer.IntroduceSpecial.INSTANCE.run(context.apply(3L), land);
@@ -106,6 +125,7 @@ public class Layers {
             if (i == 1 || biomeSize == 1) biomes = ShoreLayer.INSTANCE.run(context.apply(1000L), biomes);
         }
         biomes = SmoothLayer.INSTANCE.run(context.apply(1000L), biomes);
+        if (climates != null) return biomes;
         biomes = RiverMixerLayer.INSTANCE.run(context.apply(100L), biomes, river);
         return OceanMixerLayer.INSTANCE.run(context.apply(100L), biomes, ocean);
     }
@@ -121,7 +141,8 @@ public class Layers {
         int biomeSize = settings == null ? 4 : settings.getBiomeSize(), riverSize = settings == null ? 4 : settings.getRiverSize();
         if (type == org.kylebeep.legacyconnector.v1_15_2.migrate.LegacyLevelType1152.LARGE_BIOMES) biomeSize = 6;
         boolean oldBiomes = type == org.kylebeep.legacyconnector.v1_15_2.migrate.LegacyLevelType1152.NORMAL_1_1;
-        AreaFactory<LazyArea> biomes = getDefaultLayer(oldBiomes, oldBiomes || settings == null ? -1 : settings.getFixedBiome(), biomeSize, riverSize, context);
+        AreaFactory<LazyArea> biomes = getDefaultLayer(oldBiomes, oldBiomes || settings == null ? -1 : settings.getFixedBiome(), biomeSize, riverSize, context,
+                null);
         AreaFactory<LazyArea> blocks = org.kylebeep.legacyconnector.v1_14_4.world.VoronoiZoom1144.INSTANCE.run(context.apply(10L), biomes);
         return new Layer[] {new Layer(biomes), new Layer(blocks), new Layer(biomes)};
     }

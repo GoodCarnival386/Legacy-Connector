@@ -417,9 +417,9 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         mcc$player().setScore(score);
     }
 
-    /** Whether the player respawns at their spawn point even without a bed or anchor there (a server player only). */
+    /** Whether the spawn point of that dimension holds without a bed (a server player only); a player has one spawn point now, in one dimension. */
     public boolean isSpawnForced(int dimension) {
-        return mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp && sp.isRespawnForced();
+        return mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp && sp.isRespawnForced() && dimension == mcc$spawnDimension();
     }
 
     /** The angle (degrees) the view is turned to while sleeping: the bed's side the head lies on (0 when not in bed). */

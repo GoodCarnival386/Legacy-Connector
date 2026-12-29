@@ -175,8 +175,9 @@ public final class LegacyVertices {
     }
 
     /**
-     * The normal of a quad in a draw that set a normal per face or vertex (a Forge OBJ model, which 1.7.10 lit per vertex): the sum of its first
-     * three corners' normals, or null when the draw did not vary its normal (one normal for the whole draw lights all of it, as GL did).
+     * The normal of a quad as a whole in a draw that set a normal per face or vertex: the sum of its first three corners' normals, or null when the
+     * draw did not vary its normal (one normal for the whole draw lights all of it, as GL did). It serves what keeps one normal per quad (captured
+     * blocks) and corners without a normal; a drawn corner is lit by its own ({@link RenderContext.State#cornerNormals}).
      */
     private static float[] variedNormal(Snapshot s, double[] a, double[] b, double[] c) {
         if (!s.varied) return null;
@@ -392,6 +393,7 @@ public final class LegacyVertices {
 
     private static void emitAll(RenderContext.State st, Snapshot s) {
         try {
+            st.cornerNormals = s.varied;
             // compiled from the second emit on: a snapshot drawn once (1.12.2's buffer uploads) is not worth it
             if (s.kept && RenderContext.polygonMode(st) == RenderContext.GL_FILL && filled(s.mode) && (s.compiled != null || s.emits++ > 0)) emitCompiled(st, s);
             else emitPrimitives(st, s);
@@ -401,6 +403,7 @@ public final class LegacyVertices {
             st.lineBuffer = null;
             st.drawBuffer = null;
             st.drawColorSet = false;
+            st.cornerNormals = false;
             st.provoking = 3;
         }
     }

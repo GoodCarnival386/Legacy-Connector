@@ -66,4 +66,14 @@ public final class GameEvents1182 {
     public static BlockPos eventPosition(net.neoforged.neoforge.event.VanillaGameEvent event) {
         return BlockPos.containing(event.getEventPosition());
     }
+
+    /** What a mod's own {@code PositionSource.getPosition} answered in 1.18.2, the block, as 1.19 wants it: the middle of it (1.18.2's particle added the half itself). */
+    public static java.util.Optional<Object> points(java.util.Optional<?> blocks) {
+        return blocks == null ? null : blocks.map(p -> (Object) ( p instanceof BlockPos pos ? Vec3.atCenterOf(pos) : p));
+    }
+
+    /** {@code PositionSource.getPosition(level)} for a 1.18.2 mod that asks: the block. */
+    public static java.util.Optional<BlockPos> getPosition(net.minecraft.world.level.gameevent.PositionSource source, Level level) {
+        return source.getPosition(level).map(BlockPos::containing);
+    }
 }

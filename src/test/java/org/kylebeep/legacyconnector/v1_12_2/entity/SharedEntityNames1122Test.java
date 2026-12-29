@@ -43,8 +43,9 @@ class SharedEntityNames1122Test {
     static class Ghost extends EntityLiving { public Ghost(World world) { super(world); } }
     static class Ghoul extends EntityLiving { public Ghoul(World world) { super(world); } }
     static class Shade extends EntityLiving { public Shade(World world) { super(world); } }
+    static class Boss extends EntityLiving { public Boss(World world) { super(world); } }
 
-    static EntityType<?> bolt, orb, rune, meteor, twinA, twinB, foreign, nameless, ghost, ghoul, shade;
+    static EntityType<?> bolt, orb, rune, meteor, twinA, twinB, foreign, nameless, ghost, ghoul, shade, boss;
 
     @BeforeAll
     static void register() {
@@ -69,6 +70,29 @@ class SharedEntityNames1122Test {
         entry.trackingRange = 64;
         entry.updateFrequency = 3;
         return Hosts1122.register(entry).type();
+    }
+
+    /** An entry named by a word alone, as most mods do it: the text is under "entity.word.name", without the mod's id. */
+    @Test
+    void anEntryNamedByAWordAloneHasItsText() {
+        var entry = new legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry(Boss.class, "thestoneking");
+        entry.setRegistryName("sharednames1122", "thestoneking");
+        entry.trackingRange = 64;
+        entry.updateFrequency = 3;
+        boss = Hosts1122.register(entry).type();
+        var texts = english();
+        var before = Language.getInstance();
+        try {
+            Language.inject(new ModLanguage(texts));
+            assertEquals("Thestoneking", Hosts1122.displayName(boss).getString(), "without a text the name made from the id");
+            texts.put("entity.thestoneking.name", "The Stone King");
+            var lang = new ModLanguage(texts);
+            Language.inject(lang);
+            assertEquals("The Stone King", lang.show(boss));
+            assertEquals("The Stone King", Hosts1122.displayName(boss).getString(), "the boss bar, death messages, chat");
+        } finally {
+            Language.inject(before);
+        }
     }
 
     /** While another entity has a name, the 1.12.2 one gets a second one; a world saved then finds it when it has the first. */

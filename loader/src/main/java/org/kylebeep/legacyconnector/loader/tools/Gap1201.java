@@ -2084,12 +2084,41 @@ public final class Gap1201 {
                     type.accept(ma.desc);
                 } else if (in instanceof LdcInsnNode l && l.cst instanceof Type t && t.getSort() == Type.OBJECT) {
                     type.accept(t.getInternalName());
-                } else if (in instanceof InvokeDynamicInsnNode) {
+                } else if (in instanceof InvokeDynamicInsnNode indy) {
                     refs[0]++;
+                    String lost = lambdaGap(indy, own);
+                    if (lost != null) mm.add(lost);
                 }
             }
         }
         return refs[0];
+    }
+
+    /**
+     * A lambda or method reference for an interface that no longer has the method it implements: it links, and the first call of the interface's own method
+     * ends in an AbstractMethodError ({@code Interface.name(desc)<implemented by a lambda>}). Null when the interface has it or is not known here.
+     */
+    private String lambdaGap(InvokeDynamicInsnNode indy, Map<String, Cls> own) {
+        if (!indy.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || indy.bsmArgs.length < 3 || !(indy.bsmArgs[0] instanceof Type sam)) return null;
+        String owner = cls(Type.getReturnType(indy.desc).getInternalName()), key = member(indy.name) + desc(sam.getDescriptor());
+        return find(owner, own) == null || hasMember(owner, key, true, own, new HashSet<>()) ? null : owner + "." + key + "<implemented by a lambda>";
+    }
+
+    private static Cls index(ClassNode k) {
+        Cls c = new Cls();
+        c.name = k.name;
+        c.superName = k.superName;
+        c.interfaces = k.interfaces.toArray(new String[0]);
+        k.methods.forEach(m -> c.methods.add(m.name + m.desc));
+        c.finals(k);
+        return c;
+    }
+
+    /** Test hook: {@link #lambdaGap} of a call site against these classes. */
+    static String lambdaGap(InvokeDynamicInsnNode indy, java.util.Collection<ClassNode> classes) {
+        Map<String, Cls> own = new HashMap<>();
+        for (ClassNode n : classes) own.put(n.name, index(n));
+        return new Gap1201().lambdaGap(indy, own);
     }
 
     /**
@@ -2126,15 +2155,7 @@ public final class Gap1201 {
     static Set<String> finalGaps(ClassNode n, List<ClassNode> classes, String accessTransformer) {
         Gap1201 gap = new Gap1201();
         Map<String, Cls> own = new HashMap<>();
-        for (ClassNode k : classes) {
-            Cls c = new Cls();
-            c.name = k.name;
-            c.superName = k.superName;
-            c.interfaces = k.interfaces.toArray(new String[0]);
-            k.methods.forEach(m -> c.methods.add(m.name + m.desc));
-            c.finals(k);
-            own.put(k.name, c);
-        }
+        for (ClassNode k : classes) own.put(k.name, index(k));
         Set<String> mm = new TreeSet<>();
         gap.finalChecks(n, own, mm, openedBy(accessTransformer));
         return mm;

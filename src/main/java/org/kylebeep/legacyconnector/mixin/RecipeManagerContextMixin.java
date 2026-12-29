@@ -32,6 +32,7 @@ public abstract class RecipeManagerContextMixin {
     @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At("HEAD"), require = 0)
     private void legacyconnector$rememberRegistries(Map<ResourceLocation, JsonElement> object, ResourceManager manager, ProfilerFiller profiler, CallbackInfo ci) {
         MigrateContext.remember(registries);
+        org.kylebeep.legacyconnector.v1_13_2.migrate.RecipeConstants1132.fillIn(object);
     }
 
     /** The recipes of this reload for what reads them later in the same reload ({@link org.kylebeep.legacyconnector.core.ReloadRecipes}). */

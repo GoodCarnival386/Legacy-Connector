@@ -107,20 +107,26 @@ public final class CombatTargetsB173 {
     /** Canonical SDK Monster acquisition retains the original virtual raw squared-distance hook. */
     public static PlayerEntity monsterClosest(MonsterEntity actor,double range){
         if(actor.world==null)return null;
-        return owned(actor)?nearest(actor.world.players,actor.x,actor.y,actor.z,range,p->allowed(actor,p)):actor.world.getClosestPlayer(actor,range);
+        return owned(actor)?nearest(actor,actor.world.players,actor.x,actor.y,actor.z,range,p->allowed(actor,p)):actor.world.getClosestPlayer(actor,range);
     }
-    static PlayerEntity nearest(Iterable<?> players,double x,double y,double z,double range,java.util.function.Predicate<PlayerEntity> admission){
+    static PlayerEntity nearest(Entity hunter,Iterable<?> players,double x,double y,double z,double range,java.util.function.Predicate<PlayerEntity> admission){
         PlayerEntity closest=null;double best=range<0?Double.POSITIVE_INFINITY:range*range;
         for(Object object:players)if(object instanceof PlayerEntity player&&admission.test(player)){
-            double distance=player.getSquaredDistance(x,y,z);if(distance<best){best=distance;closest=player;}
+            double distance=player.getSquaredDistance(x,y,z);if(distance<best&&seen(hunter,player,distance,range)){best=distance;closest=player;}
         }
         return closest;
     }
+    /** Beta asked nobody; a modern mod that hides its player does so from a mob looking for one too. */
+    private static boolean seen(Entity hunter,PlayerEntity candidate,double squaredDistance,double range){
+        if(!(candidate.mcc$modern instanceof Player player))return true;
+        double factor=net.neoforged.neoforge.common.CommonHooks.getEntityVisibilityMultiplier(player,hunter==null?null:hunter.mcc$modern,1.0D);
+        return factor>=1.0D||factor>0.0D&&(range<0||squaredDistance<range*factor*range*factor);
+    }
     public static PlayerEntity closest(World world,Entity center,double range,String site){
-        var actor=ACTOR.get();return site(world,site,false)?nearest(world.players,center.x,center.y,center.z,range,p->allowed(actor,p)):world.getClosestPlayer(center,range);
+        var actor=ACTOR.get();return site(world,site,false)?nearest(actor,world.players,center.x,center.y,center.z,range,p->allowed(actor,p)):world.getClosestPlayer(center,range);
     }
     public static PlayerEntity closest(World world,double x,double y,double z,double range,String site){
-        var actor=ACTOR.get();return site(world,site,false)?nearest(world.players,x,y,z,range,p->allowed(actor,p)):world.getClosestPlayer(x,y,z,range);
+        var actor=ACTOR.get();return site(world,site,false)?nearest(actor,world.players,x,y,z,range,p->allowed(actor,p)):world.getClosestPlayer(x,y,z,range);
     }
     public static List<Entity> entities(World world,Entity except,Box box,String site){
         var result=world.getEntities(except,box);if(site(world,site,false)){var actor=ACTOR.get();result.removeIf(value->!allowed(actor,value));}return result;

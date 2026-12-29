@@ -3,6 +3,7 @@ package legacyconnector.v1_12_2.net.minecraft.client.model;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
+import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityTameable;
 import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
 
 /** 1.12.2 ocelot (and cat) model, boxes as vanilla's: walks, sneaks, sprints and sits. */
@@ -119,7 +120,7 @@ public class ModelOcelot extends ModelBase {
         ocelotBackRightLeg.rotationPointZ = 5.0F;
         ocelotTail.rotateAngleX = 0.9F;
         var modern = entitylivingbaseIn == null ? null : entitylivingbaseIn.mcc$entity;
-        if (modern != null && modern.isCrouching()) {
+        if (modern != null && (modern.isCrouching() || entitylivingbaseIn.isSneaking())) {
             ++ocelotBody.rotationPointY;
             ocelotHead.rotationPointY += 2.0F;
             ++ocelotTail.rotationPointY;
@@ -134,7 +135,7 @@ public class ModelOcelot extends ModelBase {
             ocelotTail.rotateAngleX = ((float) Math.PI / 2F);
             ocelotTail2.rotateAngleX = ((float) Math.PI / 2F);
             state = 2;
-        } else if (modern instanceof net.minecraft.world.entity.TamableAnimal t && t.isInSittingPose()) {
+        } else if (entitylivingbaseIn instanceof EntityTameable t && t.isSitting()) {
             ocelotBody.rotateAngleX = ((float) Math.PI / 4F);
             ocelotBody.rotationPointY += -4.0F;
             ocelotBody.rotationPointZ += 5.0F;

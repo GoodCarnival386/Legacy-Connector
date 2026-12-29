@@ -59,9 +59,17 @@ public class ChunkCache implements IBlockAccess {
 
     @Override
     public int getCombinedLight(BlockPos pos, int lightValue) {
-        int sky = getLightFor(EnumSkyBlock.SKY, pos);
-        int block = Math.max(getLightFor(EnumSkyBlock.BLOCK, pos), lightValue);
+        int sky = lightForExt(EnumSkyBlock.SKY, pos);
+        int block = Math.max(lightForExt(EnumSkyBlock.BLOCK, pos), lightValue);
         return sky << 20 | block << 4;
+    }
+
+    /** {@code getLightForExt}: a block that uses its neighbours' brightness has the brightest of all six here (World's own answer leaves out the one below). */
+    private int lightForExt(EnumSkyBlock type, BlockPos pos) {
+        if (world == null || !world.mcc$neighborLit(pos)) return getLightFor(type, pos);
+        int best = 0;
+        for (EnumFacing side : EnumFacing.values()) best = Math.max(best, getLightFor(type, pos.offset(side)));
+        return best;
     }
 
     @Override

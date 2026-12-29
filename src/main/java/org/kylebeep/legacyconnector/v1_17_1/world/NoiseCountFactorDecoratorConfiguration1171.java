@@ -30,6 +30,11 @@ public class NoiseCountFactorDecoratorConfiguration1171 implements DecoratorConf
         this.heightmap = heightmap;
     }
 
+    /** 1.13's form ({@code TopSolidWithNoiseConfig}): no offset, always on the ground below the water. */
+    public NoiseCountFactorDecoratorConfiguration1171(int noiseToCountRatio, double noiseFactor) {
+        this(noiseToCountRatio, noiseFactor, 0.0D, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG);
+    }
+
     /** The heightmap a 1.14 or 1.15 mod named, or null. */
     public net.minecraft.world.level.levelgen.Heightmap.Types heightmap;
 }

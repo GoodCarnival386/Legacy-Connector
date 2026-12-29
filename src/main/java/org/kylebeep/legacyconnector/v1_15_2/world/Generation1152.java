@@ -50,7 +50,8 @@ public final class Generation1152 {
 
     /** 1.15's {@code source.possibleBiomes} (a set of biomes then). */
     public static Set<Biome> possibleBiomes(BiomeSource source) {
-        return source.possibleBiomes().stream().map(Holder::value).collect(Collectors.toSet());
+        Set<Holder<Biome>> biomes = source instanceof LegacyOverworldSource1152 overworld ? overworld.told() : source.possibleBiomes();
+        return biomes.stream().map(Holder::value).collect(Collectors.toSet());
     }
 
     /** 1.15's {@code source.getPlayerSpawnBiomes()}, the biomes a world's spawn was looked for in. */
