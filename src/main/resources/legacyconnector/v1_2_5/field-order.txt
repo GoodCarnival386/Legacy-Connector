@@ -144,10 +144,7 @@ net/minecraft/client/model/TextureOffset textureOffsetX:I textureOffsetY:I
 net/minecraft/client/model/TexturedQuad vertexPositions:L nVertices:I invertNormal:Z
 net/minecraft/client/multiplayer/ChunkProviderClient blankChunk:L chunkMapping:L chunkListing:L worldObj:L
 net/minecraft/client/multiplayer/GuiConnecting clientHandler:L cancelled:Z
-net/minecraft/client/multiplayer/PlayerControllerMP blockHitDelay:I
-net/minecraft/client/multiplayer/PlayerControllerMP currentBlockX:I currentBlockY:I currentblockZ:I curBlockDamageMP:F prevBlockDamageMP:F mcc125$PlayerControllerMP$h:F blockHitDelay:I
 net/minecraft/client/multiplayer/PlayerControllerMP currentBlockX:I currentBlockY:I currentblockZ:I curBlockDamageMP:F prevBlockDamageMP:F mcc125$PlayerControllerMP$h:F blockHitDelay:I isHittingBlock:Z mcc125$PlayerControllerMP$k:Z netClientHandler:L currentPlayerItem:I
-net/minecraft/client/multiplayer/PlayerControllerMP mc:L mcc125$PlayerControllerMP$b:Z
 net/minecraft/client/multiplayer/ServerData serverName:L serverIP:L populationInfo:L serverMOTD:L pingToServer:J field_78841_f:Z
 net/minecraft/client/multiplayer/ThreadConnectToServer mcc125$ThreadConnectToServer$a:L ip:L port:I connectingGui:L
 net/minecraft/client/multiplayer/WorldClient mcc125$WorldClient$G:L sendQueue:L clientChunkProvider:L entityHashSet:L entityList:L entitySpawnQueue:L

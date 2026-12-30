@@ -7,6 +7,7 @@ import legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase;
 import legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityMoveHelper;
 import org.junit.jupiter.api.Test;
 
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 /** EntityLiving.lastDamage was an int up to 1.5.2 (1.2.5: acq.cc), a float from 1.6: SDK's Mods casts the value it reads by name to Integer. */
 class OldFieldTypesTest {
     @org.junit.jupiter.api.BeforeAll
@@ -74,6 +75,34 @@ class OldFieldTypesTest {
         assertTrue(LegacyFieldOrder.wasStatic(manager, "loaded", "1.4.7"));
         assertFalse(LegacyFieldOrder.wasStatic(manager, "options", "1.4.7"));
         assertSame(system.getType(), ReflectionCompat.getType(system), "no mod on the stack");
+    }
+
+    /** BiomeGenBase.topBlock was the block's number up to 1.6.4: a mod puts back what it read. */
+    @Test
+    void aValueOfTheOldTypeIsTaken() throws Exception {
+        var biome = legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.plains;
+        Field top = field(legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.class, "topBlock");
+        var before = biome.topBlock;
+        try {
+            ReflectionCompat.set(top, biome, (byte) 12);
+            assertSame(legacyconnector.v1_7_10.net.minecraft.init.Blocks.sand, biome.topBlock);
+            ReflectionCompat.set(top, biome, legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone);
+            assertSame(legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone, biome.topBlock);
+        } finally {
+            biome.topBlock = before;
+        }
+        assertNull(OldFieldTypes.writtenAs(field(Own.class, "lastDamage"), 3));
+    }
+
+    /** What was static in 1.2.5 is written without an object. */
+    @Test
+    void aWriteFindsTheFieldThatWasStatic() throws Exception {
+        Field lit = field(legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk.class, "isLit");
+        assertTrue(java.lang.reflect.Modifier.isStatic(lit.getModifiers()));
+        ReflectionCompat.setBoolean(lit, null, true);
+        assertTrue(ReflectionCompat.getBoolean(lit, null));
+        ReflectionCompat.setBoolean(lit, null, false);
+        assertFalse(ReflectionCompat.getBoolean(lit, null));
     }
 
     /** WorldInfo.theGameType: NEI 1.0.5 writes the mode's number into it. */

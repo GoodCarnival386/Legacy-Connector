@@ -247,7 +247,7 @@ public class BlockRedstoneWire extends legacyconnector.v1_7_10.net.minecraft.blo
 
     @Override
     public boolean canProvidePower() {
-        return mcc$vanilla != null ? super.canProvidePower() : mcc$gives;
+        return mcc$get$canProvidePower(this);
     }
 
     @Override

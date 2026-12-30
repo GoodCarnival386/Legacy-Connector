@@ -75,6 +75,16 @@ class NotchLettersTest {
         return new LegacyModRecord(version, "Example", "example.Main", null, null, metadata);
     }
 
+    /** A static field 1.7 took from its class ({@code Block.stone}) is a stand-in of the facade; its letter is the class's. */
+    @Test
+    void aFacadesFieldHasTheLetterOfItsClass() throws Exception {
+        var stone = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.facade(legacyconnector.v1_7_10.net.minecraft.block.Block.class, "stone");
+        Class<?> owner = ReflectionCompat.shimOf(org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.ownerOf(stone));
+        assertSame(legacyconnector.v1_7_10.net.minecraft.block.Block.class, owner);
+        assertEquals("w", NotchNames.ownName(base()[0], owner, "stone"));
+        assertNull(ReflectionCompat.shimOf("net/minecraft/NoSuchClass"));
+    }
+
     /** {@code Field.getName()} answers the letter of the mod's release: TooManyItems walks a class's fields for "p". */
     @Test
     void aFieldsNameIsTheModsOwnLetter() throws Exception {

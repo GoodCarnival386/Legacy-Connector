@@ -288,6 +288,9 @@ with zipfile.ZipFile(first(os.path.join(mcp, "client" + V[0] + ".jar"),
                 return "mcc125$%s$%s" % (deobf.rsplit("/", 1)[-1], f)  # gone by 1.4.7: a stand-in of its kind keeps the slot
             return names.get(srg or f, srg or f)
         order = ["%s:%s%s" % (field_name(f), "L" if d[0] == "[" else d[0], "s" if a & 0x0008 else "") for f, d, a in field_names(data)]
+        # 1.2.5 had four player controllers where one is left; a mod that counts the fields of the one for servers must find that one's
+        if renamed(deobf).endswith("/PlayerControllerMP") and not deobf.endswith("/PlayerControllerMP"):
+            continue
         if order:
             lines.append(renamed(deobf) + " " + " ".join(order))
 os.makedirs(os.path.dirname(out), exist_ok=True)

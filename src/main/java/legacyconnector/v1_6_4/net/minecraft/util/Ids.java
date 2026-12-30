@@ -184,6 +184,13 @@ public final class Ids {
         return id > 0 && id < all.length ? all[id] : null;
     }
 
+    /** What the id space of the caller now has at a number whenever it is asked, null for nothing; gives no ids. */
+    public static synchronized java.util.function.IntFunction<Block> blocksOfCaller() {
+        reg();
+        String version = versionOfCaller();
+        return id -> blockIn(version, id);
+    }
+
     /** A block's id in an id space, -1 for none; gives no ids. */
     static synchronized int claimedIn(String version, Block block) {
         return space(version).registry.blockId(block);

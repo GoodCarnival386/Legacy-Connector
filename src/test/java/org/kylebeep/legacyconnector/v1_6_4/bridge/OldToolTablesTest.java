@@ -16,6 +16,7 @@ import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat;
 
 /** Forge's tool tables up to 1.6.4 as mods read them by name, with the game's own tools and blocks (levels from Forge's {@code initTools}). */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class OldToolTablesTest {
     @BeforeAll
     static void boot() {

@@ -96,6 +96,18 @@ public final class OldFieldTypes {
         return then.isAssignableFrom(now) || then.isPrimitive() && now.isPrimitive() ? null : older;
     }
 
+    /**
+     * The same for a write: the stand-in that takes {@code value}, when the shim's field cannot hold it and the old one could ({@code GameSettings.difficulty} was a
+     * number, {@code BiomeGenBase.topBlock} a byte); else null.
+     */
+    static Field writtenAs(Field field, Object value) {
+        if (value == null || field.getType().isPrimitive() || field.getType().isInstance(value)) return null;
+        Field older = retyped(field);
+        if (older == null) return null;
+        Class<?> then = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.typeOf(older);
+        return (then == boolean.class ? value instanceof Boolean : then.isPrimitive() ? value instanceof Number || value instanceof Character : then.isInstance(value)) ? older : null;
+    }
+
     /** The type the field had in the game of the mod that asks; {@code now} for a mod of 1.7.10 and later, or when it did not change. */
     static Class<?> typeAsked(Field field, Class<?> now) {
         boolean mode = now == legacyconnector.v1_7_10.net.minecraft.world.WorldSettings.GameType.class;

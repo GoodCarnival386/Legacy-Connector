@@ -205,7 +205,7 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
 
     /** 1.6.4 and older name of {@link #func_149842_a}, a private method mods call by reflection. */
     public void setBurnRate(int blockId, int encouragement, int flammability) {
-        func_149842_a(blockId, encouragement, flammability);
+        setFireInfo(legacyconnector.v1_6_4.net.minecraft.util.Ids.blockOrAir(blockId), encouragement, flammability);
     }
 
     /** Forge: puts the numbers of {@link #setFireInfo} into the arrays by block id again; they are kept by block here. */
@@ -244,6 +244,13 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
         mcc$applyOdds(self, odds, 1);
     }
 
+    /** Whether the block is registered, so that the modern game has one for it. */
+    private static boolean mcc$isPlaced(legacyconnector.v1_7_10.net.minecraft.block.Block block) {
+        if (block == null || block.mcc$modern == null && block.mcc$vanilla == null) return false;
+        var modern = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(block);
+        return modern != net.minecraft.world.level.block.Blocks.AIR;
+    }
+
     /** {encouragement, flammability} of the block, or null for none. */
     private static int[] mcc$odds(BlockFire self, legacyconnector.v1_7_10.net.minecraft.block.Block block) {
         net.minecraft.world.level.block.Block modern = block == null ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(block);
@@ -256,8 +263,14 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
                 state.getFlammability(level, net.minecraft.core.BlockPos.ZERO, net.minecraft.core.Direction.UP)};
     }
 
-    /** An odds array a mod holds: it was the game's own, so what the mod writes into it later counts. */
-    private record HeldOdds(int[] array, int[] known, legacyconnector.v1_7_10.net.minecraft.block.Block[] blocks) {}
+    /**
+     * An odds array a mod holds: it was the game's own, so what the mod writes into it later counts.
+     *
+     * @param blocks the blocks by the numbers of the mod that got the array
+     * @param byId   the same for a number that had no block yet
+     */
+    private record HeldOdds(int[] array, int[] known, legacyconnector.v1_7_10.net.minecraft.block.Block[] blocks,
+            java.util.function.IntFunction<legacyconnector.v1_7_10.net.minecraft.block.Block> byId) {}
 
     private final HeldOdds[] mcc$held = new HeldOdds[2];
 
@@ -272,13 +285,18 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
 
     private static void mcc$hold(BlockFire self, int[] array, int which, boolean fill) {
         var blocks = new legacyconnector.v1_7_10.net.minecraft.block.Block[array.length];
+        var byId = legacyconnector.v1_6_4.net.minecraft.util.Ids.blocksOfCaller();
+        int[] known = array.clone();
         for (int id = 1; id < array.length; id++) {
-            blocks[id] = Block.getBlockById(id);
-            if (!fill) continue;
+            blocks[id] = byId.apply(id);
+            if (!fill) {
+                if (!mcc$isPlaced(blocks[id])) known[id] = 0; // the odds wait for the block
+                continue;
+            }
             int[] odds = mcc$odds(self, blocks[id]);
-            array[id] = odds == null ? 0 : odds[which];
+            known[id] = array[id] = odds == null ? 0 : odds[which];
         }
-        self.mcc$held[which] = new HeldOdds(array, array.clone(), blocks);
+        self.mcc$held[which] = new HeldOdds(array, known, blocks, byId);
     }
 
     /** Takes over what mods wrote into the arrays they hold; at the end of loading and before the odds are read. */
@@ -288,6 +306,8 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
             if (held == null || java.util.Arrays.equals(held.array, held.known)) continue;
             for (int id = 1; id < held.array.length; id++) {
                 if (held.array[id] == held.known[id]) continue;
+                if (held.blocks[id] == null) held.blocks[id] = held.byId.apply(id);
+                if (!mcc$isPlaced(held.blocks[id])) continue; // a mod may write the odds before it makes or registers the block
                 held.known[id] = held.array[id];
                 mcc$applyOdds(this, held.blocks[id], held.array[id], which);
             }
@@ -297,7 +317,8 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
     private static synchronized void mcc$applyOdds(BlockFire self, int[] array, int which) {
         if (array == null) return;
         self.mcc$takeHeldOdds();
-        for (int id = 1; id < array.length; id++) mcc$applyOdds(self, Block.getBlockById(id), array[id], which);
+        var byId = legacyconnector.v1_6_4.net.minecraft.util.Ids.blocksOfCaller();
+        for (int id = 1; id < array.length; id++) mcc$applyOdds(self, byId.apply(id), array[id], which);
         mcc$hold(self, array, which, false);
     }
 
