@@ -63,8 +63,26 @@ class EntitySounds1710Test {
         return new PlayLevelSoundEvent.AtPosition(null, Vec3.ZERO, Holder.direct(sound), SoundSource.NEUTRAL, 0.5F, 1.0F);
     }
 
+    private static final class ACow extends net.minecraft.world.entity.animal.Cow implements org.kylebeep.legacyconnector.core.perf.LegacySlot {
+        private Object view;
+
+        ACow(net.minecraft.world.level.Level level) {
+            super(EntityType.COW, level);
+        }
+
+        @Override
+        public Object legacyconnector$slot1710() {
+            return view;
+        }
+
+        @Override
+        public void legacyconnector$setSlot1710(Object value) {
+            view = value;
+        }
+    }
+
     private static Entity cow() throws ReflectiveOperationException {
-        return EntityType.COW.create(BlocksLevel.of(Map.of()).withWorldData());
+        return new ACow(BlocksLevel.of(Map.of()).withWorldData());
     }
 
     @Test
