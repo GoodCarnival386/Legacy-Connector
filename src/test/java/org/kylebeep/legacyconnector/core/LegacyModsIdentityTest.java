@@ -137,7 +137,7 @@ class LegacyModsIdentityTest {
     }
 
     @Test void theWordsOfAnInstructionComeInAnyOrder()throws Exception{
-        // Just Enough Resources: after-required:jei; Chisel: required-after-client:ctm (the tests run as a client)
+        // Just Enough Reactors: after-required:jei; Chisel: required-after-client:ctm (the tests run as a client)
         org.kylebeep.legacyconnector.GameForTests.boot();
         for(String how:List.of("after-required","required-after-client","client-after","after-client")){
             var user=mod("1.12.2","aaa_user",how+":library");var library=mod("1.12.2","library","");

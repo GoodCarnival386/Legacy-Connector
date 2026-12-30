@@ -193,7 +193,7 @@ class LegacyDependenciesTest {
         assertEquals(Set.of("1.12.2:endercore"), fitResult.unfit());
     }
 
-    /** FML 1.12.2 split an instruction into its words: Just Enough Resources writes after-required, Chisel required-after-client. */
+    /** FML 1.12.2 split an instruction into its words: Just Enough Reactors writes after-required, Chisel required-after-client. */
     @Test
     void theWordsOfAnInstructionComeInAnyOrder() {
         LegacyModDecl m = new LegacyModDecl();
