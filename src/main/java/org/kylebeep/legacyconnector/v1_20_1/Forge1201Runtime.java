@@ -101,6 +101,8 @@ public final class Forge1201Runtime {
         // server configs read while the first data packs load (trade events): NeoForge fires those before the world's configs load
         org.kylebeep.legacyconnector.v1_20_1.migrate.EarlyServerConfigs1201.install(modBus, modIds);
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent e) -> LoadGuard1201.loadingDone());
+        // the mods' registration is over: from here a walk of the blocks or items shows the host's newer ones too
+        modBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> RegistrationWalk1201.registrationOver());
         // Forge 1.20.1's ModLoader.hasCompletedState: each native lifecycle event means the states before it are done
         modBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) ->
                 legacyconnector.v1_20_1.net.minecraftforge.fml.ModLoader.completed("CONFIG_LOAD"));
