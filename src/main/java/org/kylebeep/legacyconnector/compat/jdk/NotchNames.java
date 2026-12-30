@@ -18,6 +18,11 @@ import java.util.Map;
  * a lookup that fails is translated: owner class (by the shim class name) to its notch class, notch member to its SRG id, SRG id to the MCP name,
  * with the loader's own tables ({@code legacy/<version>/notch.txt}, {@code mappings/<version>/*.csv}). Only a failed lookup reaches here and each
  * step is a hash lookup.</p>
+ *
+ * <p>An obfuscated name means another member in every release, so it is read with the letters of the mod that asks: a mod for 1.0 to 1.3.2, or for a
+ * release next to a supported one (1.5.1), whose code the loader renamed to a supported release's letters, still has its own in its strings. The
+ * loader's join tables ({@code mappings/<release>/notch-to-147.tsv}, {@code neighbour.tsv}) turn them round. A letter of its release that names
+ * nothing is not looked up in another one: the mod then tries its next name.</p>
  */
 public final class NotchNames {
     private static final String[] VERSIONS = {"1.6.4", "1.5.2", "1.4.7"};
@@ -41,7 +46,89 @@ public final class NotchNames {
     /** 1.7.10 class (slash form) to the legacy names the forward class renames map onto it */
     private final Map<String, List<String>> legacyClasses = new HashMap<>();
 
+    /** "notchOwner.notchName desc" to the srg name */
+    private final Map<String, String> methodsByDesc = new HashMap<>();
+
     private NotchNames() {}
+
+    /**
+     * {@code base} for a mod with the letters of another release: the same names, looked up by that release's letters.
+     *
+     * @param rows the lines of the loader's join table
+     * @param server whether the mod's letters are those of the dedicated server's jar (before 1.3 it had its own)
+     */
+    static NotchNames withLetters(NotchNames base, Iterable<String> rows, boolean server) {
+        NotchNames n = new NotchNames();
+        n.classes.putAll(base.classes);
+        n.srgFields.putAll(base.srgFields);
+        n.srgMethods.putAll(base.srgMethods);
+        n.mcpFields.putAll(base.mcpFields);
+        n.forwardFields.putAll(base.forwardFields);
+        n.forwardMethods.putAll(base.forwardMethods);
+        n.mcpMethods.putAll(base.mcpMethods);
+        n.legacyClasses.putAll(base.legacyClasses);
+        Map<String, String> owners = new HashMap<>();
+        List<String[]> members = new ArrayList<>();
+        for (String row : rows) {
+            String[] p = row.split("\t");
+            boolean sided = p.length > 1 && (p[1].equals("c") || p[1].equals("s")) && (p[0].equals("C") ? p.length >= 4 : p.length >= 8);
+            if (sided) {
+                if (p[1].equals("s") != server) continue;
+                if (p[0].equals("C")) owners.put(p[2], p[3]);
+                // kind, own owner, own name, base owner, base name, base descriptor
+                else if (p[0].equals("F") || p[0].equals("M")) members.add(new String[] {p[0], p[2], p[3], p[5], p[6], p[7]});
+            } else if (p[0].equals("C") && p.length == 3) {
+                owners.put(p[1], p[2]);
+            } else if (p[0].equals("F") && p.length == 4) {
+                members.add(new String[] {"F", p[1], p[2], null, p[3], null});
+            } else if (p[0].equals("M") && p.length == 5) {
+                members.add(new String[] {"M", p[1], p[2], null, p[4], null});
+            }
+        }
+        java.util.Set<String> unclear = new java.util.HashSet<>();
+        for (String[] m : members) {
+            String owner = owners.getOrDefault(m[1], m[3] == null ? m[1] : m[3]), declared = m[3] == null ? owner : m[3];
+            String key = owner + "." + m[2];
+            if (m[0].equals("F")) {
+                String srg = m[4].startsWith("field_") ? m[4] : base.fields.get(declared + "." + m[4]);
+                // two classes of the old release that became one, with the same letter for two fields: no answer is better than either
+                if (srg != null && !srg.equals(n.fields.getOrDefault(key, srg))) unclear.add(key);
+                if (srg != null) n.fields.put(key, srg);
+                continue;
+            }
+            List<String> srgs = n.methods.computeIfAbsent(key, k -> new ArrayList<>(1));
+            if (m[4].startsWith("func_")) addAll(srgs, List.of(m[4]));
+            else if (m[5] == null) addAll(srgs, base.methods.get(declared + "." + m[4]));
+            else if (base.methodsByDesc.get(declared + "." + m[4] + " " + m[5]) instanceof String srg) addAll(srgs, List.of(srg));
+        }
+        n.fields.keySet().removeAll(unclear);
+        return n;
+    }
+
+    private static synchronized NotchNames of(String version, String letters, boolean server) {
+        if (letters == null || letters.equals(version)) return of(version);
+        String key = version + "|" + letters + (server ? "|s" : "|c");
+        NotchNames hit = LOADED.get(key);
+        if (hit != null) return hit;
+        List<String> rows = new ArrayList<>();
+        for (String file : new String[] {"notch-to-147.tsv", "neighbour.tsv"}) read("legacyconnector/mappings/" + letters + "/" + file, rows::add);
+        hit = withLetters(of(version), rows, server);
+        LOADED.put(key, hit);
+        return hit;
+    }
+
+    /** The tables to look {@code name} up in: for an obfuscated name those of the mod that asks, when it is known. */
+    private static NotchNames[] tables(String name) {
+        NotchNames[] all = tables();
+        return name.length() > 3 || all.length == 0 ? all : tablesOf(ReflectionCompat.callerRecord(), all);
+    }
+
+    static NotchNames[] tablesOf(org.kylebeep.legacyconnector.core.LegacyModRecord mod, NotchNames[] all) {
+        if (mod == null || !List.of(VERSIONS).contains(mod.version)) return all;
+        String letters = mod.metadata != null && mod.metadata.has("letters") ? mod.metadata.get("letters").getAsString() : null;
+        boolean server = letters != null && letters.endsWith("/server");
+        return new NotchNames[] {of(mod.version, server ? letters.substring(0, letters.length() - "/server".length()) : letters, server)};
+    }
 
     private static synchronized NotchNames of(String version) {
         return LOADED.computeIfAbsent(version, NotchNames::load);
@@ -49,7 +136,11 @@ public final class NotchNames {
 
     /** The MCP name of the member the notch name {@code name} stands for on {@code owner} (a legacy game class or a subclass), or null. */
     public static String field(Class<?> owner, String name) {
-        for (NotchNames t : tables()) {
+        return field(tables(name), owner, name);
+    }
+
+    static String field(NotchNames[] tables, Class<?> owner, String name) {
+        for (NotchNames t : tables) {
             for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) {
                 String srg = t.fields.get(t.notchOf(c) + "." + name);
                 if (srg != null) {
@@ -68,7 +159,7 @@ public final class NotchNames {
      * knows the name. Only a failed lookup reaches here.
      */
     public static String forwardField(Class<?> owner, String name) {
-        for (NotchNames t : tables()) {
+        for (NotchNames t : tables(name)) {
             for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) {
                 String rel = rel(c);
                 if (rel == null) continue;
@@ -104,7 +195,7 @@ public final class NotchNames {
      */
     public static List<String> forwardMethods(Class<?> owner, String name) {
         List<String> out = new ArrayList<>(1);
-        for (NotchNames t : tables()) {
+        for (NotchNames t : tables(name)) {
             for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) {
                 String rel = rel(c);
                 if (rel == null) continue;
@@ -194,8 +285,12 @@ public final class NotchNames {
 
     /** The MCP names an overload of the notch method name {@code name} may have on {@code owner}, or an empty list. */
     public static List<String> methods(Class<?> owner, String name) {
+        return methods(tables(name), owner, name);
+    }
+
+    static List<String> methods(NotchNames[] tables, Class<?> owner, String name) {
         List<String> out = new ArrayList<>(1);
-        for (NotchNames t : tables()) {
+        for (NotchNames t : tables) {
             for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) {
                 List<String> srgs = t.methods.get(t.notchOf(c) + "." + name);
                 if (srgs == null) continue;
@@ -252,7 +347,10 @@ public final class NotchNames {
                 case "C" -> n.classes.put(p[2], p[1]);
                 case "F" -> n.fields.put(p[1] + "." + p[2], p[3]);
                 case "M" -> {
-                    if (p.length >= 5) n.methods.computeIfAbsent(p[1] + "." + p[2], k -> new ArrayList<>(1)).add(p[4]);
+                    if (p.length >= 5) {
+                        n.methods.computeIfAbsent(p[1] + "." + p[2], k -> new ArrayList<>(1)).add(p[4]);
+                        n.methodsByDesc.put(p[1] + "." + p[2] + " " + p[3], p[4]);
+                    }
                 }
                 default -> { }
             }

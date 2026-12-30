@@ -1114,7 +1114,7 @@ public final class ReflectionCompat {
     }
 
     /** The translated mod on top of the stack, or null. */
-    private static org.kylebeep.legacyconnector.core.LegacyModRecord callerRecord() {
+    static org.kylebeep.legacyconnector.core.LegacyModRecord callerRecord() {
         try {
             return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> frames.map(f -> f.getDeclaringClass().getModule())
                     .filter(m -> m != null && m.isNamed() && "TRANSFORMER".equals(m.getClassLoader() == null ? null : m.getClassLoader().getName()))
