@@ -121,7 +121,8 @@ public final class EnumExtensions1201 {
     public static Result apply(Map<String, byte[]> classes, String modId) {
         Result result = new Result();
         Map<String, Entry> seen = new LinkedHashMap<>();
-        // static methods of the jar that pass their own String parameter on as the constant name ("make(name, modifier)"): their callers name the constants
+        // static methods and constructors of the jar that pass their own String parameter on as the constant name ("make(name, modifier)", an item's
+        // constructor that makes its rarity): their callers name the constants
         Map<String, Wrapper> wrappers = new LinkedHashMap<>();
         for (Map.Entry<String, byte[]> e : classes.entrySet()) {
             byte[] bytes = e.getValue();
@@ -148,7 +149,8 @@ public final class EnumExtensions1201 {
                     SourceValue nameValue = frame.getStack(frame.getStackSize() - argCount + spec.nameArg());
                     LdcInsnNode ldc = nameValue.insns.size() == 1 && nameValue.insns.iterator().next() instanceof LdcInsnNode l && l.cst instanceof String ? l : null;
                     if (ldc == null) {
-                        int param = nameParameter(m);
+                        int param = passedParameter(m, nameValue);
+                        if (param < 0) param = nameParameter(m);
                         if (param >= 0) wrappers.put(node.name + "." + m.name + m.desc, new Wrapper(spec, param, node.name + "." + m.name));
                         else result.unresolved.add(node.name + "." + m.name + ": " + spec.name() + " with a computed constant name");
                         continue;
@@ -189,12 +191,20 @@ public final class EnumExtensions1201 {
                 e.setValue(w.toByteArray());
             }
         }
-        if (!wrappers.isEmpty()) declareThroughWrappers(classes, modId, wrappers, seen, result);
+        // a caller that passes its own parameter on (a subclass constructor calling super(name, ...)) is a wrapper for its callers in turn
+        java.util.Set<String> done = new java.util.HashSet<>();
+        for (Map<String, Wrapper> next = wrappers; !next.isEmpty(); ) {
+            done.addAll(next.keySet());
+            Map<String, Wrapper> outer = new LinkedHashMap<>();
+            declareThroughWrappers(classes, modId, next, outer, seen, result);
+            outer.keySet().removeAll(done);
+            next = outer;
+        }
         result.entries.addAll(seen.values());
         return result;
     }
 
-    /** A static method of the jar whose String parameter {@code param} becomes the constant name of a helper call it makes. */
+    /** A static method or constructor of the jar whose String parameter {@code param} becomes the constant name of a helper call it makes. */
     record Wrapper(Spec spec, int param, String where) {}
 
     /**
@@ -221,14 +231,39 @@ public final class EnumExtensions1201 {
         return -1;
     }
 
-    /** Declares one constant per call of a wrapper with a string constant as its name; a call with a computed name stays unresolved. */
-    private static void declareThroughWrappers(Map<String, byte[]> classes, String modId, Map<String, Wrapper> wrappers, Map<String, Entry> seen, Result result) {
+    /** The index of the method's String parameter that {@code value} is, as it came in, or -1. */
+    static int passedParameter(MethodNode m, SourceValue value) {
+        boolean isStatic = (m.access & Opcodes.ACC_STATIC) != 0;
+        if (!isStatic && !m.name.equals("<init>") || value.insns.size() != 1
+                || !(value.insns.iterator().next() instanceof org.objectweb.asm.tree.VarInsnNode load) || load.getOpcode() != Opcodes.ALOAD) return -1;
+        for (AbstractInsnNode in : m.instructions) {
+            if (in instanceof org.objectweb.asm.tree.VarInsnNode v && v.getOpcode() == Opcodes.ASTORE && v.var == load.var) return -1;
+        }
+        Type[] args = Type.getArgumentTypes(m.desc);
+        for (int i = 0, slot = isStatic ? 0 : 1; i < args.length; slot += args[i++].getSize()) {
+            if (slot == load.var) return args[i].getDescriptor().equals("Ljava/lang/String;") ? i : -1;
+        }
+        return -1;
+    }
+
+    private static Wrapper called(AbstractInsnNode in, Map<String, Wrapper> wrappers) {
+        if (!(in instanceof MethodInsnNode call)) return null;
+        boolean known = call.getOpcode() == Opcodes.INVOKESTATIC || call.getOpcode() == Opcodes.INVOKESPECIAL && call.name.equals("<init>");
+        return known ? wrappers.get(call.owner + "." + call.name + call.desc) : null;
+    }
+
+    /**
+     * Declares one constant per call of a wrapper with a string constant as its name; a call that passes the caller's own parameter makes the caller a
+     * wrapper ({@code outer}), any other computed name stays unresolved.
+     */
+    private static void declareThroughWrappers(Map<String, byte[]> classes, String modId, Map<String, Wrapper> wrappers, Map<String, Wrapper> outer,
+            Map<String, Entry> seen, Result result) {
         for (Map.Entry<String, byte[]> e : classes.entrySet()) {
             String text = new String(e.getValue(), StandardCharsets.ISO_8859_1);
             boolean mentions = false;
             for (String key : wrappers.keySet()) {
-                String name = key.substring(key.lastIndexOf('.') + 1, key.indexOf('('));
-                if (text.contains(name)) { mentions = true; break; }
+                String owner = key.substring(0, key.lastIndexOf('.', key.indexOf('(')));
+                if (text.contains(owner)) { mentions = true; break; }
             }
             if (!mentions) continue;
             ClassNode node = new ClassNode();
@@ -237,7 +272,7 @@ public final class EnumExtensions1201 {
                 if (m.instructions == null || m.instructions.size() == 0) continue;
                 boolean calls = false;
                 for (AbstractInsnNode in : m.instructions) {
-                    if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESTATIC && wrappers.containsKey(call.owner + "." + call.name + call.desc)) { calls = true; break; }
+                    if (called(in, wrappers) != null) { calls = true; break; }
                 }
                 if (!calls) continue;
                 Frame<SourceValue>[] frames;
@@ -248,14 +283,19 @@ public final class EnumExtensions1201 {
                     continue;
                 }
                 for (int i = 0; i < m.instructions.size(); i++) {
-                    if (!(m.instructions.get(i) instanceof MethodInsnNode call) || call.getOpcode() != Opcodes.INVOKESTATIC) continue;
-                    Wrapper w = wrappers.get(call.owner + "." + call.name + call.desc);
+                    Wrapper w = called(m.instructions.get(i), wrappers);
                     Frame<SourceValue> frame = frames[i];
                     if (w == null || frame == null) continue;
+                    MethodInsnNode call = (MethodInsnNode) m.instructions.get(i);
                     int argCount = Type.getArgumentTypes(call.desc).length;
                     SourceValue value = frame.getStack(frame.getStackSize() - argCount + w.param());
                     String constant = value.insns.size() == 1 && value.insns.iterator().next() instanceof LdcInsnNode l && l.cst instanceof String c ? c : null;
                     String field = constant == null ? null : fieldName(modId, constant);
+                    int passed = constant == null ? passedParameter(m, value) : -1;
+                    if (passed >= 0) {
+                        outer.put(node.name + "." + m.name + m.desc, new Wrapper(w.spec(), passed, node.name + "." + m.name));
+                        continue;
+                    }
                     if (field == null || !SourceVersion.isIdentifier(field)) {
                         result.unresolved.add(node.name + "." + m.name + ": " + w.spec().name() + " through " + w.where() + " with a computed constant name");
                         continue;
