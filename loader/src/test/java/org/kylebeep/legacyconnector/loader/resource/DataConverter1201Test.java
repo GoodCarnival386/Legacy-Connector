@@ -681,7 +681,7 @@ class DataConverter1201Test {
     @Test
     void tagsAndRenamedIds() {
         JsonElement r = one("data/forge/tags/blocks/glass.json", "{\"replace\":false,\"values\":[\"minecraft:glass\",\"#forge:glass/colorless\",\"minecraft:grass\"]}", "data/c/tags/block/glass_blocks.json");
-        // optional, as every addition to a tag all mods share: a missing block must not take NeoForge's own entries with it
+        // a tag other mods and NeoForge fill too: an entry of this mod that names nothing must not take theirs with it
         same("{\"replace\":false,\"values\":[{\"id\":\"minecraft:glass\",\"required\":false},{\"id\":\"#c:glass_blocks/colorless\",\"required\":false},"
                 + "{\"id\":\"minecraft:short_grass\",\"required\":false}]}", r);
     }
