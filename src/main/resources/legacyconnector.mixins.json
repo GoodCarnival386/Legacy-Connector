@@ -292,6 +292,8 @@
     "CopyNameOwnHasNameLegacy1201Mixin",
     "EntityPortalWaitMixin",
     "EntityEndPortalAsksMixin",
+    "EndPortalAnswerMixin",
+    "EndPortalBlockWaitsMixin",
     "FoodDataEatLegacy1201Mixin",
     "CrossbowLoadLegacy1201Mixin",
     "PlayerEatLegacy1201Mixin",
