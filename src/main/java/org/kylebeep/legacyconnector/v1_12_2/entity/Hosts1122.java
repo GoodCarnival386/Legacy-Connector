@@ -462,7 +462,7 @@ public final class Hosts1122 {
         return i == null ? null : i.legacyClass();
     }
 
-    static boolean isFallback(EntityType<?> type) {
+    public static boolean isFallback(EntityType<?> type) {
         return FALLBACK.containsValue(type);
     }
 
