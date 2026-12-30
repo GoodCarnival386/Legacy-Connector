@@ -22,6 +22,31 @@ public abstract class GuiContainer extends GuiScreen {
         this.allowUserInput = true;
     }
 
+    /** Set by the hosting screen around {@link #drawScreen}: draws the window (background layer, buttons, slots, foreground, held stack). */
+    public Runnable mcc$window;
+    private boolean mcc$inWindow;
+
+    /**
+     * 1.7.10 drew the window here: background layer, buttons and labels, slots, foreground, held stack. What a GUI draws before its super call lies under
+     * the window, what it draws after it over the window, and a GUI that never calls it shows no window. Without a hosting window (a stand-in of a screen
+     * of the game) only buttons and labels are drawn.
+     */
+    @Override
+    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        Runnable window = mcc$window;
+        if (window == null) {
+            super.drawScreen(mouseX, mouseY, partialTicks);
+            return;
+        }
+        mcc$window = null; // once a frame
+        mcc$inWindow = true;
+        try {
+            window.run();
+        } finally {
+            mcc$inWindow = false;
+        }
+    }
+
     @Override
     public void initGui() {
         super.initGui();
@@ -187,6 +212,11 @@ public abstract class GuiContainer extends GuiScreen {
 
     public void mcc$drawBackground(float partialTicks, int mouseX, int mouseY) {
         drawGuiContainerBackgroundLayer(partialTicks, mouseX, mouseY);
+        if (!mcc$inWindow) return;
+        // 1.7.10 drew the buttons with the depth test off: nothing the background layer drew (ghost items) hides them
+        var gui = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.gui();
+        if (gui != null && !buttonList.isEmpty()) org.kylebeep.legacyconnector.core.client.TooltipOnTop.begin(gui);
+        super.drawScreen(mouseX, mouseY, partialTicks);
     }
 
     public void mcc$drawForeground(int mouseX, int mouseY) {
