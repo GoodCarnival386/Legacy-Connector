@@ -60,6 +60,10 @@ public final class TwoBuildArchive {
             inner.removeIf(e -> !holdsOneOf(zip, e, mods));
             if (folders.size() + inner.size() < 2) return List.of(); // one folder: LegacyModLocator.unwrapRootFolder
 
+            for (String left : leftOut(folders)) {
+                LOG.warn("Legacy Connector: {} also holds classes in \"{}\", without a ModLoader mod class (mod_*) among them; they are not loaded", archive.getFileName(),
+                        ArchivePaths.shown(left));
+            }
             Files.createDirectories(nestedDir);
             String base = archive.getFileName().toString().replaceAll("(?i)[.](zip|jar)$", "");
             ArchiveBudget budget = new ArchiveBudget();
@@ -85,6 +89,11 @@ public final class TwoBuildArchive {
             LOG.debug("Legacy Connector: could not look for a mod's builds in {}", archive, e);
             return List.of();
         }
+    }
+
+    /** The class folders that go into no build. */
+    static List<String> leftOut(Map<String, Set<String>> folders) {
+        return folders.keySet().stream().filter(f -> folders.get(f).isEmpty()).sorted().toList();
     }
 
     /** What {@link #split} and {@code LegacyModLocator.unwrapRootFolder} put behind an archive's name; a mod's shown name goes without it. */

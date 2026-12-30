@@ -93,6 +93,11 @@ class TwoBuildArchiveTest {
     }
 
     @Test
+    void aFolderThatGoesIntoNoBuildIsNamed() {
+        assertEquals(List.of("Better Pickaxe/"), TwoBuildArchive.leftOut(Map.of("Better Pickaxe/", Set.of(), "minecraft/", Set.of("mod_X"), "server/", Set.of("mod_X"))));
+    }
+
+    @Test
     void theSameBytesEachStart() throws IOException {
         Path archive = folders();
         byte[] first = Files.readAllBytes(TwoBuildArchive.split(archive, temp.resolve("nested")).get(0));
