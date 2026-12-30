@@ -157,7 +157,10 @@ public class ReflectionHelper {
 
     private static Object read(Field f, Object instance) throws Exception {
         Method getter = accessor(f, "mcc$get$");
-        if (getter != null) return java.lang.reflect.Modifier.isStatic(f.getModifiers()) ? getter.invoke(null) : getter.invoke(null, instance);
+        if (getter != null) {
+            Object value = java.lang.reflect.Modifier.isStatic(f.getModifiers()) ? getter.invoke(null) : getter.invoke(null, instance);
+            return org.kylebeep.legacyconnector.compat.jdk.OldFieldTypes.asRead(f, value);
+        }
         return ReflectionCompat.get(f, instance);
     }
 

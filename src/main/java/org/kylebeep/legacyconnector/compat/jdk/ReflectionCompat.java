@@ -1092,10 +1092,10 @@ public final class ReflectionCompat {
         if (field != null && field.equals(THREAD_TARGET)) return threadTarget((Thread) target);
         if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(field)) return org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.reflectGet(field, target);
         java.lang.reflect.Method getter = virtualAccessor(field, false);
-        if (getter != null) return invokeVirtual(getter, field, target);
+        if (getter != null) return OldFieldTypes.asRead(field, invokeVirtual(getter, field, target));
         if (target instanceof FieldSync sync) sync.mcc$beforeFieldRead(field);
         try {
-            return field.get(target);
+            return OldFieldTypes.asRead(field, field.get(target));
         } catch (IllegalAccessException e) {
             if (!isStaticOk(field, target)) throw e;
             return unsafeGet(field, target);

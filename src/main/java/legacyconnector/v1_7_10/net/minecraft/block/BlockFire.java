@@ -203,6 +203,11 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
         setFireInfo(Block.getBlockById(blockId), encouragement, flammability);
     }
 
+    /** 1.6.4 and older name of {@link #func_149842_a}, a private method mods call by reflection. */
+    public void setBurnRate(int blockId, int encouragement, int flammability) {
+        func_149842_a(blockId, encouragement, flammability);
+    }
+
     /** Forge: puts the numbers of {@link #setFireInfo} into the arrays by block id again; they are kept by block here. */
     public void rebuildFireInfo() {
     }
