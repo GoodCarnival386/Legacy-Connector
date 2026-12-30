@@ -47,6 +47,21 @@ class MouseEventWheelTest {
         }
     }
 
+    /** The same by a 1.12.2 mod: that version's class has a field of its own, and what is written there is the event's wheel. */
+    @Test
+    void aModOf1122TakesTheWheelByReflection() throws Exception {
+        var f = org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat.getDeclaredField(
+                legacyconnector.v1_12_2.org.lwjgl.input.Mouse.class, "event_dwheel");
+        legacyconnector.v1_12_2.org.lwjgl.input.Mouse.mcc$setEventWheel(120);
+        try {
+            assertEquals(120, org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat.getInt(f, null));
+            org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat.setInt(f, null, 0);
+            assertEquals(0, legacyconnector.v1_12_2.org.lwjgl.input.Mouse.mcc$getEventWheel());
+        } finally {
+            legacyconnector.v1_12_2.org.lwjgl.input.Mouse.mcc$setEventWheel(0);
+        }
+    }
+
     /** Logistics Pipes moves the pointer away while it draws the screen under a sub window. */
     @Test
     void aWrittenPositionHoldsForTheFrame() throws Exception {

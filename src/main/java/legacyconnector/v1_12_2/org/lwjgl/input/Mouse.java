@@ -4,15 +4,25 @@ package legacyconnector.v1_12_2.org.lwjgl.input;
 public class Mouse extends legacyconnector.v1_7_10.org.lwjgl.input.Mouse {
     private static Cursor nativeCursor;
 
-    /** LWJGL 2's wheel delta for the current event. Legacy code may reflectively change it. */
-    private static volatile int event_dwheel;
+    /** LWJGL 2's wheel delta for the current event, which mods change by reflection: the accessors keep it in {@link #wheelOfEvent}. */
+    @Deprecated
+    private static int event_dwheel;
+    private static volatile int wheelOfEvent;
+
+    public static int mcc$get$event_dwheel() {
+        return wheelOfEvent;
+    }
+
+    public static void mcc$set$event_dwheel(int value) {
+        wheelOfEvent = value;
+    }
 
     public static int mcc$getEventWheel() {
-        return event_dwheel;
+        return wheelOfEvent;
     }
 
     public static void mcc$setEventWheel(int wheel) {
-        event_dwheel = wheel;
+        wheelOfEvent = wheel;
     }
 
 
@@ -83,6 +93,6 @@ public class Mouse extends legacyconnector.v1_7_10.org.lwjgl.input.Mouse {
 
     public static int getEventDWheel() {
         return org.kylebeep.legacyconnector.v1_12_2.client.InputEvent1122.mouseDispatching
-                ? event_dwheel : legacyconnector.v1_7_10.org.lwjgl.input.Mouse.getEventDWheel();
+                ? wheelOfEvent : legacyconnector.v1_7_10.org.lwjgl.input.Mouse.getEventDWheel();
     }
 }
