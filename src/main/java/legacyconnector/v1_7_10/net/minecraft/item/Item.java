@@ -834,9 +834,19 @@ public class Item {
         list.addAll(items);
     }
 
-    /** Forge 3.x / 1.4.7: the stacks the item shows in the creative inventory and NEI (the default is the item itself); the default {@code getSubItems} reads it. */
+    /**
+     * Forge 3.x / 1.4.7: the stacks the item shows in the creative inventory and NEI; the default {@code getSubItems} reads it, which lists the item itself when
+     * this lists nothing. Minecraft 1.2.5's Forge listed the item here (not a potion or a spawn egg), and a mod of that
+     * version whose block hands the question to its item, or whose item calls super, counts on it.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
     public void addCreativeItems(java.util.ArrayList itemList) {
+        if (!org.kylebeep.legacyconnector.v1_6_4.bridge.Mc125Host.hasMods()
+                || !org.kylebeep.legacyconnector.v1_6_4.bridge.Mc125Host.isModClass(MCC$CALLER.getCallerClass())) return; // the layer itself asks what a mod's class adds
+        if (this != legacyconnector.v1_7_10.net.minecraft.init.Items.potionitem && this != legacyconnector.v1_7_10.net.minecraft.init.Items.spawn_egg) itemList.add(new ItemStack(this, 1));
     }
+
+    private static final StackWalker MCC$CALLER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
 
     public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean advanced) {
         if (mcc$vanillaShell() && stack != null && list != null) {
