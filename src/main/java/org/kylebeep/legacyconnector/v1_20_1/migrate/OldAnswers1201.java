@@ -51,30 +51,33 @@ public final class OldAnswers1201 {
         }
     }
 
-    private static final Asked SET_BY_PLAYER = new Asked("setByPlayer", void.class, ItemStack.class);
-    private static final Asked SET_BY_PLAYER_NEW = new Asked("setByPlayer", void.class, ItemStack.class, ItemStack.class);
-    private static final Asked REPAIR_RATIO = new Asked("getXpRepairRatio", float.class, ItemStack.class);
-    private static final Asked USE = new Asked("use", net.minecraft.world.InteractionResultHolder.class, Level.class, Player.class, InteractionHand.class);
-    private static final Asked FLAMMABLE = new Asked("isFlammable", boolean.class, BlockState.class, BlockGetter.class, BlockPos.class, Direction.class);
-    private static final Asked REACH = new Asked("getMeleeAttackRangeSqr", double.class, LivingEntity.class);
-    private static final Asked DISTANCE = new Asked("getPerceivedTargetDistanceSquareForMeleeAttack", double.class, LivingEntity.class);
-    private static final Asked IN_LIQUID = new Asked("isInLiquid", boolean.class);
-    private static final Asked UNSIDED = new Asked("createUnSidedHandler", IItemHandler.class);
+    /** Made on first use: this class may be loaded before the mixins are in place, and these name classes of the game. */
+    private static final class Asks {
+        static final Asked SET_BY_PLAYER = new Asked("setByPlayer", void.class, ItemStack.class);
+        static final Asked SET_BY_PLAYER_NEW = new Asked("setByPlayer", void.class, ItemStack.class, ItemStack.class);
+        static final Asked REPAIR_RATIO = new Asked("getXpRepairRatio", float.class, ItemStack.class);
+        static final Asked USE = new Asked("use", net.minecraft.world.InteractionResultHolder.class, Level.class, Player.class, InteractionHand.class);
+        static final Asked FLAMMABLE = new Asked("isFlammable", boolean.class, BlockState.class, BlockGetter.class, BlockPos.class, Direction.class);
+        static final Asked REACH = new Asked("getMeleeAttackRangeSqr", double.class, LivingEntity.class);
+        static final Asked DISTANCE = new Asked("getPerceivedTargetDistanceSquareForMeleeAttack", double.class, LivingEntity.class);
+        static final Asked IN_LIQUID = new Asked("isInLiquid", boolean.class);
+        static final Asked UNSIDED = new Asked("createUnSidedHandler", IItemHandler.class);
+    }
 
     /**
      * {@code Slot.tryRemove} told the slot with {@code setByPlayer(EMPTY)} that a player took the last item; 1.21.1 calls the form with the old stack too,
      * which reaches only {@code set}. True when the slot's own old form was called.
      */
     public static boolean emptiedByPlayer(Slot slot, ItemStack now) {
-        OwnMethods1201.Own own = SET_BY_PLAYER.of(slot);
-        if (own == null || SET_BY_PLAYER_NEW.of(slot) != null) return false;
+        OwnMethods1201.Own own = Asks.SET_BY_PLAYER.of(slot);
+        if (own == null || Asks.SET_BY_PLAYER_NEW.of(slot) != null) return false;
         OwnMethods1201.invoke(own.handle(), slot, now);
         return true;
     }
 
     /** Whether the item answers how much an experience point repairs itself, in the measure of up to 1.20.1 (2 was usual; 1.21.1: 1, doubled by Mending). */
     public static boolean oldRepairRatio(ItemStack stack) {
-        return REPAIR_RATIO.of(stack.getItem()) != null;
+        return Asks.REPAIR_RATIO.of(stack.getItem()) != null;
     }
 
     /** {@code stack.getXpRepairRatio()} read by a mod of up to 1.20.1. */
@@ -84,7 +87,7 @@ public final class OldAnswers1201 {
 
     /** {@code item.getXpRepairRatio(stack)} read by a mod of up to 1.20.1. */
     public static float repairRatio(Item item, ItemStack stack) {
-        return REPAIR_RATIO.of(item) != null ? item.getXpRepairRatio(stack) : item.getXpRepairRatio(stack) * 2.0F;
+        return Asks.REPAIR_RATIO.of(item) != null ? item.getXpRepairRatio(stack) : item.getXpRepairRatio(stack) * 2.0F;
     }
 
     /** {@code super.getXpRepairRatio(stack)}: Forge's default. */
@@ -95,14 +98,14 @@ public final class OldAnswers1201 {
     /** An edible block item that cannot be placed is used through its own {@code use}; 1.21.1 calls {@code Item.use}. Null: it has none. */
     @Nullable
     public static InteractionResult eatenWhenNotPlaced(Item item, Level level, Player player, InteractionHand hand) {
-        if (USE.of(item) == null) return null;
+        if (Asks.USE.of(item) == null) return null;
         InteractionResult result = item.use(level, player, hand).getResult();
         return result == InteractionResult.CONSUME ? InteractionResult.CONSUME_PARTIAL : result;
     }
 
     /** Forge 1.20.1 took a block that lava sets on fire for flammable, unless the block says otherwise itself (before 1.20 only the flammability counted). */
     public static boolean burnsLikeLava(BlockState state) {
-        if (!state.ignitedByLava() || FLAMMABLE.of(state.getBlock()) != null) return false;
+        if (!state.ignitedByLava() || Asks.FLAMMABLE.of(state.getBlock()) != null) return false;
         String mod = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace();
         return LegacyCallers.hostedInPlace(mod) && !before120(LegacyCallers.registeredBy(mod));
     }
@@ -115,26 +118,26 @@ public final class OldAnswers1201 {
     /** The mob's own reach (squared), or null when no class of its mod sets one. */
     @Nullable
     static Double reach(Mob mob, LivingEntity target) {
-        OwnMethods1201.Own own = REACH.of(mob);
+        OwnMethods1201.Own own = Asks.REACH.of(mob);
         return own == null ? null : (Double) OwnMethods1201.invoke(own.handle(), mob, target);
     }
 
     /** The distance (squared) the mob itself says its target is away, or null. */
     @Nullable
     static Double distance(Mob mob, LivingEntity target) {
-        OwnMethods1201.Own own = DISTANCE.of(mob);
+        OwnMethods1201.Own own = Asks.DISTANCE.of(mob);
         return own == null ? null : (Double) OwnMethods1201.invoke(own.handle(), mob, target);
     }
 
     /** A navigation decided itself whether its mob counts as in a liquid; 1.21.1's ask the mob. */
     public static boolean inLiquid(PathNavigation navigation, Supplier<Boolean> mob) {
-        OwnMethods1201.Own own = IN_LIQUID.of(navigation);
+        OwnMethods1201.Own own = Asks.IN_LIQUID.of(navigation);
         return own == null ? mob.get() : (Boolean) OwnMethods1201.invoke(own.handle(), navigation);
     }
 
     /** Forge's {@code BaseContainerBlockEntity.createUnSidedHandler}: the container's own item handler, else a plain view of it. */
     public static IItemHandler unsided(BaseContainerBlockEntity container) {
-        OwnMethods1201.Own own = UNSIDED.of(container);
+        OwnMethods1201.Own own = Asks.UNSIDED.of(container);
         return own == null ? superUnsided(container) : (IItemHandler) OwnMethods1201.invoke(own.handle(), container);
     }
 

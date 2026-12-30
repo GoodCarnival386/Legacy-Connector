@@ -17,9 +17,12 @@ import org.kylebeep.legacyconnector.util.LegacyCallers;
  * never reached the base; that stays.)
  */
 public final class StairCalls1201 {
-    private static final MethodHandle TICK = own("tick", void.class, BlockState.class, ServerLevel.class, BlockPos.class, RandomSource.class);
-    private static final MethodHandle RANDOM_TICK = own("randomTick", void.class, BlockState.class, ServerLevel.class, BlockPos.class, RandomSource.class);
-    private static final MethodHandle TICKS_RANDOMLY = own("isRandomlyTicking", boolean.class, BlockState.class);
+    /** Made on first use: this class may be loaded before the mixins are in place, and these name classes of the game. */
+    private static final class Handles {
+        static final MethodHandle TICK = own("tick", void.class, BlockState.class, ServerLevel.class, BlockPos.class, RandomSource.class);
+        static final MethodHandle RANDOM_TICK = own("randomTick", void.class, BlockState.class, ServerLevel.class, BlockPos.class, RandomSource.class);
+        static final MethodHandle TICKS_RANDOMLY = own("isRandomlyTicking", boolean.class, BlockState.class);
+    }
 
     private StairCalls1201() {}
 
@@ -36,14 +39,14 @@ public final class StairCalls1201 {
 
     /** The three below ask the block itself with any state: the base was asked with the stair's. */
     public static boolean ticksRandomly(Block block, BlockState state) {
-        return (Boolean) OwnMethods1201.invoke(TICKS_RANDOMLY, block, state);
+        return (Boolean) OwnMethods1201.invoke(Handles.TICKS_RANDOMLY, block, state);
     }
 
     public static void randomTick(Block block, BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        OwnMethods1201.invoke(RANDOM_TICK, block, state, level, pos, random);
+        OwnMethods1201.invoke(Handles.RANDOM_TICK, block, state, level, pos, random);
     }
 
     public static void tick(Block block, BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        OwnMethods1201.invoke(TICK, block, state, level, pos, random);
+        OwnMethods1201.invoke(Handles.TICK, block, state, level, pos, random);
     }
 }
