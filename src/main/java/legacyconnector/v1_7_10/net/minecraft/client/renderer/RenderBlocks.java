@@ -417,7 +417,15 @@ public class RenderBlocks {
      */
     private void mcc$faceLight(Tessellator t, Block block, boolean inside, int x, int y, int z, int atX, int atY, int atZ) {
         if (blockAccess == null) return;
-        t.setBrightness(inside ? block.getMixedBrightnessForBlock(blockAccess, x, y, z) : block.getMixedBrightnessForBlock(blockAccess, atX, atY, atZ));
+        if (inside) {
+            atX = x;
+            atY = y;
+            atZ = z;
+        }
+        int light = block.getMixedBrightnessForBlock(blockAccess, atX, atY, atZ);
+        // beside a torch or lava that is as bright as a glow; only what the block's own method raises above the place's light is one
+        t.mcc$faceBrightness(light, (light & 0xFFFF) >= 0xA0
+                && org.kylebeep.legacyconnector.v1_7_10.bridge.BlockAccessView.mcc$isLightOf(blockAccess, atX, atY, atZ, light));
     }
 
     /**
