@@ -55,6 +55,8 @@ public class Loader {
     /** Mod containers of legacy coremods (FML registered them as mods; mods check their ids). */
     private static final List<ModContainer> MCC$CORE_CONTAINERS = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static volatile LoaderState mcc$state = LoaderState.LOADING;
+    /** The state whose event went out last: a state may be entered, for who asks, before its event is posted. */
+    private static volatile LoaderState mcc$posted;
 
     public static void mcc$addCoreModContainer(ModContainer container) {
         if (container != null && container.getModId() != null) MCC$CORE_CONTAINERS.add(container);
@@ -101,8 +103,9 @@ public class Loader {
 
     /** Legacy mixins intercept this boundary before per-mod handlers run. Reloading a world only resets the state. */
     public static void mcc$distributeState(LoaderState state, Object... eventData) {
-        if (state == mcc$state) return;
+        if (state == mcc$state && state == mcc$posted) return;
         mcc$state = state;
+        mcc$posted = state;
         try {
             INSTANCE.modController.distributeStateMessage(state, eventData);
         } catch (Throwable e) {
@@ -115,6 +118,21 @@ public class Loader {
 
     public static void mcc$setState(LoaderState state) {
         mcc$state = state;
+    }
+
+    /** The last mod has heard the state's event: now what listens on FML's own bus for the base event does. */
+    public static void mcc$afterMods() {
+        INSTANCE.modController.mcc$afterMods();
+    }
+
+    /** Discovery is done: the active mod list, which mods may reorder. */
+    public static void mcc$activate() {
+        INSTANCE.modController.mcc$activate(INSTANCE.getModList());
+    }
+
+    /** The entries of the next loading step in the order of the active mod list. */
+    public static <T> List<T> mcc$steps(List<T> entries, java.util.function.Function<T, ModContainer> container) {
+        return INSTANCE.modController.mcc$steps(entries, container);
     }
 
     /**
@@ -177,7 +195,8 @@ public class Loader {
     }
 
     public List<ModContainer> getActiveModList() {
-        return getModList();
+        List<ModContainer> active = modController.getActiveModList();
+        return active.isEmpty() ? getModList() : active;
     }
 
     private static final Map<String, ModContainer> PSEUDO = new java.util.concurrent.ConcurrentHashMap<>();
@@ -365,7 +384,8 @@ public class Loader {
             case CONSTRUCTING -> LoaderState.ModState.CONSTRUCTED;
             case PREINITIALIZATION -> LoaderState.ModState.PREINITIALIZED;
             case INITIALIZATION -> LoaderState.ModState.INITIALIZED;
-            case POSTINITIALIZATION -> LoaderState.ModState.POSTINITIALIZED;
+            // messages between mods arrive in this state, before any mod's postInit
+            case POSTINITIALIZATION -> mcc$posted == LoaderState.POSTINITIALIZATION ? LoaderState.ModState.POSTINITIALIZED : LoaderState.ModState.INITIALIZED;
             case ERRORED -> LoaderState.ModState.ERRORED;
             default -> LoaderState.ModState.AVAILABLE;
         };

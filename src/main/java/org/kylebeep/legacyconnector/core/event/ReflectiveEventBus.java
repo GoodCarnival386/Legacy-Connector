@@ -300,6 +300,12 @@ public final class ReflectiveEventBus {
         return false;
     }
 
+    /** Whether the object has handlers on this bus. */
+    public synchronized boolean isRegistered(Object target) {
+        List<Listener> own = byOwner.get(target);
+        return own != null && !own.isEmpty();
+    }
+
     public synchronized void register(Object target) {
         if (byOwner.containsKey(target)) return;
         boolean statics = target instanceof Class<?>;
