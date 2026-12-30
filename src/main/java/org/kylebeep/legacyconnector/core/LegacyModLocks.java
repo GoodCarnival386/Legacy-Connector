@@ -77,6 +77,34 @@ public final class LegacyModLocks {
             return worker != null && worker != spent;
         }
 
+        /** Every wait of the server thread for a mod's turn is written down ({@link #serverWants}), whichever way it waits. */
+        @Override
+        public void lock() {
+            if (isHeldByCurrentThread() || !isServerThread(Thread.currentThread())) {
+                super.lock();
+                return;
+            }
+            OwnedLock before = serverWants;
+            serverWants = this;
+            try {
+                super.lock();
+            } finally {
+                serverWants = before;
+            }
+        }
+
+        @Override
+        public boolean tryLock(long time, TimeUnit unit) throws InterruptedException {
+            if (isHeldByCurrentThread() || !isServerThread(Thread.currentThread())) return super.tryLock(time, unit);
+            OwnedLock before = serverWants;
+            serverWants = this;
+            try {
+                return super.tryLock(time, unit);
+            } finally {
+                serverWants = before;
+            }
+        }
+
         @Override
         public void unlock() {
             if (getHoldCount() == 1) {
@@ -370,6 +398,38 @@ public final class LegacyModLocks {
         return holder == lender || holder == closing && inside;
     }
 
+    /** The mod's lock the server thread stands in line for, perhaps with others in its hands. Written by the server thread only. */
+    private static volatile OwnedLock serverWants;
+
+    /**
+     * Whether the server thread, which is not running, only waits for its turn in a mod that a running thread has: it goes on by itself, and gives back what it
+     * holds. Not when that thread, or one it waits for, waits for {@code self} or for something else than a mod's turn (a chunk, perhaps the one {@code self}
+     * makes): then somebody has to go on without a lock.
+     */
+    private static boolean serverTurnComes(Thread self) {
+        OwnedLock wanted = serverWants;
+        for (int steps = 0; wanted != null && steps < 64; steps++) {
+            Thread holder = wanted.holder();
+            if (holder == null) return true; // given back just now
+            if (holder == self || isServerThread(holder)) return false;
+            wanted = WAITS.get(holder);
+            if (wanted == null) return holder.getState() == Thread.State.RUNNABLE;
+        }
+        return false;
+    }
+
+    /** Whether {@code waiting} stands in line for a mod's turn that {@code holder} has, or that a thread has which stands in line for such a turn. */
+    static boolean standsFor(Thread waiting, Thread holder) {
+        for (int steps = 0; waiting != null && steps < 64; steps++) {
+            OwnedLock wanted = WAITS.get(waiting);
+            if (wanted == null && isServerThread(waiting)) wanted = serverWants;
+            if (wanted == null) return false;
+            waiting = wanted.holder();
+            if (waiting == holder) return true;
+        }
+        return false;
+    }
+
     /** What each thread stands in line for, in {@link #turn}. */
     private static final Map<Thread, OwnedLock> WAITS = new ConcurrentHashMap<>();
 
@@ -431,10 +491,10 @@ public final class LegacyModLocks {
                 if (lock.tryLock(50, TimeUnit.MILLISECONDS)) return lock::unlock;
                 if (System.nanoTime() - start >= limit || yieldsInRing(lock, Thread.currentThread())) break;
                 // a server thread that holds the lock and keeps waiting (parked: for a chunk, perhaps this one) is not
-                // going to release it; one that is running (building CustomOreGen's wireframes) will
+                // going to release it; one that is running (building CustomOreGen's wireframes) or has its turn in another mod soon will
                 Thread holder = lock.holder();
                 boolean waiting = holder != null && holder != lender && holder != closing && holder != pausing && isServerThread(holder)
-                        && holder.getState() != Thread.State.RUNNABLE;
+                        && holder.getState() != Thread.State.RUNNABLE && !serverTurnComes(Thread.currentThread());
                 parked = waiting ? parked + 1 : 0;
                 if (parked >= 4) {
                     lock.keptByServer = true;
