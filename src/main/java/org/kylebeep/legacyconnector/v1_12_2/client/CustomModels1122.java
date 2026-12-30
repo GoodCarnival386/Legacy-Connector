@@ -184,6 +184,14 @@ public final class CustomModels1122 {
         return state != null ? state : model.getDefaultState();
     }
 
+    /** The state of a variant as {@code Assets1122.variantOf} merged it. */
+    static legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelState variantState(IModel model, com.google.gson.JsonObject merged) {
+        // x and y beside a kept transform are the same turn once more, for vanilla's variant
+        return merged.has(org.kylebeep.legacyconnector.v1_12_2.Assets1122.ITEM_TRANSFORM)
+                ? variantState(model, merged.get(org.kylebeep.legacyconnector.v1_12_2.Assets1122.ITEM_TRANSFORM), 0, 0)
+                : variantState(model, merged.get("transform"), rotation(merged, "x"), rotation(merged, "y"));
+    }
+
     /**
      * A Forge 1.12 blockstate {@code "transform"} as a model state, or null for none: a name ({@code forge:default-block}, {@code x90_y180}) or an
      * object of view transforms ({@code gui}, {@code thirdperson_righthand}, ..., and the older {@code thirdperson}/{@code firstperson}) and a base

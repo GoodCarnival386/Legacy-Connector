@@ -1305,7 +1305,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     }
 
     /** The merged blockstate variant an item location names (its transform), or null. */
-    private static JsonObject variantAlt(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl) {
+    public static JsonObject variantAlt(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl) {
         try {
             String ns = UnitIds1122.namespace(mrl.getNamespace());
             JsonObject file = readOriginal(ResourceLocation.fromNamespaceAndPath(ns, Ids.normalizePath(mrl.getPath())));
@@ -3035,7 +3035,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static final String ALT_SUBS = "mcc$subs";
 
     /** The Forge transform of a merged variant, for its item model only (no block variant key). */
-    private static final String ITEM_TRANSFORM = "mcc$transform";
+    public static final String ITEM_TRANSFORM = "mcc$transform";
 
     /**
      * A merged variant as Forge's variant loader handed it to a mod's own model loader: with the transform the variant itself names in place of

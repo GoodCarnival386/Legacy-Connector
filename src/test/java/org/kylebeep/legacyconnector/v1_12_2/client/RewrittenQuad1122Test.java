@@ -30,4 +30,17 @@ class RewrittenQuad1122Test {
         assertEquals(0.5F, Float.intBitsToFloat(second.getVertices()[4]));
         assertEquals(0.25F, Float.intBitsToFloat(first.getVertices()[4]));
     }
+
+    @Test
+    void anotherAlphaAtEveryCornerIsDrawn() {
+        int[] data = new int[28];
+        for (int v = 0; v < 4; v++) data[v * 7 + 3] = 0xFFFFFFFF;
+        var quad = new BakedQuad(data, -1, EnumFacing.NORTH, null);
+        assertEquals(0xFFFFFFFF, Quads1122.toModern(quad).getVertices()[3]);
+        for (int alpha = 0xFE; alpha >= 0; alpha--) {
+            int color = alpha << 24 | 0xFFFFFF;
+            for (int v = 0; v < 4; v++) data[v * 7 + 3] = color;
+            assertEquals(color, Quads1122.toModern(quad).getVertices()[3], "alpha " + alpha);
+        }
+    }
 }
