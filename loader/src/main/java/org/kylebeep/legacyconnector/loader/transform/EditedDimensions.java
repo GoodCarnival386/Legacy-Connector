@@ -35,7 +35,7 @@ import org.objectweb.asm.tree.VarInsnNode;
 public final class EditedDimensions {
     /** The generated class with the entries (default package, like the classes of these jars). */
     public static final String HOLDER = "EditedDimensions_";
-    private static final String ENTER = "enter";
+    static final String ENTER = "enter";
 
     private EditedDimensions() {}
 
@@ -69,7 +69,7 @@ public final class EditedDimensions {
                 left.addAll(providers.values());
             } else {
                 String name = HOLDER + mods.get(0).replace('/', '_'); // two jars of the same version do not share it
-                for (String mod : mods) classes.put(mod, entering(classes.get(mod), name));
+                enter(classes, mods, name);
                 classes.put(name, holder(name, providers, teleporters(copies, classes, game, providers.keySet())));
                 notes.add("Registered the dimension(s) this jar wrote into Minecraft's own table: " + providers);
             }
@@ -119,7 +119,7 @@ public final class EditedDimensions {
     }
 
     /** The jar's own ModLoader mods: every one enters the dimensions, whichever is loaded first. */
-    private static List<String> mods(Map<String, byte[]> classes) {
+    static List<String> mods(Map<String, byte[]> classes) {
         TreeSet<String> out = new TreeSet<>();
         for (var e : classes.entrySet()) {
             try {
@@ -130,6 +130,11 @@ public final class EditedDimensions {
             }
         }
         return new ArrayList<>(out);
+    }
+
+    /** Calls {@code holder.enter()} at the end of every constructor of the mods. */
+    static void enter(Map<String, byte[]> classes, List<String> mods, String holder) {
+        for (String mod : mods) classes.put(mod, entering(classes.get(mod), holder));
     }
 
     private static byte[] entering(byte[] mod, String holder) {

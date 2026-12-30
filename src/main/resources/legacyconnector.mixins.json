@@ -595,6 +595,7 @@
     "LevelChunkAirMarkMixin",
     "LevelChunkBlockFamilyMixin",
     "LevelBlockInterceptionB173Mixin",
+    "LevelBlockWriteHooksMixin",
     "LevelTimeAccessB173Mixin",
     "LevelTimeAccess1710Mixin",
     "LevelDayTime1710Mixin",

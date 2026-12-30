@@ -31,6 +31,11 @@ public final class Mc125Host {
         return key != null && SINGLE_WORLD.contains(key);
     }
 
+    /** Whether a 1.2.5 or older mod is there at all. */
+    static boolean anySingleWorld() {
+        return !SINGLE_WORLD.isEmpty();
+    }
+
     /** Whether a class is from a 1.2.5 or older mod. */
     static boolean singleWorldType(Class<?> cls) {
         return singleWorldClass(cls);

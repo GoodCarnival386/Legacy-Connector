@@ -381,6 +381,7 @@ public final class Notch125To147 {
         }));
         // and a dimension it wrote into the game's own table
         notes.addAll(EditedDimensions.apply(classes, table.classes::containsKey));
+        notes.addAll(EditedBlockWrites.apply(classes, table.classes::containsKey));
         byte[] dimensions = classes.containsKey(DimensionTables.CLASS) ? DimensionTables.patch(classes.get(DimensionTables.CLASS)) : null;
         if (dimensions != null) {
             classes.put(DimensionTables.CLASS, dimensions);

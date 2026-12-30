@@ -248,6 +248,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             mcc$level.outlived();
             return gen.getLevel();
         }
+        if (isRemote && own instanceof Level client) return org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.here(client);
         return own;
     }
 
@@ -1533,6 +1534,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     public boolean setBlock(int x, int y, int z, Block block, int meta, int flags) {
         flags = mcc$flags(flags);
+        if (isRemote) org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.wrote(this, x, y, z, block, meta, flags);
         // this thread's level (or generation region) and deep pass, looked up once: every write asked for them again, a thread-local
         // lookup each, in legacy generators' tight loops
         LevelAccessor genLevel = lvl();
@@ -1961,6 +1963,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     public boolean setBlockMetadataWithNotify(int x, int y, int z, int meta, int flags) {
         flags = mcc$flags(flags);
+        if (isRemote) org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.wroteMeta(this, x, y, z, meta, flags);
         if (mcc$pastTheEdge(lvl(), x, y, z)) return false;
         BlockPos p = pos(x, y, z);
         if (outsideRegion(p)) {
