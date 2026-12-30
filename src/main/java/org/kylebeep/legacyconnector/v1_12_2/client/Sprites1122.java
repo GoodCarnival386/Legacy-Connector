@@ -31,7 +31,7 @@ public final class Sprites1122 {
 
     private static ResourceLocation computeName(String legacy) {
         int colon = legacy.indexOf(':');
-        String ns = colon < 0 ? "minecraft" : UnitIds1122.namespace(legacy.substring(0, colon));
+        String ns = UnitIds1122.namespace(UnitIds1122.domainOf(legacy));
         String path = colon < 0 ? legacy : legacy.substring(colon + 1);
         if (path.endsWith(".png")) path = path.substring(0, path.length() - 4);
         if (path.startsWith("textures/")) path = path.substring("textures/".length());

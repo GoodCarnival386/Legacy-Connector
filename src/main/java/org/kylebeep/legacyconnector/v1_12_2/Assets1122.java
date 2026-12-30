@@ -4279,10 +4279,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return null;
     }
 
-    private static String lowerRef(String ref) {
+    static String lowerRef(String ref) {
         if (ref.startsWith("#")) return ref;
         int colon = ref.indexOf(':');
-        String ns = colon < 0 ? "minecraft" : ref.substring(0, colon);
+        String ns = UnitIds1122.domainOf(ref);
         String path = colon < 0 ? ref : ref.substring(colon + 1);
         String normalized = Ids.normalizePath(path);
         // vanilla textures are named the 1.12 way in a mod's blockstate ("blocks/dirt", "minecraft:blocks/slime")
