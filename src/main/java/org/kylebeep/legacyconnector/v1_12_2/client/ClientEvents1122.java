@@ -218,6 +218,12 @@ public final class ClientEvents1122 {
 
     static boolean post(Event event, String what) {
         try {
+            // a HUD event is posted inside its frame: handlers find the GL state GuiIngameForge posted it in
+            if (event instanceof RenderGameOverlayEvent hudEvent && hudEvent.getType() != null) {
+                org.kylebeep.legacyconnector.v1_7_10.client.HudGlState.apply(org.kylebeep.legacyconnector.v1_7_10.client.HudGlState.of1122(
+                        hudEvent.getType().name(), event instanceof RenderGameOverlayEvent.Post,
+                        () -> Minecraft.getInstance().options.getCameraType().isFirstPerson(), textRows));
+            }
             return MinecraftForge.EVENT_BUS.post(event);
         } catch (RuntimeException | LinkageError ex) {
             org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 client event " + what + " handler", null, ex);
@@ -333,9 +339,13 @@ public final class ClientEvents1122 {
         }
     }
 
+    /** Whether the HUD text of this frame has lines ({@link org.kylebeep.legacyconnector.v1_7_10.client.HudGlState#of1122}). */
+    private static boolean textRows;
+
     /** What GuiIngameForge.renderGameOverlay ended with: the HUD text and its events. */
     static void hudEnd(GuiGraphics graphics, float partial) {
         raised(graphics, () -> {
+            textRows = Minecraft.getInstance().getDebugOverlay().showDebugScreen();
             // 1.12 posted the HUD text every frame and drew what handlers added (on top of the debug screen's lines when it was open)
             if (wantsHud(RenderGameOverlayEvent.Text.class) && !Minecraft.getInstance().getDebugOverlay().showDebugScreen()) {
                 ArrayList<String> left = new ArrayList<>();
@@ -348,6 +358,7 @@ public final class ClientEvents1122 {
                     RenderContext.end();
                 }
                 if (!cancelled) HudParts.drawText(graphics, Minecraft.getInstance().font, left, right);
+                textRows = !cancelled && !(left.isEmpty() && right.isEmpty());
             }
             if (!wantsHud(RenderGameOverlayEvent.Post.class)) return;
             RenderContext.beginGui(graphics);
