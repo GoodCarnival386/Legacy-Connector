@@ -453,6 +453,12 @@ public final class ReflectionCompat {
         }
     }
 
+    /** Whether the mod that asks was built against Beta's dedicated server, whose classes had other letters than the client's. */
+    public static boolean betaServerNames() {
+        org.kylebeep.legacyconnector.core.LegacyModRecord caller = callerRecord();
+        return caller != null && caller.flag("serverNames");
+    }
+
     private static boolean isBeta(Class<?> owner) {
         String type = owner.getName();
         return type.startsWith("legacyconnector.vb1_7_3.") || type.startsWith("legacyconnector_synth.vb1_7_3.");

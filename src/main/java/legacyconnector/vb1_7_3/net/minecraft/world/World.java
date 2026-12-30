@@ -88,6 +88,7 @@ public class World implements BlockView {
         this.mcc$level = levelOf(from, dimension);
         this.storage = from.storage;
         this.properties = mcc$level == null ? new WorldProperties(this, from.properties) : new WorldProperties(this);
+        properties.mcc$named();
         this.dimension = dimension;
         if (mcc$level != null) {
             isRemote = mcc$level.isClientSide;
@@ -112,6 +113,7 @@ public class World implements BlockView {
 
     World(Level level) {
         this.mcc$level = level;
+        properties.mcc$named();
         liveLists(level);
         this.isRemote = level.isClientSide;
         dimension.evaporatesWater = level.dimensionType().ultraWarm();

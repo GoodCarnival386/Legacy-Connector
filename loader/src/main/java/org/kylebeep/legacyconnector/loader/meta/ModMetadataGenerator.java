@@ -148,6 +148,8 @@ public final class ModMetadataGenerator {
             if (jar.sourceVersion != null) o.addProperty("sourceVersion", jar.sourceVersion.id());
             String letters = letters(jar);
             if (letters != null) o.addProperty("letters", letters);
+            if (jar.version == org.kylebeep.legacyconnector.loader.LegacyVersion.VB1_7_3
+                    && org.kylebeep.legacyconnector.loader.BetaJars.side(jar) == org.kylebeep.legacyconnector.loader.mapping.BetaMappings.Side.SERVER) o.addProperty("serverNames", true);
             mods.add(o);
         }
         root.add("mods", mods);
