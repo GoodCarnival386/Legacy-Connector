@@ -8,6 +8,7 @@ import legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerEnderDragonDeath;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerEnderDragonEyes;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityDragon;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
@@ -35,6 +36,16 @@ public class RenderDragon extends RenderLiving<EntityDragon> {
             return;
         }
         super.doRender(entity, x, y, z, entityYaw, partialTicks);
+        var crystal = EntityDragon.mcc$get$healingEnderCrystal(entity);
+        if (crystal == null) return;
+        bindTexture(ENDERCRYSTAL_BEAM_TEXTURES);
+        float bob = MathHelper.sin((Entity.mcc$get$ticksExisted(crystal) + partialTicks) * 0.2F) / 2.0F + 0.5F;
+        bob = (bob * bob + bob) * 0.2F;
+        double back = 1.0F - partialTicks;
+        double px = Entity.mcc$get$posX(entity), py = Entity.mcc$get$posY(entity), pz = Entity.mcc$get$posZ(entity);
+        renderCrystalBeams(x, y, z, partialTicks, px + (Entity.mcc$get$prevPosX(entity) - px) * back, py + (Entity.mcc$get$prevPosY(entity) - py) * back,
+                pz + (Entity.mcc$get$prevPosZ(entity) - pz) * back, Entity.mcc$get$ticksExisted(entity), Entity.mcc$get$posX(crystal),
+                bob + Entity.mcc$get$posY(crystal), Entity.mcc$get$posZ(crystal));
     }
 
     @Override

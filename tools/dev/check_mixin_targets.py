@@ -143,9 +143,9 @@ for cfg, cls in listed_mixins():
             put_back[t].add(nm_)
 
 classes = sorted({t for _, ts, _, _ in mixins for t in ts if not t.startswith("?") and t in jar_classes()})
-# in parts: Windows takes 32767 characters on a command line
-out = "".join(subprocess.run([JAVAP, "-c", "-p", "-s", "-cp", jar] + classes[i:i + 200], capture_output=True, text=True, errors="replace").stdout
-              for i in range(0, len(classes), 200))
+# in parts: Windows refuses a command line of more than 32,767 characters
+out = "".join(subprocess.run([JAVAP, "-c", "-p", "-s", "-cp", jar] + classes[i:i + 150], capture_output=True, text=True, errors="replace").stdout
+              for i in range(0, len(classes), 150))
 code = {}   # class -> {method name: [(desc, body)]}
 cur = None
 meth = None

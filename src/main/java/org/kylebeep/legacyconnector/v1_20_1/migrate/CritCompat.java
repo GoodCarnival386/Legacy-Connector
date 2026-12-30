@@ -73,6 +73,10 @@ public final class CritCompat {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static com.google.gson.JsonObject conditionsToJson(net.minecraft.advancements.CriterionTriggerInstance instance, LegacySerializationContext context) {
         if (instance instanceof LegacyCriterionInstance legacy) return legacy.serializeToJson(context);
+        // a mod's class that implements the interface itself writes its conditions itself
+        OwnMethods1201.Own own = instance == null ? null : OwnMethods1201.nearest(instance.getClass(), OwnMethods1201::belowTheGame, "serializeToJson",
+                com.google.gson.JsonObject.class, LegacySerializationContext.class);
+        if (own != null) return (com.google.gson.JsonObject) OwnMethods1201.invoke(own.handle(), instance, context);
         net.minecraft.resources.ResourceLocation id = Round6Compat.criterionId(instance);
         net.minecraft.advancements.CriterionTrigger trigger = id == null ? null
                 : org.kylebeep.legacyconnector.core.host.HostRegistries.get(net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES, id);

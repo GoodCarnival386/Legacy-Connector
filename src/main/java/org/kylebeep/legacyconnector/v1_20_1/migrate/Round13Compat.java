@@ -36,10 +36,27 @@ public final class Round13Compat {
 
     /**
      * 1.20.1's default {@code CrossbowAttackMob.shootCrossbowProjectile(target, crossbow, projectile, angle)}: aims the projectile at the target
-     * from the mob with vanilla's velocity 1.6 (1.21.1 moved the aiming into {@code CrossbowItem}).
+     * from the mob with vanilla's velocity 1.6 (1.21.1 moved the aiming into {@code CrossbowItem}). This is a super call: the pillager's and the
+     * piglin's method went on to the five-argument one, which a mob may override.
      */
     public static void shootCrossbowProjectile(CrossbowAttackMob mob, LivingEntity target, ItemStack crossbow, Projectile projectile, float angle) {
-        if (mob instanceof LivingEntity user) shootCrossbowProjectile(user, target, projectile, angle, 1.6F);
+        if (mob instanceof LivingEntity user) askCrossbowAim(mob, user, target, projectile, angle, 1.6F);
+    }
+
+    /**
+     * {@code mob.shootCrossbowProjectile(target, crossbow, projectile, angle)} of a caller that is not the mob's own super call (a mod's crossbow,
+     * which 1.20.1 had ask the mob): the mob's own method takes it; a mob without one gets the default.
+     */
+    public static void askCrossbowShot(CrossbowAttackMob mob, LivingEntity target, ItemStack crossbow, Projectile projectile, float angle) {
+        if (mob instanceof LivingEntity user && !LegacyCrossbowShots.ask(user, target, crossbow, projectile, angle)) {
+            askCrossbowAim(mob, user, target, projectile, angle, 1.6F);
+        }
+    }
+
+    /** The same for {@code mob.shootCrossbowProjectile(user, target, projectile, angle, velocity)}. */
+    public static void askCrossbowAim(CrossbowAttackMob mob, LivingEntity user, LivingEntity target, Projectile projectile, float angle, float velocity) {
+        if (mob instanceof LivingEntity self && LegacyCrossbowShots.aim(self, user, target, projectile, angle, velocity)) return;
+        shootCrossbowProjectile(user, target, projectile, angle, velocity);
     }
 
     /** The default instance method {@code shootCrossbowProjectile(user, target, projectile, angle, velocity)} called on a mob. */
