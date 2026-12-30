@@ -84,7 +84,7 @@ final class DynamicItemMeshes1122 {
                 // A legacy mesh (or another model's override) can route back to this model.
                 if (!resolving.add(View.this)) return originalModel;
                 try {
-                    var location = mesh.getModelLocation(Stacks1122.fromModern(stack));
+                    var location = ModelLoader.mcc$location(Stacks1122.fromModern(stack), mesh);
                     if (location != null) {
                         var manager = Minecraft.getInstance().getModelManager();
                         var selected = select(location);
