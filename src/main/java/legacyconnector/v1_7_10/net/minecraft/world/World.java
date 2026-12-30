@@ -3789,7 +3789,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public boolean captureBlockSnapshots;
 
     public static boolean mcc$get$captureBlockSnapshots(World w) {
-        Level level = w.mcc$fullLevel();
+        Level level = w.mcc$liveLevel(); // a generation step records nothing: the server's own recording is not its business
         return level != null && level.captureBlockSnapshots;
     }
 
@@ -3798,7 +3798,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      * modern snapshots would never be replayed or cleared by legacy code, which reads its own snapshot list.
      */
     public static void mcc$set$captureBlockSnapshots(World w, boolean capture) {
-        Level level = w.mcc$fullLevel();
+        Level level = w.mcc$liveLevel();
         if (level != null && !capture) level.captureBlockSnapshots = false;
     }
 
