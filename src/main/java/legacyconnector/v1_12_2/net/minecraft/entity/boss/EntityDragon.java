@@ -21,7 +21,7 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
     public EntityDragon(World world) {
         super(world);
         mcc$makeParts();
-        setHealth(getMaxHealth());
+        if (!mcc$existingNativeView()) setHealth(getMaxHealth()); // a view of the game's own dragon keeps its health
         mcc$kindSize(16.0F, 8.0F);
         mcc$set$noClip(this, true);
         mcc$set$isImmuneToFire(this, true);
