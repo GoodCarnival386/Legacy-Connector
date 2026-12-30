@@ -813,7 +813,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             out.addAll(more.all);
             var made = new GeneratorList(published, spawned, out);
             if (more == NOTHING) w.mcc$generatorList = made;
-            else more.listed = made;
+            else {
+                more.listed = made;
+                w.mcc$generatorList = null; // of the time before the first spawn, with its copy of the world's entities
+            }
             return out;
         }
         long key = mcc$tickKey(live);
