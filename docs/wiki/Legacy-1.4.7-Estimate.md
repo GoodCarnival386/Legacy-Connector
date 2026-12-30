@@ -155,7 +155,7 @@ Done in this round:
 - **Mystcraft** writing desk screen opens; **Entity Detector** drives a lamp.
 - **Plain failure reports:** Better Than Wolves is reported as "does not start: patched-game jar mod", RawInput and XInput as "needs LWJGL joystick libs (JInput)" (log, `docs/data/mods.json`).
 
-What does not work or is untested: RedPower pump with fluid pipes (needs a Blulectric power chain; untested), CCTV camera feed (monitor shows no camera; the camera block uses a placeholder tile), Forestry screens (the corpus build's GUI base class is another obfuscation), Mystcraft ages beyond creation, texture-pack-dependent items, Better Than Wolves, the JInput mods, and every mod of the missing corpus core (IC2, Railcraft, Thermal Expansion, Thaumcraft 3, Mo' Creatures). Test-world note: liquids and anything that scans downward fail below y=0.
+What does not work or is untested: RedPower pump with fluid pipes (needs a Blulectric power chain; untested), CCTV camera feed (monitor shows no camera; the camera block uses a placeholder tile), Mystcraft ages beyond creation, texture-pack-dependent items, Better Than Wolves, the JInput mods, and every mod of the missing corpus core (IC2, Railcraft, Thermal Expansion, Thaumcraft 3, Mo' Creatures). Test-world note: liquids and anything that scans downward fail below y=0.
 
 ### Ground hole under tubes and cables, pipe textures, tube and chest (2026-11-07)
 
