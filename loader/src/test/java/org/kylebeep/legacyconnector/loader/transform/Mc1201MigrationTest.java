@@ -1920,6 +1920,32 @@ class Mc1201MigrationTest implements Opcodes {
         assertNull(find(move, "test/NeoForgeList", "setLeftPos"));
     }
 
+    /** A mod's list with its own setLeftPos (one that moves its buttons along) is still asked, also through a subclass of it. */
+    @Test
+    void aSelectionListsOwnSetLeftPosIsStillCalled() {
+        ClassNode grid = cls("test/Grid", "net/minecraft/client/gui/components/ObjectSelectionList");
+        MethodNode own = method(grid, ACC_PUBLIC, "setLeftPos", "(I)V");
+        own.instructions.add(new InsnNode(RETURN));
+        ClassNode below = cls("test/SmallGrid", "test/Grid");
+        ClassNode caller = cls("test/Caller", "java/lang/Object");
+        for (String owner : java.util.List.of("test/Grid", "test/SmallGrid")) {
+            MethodNode move = method(caller, ACC_PUBLIC | ACC_STATIC, "move", "(L" + owner + ";I)V");
+            move.instructions.add(new VarInsnNode(ALOAD, 0));
+            move.instructions.add(new VarInsnNode(ILOAD, 1));
+            move.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, owner, "setLeftPos", "(I)V", false));
+            move.instructions.add(new InsnNode(RETURN));
+        }
+
+        Mc1201Migration.Counts counts = apply(grid, below, caller);
+        assertEquals(0, counts.selectionListPositionCalls);
+        assertNotNull(findDeclared(grid, "setLeftPos", "(I)V"));
+        for (MethodNode move : caller.methods) {
+            if (!move.name.equals("move")) continue;
+            assertNull(find(move, move.desc.substring(2, move.desc.indexOf(';')), "setX"));
+            assertNotNull(find(move, move.desc.substring(2, move.desc.indexOf(';')), "setLeftPos"));
+        }
+    }
+
     @Test
     void unrelatedSetLeftPosMethodIsNotRenamed() {
         ClassNode other = cls("test/Other", "java/lang/Object");

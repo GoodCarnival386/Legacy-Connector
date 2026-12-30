@@ -77,6 +77,11 @@ public final class DisplayLists {
     /** The list being called from outside any list; render thread only. */
     private static Entry calling;
 
+    /** Whether {@link #drawsSprite} has a list to tell. */
+    static boolean notesSprites() {
+        return COMPILING.get() != 0 || calling != null;
+    }
+
     /**
      * An animated icon was asked for its place in the atlas. A list asks only while it is made (and one that is baked runs no list it calls either), so it
      * keeps the icon's name and says at every call that the icon is drawn: Sodium stops the animation of one nobody draws.
