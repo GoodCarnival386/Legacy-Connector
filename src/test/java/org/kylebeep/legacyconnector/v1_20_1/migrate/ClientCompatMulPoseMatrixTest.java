@@ -20,6 +20,24 @@ class ClientCompatMulPoseMatrixTest {
     }
 
     @Test
+    void unequalSizesKeepTheNormalsLengthToo() {
+        PoseStack pose = new PoseStack();
+        ClientCompat.mulPoseMatrix(pose, new Matrix4f().rotationZ((float) Math.PI / 2.0F).scale(16.0F, 16.0F, 0.1F));
+        Vector3f raw = pose.last().normal().transform(new Vector3f(0.0F, 1.0F, 0.0F));
+        assertEquals(1.0F, raw.length(), 1.0E-4F);
+        assertEquals(-1.0F, raw.x(), 1.0E-4F, "turned with the matrix");
+        assertEquals(1.0F, pose.last().normal().transform(new Vector3f(0.0F, 0.6F, 0.8F)).length(), 1.0E-4F, "a slanted one");
+    }
+
+    @Test
+    void aFlatteningMatrixLeavesTheNormalsAlone() {
+        PoseStack pose = new PoseStack();
+        ClientCompat.mulPoseMatrix(pose, new Matrix4f().scaling(1.0F, 1.0F, 0.0F));
+        assertEquals(new org.joml.Matrix3f(), pose.last().normal());
+        assertEquals(0.0F, pose.last().pose().m22());
+    }
+
+    @Test
     void anEarlierNormalScaleIsKept() {
         PoseStack pose = new PoseStack();
         pose.last().normal().scale(0.5F);

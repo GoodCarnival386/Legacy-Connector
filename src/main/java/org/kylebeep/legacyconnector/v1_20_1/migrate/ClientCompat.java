@@ -25,14 +25,20 @@ public final class ClientCompat {
     /**
      * 1.20.1's {@code PoseStack.mulPoseMatrix} multiplied the pose and left the normal matrix alone. 1.21.1's {@code mulPose(Matrix4f)} rebuilds it, and for a
      * scaling one over 30 the normals of a mod that multiplies {@code pose.normal()} itself came out a thirtieth long: unlit. The new direction stays (the
-     * 1.21.1 inventory lights are mirrored to match it), only the length is the one before. Through {@code mulPose}, so the model view mirror follows.
+     * 1.21.1 inventory lights are mirrored to match it): what the matrix turns and mirrors is put on the normal matrix there was, its sizes are not. A size
+     * for each axis, so unequal ones count too; a matrix that turns first and then scales unequally keeps the length along the axes only. A flattening
+     * one has no direction to give and leaves the normals alone. Through {@code mulPose}, so the model view mirror follows.
      */
     public static void mulPoseMatrix(PoseStack stack, Matrix4f matrix) {
-        float before = Math.abs(stack.last().normal().determinant());
+        org.joml.Matrix3f before = new org.joml.Matrix3f(stack.last().normal());
         stack.mulPose(matrix);
-        org.joml.Matrix3f normal = stack.last().normal();
-        float scale = (float) Math.cbrt(before / Math.abs(normal.determinant()));
-        if (scale > 0.0F && Float.isFinite(scale) && Math.abs(scale - 1.0F) > 1.0E-5F) normal.scale(scale);
+        org.joml.Matrix3f turn = new org.joml.Matrix3f(matrix).invert().transpose();
+        org.joml.Vector3f column = new org.joml.Vector3f();
+        float x = turn.getColumn(0, column).length();
+        float y = turn.getColumn(1, column).length();
+        float z = turn.getColumn(2, column).length();
+        boolean usable = x > 0.0F && y > 0.0F && z > 0.0F && Float.isFinite(x) && Float.isFinite(y) && Float.isFinite(z);
+        stack.last().normal().set(usable ? before.mul(turn.scale(1.0F / x, 1.0F / y, 1.0F / z)) : before);
     }
 
     /** The profile name of a listed player (the score holder name 1.20.1's {@code PlayerTabOverlay.renderTablistScore} took); "" when not listed. */
@@ -105,7 +111,7 @@ public final class ClientCompat {
      */
     public static void scale(PoseStack stack, float x, float y, float z) {
         stack.scale(x, y, z);
-        if (Math.abs(x) == Math.abs(y) && Math.abs(y) == Math.abs(z)) return; // the case in which neither version touches the length
+        if (Math.abs(x) == Math.abs(y) && Math.abs(y) == Math.abs(z)) return; // equal sizes: 1.21.1 keeps the length (1.20.1 too, unless one was negative)
         float root = (float) Math.cbrt(Math.abs(x * y * z)); // of the size: 1.20.1's figure for a negative product was garbage that clamped
         if (root > 0.0F && Float.isFinite(root)) stack.last().normal().scale(root);
     }
