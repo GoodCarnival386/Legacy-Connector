@@ -84,8 +84,9 @@ public class NetHandlerPlayClient implements legacyconnector.v1_12_2.net.minecra
     }
 
     public NetworkPlayerInfo getPlayerInfo(String name) {
-        var connection = modern();
-        return connection == null || name == null ? null : NetworkPlayerInfo.mcc$of(connection.getPlayerInfo(name));
+        if (name == null) return null;
+        for (NetworkPlayerInfo info : mcc$get$playerInfoMap(this).values()) if (name.equals(info.getGameProfile().getName())) return info;
+        return null;
     }
 
     public legacyconnector.v1_12_2.net.minecraft.client.multiplayer.ClientAdvancementManager getAdvancementManager() {

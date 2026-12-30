@@ -73,6 +73,35 @@ class ItemAnswers1122Test {
         }
     }
 
+    private static final class NamesOthers extends Item {
+        NamesOthers() {
+            setCreativeTab(CreativeTabs.COMBAT);
+        }
+
+        @Override
+        public CreativeTabs[] getCreativeTabs() {
+            return new CreativeTabs[] {CreativeTabs.REDSTONE, CreativeTabs.TRANSPORTATION};
+        }
+
+        @Override
+        public void getSubItems(CreativeTabs tab, NonNullList<ItemStack> items) {
+            if (tab == CreativeTabs.REDSTONE) items.add(new ItemStack(this, 1, 0));
+            if (tab == CreativeTabs.TRANSPORTATION) items.add(new ItemStack(this, 2, 0));
+            if (tab == CreativeTabs.COMBAT) items.add(new ItemStack(this, 3, 0));
+        }
+    }
+
+    @Test
+    void anItemIsInItsOwnTabAndInEveryTabItNames() {
+        var item = new NamesOthers();
+        assertEquals(java.util.Set.of(CreativeTabs.REDSTONE, CreativeTabs.TRANSPORTATION, CreativeTabs.COMBAT), ItemBridge1122.tabsOf(item));
+        var redstone = CreativeTabBridge1122.vanillaKey(CreativeTabs.REDSTONE.getTabLabel());
+        assertEquals(redstone, CreativeTabBridge1122.vanillaKey(CreativeTabs.TRANSPORTATION.getTabLabel()), "one tab today");
+        assertEquals(List.of(1, 2), CreativeTabBridge1122.listed(item, redstone).stream().map(ItemStack::getCount).toList());
+        assertEquals(List.of(3), CreativeTabBridge1122.listed(item, net.minecraft.world.item.CreativeModeTabs.COMBAT).stream().map(ItemStack::getCount).toList());
+        assertEquals(List.of(), CreativeTabBridge1122.listed(item, net.minecraft.world.item.CreativeModeTabs.INGREDIENTS));
+    }
+
     @Test
     void subtypesOfASecondTabCount() {
         assertEquals(List.of(0, 1), ItemBridge1122.metas(new TwoTabs()));
