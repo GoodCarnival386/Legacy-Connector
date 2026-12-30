@@ -32,8 +32,9 @@ public class ViewFrustum {
     protected void createRenderChunks(IRenderChunkFactory renderChunkFactory) {
     }
 
-    /** The game's sections are the game's to free. */
+    /** Frees the buffers of the chunks a mod put in the grid itself; the game's sections are the game's to free. */
     public void deleteGlResources() {
+        if (mcc$own != null) for (RenderChunk chunk : mcc$own) if (chunk != null) chunk.deleteGlResources();
     }
 
     protected void setCountChunksXYZ(int renderDistanceChunks) {
@@ -44,12 +45,16 @@ public class ViewFrustum {
     }
 
     /**
-     * Phantom: the grid's chunks ({@link #mcc$get$renderChunks}): views of the game's sections, in the game's grid order.
+     * Phantom: the grid's chunks ({@link #mcc$get$renderChunks}): views of the game's sections, in the game's grid order, or the ones a mod's own grid was
+     * given (a subclass that makes them in {@link #createRenderChunks}).
      */
     @Deprecated
     public RenderChunk[] renderChunks;
 
+    private RenderChunk[] mcc$own;
+
     public static RenderChunk[] mcc$get$renderChunks(ViewFrustum f) {
+        if (f.mcc$own != null) return f.mcc$own;
         var lr = net.minecraft.client.Minecraft.getInstance().levelRenderer;
         if (lr == null || lr.viewArea == null) return new RenderChunk[0];
         var sections = lr.viewArea.sections;
@@ -59,10 +64,31 @@ public class ViewFrustum {
     }
 
     public static void mcc$set$renderChunks(ViewFrustum f, RenderChunk[] chunks) {
+        f.mcc$own = chunks;
     }
 
-    /** The game moves its sections with the camera. */
+    /** Moves the chunks a mod put in the grid itself around the viewer, those that fell out on one side to the other; the game moves its own sections. */
     public void updateChunkPositions(double viewEntityX, double viewEntityZ) {
+        if (mcc$own == null) return;
+        int x = net.minecraft.util.Mth.floor(viewEntityX) - 8, z = net.minecraft.util.Mth.floor(viewEntityZ) - 8;
+        int blocks = countChunksX * 16;
+        for (int i = 0; i < countChunksX; i++) {
+            int bx = getBaseCoordinate(x, blocks, i);
+            for (int k = 0; k < countChunksZ; k++) {
+                int bz = getBaseCoordinate(z, blocks, k);
+                for (int j = 0; j < countChunksY; j++) {
+                    int at = (k * countChunksY + j) * countChunksX + i;
+                    if (at < mcc$own.length && mcc$own[at] != null) mcc$own[at].setPosition(bx, j * 16, bz);
+                }
+            }
+        }
+    }
+
+    private int getBaseCoordinate(int center, int blocks, int index) {
+        int at = index * 16;
+        int over = at - center + blocks / 2;
+        if (over < 0) over -= blocks - 1;
+        return at - over / blocks * blocks;
     }
 
     /** Marks the render chunks of a block range for an update: the game's sections in it. */

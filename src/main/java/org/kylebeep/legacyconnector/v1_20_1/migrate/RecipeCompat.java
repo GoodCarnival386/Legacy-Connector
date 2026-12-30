@@ -74,7 +74,33 @@ public final class RecipeCompat {
 
     /** {@code getRecipes()}: 1.20.1 listed the recipes, 1.21.1 lists {@code RecipeHolder}s (same erased type: the cast fails in the mod). */
     public static java.util.Collection<Recipe<?>> getRecipes(RecipeManager manager) {
-        return manager.getRecipes().stream().<Recipe<?>>map(RecipeCompat::unwrap).collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
+        java.util.Map<?, RecipeHolder<?>> all = manager.byName;
+        boolean known = idsKnown(manager);
+        int before = otherIds;
+        var out = new java.util.ArrayList<Recipe<?>>(all.size());
+        for (RecipeHolder<?> holder : manager.getRecipes()) out.add(known ? holder.value() : unwrap(holder));
+        if (!known && all instanceof com.google.common.collect.ImmutableMap) listed(all, before);
+        return out;
+    }
+
+    /**
+     * The managers' recipes whose ids {@link #getRecipes} has remembered: a mod may list all of them once per item (Mana and Artifice's tiers, asked for each
+     * item's tooltip). The game's map never changes; other recipes come with another map, and one that can change is looked through every time.
+     */
+    private static final java.util.Map<Object, Boolean> LISTED = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** How often a recipe was seen under another id than before. */
+    private static volatile int otherIds;
+
+    /** Not when that happened while the list was made: the list had passed the recipe already. */
+    private static void listed(java.util.Map<?, ?> all, int before) {
+        synchronized (LISTED) {
+            if (before == otherIds) LISTED.put(all, Boolean.TRUE);
+        }
+    }
+
+    static boolean idsKnown(RecipeManager manager) {
+        return LISTED.containsKey(manager.byName);
     }
 
     /** {@code byKey(id)}: the recipe, not its holder. */
@@ -217,7 +243,12 @@ public final class RecipeCompat {
     public static void rememberId(Object recipe, net.minecraft.resources.ResourceLocation id) {
         // a read first: mods list every recipe of a type per item they show (thousands of times while a recipe viewer builds its lists at join), and the
         // read takes no lock where the write locks a segment and churns weak references
-        if (recipe != null && id != null && !id.equals(KNOWN_IDS.get(recipe))) KNOWN_IDS.put(recipe, id);
+        if (recipe == null || id == null || id.equals(KNOWN_IDS.get(recipe))) return;
+        if (KNOWN_IDS.put(recipe, id) == null) return;
+        synchronized (LISTED) { // seen under another id: the next list says again which one the manager has
+            otherIds++;
+            LISTED.clear();
+        }
     }
 
     /**
@@ -563,6 +594,14 @@ public final class RecipeCompat {
                 buf.writeVarInt(r.getCookingTime());
                 return true;
             }
+            // up to 1.19.2 smithing had no template slot: base, addition, result; a template has no place there and is lost, the reader expects none
+            if (!v1193 && serializer == net.minecraft.world.item.crafting.RecipeSerializer.SMITHING_TRANSFORM
+                    && recipe instanceof net.minecraft.world.item.crafting.SmithingTransformRecipe r) {
+                MiscCompat.ingredientToNetwork(r.base, buf);
+                MiscCompat.ingredientToNetwork(r.addition, buf);
+                MiscCompat.writeItem(buf, r.getResultItem(registries));
+                return true;
+            }
             return false;
         }
 
@@ -604,6 +643,12 @@ public final class RecipeCompat {
                 if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SMOKING_RECIPE)
                     return new net.minecraft.world.item.crafting.SmokingRecipe(group, category, ingredient, result, xp, time);
                 return new net.minecraft.world.item.crafting.CampfireCookingRecipe(group, category, ingredient, result, xp, time);
+            }
+            if (!v1193 && serializer == net.minecraft.world.item.crafting.RecipeSerializer.SMITHING_TRANSFORM) {
+                var base = MiscCompat.ingredientFromNetwork(buf);
+                var addition = MiscCompat.ingredientFromNetwork(buf);
+                return new net.minecraft.world.item.crafting.SmithingTransformRecipe(net.minecraft.world.item.crafting.Ingredient.EMPTY, base, addition,
+                        MiscCompat.readItem(buf));
             }
             return null;
         }

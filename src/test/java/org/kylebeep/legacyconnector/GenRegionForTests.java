@@ -96,9 +96,27 @@ public class GenRegionForTests extends WorldGenRegion {
         return region;
     }
 
+    /** Its step is over and the game has let go of its chunks: as in the game every read of one is refused. {@code live} is the level it was made for. */
+    public GenRegionForTests over(ServerLevel live) throws ReflectiveOperationException {
+        level = live;
+        over = true;
+        Allocated.set(this, WorldGenRegion.class, "cache", net.minecraft.util.StaticCache2D.create(0, 0, 1, (x, z) -> new Holder(getChunk(x, z)) {
+            @Override public ChunkAccess getChunkIfPresentUnchecked(ChunkStatus status) { return null; }
+        }));
+        return this;
+    }
+
+    private boolean over;
+
     /** From here on its middle chunk holds block entities, and as in the game a block without one takes away what stood in its place. */
     public GenRegionForTests withTiles() {
         ((Chunk) getChunk(0, 0)).tiles = true;
+        return this;
+    }
+
+    /** Makes this a region of the same dimension as the other one. */
+    public GenRegionForTests beside(GenRegionForTests other) {
+        level = other.level;
         return this;
     }
 
@@ -131,14 +149,18 @@ public class GenRegionForTests extends WorldGenRegion {
         while (y > 0 && !type.isOpaque().test(getBlockState(new BlockPos(x, y - 1, z)))) y--;
         return y;
     }
-    @Override public BlockState getBlockState(BlockPos pos) { return blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState()); }
+    @Override public BlockState getBlockState(BlockPos pos) {
+        if (over) throw new AssertionError("a whole crash report for " + pos);
+        return blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState());
+    }
     @Override public FluidState getFluidState(BlockPos pos) { return getBlockState(pos).getFluidState(); }
     @Override public boolean setBlock(BlockPos pos, BlockState state, int flags, int limit) {
         BlockState before = blocks.put(pos.immutable(), state);
         if (before != null && before.hasBlockEntity() && !state.hasBlockEntity()) getChunk(pos).removeBlockEntity(pos);
         // generators' reads go past the region to the chunk's sections
         ChunkAccess chunk = getChunk(pos);
-        chunk.getSection(chunk.getSectionIndex(pos.getY())).setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state, false);
+        int section = chunk.getSectionIndex(pos.getY());
+        if (section >= 0 && section < chunk.getSectionsCount()) chunk.getSection(section).setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state, false);
         return true;
     }
     @Override public boolean setBlock(BlockPos pos, BlockState state, int flags) { return setBlock(pos, state, flags, 512); }

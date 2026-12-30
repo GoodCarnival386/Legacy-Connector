@@ -77,7 +77,7 @@ class MovedHooks1165Test implements Opcodes {
     private static MethodNode moved(ClassNode n, String source) {
         Mixin1201.Stats st = new Mixin1201.Stats();
         st.repair.source = source;
-        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource(source), st);
         assertEquals(0, st.repair.dropped + st.repair.atDropped, String.valueOf(st.repair.notes));
         assertEquals(List.of(), List.copyOf(st.dropped));
         for (MethodNode m : n.methods) if (injector(m) != null) return m;
@@ -211,8 +211,9 @@ class MovedHooks1165Test implements Opcodes {
         assertEquals(1, value((AnnotationNode) value(injector(w), "at"), "ordinal"));
         String create = "Lorg/kylebeep/legacyconnector/v1_16_5/client/CycleOption1165;createButton(Lnet/minecraft/client/Options;III)" + widget;
         n = mixin(screen);
-        handler(n, "(I)I", modify, "init()V", pointAt("INVOKE", create), "index", 1);
-        w = moved(n);
+        // Valhelsia Core names the class of its own version
+        handler(n, "(I)I", modify, "init()V", pointAt("INVOKE", create.replace("org/kylebeep/legacyconnector/v1_16_5/client/CycleOption1165", "net/minecraft/client/CycleOption")), "index", 1);
+        w = moved(n, "1.18.2");
         assertEquals("lc$legacyInit()V", selector(w));
         assertEquals(create, value((AnnotationNode) value(injector(w), "at"), "target"));
         assertEquals(1, value(injector(w), "index"));

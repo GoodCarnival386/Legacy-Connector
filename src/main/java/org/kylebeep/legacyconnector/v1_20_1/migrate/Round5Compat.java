@@ -52,9 +52,20 @@ public final class Round5Compat {
         return StructureCheckResult.START_NOT_PRESENT;
     }
 
-    /** {@code CriterionTrigger.getId()}: the trigger's registry id (null while the trigger is not registered yet). */
+    /**
+     * {@code CriterionTrigger.getId()}: the trigger's own method, which answered before the trigger was registered (mods register under it); a
+     * trigger without one, the game's, as {@link #superTriggerId}.
+     */
     public static ResourceLocation triggerId(net.minecraft.advancements.CriterionTrigger<?> trigger) {
-        return net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.getKey(trigger);
+        OwnMethods1201.Own own = OwnMethods1201.nearest(trigger.getClass(), OwnMethods1201::belowTheGame, "getId", ResourceLocation.class);
+        if (own != null) return (ResourceLocation) OwnMethods1201.invoke(own.handle(), trigger);
+        return superTriggerId(trigger);
+    }
+
+    /** {@code super.getId()}: the id a vanilla trigger was built with in 1.20.1, else the registry id (null while not registered). */
+    public static ResourceLocation superTriggerId(net.minecraft.advancements.CriterionTrigger<?> trigger) {
+        ResourceLocation built = Round19Compat.TRIGGER_IDS.get(trigger);
+        return built != null ? built : net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.getKey(trigger);
     }
 
     /**

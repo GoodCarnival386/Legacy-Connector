@@ -5,7 +5,6 @@ import dev.emi.emi.api.render.EmiTooltipComponents;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.Bounds;
-import dev.emi.emi.api.widget.SlotWidget;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntSupplier;
@@ -13,6 +12,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
+import org.kylebeep.legacyconnector.compat.nei.NeiBridge;
 import org.kylebeep.legacyconnector.compat.nei.RecipeGroupName;
 
 /**
@@ -20,14 +20,14 @@ import org.kylebeep.legacyconnector.compat.nei.RecipeGroupName;
  * tooltip the group's name and all its items. Both slots of a page ask the same {@code shown}, so they always hold the item and the result of one
  * recipe. EMI's own tag slot would show the tag's plain items: a result's added data, and an item the page has no recipe for, need the page's own stacks.
  */
-final class GroupSlot extends SlotWidget {
+final class GroupSlot extends PageSlot {
     private final List<EmiStack> stacks;
     private final IntSupplier shown;
     private final RecipeGroupName name;
 
     /** {@code whole}: what EMI takes the stacks for (a tag when it has just these), which a click or key on the slot opens. */
-    GroupSlot(EmiIngredient whole, List<EmiStack> stacks, IntSupplier shown, RecipeGroupName name, int x, int y) {
-        super(whole, x, y);
+    GroupSlot(EmiIngredient whole, NeiBridge.Recipe recipe, NeiBridge.Slot slot, List<EmiStack> stacks, IntSupplier shown, RecipeGroupName name, int x, int y) {
+        super(whole, recipe, slot, x, y);
         this.stacks = stacks;
         this.shown = shown;
         this.name = name;

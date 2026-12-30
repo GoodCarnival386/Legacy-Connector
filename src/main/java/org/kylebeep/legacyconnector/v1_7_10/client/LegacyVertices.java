@@ -18,13 +18,17 @@ public final class LegacyVertices {
     /** Doubles per vertex: x, y, z, u, v, argb, light, own colour, own light (set by setBrightness, not the context's), normal
      * current when the vertex was added (three signed bytes like 1.7.10's Tessellator, bit 24 set; 0 = none), atlas UV (1 when its UVs came
      * from an atlas icon while a block was captured, see {@link RenderContext#takeAtlasUv}). */
-    public static final int STRIDE = 12;
+    public static final int STRIDE = 14;
     /** A vertex's normal slot after the mod wrote the normal into the raw buffer itself. */
     public static final int RAW_NORMAL = 0x2000000;
     /** Index of the atlas-UV tag in a vertex array. */
     public static final int ATLAS_UV = 10;
     /** Index of the mark of a standard block's face (see {@link #standardFaces}) in a vertex array. */
     public static final int STANDARD = 11;
+    /** The q its texture coordinates (slots 3 and 4) were divided by, see RenderContext.quad. */
+    public static final int Q = 12;
+    /** 1 on a corner whose edge to the next is not drawn when the face is drawn as lines ({@code glEdgeFlag}). */
+    public static final int NO_EDGE = 13;
     /** Vertex arrays kept for reuse at most (a huge draw must not keep its memory for good). */
     private static final int MAX_SPARE = 16384;
 
@@ -32,7 +36,8 @@ public final class LegacyVertices {
     private final ArrayList<double[]> spare = new ArrayList<>();
     private int mode = GL_QUADS;
     private boolean drawing;
-    private double u, v;
+    private double u, v, q = 1;
+    private boolean noEdge;
     private int argb = 0xFFFFFFFF;
     private boolean hasColor;
     private int light = -1;
@@ -103,8 +108,23 @@ public final class LegacyVertices {
     }
 
     public void uv(double u, double v) {
+        uv(u, v, 1);
+    }
+
+    /** {@code glTexCoord4}: the coordinates divided by {@code q}, and q for what lies between the corners. */
+    public void uv(double u, double v, double q) {
         this.u = u;
         this.v = v;
+        this.q = q;
+    }
+
+    /**
+     * The vertices so far keep the colour that was current when they were added, although none was set since the draw began (a ring whose inner edge has
+     * the colour set before {@code glBegin} and whose outer one is set in between: without this both took the last colour).
+     */
+    public void keepColors() {
+        if (hasColor) return;
+        for (int i = 0; i < vertices.size(); i++) vertices.get(i)[7] = 1.0D;
     }
 
     public void color(float r, float g, float b, float a) {
@@ -194,6 +214,42 @@ public final class LegacyVertices {
         tz += z;
     }
 
+    /** {@code glEdgeFlag}: whether the edges from the next corners on are drawn when faces are drawn as lines. */
+    public void edge(boolean drawn) {
+        noEdge = !drawn;
+    }
+
+    boolean edge() {
+        return !noEdge;
+    }
+
+    /** A corner with a colour, normal and texture coordinates of its own where given (one to four, q last); what is current stays as it was. */
+    void evaluated(double x, double y, double z, double[] colour, float[] normal, double[] tex) {
+        double u0 = u, v0 = v, q0 = q;
+        int argb0 = argb, packed0 = packedNormal;
+        boolean color0 = hasColor, normal0 = hasNormal;
+        float x0 = nx, y0 = ny, z0 = nz;
+        if (colour != null) color((float) colour[0], (float) colour[1], (float) colour[2], (float) colour[3]);
+        if (tex != null) {
+            double by = tex.length > 3 && tex[3] != 0 ? tex[3] : 1;
+            uv(tex[0] / by, tex.length > 1 ? tex[1] / by : 0, by);
+        }
+        if (normal != null) normal(normal[0], normal[1], normal[2]);
+        vertex(x, y, z);
+        uv(u0, v0, q0);
+        argb = argb0;
+        hasColor = color0;
+        if (normal != null && !normal0) {
+            // the draw keeps the normal its corners were given: it would have none after the last one
+            return;
+        }
+        packedNormal = packed0;
+        hasNormal = normal0;
+        nx = x0;
+        ny = y0;
+        nz = z0;
+    }
+
     public void vertex(double x, double y, double z) {
         if (!drawing) return;
         RenderContext.State s = hasColor && light >= 0 ? null : RenderContext.state();
@@ -213,6 +269,8 @@ public final class LegacyVertices {
         a[9] = hasNormal ? packedNormal : 0;
         a[ATLAS_UV] = RenderContext.takeAtlasUv() ? 1.0D : 0.0D;
         a[STANDARD] = standardFaces ? 1.0D : 0.0D;
+        a[Q] = q;
+        a[NO_EDGE] = noEdge ? 1.0D : 0.0D;
         vertices.add(a);
     }
 
@@ -329,6 +387,8 @@ public final class LegacyVertices {
         // corners without a colour of their own take the current one (applied as they are written, see RenderContext.color)
         st.drawColor = RenderContext.argbQuiet(st) & 0xFFFFFFFFL;
         st.drawColorSet = true;
+        // a kept draw holds no lightmap coordinates of its own unless it was given them: GL's current ones at the call apply, as the colour does
+        st.drawLight = s.kept ? RenderContext.vertexLight(st) : -1;
         st.inDraw = true;
         st.shadowCache = 0;
         st.lineBuffer = null;
@@ -346,7 +406,7 @@ public final class LegacyVertices {
         try {
             st.cornerNormals = s.varied;
             // compiled from the second emit on: a snapshot drawn once (1.12.2's buffer uploads) is not worth it
-            if (s.kept && !st.lineMode && filled(s.mode) && (s.compiled != null || s.emits++ > 0)) emitCompiled(st, s);
+            if (s.kept && RenderContext.polygonMode(st) == RenderContext.GL_FILL && filled(s.mode) && (s.compiled != null || s.emits++ > 0)) emitCompiled(st, s);
             else emitPrimitives(st, s);
         } finally {
             st.inDraw = false;
@@ -354,6 +414,7 @@ public final class LegacyVertices {
             st.lineBuffer = null;
             st.drawBuffer = null;
             st.drawColorSet = false;
+            st.drawLight = -1;
             st.cornerNormals = false;
             st.provoking = 3;
         }
@@ -473,7 +534,21 @@ public final class LegacyVertices {
             case GL_TRIANGLES -> {
                 for (int i = 0; i + 2 < n; i += 3) emit(st, s, vertices.get(i), vertices.get(i + 1), vertices.get(i + 2), vertices.get(i + 2));
             }
-            case GL_TRIANGLE_FAN, GL_POLYGON -> {
+            case GL_POLYGON -> {
+                int drawn = RenderContext.polygonMode(st);
+                if (drawn == RenderContext.GL_POINT) {
+                    Points frame = n > 2 ? Points.current(st) : null;
+                    if (frame != null) for (int i = 0; i < n; i++) frame.corner(st, s, vertices.get(i));
+                } else if (drawn == RenderContext.GL_LINE) {
+                    // its outline, not the triangles it is filled with
+                    LineStrip strip = LineStrip.inScreen(st) ? LineStrip.current(st) : null;
+                    st.stippleCount[0] = 0;
+                    for (int i = 0; i < n && n > 2; i++) edge(st, s, vertices.get(i), vertices.get((i + 1) % n), strip);
+                } else {
+                    for (int i = 1; i + 1 < n; i++) emit(st, s, vertices.get(0), vertices.get(i), vertices.get(i + 1), vertices.get(i + 1));
+                }
+            }
+            case GL_TRIANGLE_FAN -> {
                 for (int i = 1; i + 1 < n; i++) emit(st, s, vertices.get(0), vertices.get(i), vertices.get(i + 1), vertices.get(i + 1));
             }
             case GL_TRIANGLE_STRIP -> {
@@ -505,7 +580,7 @@ public final class LegacyVertices {
             case GL_POINTS -> {
                 // no point primitive in the modern pipelines: a square glPointSize window pixels wide around each point, facing the
                 // camera, as GL rasterised it (JER's ore distribution graphs plot their curves as points)
-                Points frame = Points.current();
+                Points frame = Points.current(st);
                 if (frame == null) return;
                 for (int i = 0; i < n; i++) frame.emit(st, s, vertices.get(i));
             }
@@ -602,13 +677,19 @@ public final class LegacyVertices {
             this.height = height;
         }
 
-        static Points current() {
+        static Points current(RenderContext.State st) {
+            if (st.bakeColor != 0) st.bakeFacing = true;
             var window = net.minecraft.client.Minecraft.getInstance().getWindow();
             Points p = new Points(RenderContext.pointSize(), Math.max(1, window.getWidth()), Math.max(1, window.getHeight()));
             if (!RenderContext.legacyViewMatrices(p.modelView, p.projection)) return null;
             if (Math.abs(p.modelView.determinant()) < 1.0E-20F) return null;
             p.modelView.invert(p.inverse);
             return p;
+        }
+
+        /** A corner of a filled primitive under {@code glPolygonMode(GL_POINT)}: not the ones whose edge {@code glEdgeFlag} took out. */
+        void corner(RenderContext.State st, Snapshot s, double[] v) {
+            if (v.length <= NO_EDGE || v[NO_EDGE] == 0.0D) emit(st, s, v);
         }
 
         void emit(RenderContext.State st, Snapshot s, double[] v) {
@@ -620,7 +701,8 @@ public final class LegacyVertices {
             float hx = size * w / (Math.abs(projection.m00()) * width), hy = size * w / (Math.abs(projection.m11()) * height);
             org.joml.Vector3f right = inverse.transformDirection(new org.joml.Vector3f(hx, 0.0F, 0.0F));
             org.joml.Vector3f up = inverse.transformDirection(new org.joml.Vector3f(0.0F, hy, 0.0F));
-            RenderContext.unculled(() -> LegacyVertices.emit(st, s, corner(v, right, up, -1, -1), corner(v, right, up, 1, -1), corner(v, right, up, 1, 1), corner(v, right, up, -1, 1)));
+            // filled whatever the polygon mode, which is not for points
+            RenderContext.unculled(() -> emitFilled(st, s, corner(v, right, up, -1, -1), corner(v, right, up, 1, -1), corner(v, right, up, 1, 1), corner(v, right, up, -1, 1)));
         }
 
         private static double[] corner(double[] v, org.joml.Vector3f right, org.joml.Vector3f up, int sx, int sy) {
@@ -632,18 +714,32 @@ public final class LegacyVertices {
         }
     }
 
+    private static void edge(RenderContext.State st, Snapshot s, double[] a, double[] b, LineStrip strip) {
+        if (a.length <= NO_EDGE || a[NO_EDGE] == 0.0D) line(st, s, a, b, strip);
+    }
+
     private static void emit(RenderContext.State st, Snapshot s, double[] a, double[] b, double[] c, double[] d) {
-        // glPolygonMode(..., GL_LINE), per thread: filled primitives are drawn as their edges (CustomOreGen's wireframes)
-        if (st.lineMode) {
+        int drawn = RenderContext.polygonMode(st);
+        if (drawn == RenderContext.GL_POINT) {
+            Points frame = Points.current(st);
+            if (frame == null) return;
+            frame.corner(st, s, a);
+            frame.corner(st, s, b);
+            frame.corner(st, s, c);
+            if (c != d) frame.corner(st, s, d);
+            return;
+        }
+        // filled primitives are drawn as their edges (CustomOreGen's wireframes)
+        if (drawn == RenderContext.GL_LINE) {
             LineStrip strip = LineStrip.inScreen(st) ? LineStrip.current(st) : null;
             st.stippleCount[0] = 0;
-            line(st, s, a, b, strip);
-            line(st, s, b, c, strip);
+            edge(st, s, a, b, strip);
+            edge(st, s, b, c, strip);
             if (c != d) {
-                line(st, s, c, d, strip);
-                line(st, s, d, a, strip);
+                edge(st, s, c, d, strip);
+                edge(st, s, d, a, strip);
             } else {
-                line(st, s, c, a, strip);
+                edge(st, s, c, a, strip);
             }
             return;
         }

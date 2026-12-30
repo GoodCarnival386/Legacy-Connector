@@ -1,6 +1,5 @@
 package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
-import java.util.IdentityHashMap;
 import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
@@ -9,7 +8,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.kylebeep.legacyconnector.core.Ids;
+import org.kylebeep.legacyconnector.core.registry.AbsentNames;
 import org.kylebeep.legacyconnector.core.registry.LegacyRegistrar;
+import org.kylebeep.legacyconnector.core.registry.SharedIdentityMap;
 import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block;
@@ -20,8 +21,8 @@ public final class BlockBridge1122 {
     /** Whether the block's own class (not Block or BlockContainer) overrides hasTileEntity(IBlockState) or createTileEntity. */
     private static boolean decidesTileEntity(legacyconnector.v1_12_2.net.minecraft.block.Block block) {
         try {
-            Class<?> has = Declared.publicMethod(block.getClass(), "hasTileEntity", legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class).getDeclaringClass();
-            Class<?> create = Declared.publicMethod(block.getClass(), "createTileEntity", legacyconnector.v1_12_2.net.minecraft.world.World.class, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class).getDeclaringClass();
+            Class<?> has = Declared.publicOwner(block.getClass(), "hasTileEntity", legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class);
+            Class<?> create = Declared.publicOwner(block.getClass(), "createTileEntity", legacyconnector.v1_12_2.net.minecraft.world.World.class, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class);
             return !isBase(has) || !isBase(create);
         } catch (NoSuchMethodException | LinkageError e) {
             return false;
@@ -32,7 +33,7 @@ public final class BlockBridge1122 {
         return c == legacyconnector.v1_12_2.net.minecraft.block.Block.class || c == legacyconnector.v1_12_2.net.minecraft.block.BlockContainer.class;
     }
 
-    private static final Map<Block, net.minecraft.world.level.block.Block> MODERN = new IdentityHashMap<>();
+    private static final SharedIdentityMap<Block, net.minecraft.world.level.block.Block> MODERN = new SharedIdentityMap<>();
     /** The keys of {@link #MODERN} as they were registered (the map's own order is another one at every start, and more blocks are made by going through them). */
     private static final java.util.List<Block> ORDER = new java.util.ArrayList<>();
 
@@ -316,6 +317,8 @@ public final class BlockBridge1122 {
     }
 
     public static net.minecraft.world.level.block.Block modern(Block block) {
+        var known = AbsentNames.closed() ? MODERN.published(block) : null;
+        if (known != null) return known;
         synchronized (MODERN) {
             return MODERN.get(block);
         }
