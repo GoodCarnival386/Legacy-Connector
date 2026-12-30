@@ -162,14 +162,16 @@ class ListenersMap1122Test {
                     }
                 },
                 (map, o) -> map.clear());
-        for (int i = 0; i < ways.size(); i++) {
+        List<Integer> heard = new ArrayList<>(); // of every way, so that one that fails hides no other
+        for (var way : ways) {
             EventBus bus = new EventBus();
             Receiver receiver = new Receiver();
             bus.register(receiver);
-            ways.get(i).accept((Map<Object, ArrayList<IEventListener>>) (Object) read(bus, EventBus.class, "listeners"), receiver);
+            way.accept((Map<Object, ArrayList<IEventListener>>) (Object) read(bus, EventBus.class, "listeners"), receiver);
             bus.unregister(receiver);
             bus.post(new Poked());
-            assertEquals(1, receiver.got.size(), "way " + i);
+            heard.add(receiver.got.size());
         }
+        assertEquals(List.of(1, 1, 1, 1, 1), heard);
     }
 }
