@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_7_10.entity;
 
 import legacyconnector.v1_7_10.cpw.mods.fml.common.registry.IEntityAdditionalSpawnData;
+import legacyconnector.v1_7_10.cpw.mods.fml.common.registry.IThrowableEntity;
 import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import org.slf4j.LoggerFactory;
@@ -31,6 +32,7 @@ final class LegacySpawnData {
         buf.writeVarInt(vanilla.readableBytes());
         buf.writeBytes(vanilla);
         vanilla.release();
+        buf.writeVarInt(throwerId(legacy));
         IEntityAdditionalSpawnData data = LegacySpawnExtras.of(legacy);
         if (data != null) {
             var payload = org.kylebeep.legacyconnector.core.network.LegacyBuffers.buffer();
@@ -57,7 +59,6 @@ final class LegacySpawnData {
         if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow a) o = legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow.mcc$get$shootingEntity(a);
         else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball f) o = legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball.mcc$get$shootingEntity(f);
         else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityThrowable t) o = t.getThrower();
-        else if (legacy instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.registry.IThrowableEntity t) o = t.getThrower(); // FML's spawn message named it too
         return o == null ? null : o.mcc$entity;
     }
 
@@ -71,8 +72,31 @@ final class LegacySpawnData {
             if (owner instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase l) legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball.mcc$set$shootingEntity(f, l);
         } else if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityThrowable t) {
             if (owner instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase l) t.mcc$setThrower(l);
-        } else if (legacy instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.registry.IThrowableEntity t) {
-            t.setThrower(owner);
+        }
+    }
+
+    /** The thrower's entity id an {@code IThrowableEntity} is sent with, -2 for no thrower, -1 for an entity that is not one. */
+    static int throwerId(Entity legacy) {
+        if (!(legacy instanceof IThrowableEntity throwable)) return -1;
+        try {
+            Entity thrower = throwable.getThrower();
+            return thrower == null ? -2 : thrower.getEntityId();
+        } catch (RuntimeException | LinkageError e) {
+            return -2;
+        }
+    }
+
+    /**
+     * Client: FML's {@code setThrower}, for every {@code IThrowableEntity} (a mod's hook keeps a thrower of its own beside the field of the class above
+     * it), with the entity of the sent id, null when the client has none of it or none was sent.
+     */
+    static void applyThrower(Entity legacy, net.minecraft.world.level.Level level, int id) {
+        if (id == -1 || !(legacy instanceof IThrowableEntity throwable)) return;
+        net.minecraft.world.entity.Entity modern = id < 0 || level == null ? null : level.getEntity(id);
+        try {
+            throwable.setThrower(modern == null ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(modern));
+        } catch (RuntimeException | LinkageError e) {
+            LoggerFactory.getLogger("LegacyConnector/Entities").debug("thrower of {} not applied: {}", legacy.getClass().getName(), e.toString());
         }
     }
 
@@ -95,6 +119,7 @@ final class LegacySpawnData {
         } finally {
             vanilla.release();
         }
+        int thrower = buf.readVarInt();
         // FML numbered the entity and its parts before the mod read its own data (which may register the parts with the client world)
         if (legacy != null) {
             try {
@@ -104,6 +129,7 @@ final class LegacySpawnData {
                 LoggerFactory.getLogger("LegacyConnector/Entities").warn("{} failed to take its number: {}", legacy.getClass().getName(), e.toString());
             }
         }
+        applyThrower(legacy, host.mcc$self().level(), thrower);
         int length = buf.readVarInt();
         var payload = buf.readBytes(length);
         try {
