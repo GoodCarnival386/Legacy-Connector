@@ -1,6 +1,6 @@
 package org.kylebeep.legacyconnector.mixin.compat;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import java.util.List;
@@ -42,8 +42,9 @@ public abstract class JeiRecipeSpillMixin {
         original.call(graphics, area[0], area[1], area[2], area[3]);
     }
 
-    @ModifyReturnValue(method = "isInsideViewport", at = @At("RETURN"), remap = false, require = 0)
-    private boolean legacyconnector$besideTheList(boolean inside, double x, double y) {
-        return inside || JeiSpill.over(x, y);
+    /** Around the method, not at its return: JEI 19.70 keeps the viewport where the method had {@code this}. */
+    @WrapMethod(method = "isInsideViewport", remap = false, require = 0)
+    private boolean legacyconnector$besideTheList(double x, double y, Operation<Boolean> original) {
+        return original.call(x, y) || JeiSpill.over(x, y);
     }
 }
