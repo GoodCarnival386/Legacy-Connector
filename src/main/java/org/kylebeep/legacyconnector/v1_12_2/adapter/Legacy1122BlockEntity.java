@@ -98,6 +98,14 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
 
     private static final java.util.Set<String> MISSING_REPORTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /**
+     * What stands at {@code p} in a server's chunk, for another thread (a mod that draws from the server's world): only a tile entity that is there. Made
+     * here it would be a second one beside the one the server makes, or a half-built one; waiting block entities stay the server's too.
+     */
+    public static TileEntity mcc$seenFromElsewhere(net.minecraft.world.level.chunk.LevelChunk chunk, BlockPos p) {
+        return chunk != null && chunk.getBlockEntities().get(p) instanceof Legacy1122BlockEntity host && !host.isRemoved() ? host.legacy : null;
+    }
+
     /** The legacy tile entity if it has been created. */
     public TileEntity mcc$legacyIfPresent() {
         return legacy;

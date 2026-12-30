@@ -374,12 +374,18 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
 
     public TileEntity getTileEntity(BlockPos pos, EnumCreateEntityType type) {
         if (access == null) return null;
-        var be = access.getBlockEntity(absolute(pos.getX(), pos.getY(), pos.getZ()));
-        if (be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l) return l.legacy();
+        var p = absolute(pos.getX(), pos.getY(), pos.getZ());
+        // another thread sees what is there: the server's tile entities are made by the server's thread only
+        var elsewhere = access instanceof net.minecraft.world.level.chunk.LevelChunk live && live.getLevel() instanceof net.minecraft.server.level.ServerLevel sl
+                && !sl.getServer().isSameThread() ? live : null;
+        var be = elsewhere != null ? elsewhere.getBlockEntities().get(p) : access.getBlockEntity(p);
+        if (be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l) {
+            return elsewhere != null ? org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$seenFromElsewhere(elsewhere, p) : l.legacy();
+        }
         // the game's own block entities, as World.getTileEntity answers them (a chunk being generated has none that live yet)
         if (world == null || !(access instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) return null;
         if (be != null) return org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.view(world, be);
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.blockView(world, chunk.getLevel(), absolute(pos.getX(), pos.getY(), pos.getZ()));
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.blockView(world, chunk.getLevel(), p);
     }
 
     public void addTileEntity(TileEntity te) {
