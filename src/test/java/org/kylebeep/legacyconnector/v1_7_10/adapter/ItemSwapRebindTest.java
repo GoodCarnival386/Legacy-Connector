@@ -140,7 +140,8 @@ class ItemSwapRebindTest {
     }
 
     @Test
-    void anItemBlockSwapRebindsTheBlockItemAndKeepsItsBlock() {
+    @SuppressWarnings("unchecked")
+    void anItemBlockSwapRebindsTheBlockItemAndKeepsItsBlock() throws Exception {
         Slab slab = new Slab();
         LegacyBlockAdapter host = LegacyBlockAdapter.create(slab);
         slab.mcc$modern = host.block();
@@ -148,8 +149,14 @@ class ItemSwapRebindTest {
         var modern = new LegacyBlockItemAdapter(host, original, 0, new net.minecraft.world.item.Item.Properties());
         original.mcc$variants.put(0, modern);
         ItemBridge.aliasBlockItem(slab, original);
+        original.mcc$ofItsBlock = true;
+        var field = ItemBridge.class.getDeclaredField("ITEM_BLOCKS"); // what registerBlockItem notes
+        field.setAccessible(true);
+        ((org.kylebeep.legacyconnector.core.registry.SharedIdentityMap<Item, Block>) field.get(null)).put(original, slab);
         NamedSlabItem replacement = new NamedSlabItem(slab);
         assertTrue(ItemBridge.adoptModItem(replacement, original));
+        assertTrue(replacement.mcc$ofItsBlock, "the item that has the block's number now");
+        assertFalse(original.mcc$ofItsBlock);
         assertSame(replacement, modern.legacyItem());
         assertSame(host.block(), modern.getBlock(), "it still places the block");
         assertEquals("Named slab", modern.getName(new net.minecraft.world.item.ItemStack(modern)).getString());

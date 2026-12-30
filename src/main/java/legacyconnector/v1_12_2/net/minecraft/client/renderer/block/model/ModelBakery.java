@@ -126,4 +126,19 @@ public class ModelBakery {
     public static void registerItemVariants(Item item, ResourceLocation... names) {
         legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.registerItemVariants(item, names);
     }
+
+    /**
+     * 1.12.2's private maps of the models it had read and of the variants of the blockstates by model location. The game reads and bakes the models itself, so
+     * they hold what a mod registers ({@link #registerVariant}) or puts in.
+     */
+    private final java.util.Map<ResourceLocation, ModelBlock> models = new java.util.LinkedHashMap<>();
+    private final java.util.Map<ModelResourceLocation, VariantList> variants = new java.util.LinkedHashMap<>();
+
+    protected void registerVariant(ModelBlockDefinition blockstateDefinition, ModelResourceLocation location) {
+        try {
+            variants.put(location, blockstateDefinition.getVariant(location.getVariant()));
+        } catch (RuntimeException e) {
+            if (!blockstateDefinition.hasMultipartData()) LOGGER.warn("Unable to load variant: {} from {}", location.getVariant(), location);
+        }
+    }
 }

@@ -705,4 +705,10 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
         Boolean own = HostForwards1710.ignoresTriggers(legacy);
         return own != null ? own : super.isIgnoringBlockTriggers();
     }
+
+    /** 1.7.10's {@code moveEntity} of a mod's class. */
+    @Override
+    public void move(net.minecraft.world.entity.MoverType type, net.minecraft.world.phys.Vec3 by) {
+        if (!HostForwards1710.moved(legacy, by)) super.move(type, by);
+    }
 }

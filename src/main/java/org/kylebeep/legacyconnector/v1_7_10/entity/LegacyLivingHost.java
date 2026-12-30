@@ -6,6 +6,9 @@ import net.minecraft.world.damagesource.DamageSource;
 public interface LegacyLivingHost extends LegacyHost {
     void mcc$superAiStep();
 
+    /** Vanilla tick of the effects (LivingEntity.tickEffects). */
+    void mcc$superTickEffects();
+
     void mcc$superDie(DamageSource source);
 
     /** Vanilla equipment drops for the death being processed. */

@@ -1455,6 +1455,18 @@ public class GL11 extends GL11Guard {
         org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.drawElements(mode, indices, type, ARRAYS);
     }
 
+    /** {@code count} indices from the buffer's position on, whatever follows them in it. */
+    public static void glDrawElements(int mode, int count, int type, java.nio.ByteBuffer indices) {
+        // LWJGL 2 only asked for as many bytes as there are indices
+        if (indices.remaining() < count) {
+            throw new IllegalArgumentException("Number of remaining buffer elements is " + indices.remaining() + ", must be at least " + count);
+        }
+        int width = type == 0x1405 ? 4 : type == 0x1403 ? 2 : 1;
+        java.nio.ByteBuffer used = indices.duplicate().order(indices.order());
+        used.limit(Math.min(used.limit(), used.position() + count * width));
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.drawElements(mode, used, type, ARRAYS);
+    }
+
     public static void glDrawElements(int mode, int count, int type, long offset) {
         org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.drawElements(mode, count, type, offset, ARRAYS);
     }

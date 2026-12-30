@@ -69,11 +69,11 @@ public final class ItemStack {
     }
 
     public ItemStack(Block block, int count, int meta) {
-        this(Item.getItemFromBlock(block), count, meta);
+        this(Item.mcc$ofBlock(block), count, meta);
         if (mcc$item == null && block != null) {
             // 1.5.2 and 1.6.4 stacks held the block's id and bound the item when used, so mods build recipe results from blocks they register later
             mcc$deferredBlock = block;
-            mcc$defer(() -> Item.getItemFromBlock(block), count, meta);
+            mcc$defer(() -> Item.mcc$ofBlock(block), count, meta);
         }
     }
 
