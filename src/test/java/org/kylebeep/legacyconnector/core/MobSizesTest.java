@@ -84,6 +84,12 @@ class MobSizesTest {
         }
     }
 
+    private static final class AnItem extends net.minecraft.world.entity.item.ItemEntity implements Viewed {
+        AnItem() {
+            super(EntityType.ITEM, MobSizesTest.level);
+        }
+    }
+
     private static List<Entity> mobs() {
         List<Entity> out = new ArrayList<>();
         for (int size : new int[] {1, 2, 4}) {
@@ -115,6 +121,20 @@ class MobSizesTest {
             assertEquals(mob, view.mcc$entity);
             unchanged(mob, "its 1.7.10 view " + view.getClass().getSimpleName());
         }
+    }
+
+    /** 1.7.10's setSize (bytecode) picks the tracker's rounding from width % 2: below .375, .75, 1, 1.375, 1.75, or above. */
+    @Test
+    void aGameEntitySeenHasTheRoundingOfItsWidth() {
+        assertEquals("SIZE_3", rounding(new ACow(false)));
+        assertEquals("SIZE_2", rounding(new ACow(true)));
+        assertEquals("SIZE_1", rounding(new ASlime(4)));
+        assertEquals("SIZE_1", rounding(new AnItem()));
+        assertEquals("SIZE_2", rounding(new AZombie(false)));
+    }
+
+    private static String rounding(Entity mob) {
+        return org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(mob).myEntitySize.name();
     }
 
     private static EntityDimensions sized(Entity mob) {

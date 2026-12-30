@@ -294,6 +294,7 @@ public abstract class Entity implements ICommandSender {
     protected Entity(World world, Class<?> exact, java.util.function.Supplier<net.minecraft.world.entity.Entity> modern) {
         if (getClass() == exact && !org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.binding()) {
             this.mcc$entity = modern.get();
+            mcc$viewRounding();
             this.dataWatcher = new DataWatcher(this);
         } else {
             mcc$construct(world);
@@ -316,6 +317,7 @@ public abstract class Entity implements ICommandSender {
         var viewed = org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.takeViewBinding();
         if (viewed != null) {
             this.mcc$entity = viewed;
+            mcc$viewRounding();
             this.mcc$existingNativeView = true;
             try {
                 entityInit();
@@ -331,6 +333,7 @@ public abstract class Entity implements ICommandSender {
         net.minecraft.world.entity.Entity vanilla = host == null ? org.kylebeep.legacyconnector.v1_7_10.entity.VanillaEntities.create(this, world) : null;
         if (vanilla != null) {
             EntityBridge.bind(this, vanilla);
+            mcc$viewRounding();
             org.kylebeep.legacyconnector.core.EntityKinds.made(vanilla);
         }
         else if (host == null && world != null) host = org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.adopt(this, world);
@@ -353,6 +356,7 @@ public abstract class Entity implements ICommandSender {
     /** View constructor used by the bridge for existing modern entities. */
     protected Entity(net.minecraft.world.entity.Entity modern) {
         this.mcc$entity = modern;
+        mcc$viewRounding();
         this.dataWatcher = new DataWatcher(this);
     }
 
@@ -2316,8 +2320,17 @@ public abstract class Entity implements ICommandSender {
         }
         if (kept != null) mcc$entity.setBoundingBox(kept);
         // 1.7.10 picked the tracker's position rounding from the width (HBM's TrackerUtil reads it)
+        myEntitySize = mcc$rounding(width);
+    }
+
+    /** A view of a game entity runs no {@code setSize}, which every such entity of 1.7.10 had run: it takes the rounding of the width it shows. */
+    private void mcc$viewRounding() {
+        if (mcc$entity != null) myEntitySize = mcc$rounding(mcc$get$width(this));
+    }
+
+    private static EnumEntitySize mcc$rounding(float width) {
         float f = width % 2.0F;
-        myEntitySize = f < 0.375D ? EnumEntitySize.SIZE_1 : f < 0.75D ? EnumEntitySize.SIZE_2 : f < 1.0D ? EnumEntitySize.SIZE_3
+        return f < 0.375D ? EnumEntitySize.SIZE_1 : f < 0.75D ? EnumEntitySize.SIZE_2 : f < 1.0D ? EnumEntitySize.SIZE_3
                 : f < 1.375D ? EnumEntitySize.SIZE_4 : f < 1.75D ? EnumEntitySize.SIZE_5 : EnumEntitySize.SIZE_6;
     }
 
