@@ -527,16 +527,17 @@ public final class ItemBridge1122 {
         return new ArrayList<>(List.of(0));
     }
 
-    /** The tabs an item says it is in ({@code getCreativeTabs}, which {@code isInCreativeTab} went through); its own one when that fails. */
+    /** The tabs an item is in, as {@code isInCreativeTab} answers: those {@code getCreativeTabs} names, and its own one always. */
     static java.util.Set<CreativeTabs> tabsOf(Item item) {
         var out = new java.util.LinkedHashSet<CreativeTabs>();
         try {
             var tabs = item.getCreativeTabs();
             if (tabs != null) for (var tab : tabs) if (tab != null) out.add(tab);
         } catch (RuntimeException | LinkageError e) {
-            var own = item.getCreativeTab();
-            if (own != null) out.add(own);
+            // its own one is left
         }
+        var own = item.getCreativeTab();
+        if (own != null) out.add(own);
         return out;
     }
 
