@@ -1,7 +1,8 @@
 package org.kylebeep.legacyconnector.core.entity;
 
-import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.world.entity.Entity;
@@ -23,11 +24,17 @@ import net.minecraft.world.level.block.EndPortalBlock;
 public final class EndPortalAsks {
     private EndPortalAsks() {}
 
+    /** What a lookup changes in the world. */
+    public enum Change { PLATFORM, CHARGE }
+
     private static final class Journey {
         final Entity entity;
         final Level from;
         final Journey outer;
-        final List<Runnable> waiting = new ArrayList<>(1);
+        /** One of a kind: a destination looked up twice before the event still changes the world once. */
+        final Map<Change, Runnable> waiting = new EnumMap<>(Change.class);
+        /** What waited has happened: a later lookup of the same journey changes the world itself. */
+        boolean settled;
         /** An old mod's handler of {@code changeDimension} ran; its listener refused. */
         boolean oldAsked, oldRefused;
         /** The event let the entity go; somebody who is no old mod refused. */
@@ -46,7 +53,8 @@ public final class EndPortalAsks {
         }
 
         void settle() {
-            List<Runnable> now = List.copyOf(waiting);
+            settled = true;
+            List<Runnable> now = List.copyOf(waiting.values());
             waiting.clear();
             now.forEach(Runnable::run);
         }
@@ -89,11 +97,11 @@ public final class EndPortalAsks {
         }
     }
 
-    /** What the lookup would change in the world now: true when it waits until the entity is let go, false when no end portal's journey is under way. */
-    public static boolean later(Entity entity, Runnable change) {
+    /** What the lookup would change in the world now: true when it waits until the entity is let go, false when no end portal's journey is under way or its entity has been let go. */
+    public static boolean later(Entity entity, Change kind, Runnable change) {
         Journey journey = of(entity);
-        if (journey == null) return false;
-        journey.waiting.add(change);
+        if (journey == null || journey.settled) return false;
+        journey.waiting.put(kind, change);
         return true;
     }
 
@@ -102,7 +110,7 @@ public final class EndPortalAsks {
      * without taking the charge, and the call that takes it waits.
      */
     public static <T> T wayOut(Entity player, boolean keepsCharge, boolean anchor, Function<Boolean, T> game) {
-        if (keepsCharge || !anchor || !later(player, () -> game.apply(false))) return game.apply(keepsCharge);
+        if (keepsCharge || !anchor || !later(player, Change.CHARGE, () -> game.apply(false))) return game.apply(keepsCharge);
         return game.apply(true);
     }
 

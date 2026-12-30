@@ -26,7 +26,7 @@ public abstract class EndPortalBlockWaitsMixin {
     private void legacyconnector$platformWaits(ServerLevelAccessor level, BlockPos pos, boolean dropBlocks, Operation<Void> original,
             @Local(argsOnly = true) Entity entity) {
         BlockPos at = pos.immutable();
-        if (!EndPortalAsks.later(entity, () -> original.call(level, at, dropBlocks))) original.call(level, pos, dropBlocks);
+        if (!EndPortalAsks.later(entity, EndPortalAsks.Change.PLATFORM, () -> original.call(level, at, dropBlocks))) original.call(level, pos, dropBlocks);
     }
 
     @WrapOperation(method = "getPortalDestination", require = 0, at = @At(value = "INVOKE",

@@ -92,7 +92,7 @@ class EndPortalAsksTest {
     void whatWaitsHappensBeforeTheEntityMoves() {
         var order = new java.util.ArrayList<String>();
         handlePortal(Blocks.END_PORTAL, stand, () -> {
-            if (!EndPortalAsks.later(stand, () -> order.add("platform"))) order.add("at once");
+            if (!EndPortalAsks.later(stand, EndPortalAsks.Change.PLATFORM, () -> order.add("platform"))) order.add("at once");
             return null;
         }, false, () -> {
             order.add("asked");
@@ -101,7 +101,32 @@ class EndPortalAsksTest {
             return null;
         });
         assertEquals(java.util.List.of("asked", "platform", "moved"), order);
-        assertEquals(false, EndPortalAsks.later(stand, () -> order.add("never")), "no journey is under way");
+        assertEquals(false, EndPortalAsks.later(stand, EndPortalAsks.Change.PLATFORM, () -> order.add("never")), "no journey is under way");
+    }
+
+    @Test
+    void aDestinationLookedUpTwiceBeforeTheEventTakesOneCharge() {
+        int[] charges = {4};
+        Supplier<Entity> lookup = () -> EndPortalAsks.wayOut(stand, false, true, keep -> {
+            if (!keep) charges[0]--;
+            return null;
+        });
+        handlePortal(Blocks.END_PORTAL, stand, lookup, false, () -> {
+            lookup.get();
+            return event(true);
+        });
+        assertEquals(3, charges[0]);
+    }
+
+    @Test
+    void aLookupAfterTheEntityWasLetGoChangesTheWorldItself() {
+        var order = new java.util.ArrayList<String>();
+        handlePortal(Blocks.END_PORTAL, stand, () -> null, false, () -> {
+            event(true);
+            order.add(EndPortalAsks.later(stand, EndPortalAsks.Change.PLATFORM, () -> order.add("lost")) ? "waits" : "at once");
+            return null;
+        });
+        assertEquals(java.util.List.of("at once"), order);
     }
 
     @Test
@@ -132,7 +157,7 @@ class EndPortalAsksTest {
         org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> handlePortal(Blocks.END_PORTAL, stand, () -> null, false, () -> {
             throw new IllegalStateException();
         }));
-        assertEquals(false, EndPortalAsks.later(stand, () -> {}));
+        assertEquals(false, EndPortalAsks.later(stand, EndPortalAsks.Change.PLATFORM, () -> {}));
     }
 
     @Test
