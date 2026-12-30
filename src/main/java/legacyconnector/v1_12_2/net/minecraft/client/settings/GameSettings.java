@@ -1056,7 +1056,15 @@ public class GameSettings {
         }
     }
 
+    /**
+     * Reads options.txt again: a mod that puts a pack's own file in place before the first start calls it so the game takes those values. While mods
+     * load the client is still being built, and the options would fail on the parts not made yet; the read then waits for the client thread.
+     */
     public void loadOptions() {
+        net.minecraft.client.Minecraft mc = mc();
+        if (mc == null) return;
+        if (!mc.isSameThread() || mc.getGpuWarnlistManager() == null || mc.getSoundManager() == null) mc.tell(() -> mc.options.load());
+        else mc.options.load();
     }
 
     public void setOptionKeyBinding(KeyBinding key, int keyCode) {

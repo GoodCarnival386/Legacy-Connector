@@ -27,6 +27,8 @@ public final class EnumBind {
         // from the wrapper's caller, under MODID_name (EnumExtensions1201.fieldName); the namespaced name the helper is handed here maps onto it
         String namespaced = namespacedField(field);
         if (namespaced != null) for (E e : type.getEnumConstants()) if (e.name().equals(namespaced)) return e;
+        String renamed = renamedField(originalNames(), type.getName().replace('.', '/'), field);
+        if (renamed != null) for (E e : type.getEnumConstants()) if (e.name().equals(renamed)) return e;
         // a wrapper that changes the case on the way ("MODID_" + name.toUpperCase()): the loader declared MODID_name from the caller's constant
         if (field != null) {
             E found = null;
@@ -48,9 +50,24 @@ public final class EnumBind {
      * jar), or null when the field is the mod's own name. Forge's constant answered that name from {@code name()}.
      */
     public static String originalName(Class<?> type, String field) {
+        return originalNames().get(type.getName().replace('.', '/') + "\t" + field);
+    }
+
+    private static Map<String, String> originalNames() {
         Map<String, String> names = originalNames;
         if (names == null) originalNames = names = readOriginalNames();
-        return names.get(type.getName().replace('.', '/') + "\t" + field);
+        return names;
+    }
+
+    /** The field the loader declared for a name a mod passes to {@code create}; null when there is none, or when several mods use that name. */
+    static String renamedField(Map<String, String> names, String type, String name) {
+        String found = null;
+        for (Map.Entry<String, String> e : names.entrySet()) {
+            if (!e.getValue().equals(name) || !e.getKey().startsWith(type + "\t")) continue;
+            if (found != null) return null;
+            found = e.getKey().substring(type.length() + 1);
+        }
+        return found;
     }
 
     private static Map<String, String> readOriginalNames() {

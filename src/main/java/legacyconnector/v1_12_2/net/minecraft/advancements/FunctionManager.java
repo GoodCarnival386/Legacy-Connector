@@ -105,7 +105,13 @@ public class FunctionManager {
         return source;
     }
 
-    /** Reloading is the modern server's ({@code /reload}). */
+    /** Reads the functions again, alone (what {@code /reload} does with everything of the data packs); the new ones are there once they are read. */
     public void reload() {
+        var m = modern();
+        if (m == null) return;
+        var library = new net.minecraft.server.ServerFunctionLibrary(m.getFunctionCompilationLevel(), m.getCommands().getDispatcher());
+        var profiler = net.minecraft.util.profiling.InactiveProfiler.INSTANCE;
+        library.reload(java.util.concurrent.CompletableFuture::completedFuture, m.getResourceManager(), profiler, profiler, net.minecraft.Util.backgroundExecutor(), m)
+                .thenRunAsync(() -> m.getFunctions().replaceLibrary(library), m);
     }
 }

@@ -88,19 +88,19 @@ public class GL13 extends org.lwjgl.opengl.GL13 {
     }
 
     public static void glMultiTexCoord1f(int p0, float p1) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(p0, p1, 0, 1);
     }
 
     public static void glMultiTexCoord1s(int p0, short p1) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(p0, p1, 0, 1);
     }
 
     public static void glMultiTexCoord1i(int p0, int p1) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(p0, p1, 0, 1);
     }
 
     public static void glMultiTexCoord1d(int p0, double p1) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(p0, p1, 0, 1);
     }
 
     public static void glMultiTexCoord1fv(int p0, java.nio.FloatBuffer p1) {
@@ -121,19 +121,19 @@ public class GL13 extends org.lwjgl.opengl.GL13 {
 
     public static void glMultiTexCoord2f(int p0, float p1, float p2) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL13.glMultiTexCoord2f", p0, p1, p2);
-        if (p0 == GL_TEXTURE0) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTexCoord2f(p1, p2);
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(p0, p1, p2, 1);
     }
 
     public static void glMultiTexCoord2s(int p0, short p1, short p2) {
-        if (p0 == GL_TEXTURE0) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTexCoord2s(p1, p2);
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(p0, p1, p2, 1);
     }
 
     public static void glMultiTexCoord2i(int p0, int p1, int p2) {
-        if (p0 == GL_TEXTURE0) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTexCoord2i(p1, p2);
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(p0, p1, p2, 1);
     }
 
     public static void glMultiTexCoord2d(int p0, double p1, double p2) {
-        if (p0 == GL_TEXTURE0) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTexCoord2d(p1, p2);
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(p0, p1, p2, 1);
     }
 
     public static void glMultiTexCoord2fv(int p0, java.nio.FloatBuffer p1) {
@@ -153,19 +153,19 @@ public class GL13 extends org.lwjgl.opengl.GL13 {
     }
 
     public static void glMultiTexCoord3f(int p0, float p1, float p2, float p3) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(p0, p1, p2, 1);
     }
 
     public static void glMultiTexCoord3s(int p0, short p1, short p2, short p3) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(p0, p1, p2, 1);
     }
 
     public static void glMultiTexCoord3i(int p0, int p1, int p2, int p3) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(p0, p1, p2, 1);
     }
 
     public static void glMultiTexCoord3d(int p0, double p1, double p2, double p3) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(p0, p1, p2, 1);
     }
 
     public static void glMultiTexCoord3fv(int p0, java.nio.FloatBuffer p1) {
@@ -185,19 +185,19 @@ public class GL13 extends org.lwjgl.opengl.GL13 {
     }
 
     public static void glMultiTexCoord4f(int p0, float p1, float p2, float p3, float p4) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(p0, p1, p2, p4);
     }
 
     public static void glMultiTexCoord4s(int p0, short p1, short p2, short p3, short p4) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(p0, p1, p2, p4);
     }
 
     public static void glMultiTexCoord4i(int p0, int p1, int p2, int p3, int p4) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(p0, p1, p2, p4);
     }
 
     public static void glMultiTexCoord4d(int p0, double p1, double p2, double p3, double p4) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(p0, p1, p2, p4);
     }
 
     public static void glMultiTexCoord4fv(int p0, java.nio.FloatBuffer p1) {
@@ -312,4 +312,54 @@ public class GL13 extends org.lwjgl.opengl.GL13 {
         // not in the core profile
     }
 
+    // hand-written from here on (LWJGL 2 forms LWJGL 3 does not have): keep when regenerating
+
+    public static void glLoadTransposeMatrix(java.nio.FloatBuffer matrix) {
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glLoadMatrix(mcc$transposed(matrix));
+    }
+
+    public static void glLoadTransposeMatrix(java.nio.DoubleBuffer matrix) {
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glLoadMatrix(mcc$transposed(matrix));
+    }
+
+    public static void glMultTransposeMatrix(java.nio.FloatBuffer matrix) {
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glMultMatrix(mcc$transposed(matrix));
+    }
+
+    public static void glMultTransposeMatrix(java.nio.DoubleBuffer matrix) {
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glMultMatrix(mcc$transposed(matrix));
+    }
+
+    private static java.nio.FloatBuffer mcc$transposed(java.nio.FloatBuffer m) {
+        java.nio.FloatBuffer out = java.nio.FloatBuffer.allocate(16);
+        for (int i = 0; i < 16; i++) out.put(i, m.get(m.position() + i / 4 + i % 4 * 4));
+        return out;
+    }
+
+    private static java.nio.DoubleBuffer mcc$transposed(java.nio.DoubleBuffer m) {
+        java.nio.DoubleBuffer out = java.nio.DoubleBuffer.allocate(16);
+        for (int i = 0; i < 16; i++) out.put(i, m.get(m.position() + i / 4 + i % 4 * 4));
+        return out;
+    }
+
+    // room for a compressed texture without its pixels
+    public static void glCompressedTexImage1D(int target, int level, int format, int width, int border, int size) {
+        glCompressedTexImage1D(target, level, format, width, border, size, 0L);
+    }
+
+    public static void glCompressedTexImage2D(int target, int level, int format, int width, int height, int border, int size) {
+        glCompressedTexImage2D(target, level, format, width, height, border, size, 0L);
+    }
+
+    public static void glCompressedTexImage3D(int target, int level, int format, int width, int height, int depth, int border, int size) {
+        glCompressedTexImage3D(target, level, format, width, height, depth, border, size, 0L);
+    }
+
+    public static void glGetCompressedTexImage(int target, int level, java.nio.IntBuffer pixels) {
+        glGetCompressedTexImage(target, level, org.lwjgl.system.MemoryUtil.memByteBuffer(pixels));
+    }
+
+    public static void glGetCompressedTexImage(int target, int level, java.nio.ShortBuffer pixels) {
+        glGetCompressedTexImage(target, level, org.lwjgl.system.MemoryUtil.memByteBuffer(pixels));
+    }
 }

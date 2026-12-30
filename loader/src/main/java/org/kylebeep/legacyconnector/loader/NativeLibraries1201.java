@@ -238,9 +238,7 @@ public final class NativeLibraries1201 {
                         roots.addAll(classRoots(zip, ze));
                         continue;
                     }
-                    if (!n.endsWith(".class") || n.startsWith("META-INF/")) continue;
-                    String[] parts = n.split("/");
-                    if (parts.length >= 4) roots.add(parts[0] + "/" + parts[1] + "/" + parts[2] + "/");
+                    addRoot(roots, n);
                 }
             } catch (IOException | RuntimeException e) {
                 // an unreadable jar is FML's to report
@@ -249,19 +247,35 @@ public final class NativeLibraries1201 {
         return roots;
     }
 
-    /** The first three package segments of every class of a nested plain jar; none for a nested mod (mods.toml: a library of its own, loaded by FML). */
+    /**
+     * The first three package segments of every class of a nested plain jar and of the plain jars that one carries itself; none for a nested mod
+     * (mods.toml: a library of its own, loaded by FML).
+     */
     static Set<String> classRoots(ZipFile zip, ZipEntry nested) throws IOException {
+        try (InputStream in = zip.getInputStream(nested)) {
+            return classRoots(in);
+        }
+    }
+
+    private static Set<String> classRoots(InputStream jar) throws IOException {
         Set<String> roots = new java.util.TreeSet<>();
-        try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(zip.getInputStream(nested))) {
-            for (ZipEntry n; (n = in.getNextEntry()) != null;) {
-                String name = n.getName();
-                if (name.equals("META-INF/mods.toml") || name.equals("META-INF/neoforge.mods.toml")) return Set.of();
-                if (!name.endsWith(".class") || name.startsWith("META-INF/")) continue;
-                String[] parts = name.split("/");
-                if (parts.length >= 4) roots.add(parts[0] + "/" + parts[1] + "/" + parts[2] + "/");
+        java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(jar);
+        for (ZipEntry n; (n = in.getNextEntry()) != null;) {
+            String name = n.getName();
+            if (name.equals("META-INF/mods.toml") || name.equals("META-INF/neoforge.mods.toml")) return Set.of();
+            if (org.kylebeep.legacyconnector.loader.transform.NestedCopies1201.nestedJarPath(name)) {
+                roots.addAll(classRoots(new java.io.ByteArrayInputStream(in.readAllBytes())));
+                continue;
             }
+            addRoot(roots, name);
         }
         return roots;
+    }
+
+    private static void addRoot(Set<String> roots, String name) {
+        if (!name.endsWith(".class") || name.startsWith("META-INF/")) return;
+        String[] parts = name.split("/");
+        if (parts.length >= 4) roots.add(parts[0] + "/" + parts[1] + "/" + parts[2] + "/");
     }
 
     private static volatile Set<LegacyJar> replacedByNative = Set.of();
@@ -296,10 +310,10 @@ public final class NativeLibraries1201 {
                             // only the [[mods]] blocks name the jar's own mods (the dependency blocks list other ids)
                             String toml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
                             for (String id : ModsToml.modIds(toml)) ids.add(id.toLowerCase(Locale.ROOT));
-                        } else if (name.endsWith(".class") && !name.startsWith("META-INF/")) {
-                            String[] parts = name.split("/");
-                            if (parts.length >= 4) roots.add(parts[0] + "/" + parts[1] + "/" + parts[2] + "/");
-                        }
+                        } else if (org.kylebeep.legacyconnector.loader.transform.NestedCopies1201.nestedJarPath(name)) {
+                            // the library's own bundled jars (GeckoLib 4 carries mclib): translated with it, so their names stay its own too
+                            roots.addAll(classRoots(new java.io.ByteArrayInputStream(in.readAllBytes())));
+                        } else addRoot(roots, name);
                     }
                 }
                 if (ids.isEmpty() || !table().keySet().containsAll(ids) || ids.stream().anyMatch(modernIds::contains)) continue;

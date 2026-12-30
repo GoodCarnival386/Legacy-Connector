@@ -406,6 +406,11 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
         if (pose == null) pose = new com.mojang.blaze3d.vertex.PoseStack();
         var buffers = mc.renderBuffers().bufferSource();
         mcc$inHand = true;
+        boolean inFrame = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.active(); // outside one there is no old state to set, and it would stay for the next
+        if (inFrame) {
+            enableLightmap();
+            org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.beginHeldItems();
+        }
         try {
             mc.gameRenderer.itemInHandRenderer.renderHandsWithItems(partialTicks, pose, buffers, mc.player,
                     mc.getEntityRenderDispatcher().getPackedLightCoords(mc.player, partialTicks));
@@ -413,6 +418,10 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
         } catch (RuntimeException e) {
             org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122.report("drawing the hands", e);
         } finally {
+            if (inFrame) {
+                org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.endHeldItems();
+                disableLightmap();
+            }
             mcc$inHand = false;
         }
     }

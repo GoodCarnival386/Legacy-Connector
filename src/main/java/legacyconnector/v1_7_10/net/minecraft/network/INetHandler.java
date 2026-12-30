@@ -6,4 +6,16 @@ public interface INetHandler {
     default legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer getPlayer() {
         return null;
     }
+
+    /** The connection ended. */
+    default void onDisconnect(legacyconnector.v1_7_10.net.minecraft.util.IChatComponent reason) {
+    }
+
+    /** The connection goes from one state to another (handshake, status, login, play). */
+    default void onConnectionStateTransition(EnumConnectionState from, EnumConnectionState to) {
+    }
+
+    /** One tick of the connection. */
+    default void onNetworkTick() {
+    }
 }

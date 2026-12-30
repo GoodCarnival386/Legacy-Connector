@@ -142,6 +142,23 @@ class ScopedRetarget1201Test {
     private static final String HOOK = "Llegacyconnector/v1_20_1/net/minecraftforge/network/NetworkHooks;onCustomPayload("
             + "Llegacyconnector/v1_20_1/net/minecraftforge/network/ICustomPacket;Lnet/minecraft/network/Connection;)Z";
 
+    /** Supplementaries' ink changes how a page is written, in both methods that wrote a book: one handler, two names, no index. */
+    @Test
+    void oneHandlerForBothMethodsThatWriteABookMovesWithTheirCall() {
+        String call = "L" + SERVER + ";updateBookPages(Ljava/util/List;Ljava/util/function/UnaryOperator;Lnet/minecraft/world/item/ItemStack;)V";
+        String op = "Ljava/util/function/UnaryOperator;";
+        MethodNode handler = new MethodNode(2, "ink", "(Ljava/util/List;" + op + "Lnet/minecraft/world/item/ItemStack;)" + op, null, null);
+        AnnotationNode a = modifyArg("signBook", call, null);
+        a.values.set(1, new ArrayList<>(List.of("signBook", "updateBookContents")));
+        assertTrue(InjectionRepair.scopedRetarget(handler, List.of(a), List.of(SERVER), "test", new InjectionRepair.Counts()));
+        assertEquals(List.of("lc$signBook(Lnet/minecraft/server/network/FilteredText;Ljava/util/List;I)V", "lc$updateBookContents(Ljava/util/List;I)V"), value(a, "method"));
+        assertEquals(call, value((AnnotationNode) value(a, "at"), "target"));
+        // one name alone moves too
+        AnnotationNode one = modifyArg("signBook", call, null);
+        assertTrue(InjectionRepair.scopedRetarget(handler, List.of(one), List.of(SERVER), "test", new InjectionRepair.Counts()));
+        assertEquals(List.of("lc$signBook(Lnet/minecraft/server/network/FilteredText;Ljava/util/List;I)V"), value(one, "method"));
+    }
+
     private static AnnotationNode inject(String method, String target) {
         AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
         at.values = new ArrayList<>(List.of("value", "INVOKE", "target", target));
