@@ -674,6 +674,18 @@ public final class TargetRemap {
         if (s.captureMap() != null || s.fromParams() != null && !s.fromParams().isEmpty()) CAPTURES.put(annotation, s);
     }
 
+    /**
+     * For an injection whose {@code S} row moved it to a point with other locals in a method that has no {@code M} row: the parameters as they are, so that
+     * {@link #wrap} hands the old handler its locals. Null when no row said where they are now.
+     */
+    static Entry movedCaptures(AnnotationNode annotation) {
+        Scoped s = CAPTURES.get(annotation);
+        if (s == null || s.captureMap() == null) return null;
+        List<String> same = new ArrayList<>();
+        for (int i = 0; i < Type.getArgumentTypes(s.newDesc()).length; i++) same.add(Integer.toString(i));
+        return new Entry(s.newDesc(), same, "", List.of("locals"));
+    }
+
     /** Whether {@link #captureAt} recorded a row for {@code annotation}. */
     static boolean capturesMoved(AnnotationNode annotation) {
         return CAPTURES.containsKey(annotation);
