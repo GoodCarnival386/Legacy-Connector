@@ -1425,6 +1425,21 @@ public final class MiscCompat {
         return attackDamage(tool);
     }
 
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> SWORD_DAMAGE = OwnMethods1201.own("getDamage", float.class);
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> DIGGER_DAMAGE = OwnMethods1201.own("getAttackDamage", float.class);
+
+    /** {@code sword.getDamage()} of a caller that is not the item's own super call: a mod's sword may answer itself (from its settings, say). */
+    public static float askSwordDamage(net.minecraft.world.item.SwordItem sword) {
+        var own = SWORD_DAMAGE.get(sword.getClass());
+        return own.isPresent() ? (float) OwnMethods1201.invoke(own.get(), sword) : swordDamage(sword);
+    }
+
+    /** The same for {@code tool.getAttackDamage()}. */
+    public static float askDiggerDamage(net.minecraft.world.item.DiggerItem tool) {
+        var own = DIGGER_DAMAGE.get(tool.getClass());
+        return own.isPresent() ? (float) OwnMethods1201.invoke(own.get(), tool) : diggerDamage(tool);
+    }
+
     private static float attackDamage(net.minecraft.world.item.Item item) {
         net.minecraft.world.item.component.ItemAttributeModifiers mods = item.components().get(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS);
         double sum = 0;

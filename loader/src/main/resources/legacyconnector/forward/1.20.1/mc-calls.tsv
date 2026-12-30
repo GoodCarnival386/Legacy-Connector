@@ -189,6 +189,7 @@ net/minecraft/core/Registry	getResourceKey	(Ljava/lang/Object;)Ljava/util/Option
 net/minecraft/core/Registry	getOptional	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;@virtual	EffectParticles1201	registryGetOptional	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;
 net/minecraft/world/item/ArmorItem	<init>	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;Lnet/minecraft/world/item/ArmorItem$Type;Lnet/minecraft/world/item/Item$Properties;)V	=args	ArmorCompat.holder@0,1,ArmorCompat.properties@0+1+2	(Lnet/minecraft/core/Holder;Lnet/minecraft/world/item/ArmorItem$Type;Lnet/minecraft/world/item/Item$Properties;)V
 net/minecraft/world/item/ArmorItem	getMaterial	()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;	ArmorCompat	getMaterial	-
+net/minecraft/world/item/ArmorItem	getMaterial	()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;@virtual	ArmorCompat	askMaterial	-
 net/minecraft/world/item/Equipable	getEquipSound	()Lnet/minecraft/sounds/SoundEvent;	ArmorCompat	getEquipSound	-
 net/minecraft/world/item/ArmorItem	getEquipSound	()Lnet/minecraft/sounds/SoundEvent;	ArmorCompat	getEquipSound	-
 net/minecraft/world/item/crafting/ShapelessRecipe	<init>	(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;Lnet/minecraft/world/item/crafting/CraftingBookCategory;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/NonNullList;)V	=args	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyRecipeIds.group@0+1,2,3,4	(Ljava/lang/String;Lnet/minecraft/world/item/crafting/CraftingBookCategory;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/NonNullList;)V
@@ -1069,9 +1070,12 @@ net/minecraft/world/level/block/Block	getRenderPropertiesInternal	()Ljava/lang/O
 net/minecraft/world/item/Item	$get$renderProperties	()Ljava/lang/Object;	ApiCompatClient	itemRenderProperties	-
 net/minecraft/world/item/Item	$set$renderProperties	(Ljava/lang/Object;)V	ApiCompatClient	setItemRenderProperties	-
 net/minecraft/world/level/block/StemBlock	<init>	(Lnet/minecraft/world/level/block/Block;Ljava/util/function/Supplier;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	MiscCompat.stemFruitKey@0,MiscCompat.stemAttachedKey@0,MiscCompat.stemSeedKey@1,2;MiscCompat.stemSeedLater@1	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+# a mod item's own getDamage(), getAttackDamage() or getMaterial() answers; its super call gets what the item was made with
 net/minecraft/world/item/SwordItem	getDamage	()F	MiscCompat	swordDamage	-
+net/minecraft/world/item/SwordItem	getDamage	()F@virtual	MiscCompat	askSwordDamage	-
 net/minecraft/world/level/block/AttachedStemBlock	<init>	(Lnet/minecraft/world/level/block/Block;Ljava/util/function/Supplier;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	MiscCompat.stemOfFruitKey@0,MiscCompat.stemFruitKey@0,MiscCompat.stemSeedKey@1,2;MiscCompat.stemSeedLater@1	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/item/DiggerItem	getAttackDamage	()F	MiscCompat	diggerDamage	-
+net/minecraft/world/item/DiggerItem	getAttackDamage	()F@virtual	MiscCompat	askDiggerDamage	-
 net/minecraft/world/level/block/Blocks	woodenButton	(Lnet/minecraft/world/level/block/state/properties/BlockSetType;[Lnet/minecraft/world/flag/FeatureFlag;)Lnet/minecraft/world/level/block/ButtonBlock;	Round5Compat	woodenButton	-
 # 1.20.1's own flower pot factory took the feature flags and answered the pot
 net/minecraft/world/level/block/Blocks	flowerPot	(Lnet/minecraft/world/level/block/Block;[Lnet/minecraft/world/flag/FeatureFlag;)Lnet/minecraft/world/level/block/FlowerPotBlock;	Round5Compat	flowerPot	-

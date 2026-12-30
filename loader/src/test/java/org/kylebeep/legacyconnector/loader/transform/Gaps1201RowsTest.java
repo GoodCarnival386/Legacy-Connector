@@ -145,6 +145,19 @@ class Gaps1201RowsTest implements Opcodes {
     }
 
     @Test
+    void anItemsOldGettersAskTheItemAndSuperCallsDoNot() {
+        String material = "()L" + MIGRATE + "LegacyArmorMaterial;", items = "net/minecraft/world/item/";
+        String[][] cases = {{"MiscCompat", "askSwordDamage", "swordDamage", "SwordItem", "getDamage", "()F"},
+                {"MiscCompat", "askDiggerDamage", "diggerDamage", "DiggerItem", "getAttackDamage", "()F"},
+                {"MiscCompat", "askDiggerDamage", "diggerDamage", "AxeItem", "getAttackDamage", "()F"},
+                {"ArmorCompat", "askMaterial", "getMaterial", "ArmorItem", "getMaterial", material}};
+        for (String[] c : cases) {
+            goesTo(c[0], c[1], items + c[3], INVOKEVIRTUAL, c[4], c[5]);
+            goesTo(c[0], c[2], items + c[3], INVOKESPECIAL, c[4], c[5]);
+        }
+    }
+
+    @Test
     void removedFieldsAreReadThroughHelpers() {
         String bolt = "net/minecraft/advancements/critereon/LightningBoltPredicate";
         String sequence = "net/minecraft/world/level/storage/loot/functions/SequenceFunction";

@@ -163,6 +163,39 @@ class Gaps1201Test {
         assertTrue(MiddleClientCompat.isCapeLoaded(Allocated.of(WithItsOwnCape.class)));
     }
 
+    static class OwnSword extends net.minecraft.world.item.SwordItem {
+        OwnSword() {
+            super(null, null);
+        }
+
+        public float getDamage() {
+            return MiscCompat.swordDamage(this) + 3.5F; // the translated super.getDamage()
+        }
+    }
+
+    static class OwnAxe extends net.minecraft.world.item.AxeItem {
+        OwnAxe() {
+            super(null, null);
+        }
+
+        public float getAttackDamage() {
+            return 9.0F;
+        }
+    }
+
+    @Test
+    void aModItemsOwnNumbersComeBeforeWhatItWasMadeWith() throws ReflectiveOperationException {
+        GameForTests.boot();
+        OwnSword sword = Allocated.of(OwnSword.class);
+        Allocated.set(sword, net.minecraft.world.item.Item.class, "components", Items.IRON_SWORD.components());
+        assertEquals(MiscCompat.swordDamage((net.minecraft.world.item.SwordItem) Items.IRON_SWORD) + 3.5F, MiscCompat.askSwordDamage(sword));
+        assertEquals(9.0F, MiscCompat.askDiggerDamage(Allocated.of(OwnAxe.class)));
+        var plain = (net.minecraft.world.item.DiggerItem) Items.IRON_AXE;
+        assertTrue(MiscCompat.askDiggerDamage(plain) > 0);
+        assertEquals(MiscCompat.diggerDamage(plain), MiscCompat.askDiggerDamage(plain));
+        assertSame(LegacyArmorMaterials.IRON, ArmorCompat.askMaterial((net.minecraft.world.item.ArmorItem) Items.IRON_HELMET));
+    }
+
     @Test
     void aPlainRegistryAccessIsAnsweredAsAFrozenOne() {
         RegistryAccess plain = new RegistryAccess.ImmutableRegistryAccess(List.of());
