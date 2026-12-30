@@ -72,6 +72,7 @@ class MarkedTiles1122Test {
         host.mcc$setLegacy(machine);
         var level = BlocksLevel.of(Map.of(AT, Blocks.STONE.defaultBlockState())).withWorldData().writable();
         level.tiles = new HashMap<>(Map.of(AT, host));
+        level.writes = true; // the level answers with its tiles
         world = WorldBridge1122.wrap(level);
     }
 

@@ -1914,7 +1914,7 @@ public final class LegacyJarInspector {
         }
         if (decl.acceptedMinecraftVersions == null) decl.acceptedMinecraftVersions = str(info, "mcversion", null);
         // FML orders by the mcmod.info lists when the mod asks for it (useDependencyInformation).
-        if (info.has("useDependencyInformation") && info.get("useDependencyInformation").isJsonPrimitive()
+        if (!decl.ownDependencies && info.has("useDependencyInformation") && info.get("useDependencyInformation").isJsonPrimitive()
                 && info.get("useDependencyInformation").getAsBoolean()) {
             StringBuilder extra = new StringBuilder();
             for (String key : new String[] {"requiredMods", "dependencies", "dependants"}) {
@@ -2033,6 +2033,7 @@ public final class LegacyJarInspector {
                             case "name" -> decl.name = s;
                             case "version" -> decl.version = s;
                             case "dependencies" -> decl.dependencies = s;
+                            case "useMetadata" -> decl.ownDependencies = Boolean.FALSE.equals(value);
                             case "acceptedMinecraftVersions" -> decl.acceptedMinecraftVersions = s;
                             case "clientSideOnly" -> decl.clientSideOnly = Boolean.TRUE.equals(value);
                             case "serverSideOnly" -> decl.serverSideOnly = Boolean.TRUE.equals(value);

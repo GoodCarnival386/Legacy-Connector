@@ -100,7 +100,9 @@ class MobPickup1122Test {
     void aModsOwnItemIsTakenOnce() throws Exception {
         var level = BlocksLevel.of(Map.of()).withWorldData();
         Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "chunkSource", Allocated.of(Silent.class));
-        Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "server", BlocksLevel.of(Map.of()).withServer().getServer());
+        var server = BlocksLevel.of(Map.of()).withServer().getServer();
+        Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "server", server);
+        Allocated.set(level, BlocksLevel.class, "server", server); // the one getServer answers: a dead item leaves at the end of its tick
         var sword = new testmod1122.OwnItem1122(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.IRON_SWORD));
         var host = new ItemHost1122((EntityType) EntityType.ITEM, level, sword);
         sword.mcc$markHosted();
@@ -121,7 +123,9 @@ class MobPickup1122Test {
     void aDeadItemIsLeftAlone() throws Exception {
         var level = BlocksLevel.of(Map.of()).withWorldData();
         Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "chunkSource", Allocated.of(Silent.class));
-        Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "server", BlocksLevel.of(Map.of()).withServer().getServer());
+        var server = BlocksLevel.of(Map.of()).withServer().getServer();
+        Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "server", server);
+        Allocated.set(level, BlocksLevel.class, "server", server); // the one getServer answers: a dead item leaves at the end of its tick
         var sword = new testmod1122.OwnItem1122(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.IRON_SWORD));
         new ItemHost1122((EntityType) EntityType.ITEM, level, sword);
         sword.mcc$markHosted();

@@ -60,7 +60,9 @@ class MixinGapRepairsTest {
         read.set(null, false);
         var loader = legacyconnector.v1_12_2.net.minecraftforge.fml.common.Loader.instance();
         var before = loader.activeModContainer();
-        var mod = new legacyconnector.v1_12_2.net.minecraftforge.fml.common.MinecraftDummyContainer("1.12.2");
+        var data = new com.google.gson.JsonObject();
+        for (String key : new String[] {"modernId", "name", "version"}) data.addProperty(key, "recipesonce");
+        var mod = new LegacyModContainer1122(new org.kylebeep.legacyconnector.core.LegacyModRecord("1.12.2", "recipesonce", "x.Y", null, null, data));
         try {
             loader.setActiveModContainer(mod);
             CraftingHelper.loadRecipes(false);

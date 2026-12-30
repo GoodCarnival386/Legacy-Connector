@@ -20,6 +20,12 @@ class ModDescription1710Test {
               "updateJSON": "json", "authorList": ["A", "B"], "credits": "c", "logoFile": "l.png", "parent": "mother", "screenshots": ["s.png"],
               "useDependencyInformation": "true", "requiredMods": ["Forge"], "dependencies": ["mother"]}]""";
 
+    @org.junit.jupiter.api.BeforeAll
+    static void boot(@TempDir Path game) {
+        if (net.neoforged.fml.loading.FMLPaths.GAMEDIR.get() == null) net.neoforged.fml.loading.FMLPaths.loadAbsolutePaths(game);
+        org.kylebeep.legacyconnector.GameForTests.boot(); // the parser asks which side it runs on
+    }
+
     @TempDir Path dir;
 
     private Path jar() throws Exception {
@@ -57,6 +63,50 @@ class ModDescription1710Test {
         assertEquals("json", md.updateJSON);
         assertEquals("l.png", md.logoFile);
         assertEquals("mother", md.dependencies.get(0).getLabel());
+    }
+
+    private static final String ANNOTATION = "required-after:Forge@[10,);after:tinkers;before:late";
+
+    /** FML took the lists of the file only when the file asks for it and the annotation does not say useMetadata = false. */
+    @Test
+    void theDependenciesAreTheAnnotationsUnlessTheFileAsks() throws Exception {
+        var md = new legacyconnector.v1_7_10.cpw.mods.fml.common.ModMetadata();
+        md.modId = "pipes";
+        legacyconnector.v1_7_10.cpw.mods.fml.common.MetadataCollection.mcc$describe(md, jar());
+        legacyconnector.v1_7_10.cpw.mods.fml.common.MetadataCollection.mcc$bindDependencies(md, ANNOTATION, false);
+        assertEquals(List.of("mother"), md.dependencies.stream().map(a -> a.getLabel()).toList());
+        legacyconnector.v1_7_10.cpw.mods.fml.common.MetadataCollection.mcc$bindDependencies(md, ANNOTATION, true);
+        assertEquals(List.of("Forge", "tinkers"), md.dependencies.stream().map(a -> a.getLabel()).toList());
+        assertEquals(List.of("late"), md.dependants.stream().map(a -> a.getLabel()).toList());
+        assertEquals(1, md.requiredMods.size());
+        md.useDependencyInformation = false;
+        legacyconnector.v1_7_10.cpw.mods.fml.common.MetadataCollection.mcc$bindDependencies(md, "", false);
+        assertTrue(md.dependencies.isEmpty() && md.dependants.isEmpty() && md.requiredMods.isEmpty());
+    }
+
+    @Test
+    void theSameIn1122() throws Exception {
+        var md = new legacyconnector.v1_12_2.net.minecraftforge.fml.common.ModMetadata();
+        md.modId = "pipes";
+        legacyconnector.v1_12_2.net.minecraftforge.fml.common.MetadataCollection.mcc$describe(md, jar());
+        legacyconnector.v1_12_2.net.minecraftforge.fml.common.MetadataCollection.mcc$bindDependencies(md, ANNOTATION, false);
+        assertEquals(List.of("mother"), md.dependencies.stream().map(a -> a.getLabel()).toList());
+        md.useDependencyInformation = false;
+        legacyconnector.v1_12_2.net.minecraftforge.fml.common.MetadataCollection.mcc$bindDependencies(md, ANNOTATION, false);
+        assertEquals(List.of("Forge", "tinkers"), md.dependencies.stream().map(a -> a.getLabel()).toList());
+        assertEquals(List.of("late"), md.dependants.stream().map(a -> a.getLabel()).toList());
+    }
+
+    /** A part FML cannot read stopped the game; the parts beside it are sorted first. */
+    @Test
+    void aStringItCannotReadIsRefused() {
+        var after = new java.util.ArrayList<legacyconnector.v1_7_10.cpw.mods.fml.common.versioning.ArtifactVersion>();
+        var before = new java.util.ArrayList<legacyconnector.v1_7_10.cpw.mods.fml.common.versioning.ArtifactVersion>();
+        org.junit.jupiter.api.Assertions.assertThrows(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderException.class,
+                () -> legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.instance().computeDependencies("after:a;nonsense;required-after:*;before:*",
+                        new java.util.HashSet<>(), after, before));
+        assertEquals(1, after.size());
+        assertEquals("*", before.get(0).getLabel());
     }
 
     @Test

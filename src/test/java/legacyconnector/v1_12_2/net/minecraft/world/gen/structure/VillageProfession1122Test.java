@@ -53,10 +53,10 @@ class VillageProfession1122Test {
         var all = VillagerRegistry.mcc$professions();
         boolean same = false;
         for (int seed = 0; seed < 50; seed++) {
-            var before = all.get(new Random(seed).nextInt(all.size()));
+            var before = all.get(new Random(seed * 7919L * 1000003L).nextInt(all.size()));
             same |= before == VillagerRegistry.getById(4);
-            assertSame(VillagerRegistry.getById(4), new Butchery().mcc$professionOf(0, new Random(seed)));
-            assertSame(before, new House().mcc$professionOf(0, new Random(seed)));
+            assertSame(VillagerRegistry.getById(4), new Butchery().mcc$professionOf(0, new Random(seed * 7919L * 1000003L)));
+            assertSame(before, new House().mcc$professionOf(0, new Random(seed * 7919L * 1000003L)));
         }
         org.junit.jupiter.api.Assertions.assertTrue(same, "none of the seeds gave a butcher");
     }
