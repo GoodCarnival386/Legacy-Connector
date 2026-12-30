@@ -1588,9 +1588,18 @@ public final class Assets1122 implements GeneratedPack.Contributor {
 
     /**
      * The display views the Forge {@code "transform"} of a legacy blockstate variant gives its model, for a variant baked outside the generated pack
-     * ({@code OrphanVariants1122}); {@code model} names its {@code parent} already. The same views as the variant's model in the pack gets.
+     * ({@code OrphanVariants1122}); {@code model} names its {@code parent} already. Only the views it names: such a model is baked with what the transform
+     * does to the whole model, which a model in the pack has in its views.
      */
-    public static void addVariantDisplay(JsonObject model, JsonObject variant) {
+    public static void addVariantViews(JsonObject model, JsonElement transform) {
+        JsonElement views = transform;
+        if (transform.isJsonObject()) {
+            JsonObject named = new JsonObject();
+            for (var e : transform.getAsJsonObject().entrySet()) if (isView(e.getKey())) named.add(e.getKey(), e.getValue());
+            views = named;
+        }
+        JsonObject variant = new JsonObject();
+        variant.add("transform", views);
         applyItemTransform(model, variant, Map.of());
     }
 
