@@ -1045,7 +1045,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         if (acc() == null || unloaded(p)) return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion r && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(r, p.getX() >> 4, p.getZ() >> 4)) {
-            return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            var live = org.kylebeep.legacyconnector.core.worldgen.RegionChunks.letGo(r, p.getX() >> 4, p.getZ() >> 4); // a region a mod kept: 1.12 had the live world there
+            return live == null ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : live.getBlockState(p);
         }
         BlockState off = offThreadState(p);
         if (off != null) return off;

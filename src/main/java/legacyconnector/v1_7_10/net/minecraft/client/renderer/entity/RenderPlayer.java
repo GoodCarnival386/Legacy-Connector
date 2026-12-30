@@ -246,6 +246,7 @@ public class RenderPlayer extends RendererLivingEntity {
         if (bus.mcc$hasListeners(legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Pre.class) && bus.post(pre)) return;
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.color3(org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.SPECIALS_COLOR, 1.0F, 1.0F, 1.0F);
         super.renderEquippedItems(player, partialTicks);
+        renderArrowsStuckInEntity(player, partialTicks); // 1.7.10 drew the arrows stuck in a player here
         if (pre.renderHelmet) RenderBiped.mcc$renderHeadItem(modelBipedMain, player);
         boolean cape = pre.renderCape;
         var capeFlag = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.CAPE_FLAG;
