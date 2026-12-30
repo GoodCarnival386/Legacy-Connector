@@ -1849,6 +1849,9 @@ javax/script/ScriptEngineManager	getEngineByName	(Ljava/lang/String;)Ljavax/scri
 javax/script/ScriptEngineManager	getEngineByExtension	(Ljava/lang/String;)Ljavax/script/ScriptEngine;	org/kylebeep/legacyconnector/compat/jdk/ScriptEngineCompat	getEngineByExtension	(Ljavax/script/ScriptEngineManager;Ljava/lang/String;)Ljavax/script/ScriptEngine;
 javax/script/ScriptEngineManager	getEngineByMimeType	(Ljava/lang/String;)Ljavax/script/ScriptEngine;	org/kylebeep/legacyconnector/compat/jdk/ScriptEngineCompat	getEngineByMimeType	(Ljavax/script/ScriptEngineManager;Ljava/lang/String;)Ljavax/script/ScriptEngine;
 javax/script/ScriptEngineManager	getEngineFactories	()Ljava/util/List;	org/kylebeep/legacyconnector/compat/jdk/ScriptEngineCompat	getEngineFactories	(Ljavax/script/ScriptEngineManager;)Ljava/util/List;
+# The size of the drawing area set with OpenGL's own call: the game is told as well (DrawTargets)
+org/lwjgl/opengl/GL11	glViewport	(IIII)V	org/kylebeep/legacyconnector/core/client/DrawTargets	glViewport	-
+org/lwjgl/opengl/GL11C	glViewport	(IIII)V	org/kylebeep/legacyconnector/core/client/DrawTargets	glViewport	-
 # Direct LWJGL3 / GlStateManager shader uploads from 1.16.5-1.20.1 mods: translate legacy GLSL 1.10/1.20/1.30 to GLSL 1.50 for Core Profile drivers
 org/lwjgl/opengl/GL20	glShaderSource	(ILjava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
 org/lwjgl/opengl/GL20	glShaderSource	(I[Ljava/lang/CharSequence;)V	ShaderCompat1201	glShaderSource	-
