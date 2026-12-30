@@ -156,7 +156,14 @@ public class FMLCommonHandler {
     /** Ends the program once the running world has stopped, or after ten seconds. */
     public void handleExit(int code) {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server != null && !server.isSameThread()) {
+        if (server != null && server.isSameThread()) {
+            // the game's shutdown hook waits for this thread, so exiting from it would never end: the world stops first
+            Thread exit = new Thread(() -> handleExit(code), "Legacy exit");
+            server.halt(false);
+            exit.start();
+            return;
+        }
+        if (server != null) {
             server.halt(false);
             try {
                 Thread running = server.getRunningThread();

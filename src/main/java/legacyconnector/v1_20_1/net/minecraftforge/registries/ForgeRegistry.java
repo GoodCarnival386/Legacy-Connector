@@ -287,7 +287,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         if (((Object) mcc$key()) == org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) return org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.allIds();
         Registry<V> r = mcc$listed();
         if (r == null) return Set.of();
-        if (mcc$view() == null) return Collections.unmodifiableSet(r.keySet());
+        if (mcc$view() == null) return mcc$keysView(r);
         Set<ResourceLocation> out = new java.util.LinkedHashSet<>();
         for (var e : r.entrySet()) if (mcc$legacy(e.getValue()) != null) out.add(e.getKey().location());
         return Collections.unmodifiableSet(out);
@@ -306,17 +306,44 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         return r.stream().map(this::mcc$legacy).filter(java.util.Objects::nonNull).collect(Collectors.toList());
     }
 
-    /** A live read-only set of a registry's entries (iteration in id order, size and lookup answered by the registry). */
-    private static <V> Collection<V> mcc$valuesView(Registry<V> r) {
-        return Collections.unmodifiableSet(new java.util.AbstractSet<V>() {
+    /** The names as a live read-only set, as Forge's: a set a mod keeps shows what is registered later. Walks and lookups as in {@link #mcc$valuesView}. */
+    public static Set<ResourceLocation> mcc$keysView(Registry<?> r) {
+        return Collections.unmodifiableSet(new java.util.AbstractSet<ResourceLocation>() {
             @Override
-            public java.util.Iterator<V> iterator() {
-                return r.iterator();
+            public java.util.Iterator<ResourceLocation> iterator() {
+                var hidden = org.kylebeep.legacyconnector.v1_20_1.RegistrationWalk1201.hidden(r.key());
+                return hidden == null ? r.keySet().iterator() : r.keySet().stream().filter(hidden.negate()).iterator();
             }
 
             @Override
             public int size() {
-                return r.size();
+                var hidden = org.kylebeep.legacyconnector.v1_20_1.RegistrationWalk1201.hidden(r.key());
+                return hidden == null ? r.keySet().size() : (int) r.keySet().stream().filter(hidden.negate()).count();
+            }
+
+            @Override
+            public boolean contains(Object o) {
+                return r.keySet().contains(o);
+            }
+        });
+    }
+
+    /**
+     * A live read-only set of a registry's entries (iteration in id order, size and lookup answered by the registry). While the mods register, a
+     * walk leaves out the game's entries the asking mod's version did not have (RegistrationWalk1201); {@code contains} is a lookup and does not.
+     */
+    private static <V> Collection<V> mcc$valuesView(Registry<V> r) {
+        return Collections.unmodifiableSet(new java.util.AbstractSet<V>() {
+            @Override
+            public java.util.Iterator<V> iterator() {
+                var hidden = org.kylebeep.legacyconnector.v1_20_1.RegistrationWalk1201.hidden(r.key());
+                return hidden == null ? r.iterator() : r.stream().filter(v -> !hidden.test(r.getKey(v))).iterator();
+            }
+
+            @Override
+            public int size() {
+                var hidden = org.kylebeep.legacyconnector.v1_20_1.RegistrationWalk1201.hidden(r.key());
+                return hidden == null ? r.size() : (int) r.keySet().stream().filter(hidden.negate()).count();
             }
 
             @Override
@@ -349,9 +376,10 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
             return Collections.unmodifiableSet(out.entrySet());
         }
         if (r != null) {
+            var hidden = org.kylebeep.legacyconnector.v1_20_1.RegistrationWalk1201.hidden(r.key());
             for (var e : r.entrySet()) {
                 V v = mcc$legacy(e.getValue());
-                if (v != null) out.put(e.getKey(), v);
+                if (v != null && (hidden == null || !hidden.test(e.getKey().location()))) out.put(e.getKey(), v);
             }
         }
         return Collections.unmodifiableSet(out.entrySet());

@@ -44,4 +44,16 @@ class BiomeGuess1710Test {
         assertEquals(Set.of("MOUNTAIN"), guess(0, 0.5F, 0.3F, 1.0F, 1.5F, Blocks.grass));
         assertEquals(Set.of("PLAINS", "MUSHROOM"), guess(-1, 0.5F, 0.5F, 0.2F, 0.3F, Blocks.mycelium));
     }
+
+    /** Forge kept a list for each type: a mod that draws one of them with the world's seed must find them in the same order in every start. */
+    @Test
+    void theBiomesOfATypeComeInTheOrderTheyGotIt() {
+        var made = new java.util.ArrayList<BiomeGenBase>();
+        for (int i = 0; i < 24; i++) made.add(new BiomeGenBase(210, false) { });
+        for (var biome : made) BiomeDictionary.registerBiomeType(biome, BiomeDictionary.Type.MAGICAL);
+        BiomeDictionary.registerBiomeType(made.get(3), BiomeDictionary.Type.MAGICAL, BiomeDictionary.Type.SPOOKY);
+        var got = new java.util.ArrayList<>(java.util.List.of(BiomeDictionary.getBiomesForType(BiomeDictionary.Type.MAGICAL)));
+        got.retainAll(made);
+        assertEquals(made, got);
+    }
 }

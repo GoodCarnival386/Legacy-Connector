@@ -697,9 +697,9 @@ public final class HolderCompat {
         return own == null && registry == BuiltInRegistries.REGISTRY && Registries.ENCHANTMENT.location().equals(name) ? enchantmentRegistry() : own;
     }
 
-    /** {@code Registry.containsKey(name)}: as {@link #registryGet}. */
+    /** {@code Registry.containsKey(name)}: as {@link #registryGet}; a name the game renamed since ({@code minecraft:grass}) is there too, as get finds it. */
     public static boolean registryContainsKey(net.minecraft.core.Registry<?> registry, net.minecraft.resources.ResourceLocation name) {
-        return registry.containsKey(name) || EffectParticles1201.inRegistry(registry, name) != null || registry == BuiltInRegistries.REGISTRY && Registries.ENCHANTMENT.location().equals(name);
+        return registry.containsKey(name) || name != null && registry.containsKey(registry.resolve(name)) || EffectParticles1201.inRegistry(registry, name) != null || registry == BuiltInRegistries.REGISTRY && Registries.ENCHANTMENT.location().equals(name);
     }
 
     /** {@code Registry.getOptional(key)}: as {@link #registryGet}. */

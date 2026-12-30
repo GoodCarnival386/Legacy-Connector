@@ -314,7 +314,7 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return Declared.publicMethod(type, "updateEntity").getDeclaringClass() == TileEntity.class;
+                return Declared.publicOwner(type, "updateEntity") == TileEntity.class;
             } catch (NoSuchMethodException | LinkageError | SecurityException e) {
                 return false;
             }

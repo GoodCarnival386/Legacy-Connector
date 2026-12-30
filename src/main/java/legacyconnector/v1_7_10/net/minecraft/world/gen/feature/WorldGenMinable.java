@@ -83,6 +83,13 @@ public class WorldGenMinable extends WorldGenerator {
         double d3 = z + 8 - MathHelper.cos(f) * numberOfBlocks / 8.0F;
         double d4 = y + rand.nextInt(3) - 2;
         double d5 = y + rand.nextInt(3) - 2;
+        // as far as a block can be from the middle line: half the widest ball, and what rounding adds
+        int reach = numberOfBlocks / 16 + 2, wide = numberOfBlocks / 8 + 1 + reach;
+        int leaves = world.mcc$vein(field_150519_a, mineableBlockMeta, field_150518_c, x + 8 - wide, y - 2 - reach, z + 8 - wide, x + 8 + wide, z + 8 + wide);
+        if (leaves == World.MCC_NOTHING) {
+            for (int l = 0; l <= numberOfBlocks; ++l) rand.nextDouble(); // the next vein starts from the same numbers
+            return true;
+        }
         for (int l = 0; l <= numberOfBlocks; ++l) {
             double d6 = d0 + (d1 - d0) * l / numberOfBlocks;
             double d7 = d4 + (d5 - d4) * l / numberOfBlocks;
@@ -107,7 +114,8 @@ public class WorldGenMinable extends WorldGenerator {
                         if (d12 * d12 + d13 * d13 + d14 * d14 < 1.0D) {
                             Block existing = world.getBlock(k2, l2, i3);
                             if (existing != null && existing.isReplaceableOreGen(world, k2, l2, i3, field_150518_c)) {
-                                world.setBlock(k2, l2, i3, field_150519_a, mineableBlockMeta, 2);
+                                if (leaves == World.MCC_NOTES) world.mcc$veinNote(k2, l2, i3);
+                                else world.setBlock(k2, l2, i3, field_150519_a, mineableBlockMeta, 2);
                             }
                         }
                     }

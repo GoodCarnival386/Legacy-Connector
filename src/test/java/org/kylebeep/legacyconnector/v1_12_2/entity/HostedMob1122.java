@@ -30,8 +30,14 @@ final class HostedMob1122 extends MobHost1122 {
     /** An entity that is no living one, with the host it has in the game. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     static <T extends Entity> T thing(Class<T> type, BlocksLevel level) throws ReflectiveOperationException {
-        sized(EntityType.MARKER);
-        return bound(type, new EntityHost1122((EntityType) EntityType.MARKER, level, null), EntityHost1122.class, level);
+        return thing(type, level, EntityType.MARKER);
+    }
+
+    /** The same with a type of its own size (a marker is 0 x 0). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static <T extends Entity> T thing(Class<T> type, BlocksLevel level, EntityType<?> modern) throws ReflectiveOperationException {
+        sized(modern);
+        return bound(type, new EntityHost1122((EntityType) modern, level, null), EntityHost1122.class, level);
     }
 
     /** The first size of a type is given to the type itself, through a mixin, which a unit test has not. */

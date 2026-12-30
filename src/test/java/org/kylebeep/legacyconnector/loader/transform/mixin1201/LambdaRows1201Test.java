@@ -24,7 +24,8 @@ class LambdaRows1201Test {
     @Test
     void theSelectorOfEachRowFindsTheLambdaThatMakesTheCall() throws Exception {
         int rows = 0;
-        for (String l : Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.20.1/mixin-targets.tsv"))) {
+        List<String> lines = Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.20.1/mixin-targets.tsv"));
+        for (String l : lines) {
             String[] f = l.split("\t");
             if (!f[0].equals("S") || !f[4].endsWith("$*")) continue;
             rows++;
@@ -33,21 +34,31 @@ class LambdaRows1201Test {
             try (InputStream in = LambdaRows1201Test.class.getClassLoader().getResourceAsStream(f[1] + ".class")) {
                 new ClassReader(in).accept(node, 0);
             }
-            assertEquals(1, callers(node, row).size(), l);
+            String call = made(lines, row.atNew());
+            assertEquals(1, callers(node, row, call).size(), l);
             // another build's number
             for (MethodNode m : node.methods) if (m.name.startsWith("lambda$")) m.name = m.name + "7";
-            assertEquals(1, callers(node, row).size(), l);
+            assertEquals(1, callers(node, row, call).size(), l);
         }
         assertTrue(rows > 0);
     }
 
-    private static List<MethodNode> callers(ClassNode node, TargetRemap.Scoped row) {
+    /** The call the 1.21.1 class makes: the row's own, or the one a W row puts in its place. */
+    private static String made(List<String> lines, String call) {
+        for (String l : lines) {
+            String[] f = l.split("\t");
+            if (f[0].equals("W") && call.equals("L" + f[1] + ";" + f[2] + f[3])) return "L" + f[4] + ";" + f[5] + f[6];
+        }
+        return call;
+    }
+
+    private static List<MethodNode> callers(ClassNode node, TargetRemap.Scoped row, String call) {
         MemberMatcher selector = MemberMatcher.parse(row.lambdaSelector(), null);
         List<MethodNode> out = new ArrayList<>();
         for (MethodNode m : node.methods) {
             if (!selector.match(ElementNode.of(node, m)).isExactMatch()) continue;
             int calls = 0;
-            for (var insn : m.instructions) if (insn instanceof MethodInsnNode c && ("L" + c.owner + ";" + c.name + c.desc).equals(row.atNew())) calls++;
+            for (var insn : m.instructions) if (insn instanceof MethodInsnNode c && ("L" + c.owner + ";" + c.name + c.desc).equals(call)) calls++;
             assertTrue(calls <= 1, m.name + " makes the call once");
             if (calls == 1) out.add(m);
         }

@@ -1,0 +1,11 @@
+{
+  "forge_marker": 1,
+  "defaults": {"model": "test:moved_bar"},
+  "variants": {
+    "plain": [{}],
+    "east": {"transform": {"translation": [1, 0, 0]}},
+    "top": {"transform": {"translation": [0, 1, 0], "gui": {"scale": 0.5}}},
+    "turned": {"transform": {"rotation": {"y": 90}}},
+    "quarter": {"y": 90}
+  }
+}

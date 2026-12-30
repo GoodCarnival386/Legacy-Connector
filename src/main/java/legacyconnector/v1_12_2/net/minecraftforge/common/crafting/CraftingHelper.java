@@ -299,6 +299,51 @@ public class CraftingHelper {
         recipes.put(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("forge", "ore_shapeless"), (context, json) -> builtinRecipe("forge:ore_shapeless", json, context));
     }
 
+    public static final FactoryLoader<IIngredientFactory> INGREDIENTS = new FactoryLoader<>("ingredients", IIngredientFactory.class, CraftingHelper::register);
+    public static final FactoryLoader<IRecipeFactory> RECIPES = new FactoryLoader<>("recipes", IRecipeFactory.class, CraftingHelper::register);
+    public static final FactoryLoader<IConditionFactory> CONDITIONS = new FactoryLoader<>("conditions", IConditionFactory.class, CraftingHelper::register);
+
+    /** One of the lists of a {@code _factories.json}: its name there, what its classes are, and where they go. */
+    public static final class FactoryLoader<T> {
+        final String name;
+        final Class<T> type;
+        final java.util.function.BiConsumer<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, T> consumer;
+
+        FactoryLoader(String name, Class<T> type, java.util.function.BiConsumer<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, T> consumer) {
+            this.name = name;
+            this.type = type;
+            this.consumer = consumer;
+        }
+    }
+
+    /** Mods with add-ons in files of their own call it by reflection. */
+    private static void loadFactories(com.google.gson.JsonObject json, JsonContext context, FactoryLoader<?>... loaders) {
+        for (FactoryLoader<?> loader : loaders) loadFactory(json, context, loader);
+    }
+
+    private static <T> void loadFactory(com.google.gson.JsonObject json, JsonContext context, FactoryLoader<T> loader) {
+        if (!json.has(loader.name)) return;
+        for (var entry : legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getJsonObject(json, loader.name).entrySet()) {
+            var key = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(context.getModId(), entry.getKey());
+            String className = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(entry.getValue(), loader.name + "[" + entry.getValue() + "]");
+            loader.consumer.accept(key, getClassInstance(className, loader.type, context.getModId()));
+        }
+    }
+
+    private static <T> T getClassInstance(String className, Class<T> expected, String modId) {
+        try {
+            var mod = org.kylebeep.legacyconnector.core.LegacyMods.find(modId);
+            ClassLoader loader = mod != null && mod.mainClass != null ? mod.mainClass.getClassLoader() : Thread.currentThread().getContextClassLoader();
+            Class<?> type = Class.forName(className, true, loader);
+            if (!expected.isAssignableFrom(type)) throw new com.google.gson.JsonSyntaxException("Class '" + className + "' is not an " + expected.getSimpleName());
+            return expected.cast(Declared.constructor(type).newInstance());
+        } catch (ClassNotFoundException e) {
+            throw new com.google.gson.JsonSyntaxException("Could not find " + expected.getSimpleName() + ": " + className, e);
+        } catch (ReflectiveOperationException e) {
+            throw new com.google.gson.JsonSyntaxException("Could not instantiate " + expected.getSimpleName() + ": " + className, e);
+        }
+    }
+
     public static void register(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation key, IConditionFactory factory) {
         if (key != null && factory != null) conditions.put(key, factory);
     }

@@ -16,7 +16,7 @@ import org.kylebeep.legacyconnector.GameForTests;
 class YoungLoot1710Test {
     @BeforeAll
     static void boot() {
-        GameForTests.boot();
+        GameForTests.living(); // the tests make mobs
     }
 
     public static class Grown extends EntityAnimal {
