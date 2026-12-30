@@ -1456,16 +1456,23 @@ public final class ForgeApi1201 {
         return item instanceof Caps1201.InitCapabilities1201 init ? Caps1201.asProvider(init.initCapabilities(stack, nbt)) : null;
     }
 
-    /** {@code super.initCapabilities(stack, nbt)} of an item whose parent is a Minecraft class: no capabilities. */
+    /**
+     * {@code super.initCapabilities(stack, nbt)} of an item whose parent is a Minecraft class: no capabilities, except Forge's one for a milk bucket
+     * ({@code MilkBucketItem} and its subclasses). A {@code BucketItem} subclass got none: Forge gave the wrapper to that class itself only.
+     */
     public static legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ICapabilityProvider superInitCapabilities(Object item,
             net.minecraft.world.item.ItemStack stack, net.minecraft.nbt.CompoundTag nbt) {
-        return null;
+        return item instanceof net.minecraft.world.item.MilkBucketItem
+                ? Caps1201.asProvider(new net.neoforged.neoforge.fluids.capability.wrappers.FluidBucketWrapper(stack)) : null;
     }
 
     // ---- events -------------------------------------------------------------------------------------------------------------
 
     public static void eventSetCanceled(Object event, boolean canceled) {
         if (event instanceof net.neoforged.bus.api.ICancellableEvent c) c.setCanceled(canceled);
+        if (canceled && event instanceof net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent travel) {
+            org.kylebeep.legacyconnector.core.entity.EndPortalAsks.oldModRefused(travel.getEntity());
+        }
     }
 
     public static boolean eventIsCanceled(Object event) {

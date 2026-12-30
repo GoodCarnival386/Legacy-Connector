@@ -31,7 +31,7 @@ public final class Models18 {
             @Override
             protected Boolean computeValue(Class<?> type) {
                 try {
-                    return type.getMethod(method, parameters).getDeclaringClass() != base;
+                    return org.kylebeep.legacyconnector.util.Declared.publicOwner(type, method, parameters) != base;
                 } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
                     return false;
                 }

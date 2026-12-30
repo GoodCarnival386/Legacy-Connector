@@ -693,7 +693,7 @@
 1.7.10	net/minecraft/client/renderer/EntityRenderer	updateShaderGroupSize(II)V
 1.7.10	net/minecraft/client/renderer/RenderGlobal	<init>(Minecraft)V
 1.7.10	net/minecraft/client/renderer/RenderGlobal	clipRenderersByFrustum(ICameraF)V
-1.7.10	net/minecraft/client/renderer/RenderGlobal	deleteAllDisplayLists()V
+1.7.10	net/minecraft/client/renderer/RenderGlobal	deleteAllDisplayLists()V	it frees OpenGL lists of the chunks; none are made here
 1.7.10	net/minecraft/client/renderer/RenderGlobal	drawBlockDamageTexture(TessellatorEntityLivingBaseF)V
 1.7.10	net/minecraft/client/renderer/RenderGlobal	getDebugInfoEntities()String
 1.7.10	net/minecraft/client/renderer/RenderGlobal	mapSoundPositions

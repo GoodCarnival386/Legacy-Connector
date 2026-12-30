@@ -67,7 +67,7 @@ public final class ModLoaderCallbacks {
 
     static boolean overrides(Class<?> type, String name, Class<?>... params) {
         try {
-            return Declared.publicMethod(type, name, params).getDeclaringClass() != BaseMod.class;
+            return Declared.publicOwner(type, name, params) != BaseMod.class;
         } catch (NoSuchMethodException | LinkageError e) {
             return false;
         }

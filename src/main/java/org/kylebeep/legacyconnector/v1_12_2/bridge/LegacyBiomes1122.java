@@ -289,7 +289,8 @@ public final class LegacyBiomes1122 {
         Biome legacy = chunkBiome(level, chunkX, chunkZ);
         if (legacy == null) return false;
         if (DECORATED.incrementAndGet() <= 5) LOG.info("1.12.2 overworld decoration of chunk {} {} in {}", chunkX, chunkZ, BiomeBridge1122.modernId(legacy));
-        legacyconnector.v1_12_2.net.minecraft.world.World world = WorldBridge1122.wrap(level);
+        var step = WorldBridge1122.generation(level);
+        legacyconnector.v1_12_2.net.minecraft.world.World world = step.world();
         legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$beginPopulating(chunkX, chunkZ);
         try {
             // ChunkGeneratorOverworld.populate's seeding
@@ -300,7 +301,7 @@ public final class LegacyBiomes1122 {
             decorateLocked(legacy, world, rand, new BlockPos(chunkX << 4, 0, chunkZ << 4));
         } finally {
             legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$endPopulating();
-            WorldBridge1122.mcc$releaseRegion();
+            step.close();
         }
         return true;
     }
@@ -312,13 +313,11 @@ public final class LegacyBiomes1122 {
                 level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1, z)).unwrapKey().map(k -> byModernId(k.location())).orElse(null))) {
             var own = new byte[1][];
             if (hasOwnSurface(legacy)) {
-                var world = WorldBridge1122.wrap(level);
                 var ground = OwnSurface.of(level, p -> level.getBiome(p).unwrapKey().map(k -> byModernId(k.location()) == legacy).orElse(false));
-                try {
+                try (var step = WorldBridge1122.generation(level)) {
+                    var world = step.world();
                     org.kylebeep.legacyconnector.core.LegacyModLocks.generation(org.kylebeep.legacyconnector.core.LegacyModLocks.of(legacy),
                             () -> own[0] = ownSurface(legacy, world, level.getSeed(), chunkX, chunkZ, ground));
-                } finally {
-                    WorldBridge1122.mcc$releaseRegion();
                 }
             }
             applySurface(level, chunkX, chunkZ, legacy, own[0]);
@@ -341,9 +340,8 @@ public final class LegacyBiomes1122 {
 
     static boolean hasOwnSurface(Biome legacy) {
         try {
-            return org.kylebeep.legacyconnector.util.Declared.publicMethod(legacy.getClass(), "genTerrainBlocks", legacyconnector.v1_12_2.net.minecraft.world.World.class,
-                    java.util.Random.class, legacyconnector.v1_12_2.net.minecraft.world.chunk.ChunkPrimer.class, int.class, int.class, double.class)
-                    .getDeclaringClass() != Biome.class;
+            return org.kylebeep.legacyconnector.util.Declared.publicOwner(legacy.getClass(), "genTerrainBlocks", legacyconnector.v1_12_2.net.minecraft.world.World.class,
+                    java.util.Random.class, legacyconnector.v1_12_2.net.minecraft.world.chunk.ChunkPrimer.class, int.class, int.class, double.class) != Biome.class;
         } catch (NoSuchMethodException | LinkageError e) {
             return false;
         }

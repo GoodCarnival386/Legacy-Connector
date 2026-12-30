@@ -95,7 +95,7 @@ public final class HostForwards1710 {
             Class<?> c = type;
             while (c != null && !c.getName().startsWith("legacyconnector.")) c = c.getSuperclass();
             try {
-                return c != null && c.getMethod("getBrightnessForRender", float.class).getDeclaringClass() != Entity.class;
+                return c != null && org.kylebeep.legacyconnector.util.Declared.publicOwner(c, "getBrightnessForRender", float.class) != Entity.class;
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;
             }
@@ -144,9 +144,14 @@ public final class HostForwards1710 {
         return declares(legacy, "isEntityInvulnerable") && Boolean.TRUE.equals(guarded(legacy, "isEntityInvulnerable", legacy::isEntityInvulnerable));
     }
 
-    /** {@code isInRangeToRenderDist}: how far off the mod's entity is still drawn; null when neither its class nor the game's it extends says anything of its own. */
+    /**
+     * {@code isInRangeToRenderDist}: how far off the mod's entity is still drawn; null when neither its class nor the game's it extends says anything of its
+     * own. The game's own method multiplies the distance by {@code renderDistanceWeight} (10 for every arrow), which the modern one knows nothing of: a small
+     * shot was gone after a dozen blocks.
+     */
     public static Boolean inRenderRange(Entity legacy, double distanceSq) {
-        if (!declares(legacy, "isInRangeToRenderDist", double.class) && (legacy == null || !legacy.mcc$answers("isInRangeToRenderDist"))) return null;
+        if (legacy == null || legacy.renderDistanceWeight == 1.0D && !declares(legacy, "isInRangeToRenderDist", double.class)
+                && !legacy.mcc$answers("isInRangeToRenderDist")) return null;
         return guarded(legacy, "isInRangeToRenderDist", () -> legacy.isInRangeToRenderDist(distanceSq));
     }
 

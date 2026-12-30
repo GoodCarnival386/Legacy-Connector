@@ -43,4 +43,13 @@ public final class NeighborLight1122 {
         }
         return sky << 20 | block << 4;
     }
+
+    /**
+     * For a renderer that takes the light of a block it cannot see through as 0 without asking the game: the packed light the block is drawn in while a chunk
+     * is built, or -1 where 0 is right. A block that shines was asked for its light, and one drawn at full light keeps it.
+     */
+    public static int whereSolid(BlockAndTintGetter level, BlockState state, BlockPos pos) {
+        if (!asks(state) || !state.isSolidRender(level, pos) || state.getLightEmission(level, pos) != 0 || state.emissiveRendering(level, pos)) return -1;
+        return packed(level, 0, pos, true);
+    }
 }

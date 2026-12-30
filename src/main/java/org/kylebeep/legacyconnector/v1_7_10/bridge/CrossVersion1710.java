@@ -236,10 +236,10 @@ public final class CrossVersion1710 {
     }
 
     /** Adds what other versions registered under {@code name} to a 1.7.10 lookup result (as 1.7.10 stacks, none twice). */
-    public static void addForeignOres(String name, java.util.List<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> out) {
-        if (name == null || !CrossOreDict.shared(F)) return;
+    public static boolean addForeignOres(String name, java.util.List<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> out) {
+        if (name == null || !CrossOreDict.shared(F)) return true;
         var entries = CrossOreDict.foreign(F, name);
-        if (entries.isEmpty()) return;
+        if (entries.isEmpty()) return true;
         java.util.Set<Object> have = new java.util.HashSet<>();
         for (var s : out) if (s != null && s.getItem() != null) have.add(java.util.List.of(s.getItem(), s.getItemDamage()));
         Foreign known = FOREIGN.get(name);
@@ -247,10 +247,15 @@ public final class CrossVersion1710 {
             known = new Foreign(entries, foreignStacks(entries));
             if (known.stacks.size() == entries.size()) FOREIGN.put(name, known); // else one has no 1.7.10 item yet: asked again
         }
+        boolean settled = known.stacks.size() == entries.size(); // false: another call can answer more without a new registration
         for (var s : known.stacks) {
-            if (s.getItem() == null) continue;
+            if (s.getItem() == null) {
+                settled = false;
+                continue;
+            }
             if (have.add(java.util.List.of(s.getItem(), s.getItemDamage()))) out.add(s);
         }
+        return settled;
     }
 
     /** The names other versions registered the item of a 1.7.10 stack under. */

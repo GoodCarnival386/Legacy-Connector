@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_7_10.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -124,15 +125,16 @@ class NameLookups1710Test {
     @Test
     void aNameNothingHasIsLookedForOnce() throws Exception {
         assertNull(Item.itemRegistry.getObject("item.lcNothing"));
-        assertNull(Block.blockRegistry.getObject("tile.lcNothing"));
+        assertSame(Blocks.air, Block.blockRegistry.getObject("tile.lcNothing"), "air stands for a block nobody has");
+        assertFalse(Block.blockRegistry.containsKey("tile.lcNothing"));
         assertNull(whileLocked(() -> Item.itemRegistry.getObject("item.lcNothing")));
-        assertNull(whileLocked(() -> Block.blockRegistry.getObject("tile.lcNothing")));
+        assertSame(Blocks.air, whileLocked(() -> Block.blockRegistry.getObject("tile.lcNothing")));
     }
 
     @Test
     void aNameTakenLaterIsFound() {
         assertNull(Item.itemRegistry.getObject("lctest:lateItem"));
-        assertNull(Block.blockRegistry.getObject("lctest:lateBlock"));
+        assertSame(Blocks.air, Block.blockRegistry.getObject("lctest:lateBlock"));
         assertNull(Item.itemRegistry.getObject("lctest:lateBlock"));
         Item item = ItemBridge.wrapModern("lctest:lateItem", net.minecraft.world.item.Items.BEEHIVE);
         assertSame(item, Item.itemRegistry.getObject("lctest:lateItem"));
@@ -153,7 +155,7 @@ class NameLookups1710Test {
             Thread[] asking = new Thread[4];
             for (int i = 0; i < asking.length; i++) {
                 asking[i] = new Thread(() -> {
-                    if (Block.blockRegistry.getObject(name) != null || Item.itemRegistry.getObject(name) != null) wrong.add(name + " too early");
+                    if (Block.blockRegistry.getObject(name) != Blocks.air || Item.itemRegistry.getObject(name) != null) wrong.add(name + " too early");
                     told.countDown();
                     try {
                         taken.await();
@@ -176,7 +178,7 @@ class NameLookups1710Test {
     /** A name that leads to something else from now on, as when a mod's block takes the place of another. */
     @Test
     void aNameThatMovesLeadsToTheNewOne() throws Exception {
-        assertNull(Block.blockRegistry.getObject("lctest:moved"));
+        assertSame(Blocks.air, Block.blockRegistry.getObject("lctest:moved"));
         BlockBridge.aliasName("lctest:moved", Blocks.stone);
         assertSame(Blocks.stone, whileLocked(() -> Block.blockRegistry.getObject("lctest:moved")));
         BlockBridge.aliasName("lctest:moved", Blocks.dirt);

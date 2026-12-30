@@ -26,6 +26,8 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
     private Entity legacy;
     private float width = -1.0F;
     private float height = -1.0F;
+    /** The legacy entity gave a size of its own, 0 x 0 too. No start value: the game asks for the dimensions before this class is constructed. */
+    private boolean ownSize;
 
     public LegacyEntityHost(EntityType<? extends LegacyEntityHost> type, Level level, Entity adopted) {
         super(type, level);
@@ -419,12 +421,13 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
         if (width == this.width && height == this.height) return;
         this.width = width;
         this.height = height;
+        ownSize = width >= 0 && height >= 0;
         refreshDimensions();
     }
 
     @Override
     public EntityDimensions getDimensions(Pose pose) {
-        return width > 0 ? EntityDimensions.scalable(width, height) : super.getDimensions(pose);
+        return ownSize ? EntityDimensions.scalable(width, height) : super.getDimensions(pose);
     }
 
     // ------------------------------------------------------------------ saving and spawn data
@@ -495,11 +498,10 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
         hooks.superFallState(y, onGround, (yy, g, s, p) -> super.checkFallDamage(yy, g, s, p), this);
     }
 
-    /** 1.7.10 {@code getCollisionBorderSize}: the margin added around the box when projectiles and the crosshair test it. */
+    /** 1.7.10 {@code getCollisionBorderSize}: the margin the crosshair finds the entity in around its box, a tenth of a block unless a mod says otherwise. */
     @Override
     public float getPickRadius() {
-        if (legacy != null && LegacyHookState.customBorder(legacy)) return legacy.getCollisionBorderSize();
-        return super.getPickRadius();
+        return legacy != null ? legacy.getCollisionBorderSize() : super.getPickRadius();
     }
 
     /** 1.7.10 {@code canAttackWithItem} and {@code hitByEntity}: a player's melee attack that this entity swallows. */

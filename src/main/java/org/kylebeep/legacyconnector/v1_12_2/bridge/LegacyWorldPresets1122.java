@@ -38,8 +38,7 @@ public final class LegacyWorldPresets1122 {
     public static boolean hasOwnGenerator(WorldType t) {
         if (t == null || t.mcc$owner == null) return false;
         try {
-            return Declared.publicMethod(t.getClass(), "getChunkGenerator", legacyconnector.v1_12_2.net.minecraft.world.World.class, String.class)
-                    .getDeclaringClass() != WorldType.class;
+            return Declared.publicOwner(t.getClass(), "getChunkGenerator", legacyconnector.v1_12_2.net.minecraft.world.World.class, String.class) != WorldType.class;
         } catch (ReflectiveOperationException | LinkageError e) {
             return false;
         }
@@ -49,7 +48,7 @@ public final class LegacyWorldPresets1122 {
     public static boolean hasOwnBiomeProvider(WorldType t) {
         if (t == null) return false;
         try {
-            return Declared.publicMethod(t.getClass(), "getBiomeProvider", legacyconnector.v1_12_2.net.minecraft.world.World.class).getDeclaringClass() != WorldType.class;
+            return Declared.publicOwner(t.getClass(), "getBiomeProvider", legacyconnector.v1_12_2.net.minecraft.world.World.class) != WorldType.class;
         } catch (ReflectiveOperationException | LinkageError e) {
             return false;
         }

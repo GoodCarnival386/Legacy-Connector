@@ -15,19 +15,27 @@ import org.spongepowered.asm.mixin.transformer.throwables.MixinTransformerError;
 class DeclaredTest {
     /** Loads the mod's class; for the screen it throws what the test asks for, and counts how often it was asked. */
     static final class Mod extends ClassLoader {
-        final Error onScreen;
+        final Throwable onScreen;
+        /** Of the method that takes the screen: a question for the public methods passes over a private one. */
+        final int access;
         int asked;
 
-        Mod(Error onScreen) {
+        Mod(Throwable onScreen) {
+            this(onScreen, Opcodes.ACC_PRIVATE);
+        }
+
+        Mod(Throwable onScreen, int access) {
             super(DeclaredTest.class.getClassLoader());
             this.onScreen = onScreen;
+            this.access = access;
         }
 
         @Override
         protected Class<?> findClass(String name) throws ClassNotFoundException {
             if (name.equals("testmod.Screen")) {
                 asked++;
-                throw onScreen;
+                if (onScreen instanceof RuntimeException e) throw e;
+                throw (Error) onScreen;
             }
             if (!name.equals("testmod.Tile")) throw new ClassNotFoundException(name);
             byte[] b = tile();
@@ -39,7 +47,7 @@ class DeclaredTest {
             return name.equals("testmod/Tile.class") ? new java.io.ByteArrayInputStream(tile()) : super.getResourceAsStream(name);
         }
 
-        private static byte[] tile() {
+        private byte[] tile() {
             ClassWriter cw = new ClassWriter(0);
             cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "testmod/Tile", null, "java/lang/Object", null);
             MethodVisitor init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
@@ -56,7 +64,7 @@ class DeclaredTest {
             id.visitInsn(Opcodes.IRETURN);
             id.visitMaxs(1, 1);
             id.visitEnd();
-            MethodVisitor open = cw.visitMethod(Opcodes.ACC_PRIVATE, "open", "(Ltestmod/Screen;)V", null, null);
+            MethodVisitor open = cw.visitMethod(access, "open", "(Ltestmod/Screen;)V", null, null);
             open.visitCode();
             open.visitInsn(Opcodes.RETURN);
             open.visitMaxs(0, 2);
@@ -68,6 +76,38 @@ class DeclaredTest {
 
     private static Error mixinGaveUp() {
         return new MixinTransformerError("An unexpected critical error was encountered", new RuntimeException("Attach error"));
+    }
+
+    /** The loader's own words (RuntimeDistCleaner). */
+    private static RuntimeException refusedOnAServer() {
+        return new RuntimeException("Attempted to load class testmod/Screen for invalid dist DEDICATED_SERVER");
+    }
+
+    @Test
+    void aClientClassOnAServerIsAnUnloadableType() throws Exception {
+        RuntimeException refused = refusedOnAServer();
+        Class<?> tile = new Mod(refused, Opcodes.ACC_PUBLIC).loadClass("testmod.Tile");
+        assertSame(refused, assertThrows(NoClassDefFoundError.class, () -> Declared.publicMethod(tile, "id")).getCause());
+        assertThrows(NoClassDefFoundError.class, () -> Declared.method(tile, "id"));
+        assertThrows(NoClassDefFoundError.class, () -> Declared.publicMethods(tile));
+        RuntimeException other = new IllegalStateException("something else");
+        Class<?> broken = new Mod(other, Opcodes.ACC_PUBLIC).loadClass("testmod.Tile");
+        assertSame(other, assertThrows(IllegalStateException.class, () -> Declared.publicMethod(broken, "id")));
+    }
+
+    @Test
+    void whoOverridesAMethodIsAnsweredWithoutTheOtherMethods() throws Exception {
+        for (Throwable t : new Throwable[] {refusedOnAServer(), new NoClassDefFoundError("testmod/Screen"), mixinGaveUp()}) {
+            Class<?> tile = new Mod(t, Opcodes.ACC_PUBLIC).loadClass("testmod.Tile");
+            assertThrows(Throwable.class, () -> tile.getMethod("id"), "what the plain question does");
+            assertSame(tile, Declared.publicOwner(tile, "id"));
+            assertSame(Object.class, Declared.publicOwner(tile, "toString"), "inherited");
+            assertThrows(NoSuchMethodException.class, () -> Declared.publicOwner(tile, "id", int.class));
+            assertThrows(NoSuchMethodException.class, () -> Declared.publicOwner(tile, "open", Object.class), "takes a screen");
+        }
+        assertSame(java.util.AbstractCollection.class, Declared.publicOwner(java.util.ArrayDeque.class, "containsAll", java.util.Collection.class));
+        assertSame(java.util.ArrayDeque.class.getMethod("stream").getDeclaringClass(), Declared.publicOwner(java.util.ArrayDeque.class, "stream"));
+        assertSame(java.util.Collection.class, OwnMethods.publicOwner(java.util.ArrayDeque.class, "stream"), "an interface's default");
     }
 
     @Test

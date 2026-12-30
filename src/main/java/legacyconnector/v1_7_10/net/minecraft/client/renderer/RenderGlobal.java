@@ -596,9 +596,7 @@ public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world
     }
 
     /** Frees the display lists of the chunks. The modern renderer draws from buffers of its own, and this one never made any. */
-    public void deleteAllDisplayLists() {
-        for (WorldRenderer w : worldRenderers) if (w != null) java.util.Arrays.fill(w.skipRenderPass, true); // no pass of theirs has a list to call any more
-    }
+    public void deleteAllDisplayLists() {}
 
     private int countEntitiesTotal, countEntitiesRendered, countEntitiesHidden;
     private static final java.util.regex.Pattern MCC_COUNTS = java.util.regex.Pattern.compile("E: (\\d+)/(\\d+), B: (\\d+)");

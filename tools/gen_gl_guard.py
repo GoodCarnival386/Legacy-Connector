@@ -26,7 +26,8 @@ COMPAT_ONLY = re.compile(r"gl(TexEnv|TexGen|Light|LightModel|Material|ColorMater
                          r"AreTexturesResident|GetLight|GetMaterial|GetTexEnv|GetTexGen|GetClipPlane|GetMap|GetPixelMap|GetPolygonStipple|"
                          r"CallLists|MultiTexCoord|ClientActiveTexture|LoadTransposeMatrix|MultTransposeMatrix|FogCoord|SecondaryColor|WindowPos|FogCoordPointer|SecondaryColorPointer)")
 # The render oracle's recorder hooks (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace, see docs/wiki/Development.md,
-# "Rendering oracle"): a regenerated file keeps them. Hand-written bodies of these files (GL14.glBlendFuncSeparate, GL13.glActiveTexture)
+# "Rendering oracle"): a regenerated file keeps them. Hand-written bodies of these files (GL14.glBlendFuncSeparate, GL13.glActiveTexture and
+# everything below "written by hand": texture units, secondary colour, fog coordinates, window position)
 # are not generated and must be merged back by hand after a regeneration.
 TRACE = "org.kylebeep.legacyconnector.client.renderoracle.RenderTrace"
 TRACED = {"GL11": {"glClearColor", "glClearDepth", "glCullFace", "glFrontFace", "glScissor", "glLineWidth", "glTexEnvi", "glTexEnvf",
@@ -58,6 +59,12 @@ READS = re.compile(r"gl(ReadPixels|ReadnPixels|GetTexImage|GetnTexImage|GetCompr
                    r"BlitFramebuffer|CopyBufferSubData|GetBufferSubData|CopyImageSubData)$")
 # What draws, clears or reads back a framebuffer: a RenderWorldLastEvent handler that does it gets the depth it was drawn against in 1.7.10 to 1.14.4
 DEPTH = re.compile(r"gl(ReadPixels|ReadnPixels|CopyTex(Sub)?Image[123]D|BlitFramebuffer|Draw(Range)?(Arrays|Elements)\w*|MultiDraw\w+|ClearBuffer\w+|Clear)$")
+# A copy of the framebuffer into a texture goes through glPixelTransfer while a mod has set it: the arguments of PixelDraws.copyTexture
+COPY = {"glCopyTexImage1D": "1, true, p0, p1, p2, 0, 0, 0, p3, p4, p5, 1, p6",
+        "glCopyTexImage2D": "2, true, p0, p1, p2, 0, 0, 0, p3, p4, p5, p6, p7",
+        "glCopyTexSubImage1D": "1, false, p0, p1, 0, p2, 0, 0, p3, p4, p5, 1, 0",
+        "glCopyTexSubImage2D": "2, false, p0, p1, 0, p2, p3, 0, p4, p5, p6, p7, 0",
+        "glCopyTexSubImage3D": "3, false, p0, p1, 0, p2, p3, p4, p5, p6, p7, p8, 0"}
 USING = "org.kylebeep.legacyconnector.client.WorldLastDepth.using();"
 DEFAULT = {"void": None, "int": "0", "long": "0L", "float": "0F", "double": "0D", "boolean": "false", "short": "(short) 0", "byte": "(byte) 0"}
 lines = []
@@ -88,7 +95,8 @@ for line in out.splitlines():
     elif ret == "void" and READS.match(name):
         body = f"        if (RenderSystem.isOnRenderThread()) {{\n            {FLUSH}.mcc$beforeTargetChange();\n"
         body += f"            {USING}\n" if DEPTH.match(name) else ""
-        body += f"            org.lwjgl.opengl.{cls}.{name}({call});\n        }}"
+        copied = f"if (!org.kylebeep.legacyconnector.v1_7_10.client.PixelDraws.copyTexture({COPY[name]})) " if name in COPY else ""
+        body += f"            {copied}org.lwjgl.opengl.{cls}.{name}({call});\n        }}"
     elif ret == "void" and DEPTH.match(name):
         body = f"        if (RenderSystem.isOnRenderThread()) {{\n            {USING}\n            org.lwjgl.opengl.{cls}.{name}({call});\n        }}"
     elif ret == "void":
