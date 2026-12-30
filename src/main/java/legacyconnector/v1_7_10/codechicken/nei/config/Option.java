@@ -27,6 +27,10 @@ public abstract class Option {
         NEIClientUtils.playClickSound();
     }
 
+    public GuiOptionList.OptionScrollSlot getSlot() {
+        return slot;
+    }
+
     public String fullName() {
         return namespaced(name);
     }

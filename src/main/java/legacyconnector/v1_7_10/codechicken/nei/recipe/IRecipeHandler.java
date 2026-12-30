@@ -39,9 +39,19 @@ public interface IRecipeHandler {
 
     List<PositionedStack> getIngredientStacks(int recipe);
 
-    List<PositionedStack> getOtherStacks(int recipe);
+    default List<PositionedStack> getOtherStacks(int recipe) {
+        return List.of();
+    }
 
-    PositionedStack getResultStack(int recipe);
+    default PositionedStack getResultStack(int recipe) {
+        return null;
+    }
+
+    /** The result, or for a handler without one its other stacks. */
+    default List<PositionedStack> getResultStacks(int recipe) {
+        PositionedStack result = getResultStack(recipe);
+        return result == null ? getOtherStacks(recipe) : List.of(result);
+    }
 
     void onUpdate();
 
@@ -63,4 +73,18 @@ public interface IRecipeHandler {
     boolean keyTyped(GuiRecipe gui, char c, int key, int recipe);
 
     boolean mouseClicked(GuiRecipe gui, int button, int recipe);
+
+    /** The wheel over a recipe: 1 up, -1 down. True when the handler took it. */
+    default boolean mouseScrolled(GuiRecipe gui, int scroll, int recipe) {
+        return false;
+    }
+
+    default String getHandlerId() {
+        return getClass().getName();
+    }
+
+    /** The height of a recipe that is not as high as the handler's others, 0 for those. */
+    default int getRecipeHeight(int recipe) {
+        return 0;
+    }
 }

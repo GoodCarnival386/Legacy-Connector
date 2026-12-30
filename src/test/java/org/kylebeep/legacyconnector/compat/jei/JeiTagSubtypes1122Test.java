@@ -29,8 +29,8 @@ class JeiTagSubtypes1122Test {
         var listed = cell(0, "Facing", "SideCache", "RSControl", "Energy", "Level", "Send", "Recv");
         var made = cell(0, "Energy", "Facing", "Level", "RSControl", "Recv", "Send", "SideCache");
         assertNotEquals(listed.getTagCompound().toString(), made.getTagCompound().toString(), "these two keys share a bucket of the map");
-        assertEquals(Jei1122Bridge.Subtypes.tagText(listed), Jei1122Bridge.Subtypes.tagText(made));
-        assertNotEquals(Jei1122Bridge.Subtypes.tagText(listed), Jei1122Bridge.Subtypes.tagText(cell(1, "Level", "Energy")));
-        assertEquals(ISubtypeInterpreter.NONE, Jei1122Bridge.Subtypes.tagText(new ItemStack(Items.STICK)));
+        assertEquals(Jei1122Host.Subtypes.tagText(listed), Jei1122Host.Subtypes.tagText(made));
+        assertNotEquals(Jei1122Host.Subtypes.tagText(listed), Jei1122Host.Subtypes.tagText(cell(1, "Level", "Energy")));
+        assertEquals(ISubtypeInterpreter.NONE, Jei1122Host.Subtypes.tagText(new ItemStack(Items.STICK)));
     }
 }
