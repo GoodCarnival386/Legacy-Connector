@@ -1962,6 +1962,10 @@ public abstract class EntityLivingBase extends Entity {
         }
         var l = mcc$living();
         if (l == null || !l.isUsingItem() || l.getUseItem().isEmpty()) return;
+        // EntityPlayerMP told the player's own client first (status 9: it ends the use there too)
+        if (l instanceof net.minecraft.server.level.ServerPlayer p && p.connection != null) {
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundEntityEventPacket(p, (byte) 9));
+        }
         var hand = l.getUsedItemHand();
         var using = l.getUseItem();
         var copy = using.copy();

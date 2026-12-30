@@ -324,10 +324,19 @@ public class BlockDoor extends Block {
         return legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.translateToLocal((getTranslationKey() + ".name").replaceAll("tile", "item"));
     }
 
-    /** A door that names no item of its own is an oak door, here and as a drop. */
+    /** The item of each of the game's doors; a door that names no item of its own is an oak door, here and as a drop. */
     @Override
     public legacyconnector.v1_12_2.net.minecraft.item.ItemStack getItem(World worldIn, BlockPos pos, IBlockState state) {
-        return mcc$vanilla != null ? super.getItem(worldIn, pos, state)
-                : new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.OAK_DOOR);
+        return new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(mcc$item());
+    }
+
+    private legacyconnector.v1_12_2.net.minecraft.item.Item mcc$item() {
+        if (this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.IRON_DOOR) return legacyconnector.v1_12_2.net.minecraft.init.Items.IRON_DOOR;
+        if (this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.SPRUCE_DOOR) return legacyconnector.v1_12_2.net.minecraft.init.Items.SPRUCE_DOOR;
+        if (this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.BIRCH_DOOR) return legacyconnector.v1_12_2.net.minecraft.init.Items.BIRCH_DOOR;
+        if (this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.JUNGLE_DOOR) return legacyconnector.v1_12_2.net.minecraft.init.Items.JUNGLE_DOOR;
+        if (this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.ACACIA_DOOR) return legacyconnector.v1_12_2.net.minecraft.init.Items.ACACIA_DOOR;
+        if (this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.DARK_OAK_DOOR) return legacyconnector.v1_12_2.net.minecraft.init.Items.DARK_OAK_DOOR;
+        return legacyconnector.v1_12_2.net.minecraft.init.Items.OAK_DOOR;
     }
 }

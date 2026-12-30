@@ -2438,7 +2438,11 @@ public final class ItemBridge {
             Block block = ITEM_BLOCKS.get(original);
             if (block != null) {
                 ITEM_BLOCKS.put(replacement, block);
-                if (BLOCK_ITEMS.get(block) == original) BLOCK_ITEMS.put(block, replacement);
+                if (BLOCK_ITEMS.get(block) == original) {
+                    BLOCK_ITEMS.put(block, replacement);
+                    replacement.mcc$ofItsBlock = original.mcc$ofItsBlock; // the block's number goes with it
+                    original.mcc$ofItsBlock = false;
+                }
             }
             Runnable grow = GROWERS.get(original);
             if (grow != null) GROWERS.put(replacement, grow);
