@@ -49,7 +49,7 @@ class ThrowerSpawn1710Test {
         }
 
         @Override
-        protected void onImpact(legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition hit) {}
+        public void onImpact(legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition hit) {}
 
         @Override
         public void writeSpawnData(ByteBuf data) {
