@@ -226,6 +226,10 @@ public final class LegacyModLocks {
             body.run();
             return;
         }
+        if (GeneratorLock.heldHere()) { // a worker with this mod's turn may wait for that generator: only a wait that sees the ring can give way
+            generating(lock, body);
+            return;
+        }
         lock.lock();
         try {
             body.run();
@@ -367,7 +371,7 @@ public final class LegacyModLocks {
         OwnedLock own = (OwnedLock) lock;
         Thread self = Thread.currentThread();
         if (own.isHeldByCurrentThread() && (lender == self || closing == self)) return pause(own);
-        if (isServerThread(self)) {
+        if (isServerThread(self) && !GeneratorLock.heldHere()) {
             try {
                 return own.tryLock(5, TimeUnit.SECONDS) ? own::unlock : null; // keeps its place in the line
             } catch (InterruptedException e) {
@@ -482,6 +486,70 @@ public final class LegacyModLocks {
         return false;
     }
 
+    /**
+     * The same for a ring that goes through a mod's generator: a thread that has it wants a mod's turn, whose holder waits for the generator. The one
+     * that waits for a generator needs what it makes, so one of those that wait for a turn gives way: the one with the lowest id.
+     */
+    private static boolean yieldsToGenerator(OwnedLock lock, Thread self) {
+        return !GeneratorLock.WAITS.isEmpty() && ring(turnHolders(lock), self, self.threadId(), false, new java.util.HashSet<>());
+    }
+
+    private static boolean ring(List<Thread> holders, Thread self, long lowest, boolean generator, java.util.Set<Thread> seen) {
+        for (Thread holder : holders) {
+            if (holder == self) {
+                if (generator && lowest == self.threadId()) return true;
+                continue;
+            }
+            if (seen.size() >= 64 || !seen.add(holder)) continue;
+            GeneratorLock made = GeneratorLock.WAITS.get(holder);
+            if (made != null) {
+                if (ring(made.holders(), self, lowest, true, seen)) return true;
+                continue;
+            }
+            OwnedLock next = WAITS.get(holder);
+            if (next != null && ring(turnHolders(next), self, Math.min(lowest, holder.threadId()), generator, seen)) return true;
+        }
+        return false;
+    }
+
+    /** Who has the mod's turn: the holder, and the worker it lent it to. */
+    private static List<Thread> turnHolders(OwnedLock lock) {
+        Thread owner = lock.holder(), worker = lock.lent.holder();
+        if (owner == null) return List.of();
+        return worker == null || worker == owner ? List.of(owner) : List.of(owner, worker);
+    }
+
+    /** Whether somebody who has {@code generator} stands, directly or behind others, at a monitor or lock of {@code self}. One that wants a mod's turn sees a ring itself. */
+    static boolean behindMonitorOf(GeneratorLock generator, Thread self) {
+        var threads = java.lang.management.ManagementFactory.getThreadMXBean();
+        var seen = new java.util.HashSet<Thread>();
+        var todo = new java.util.ArrayDeque<>(generator.holders());
+        while (!todo.isEmpty()) {
+            Thread thread = todo.pop();
+            if (thread == self || !seen.add(thread)) continue;
+            GeneratorLock made = GeneratorLock.WAITS.get(thread);
+            OwnedLock turn = WAITS.get(thread);
+            if (made != null || turn != null) {
+                todo.addAll(made != null ? made.holders() : turnHolders(turn));
+                continue;
+            }
+            long id = thread.threadId();
+            for (int step = 0; step < 64; step++) {
+                var info = threads.getThreadInfo(id);
+                long owner = info == null ? -1 : info.getLockOwnerId();
+                if (owner == -1) break;
+                if (owner == self.threadId()) return true;
+                id = owner;
+            }
+        }
+        return false;
+    }
+
+    static boolean holderWaitsForWorkers(GeneratorLock generator) {
+        for (Thread holder : generator.holders()) if (waitsForWorkers(holder)) return true;
+        return false;
+    }
+
     /** Stands in line for {@code lock}, {@code limit} nanoseconds at most: what gives it back, or null when the caller runs without one. */
     private static Turn turn(OwnedLock lock, long limit) {
         if (lock.isHeldByCurrentThread()) {
@@ -499,6 +567,7 @@ public final class LegacyModLocks {
     }
 
     private static Turn standInLine(OwnedLock lock, long limit) {
+        Thread self = Thread.currentThread();
         long start = System.nanoTime();
         try {
             if (lock.lent.isHeldByCurrentThread()) {
@@ -515,6 +584,7 @@ public final class LegacyModLocks {
                         lock.lent.unlock();
                     }
                     if (System.nanoTime() - start >= (holdsAny() ? Math.min(limit, lentNanos) : limit)) break;
+                    if (yieldsToGenerator(lock, self)) break;
                     parked = 0;
                     continue;
                 }
@@ -522,7 +592,7 @@ public final class LegacyModLocks {
                 if (lock.keptByServer && !lock.isHeldByCurrentThread() && keeps(lock.holder())) break;
                 // looks again soon once it was found kept: the server thread that waits for a chunk runs for a moment now and then
                 if (lock.tryLock(lock.keptByServer ? 1 : 50, TimeUnit.MILLISECONDS)) return lock::unlock;
-                if (System.nanoTime() - start >= limit || yieldsInRing(lock, Thread.currentThread())) break;
+                if (System.nanoTime() - start >= limit || yieldsInRing(lock, self) || yieldsToGenerator(lock, self)) break;
                 // a server thread that holds the lock and keeps waiting (parked: for a chunk, perhaps this one) is not
                 // going to release it; one that is running (building CustomOreGen's wireframes) or has its turn in another mod soon will
                 Thread holder = lock.holder();
