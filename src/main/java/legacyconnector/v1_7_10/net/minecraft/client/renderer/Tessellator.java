@@ -185,7 +185,7 @@ public class Tessellator {
                 v[7] = 1.0D;
             }
             // a normal written by hand (Thermal Dynamics gives every vertex of a cover icon the same one, so it is lit evenly)
-            if (raw[i * 8 + 6] != rawBefore[i * 8 + 6]) v[9] = LegacyVertices.RAW_NORMAL;
+            if (raw[i * 8 + 6] != rawBefore[i * 8 + 6]) v[9] = LegacyVertices.rawNormal(raw[i * 8 + 6]);
             if (raw[i * 8 + 7] != rawBefore[i * 8 + 7]) {
                 v[6] = raw[i * 8 + 7];
                 v[8] = 1.0D;
