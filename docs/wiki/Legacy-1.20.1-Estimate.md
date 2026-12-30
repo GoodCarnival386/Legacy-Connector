@@ -1312,3 +1312,15 @@ mixin checks it is there), so the mods' injectors apply as written. The game goe
   validation apply (`DiggerSpeed1201`; 1.19.2 rows too). NeoForge's `ModifyDefaultComponentsEvent` cannot carry it: it fires before load complete,
   when 1.20.1 script mods write the speed. Difference: stacks created before the write keep the old default Tool component (in 1.20.1 the
   speed was on the item, so every stack saw the write); at load complete such stacks exist only where a mod keeps one in a static field. Client scenario `kubejs1201-digspeed`.
+
+## 56. Registry entries through a library's registrar; FML's wrapper (issue #903)
+
+A translated mod that registers through a native library (Moonlight's `RegHelper`, any NeoForge `DeferredRegister` the library owns) never passed the
+layer's deferred register, so one failing entry ended that registrar's `RegisterEvent`, the later entries stayed unbound and common setup stopped the game.
+
+- Every supplied entry passes `RegisterEvent.register(registry, name, supplier)`: an entry with a translated mod on the failure's stack gets the same
+  plain stand-in as an entry of the mod's own register (blocks, items, mob effects; `LibraryEntries1201`, `RegisterEventStandInMixin`).
+- `ModContainer.acceptEvent` wraps what a listener throws in a `ModLoadingException` (the cause sits in its issue), so a missing API there was reported as
+  "not a missing API". `FailureAttribution1201.unwrapLoading` looks inside.
+- A start that failed no longer holds the loading screen for the 120 s of the legacy stitch event (`SetupWait1182`).
+- Library rows: Moonlight's `FuelItem`, `Utils.rayTrace` and `ClientHelper.getModel(ModelManager, ResourceLocation)` (all gone in its 1.21.1 build).

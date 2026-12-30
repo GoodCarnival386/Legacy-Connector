@@ -744,6 +744,10 @@ net/mehvahdjukaar/moonlight/api/platform/configs/ModConfigHolder	hasConfigScreen
 net/mehvahdjukaar/moonlight/api/fluids/ModFlowingFluid$Properties	copyFluid	(Lnet/minecraft/world/level/material/Fluid;)Lnet/mehvahdjukaar/moonlight/api/fluids/ModFlowingFluid$Properties;	MoonlightCompat	copyFluid	(Ljava/lang/Object;Lnet/minecraft/world/level/material/Fluid;)Ljava/lang/Object;
 # ModBucketItem(Fluid, Properties) is gone; the supplier constructor it delegated to stays
 net/mehvahdjukaar/moonlight/api/item/ModBucketItem	<init>	(Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/world/item/Item$Properties;)V	=args	MoonlightCompat.fluidSupplier@0,1	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/Item$Properties;)V
+# Moonlight 1.21.1 dropped Utils.rayTrace and ClientHelper.getModel(ModelManager, ResourceLocation) (Forge's ModelManager.getModel inside)
+net/mehvahdjukaar/moonlight/api/util/Utils	rayTrace	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ClipContext$Block;Lnet/minecraft/world/level/ClipContext$Fluid;)Lnet/minecraft/world/phys/HitResult;	MoonlightCompat	rayTrace	-
+net/mehvahdjukaar/moonlight/api/util/Utils	rayTrace	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ClipContext$Block;Lnet/minecraft/world/level/ClipContext$Fluid;D)Lnet/minecraft/world/phys/HitResult;	MoonlightCompat	rayTrace	-
+net/mehvahdjukaar/moonlight/api/platform/ClientHelper	getModel	(Lnet/minecraft/client/resources/model/ModelManager;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/resources/model/BakedModel;	ModelLocationCompat	getModel	-
 # Moonlight 1.21.1 asks whether an optional texture pack starts enabled (1.20.1: off)
 net/mehvahdjukaar/moonlight/api/platform/ClientHelper	registerOptionalTexturePack	(Lnet/minecraft/resources/ResourceLocation;)V	=args	0,false	(Lnet/minecraft/resources/ResourceLocation;Z)V
 # WoodBasedItem lost its burn time parameter in 1.21.1: the burn time goes to LegacyFuel1201 after the constructor (when the wood type burns, as in 1.20.1)

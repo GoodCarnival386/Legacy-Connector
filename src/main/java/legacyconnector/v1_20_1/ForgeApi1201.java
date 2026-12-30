@@ -1096,7 +1096,7 @@ public final class ForgeApi1201 {
      * the id is listed in the problems report ({@code stand_in}). Other
      * registries rethrow: no neutral stand-in exists for them.
      */
-    static Object standIn(net.minecraft.resources.ResourceKey<?> registry, String id, Throwable why) {
+    public static Object standIn(net.minecraft.resources.ResourceKey<?> registry, String id, Throwable why) {
         Object stub = null;
         if (registry.equals(net.minecraft.core.registries.Registries.BLOCK)) {
             stub = new net.minecraft.world.level.block.Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of());

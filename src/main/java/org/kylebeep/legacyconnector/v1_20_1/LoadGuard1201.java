@@ -841,6 +841,7 @@ public final class LoadGuard1201 {
     }
 
     static void fail(String modId, String eventName, Throwable t) {
+        t = org.kylebeep.legacyconnector.v1_20_1.migrate.FailureAttribution1201.unwrapLoading(t);
         Throwable root = t;
         while (root.getCause() != null && root.getCause() != root) root = root.getCause();
         String reason = (eventName + ": " + root.getClass().getSimpleName() + (root.getMessage() == null ? "" : ": " + root.getMessage())).replaceAll("\\s+", " ").trim();

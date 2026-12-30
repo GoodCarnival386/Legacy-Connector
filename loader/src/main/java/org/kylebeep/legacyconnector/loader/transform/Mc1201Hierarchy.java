@@ -550,6 +550,7 @@ public final class Mc1201Hierarchy {
             Map.entry(MIG + "LegacyCommandRuntimeException", "java/lang/RuntimeException"),
             Map.entry(MIG + "BlueprintCompat$BewlrBlockItem", "net/minecraft/world/item/BlockItem"),
             Map.entry(MIG + "MoonlightCompat$FuelBlockItem", "net/minecraft/world/item/BlockItem"),
+            Map.entry(MIG + "MoonlightCompat$FuelItem", "net/minecraft/world/item/Item"),
             Map.entry(MIG + "FarmersDelightCompat$KelpRollItem", "net/minecraft/world/item/Item"),
             Map.entry(MIG + "MutilCompat$ToggleableSlot", "net/neoforged/neoforge/items/SlotItemHandler"),
             Map.entry(MIG + "LegacySimpleCriterionTrigger", "net/minecraft/advancements/critereon/SimpleCriterionTrigger"),
