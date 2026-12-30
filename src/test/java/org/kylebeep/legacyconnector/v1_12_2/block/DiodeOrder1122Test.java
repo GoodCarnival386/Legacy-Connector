@@ -55,7 +55,7 @@ class DiodeOrder1122Test {
             blocks.put(AT.down(), Blocks.STONE.getDefaultState());
         }
 
-        /** Something that takes the signal and is a diode itself, turned the same way. */
+        /** A diode that takes the signal, turned the same way. */
         Circuit before(Block next) {
             blocks.put(AT.offset(blocks.get(AT).getValue(BlockRedstoneRepeater.FACING).getOpposite()), next.getDefaultState());
             return this;
@@ -118,11 +118,46 @@ class DiodeOrder1122Test {
     }
 
     @Test
-    void aRepeaterBeforeAnotherComesFirst() {
-        var on = new Circuit(new Repeater(false)).before(new Repeater(false));
-        on.input = 15;
-        assertEquals(List.of("2 ticks, -3"), on.told());
-        assertEquals(List.of("2 ticks, -3"), new Circuit(new Repeater(true)).before(new Comparator()).told());
+    void aRepeaterBeforeOneOfTheGamesComesFirst() {
+        for (Block next : List.of(Blocks.UNPOWERED_REPEATER, Blocks.POWERED_REPEATER, Blocks.UNPOWERED_COMPARATOR, Blocks.POWERED_COMPARATOR)) {
+            var on = new Circuit(new Repeater(false)).before(next);
+            on.input = 15;
+            assertEquals(List.of("2 ticks, -3"), on.told());
+            assertEquals(List.of("2 ticks, -3"), new Circuit(new Repeater(true)).before(next).told());
+        }
+    }
+
+    /** 1.12.2 asked only for its own four blocks, whatever a mod's is made from. */
+    @Test
+    void aModsDiodeInFrontChangesNothing() {
+        for (Block next : List.of(new Repeater(false), new Repeater(true), new Comparator())) {
+            var on = new Circuit(new Repeater(false)).before(next);
+            on.input = 15;
+            assertEquals(List.of("2 ticks, -1"), on.told());
+            assertEquals(List.of("2 ticks, -2"), new Circuit(new Repeater(true)).before(next).told());
+            var comparator = new Circuit(new Comparator()).before(next);
+            comparator.input = 7;
+            assertEquals(List.of("2 ticks, 0"), comparator.told());
+        }
+    }
+
+    private static final class Wire extends legacyconnector.v1_12_2.net.minecraft.block.BlockRedstoneWire {
+        static boolean connects(Block to, EnumFacing side) {
+            return canConnectTo(to.getDefaultState(), side, null, AT);
+        }
+    }
+
+    /** Dust runs to the front and the back of the game's repeater, and to every side of its comparator and of a mod's diode. */
+    @Test
+    void dustRunsToTheSidesOfAllButTheGamesRepeater() {
+        EnumFacing front = Blocks.UNPOWERED_REPEATER.getDefaultState().getValue(BlockRedstoneRepeater.FACING);
+        for (Block repeater : List.of(Blocks.UNPOWERED_REPEATER, Blocks.POWERED_REPEATER)) {
+            assertEquals(List.of(true, true, false, false), List.of(Wire.connects(repeater, front), Wire.connects(repeater, front.getOpposite()),
+                    Wire.connects(repeater, front.rotateY()), Wire.connects(repeater, null)));
+        }
+        for (Block other : List.of(Blocks.UNPOWERED_COMPARATOR, new Repeater(false), new Comparator())) {
+            assertEquals(List.of(true, true, false), List.of(Wire.connects(other, front), Wire.connects(other, front.rotateY()), Wire.connects(other, null)));
+        }
     }
 
     @Test
@@ -139,7 +174,7 @@ class DiodeOrder1122Test {
         assertEquals(List.of(), circuit.told(), "nothing in, nothing out");
         circuit.input = 7;
         assertEquals(List.of("2 ticks, 0"), circuit.told());
-        assertEquals(List.of("2 ticks, -1"), circuit.before(new Repeater(false)).told());
+        assertEquals(List.of("2 ticks, -1"), circuit.before(Blocks.UNPOWERED_REPEATER).told());
         var tile = new TileEntityComparator();
         tile.setOutputSignal(7);
         circuit.tile = tile;

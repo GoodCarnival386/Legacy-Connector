@@ -70,7 +70,8 @@ public class BlockRedstoneWire extends Block {
     protected static boolean canConnectTo(IBlockState blockState, EnumFacing side, IBlockAccess world, BlockPos pos) {
         Block block = blockState.getBlock();
         if (block instanceof BlockRedstoneWire || Block.mcc$named(block, "redstone_wire")) return true;
-        if (BlockRedstoneDiode.isDiode(blockState)) {
+        // only the game's repeaters are asked for their direction; comparators and mods' diodes answer for themselves
+        if (Block.mcc$named(block, "unpowered_repeater", "powered_repeater")) {
             if (!blockState.getPropertyKeys().contains(BlockHorizontal.FACING)) return true;
             EnumFacing facing = blockState.getValue(BlockHorizontal.FACING);
             return facing == side || facing.getOpposite() == side;
