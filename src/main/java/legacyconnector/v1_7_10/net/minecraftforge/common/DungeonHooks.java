@@ -81,6 +81,16 @@ public class DungeonHooks {
         return 0;
     }
 
+    /** What the mods changed in the list, for the game's own monster rooms. */
+    public static synchronized void mcc$changes(java.util.Map<net.minecraft.resources.ResourceLocation, Integer> out) {
+        java.util.Map<net.minecraft.resources.ResourceLocation, Integer> list = new java.util.HashMap<>();
+        for (DungeonMob mob : DUNGEON_MOBS) {
+            var type = legacyconnector.v1_7_10.net.minecraft.tileentity.MobSpawnerBaseLogic.typeFor(mob.type);
+            if (type != null) list.merge(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(type), mob.itemWeight, Integer::sum);
+        }
+        org.kylebeep.legacyconnector.core.worldgen.DungeonMobWeights.changes(list, out);
+    }
+
     public static synchronized String getRandomDungeonMob(Random rand) {
         if (DUNGEON_MOBS.isEmpty()) return "Zombie";
         DungeonMob mob = (DungeonMob) WeightedRandom.getRandomItem(rand, DUNGEON_MOBS);

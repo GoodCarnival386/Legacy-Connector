@@ -2268,6 +2268,11 @@ public final class ForgeApi1201 {
         return org.kylebeep.legacyconnector.v1_20_1.migrate.DungeonMobs1201.add(type, rate);
     }
 
+    /** {@code DungeonHooks.removeDungeonMob(type)}. */
+    public static int removeDungeonMob(net.minecraft.world.entity.EntityType<?> type) {
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.DungeonMobs1201.remove(type);
+    }
+
     /** {@code LoadingModList.getErrors()}: the loading issues of severity error (FML 4 keeps issues, not exceptions). */
     public static java.util.List<net.neoforged.fml.ModLoadingIssue> loadingErrors(net.neoforged.fml.loading.LoadingModList list) {
         return list.getModLoadingIssues().stream().filter(i -> i.severity() == net.neoforged.fml.ModLoadingIssue.Severity.ERROR).toList();

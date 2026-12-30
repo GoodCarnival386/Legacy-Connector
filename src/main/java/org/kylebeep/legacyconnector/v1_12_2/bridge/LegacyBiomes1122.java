@@ -94,11 +94,15 @@ public final class LegacyBiomes1122 {
             }
         }
         if (n > 0) LOG.info("1.12.2: generated {} mod biome(s)", n);
-        // as for 1.7.10: a biome of the default overworld joins every biome tag of its vanilla analog (is_overworld, has_structure/village_*,
+        // as for 1.7.10: a biome of the default overworld joins every biome tag of its vanilla analog (is_overworld, has_structure/mineshaft,
         // NeoForge's climate tags), so vanilla structures, spawns and other mods' biome modifiers reach it
         Map<String, String> templates = new java.util.LinkedHashMap<>();
         placed.forEach((id, analog) -> templates.put(id.toString(), "minecraft:" + analog));
         if (!templates.isEmpty()) org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyBiomes.contributeTags(out, templates);
+        java.util.Set<String> villages = new java.util.TreeSet<>();
+        for (Biome b : legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenVillage.VILLAGE_SPAWN_BIOMES) if (b != null) villages.add(BiomeBridge1122.modernId(b).toString());
+        org.kylebeep.legacyconnector.core.worldgen.VillageBiomes.contribute(out, templates, villages,
+                java.util.List.of("minecraft:plains", "minecraft:desert", "minecraft:savanna", "minecraft:taiga"));
     }
 
     /**
