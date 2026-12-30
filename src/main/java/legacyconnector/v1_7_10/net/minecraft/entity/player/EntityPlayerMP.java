@@ -303,6 +303,7 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
 
     /** The fall bookkeeping of a move the client reported ({@code NetHandlerPlayServer} called it with the vertical movement). */
     public void handleFalling(double y, boolean onGround) {
-        super.updateFallState(y, onGround);
+        ServerPlayer player = mcc$serverPlayer();
+        if (player != null) player.doCheckFallDamage(0, y, 0, onGround);
     }
 }

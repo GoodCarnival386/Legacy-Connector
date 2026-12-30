@@ -138,6 +138,8 @@ public final class ItemBridge1122 {
     public static synchronized Item listedItemOf(Block block) {
         if (block != null && block.getRegistryName() != null && "minecraft".equals(block.getRegistryName().getNamespace())
                 && WITHOUT_ITEM.contains(block.getRegistryName().getPath())) {
+            // the question lets the item of that name join its registry: worlds without written numbers count on that order
+            itemOf(block);
             Item own = BLOCK_ITEMS.get(block);
             return own != null ? own : legacyconnector.v1_12_2.net.minecraftforge.registries.GameData.mcc$plainBlockItemMap().get(block);
         }
