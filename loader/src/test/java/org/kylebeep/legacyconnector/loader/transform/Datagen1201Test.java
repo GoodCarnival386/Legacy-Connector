@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.InsnNode;
@@ -1131,5 +1132,85 @@ class Datagen1201Test implements Opcodes {
         MethodNode stub = items.methods.stream().filter(x -> x.name.equals(impl.getName())).findFirst().orElseThrow();
         assertEquals("(Lm/delight/IFoodType;Lcom/tterrag/registrate/providers/DataGenContext;Lcom/tterrag/registrate/providers/RegistrateItemModelProvider;)V", stub.desc);
         assertEquals(impl.getDesc(), stub.desc);
+    }
+
+    private static final String HELPER = "Lnet/neoforged/neoforge/common/data/ExistingFileHelper;";
+    private static final String CALLBACK = "(" + HELPER + "Ljava/lang/Object;)V";
+
+    /** {@code invokestatic owner.name(helper, Object)} with {@code helper} pushed by {@code push}. */
+    private static MethodNode caller(ClassNode n, String name, String desc, AbstractInsnNode push, String owner, String called) {
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, name, desc, null, null);
+        m.instructions.add(push);
+        m.instructions.add(new InsnNode(ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, owner, called, CALLBACK, false));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 2;
+        m.maxLocals = 1;
+        n.methods.add(m);
+        return m;
+    }
+
+    private static boolean callsAny(MethodNode m, String name) {
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c && c.name.equals(name)) return true;
+        return false;
+    }
+
+    /** Tinkers' Construct's texture command: callbacks taking a file helper (data generation) or the game's resource manager, run with a null helper. */
+    @Test
+    void callbacksTheGameRunsWithoutAFileHelperKeepTheirCode() {
+        ClassNode callback = cls("m/Textures$Callback", "java/lang/Object");
+        callback.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode accept = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "accept", CALLBACK, null, null);
+        callback.methods.add(accept);
+
+        ClassNode textures = cls("m/Textures", "java/lang/Object");
+        MethodNode run = new MethodNode(ACC_PUBLIC | ACC_STATIC, "runCallbacks", CALLBACK, null, null);
+        run.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, "m/Textures", "callback", "Lm/Textures$Callback;"));
+        run.instructions.add(new VarInsnNode(ALOAD, 0));
+        run.instructions.add(new VarInsnNode(ALOAD, 1));
+        run.instructions.add(new MethodInsnNode(INVOKEINTERFACE, "m/Textures$Callback", "accept", CALLBACK, true));
+        run.instructions.add(new InsnNode(RETURN));
+        run.maxStack = 3;
+        run.maxLocals = 2;
+        textures.methods.add(run);
+        MethodNode generatorOnly = method(textures, ACC_PUBLIC | ACC_STATIC, "onlyInDataGeneration", CALLBACK, "m/Work", "generate");
+
+        ClassNode sprites = cls("m/Sprites", "java/lang/Object");
+        MethodNode body = method(sprites, ACC_PRIVATE | ACC_STATIC, "textureCallback", CALLBACK, "m/Work", "openReader");
+        MethodNode init = new MethodNode(ACC_PUBLIC | ACC_STATIC, "init", "()Lm/Textures$Callback;", null, null);
+        init.instructions.add(new org.objectweb.asm.tree.InvokeDynamicInsnNode("accept", "()Lm/Textures$Callback;",
+                new org.objectweb.asm.Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                        "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false),
+                org.objectweb.asm.Type.getType(CALLBACK), new org.objectweb.asm.Handle(H_INVOKESTATIC, "m/Sprites", "textureCallback", CALLBACK, false),
+                org.objectweb.asm.Type.getType(CALLBACK)));
+        init.instructions.add(new InsnNode(ARETURN));
+        init.maxStack = 1;
+        sprites.methods.add(init);
+
+        ClassNode command = cls("m/Command", "java/lang/Object");
+        caller(command, "draw", "()V", new InsnNode(ACONST_NULL), "m/Textures", "runCallbacks");
+        // a real helper read from a field: data generation as before
+        caller(command, "other", "()V", new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, "m/Command", "helper", HELPER), "m/Textures", "onlyInDataGeneration");
+
+        Datagen1201.apply(List.of(callback, textures, sprites, command));
+
+        assertTrue(callback.methods.contains(accept), "the interface keeps its method");
+        assertTrue(callsAny(run, "accept"), "the callbacks are still run");
+        assertTrue(callsAny(body, "openReader"), "the lambda's code is kept");
+        assertFalse(callsAny(generatorOnly, "generate"), "a method only handed a real helper is data generation as before");
+    }
+
+    /** GTCEu's machine models: the callback interface takes the block state provider the jar builds at run time and keeps. */
+    @Test
+    void theCallbackInterfaceOfAKeptProviderKeepsItsMethod() {
+        String kept = "m/data/GTBlockstateProvider";
+        ClassNode initializer = cls("m/ModelInitializer", "java/lang/Object");
+        initializer.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode ofKept = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "configureModel", "(Lcom/tterrag/registrate/providers/DataGenContext;L" + kept + ";)V", null, null);
+        MethodNode ofShell = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "configureOther", "(Lm/data/ShellProvider;L" + kept + ";)V", null, null);
+        initializer.methods.addAll(List.of(ofKept, ofShell));
+
+        assertEquals(java.util.Set.of("m/ModelInitializer.configureModel" + ofKept.desc),
+                DatagenReached1201.ofKeptProviders(List.of(initializer), java.util.Set.of(kept), java.util.Set.of("m/data/ShellProvider")));
     }
 }

@@ -12,6 +12,6 @@ class Tooltips1192FontTest {
         // no item needed: the caller's font decides before the item is asked
         Font own = new Font(id -> null, false);
         Font fallback = new Font(id -> null, false);
-        assertSame(own, Tooltips1192.fontFor(null, own, fallback));
+        assertSame(own, Tooltips1192.getTooltipFont(own, null, fallback));
     }
 }

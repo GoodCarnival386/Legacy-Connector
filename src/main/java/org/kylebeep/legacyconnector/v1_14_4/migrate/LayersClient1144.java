@@ -13,7 +13,8 @@ import org.slf4j.LoggerFactory;
  * the matching chunk render type, as a 1.15 mod would set it with {@code RenderTypeLookup.setRenderLayer} (the setters of the 1.16.5 lane, which accept
  * the call at any time). A 1.14.4 block whose class does not override the method inherited its layer from the vanilla class it extends (a door, a bush,
  * a pane answered cutout from {@code DoorBlock.getRenderLayer()}); 1.21.1 keeps render types per block instance, so such a block gets the render types of
- * a vanilla block of that same class, or, where the game has none (a plain {@code BushBlock}), the layer 1.14.4's class answered. Other blocks are untouched.
+ * a vanilla block of that same class, or, where the game has none (a plain {@code BushBlock}), the layer 1.14.4's class answered ({@link Layers1144#classLayer}).
+ * A stair block takes the answer of the block it is made of. Other blocks are untouched.
  */
 public final class LayersClient1144 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.14.4");
@@ -78,37 +79,19 @@ public final class LayersClient1144 {
 
     private static java.util.Map<Class<?>, Block> vanillaByClass;
 
-    /** 1.14.4's {@code getRenderLayer()} of the game's block classes, read from its jar; leaves are left out (their layer follows the graphics setting). */
-    private static final java.util.Map<Class<?>, BlockLayer1144> VANILLA = new java.util.HashMap<>();
-
-    private static void vanilla(BlockLayer1144 layer, Class<?>... classes) {
-        for (Class<?> c : classes) VANILLA.put(c, layer);
-    }
-
-    static {
-        vanilla(BlockLayer1144.CUTOUT, BambooStalkBlock.class, BambooSaplingBlock.class, BaseCoralPlantTypeBlock.class, BaseRailBlock.class, BeaconBlock.class,
-                BedBlock.class, BrewingStandBlock.class, BushBlock.class, CactusBlock.class, CampfireBlock.class, ChorusFlowerBlock.class, ChorusPlantBlock.class,
-                CocoaBlock.class, ConduitBlock.class, DiodeBlock.class, DoorBlock.class, EndRodBlock.class, BaseFireBlock.class, FlowerPotBlock.class,
-                TransparentBlock.class, KelpBlock.class, KelpPlantBlock.class, LadderBlock.class, LanternBlock.class, RedStoneWireBlock.class,
-                ScaffoldingBlock.class, SpawnerBlock.class, StonecutterBlock.class, SugarCaneBlock.class, BaseTorchBlock.class, TrapDoorBlock.class,
-                TurtleEggBlock.class, VineBlock.class, WebBlock.class);
-        vanilla(BlockLayer1144.CUTOUT_MIPPED, GrassBlock.class, HopperBlock.class, IronBarsBlock.class, TripWireHookBlock.class);
-        vanilla(BlockLayer1144.TRANSLUCENT, BubbleColumnBlock.class, IceBlock.class, NetherPortalBlock.class, SlimeBlock.class, StainedGlassBlock.class,
-                StainedGlassPaneBlock.class, TripWireBlock.class);
-    }
-
     /** The layer 1.14.4's game class answered, itself or from the nearest class above it that did. */
     static BlockLayer1144 inherited(Class<?> vanilla) {
-        for (Class<?> c = vanilla; c != null; c = c.getSuperclass()) {
-            BlockLayer1144 layer = VANILLA.get(c);
-            if (layer != null) return layer;
-        }
-        return BlockLayer1144.SOLID;
+        return Layers1144.classLayer(vanilla);
     }
 
-    /** A 1.14.4 block of a vanilla class's subclass takes the render types of a vanilla block of that class when they are not just solid. */
+    /**
+     * A 1.14.4 or 1.13.2 block without a layer of its own takes the render types of a vanilla block of its vanilla class when they are not just solid,
+     * a mod's {@code new DoorBlock(...)} too. The game asks leaves itself.
+     */
     private static boolean inheritVanilla(Block block) {
-        if (!Occlusion1144.oldBlock(block.getClass())) return false;
+        if (!Occlusion1144.oldBlock(block) || block instanceof LeavesBlock) return false;
+        // stairs answered for the block they are made of, so no stair block of the game speaks for them
+        if (block instanceof StairBlock) return setLayer(block, Layers1144.vanillaLayer(block));
         Class<?> vanilla = block.getClass();
         while (vanilla != null && !vanilla.getName().startsWith("net.minecraft.")) vanilla = vanilla.getSuperclass();
         if (vanilla == null || vanilla == Block.class) return false;
@@ -120,17 +103,19 @@ public final class LayersClient1144 {
             vanillaByClass = m;
         }
         Block model = vanillaByClass.get(vanilla);
-        if (model == null) {
-            BlockLayer1144 layer = inherited(vanilla);
-            if (layer == BlockLayer1144.SOLID) return false;
-            ClientCalls1165.setBlockRenderLayer(block, type(layer));
-            return true;
-        }
+        if (model == null) return setLayer(block, inherited(vanilla));
         net.neoforged.neoforge.client.ChunkRenderTypeSet set = net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderLayers(model.defaultBlockState());
         if (set.isEmpty() || set.asList().equals(java.util.List.of(RenderType.solid()))) return false;
         synchronized (net.minecraft.client.renderer.ItemBlockRenderTypes.class) {
             net.minecraft.client.renderer.ItemBlockRenderTypes.BLOCK_RENDER_TYPES.putIfAbsent(block, set);
         }
+        return true;
+    }
+
+    /** False when the layer is solid, which a block is drawn in without being told. */
+    private static boolean setLayer(Block block, BlockLayer1144 layer) {
+        if (layer == BlockLayer1144.SOLID) return false;
+        ClientCalls1165.setBlockRenderLayer(block, type(layer));
         return true;
     }
 }

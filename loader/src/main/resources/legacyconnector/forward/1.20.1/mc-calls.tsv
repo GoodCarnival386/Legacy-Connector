@@ -182,6 +182,9 @@ net/minecraft/core/Registry	registryKeySet	()Ljava/util/Set;	HolderCompat	regist
 net/minecraft/core/Registry	get	(Lnet/minecraft/resources/ResourceKey;)Ljava/lang/Object;	HolderCompat	registryGet	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceKey;)Ljava/lang/Object;
 net/minecraft/core/Registry	get	(Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;	HolderCompat	registryGet	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;
 net/minecraft/core/Registry	containsKey	(Lnet/minecraft/resources/ResourceLocation;)Z	HolderCompat	registryContainsKey	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Z
+net/minecraft/core/DefaultedRegistry	containsKey	(Lnet/minecraft/resources/ResourceLocation;)Z	HolderCompat	registryContainsKey	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Z
+net/minecraft/core/MappedRegistry	containsKey	(Lnet/minecraft/resources/ResourceLocation;)Z	HolderCompat	registryContainsKey	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Z
+net/minecraft/core/WritableRegistry	containsKey	(Lnet/minecraft/resources/ResourceLocation;)Z	HolderCompat	registryContainsKey	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Z
 net/minecraft/core/Registry	getOptional	(Lnet/minecraft/resources/ResourceKey;)Ljava/util/Optional;	HolderCompat	registryGetOptional	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceKey;)Ljava/util/Optional;
 # the two effect swirls are types of the layer that keep their old names (EffectParticles1201); super calls stay
 net/minecraft/core/Registry	getKey	(Ljava/lang/Object;)Lnet/minecraft/resources/ResourceLocation;@virtual	EffectParticles1201	registryKey	(Lnet/minecraft/core/Registry;Ljava/lang/Object;)Lnet/minecraft/resources/ResourceLocation;
@@ -2275,6 +2278,8 @@ net/minecraft/client/gui/components/AbstractSelectionList	renderListItems	(Lcom/
 # private methods reached through mixin invokers whose shape 1.21.1 changed: Forge's instance canBurn (1.21.1: static, recipe holder and furnace); clouds built on a Tesselator
 net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	canBurn	(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/crafting/Recipe;Lnet/minecraft/core/NonNullList;I)Z	ReshapedInvokers1201	furnaceCanBurn	-
 net/minecraft/client/renderer/LevelRenderer	buildClouds	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;DDDLnet/minecraft/world/phys/Vec3;)Lcom/mojang/blaze3d/vertex/MeshData;@virtual	=args	CompatBufferBuilder.tesselatorOf@0,1,2,3,4	(Lcom/mojang/blaze3d/vertex/Tesselator;DDDLnet/minecraft/world/phys/Vec3;)Lcom/mojang/blaze3d/vertex/MeshData;
+net/minecraft/client/renderer/LevelRenderer	buildSkyDisc	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;F)Lcom/mojang/blaze3d/vertex/MeshData;	=args	CompatBufferBuilder.tesselatorOf@0,1	(Lcom/mojang/blaze3d/vertex/Tesselator;F)Lcom/mojang/blaze3d/vertex/MeshData;
+net/minecraft/client/renderer/LevelRenderer	drawStars	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)Lcom/mojang/blaze3d/vertex/MeshData;	=args	CompatBufferBuilder.tesselatorOf@0	(Lcom/mojang/blaze3d/vertex/Tesselator;)Lcom/mojang/blaze3d/vertex/MeshData;
 # 1.20.1's RenderChunk.beginLayer started a chunk layer buffer (block quads); 1.21.1's section compiler starts its own and the section has no such method
 net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection	beginLayer	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)V	ReshapedInvokers1201	beginLayer	-
 # authlib 4 -> 6 (1.20.2+): response classes became records (accessors without get), errors throw, textures are a record (AuthlibCompat)
@@ -3279,3 +3284,14 @@ net/minecraft/world/level/storage/loot/LootTable	removePool	(Ljava/lang/String;)
 net/minecraft/world/item/CreativeModeTab	<init>	(Lnet/minecraft/world/item/CreativeModeTab$Row;ILnet/minecraft/world/item/CreativeModeTab$Type;Lnet/minecraft/network/chat/Component;Ljava/util/function/Supplier;Lnet/minecraft/world/item/CreativeModeTab$DisplayItemsGenerator;)V	=args	MiscCompat.tabBuilder@0+1+2+3+4+5	(Lnet/minecraft/world/item/CreativeModeTab$Builder;)V
 # the server list of the multiplayer screen took its top and bottom, like the other lists
 net/minecraft/client/gui/screens/multiplayer/ServerSelectionList	<init>	(Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/Minecraft;IIIII)V	=args	0,1,2,Round12ClientCompat.listHeight@3+4+5,4,6	(Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/Minecraft;IIII)V
+# BlockMath.getUVLockTransform lost its last argument, the text of a warning
+net/minecraft/core/BlockMath	getUVLockTransform	(Lcom/mojang/math/Transformation;Lnet/minecraft/core/Direction;Ljava/util/function/Supplier;)Lcom/mojang/math/Transformation;	=pop	-	(Lcom/mojang/math/Transformation;Lnet/minecraft/core/Direction;)Lcom/mojang/math/Transformation;
+# a generator that hands the terrain to another one: 1.21.1 takes no executor
+net/minecraft/world/level/chunk/ChunkGenerator	fillFromNoise	(Ljava/util/concurrent/Executor;Lnet/minecraft/world/level/levelgen/blending/Blender;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/concurrent/CompletableFuture;	=args	1,2,3,4	(Lnet/minecraft/world/level/levelgen/blending/Blender;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/concurrent/CompletableFuture;
+# Forge's Block.dropResources with its dropXp flag (a laser that keeps the experience)
+net/minecraft/world/level/block/Block	dropResources	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Z)V	BlockDrops1201	dropResources	-
+# super(fluid, amount, tag) of a mod's own FluidStack: the plain row names a factory
+net/neoforged/neoforge/fluids/FluidStack	<init>	(Lnet/minecraft/world/level/material/Fluid;ILnet/minecraft/nbt/CompoundTag;)V@special	=args	ApiCompat.fluidHolder@0,1,ApiCompat.customDataPatch@2	(Lnet/minecraft/core/Holder;ILnet/minecraft/core/component/DataComponentPatch;)V
+# The brand: Forge's own answers, which mods compare with the loaders they know.
+net/minecraft/client/ClientBrandRetriever	getClientModName	()Ljava/lang/String;	Brand1201	client	-
+net/minecraft/server/MinecraftServer	getServerModName	()Ljava/lang/String;	Brand1201	server	-

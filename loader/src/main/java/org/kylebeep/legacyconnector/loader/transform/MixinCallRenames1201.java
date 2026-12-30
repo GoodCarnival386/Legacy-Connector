@@ -46,7 +46,7 @@ final class MixinCallRenames1201 {
                 for (AnnotationNode a : list) {
                     if (InjectionRepair.isInjector(a.desc)) {
                         n += selectors(node, m, a, targets, idx, t, notes);
-                        n += points(node, m, a, idx, t, notes);
+                        if (!pointHasRow(a, targets)) n += points(node, m, a, idx, t, notes);
                     } else if (a.desc.equals(OVERWRITE) && (a.values == null || !a.values.contains("aliases"))) {
                         n += overwrite(node, m, targets.get(0), idx, t, notes);
                     }
@@ -54,6 +54,22 @@ final class MixinCallRenames1201 {
             }
         }
         return n;
+    }
+
+    /** Whether an S row, written with the call's old name, says where this injection's point went: the call keeps that name for it. */
+    private static boolean pointHasRow(AnnotationNode a, List<String> targets) {
+        String point = InjectionRepair.point(a);
+        if (point == null || a.values == null) return false;
+        int i = a.values.indexOf("method");
+        Object value = i < 0 ? null : a.values.get(i + 1);
+        if (value == null) return false;
+        for (Object o : value instanceof List<?> l ? l : List.of(value)) {
+            Matcher sel = o instanceof String s ? SELECTOR.matcher(s) : null;
+            if (sel == null || !sel.matches()) continue;
+            List<String> owners = sel.group(1) == null ? targets : List.of(sel.group(1).substring(1, sel.group(1).length() - 1));
+            for (String owner : owners) if (!TargetRemap.scopedAll(owner, sel.group(2), sel.group(3), point, InjectionRepair.pointOrdinal(a)).isEmpty()) return true;
+        }
+        return false;
     }
 
     private static int selectors(ClassNode node, MethodNode m, AnnotationNode a, List<String> targets, HostIndex idx, Mc1201Tables t, List<String> notes) {
