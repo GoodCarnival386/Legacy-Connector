@@ -36,6 +36,7 @@ public final class ClientGui1122 {
         if (menu.clientGui() instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiEnchantment table) table.mcc$title(title.getString());
         var screen = new LegacyContainerScreen1122(menu, inv, title);
         GuiScreen plain = PLAIN.remove(menu);
+        if (plain == null) ScreenEvents1122.openedByServer(screen);
         if (plain != null) {
             Minecraft mc = Minecraft.getInstance();
             mc.execute(() -> {
