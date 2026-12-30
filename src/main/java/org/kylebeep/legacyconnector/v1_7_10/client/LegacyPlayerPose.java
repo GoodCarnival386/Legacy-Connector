@@ -8,6 +8,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.EventBridge1710;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -26,7 +27,9 @@ public final class LegacyPlayerPose {
     private LegacyPlayerPose() {}
 
     public static void apply(Player player, PlayerModel<?> body, float swing, float amount, float age, float yaw, float pitch) {
-        if (failures > 20 || !wanted(player)) return;
+        if (failures > 20) return;
+        ModelBiped shown = EventBridge1710.shownPlayerModel();
+        if (!wanted(player) && !raised(shown)) return;
         try {
             if (hooked == null) {
                 hooked = new ModelBiped(0.0F);
@@ -42,6 +45,7 @@ public final class LegacyPlayerPose {
                 HeldPose1710.apply(m, player);
                 m.heldItemLeft = player.getOffhandItem().isEmpty() ? 0 : 1;
             }
+            raise(shown, hooked);
             // both start from the same state: a hook may move a part the vanilla pose never resets
             reset(hooked, plain);
             showAll(hooked);
@@ -80,6 +84,62 @@ public final class LegacyPlayerPose {
         } catch (RuntimeException | LinkageError e) {
             if (failures++ < 3) LoggerFactory.getLogger("LegacyConnector/Render").warn("Legacy pose of the player model failed", e);
         }
+    }
+
+    /**
+     * Whether a {@code RenderPlayerEvent.Pre} handler raised an arm of the player's model. 1.7.10's RenderPlayer set only {@code heldItemRight} after that
+     * event, and {@code aimedBow} only to true: a second weapon a handler puts in the left hand ({@code heldItemLeft}) or a pair of guns it aims stayed.
+     */
+    static boolean raised(ModelBiped shown) {
+        return shown != null && (shown.heldItemLeft != 0 || shown.aimedBow);
+    }
+
+    /** Gives the pose what the handler set, see {@link #raised}. */
+    static void raise(ModelBiped shown, ModelBiped posed) {
+        if (shown == null) return;
+        if (shown.heldItemLeft != 0) posed.heldItemLeft = shown.heldItemLeft;
+        posed.aimedBow |= shown.aimedBow;
+    }
+
+    private static ModelRenderer[] parts(ModelBiped m) {
+        return new ModelRenderer[] {m.bipedHead, m.bipedHeadwear, m.bipedBody, m.bipedRightArm, m.bipedLeftArm, m.bipedRightLeg, m.bipedLeftLeg};
+    }
+
+    /**
+     * Puts the legacy model where the player's model is drawn while {@code draw} runs. 1.7.10 posed the renderer's model before
+     * {@code RenderPlayerEvent.Specials}, whose handlers hang things on its parts ({@code bipedLeftArm.postRender}: a second weapon, a pack on the back).
+     */
+    public static void whilePosed(ModelBiped legacy, PlayerModel<?> modern, Runnable draw) {
+        if (legacy == null || modern == null) {
+            draw.run();
+            return;
+        }
+        ModelRenderer[] parts = parts(legacy);
+        ModelPart[] from = {modern.head, modern.hat, modern.body, modern.rightArm, modern.leftArm, modern.rightLeg, modern.leftLeg};
+        float[][] before = new float[parts.length][];
+        for (int i = 0; i < parts.length; i++) {
+            ModelRenderer p = parts[i];
+            if (p == null) continue; // a handler took it out
+            before[i] = new float[] {p.rotationPointX, p.rotationPointY, p.rotationPointZ, p.rotateAngleX, p.rotateAngleY, p.rotateAngleZ};
+            place(p, from[i].x, from[i].y, from[i].z, from[i].xRot, from[i].yRot, from[i].zRot);
+        }
+        try {
+            draw.run();
+        } finally {
+            for (int i = 0; i < parts.length; i++) {
+                float[] b = before[i];
+                if (b != null) place(parts[i], b[0], b[1], b[2], b[3], b[4], b[5]);
+            }
+        }
+    }
+
+    private static void place(ModelRenderer part, float x, float y, float z, float xRot, float yRot, float zRot) {
+        part.rotationPointX = x;
+        part.rotationPointY = y;
+        part.rotationPointZ = z;
+        part.rotateAngleX = xRot;
+        part.rotateAngleY = yRot;
+        part.rotateAngleZ = zRot;
     }
 
     /** A coremod patched the pose method, or the player wears legacy armor (whose mod may animate its wearer). */

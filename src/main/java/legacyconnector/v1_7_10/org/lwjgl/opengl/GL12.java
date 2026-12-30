@@ -60,7 +60,7 @@ public class GL12 extends org.lwjgl.opengl.GL12 {
         if (RenderSystem.isOnRenderThread()) {
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
             org.kylebeep.legacyconnector.client.WorldLastDepth.using();
-            org.lwjgl.opengl.GL12.glCopyTexSubImage3D(p0, p1, p2, p3, p4, p5, p6, p7, p8);
+            if (!org.kylebeep.legacyconnector.v1_7_10.client.PixelDraws.copyTexture(3, false, p0, p1, 0, p2, p3, p4, p5, p6, p7, p8, 0)) org.lwjgl.opengl.GL12.glCopyTexSubImage3D(p0, p1, p2, p3, p4, p5, p6, p7, p8);
         }
     }
 

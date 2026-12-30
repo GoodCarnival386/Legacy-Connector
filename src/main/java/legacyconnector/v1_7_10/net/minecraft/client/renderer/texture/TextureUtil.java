@@ -253,6 +253,7 @@ public class TextureUtil {
             org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.recordBound(real -> uploadTextureMipmap(copy, width, height, x, y, blur, clamp)); // replayed with its texture bound
             return;
         }
+        if (org.kylebeep.legacyconnector.client.OwnSpriteUploads.keep(levels, width, height, x, y)) return;
         for (int level = 0; level < levels.length; level++) {
             int w = Math.max(1, width >> level);
             int h = Math.max(1, height >> level);

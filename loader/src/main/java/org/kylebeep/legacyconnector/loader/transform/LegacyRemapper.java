@@ -661,6 +661,11 @@ public final class LegacyRemapper extends Remapper {
                 case "KHRDebug", "KHRDebugCallback", "GL43", "ARBDebugOutput", "ARBDebugOutputCallback", "AMDDebugOutput", "AMDDebugOutputCallback", "ARBBufferObject" -> {
                     return true;
                 }
+                // fixed-function calls the game's core profile has no more: the driver's own end the game. 1.7.10 and 1.12.2 reach the shims through the shim index
+                case "GL13", "GL14", "ARBMultitexture", "ARBTransposeMatrix", "ARBVertexBufferObject", "EXTCompiledVertexArray",
+                        "ARBWindowPos", "EXTSecondaryColor", "EXTFogCoord" -> {
+                    return true;
+                }
                 default -> { }
             }
         }
