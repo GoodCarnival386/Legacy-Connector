@@ -1111,6 +1111,7 @@ final class Mixin1201 {
         for (String done : AccessorNames1201.rename(node, targets, h, st.renamedAccessors))
             st.repair.notes.add("Mixin " + node.name + ": accessor/invoker " + done + " renamed, 1.21.1 has a method of that name");
         st.shadowsRetargeted += renameShadowMembers(node, targets, t);
+        st.shadowsRetargeted += renameModTargetOverrides(node, targets, h, t);
         st.shadowsRetargeted += retargetInheritedShadowFields(node, targets, h);
         st.shadowsRetargeted += retargetInheritedShadowMethods(node, targets, h);
         wrapShadowMapViews(node, targets, h, st.repair.notes);
@@ -5016,6 +5017,50 @@ final class Mixin1201 {
             }
         }
         return fields.size() + methods.size();
+    }
+
+    /**
+     * A mixin of another mod's class that overrides a method now final in 1.21.1 ({@code mc-overrides.tsv}: Aether's {@code Swet.getDimensions}, which
+     * the mod migration renames to {@code getDefaultDimensions}): the mixin's shadow, overwrite, own calls and injector selectors follow the new name.
+     * Only targets outside {@code net/minecraft} that declare the method themselves. Returns the number of names changed.
+     */
+    static int renameModTargetOverrides(ClassNode node, List<String> targets, Mc1201Hierarchy h, Mc1201Tables t) {
+        if (h == null || t == null) return 0;
+        int n = 0;
+        for (String[] row : t.overrides) {
+            if (row[3].equals("-")) continue;
+            boolean renamed = false;
+            for (String target : targets) {
+                renamed |= !target.startsWith("net/minecraft/") && h.isSubclassOf(target, row[0])
+                        && (h.declaredIn(target, row[1], row[2]) == Mc1201Hierarchy.Origin.MOD || h.declaredIn(target, row[3], row[2]) == Mc1201Hierarchy.Origin.MOD);
+            }
+            if (!renamed) continue;
+            for (MethodNode m : node.methods) {
+                for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                    if (list == null) continue;
+                    for (AnnotationNode a : list) {
+                        if (!org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) continue;
+                        List<String> selectors = org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a), names = new ArrayList<>();
+                        for (String s : selectors) names.add(s.equals(row[1]) || s.equals(row[1] + row[2]) ? row[3] + s.substring(row[1].length()) : s);
+                        if (names.equals(selectors)) continue;
+                        for (int i = 0; i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i))) a.values.set(i + 1, new ArrayList<Object>(names));
+                        n++;
+                    }
+                }
+                if (!m.name.equals(row[1]) || !m.desc.equals(row[2])) continue;
+                if (!hasAnnotation(m.visibleAnnotations, m.invisibleAnnotations, SHADOW_DESC)
+                        && !hasAnnotation(m.visibleAnnotations, m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/Overwrite;")) continue;
+                for (MethodNode user : node.methods) {
+                    if (user.instructions == null) continue;
+                    for (org.objectweb.asm.tree.AbstractInsnNode in : user.instructions) {
+                        if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(row[1]) && mi.desc.equals(row[2])) mi.name = row[3];
+                    }
+                }
+                m.name = row[3];
+                n++;
+            }
+        }
+        return n;
     }
 
     private static final String SHADOW_DESC = "Lorg/spongepowered/asm/mixin/Shadow;";

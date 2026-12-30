@@ -273,6 +273,7 @@ net/minecraft/world/entity/SpawnPlacements	register	(Lnet/minecraft/world/entity
 net/minecraft/client/gui/screens/MenuScreens	register	(Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/client/gui/screens/MenuScreens$ScreenConstructor;)V	ClientCompat	registerMenuScreen
 # --- ATM 9 run: ApiCompat / ApiCompatClient helpers (registry-aware NBT, NbtIo paths, hooks that moved) ---
 net/minecraft/world/item/ItemStack	serializeNBT	()Lnet/minecraft/nbt/CompoundTag;	ApiCompat	serializeNBT	-
+net/minecraft/core/particles/SimpleParticleType	codec	()Lcom/mojang/serialization/Codec;	ApiCompat	simpleParticleCodec	-
 net/minecraft/world/level/block/entity/BlockEntity	saveWithoutMetadata	()Lnet/minecraft/nbt/CompoundTag;	ApiCompat	saveWithoutMetadata	-
 com/mojang/serialization/DataResult	getOrThrow	(ZLjava/util/function/Consumer;)Ljava/lang/Object;	ApiCompat	getOrThrow	-
 net/minecraft/nbt/NbtIo	readCompressed	(Ljava/io/InputStream;)Lnet/minecraft/nbt/CompoundTag;	ApiCompat	readCompressed	-
