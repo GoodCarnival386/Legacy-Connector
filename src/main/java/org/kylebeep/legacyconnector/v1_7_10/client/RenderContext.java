@@ -540,7 +540,7 @@ public final class RenderContext {
         if (isolated) beginMatrixScope(s, pose);
         if (s.frames.isEmpty()) s.activeUnit = 0; // 1.7.10's renderer selected the default texture unit again every frame: a mod that left the lightmap unit active must not drop later binds (DragonAPI binds its GUI art by raw id)
         s.frames.push(new Frame(null, pose, plain(buffers), light, overlay, pose.last(), locked, kind, exactDepthState, new int[1], isolated));
-        // 1.7.10 entered renderSky with the sky fog on; a sky renderer turns it off for its sun, moon and stars
+        // 1.12.2 entered renderSky with the sky fog on; a sky renderer turns it off for its sun, moon and stars (1.7.10's had it off: enterOldState)
         if (kind == KIND_SKY) {
             s.fog = true;
             LegacyFog.beginSkyPass();
