@@ -16,10 +16,13 @@ import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenFlowers;
 import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenerator;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.GenRegionForTests;
+import org.kylebeep.legacyconnector.NumberTablesReset;
 
 /** What a biome that sets nothing had up to 1.6.4 and has in 1.7.10 (BiomeGenBase, BiomeDecorator of both). */
+@ExtendWith(NumberTablesReset.class)
 class OldBiomeDefaultsTest {
     @BeforeAll
     static void boot() throws Exception {
