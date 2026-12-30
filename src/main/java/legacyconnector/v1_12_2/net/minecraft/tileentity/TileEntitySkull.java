@@ -34,15 +34,7 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
     public void mcc$refresh() {
         if (mcc$skull == null) return;
         var state = mcc$skull.getBlockState();
-        if (state.getBlock() instanceof net.minecraft.world.level.block.AbstractSkullBlock b) {
-            var type = b.getType();
-            if (type == net.minecraft.world.level.block.SkullBlock.Types.SKELETON) skullType = 0;
-            else if (type == net.minecraft.world.level.block.SkullBlock.Types.WITHER_SKELETON) skullType = 1;
-            else if (type == net.minecraft.world.level.block.SkullBlock.Types.ZOMBIE) skullType = 2;
-            else if (type == net.minecraft.world.level.block.SkullBlock.Types.PLAYER) skullType = 3;
-            else if (type == net.minecraft.world.level.block.SkullBlock.Types.CREEPER) skullType = 4;
-            else if (type == net.minecraft.world.level.block.SkullBlock.Types.DRAGON) skullType = 5;
-        }
+        mcc$kind(org.kylebeep.legacyconnector.core.flatten.ToldByTile.headKind(state));
         if (state.hasProperty(net.minecraft.world.level.block.SkullBlock.ROTATION)) skullRotation = state.getValue(net.minecraft.world.level.block.SkullBlock.ROTATION);
         var owner = mcc$skull.getOwnerProfile();
         playerProfile = owner == null ? null : owner.gameProfile();
@@ -50,19 +42,33 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
 
     @Override
     public void mcc$from(net.minecraft.world.level.block.state.BlockState state) {
-        skullType = Math.max(0, org.kylebeep.legacyconnector.core.flatten.ToldByTile.headKind(state));
+        mcc$kind(org.kylebeep.legacyconnector.core.flatten.ToldByTile.headKind(state));
         if (state.hasProperty(net.minecraft.world.level.block.SkullBlock.ROTATION)) skullRotation = state.getValue(net.minecraft.world.level.block.SkullBlock.ROTATION);
     }
 
     @Override
     public net.minecraft.world.level.block.state.BlockState mcc$told(net.minecraft.world.level.block.state.BlockState now) {
-        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.head(now, skullType, skullRotation);
+        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.head(now, mcc$kind(), skullRotation);
+    }
+
+    /** The kind of a head this game did not have yet, which mods see as a skeleton's; 0 for the others. */
+    private int mcc$newer;
+
+    /** The kind a block says; nothing for a block that is no head of the game's (a mod's own one says it itself). */
+    private void mcc$kind(int kind) {
+        if (kind < 0) return;
+        mcc$newer = kind > 5 ? kind : 0;
+        skullType = kind > 5 ? 0 : kind;
+    }
+
+    private int mcc$kind() {
+        return skullType == 0 && mcc$newer > 0 ? mcc$newer : skullType;
     }
 
     /** What this head is goes into the game's one it is the view of: its kind is a block of its own today. */
     private void mcc$write() {
         if (mcc$skull == null) return;
-        var now = org.kylebeep.legacyconnector.core.flatten.ToldByTile.head(world == null ? null : world.mcc$access(), mcc$skull, skullType, skullRotation, playerProfile);
+        var now = org.kylebeep.legacyconnector.core.flatten.ToldByTile.head(world == null ? null : world.mcc$access(), mcc$skull, mcc$kind(), skullRotation, playerProfile);
         if (now == mcc$skull) return;
         mcc$skull = now;
         mcc$host = now;
@@ -133,6 +139,7 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
     }
 
     public void setType(int type) {
+        this.mcc$newer = 0;
         this.skullType = type;
         this.playerProfile = null;
         mcc$write();

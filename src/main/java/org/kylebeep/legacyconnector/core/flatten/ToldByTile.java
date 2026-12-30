@@ -23,7 +23,7 @@ public final class ToldByTile {
     /** By the old numbers of the kinds: on the floor, on a wall. */
     private static final Block[][] HEADS = {{Blocks.SKELETON_SKULL, Blocks.SKELETON_WALL_SKULL}, {Blocks.WITHER_SKELETON_SKULL, Blocks.WITHER_SKELETON_WALL_SKULL},
             {Blocks.ZOMBIE_HEAD, Blocks.ZOMBIE_WALL_HEAD}, {Blocks.PLAYER_HEAD, Blocks.PLAYER_WALL_HEAD}, {Blocks.CREEPER_HEAD, Blocks.CREEPER_WALL_HEAD},
-            {Blocks.DRAGON_HEAD, Blocks.DRAGON_WALL_HEAD}};
+            {Blocks.DRAGON_HEAD, Blocks.DRAGON_WALL_HEAD}, {Blocks.PIGLIN_HEAD, Blocks.PIGLIN_WALL_HEAD}}; // the last ones came later: 1.12 ends with 5, 1.7.10 with 4
 
     private ToldByTile() {}
 
@@ -97,6 +97,12 @@ public final class ToldByTile {
         return tile;
     }
 
+    /** Puts the block there that the tile entity names; the block entity that stands there then. */
+    public static BlockEntity place(LevelAccessor level, BlockPos pos, OfBlock says) {
+        BlockState now = level.getBlockState(pos), then = says.mcc$told(now);
+        return then == now ? level.getBlockEntity(pos) : put(level, pos, then);
+    }
+
     /** Writes a head's kind, turn and owner into the game's one; its block entity from now on, or the same when nothing could be written. */
     public static SkullBlockEntity head(LevelAccessor level, SkullBlockEntity skull, int kind, int turn, com.mojang.authlib.GameProfile owner) {
         if (level == null && skull.getLevel() == null && kind == 3 && owner != null) skull.setOwner(new net.minecraft.world.item.component.ResolvableProfile(owner)); // in no world: for a save
@@ -105,7 +111,12 @@ public final class ToldByTile {
         BlockState now = level.getBlockState(pos);
         if (!(now.getBlock() instanceof AbstractSkullBlock) || !(put(level, pos, head(now, kind, turn)) instanceof SkullBlockEntity head)) return skull;
         var had = head.getOwnerProfile();
-        if (kind == 3 && owner != null && (had == null || had.gameProfile() != owner)) head.setOwner(new net.minecraft.world.item.component.ResolvableProfile(owner));
+        if (kind == 3 && owner != null && (had == null || !names(had.gameProfile(), owner))) head.setOwner(new net.minecraft.world.item.component.ResolvableProfile(owner));
         return head;
+    }
+
+    /** Whether {@code owner} says nothing new: the same profile, or the same player without the skin that {@code had} knows. */
+    private static boolean names(com.mojang.authlib.GameProfile had, com.mojang.authlib.GameProfile owner) {
+        return had == owner || owner.getProperties().isEmpty() && java.util.Objects.equals(had.getId(), owner.getId()) && java.util.Objects.equals(had.getName(), owner.getName());
     }
 }

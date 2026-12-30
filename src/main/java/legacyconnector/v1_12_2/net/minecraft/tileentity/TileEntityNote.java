@@ -9,6 +9,8 @@ public class TileEntityNote extends TileEntity implements org.kylebeep.legacycon
     public byte note;
     public boolean previousRedstoneState;
     private boolean mcc$ofGame;
+    /** The note read from the block: only another one is written, the block may have been tuned since. */
+    private byte mcc$seen;
 
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound compound) {
@@ -24,6 +26,7 @@ public class TileEntityNote extends TileEntity implements org.kylebeep.legacycon
         note = compound.getByte("note");
         note = (byte) Math.max(0, Math.min(24, note));
         previousRedstoneState = compound.getBoolean("powered");
+        mcc$seen = -1;
         mcc$write();
     }
 
@@ -46,7 +49,8 @@ public class TileEntityNote extends TileEntity implements org.kylebeep.legacycon
     /** The note goes into the game's note block this is the view of. */
     private void mcc$write() {
         var level = !mcc$ofGame || world == null || pos == null ? null : world.mcc$access();
-        if (level == null || level.isClientSide()) return;
+        if (level == null || level.isClientSide() || note == mcc$seen) return;
+        mcc$seen = note;
         var p = new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ());
         var state = level.getBlockState(p);
         var then = org.kylebeep.legacyconnector.core.flatten.ToldByTile.note(state, note);
@@ -62,6 +66,7 @@ public class TileEntityNote extends TileEntity implements org.kylebeep.legacycon
         var state = level.getBlockState(new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
         mcc$ofGame = state.getBlock() instanceof net.minecraft.world.level.block.NoteBlock;
         if (state.hasProperty(net.minecraft.world.level.block.NoteBlock.NOTE)) note = state.getValue(net.minecraft.world.level.block.NoteBlock.NOTE).byteValue();
+        mcc$seen = note;
         if (state.hasProperty(net.minecraft.world.level.block.NoteBlock.POWERED)) previousRedstoneState = state.getValue(net.minecraft.world.level.block.NoteBlock.POWERED);
     }
 

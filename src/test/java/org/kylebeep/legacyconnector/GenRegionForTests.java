@@ -34,6 +34,8 @@ public class GenRegionForTests extends WorldGenRegion {
     private static class Chunk extends ProtoChunk {
         /** Whether it holds block entities ({@link GenRegionForTests#withTiles}). */
         private boolean tiles;
+        /** Whether a write asks for one ({@link GenRegionForTests#withTiles(int, int)}). */
+        private boolean wanted;
 
         Chunk(ChunkPos pos) {
             super(pos, net.minecraft.world.level.chunk.UpgradeData.EMPTY, sections(), new net.minecraft.world.ticks.ProtoChunkTicks<>(),
@@ -102,6 +104,13 @@ public class GenRegionForTests extends WorldGenRegion {
         return this;
     }
 
+    /** The same for another chunk, whose block entities are made as in the game: a write leaves a note that one is wanted, the first question makes it. */
+    public GenRegionForTests withTiles(int x, int z) {
+        var chunk = (Chunk) getChunk(x, z);
+        chunk.tiles = chunk.wanted = true;
+        return this;
+    }
+
     /** The biome everywhere; null: none is asked for. */
     public net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome;
 
@@ -138,6 +147,14 @@ public class GenRegionForTests extends WorldGenRegion {
         if (before != null && before.hasBlockEntity() && !state.hasBlockEntity()) getChunk(pos).removeBlockEntity(pos);
         // generators' reads go past the region to the chunk's sections
         ChunkAccess chunk = getChunk(pos);
+        if (state.hasBlockEntity() && chunk instanceof Chunk c && c.wanted) {
+            var later = new net.minecraft.nbt.CompoundTag();
+            later.putInt("x", pos.getX());
+            later.putInt("y", pos.getY());
+            later.putInt("z", pos.getZ());
+            later.putString("id", "DUMMY");
+            chunk.setBlockEntityNbt(later);
+        }
         chunk.getSection(chunk.getSectionIndex(pos.getY())).setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state, false);
         return true;
     }

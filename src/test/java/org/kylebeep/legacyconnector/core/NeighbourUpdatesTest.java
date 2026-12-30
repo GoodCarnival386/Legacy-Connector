@@ -113,4 +113,17 @@ class NeighbourUpdatesTest {
         }
         assertTrue(sum / 4096 > 1200 && sum / 4096 < 1530, "" + sum / 4096);
     }
+
+    /** A building that reaches past the land being generated: its wall there waits, so nobody can say yet that the torch on it has none. */
+    @Test
+    void whatHangsOnABlockThatWaitsStays() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        var torch = net.minecraft.world.level.block.Blocks.WALL_TORCH.defaultBlockState().setValue(net.minecraft.world.level.block.WallTorchBlock.FACING, net.minecraft.core.Direction.WEST);
+        var region = org.kylebeep.legacyconnector.GenRegionForTests.empty();
+        for (int x : new int[] {20, 31}) region.setBlock(new BlockPos(x, 64, 5), torch, 2);
+        NeighbourUpdates.toldInRegion(region, new BlockPos(20, 64, 5));
+        NeighbourUpdates.toldInRegion(region, new BlockPos(31, 64, 5));
+        assertTrue(region.getBlockState(new BlockPos(20, 64, 5)).isAir(), "nothing there and nothing waits");
+        assertEquals(torch, region.getBlockState(new BlockPos(31, 64, 5)), "chunk 2, 0 is past the land");
+    }
 }

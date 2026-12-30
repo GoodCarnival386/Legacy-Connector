@@ -56,8 +56,9 @@ public class TileEntityFlowerPot extends TileEntity implements org.kylebeep.lega
 
     @Override
     public void mcc$from(net.minecraft.world.level.block.state.BlockState state) {
-        var plant = state.getBlock() instanceof net.minecraft.world.level.block.FlowerPotBlock pot ? pot.getPotted() : null;
-        ItemStack legacy = plant == null || plant == net.minecraft.world.level.block.Blocks.AIR ? null
+        if (!(state.getBlock() instanceof net.minecraft.world.level.block.FlowerPotBlock pot)) return; // a mod's own pot says it itself
+        var plant = pot.getPotted();
+        ItemStack legacy = plant == net.minecraft.world.level.block.Blocks.AIR ? null
                 : org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(new net.minecraft.world.item.ItemStack(plant));
         flowerPotItem = legacy == null || legacy.isEmpty() ? null : legacy.getItem();
         flowerPotData = legacy == null || legacy.isEmpty() ? 0 : legacy.mcc$rawDamage();

@@ -2529,9 +2529,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }, be -> {
             // the stand-in is looked up again: the populator may have replaced it by setTileEntity
             Object stand = org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.standIn(r.getLevel(), p);
-            if (be == null) {
-                if (stand instanceof TileEntity te) org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(r.getLevel()).setTileEntity(pos, te); // a pot or a note block
-            } else if (stand instanceof TileEntity te && attachStandIn(be, te)) {
+            if (stand instanceof TileEntity te && attachStandIn(be, te, r.getLevel().registryAccess())) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/WorldGen").info("Deferred tile entity {} attached to the block entity at {}", te.getClass().getName(), be.getBlockPos());
             }
         }, modernState -> {
@@ -2539,13 +2537,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (!(org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.standIn(r.getLevel(), p) instanceof TileEntity te)
                     || !(modernState.getBlock() instanceof net.minecraft.world.level.block.EntityBlock provider)) return null;
             var detached = provider.newBlockEntity(p.immutable(), modernState);
-            return detached != null && attachStandIn(detached, te) ? detached.saveCustomOnly(r.getLevel().registryAccess()) : null;
+            return detached != null && attachStandIn(detached, te, r.getLevel().registryAccess()) ? detached.saveCustomOnly(r.getLevel().registryAccess()) : null;
         });
         return tile instanceof TileEntity te ? te : null;
     }
 
     /** Whether the block entity took what the stand-in holds. */
-    private static boolean attachStandIn(net.minecraft.world.level.block.entity.BlockEntity be, TileEntity stand) {
+    private static boolean attachStandIn(net.minecraft.world.level.block.entity.BlockEntity be, TileEntity stand, net.minecraft.core.HolderLookup.Provider registries) {
         if (be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity host) {
             host.mcc$loadFrom(stand);
         } else if (stand instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityLockableLoot loot) {
@@ -2566,9 +2564,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         } else {
             // a head, a sign, a spawner, a bed: whatever its tag says
             var level = be.getLevel();
-            var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-            return (level != null || server != null) && org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.fill(level == null ? null
-                    : org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level), be, stand, level != null ? level.registryAccess() : server.registryAccess());
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.fill(level == null ? null
+                    : org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level), be, stand, registries);
         }
         return true;
     }

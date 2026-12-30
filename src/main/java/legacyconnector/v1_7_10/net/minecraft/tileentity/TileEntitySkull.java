@@ -16,19 +16,33 @@ public class TileEntitySkull extends TileEntity implements org.kylebeep.legacyco
 
     @Override
     public void mcc$from(net.minecraft.world.level.block.state.BlockState state) {
-        skullType = Math.max(0, org.kylebeep.legacyconnector.core.flatten.ToldByTile.headKind(state));
+        mcc$kind(org.kylebeep.legacyconnector.core.flatten.ToldByTile.headKind(state));
         if (state.hasProperty(net.minecraft.world.level.block.SkullBlock.ROTATION)) skullRotation = state.getValue(net.minecraft.world.level.block.SkullBlock.ROTATION);
     }
 
     @Override
     public net.minecraft.world.level.block.state.BlockState mcc$told(net.minecraft.world.level.block.state.BlockState now) {
-        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.head(now, skullType, skullRotation);
+        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.head(now, mcc$kind(), skullRotation);
+    }
+
+    /** The kind of a head this game did not have yet, which mods see as a skeleton's; 0 for the others. */
+    private int mcc$newer;
+
+    /** The kind a block says; nothing for a block that is no head of the game's (a mod's own one says it itself). */
+    private void mcc$kind(int kind) {
+        if (kind < 0) return;
+        mcc$newer = kind > 4 ? kind : 0;
+        skullType = kind > 4 ? 0 : kind;
+    }
+
+    private int mcc$kind() {
+        return skullType == 0 && mcc$newer > 0 ? mcc$newer : skullType;
     }
 
     /** What this head is goes into the game's one: its kind is a block of its own today. */
     private void mcc$write() {
         if (mcc$skull == null) return;
-        var now = org.kylebeep.legacyconnector.core.flatten.ToldByTile.head(worldObj == null ? null : worldObj.mcc$level(), mcc$skull, skullType, skullRotation, field_152110_j);
+        var now = org.kylebeep.legacyconnector.core.flatten.ToldByTile.head(worldObj == null ? null : worldObj.mcc$level(), mcc$skull, mcc$kind(), skullRotation, field_152110_j);
         if (now == mcc$skull) return;
         mcc$skull = now;
         mcc$host = now;
@@ -42,14 +56,7 @@ public class TileEntitySkull extends TileEntity implements org.kylebeep.legacyco
     public void mcc$sync(net.minecraft.world.level.block.entity.SkullBlockEntity be) {
         mcc$skull = be;
         var state = be.getBlockState();
-        if (state.getBlock() instanceof net.minecraft.world.level.block.AbstractSkullBlock skull) {
-            var type = skull.getType();
-            if (type == net.minecraft.world.level.block.SkullBlock.Types.SKELETON) skullType = 0;
-            else if (type == net.minecraft.world.level.block.SkullBlock.Types.WITHER_SKELETON) skullType = 1;
-            else if (type == net.minecraft.world.level.block.SkullBlock.Types.ZOMBIE) skullType = 2;
-            else if (type == net.minecraft.world.level.block.SkullBlock.Types.PLAYER) skullType = 3;
-            else if (type == net.minecraft.world.level.block.SkullBlock.Types.CREEPER) skullType = 4;
-        }
+        mcc$kind(org.kylebeep.legacyconnector.core.flatten.ToldByTile.headKind(state));
         if (state.hasProperty(net.minecraft.world.level.block.SkullBlock.ROTATION)) skullRotation = state.getValue(net.minecraft.world.level.block.SkullBlock.ROTATION);
         var owner = be.getOwnerProfile();
         field_152110_j = skullType == 3 && owner != null ? owner.gameProfile() : null;
@@ -57,6 +64,7 @@ public class TileEntitySkull extends TileEntity implements org.kylebeep.legacyco
 
     /** {@code func_152107_a}: sets the head type (and forgets the player profile). */
     public void func_152107_a(int type) {
+        this.mcc$newer = 0;
         this.skullType = type;
         this.field_152110_j = null;
         mcc$write();
@@ -90,6 +98,7 @@ public class TileEntitySkull extends TileEntity implements org.kylebeep.legacyco
 
     /** 1.7.2: head type and player name. */
     public void func_145905_a(int type, String owner) {
+        this.mcc$newer = 0;
         this.skullType = type;
         this.field_152110_j = owner == null || owner.isEmpty() ? null : mcc$named(owner);
         mcc$write();
@@ -119,8 +128,7 @@ public class TileEntitySkull extends TileEntity implements org.kylebeep.legacyco
         tag.setByte("Rot", (byte) (skullRotation & 255));
         if (field_152110_j != null) {
             NBTTagCompound owner = new NBTTagCompound();
-            if (field_152110_j.getName() != null && !field_152110_j.getName().isEmpty()) owner.setString("Name", field_152110_j.getName());
-            if (field_152110_j.getId() != null && !net.minecraft.Util.NIL_UUID.equals(field_152110_j.getId())) owner.setString("Id", field_152110_j.getId().toString());
+            legacyconnector.v1_7_10.net.minecraft.nbt.NBTUtil.writeGameProfileToNBT(owner, field_152110_j);
             tag.setTag("Owner", owner);
         }
     }
@@ -132,15 +140,7 @@ public class TileEntitySkull extends TileEntity implements org.kylebeep.legacyco
         skullRotation = tag.getByte("Rot");
         if (skullType == 3) {
             if (tag.hasKey("Owner", 10)) {
-                NBTTagCompound owner = tag.getCompoundTag("Owner");
-                String name = owner.getString("Name");
-                java.util.UUID id = net.minecraft.Util.NIL_UUID;
-                try {
-                    if (owner.hasKey("Id", 8)) id = java.util.UUID.fromString(owner.getString("Id"));
-                } catch (IllegalArgumentException ignored) {
-                    // not a uuid: the profile is known by name only
-                }
-                field_152110_j = name.isEmpty() && id.equals(net.minecraft.Util.NIL_UUID) ? null : new GameProfile(id, name);
+                field_152110_j = legacyconnector.v1_7_10.net.minecraft.nbt.NBTUtil.readGameProfileFromNBT(tag.getCompoundTag("Owner"));
             } else if (tag.hasKey("ExtraType", 8) && !tag.getString("ExtraType").isEmpty()) {
                 field_152110_j = mcc$named(tag.getString("ExtraType"));
             }

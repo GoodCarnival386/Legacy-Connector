@@ -105,7 +105,18 @@ public final class NeighbourUpdates {
     public static void toldInRegion(LevelAccessor level, BlockPos pos) {
         if (level.isOutsideBuildHeight(pos) || !level.hasChunksAt(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) return;
         BlockState state = level.getBlockState(pos), now = told(state, level, pos);
-        if (now != state) level.setBlock(pos, now, Block.UPDATE_CLIENTS);
+        if (now != state && standsAlone(level, pos)) level.setBlock(pos, now, Block.UPDATE_CLIENTS);
+    }
+
+    /** Whether all around it is there already: past the land being generated stands what was there before, and the building's own wall or other half waits. */
+    private static boolean standsAlone(LevelAccessor level, BlockPos pos) {
+        if (!(level instanceof net.minecraft.server.level.WorldGenRegion region)) return true;
+        for (Direction side : SHAPE_ORDER) {
+            BlockPos beside = pos.relative(side);
+            if (!org.kylebeep.legacyconnector.core.worldgen.RegionChunks.writable(region, beside.getX() >> 4, beside.getZ() >> 4)
+                    || org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.waitingInReach(region.getLevel(), beside) != null) return false;
+        }
+        return true;
     }
 
     /**

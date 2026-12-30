@@ -237,4 +237,78 @@ class ToldByTileTest {
                 Blocks.AIR.defaultBlockState()}) assertEquals(then, ToldByTile.stays(Blocks.STONE.defaultBlockState(), then));
         assertEquals(Blocks.AIR.defaultBlockState(), ToldByTile.stays(head, Blocks.AIR.defaultBlockState()));
     }
+
+    private static final BlockPos THERE = AT.above(2);
+
+    /** A head that a 1.7.10 game or 1.12.2 had no number for is a skeleton's to the mod, and stays what it is when the mod turns it. */
+    @org.junit.jupiter.api.Test
+    void aHeadOfALaterGameIsTurnedAndStaysThatHead() throws Exception {
+        for (var block : new net.minecraft.world.level.block.Block[] {Blocks.DRAGON_HEAD, Blocks.PIGLIN_HEAD}) {
+            var level = level(block.defaultBlockState(), false);
+            var tile = (legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySkull) old(level).getTileEntity(5, 64, 5);
+            assertEquals(0, tile.getSkullType());
+            tile.func_145903_a(5);
+            assertEquals(block.defaultBlockState().setValue(SkullBlock.ROTATION, 5), level.getBlockState(AT));
+            tile.func_152107_a(0);
+            assertSame(Blocks.SKELETON_SKULL, level.getBlockState(AT).getBlock());
+        }
+        var level = level(Blocks.PIGLIN_HEAD.defaultBlockState(), false);
+        var tile = (legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySkull) new legacyconnector.v1_12_2.net.minecraft.world.World(level) {}
+                .getTileEntity(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(5, 64, 5));
+        assertEquals(0, tile.getSkullType());
+        tile.setSkullRotation(5);
+        assertEquals(Blocks.PIGLIN_HEAD.defaultBlockState().setValue(SkullBlock.ROTATION, 5), level.getBlockState(AT));
+        tile.setType(0);
+        assertSame(Blocks.SKELETON_SKULL, level.getBlockState(AT).getBlock());
+    }
+
+    /** A frame carries a player's head: pick the tile entity up, write the block elsewhere, put the tile entity there. */
+    private static BlocksLevel carried() throws Exception {
+        var level = level(Blocks.PLAYER_HEAD.defaultBlockState().setValue(SkullBlock.ROTATION, 9), false);
+        var head = (net.minecraft.world.level.block.entity.SkullBlockEntity) level.getBlockEntity(AT);
+        var player = new com.mojang.authlib.GameProfile(new java.util.UUID(1, 2), "Somebody");
+        player.getProperties().put("textures", new com.mojang.authlib.properties.Property("textures", "skin"));
+        head.setOwner(new net.minecraft.world.item.component.ResolvableProfile(player));
+        head.getPersistentData().putInt("kept", 7);
+        level.put(THERE, Blocks.SKELETON_SKULL.defaultBlockState());
+        return level;
+    }
+
+    private static void arrived(BlocksLevel level) {
+        assertEquals(Blocks.PLAYER_HEAD.defaultBlockState().setValue(SkullBlock.ROTATION, 9), level.getBlockState(THERE));
+        var head = (net.minecraft.world.level.block.entity.SkullBlockEntity) level.getBlockEntity(THERE);
+        assertEquals("Somebody", head.getOwnerProfile().gameProfile().getName());
+        assertEquals("skin", head.getOwnerProfile().gameProfile().getProperties().get("textures").iterator().next().value());
+        assertEquals(7, head.getPersistentData().getInt("kept"));
+    }
+
+    @org.junit.jupiter.api.Test
+    void aCarriedHeadOf1710KeepsItsSkin() throws Exception {
+        var level = carried();
+        old(level).setTileEntity(5, 66, 5, old(level).getTileEntity(5, 64, 5));
+        arrived(level);
+    }
+
+    @org.junit.jupiter.api.Test
+    void aCarriedHeadOf1122KeepsItsSkin() throws Exception {
+        var level = carried();
+        var world = new legacyconnector.v1_12_2.net.minecraft.world.World(level) {};
+        world.setTileEntity(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(5, 66, 5),
+                world.getTileEntity(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(5, 64, 5)));
+        arrived(level);
+    }
+
+    /** Only a note the mod changed is written: a player may have tuned the block since the mod looked. */
+    @org.junit.jupiter.api.Test
+    void anOldNoteIsNotWrittenBack() throws Exception {
+        var level = level(Blocks.NOTE_BLOCK.defaultBlockState(), false);
+        var tile = (legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityNote) new legacyconnector.v1_12_2.net.minecraft.world.World(level) {}
+                .getTileEntity(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(5, 64, 5));
+        level.put(AT, Blocks.NOTE_BLOCK.defaultBlockState().setValue(net.minecraft.world.level.block.NoteBlock.NOTE, 9));
+        tile.markDirty();
+        assertEquals(9, level.getBlockState(AT).getValue(net.minecraft.world.level.block.NoteBlock.NOTE));
+        tile.note = 4;
+        tile.markDirty();
+        assertEquals(4, level.getBlockState(AT).getValue(net.minecraft.world.level.block.NoteBlock.NOTE));
+    }
 }

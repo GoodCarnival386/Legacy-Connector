@@ -369,10 +369,14 @@ class WaitingBlockDataTest {
         }
     }
 
+    /** An old world does not hold the region it is made for. */
+    private static final java.util.List<Object> REGIONS = new java.util.ArrayList<>();
+
     /** What is generated in chunk 0, 0 and reaches chunk 4, 5: that one is past its land. */
     private static org.kylebeep.legacyconnector.GenRegionForTests region(ServerLevel level) throws Exception {
         var region = org.kylebeep.legacyconnector.GenRegionForTests.empty();
         Allocated.set(region, org.kylebeep.legacyconnector.GenRegionForTests.class, "level", level);
+        REGIONS.add(region);
         return region;
     }
 
@@ -413,7 +417,7 @@ class WaitingBlockDataTest {
         ((legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySign) world.getTileEntity(SIGN.getX(), SIGN.getY(), SIGN.getZ())).signText[1] = "Crypt";
     }
 
-    private static void stands1710(ServerLevel level) {
+    private static void stands1710(net.minecraft.world.level.LevelReader level) {
         assertEquals(Blocks.PLAYER_HEAD.defaultBlockState().setValue(net.minecraft.world.level.block.SkullBlock.ROTATION, 5), level.getBlockState(HEAD));
         var owner = ((net.minecraft.world.level.block.entity.SkullBlockEntity) level.getBlockEntity(HEAD)).getOwnerProfile();
         assertEquals("Somebody", owner == null ? null : owner.gameProfile().getName());
@@ -440,7 +444,7 @@ class WaitingBlockDataTest {
         return new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(p.getX(), p.getY(), p.getZ());
     }
 
-    private static void stands1122(ServerLevel level) {
+    private static void stands1122(net.minecraft.world.level.LevelReader level) {
         assertEquals(Blocks.WITHER_SKELETON_WALL_SKULL.defaultBlockState(), level.getBlockState(HEAD));
         assertEquals(Blocks.POTTED_BLUE_ORCHID.defaultBlockState(), level.getBlockState(POT));
         assertEquals(17, level.getBlockState(NOTE).getValue(net.minecraft.world.level.block.NoteBlock.NOTE));
@@ -459,6 +463,48 @@ class WaitingBlockDataTest {
         generating(() -> building1122(level));
         everythingArrives(chunks);
         stands1122(level);
+    }
+
+    /** The chunk they wait for is generated: its block entities know no level yet, and the level does not have the chunk. */
+    private org.kylebeep.legacyconnector.GenRegionForTests generated(int x, int z) throws Exception {
+        var region = region(level).withTiles(x, z);
+        generating(() -> DeferredGenWrites.applyDuringGeneration(region, x, z));
+        assertEquals(0, DeferredGenWrites.pendingChunks(level).length);
+        for (BlockPos at : new BlockPos[] {HEAD, POT, NOTE, SIGN, BED}) assertSame(Blocks.AIR, level.getBlockState(at).getBlock(), "the level is asked for nothing");
+        return region;
+    }
+
+    @Test
+    void whatTilesOf1710SayIsThereInAChunkThatIsGenerated() throws Exception {
+        generating(() -> building1710(level));
+        stands1710(generated(4, 5));
+    }
+
+    @Test
+    void whatTilesOf1122SayIsThereInAChunkThatIsGenerated() throws Exception {
+        generating(() -> building1122(level));
+        stands1122(generated(4, 5));
+    }
+
+    /** A mod's own pot or head is not one of the game's blocks: what it was made with stays. */
+    @Test
+    void aBlockThatIsNoneOfTheGamesSaysNothing() {
+        var flower = legacyconnector.v1_12_2.net.minecraft.item.Item.getByNameOrId("minecraft:red_flower");
+        var pot = new legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityFlowerPot(flower, 1);
+        pot.mcc$from(Blocks.STONE.defaultBlockState());
+        assertSame(flower, pot.getFlowerPotItem());
+        var old = (legacyconnector.v1_7_10.net.minecraft.item.Item) legacyconnector.v1_7_10.net.minecraft.item.Item.itemRegistry.getObject("red_flower");
+        var pot1710 = new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFlowerPot(old, 1);
+        pot1710.mcc$from(Blocks.STONE.defaultBlockState());
+        assertSame(old, pot1710.getFlowerPotItem());
+        var head = new legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySkull();
+        head.setType(2);
+        head.mcc$from(Blocks.STONE.defaultBlockState());
+        assertEquals(2, head.getSkullType());
+        var head1710 = new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySkull();
+        head1710.func_152107_a(2);
+        head1710.mcc$from(Blocks.STONE.defaultBlockState());
+        assertEquals(2, head1710.getSkullType());
     }
 
     @Test
@@ -503,7 +549,8 @@ class WaitingBlockDataTest {
         var newer = new legacyconnector.v1_12_2.net.minecraft.world.World(region(level)) {};
         generating(() -> {
             for (int i = 0; i < states.length; i++) {
-                org.junit.jupiter.api.Assertions.assertNotNull(old.getTileEntity(POS.getX(), POS.getY() + 2 * i, POS.getZ()), states[i].toString());
+                var tile = old.getTileEntity(POS.getX(), POS.getY() + 2 * i, POS.getZ());
+                assertEquals(states[i].getBlock() instanceof net.minecraft.world.level.block.BedBlock, tile == null, "1.7.10's bed had none: " + states[i]);
                 org.junit.jupiter.api.Assertions.assertNotNull(newer.getTileEntity(at1122(POS.offset(3, 2 * i, 0))), states[i].toString());
             }
         });

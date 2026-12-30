@@ -2622,12 +2622,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             if (stand instanceof TileEntity te && be instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockEntity host) {
                 te.worldObj = null; // the generation region is gone: the host gives it the real world
                 host.replaceLegacy(te);
-            } else if (stand instanceof TileEntity te && be == null) {
-                mcc$wrap(r.getLevel()).setTileEntity(p.getX(), p.getY(), p.getZ(), te); // a pot or a note block, which has none
             } else if (stand instanceof TileEntity te) {
                 // a vanilla block entity (spawner, chest, ...) got what the populator put into the stand-in: copy it over, else
                 // everything generated past the region came out empty (Roguelike Dungeons' spawners and chests, #124)
-                copyStandIn(te, be);
+                copyStandIn(te, be, r.getLevel().registryAccess());
             }
         }, modernState -> {
             // the server saves while the block waits: the same contents as a tag, the stand-in itself stays with the queue
@@ -2642,14 +2640,14 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
                 return tag;
             }
             if (detached == null) return null;
-            copyStandIn(te, detached);
+            copyStandIn(te, detached, r.getLevel().registryAccess());
             return detached.saveCustomOnly(r.getLevel().registryAccess());
         });
         return tile instanceof TileEntity te ? te : null;
     }
 
     /** Copies what a populator put into a stand-in over to the game's own block entity. */
-    private static void copyStandIn(TileEntity te, net.minecraft.world.level.block.entity.BlockEntity be) {
+    private static void copyStandIn(TileEntity te, net.minecraft.world.level.block.entity.BlockEntity be, net.minecraft.core.HolderLookup.Provider registries) {
         try {
             TileEntity real = TileEntityBridge.viewOf(be);
             if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityMobSpawner s
@@ -2666,9 +2664,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
                 }
             } else if (be.getLevel() == null || TileEntityBridge.legacyAt(mcc$wrap(be.getLevel()), be.getBlockPos()) != null) {
                 // a head, a sign: whatever its tag says (the view knows its world, whose block a head's kind is)
-                var level = be.getLevel();
-                var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-                if (level != null || server != null) TileEntityBridge.fill(be, te, level != null ? level.registryAccess() : server.registryAccess());
+                TileEntityBridge.fill(be, te, registries);
             }
         } catch (RuntimeException | LinkageError e) {
             // keep the block entity as generated

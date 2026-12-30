@@ -559,9 +559,11 @@ public final class TileEntityBridge {
         try {
             if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest chest) chest.mcc$flush();
             else if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySign sign) sign.mcc$flush();
-            // a head's kind is its block today, which the block entity does not say
-            if (te.mcc$host != null && !(te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySkull)
-                    && org.kylebeep.legacyconnector.core.MovedBlockEntities.copy(te.mcc$host, be, registries)) return true;
+            // a head's kind is its block today, which the block entity does not say: that first, it may bring a new block entity
+            boolean head = te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySkull;
+            if (head && te.mcc$host != null && be.getLevel() != null && !be.isRemoved()
+                    && org.kylebeep.legacyconnector.core.flatten.ToldByTile.place(be.getLevel(), be.getBlockPos(), (org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock) te) instanceof net.minecraft.world.level.block.entity.SkullBlockEntity now) be = now;
+            if (te.mcc$host != null && org.kylebeep.legacyconnector.core.MovedBlockEntities.copy(te.mcc$host, be, registries) && !head) return true;
             TileEntity view = org.kylebeep.legacyconnector.core.FirstView.of(VIEWS, be, TileEntityBridge::view);
             // a class of the mod's own is no tile of this block
             if (view == null || view == te || view.getClass() != te.getClass()) return false;

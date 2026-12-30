@@ -1035,6 +1035,15 @@ public final class DeferredGenWrites {
         return n;
     }
 
+    /**
+     * The block at {@code pos} becomes the one its waiting tile names, where it is placed: the block entity of a chunk that is still made knows no level,
+     * and the level itself does not have that chunk yet. Its block entity, null for a block without one (a pot, a note block).
+     */
+    private static BlockEntity told(ServerLevel level, net.minecraft.world.level.LevelAccessor to, BlockPos pos) {
+        return standIn(level, pos) instanceof org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock says
+                ? org.kylebeep.legacyconnector.core.flatten.ToldByTile.place(to, pos, says) : to.getBlockEntity(pos);
+    }
+
     /** The waiting blocks that are another one by what their tile says (a head's kind, a bed's colour, a pot's plant, a note), as they will be placed. */
     static Map<BlockPos, BlockState> blocksOfTiles(ServerLevel level) {
         var out = new java.util.LinkedHashMap<BlockPos, BlockState>();
@@ -1204,8 +1213,8 @@ public final class DeferredGenWrites {
             try {
                 if (w.attach != null) {
                     if (replaced(level, w)) continue;
-                    BlockEntity be = region.getBlockEntity(w.pos);
-                    if (be != null || w.attach instanceof Fill && org.kylebeep.legacyconnector.core.flatten.ToldByTile.alone(region.getBlockState(w.pos))) w.attach.accept(be);
+                    BlockEntity be = w.attach instanceof Fill ? told(level, region, w.pos) : region.getBlockEntity(w.pos);
+                    if (be != null) w.attach.accept(be);
                     Map<BlockPos, Object> tiles = TILES.get(level);
                     if (tiles != null) tiles.remove(w.pos);
                     continue;
@@ -1458,8 +1467,8 @@ public final class DeferredGenWrites {
                 }
                 if (w.attach != null) {
                     if (replaced(level, w)) continue;
-                    BlockEntity be = level.getBlockEntity(w.pos);
-                    if (be != null || w.attach instanceof Fill && org.kylebeep.legacyconnector.core.flatten.ToldByTile.alone(level.getBlockState(w.pos))) w.attach.accept(be);
+                    BlockEntity be = w.attach instanceof Fill ? told(level, level, w.pos) : level.getBlockEntity(w.pos);
+                    if (be != null) w.attach.accept(be);
                     Map<BlockPos, Object> tiles = TILES.get(level);
                     if (tiles != null) tiles.remove(w.pos);
                     continue;
