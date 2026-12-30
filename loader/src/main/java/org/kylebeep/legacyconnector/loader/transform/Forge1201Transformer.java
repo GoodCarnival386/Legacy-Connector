@@ -2612,6 +2612,8 @@ public final class Forge1201Transformer {
                 if (!converted.equals(script)) coremodsConverted++;
                 coremodTexts.add(converted);
                 data = converted.getBytes(StandardCharsets.UTF_8);
+            } else if (isRefmap(name, data)) {
+                data = EMPTY_REFMAP;
             }
             outResources.put(name, data);
         }
@@ -4068,6 +4070,22 @@ public final class Forge1201Transformer {
         if (data.length > 200_000) return false;
         String s = new String(data, StandardCharsets.UTF_8);
         return s.contains("\"package\"") && (s.contains("\"refmap\"") || s.contains("\"mixins\"") || s.contains("\"client\"") || s.contains("\"server\""));
+    }
+
+    private static final byte[] EMPTY_REFMAP = "{\"mappings\":{},\"data\":{}}".getBytes(StandardCharsets.UTF_8);
+
+    /**
+     * A mixin refmap. A config's own entry for it is taken out, but a mod's mixin plugin may name the file too ({@code IMixinConfigPlugin.getRefMapperConfig}):
+     * Mixin then gave the translated annotations their 1.20.1 names back ({@code "sound"} became {@code f_119570_}) and refused the class. The file stays, empty.
+     */
+    static boolean isRefmap(String name, byte[] data) {
+        if (!name.endsWith(".json") || !name.toLowerCase(java.util.Locale.ROOT).contains("refmap")) return false;
+        try {
+            JsonObject root = JsonParser.parseString(new String(data, StandardCharsets.UTF_8)).getAsJsonObject();
+            return root.has("mappings") && root.get("mappings").isJsonObject();
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /** Mixin refmaps translate Mojang names to SRG for production; 1.21.1 runs with Mojang names, which the annotations already use. */

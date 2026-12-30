@@ -2216,7 +2216,7 @@ public final class CoremodSites {
             String[] params = parameters(l.desc);
             // only the methods of that name: the patched game called the hook itself, so another method of the class that names a client class
             // (its rendering hooks, on a dedicated server) or a class of an absent mod was never looked at
-            List<OwnMethods.Shape> named = OwnMethods.named(owner, l.name);
+            List<OwnMethods.Shape> named = translated(owner, l.name);
             OwnMethods.Shape method = null;
             for (OwnMethods.Shape m : named) {
                 if (m.sig().isStatic() == instance || m.type().parameterCount() != params.length) continue;
@@ -2236,7 +2236,7 @@ public final class CoremodSites {
                 if (n != 1) method = null;
             }
             if (method == null) {
-                LOG.debug("Coremod hook {}.{}{} was not found in the translated mod", className, l.name, l.desc);
+                LOG.warn("Coremod hook {}.{}{} was not found in the translated mod", className, l.name, l.desc);
                 return null;
             }
             // returns(Object.class): any reference type (a hook that builds an object of its own mod, e.g. an event to post)
@@ -2294,6 +2294,20 @@ public final class CoremodSites {
         }
     }
 
+    /**
+     * The hook methods a coremod's list names. A hook may carry the SRG name of the method it hooks (gloomyfolken's hook library takes the target from it:
+     * {@code func_150893_a}); the loader gives a mod's methods of such a name the readable one, so that one is looked for when the listed one is not there.
+     */
+    static List<OwnMethods.Shape> translated(Class<?> owner, String name) {
+        List<OwnMethods.Shape> named = OwnMethods.named(owner, name);
+        for (Class<?> game : new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.block.Block.class, legacyconnector.v1_12_2.net.minecraft.block.Block.class}) {
+            if (!named.isEmpty()) return named;
+            String readable = org.kylebeep.legacyconnector.compat.jdk.SrgNames.method(game, name);
+            if (readable != null) named = OwnMethods.named(owner, readable);
+        }
+        return named;
+    }
+
     /** The static no-argument method {@code <owner>.<name>()<desc>} (owner in internal form) that answers an instance hook's receiver, or null. */
     private static MethodHandle getter(String spec, Class<?> receiver) {
         int paren = spec.indexOf('(');
@@ -2306,7 +2320,7 @@ public final class CoremodSites {
             return null;
         }
         String name = spec.substring(dot + 1, paren);
-        for (OwnMethods.Shape m : OwnMethods.named(owner, name)) {
+        for (OwnMethods.Shape m : translated(owner, name)) {
             if (m.sig().isStatic() && m.type().parameterCount() == 0 && receiver.isAssignableFrom(m.type().returnType())) return m.handle();
         }
         return null;
