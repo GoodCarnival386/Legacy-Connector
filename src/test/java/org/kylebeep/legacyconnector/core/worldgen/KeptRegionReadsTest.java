@@ -182,6 +182,16 @@ class KeptRegionReadsTest {
         assertEquals(0, onItsOwnThread(() -> in1122.getLightFor(legacyconnector.v1_12_2.net.minecraft.world.EnumSkyBlock.SKY, AIR1122)), "the live world is dark");
     }
 
+    /** Under a tree the old games went down through the leaves to the ground; the modern map of the ocean floor stops at them. */
+    @Test
+    void theGroundUnderATreeOfAFinishedRegion() throws Exception {
+        var live = live();
+        live.put(new BlockPos(3, 45, 5), Blocks.OAK_LEAVES.defaultBlockState());
+        var region = region().over(live);
+        assertEquals(41, onItsOwnThread(() -> in1710(region).getTopSolidOrLiquidBlock(3, 5)));
+        assertEquals(41, onItsOwnThread(() -> in1122(region).getTopSolidOrLiquidBlock(AT1122)).getY());
+    }
+
     @Test
     void aRunningRegionAnswersForItself() throws Exception {
         var region = region();

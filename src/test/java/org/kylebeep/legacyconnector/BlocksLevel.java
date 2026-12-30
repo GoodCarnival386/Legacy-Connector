@@ -173,6 +173,16 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
             return in;
         }
 
+        /** No height maps are kept: the column is read, as the game does to fill one. */
+        @Override
+        public int getHeight(net.minecraft.world.level.levelgen.Heightmap.Types type, int x, int z) {
+            BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, 0, z);
+            for (int y = in.getMaxBuildHeight() - 1; y >= in.getMinBuildHeight(); y--) {
+                if (type.isOpaque().test(getBlockState(at.setY(y)))) return y;
+            }
+            return in.getMinBuildHeight() - 1;
+        }
+
         @Override
         public net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> getNoiseBiome(int x, int y, int z) {
             return in.biome != null ? in.biome : super.getNoiseBiome(x, y, z);
