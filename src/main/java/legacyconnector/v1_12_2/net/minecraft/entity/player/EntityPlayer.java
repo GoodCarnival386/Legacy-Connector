@@ -519,7 +519,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public void closeScreen() {
-        mcc$player().closeContainer();
+        if (!(this instanceof EntityPlayerMP mp && mp.mcc$closeUnhosted())) mcc$player().closeContainer();
     }
 
     /** Opens a mod's GUI (FML's IGuiHandler); the GUI bridge does the opening. */
@@ -641,8 +641,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
         mcc$player().sweepAttack();
     }
 
+    /** A hit may put the raised shield away for five seconds: one in four, more with Efficiency, and surely for a sprinting attacker. */
     public void disableShield(boolean always) {
-        mcc$player().disableShield();
+        float chance = 0.25F + legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.getEfficiencyModifier(this) * 0.05F;
+        if (always) chance += 0.75F;
+        if (getRNG().nextFloat() < chance) mcc$player().disableShield();
     }
 
     /** 1.8: a right click on an entity; whether anything happened. */
@@ -707,8 +710,9 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp && sp.isRespawnForced();
     }
 
+    /** Whether the spawn point of that dimension holds without a bed; a player has one spawn point now, in one dimension. */
     public boolean isSpawnForced(int dimension) {
-        return isSpawnForced();
+        return isSpawnForced() && dimension == mcc$spawnDimension();
     }
 
     public void setSpawnPoint(BlockPos pos, boolean forced) {
@@ -854,6 +858,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     public static legacyconnector.v1_12_2.net.minecraft.inventory.Container mcc$get$openContainer(EntityPlayer p) {
         Player m = p.mcc$player();
         if (m == null) return null;
+        if (p instanceof EntityPlayerMP mp && mp.mcc$unhostedContainer != null) return mp.mcc$unhostedContainer;
         if (m.containerMenu == null || m.containerMenu == m.inventoryMenu) return mcc$get$inventoryContainer(p);
         return org.kylebeep.legacyconnector.v1_12_2.entity.MenuView1122.of(m.containerMenu);
     }
@@ -863,6 +868,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
         Player m = p.mcc$player();
         if (m == null) return;
         var menu = org.kylebeep.legacyconnector.v1_12_2.entity.MenuView1122.modern(v);
+        if (p instanceof EntityPlayerMP mp) mp.mcc$unhostedContainer = m instanceof net.neoforged.neoforge.common.util.FakePlayer && v != null && menu == null ? v : null;
         if (v == null || menu == m.inventoryMenu) m.containerMenu = m.inventoryMenu;
         else if (menu != null) m.containerMenu = menu;
         else if (p instanceof EntityPlayerMP mp && m instanceof net.minecraft.server.level.ServerPlayer sp) {

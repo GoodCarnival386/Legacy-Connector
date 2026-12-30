@@ -60,6 +60,24 @@ public final class LegacySplitSheets {
     private static final Map<String, String> PROFESSIONS = Map.of("farmer", "farmer", "librarian", "librarian", "priest", "cleric", "smith", "armorer",
             "butcher", "butcher");
 
+    /** The plain zombie villager in the layout of 1.9 to 1.13 (path under {@code textures/}). */
+    public static final String ZOMBIE_VILLAGER = "entity/legacy/zombie_villager";
+
+    /** The ender dragon, alive and dissolving, with the undersides of its wings (paths under {@code textures/}). */
+    public static final String DRAGON = "entity/legacy/dragon", DRAGON_EXPLODING = "entity/legacy/dragon_exploding";
+
+    /** The inventory's picture as it was up to 1.12.2; the game's own file kept its name and lost the lower part ({@link #inventory}). */
+    private static final String INVENTORY = "gui/container/legacy_inventory";
+
+    /** {@link #INVENTORY} as a texture: what legacy code gets when it binds {@code textures/gui/container/inventory.png}. */
+    public static final net.minecraft.resources.ResourceLocation LEGACY_INVENTORY =
+            net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/" + INVENTORY + ".png");
+
+    /** The effects by their icon's cell, eight to a row ({@code Potion.setIconIndex(x, y)}, the same in 1.7.10 and 1.12.2). */
+    private static final List<String> EFFECT_CELLS = List.of("speed", "slowness", "haste", "mining_fatigue", "strength", "weakness", "poison", "regeneration",
+            "invisibility", "hunger", "jump_boost", "nausea", "night_vision", "blindness", "resistance", "fire_resistance",
+            "water_breathing", "wither", "absorption", "levitation", "glowing", "luck", "unluck", "health_boost");
+
     private static final Map<String, Sheet> SHEETS = build();
 
     /** Files that moved: old path to new path, under {@code textures/}. */
@@ -73,7 +91,6 @@ public final class LegacySplitSheets {
             "entity/iron_golem", "entity/iron_golem/iron_golem",
             "entity/sign", "entity/signs/oak",
             "entity/cow/mooshroom", "entity/cow/red_mooshroom",
-            "entity/zombie/zombie_villager", "entity/zombie_villager/zombie_villager",
             // the piglins' own cut of leather armor in 1.16
             "models/armor/piglin_leather_layer_1", "models/armor/leather_layer_1",
             "models/armor/piglin_leather_layer_1_overlay", "models/armor/leather_layer_1_overlay");
@@ -93,10 +110,17 @@ public final class LegacySplitSheets {
         List<Sheet> all = new ArrayList<>();
         PROFESSIONS.forEach((old, now) -> {
             all.add(villager("villager", old, now));
-            all.add(villager("zombie_villager", "zombie_" + old, now));
+            all.add(zombieVillager("entity/zombie_villager/zombie_" + old, List.of("zombie_villager", "type/plains", "profession/" + now)));
         });
+        all.add(zombieVillager(ZOMBIE_VILLAGER, List.of("zombie_villager")));
+        all.add(dragon(DRAGON, "entity/enderdragon/dragon"));
+        all.add(dragon(DRAGON_EXPLODING, "entity/enderdragon/dragon_exploding"));
+        // 1.6 to 1.8: a zombie with the villager's head below it
+        all.add(new Sheet("entity/zombie/zombie_villager", 64, 64).part("entity/zombie/zombie", 64, 64, 0, 0, 64, 32, 0, 0, 64, 32)
+                .part("entity/zombie_villager/zombie_villager", 64, 64, 0, 0, 32, 18, 0, 32, 32, 18));
         all.add(new Sheet("gui/recipe_button", 256, 256).button("recipe_book/button", 0, 0, 0, 19, 20, 18));
         all.add(recipeBook());
+        all.add(inventory());
         all.add(new Sheet("gui/checkbox", 64, 64).button("widget/checkbox", 0, 0, 20, 0, 20, 20)
                 .button("widget/checkbox_selected", 0, 20, 20, 20, 20, 20));
         all.add(bars());
@@ -152,6 +176,16 @@ public final class LegacySplitSheets {
                 .add("recipe_book/slot_craftable", 29, 206, 25, 25).add("recipe_book/slot_uncraftable", 54, 206, 25, 25)
                 .add("recipe_book/slot_many_craftable", 29, 231, 25, 25).add("recipe_book/slot_many_uncraftable", 54, 231, 25, 25)
                 .add("recipe_book/overlay_recipe", 82, 208, 32, 32);
+    }
+
+    /** The inventory with what stood below it up to 1.12.2: the panel behind an effect and the effects' icons, which mods draw by their cell. */
+    private static Sheet inventory() {
+        Sheet sheet = new Sheet(INVENTORY, 256, 256).part("gui/container/inventory", 256, 256, 0, 0, 256, 256, 0, 0, 256, 256)
+                .add("container/inventory/effect_background_large", 0, 166, 120, 32);
+        for (int i = 0; i < EFFECT_CELLS.size(); i++) {
+            sheet.part("mob_effect/" + EFFECT_CELLS.get(i), 18, 18, 0, 0, 18, 18, i % 8 * 18, 198 + i / 8 * 18, 18, 18);
+        }
+        return sheet;
     }
 
     /** The leave and the two move arrows the server list and the resource pack list share. */
@@ -228,21 +262,58 @@ public final class LegacySplitSheets {
     }
 
     /**
+     * A zombie villager's picture as 1.9 to 1.13 had it. 1.14 kept the file name of the plain one, so that sheet has a name of its own. The arms lay at
+     * (44, 38), where the new picture has nothing; it has them at (44, 22). The brim of the new hat is left out.
+     */
+    private static Sheet zombieVillager(String path, List<String> layers) {
+        Sheet sheet = new Sheet(path, 64, 64);
+        for (String layer : layers) {
+            String texture = "entity/zombie_villager/" + layer;
+            sheet.part(texture, 64, 64, 0, 0, 64, 22, 0, 0, 64, 22).part(texture, 64, 64, 0, 22, 44, 16, 0, 22, 44, 16)
+                    .part(texture, 64, 64, 0, 38, 28, 26, 0, 38, 28, 26).part(texture, 64, 64, 44, 22, 16, 16, 44, 38, 16, 16);
+        }
+        return sheet;
+    }
+
+    /**
+     * The old dragon model draws the skin of a wing as a flat box with culling on: from below one sees the box's own underside, at (56, 88) and (56, 144).
+     * The old picture had the wing there a second time, today's leaves it empty. The copy lies under the whole picture, so that a resource pack that still
+     * paints the underside keeps its own. The dissolving picture had another pattern there than on top; it dissolves like the top here.
+     */
+    private static Sheet dragon(String path, String texture) {
+        return new Sheet(path, 256, 256).part(texture, 256, 256, 0, 88, 56, 112, 56, 88, 56, 112).part(texture, 256, 256, 0, 0, 256, 256, 0, 0, 256, 256);
+    }
+
+    /**
      * The sheet from the textures {@code read} returns (PNG bytes by path under {@code textures/}, null when missing). A texture of a high resolution
      * pack is scaled to its place, a missing one leaves its place as it is.
      */
     static byte[] compose(Sheet sheet, Function<String, byte[]> read) throws IOException {
-        BufferedImage out = new BufferedImage(sheet.width(), sheet.height(), BufferedImage.TYPE_INT_ARGB);
+        return compose(sheet, read, 1);
+    }
+
+    /** The inventory's sheet, as fine as the inventory's own picture (a high resolution pack): whole screens are drawn from it. */
+    static byte[] inventory(Function<String, byte[]> read) throws IOException {
+        byte[] png = read.apply("gui/container/inventory");
+        BufferedImage own = png == null ? null : ImageIO.read(new ByteArrayInputStream(png));
+        return compose(SHEETS.get(INVENTORY), read, own == null ? 1 : Math.clamp(own.getWidth() / 256, 1, 8));
+    }
+
+    private static byte[] compose(Sheet sheet, Function<String, byte[]> read, int scale) throws IOException {
+        BufferedImage out = new BufferedImage(sheet.width() * scale, sheet.height() * scale, BufferedImage.TYPE_INT_ARGB);
         for (Part p : sheet.parts()) {
             byte[] png = read.apply(p.texture());
             BufferedImage image = png == null ? null : ImageIO.read(new ByteArrayInputStream(png));
             if (image == null) continue;
             // an animated texture is a vertical strip of frames: its first frame
             int height = Math.min(image.getHeight(), Math.max(1, image.getWidth() * p.height() / p.width()));
-            for (int y = 0; y < p.h(); y++) {
-                for (int x = 0; x < p.w(); x++) {
-                    int argb = image.getRGB((p.sx() + x * p.sw() / p.w()) * image.getWidth() / p.width(), (p.sy() + y * p.sh() / p.h()) * height / p.height());
-                    if (argb >>> 24 != 0) out.setRGB(p.x() + x, p.y() + y, over(argb, out.getRGB(p.x() + x, p.y() + y)));
+            int w = p.w() * scale, h = p.h() * scale;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int argb = image.getRGB((p.sx() * scale + x * p.sw() / p.w()) * image.getWidth() / (p.width() * scale),
+                            (p.sy() * scale + y * p.sh() / p.h()) * height / (p.height() * scale));
+                    int ox = p.x() * scale + x, oy = p.y() * scale + y;
+                    if (argb >>> 24 != 0) out.setRGB(ox, oy, over(argb, out.getRGB(ox, oy)));
                 }
             }
         }
@@ -274,7 +345,7 @@ public final class LegacySplitSheets {
         for (Sheet sheet : SHEETS.values()) {
             out.putIfAbsent(file(sheet.path()), () -> {
                 try {
-                    return compose(sheet, LegacyGuiIcons::texture);
+                    return sheet.path().equals(INVENTORY) ? inventory(LegacyGuiIcons::texture) : compose(sheet, LegacyGuiIcons::texture);
                 } catch (IOException | RuntimeException e) {
                     LoggerFactory.getLogger("LegacyConnector/Textures").warn("The legacy GUI sheet {} could not be put together", sheet.path(), e);
                     throw new java.io.UncheckedIOException(e instanceof IOException io ? io : new IOException(e));

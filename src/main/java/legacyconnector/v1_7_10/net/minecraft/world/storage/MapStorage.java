@@ -15,6 +15,7 @@ public class MapStorage {
     private static final String VERSION = "1.7.10";
     private final DimensionDataStorage storage;
     private final Map<String, WorldSavedData> loadedDataMap = new HashMap<>();
+    private final org.kylebeep.legacyconnector.core.SavedDataTurns turns = new org.kylebeep.legacyconnector.core.SavedDataTurns();
     /** The loaded data as a list (1.7.10 kept both; access transformers and reflection of mods read it). */
     public final java.util.List<WorldSavedData> loadedDataList = new java.util.ArrayList<>();
 
@@ -51,16 +52,33 @@ public class MapStorage {
         return org.kylebeep.legacyconnector.core.SavedDataFiles.file(storage, name);
     }
 
-    /** The saved data, or null if none was saved yet (mods then create it and call {@link #setData}). One thread at a time: two first reads made two objects of one file. */
-    public synchronized WorldSavedData loadData(Class<?> type, String name) {
-        WorldSavedData cached = loadedDataMap.get(name);
-        if (cached != null || storage == null) return cached;
+    /** Runs {@code read}, a look for the data {@code name} that makes it when there is none, as the only one for that name. */
+    public <T> T mcc$one(String name, java.util.function.Supplier<T> read) {
+        return turns.one(name, read);
+    }
+
+    private synchronized WorldSavedData known(String name) {
+        return loadedDataMap.get(name);
+    }
+
+    /** The saved data, or null if none was saved yet (mods then create it and call {@link #setData}). The monitor is not held while the mod reads it. */
+    public WorldSavedData loadData(Class<?> type, String name) {
+        WorldSavedData known = known(name);
+        return known != null || storage == null ? known : turns.one(name, () -> read(type, name));
+    }
+
+    private WorldSavedData read(Class<?> type, String name) {
+        WorldSavedData known = known(name);
+        if (known != null) return known;
         org.kylebeep.legacyconnector.core.SavedDataFiles.adoptOriginal(storage, name);
         Adapter adapter = (Adapter) org.kylebeep.legacyconnector.core.LayerSavedData.load(storage, file(name), VERSION, tag -> Adapter.load(create(type, name), tag));
         if (adapter == null || adapter.legacy == null) return null;
-        loadedDataMap.put(name, adapter.legacy);
-        loadedDataList.add(adapter.legacy);
-        return adapter.legacy;
+        synchronized (this) {
+            WorldSavedData meanwhile = loadedDataMap.putIfAbsent(name, adapter.legacy);
+            if (meanwhile != null) return meanwhile;
+            loadedDataList.add(adapter.legacy);
+            return adapter.legacy;
+        }
     }
 
     public synchronized void setData(String name, WorldSavedData data) {
@@ -94,7 +112,11 @@ public class MapStorage {
         }
     }
 
-    public synchronized int getUniqueDataId(String key) {
+    public int getUniqueDataId(String key) {
+        return turns.one("idcounts", () -> next(key));
+    }
+
+    private int next(String key) {
         WorldSavedData counts = loadData(IdCounts.class, "idcounts");
         if (counts == null) {
             IdCounts fresh = new IdCounts("idcounts");
@@ -151,7 +173,7 @@ public class MapStorage {
             super(name);
         }
 
-        int next(String key) {
+        synchronized int next(String key) {
             int id = counts.getOrDefault(key, -1) + 1;
             counts.put(key, id);
             markDirty();
@@ -159,12 +181,12 @@ public class MapStorage {
         }
 
         @Override
-        public void readFromNBT(NBTTagCompound tag) {
+        public synchronized void readFromNBT(NBTTagCompound tag) {
             for (String k : tag.getKeySet()) counts.put(k, tag.getInteger(k));
         }
 
         @Override
-        public void writeToNBT(NBTTagCompound tag) {
+        public synchronized void writeToNBT(NBTTagCompound tag) {
             counts.forEach(tag::setInteger);
         }
     }

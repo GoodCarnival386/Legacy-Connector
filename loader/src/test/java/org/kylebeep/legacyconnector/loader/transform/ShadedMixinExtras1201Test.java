@@ -31,9 +31,14 @@ class ShadedMixinExtras1201Test {
     private static final String COPY = "shadow/x/com/llamalad7/mixinextras/";
 
     private static Map<String, byte[]> classes() {
+        return classes(COPY);
+    }
+
+    private static Map<String, byte[]> classes(String copy) {
         Map<String, byte[]> classes = new LinkedHashMap<>();
-        classes.put("mod/Hooks", type("mod/Hooks", COPY + "injector/wrapoperation/Operation"));
-        classes.put(COPY + "injector/wrapoperation/Operation", type(COPY + "injector/wrapoperation/Operation", null));
+        classes.put(copy + "MixinExtrasBootstrap", type(copy + "MixinExtrasBootstrap", null));
+        classes.put("mod/Hooks", type("mod/Hooks", copy + "injector/wrapoperation/Operation"));
+        classes.put(copy + "injector/wrapoperation/Operation", type(copy + "injector/wrapoperation/Operation", null));
         return classes;
     }
 
@@ -60,7 +65,26 @@ class ShadedMixinExtras1201Test {
     void copyTheplatformCannotAnswerStays() {
         Map<String, byte[]> classes = classes(), other = other();
         assertTrue(ShadedMixinExtras1201.apply(classes, other, path -> false).isEmpty());
-        assertEquals(2, classes.size());
+        assertEquals(3, classes.size());
         assertEquals(2, other.size());
+    }
+
+    @Test
+    void copyUnderAnyPackageIsFound() {
+        for (String copy : List.of("mod/lib/mixinextras/", "shadowed/llamalad7/mixinextras/", "mod/extras/")) {
+            Map<String, byte[]> classes = classes(copy);
+            assertEquals(1, ShadedMixinExtras1201.apply(classes, new LinkedHashMap<>(), path -> path.startsWith("com/llamalad7/mixinextras/")).size(), copy);
+            assertEquals(Set.of("mod/Hooks"), classes.keySet());
+            ClassNode node = new ClassNode();
+            new ClassReader(classes.get("mod/Hooks")).accept(node, 0);
+            assertEquals("(Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;)V", node.methods.get(0).desc);
+        }
+    }
+
+    @Test
+    void copyUnderItsFirstNameIsLeftToThePackageResolver() {
+        Map<String, byte[]> classes = classes("com/llamalad7/mixinextras/");
+        assertTrue(ShadedMixinExtras1201.apply(classes, new LinkedHashMap<>(), path -> true).isEmpty());
+        assertEquals(3, classes.size());
     }
 }

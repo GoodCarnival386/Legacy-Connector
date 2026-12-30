@@ -1,6 +1,7 @@
 # Members 1.14.4 has under a new SRG id with the same meaning and the same descriptor (after the class pairs). 1.13.2 SRG id TAB Mojang 1.14.4 name.
 # Read by mapping/SrgJoin1132 (build time) and tools/compat/join_1132.py. A member that changed its shape has no row: its id stays, and rows of the stage
 # tables in this folder (keyed by the id) handle it.
+# A ! before the name: 1.14.4 gave the id to something else (field_204292_r is the buried treasure here and the end city there), the row wins over its name.
 field_110324_m	GUI_ICONS_LOCATION
 field_110325_k	BACKGROUND_LOCATION
 field_146120_f	width
@@ -47,12 +48,16 @@ field_196325_b	LIT
 field_197606_Q	SPLASH
 field_202095_a	level
 field_202096_b	seed
+field_202287_ag	NETHER_SPRING
 field_202311_K	GRASS
 field_202328_f	VILLAGE
+field_202338_p	END_CITY
+field_202345_w	DARK_OAK_TREE
 field_202460_a	state
 field_202526_b	CAVE_AIR
 field_202527_c	WATER
 field_202529_e	LAVA
+field_204292_r	!BURIED_TREASURE
 field_78091_s	young
 func_145952_a	getBurnDuration
 func_145954_b	isFuel

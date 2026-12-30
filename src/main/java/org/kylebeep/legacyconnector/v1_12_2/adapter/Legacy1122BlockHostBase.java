@@ -220,6 +220,11 @@ public interface Legacy1122BlockHostBase {
         return mcc$core().legacy();
     }
 
+    default boolean mcc$usesNeighborBrightness(BlockState state) {
+        Legacy1122BlockCore c = mcc$core();
+        return c != null && c.mcc$usesNeighborBrightness(state);
+    }
+
     default BlockState stateForMeta(int meta) {
         return mcc$core().stateForMeta(meta);
     }

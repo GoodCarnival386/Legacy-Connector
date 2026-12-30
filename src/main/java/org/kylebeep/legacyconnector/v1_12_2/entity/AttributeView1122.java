@@ -105,14 +105,14 @@ public final class AttributeView1122 extends legacyconnector.v1_12_2.net.minecra
     @Override
     public Collection<AttributeModifier> getModifiersByOperation(int operation) {
         var op = net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.values()[operation];
-        java.util.List<AttributeModifier> out = new java.util.ArrayList<>();
+        Collection<AttributeModifier> out = new java.util.LinkedHashSet<>(); // a set as in 1.12.2: mods cast it
         for (var m : modern.getModifiers()) if (m.operation() == op) out.add(legacy(m));
         return out;
     }
 
     @Override
     public Collection<AttributeModifier> getModifiers() {
-        java.util.List<AttributeModifier> out = new java.util.ArrayList<>();
+        Collection<AttributeModifier> out = new java.util.LinkedHashSet<>();
         for (var m : modern.getModifiers()) out.add(legacy(m));
         return out;
     }

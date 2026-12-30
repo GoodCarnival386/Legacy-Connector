@@ -1,8 +1,9 @@
 # Development
 
-Building and testing Legacy Connector. Requires JDK 21 (newer JDKs fail with "Unsupported class file major version"). Back to [Home](Home.md).
+Building and testing Legacy Connector. Back to [Home](Home.md).
 
-Requires JDK 21.
+`JAVA_HOME` can be a JDK 21 or a JDK 25: the build compiles with the one it finds there. The classes are for Java 21 either way, and the game, the
+tests and the helper tools run on a Java 21, which Gradle finds on the machine or downloads. With another JDK that Gradle can run on, a JDK 21 compiles.
 
 ```sh
 ./gradlew build                 # runtime mod + loader (also builds the distributable jar)
@@ -113,6 +114,7 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   `--rerun` forces a full recompile, needed only if the incremental state is suspect. Then
   `./gradlew generateShimIndex`, which catches "phantom field access" errors: shim code must read legacy fields that exist only as virtual
   fields through the `mcc$get$`/`mcc$set$` accessors.
+  `widenShimClasses` opens only the class files whose size or time changed since its last run (`build/widen-state.txt`); delete that file to have all read again.
 - The runtime and loader tests run in two JVMs each (`maxParallelForks`, capped by `--max-workers`; `-PtestForks=N` changes it): a
   test class always stays in one JVM, so a test must not share a fixed file with another class.
 - `./gradlew checkShimMembers` (part of `check`) compares the public/protected members of the shim with `tools/dev/shim-members.txt.gz`:
@@ -1451,6 +1453,14 @@ attribute maps and login timeouts, and the last chunk or region generation worke
 and counts the levels left after a garbage collection.
 Client check after a change here: scenarios `reload-twice-1710` and `reload-twice-1122` (create a world, quit to title, open another, act with enchanted and modded items), plus a
 `jmap -histo:live` that shows no old `ServerLevel`/`ClientLevel`.
+
+## A frozen world (`/tick freeze`)
+
+NeoForge posts the level, client and server tick events in a frozen world too; the game itself stops entities, block entities, particles, animated textures and
+weather one by one. Whatever the layer runs from a tick event in place of a part of the old world tick therefore asks `core.WorldRuns.now(level)` first, and a
+a drawing time that belongs to the world is taken with `getGameTimeDeltaPartialTick(false)`. Entity drawing uses the rendered entity's freeze state instead:
+players and entities carrying them still interpolate normally. Players, windows, sounds and the tick events mods listen to go on, so
+an effect that a mod runs from its own tick handler still moves. Scenarios: `frozen-world`, `frozen-world-1152`, `frozen-world-rest`.
 
 ## Keeping the core mod-agnostic
 

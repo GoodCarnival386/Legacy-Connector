@@ -53,6 +53,15 @@ public final class Layers1144 {
         }
     }
 
+    /** The layer 1.14.4's game class answered, itself or from the nearest class above it that did. */
+    static BlockLayer1144 classLayer(Class<?> vanilla) {
+        for (Class<?> c = vanilla; c != null; c = c.getSuperclass()) {
+            BlockLayer1144 layer = Vanilla.LAYERS.get(c);
+            if (layer != null) return layer;
+        }
+        return BlockLayer1144.SOLID;
+    }
+
     /** What the vanilla classes a block extends answered in 1.13.2 and 1.14.4: the nearest one's word, solid without any. A stair block asked the block it is made of. */
     static BlockLayer1144 vanillaLayer(Block block) {
         for (Class<?> c = block.getClass(); c != null && c != Block.class; c = c.getSuperclass()) {

@@ -100,7 +100,10 @@ public class EntityXPOrb extends Entity {
     }
 
     public int getTextureByXP() {
-        return mcc$orb() != null ? mcc$orb().getIcon() : 0;
+        if (mcc$orb() != null) return mcc$orb().getIcon();
+        int[] steps = {2477, 1237, 617, 307, 149, 73, 37, 17, 7, 3};
+        for (int i = 0; i < steps.length; i++) if (mcc$localValue >= steps[i]) return steps.length - i;
+        return 0;
     }
 
     public static int getXPSplit(int expValue) {

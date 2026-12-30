@@ -844,9 +844,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             int min = lvl().getMinBuildHeight();
             int passes = org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(min);
             int pass = deep ? org.kylebeep.legacyconnector.core.worldgen.OreSpread.passIndex(deepShift(), min, passes) : 0;
+            if (org.kylebeep.legacyconnector.core.worldgen.OreSpread.swapsOre(current, state)) return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuseSwap(x, y, z, pass, min);
             int vein = ore ? org.kylebeep.legacyconnector.core.worldgen.OreSpread.veinPass(x, y, z, passes, this::mcc$ground) : 0;
             return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuse(ore, false, pass, deep && deepShift() == min, vein);
         }
+        if (deep && p.getY() < 0 && org.kylebeep.legacyconnector.core.worldgen.OreSpread.swapsOre(current, state)) return false;
         // The deep pass above modern 0 (the crossing band) shares the cells of the normal pass there, keyed by modern height.
         int ky = deep && p.getY() >= 0 ? p.getY() : y;
         boolean toDeep = (cellHash(x >> 3, ky >> 3, z >> 3) & 1) == 0;
@@ -1201,6 +1203,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             if (read != null) {
                 boolean host = reads.deepslateHost(read);
                 if (host && reads.deep()) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+                if (reads.deep() || mcc$oreVeinBelowZero(y)) read = org.kylebeep.legacyconnector.core.worldgen.StoneOres.of(read);
                 // rock below 0 in the normal pass and the origin have rules of their own, below
                 if (!(host && y < 0) && (x != 0 || y != 0 || z != 0)) return BlockBridge.legacyBlock(read);
             }
@@ -1218,7 +1221,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         BlockState state = offThread != null ? offThread : lvl().getBlockState(mcc$readPos(x, y, z));
         // Ore generators replace stone; the deep layer is deepslate and tuff.
         // (the tag question last: it is the slow one)
-        if ((inDeepPass() || mcc$oreVeinBelowZero(y)) && mcc$isDeepslateHost(state)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+        if (inDeepPass() || mcc$oreVeinBelowZero(y)) {
+            if (mcc$isDeepslateHost(state)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+            state = org.kylebeep.legacyconnector.core.worldgen.StoneOres.of(state);
+        }
         if (mcc$bedrockFloor(x, y, z, state)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock;
         return BlockBridge.legacyBlock(state);
     }
@@ -1372,6 +1378,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         boolean deep = shiftedPass();
         // the normal pass is the only one that builds structures: a wall set into rock looks like an ore of a mod that tags none, so only a tagged ore is refused here
         if (!deep && (MCC_ORE_SPLIT.get() != 2 || !state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES))) return false;
+        if (org.kylebeep.legacyconnector.core.worldgen.OreSpread.swapsOre(there, state)) {
+            int min = lvl().getMinBuildHeight(), shift = deep ? deepShift() : 0;
+            return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuseSwap(p.getX(), p.getY() - deepShift(), p.getZ(),
+                    org.kylebeep.legacyconnector.core.worldgen.OreSpread.passIndex(shift, min, org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(min)), min);
+        }
         if (!there.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) return deep;
         return org.kylebeep.legacyconnector.core.worldgen.OreSpread.farOreOfOtherPass(p.getX(), p.getY() - deepShift(), p.getZ(), deep ? deepShift() : 0, lvl().getMinBuildHeight(), this::mcc$ground);
     }
@@ -1807,32 +1818,12 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         }
     }
 
-    /**
-     * The two halves of a double plant (sunflower, lilac, rose bush, peony, tall grass, large fern) are one modern block. In 1.7.10 only the
-     * lower half held the type (meta 0-5) and the upper half (meta 8) took it from the block below, so a legacy upper half alone became
-     * some default plant: lilac flowers on a rose bush, a sunflower head on tall grass. The upper half takes the lower half's plant; a lower
-     * half written under an upper half of another plant turns that upper half into its own.
-     */
+    /** See {@link org.kylebeep.legacyconnector.core.PlantHalves}. */
     private BlockState mcc$pairDoublePlant(BlockPos p, BlockState state) {
         try {
-            var halfProp = net.minecraft.world.level.block.DoublePlantBlock.HALF;
-            if (!state.hasProperty(halfProp)) return state;
-            boolean upper = state.getValue(halfProp) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER;
-            BlockPos otherPos = upper ? p.below() : p.above();
-            if (outsideRegion(otherPos)) return state;
-            BlockState other = lvl().getBlockState(otherPos);
-            if (!(other.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock) || !other.hasProperty(halfProp)
-                    || other.getValue(halfProp) == state.getValue(halfProp) || other.getBlock() == state.getBlock()) {
-                return state;
-            }
-            if (upper) {
-                // the plant below decides, as in 1.7.10
-                return other.getBlock().defaultBlockState().setValue(halfProp, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
-            }
-            // the partner first, without shape updates (they would remove the half that does not match yet)
-            lvl().setBlock(otherPos, state.getBlock().defaultBlockState().setValue(halfProp, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER),
-                    net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
-            return state;
+            return org.kylebeep.legacyconnector.core.PlantHalves.join(p, state, q -> outsideRegion(q) ? null : lvl().getBlockState(q),
+                    (q, half) -> lvl().setBlock(q, half,
+                            net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE));
         } catch (RuntimeException e) {
             return state;
         }
@@ -1990,6 +1981,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     @Override
     public boolean isAirBlock(int x, int y, int z) {
+        GenerationReads reads = mcc$reads;
+        if (reads != null && reads.mine() && MCC_OWN_ACTIVE.get() == 0 && (x != 0 || y != 0 || z != 0)) { // the origin has a rule of its own, below
+            BlockState read = reads.state(x, y, z);
+            if (read != null) return read.isAir();
+        }
         if (mcc$aboveLegacyTop(y)) return true;
         if (mcc$aboveDeepLayer(y)) return false;
         int under = mcc$underWorld(y);
@@ -2739,15 +2735,28 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** The nearest player a creature may hunt: a sneaking one is noticed from 0.8 of the distance, an invisible one by the armour worn. */
     public EntityPlayer getClosestVulnerablePlayer(double x, double y, double z, double distance) {
+        return mcc$closestVulnerable(null, x, y, z, distance);
+    }
+
+    private EntityPlayer mcc$closestVulnerable(Entity hunter, double x, double y, double z, double distance) {
         var at = org.kylebeep.legacyconnector.core.WorldPositions.project(mcc$levelObject(), x, y, z);
         net.minecraft.world.entity.player.Player best = null;
         double nearest = -1.0D;
+        Boolean plain = null;
         for (var p : lvl().players()) {
             if (p.getAbilities().invulnerable || p.isSpectator() || !p.isAlive()) continue;
             double away = p.distanceToSqr(at.x, at.y, at.z);
             double range = distance;
-            if (p.isShiftKeyDown()) range = distance * 0.800000011920929D;
-            if (p.isInvisible()) range *= 0.7F * Math.max(p.getArmorCoverPercentage(), 0.1F);
+            if (p.isShiftKeyDown() || p.isInvisible()) {
+                // Minecraft 1.2.5 looked at the distance alone
+                if (plain == null) plain = org.kylebeep.legacyconnector.v1_6_4.bridge.Mc125Host.singleWorld(hunter) || org.kylebeep.legacyconnector.v1_6_4.bridge.Mc125Host.singleWorldCaller();
+                if (!plain && p.isShiftKeyDown()) range = distance * 0.800000011920929D;
+                if (!plain && p.isInvisible()) range *= 0.7F * Math.max(p.getArmorCoverPercentage(), 0.1F);
+            }
+            // 1.7.10 asked nobody else; a modern mod that hides its player does so from old mobs too
+            double seen = net.neoforged.neoforge.common.CommonHooks.getEntityVisibilityMultiplier(p, hunter == null ? null : hunter.mcc$entity, 1.0D);
+            if (seen <= 0.0D) continue; // hidden from a search without a limit as well
+            range *= seen;
             if ((distance < 0.0D || away < range * range) && (nearest == -1.0D || away < nearest)) {
                 nearest = away;
                 best = p;
@@ -2757,7 +2766,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public EntityPlayer getClosestVulnerablePlayerToEntity(Entity entity, double distance) {
-        return getClosestVulnerablePlayer(entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), distance);
+        return mcc$closestVulnerable(entity, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), distance);
     }
 
     /** The legacy biome at a column (the modern biome at its surface, as its legacy counterpart). */

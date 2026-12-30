@@ -99,6 +99,22 @@ public final class BetaJars {
         JAR_CLASSES.clear();
     }
 
+    /** A library the layer provides: its name, classes only its own jar has together, and the ModLoader entries its jar may have. */
+    private record Provided(String name, Set<String> classes, Set<String> entries) {}
+
+    private static final List<Provided> PROVIDED = List.of(
+            new Provided("ShockAhPI", Set.of("SAPI", "DimensionBase", "PlayerBase"), Set.of("SAPI")));
+
+    /**
+     * The library a jar is, if the layer provides it, else null. Such a jar was a base class edit: without the edited game classes its own
+     * copies do nothing, and the mods of the set would link to them instead of to the layer's (their dimensions were never registered).
+     * A mod that only brings a copy along has an entry of its own and stays.
+     */
+    static String providedLibrary(Set<String> classes, List<String> entries) {
+        for (Provided p : PROVIDED) if (classes.containsAll(p.classes) && p.entries.containsAll(entries)) return p.name;
+        return null;
+    }
+
     /**
      * Mods were released as a client build and a server build (ModLoaderMP), both with the same {@code mod_X} class: two mods
      * with one id stop the game. Of each such group the build for the running side is kept (the first jar when none or several
@@ -113,6 +129,11 @@ public final class BetaJars {
             for (LegacyModDecl mod : jar.mods) byEntry.computeIfAbsent(mod.legacyId, k -> new ArrayList<>()).add(jar);
         }
         Map<LegacyJar, String> dropped = new LinkedHashMap<>();
+        for (LegacyJar jar : jars) {
+            if (jar.version != LegacyVersion.VB1_7_3) continue;
+            String library = providedLibrary(JAR_CLASSES.getOrDefault(jar.path, Map.of()).keySet(), jar.mods.stream().map(m -> m.legacyId).toList());
+            if (library != null) dropped.put(jar, "the layer provides " + library + " itself");
+        }
         for (var e : byEntry.entrySet()) {
             List<LegacyJar> group = new ArrayList<>(e.getValue());
             group.removeIf(dropped::containsKey);

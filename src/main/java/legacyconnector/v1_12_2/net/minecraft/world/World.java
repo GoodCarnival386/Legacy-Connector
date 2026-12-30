@@ -371,21 +371,24 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         int min = region.getMinBuildHeight();
         int passes = org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(min);
         int pass = org.kylebeep.legacyconnector.core.worldgen.OreSpread.passIndex(s[0], min, passes);
-        return mcc$refuseOrePartition(region.getBlockState(p), state, pass, s[0] != 0 && s[0] == min, passes, p.getX(), p.getY() - s[0], p.getZ(),
+        return mcc$refuseOrePartition(region.getBlockState(p), state, pass, s[0] != 0 && s[0] == min, passes, p.getX(), p.getY() - s[0], p.getZ(), min,
                 (x, z) -> org.kylebeep.legacyconnector.core.worldgen.RegionChunks.ground(region, x, z));
     }
 
     /** Two passes (the normal one and the one at the bottom), {@code shiftedPass} telling which: for tests of the plain partition. */
     static boolean mcc$refuseOrePartition(BlockState current, BlockState state, boolean shiftedPass) {
-        return mcc$refuseOrePartition(current, state, shiftedPass ? 1 : 0, shiftedPass, 1, 0, Integer.MIN_VALUE, 0, null);
+        return mcc$refuseOrePartition(current, state, shiftedPass ? 1 : 0, shiftedPass, 1, 0, Integer.MIN_VALUE, 0, 0, null);
     }
 
     /** The write's legacy position (the generator's own coordinates) decides which pass keeps an ore, see {@code OreSpread}. */
-    static boolean mcc$refuseOrePartition(BlockState current, BlockState state, int pass, boolean bottomPass, int deepPasses, int x, int legacyY, int z,
+    static boolean mcc$refuseOrePartition(BlockState current, BlockState state, int pass, boolean bottomPass, int deepPasses, int x, int legacyY, int z, int min,
             org.kylebeep.legacyconnector.core.worldgen.OreSpread.Ground ground) {
         // a block with a block entity is never an ore: a dungeon's chest or spawner, a mod's marker block that a later tick reads back where
         // the generator put it (ApocalypseCraft's city grid on the bedrock layer, #339)
         boolean entity = state != null && state.hasBlockEntity();
+        if (state != null && org.kylebeep.legacyconnector.core.worldgen.OreSpread.swapsOre(current, state)) {
+            return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuseSwap(x, legacyY, z, pass, min);
+        }
         boolean ore = !entity && state != null && !state.isAir() && current.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
                 && !state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD);
         // a bedrock ore (bedrock replaced by a solid block) belongs to the floor only the bottom pass reaches (#380)
@@ -507,9 +510,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 || there.is(net.minecraft.tags.BlockTags.DEEPSLATE_ORE_REPLACEABLES);
     }
 
-    /** An ore a legacy generator put into deepslate becomes its deepslate variant (vanilla's, or the one made for the mod's ore). */
+    /** An ore a legacy generator put into deepslate, or in the place of a deepslate ore, becomes its deepslate variant (vanilla's, or the one made for the mod's ore). */
     private BlockState deepslateVariant(net.minecraft.core.BlockPos p, BlockState state) {
-        if (!(acc() instanceof net.minecraft.server.level.WorldGenRegion region) || !mcc$deepslateHost(region.getBlockState(p))) return state;
+        if (!(acc() instanceof net.minecraft.server.level.WorldGenRegion region)) return state;
+        BlockState there = region.getBlockState(p);
+        if (!mcc$deepslateHost(there) && org.kylebeep.legacyconnector.core.worldgen.StoneOres.of(there) == there) return state;
         if (state.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block) {
             return org.kylebeep.legacyconnector.v1_12_2.bridge.TwinOres1122.inDeepslate(state);
         }
@@ -1118,7 +1123,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         BlockState read = internal ? mcc$stateInternal(modern(pos)) : mcc$state(modern(pos));
         if (pos.getY() == 0 && !shifted() && mcc$generatedBedrockLayer(pos, read)) read = net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState();
-        if (read.is(net.minecraft.world.level.block.Blocks.DEEPSLATE) && shifted()) read = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        if (shifted()) read = read.is(net.minecraft.world.level.block.Blocks.DEEPSLATE) ? net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()
+                : org.kylebeep.legacyconnector.core.worldgen.StoneOres.of(read);
         IBlockState state = org.kylebeep.legacyconnector.v1_12_2.bridge.HandedState1122.any()
                 ? org.kylebeep.legacyconnector.v1_12_2.bridge.HandedState1122.at(acc(), modern(pos), read) : null;
         if (state == null) state = StatesBridge1122.toLegacy(read);
@@ -1181,6 +1187,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         modernState = mcc$outOfWall(p, modernState);
         modernState = joinChest(p, modernState, flags);
         modernState = joinDoor(p, modernState, flags);
+        modernState = org.kylebeep.legacyconnector.core.PlantHalves.join(p, modernState, q -> outsideRegion(q) ? null : acc().getBlockState(q),
+                (q, half) -> acc().setBlock(q, half, 2 | 16));
         if (!org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(acc(), p, modernState)) {
             org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_STRUCTURE_GUARD);
             return false; // into a modern structure / observed as a build
@@ -1898,6 +1906,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     // ------------------------------------------------------------------ IBlockAccess
 
+    /** Whether a mod's block stands here that is drawn in its neighbours' light. */
+    final boolean mcc$neighborLit(BlockPos pos) {
+        return acc() != null && !isOutsideBuildHeight(pos) && isBlockLoaded(pos) && org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.asks(mcc$state(modern(pos)));
+    }
+
     @Override
     public int getCombinedLight(BlockPos pos, int lightValue) {
         if (acc() == null) {
@@ -1908,6 +1921,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         if (mcc$full() == null || acc() instanceof net.minecraft.server.level.WorldGenRegion) return 15 << 20 | lightValue << 4;
         var p = modern(pos);
+        if (mcc$neighborLit(pos)) return org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.packed(mcc$full(), lightValue, p, false);
         int sky = mcc$full().getBrightness(net.minecraft.world.level.LightLayer.SKY, p);
         int block = Math.max(lightValue, mcc$full().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, p));
         return sky << 20 | block << 4;
@@ -2072,6 +2086,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** The highest light of the block and (for slabs, stairs, farmland: blocks that use neighbour brightness) its neighbours. */
     public int getLightFromNeighbors(BlockPos pos) {
         var p = modern(pos);
+        boolean unlit = acc() instanceof net.minecraft.server.level.WorldGenRegion;
+        if ((unlit || mcc$full() != null) && org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.asks(mcc$state(p))) {
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.brightest(p, unlit ? q -> mcc$unlit(q, null) : q -> mcc$full().getMaxLocalRawBrightness(q));
+        }
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion) {
             int best = mcc$unlit(p, null);
             if (mcc$state(p).useShapeForLightOcclusion()) for (Direction d : Direction.values()) best = Math.max(best, mcc$unlit(p.relative(d), null));
@@ -2095,6 +2113,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public int getLightFromNeighborsFor(EnumSkyBlock type, BlockPos pos) {
         if (!type.mcc$stored()) return type.defaultLightValue;
         var p = modern(pos);
+        boolean unlit = acc() instanceof net.minecraft.server.level.WorldGenRegion;
+        if ((unlit || mcc$full() != null) && org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.asks(mcc$state(p))) {
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122.brightest(p, unlit ? q -> mcc$unlit(q, type) : q -> mcc$full().getBrightness(type.mcc$modern(), q));
+        }
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion) {
             int best = mcc$unlit(p, type);
             if (mcc$state(p).useShapeForLightOcclusion()) for (Direction d : Direction.values()) best = Math.max(best, mcc$unlit(p.relative(d), type));
@@ -2965,7 +2987,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public EntityPlayer getNearestAttackablePlayer(Entity entity, double maxXZDistance, double maxYDistance) {
         var m = modernOf(entity);
-        return m == null ? null : getNearestAttackablePlayer(m.getX(), m.getY(), m.getZ(), maxXZDistance, maxYDistance, null, null);
+        return m == null ? null : mcc$nearestAttackablePlayer(m, m.getX(), m.getY(), m.getZ(), maxXZDistance, maxYDistance, null, null);
     }
 
     public EntityPlayer getNearestAttackablePlayer(BlockPos pos, double maxXZDistance, double maxYDistance) {
@@ -2974,6 +2996,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public EntityPlayer getNearestAttackablePlayer(double x, double y, double z, double maxXZDistance, double maxYDistance,
+            com.google.common.base.Function playerToDouble, com.google.common.base.Predicate predicate) {
+        return mcc$nearestAttackablePlayer(null, x, y, z, maxXZDistance, maxYDistance, playerToDouble, predicate);
+    }
+
+    /** The search with the mob that looks, if it is known: a modern mod may hide its player from some mobs only. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public EntityPlayer mcc$nearestAttackablePlayer(net.minecraft.world.entity.Entity hunter, double x, double y, double z, double maxXZDistance, double maxYDistance,
             com.google.common.base.Function playerToDouble, com.google.common.base.Predicate predicate) {
         EntityPlayer best = null;
         double bestDist = -1.0D;
@@ -2989,7 +3018,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 Object factor = playerToDouble.apply(p);
                 if (factor instanceof Number n) range *= n.doubleValue();
             }
-            range = legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.getPlayerVisibilityDistance(p, range, maxYDistance);
+            range = legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.mcc$visibilityDistance(hunter, p, range, maxYDistance);
             if ((maxYDistance < 0.0D || Math.abs(m.getY() - y) < maxYDistance * maxYDistance) && (maxXZDistance < 0.0D || d < range * range)
                     && (bestDist == -1.0D || d < bestDist)) {
                 bestDist = d;
@@ -3020,15 +3049,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** The modern sound of a legacy one: a vanilla event, or a mod sound by its name (the client resolves it from sounds.json). */
     private static net.minecraft.sounds.SoundEvent modernSound(SoundEvent sound) {
-        if (sound == null) return null;
-        if (sound.mcc$modern != null) return sound.mcc$modern;
-        var vanilla = org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.vanillaSound(sound.getSoundName());
-        if (vanilla != null) return sound.mcc$modern = vanilla;
-        var name = sound.getSoundName() != null ? sound.getSoundName() : sound.getRegistryName();
-        if (name == null) return null;
-        sound.mcc$modern = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
-                org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(name.getNamespace()), name.getPath()));
-        return sound.mcc$modern;
+        return sound == null ? null : sound.mcc$event();
     }
 
     private static net.minecraft.sounds.SoundSource source(SoundCategory category) {

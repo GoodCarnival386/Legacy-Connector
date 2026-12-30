@@ -4,11 +4,12 @@ import java.util.Arrays;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.storage.LevelData;
+import org.kylebeep.legacyconnector.v1_15_2.world.WorldTypes1152;
 
 /**
  * Minecraft 1.15's {@code LevelType} (MCP {@code WorldType}): the world type a world was made with. 1.16 dropped it (the generator settings say it);
- * {@link #of(Level)} answers the vanilla type whose generator the overworld runs. A mod's own type is an entry of the list its code can look up, but the
- * create-world screen does not offer it and no world is made with it.
+ * {@link #of(Level)} answers the type whose generator the overworld runs. A mod's own type is a world preset, its generator the one the type makes
+ * ({@link WorldTypes1152}).
  */
 public class LegacyLevelType1152 {
     public static LegacyLevelType1152[] LEVEL_TYPES = new LegacyLevelType1152[16];
@@ -33,6 +34,8 @@ public class LegacyLevelType1152 {
     /** Forge 31's constructor for a mod's type: the next free id. */
     public LegacyLevelType1152(String name) {
         this(nextId(), name, name, 0);
+        String owner = net.neoforged.fml.ModLoadingContext.get().getActiveNamespace();
+        WorldTypes1152.offer(this, owner == null || owner.equals("minecraft") ? null : owner);
     }
 
     private LegacyLevelType1152(int id, String name, String serialization, int version) {
@@ -57,16 +60,20 @@ public class LegacyLevelType1152 {
     public static LegacyLevelType1152 of(Level level) {
         if (level == null) return NORMAL;
         if (level.isClientSide) return level.getLevelData().getClass().getName().endsWith("ClientLevelData") && ClientOnly.flat(level) ? FLAT : NORMAL;
+        if (WorldTypes1152.making() != null) return WorldTypes1152.making();
         return level.getServer() == null ? NORMAL : of(level.getServer().overworld().getChunkSource().getGenerator());
     }
 
     /** 1.15's {@code worldInfo.getGenerator()}: the level data no longer holds it, the running server's overworld answers. */
     public static LegacyLevelType1152 of(LevelData data) {
+        if (WorldTypes1152.making() != null) return WorldTypes1152.making();
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         return server == null || server.overworld() == null ? NORMAL : of(server.overworld().getChunkSource().getGenerator());
     }
 
     private static LegacyLevelType1152 of(ChunkGenerator generator) {
+        LegacyLevelType1152 ofMod = WorldTypes1152.of(generator);
+        if (ofMod != null) return ofMod;
         if (generator instanceof net.minecraft.world.level.levelgen.FlatLevelSource) return FLAT;
         if (generator instanceof net.minecraft.world.level.levelgen.DebugLevelSource) return DEBUG_ALL_BLOCK_STATES;
         if (generator instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator noise) {
@@ -153,9 +160,13 @@ public class LegacyLevelType1152 {
         return this;
     }
 
-    /** Forge 31's hook a mod's type overrides; the vanilla types' generators are the host's. */
+    /**
+     * Forge 31's hook a mod's type overrides; the vanilla types' generators are the host's. Null while a type is asked for a level's generator: the game's
+     * own is taken then. A level that is there already has the generator that is being made, which must not become its own delegate.
+     */
     public ChunkGenerator createChunkGenerator(Level level) {
-        return level instanceof net.minecraft.server.level.ServerLevel s ? s.getChunkSource().getGenerator() : null;
+        if (org.kylebeep.legacyconnector.v1_15_2.world.WorldTypes1152.making() != null) return null;
+        return level instanceof net.minecraft.server.level.ServerLevel s && s.getChunkSource() != null ? s.getChunkSource().getGenerator() : null;
     }
 
     /** Forge 31's hook for the height of the clouds. */
@@ -179,8 +190,16 @@ public class LegacyLevelType1152 {
         return type == null ? NORMAL : type;
     }
 
-    /** Remembered for the next read. The world is made with the preset the file names: a mod's type has none. */
+    private static volatile LegacyLevelType1152 written;
+
+    /** The type a mod wrote last ({@link #setOfProperties}), or null. */
+    public static LegacyLevelType1152 written() {
+        return written;
+    }
+
+    /** Remembered for the next read, and for the world a server makes ({@link WorldTypes1152#levelType}). */
     public static void setOfProperties(net.minecraft.server.dedicated.DedicatedServerProperties properties, LegacyLevelType1152 type) {
         WRITTEN.put(properties, type == null ? NORMAL : type);
+        written = type;
     }
 }

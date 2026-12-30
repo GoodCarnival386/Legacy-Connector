@@ -23,7 +23,10 @@ public class RenderParrot extends RenderLiving<EntityParrot> {
 
     @Override
     public float handleRotationFloat(EntityParrot livingBase, float partialTicks) {
-        if (!(livingBase.mcc$entity instanceof net.minecraft.world.entity.animal.Parrot p)) return 0.0F;
+        if (!(livingBase.mcc$entity instanceof net.minecraft.world.entity.animal.Parrot p)) {
+            float flap = livingBase.oFlap + (livingBase.flap - livingBase.oFlap) * partialTicks;
+            return (MathHelper.sin(flap) + 1.0F) * (livingBase.oFlapSpeed + (livingBase.flapSpeed - livingBase.oFlapSpeed) * partialTicks);
+        }
         float flap = p.oFlap + (p.flap - p.oFlap) * partialTicks;
         float speed = p.oFlapSpeed + (p.flapSpeed - p.oFlapSpeed) * partialTicks;
         return (MathHelper.sin(flap) + 1.0F) * speed;

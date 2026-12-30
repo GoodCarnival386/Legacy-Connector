@@ -308,7 +308,7 @@ public final class Registries1122 {
 
             @Override
             public java.util.Iterator<V> iterator() {
-                return reg.walk();
+                return reg.iterator();
             }
         };
     }
@@ -1269,8 +1269,14 @@ public final class Registries1122 {
             return out;
         }
 
+        /** A mod goes through it: too early for an item that lists its subtypes while the mods load. */
+        private void walked() {
+            if (this == BLOCKS || this == ITEMS) org.kylebeep.legacyconnector.core.RegistryWalk.starts();
+        }
+
         @Override
         public synchronized Set<ResourceLocation> getKeys() {
+            walked();
             ensureVanilla();
             java.util.Set<ResourceLocation> out = new java.util.LinkedHashSet<>();
             for (var e : inGameOrder()) out.add(e.getKey());
@@ -1279,6 +1285,7 @@ public final class Registries1122 {
 
         @Override
         public synchronized java.util.List<V> getValues() {
+            walked();
             ensureVanilla();
             // one immutable snapshot per change of the registry: mods scan it per call (EntityList.getKey per entity per tick), and a copy per call
             // was a fifth of the server thread of a 1.12.2 pack
@@ -1293,11 +1300,13 @@ public final class Registries1122 {
 
         @Override
         public java.util.Iterator<V> iterator() {
+            walked();
             return walk();
         }
 
         @Override
         public synchronized Set<Map.Entry<ResourceLocation, V>> getEntries() {
+            walked();
             ensureVanilla();
             return Collections.unmodifiableSet(new java.util.LinkedHashSet<>(byName.entrySet()));
         }

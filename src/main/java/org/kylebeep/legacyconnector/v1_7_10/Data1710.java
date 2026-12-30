@@ -50,12 +50,15 @@ public final class Data1710 implements GeneratedPack.Contributor {
             // blocks drawn as fences are fences for leads and their knots, which asked for that render type (1.7.10 ItemLead, EntityLeashKnot)
             boolean fence = isFence(b);
             if (fence) tags.computeIfAbsent("minecraft:fences", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(b.mcc$modern).toString());
+            boolean crop = keepsFarmland(b);
+            if (crop) org.kylebeep.legacyconnector.core.pack.FarmlandPlants.add(tags, BuiltInRegistries.BLOCK.getKey(b.mcc$modern).toString());
             // flattened subtype blocks (BlockFlattening1710): the harvest tool of their own metadata
             if (b.mcc$modern instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter a) {
                 for (var member : a.members()) {
                     if (leaves) tags.computeIfAbsent("minecraft:leaves", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(member.block()).toString());
                     if (track) tags.computeIfAbsent("minecraft:rails", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(member.block()).toString());
                     if (fence) tags.computeIfAbsent("minecraft:fences", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(member.block()).toString());
+                    if (crop) org.kylebeep.legacyconnector.core.pack.FarmlandPlants.add(tags, BuiltInRegistries.BLOCK.getKey(member.block()).toString());
                     try {
                         tagBlock(b, BuiltInRegistries.BLOCK.getKey(member.block()).toString(), null, member.keyMeta(), tags);
                     } catch (RuntimeException | LinkageError e) {
@@ -193,6 +196,16 @@ public final class Data1710 implements GeneratedPack.Contributor {
         }
         if (item.isDamageable() && (!g.isEmpty() || item.getItemEnchantability() > 0)) g.add("minecraft:enchantable/durability");
         return g;
+    }
+
+    /** 1.7.10's {@code BlockFarmland.func_149822_e}: an {@code IPlantable} that farmland sustains. */
+    static boolean keepsFarmland(Block b) {
+        return b instanceof legacyconnector.v1_7_10.net.minecraftforge.common.IPlantable plant && org.kylebeep.legacyconnector.core.pack.FarmlandPlants.keeps(
+                (field, soil) -> {
+                    var world = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockAccessView.of(field);
+                    return world.getBlock(soil.getX(), soil.getY(), soil.getZ()).canSustainPlant(world, soil.getX(), soil.getY(), soil.getZ(),
+                            legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.UP, plant);
+                });
     }
 
     /** Whether 1.7.10 took the block for a fence where leads are concerned: render type 11. */

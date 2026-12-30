@@ -54,6 +54,18 @@ public final class Biomes1165 {
         return id == null ? null : id.toString();
     }
 
+    /** The id of the running world's biome whose generation settings (with or without the biome modifiers) are this object, or null. */
+    static String idOfSettings(Object settings) {
+        MinecraftServer server = server();
+        if (server == null || settings == null) return null;
+        for (var entry : server.registryAccess().registryOrThrow(Registries.BIOME).entrySet()) {
+            Biome biome = entry.getValue();
+            if (biome.getGenerationSettings() == settings || biome.modifiableBiomeInfo().getOriginalBiomeInfo().generationSettings() == settings)
+                return entry.getKey().location().toString();
+        }
+        return null;
+    }
+
     /** 1.16 {@code biome.getDepth()}: the depth the biome was built with (else the one its name suggests). */
     public static float getDepth(Biome biome) {
         long layered = layeredTerrain(biome);

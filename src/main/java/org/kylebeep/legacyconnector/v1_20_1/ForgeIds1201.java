@@ -93,6 +93,8 @@ public final class ForgeIds1201 {
         } else if (event.getRegistryKey().equals(net.minecraft.core.registries.Registries.LOOT_CONDITION_TYPE)) {
             event.register(net.minecraft.core.registries.Registries.LOOT_CONDITION_TYPE, ResourceLocation.fromNamespaceAndPath("legacyconnector", "old_place"),
                     () -> org.kylebeep.legacyconnector.v1_18_2.migrate.OldPlace1182.TYPE);
+            event.register(net.minecraft.core.registries.Registries.LOOT_CONDITION_TYPE, ResourceLocation.fromNamespaceAndPath("legacyconnector", "entity_has_properties"),
+                    () -> org.kylebeep.legacyconnector.v1_13_2.migrate.HasProperties1132.TYPE);
             for (var e : LOOT_CONDITIONS.entrySet()) alias(BuiltInRegistries.LOOT_CONDITION_TYPE, ResourceLocation.parse(e.getKey()), ResourceLocation.parse(e.getValue()));
         }
     }

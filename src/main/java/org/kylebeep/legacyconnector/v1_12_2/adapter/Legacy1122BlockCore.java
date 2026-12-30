@@ -126,6 +126,8 @@ public final class Legacy1122BlockCore {
     /** The block overrides getRenderType (EnumBlockRenderType.INVISIBLE: only a tile entity renderer or nothing draws it). */
     private final boolean renderType;
     private final boolean lightOpacity;
+    /** The block overrides getUseNeighborBrightness: the answer may differ by state. */
+    private final boolean neighborBrightness;
     private final boolean slipperiness;
     private final boolean dropsList;
     /** The mod overrides dropBlockAsItemWithChance (a crop's rare extra seed is spawned there, not in getDrops). */
@@ -233,6 +235,7 @@ public final class Legacy1122BlockCore {
         // (a 1.8 block states its render type as a number: also without a tile entity base class, -1 or -2 is a block no model draws)
         this.renderType = overrides(legacy, "getRenderType", S) || overrides(legacy, "getRenderType") && Block.MCC_RENDER18.get(legacy.getClass());
         this.lightOpacity = overrides(legacy, "getLightOpacity", S, A, P);
+        this.neighborBrightness = overrides(legacy, "getUseNeighborBrightness", S);
         this.slipperiness = overrides(legacy, "getSlipperiness", S, A, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
         this.dropWithChance = overrides(legacy, "dropBlockAsItemWithChance", W, P, S, float.class, int.class);
         this.dropsList = overrides(legacy, "getDrops", legacyconnector.v1_12_2.net.minecraft.util.NonNullList.class, A, P, S, int.class)
@@ -436,6 +439,16 @@ public final class Legacy1122BlockCore {
 
     public Block legacy() {
         return legacy;
+    }
+
+    /** {@code IBlockState.useNeighborBrightness()}; asked for every block a chunk mesh looks at, so the state is only looked up for a block with an answer of its own. */
+    public boolean mcc$usesNeighborBrightness(BlockState state) {
+        try {
+            return legacy.getUseNeighborBrightness(neighborBrightness || legacy.mcc$vanilla != null ? state(state) : null);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getUseNeighborBrightness", legacy, e, null);
+            return false;
+        }
     }
 
     /** The modern state of a metadata value (with what the host keeps beside it in line: a rail's shape). */
@@ -2265,21 +2278,29 @@ public final class Legacy1122BlockCore {
     @HostOverride
     protected int getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
         if (!lightOpacity) {
-            int game = host.mcc$super$getLightBlock(state, level, pos);
             try {
-                return ownLightBlock(game, legacy.getLightOpacity(state(state)));
+                int own = legacy.getLightOpacity(state(state));
+                // the game's answer costs the block's shape, and only counts for a block that takes all light
+                return own < 15 ? ownLightBlock(15, own) : ownLightBlock(gameLightBlock(state, level, pos), own);
             } catch (RuntimeException | LinkageError e) {
                 LegacyCall.failed("getLightBlock", legacy, e, null);
-                return game;
+                return gameLightBlock(state, level, pos);
             }
         }
+        var view = org.kylebeep.legacyconnector.core.LightViews.forQuery(state, level, pos);
+        if (view == null) return gameLightBlock(state, level, pos);
         try {
-            return Math.max(0, Math.min(15, legacy.getLightOpacity(state(state), WorldBridge1122.access(level), pos(pos))));
+            return Math.max(0, Math.min(15, legacy.getLightOpacity(state(state), WorldBridge1122.access(view), pos(pos))));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getLightBlock", legacy, e, null);
             failure("getLightOpacity", e);
-            return host.mcc$super$getLightBlock(state, level, pos);
+            return gameLightBlock(state, level, pos);
         }
+    }
+
+    /** The game's own answer, which goes by the block's shape: never through the level on a light thread ({@link org.kylebeep.legacyconnector.core.LightViews#forGame}). */
+    private int gameLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        return host.mcc$super$getLightBlock(state, org.kylebeep.legacyconnector.core.LightViews.forGame(state, level, pos), pos);
     }
 
     /**

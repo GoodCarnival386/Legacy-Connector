@@ -50,7 +50,7 @@ public class EntityAINearestAttackableTarget<T extends EntityLivingBase> extends
         if (targetClass == EntityPlayer.class || targetClass == legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP.class) {
             double d = getTargetDistance();
             @SuppressWarnings("unchecked")
-            T p = (T) Entity.mcc$get$world(taskOwner).getNearestAttackablePlayer(taskOwner.mcc$x(), taskOwner.mcc$y() + taskOwner.getEyeHeight(), taskOwner.mcc$z(),
+            T p = (T) Entity.mcc$get$world(taskOwner).mcc$nearestAttackablePlayer(taskOwner.mcc$entity, taskOwner.mcc$x(), taskOwner.mcc$y() + taskOwner.getEyeHeight(), taskOwner.mcc$z(),
                     d, d, player -> mcc$notice((EntityPlayer) player), e -> targetClass.isInstance(e) && test.test(targetClass.cast(e)));
             targetEntity = p;
             return targetEntity != null;

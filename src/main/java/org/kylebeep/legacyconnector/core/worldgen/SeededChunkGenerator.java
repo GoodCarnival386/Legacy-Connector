@@ -316,6 +316,12 @@ public abstract class SeededChunkGenerator extends ChunkGenerator implements Lev
         return g != null ? g.getBiomeSource() : biomeSource;
     }
 
+    /** The source to release at world close, without initializing a generator for that world. */
+    final BiomeSource existingBiomeSource() {
+        ChunkGenerator g = current;
+        return g instanceof SeededChunkGenerator seeded ? seeded.existingBiomeSource() : g != null ? g.getBiomeSource() : biomeSource;
+    }
+
     @Override
     public int getGenDepth() {
         ChunkGenerator g = delegate();

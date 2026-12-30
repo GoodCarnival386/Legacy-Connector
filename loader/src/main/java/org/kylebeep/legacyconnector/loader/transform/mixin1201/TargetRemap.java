@@ -57,6 +57,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * {@code overwriteOnly} (see {@link Entry#overwriteOnly()}) and
  * {@code sameLocals=<descriptor>[+<descriptor>...]} (see {@link Entry#sameLocals}) and
  * {@code paramLocals=<descriptor>[+<descriptor>...]} (see {@link Entry#paramLocals}) and
+ * {@code sameCalls=<class>[+<class>...]} (see {@link Entry#sameCalls}) and
  * {@code vars=<old slot>:<new slot>[+...]} (see {@link Entry#movedSlot}) and {@code getter} (see {@link Entry#getter()}).
  */
 public final class TargetRemap {
@@ -125,6 +126,15 @@ public final class TargetRemap {
                 for (String d : f.substring("paramLocals=".length()).split("\\+")) if (d.equals(type.getDescriptor())) return true;
             }
             return false;
+        }
+
+        /**
+         * {@code sameCalls=java/util/Iterator+...}: the new body calls the methods of these Java classes in the old body's order, so an {@code ordinal} means
+         * the same call. The host index knows the game's classes only; without the flag a {@code @Redirect} of a Java class's call does not follow the row.
+         */
+        public boolean sameCalls(String owner) {
+            String classes = flag("sameCalls=");
+            return classes != null && List.of(classes.split("\\+")).contains(owner);
         }
 
         /**
@@ -226,6 +236,15 @@ public final class TargetRemap {
          */
         public String voidCancel() {
             return flag("voidCancel=");
+        }
+
+        /**
+         * {@code source=<version>}: the row is for hooks of jars built for that version. The same descriptor held other elements elsewhere (the list of
+         * {@code BiomeSource(List)} holds biomes until 1.18.1 and their holders in 1.18.2).
+         */
+        public boolean holdsFor(String source) {
+            String v = flag("source=");
+            return v == null || v.equals(source) || source != null && source.equals("fabric-" + v);
         }
 
         /** The old parameters were supertypes of the new ones ({@code FriendlyByteBuf} became {@code RegistryFriendlyByteBuf}): the new argument is passed as it is. */

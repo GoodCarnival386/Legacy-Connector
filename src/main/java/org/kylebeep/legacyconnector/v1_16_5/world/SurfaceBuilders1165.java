@@ -56,4 +56,10 @@ public final class SurfaceBuilders1165 {
         if (b == null && id.startsWith("minecraft:")) b = SurfaceBuilder1165.vanilla(id.substring(10));
         return b;
     }
+
+    /** The id a builder is registered under, or the game's own of a vanilla builder; null for one nothing registered. */
+    public static ResourceLocation nameOf(SurfaceBuilder1165 builder) {
+        ResourceLocation own = OWN.getKey(builder);
+        return own != null ? own : SurfaceBuilder1165.vanillaId(builder);
+    }
 }

@@ -9,15 +9,30 @@ public final class LazyArea implements Area {
     private final PixelTransformer transformer;
     private final Long2IntLinkedOpenHashMap cache;
     private final int maxCache;
+    /** Where this area's (0, 0) lies: an area made for a 1.13 window is read from the window's corner, and shares the cache. */
+    private final int dx, dz;
 
     public LazyArea(Long2IntLinkedOpenHashMap cache, int maxCache, PixelTransformer transformer) {
+        this(cache, maxCache, transformer, 0, 0);
+    }
+
+    /** {@code transformer} is asked by the cells' own coordinates, {@code get} from (dx, dz). */
+    private LazyArea(Long2IntLinkedOpenHashMap cache, int maxCache, PixelTransformer transformer, int dx, int dz) {
         this.cache = cache;
         this.maxCache = maxCache;
         this.transformer = transformer;
+        this.dx = dx;
+        this.dz = dz;
+    }
+
+    /** This area with its (0, 0) moved by (x, z). */
+    public LazyArea moved(int x, int z) {
+        return new LazyArea(this.cache, this.maxCache, this.transformer, this.dx + x, this.dz + z);
     }
 
     @Override
-    public int get(int x, int z) {
+    public int get(int cellX, int cellZ) {
+        int x = cellX + this.dx, z = cellZ + this.dz;
         long key = ChunkPos.asLong(x, z);
         synchronized (this.cache) {
             int cached = this.cache.get(key);

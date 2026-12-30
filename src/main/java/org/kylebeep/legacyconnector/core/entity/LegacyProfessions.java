@@ -33,6 +33,20 @@ public final class LegacyProfessions {
     private LegacyProfessions() {}
 
     /**
+     * A profession that names no workplace. The modern class is a record, so two of them are the same key of a map (this class's, vanilla's trades) when their
+     * parts are equal, and two mods may both have an "engineer": each gets a workplace test of its own, which keeps them apart.
+     */
+    public static VillagerProfession withoutWorkplace(String name) {
+        var never = new java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType>>() {
+            @Override
+            public boolean test(net.minecraft.core.Holder<net.minecraft.world.entity.ai.village.poi.PoiType> place) {
+                return false;
+            }
+        };
+        return new VillagerProfession(name, never, never, com.google.common.collect.ImmutableSet.of(), com.google.common.collect.ImmutableSet.of(), null);
+    }
+
+    /**
      * A registered profession of a legacy mod.
      *
      * @param skin the texture of its villagers, or null while the mod named none
