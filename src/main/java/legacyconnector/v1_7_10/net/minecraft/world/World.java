@@ -960,18 +960,32 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     /** The level's players, as one list that stays with the world (see {@link org.kylebeep.legacyconnector.core.GameList}). */
-    private org.kylebeep.legacyconnector.core.GameList<EntityPlayer> mcc$playerView;
-    private org.kylebeep.legacyconnector.core.GameList<Entity> mcc$entityView;
+    private volatile org.kylebeep.legacyconnector.core.GameList<EntityPlayer> mcc$playerView;
+    private volatile org.kylebeep.legacyconnector.core.GameList<Entity> mcc$entityView;
+    /** Held while a world gets its lists: threads that ask first together must get the same ones. */
+    private static final Object mcc$LISTS = new Object();
 
     public static List mcc$get$playerEntities(World w) {
-        if (w.mcc$playerView == null) w.mcc$playerView = org.kylebeep.legacyconnector.v1_7_10.bridge.WorldLists1710.players(w);
-        return w.mcc$playerView;
+        var kept = w.mcc$playerView;
+        if (kept == null) {
+            synchronized (mcc$LISTS) {
+                kept = w.mcc$playerView;
+                if (kept == null) w.mcc$playerView = kept = org.kylebeep.legacyconnector.v1_7_10.bridge.WorldLists1710.players(w);
+            }
+        }
+        return kept;
     }
 
     public static List mcc$get$loadedEntityList(World w) {
-        if (w.mcc$entityView == null) w.mcc$entityView = org.kylebeep.legacyconnector.v1_7_10.bridge.WorldLists1710.entities(w);
+        var kept = w.mcc$entityView;
+        if (kept == null) {
+            synchronized (mcc$LISTS) {
+                kept = w.mcc$entityView;
+                if (kept == null) w.mcc$entityView = kept = org.kylebeep.legacyconnector.v1_7_10.bridge.WorldLists1710.entities(w);
+            }
+        }
         mcc$entitiesNow(w); // at the read of the field, as before: it waits for the entities around the players
-        return w.mcc$entityView;
+        return kept;
     }
 
     /** The list built this tick, without looking again: what each call on the kept list reads. */
@@ -1033,6 +1047,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (!waited && w.mcc$entityList != null && w.mcc$entityListTick == tick) return w.mcc$entityList;
         List<Entity> out = new ArrayList<>();
         for (var e : s.getAllEntities()) out.add(EntityBridge.wrap(e));
+        if (w.mcc$entityList != null && w.mcc$entityListTick == tick) out = org.kylebeep.legacyconnector.core.GameList.again(w.mcc$entityList, out);
         w.mcc$entityList = out;
         w.mcc$entityListTick = tick;
         return out;

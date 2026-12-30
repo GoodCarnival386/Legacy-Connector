@@ -23,7 +23,7 @@ import java.util.function.UnaryOperator;
  * began on. What a mod writes stays in the list of the moment and lapses with the next one; the game is not told.
  */
 public final class GameList<E> extends ArrayList<E> {
-    private transient Supplier<? extends List<E>> source;
+    private transient volatile Supplier<? extends List<E>> source;
     private final transient LongSupplier tick;
     /** What a mod took out by hand this tick (see {@link #takeRemoved}). */
     private transient Set<Object> taken;
@@ -38,18 +38,45 @@ public final class GameList<E> extends ArrayList<E> {
         return source.get();
     }
 
+    /**
+     * The list of a tick built once more within it. The game took a removed entity out of its list on its own next tick only and put a new one at the end,
+     * so a mod's loop by index that removes or spawns on its way met each entity once: what the last list held keeps its place, what is new follows.
+     */
+    public static <E> List<E> again(List<E> last, List<E> now) {
+        Set<Object> known = Collections.newSetFromMap(new IdentityHashMap<>());
+        known.addAll(last);
+        List<E> out = new ArrayList<>(last);
+        for (E e : now) if (known.add(e)) out.add(e);
+        return out;
+    }
+
+    /** A copy of the list without this one entity (the list itself may be under a walk). */
+    public static <E> List<E> without(List<E> list, Object gone) {
+        List<E> out = new ArrayList<>(list);
+        out.removeIf(e -> e == gone);
+        return out;
+    }
+
     /** Whether the mod took this out of the list in this tick; answers so once. */
-    public boolean takeRemoved(Object o) {
+    public synchronized boolean takeRemoved(Object o) {
         return taken != null && takenAt == tick.getAsLong() && taken.remove(o);
     }
 
     /** The world is gone: a kept reference holds nothing of it any more. */
     public void letGo() {
         source = ArrayList::new;
+        forget();
+    }
+
+    private synchronized void forget() {
         taken = null;
     }
 
-    private void note(Object o) {
+    private synchronized void putBack(Object o) {
+        if (taken != null) taken.remove(o);
+    }
+
+    private synchronized void note(Object o) {
         long at = tick.getAsLong();
         if (taken == null || takenAt != at) {
             taken = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -64,7 +91,7 @@ public final class GameList<E> extends ArrayList<E> {
         List<E> list = now();
         for (int i = 0; i < list.size(); i++) if (list.get(i) == e) return true;
         list.add(e);
-        if (taken != null) taken.remove(e);
+        putBack(e);
         return true;
     }
 

@@ -35,6 +35,7 @@ public final class Mirrored<M, E> implements Supplier<ArrayList<E>> {
         Object[] all = members.toArray();
         ArrayList<E> views = new ArrayList<>(all.length);
         for (Object member : all) {
+            if (member == null) continue; // copied by another thread while the game took one out
             E e = view.apply((M) member);
             if (e != null) views.add(e);
         }
@@ -44,7 +45,11 @@ public final class Mirrored<M, E> implements Supplier<ArrayList<E>> {
 
     private static boolean same(Object[] seen, List<?> members) {
         if (seen.length != members.size()) return false;
-        for (int i = 0; i < seen.length; i++) if (seen[i] != members.get(i)) return false;
+        try {
+            for (int i = 0; i < seen.length; i++) if (seen[i] != members.get(i)) return false;
+        } catch (IndexOutOfBoundsException e) {
+            return false; // read by another thread while the game took one out
+        }
         return true;
     }
 }
