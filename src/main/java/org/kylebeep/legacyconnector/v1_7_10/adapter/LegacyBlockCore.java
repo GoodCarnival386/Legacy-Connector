@@ -1219,6 +1219,7 @@ public final class LegacyBlockCore {
         if (sameFamily(newState)) SetAgain1710.removed(level, pos, newState, () -> setAgainBroken(level, pos, state, newState));
         // another flattened block of the same legacy block: a metadata change; the tile entity stays (the host type accepts the whole family)
         if (newState.getBlock() != block && sameFamily(newState)) return;
+        if (!moving && !newState.is(block) && isDeepVariant()) org.kylebeep.legacyconnector.v1_7_10.bridge.TwinOreItems1710.removed(level, pos, block);
         try {
             if (!newState.is(block) && !(moving && movesTileEntity(state))) preDestroy(level, pos, state);
             if (!newState.is(block) && !(moving && movesTileEntity(state))) {

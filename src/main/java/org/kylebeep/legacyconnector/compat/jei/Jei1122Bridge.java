@@ -120,11 +120,17 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
     static final class Subtypes implements legacyconnector.v1_12_2.mezz.jei.api.ISubtypeRegistry {
         private final Map<legacyconnector.v1_12_2.net.minecraft.item.Item, ISubtypeInterpreter> interpreters = new java.util.LinkedHashMap<>();
 
+        /** The stack's tag as text with its keys in order: a recipe's result was read back from the data pack, so its equal tag can list them in another one. */
+        static String tagText(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+            var tag = stack.getTagCompound();
+            return tag == null || tag.mcc$modern().isEmpty() ? ISubtypeInterpreter.NONE : tag.mcc$modern().toString();
+        }
+
         @Override
         public synchronized void useNbtForSubtypes(legacyconnector.v1_12_2.net.minecraft.item.Item... items) {
             if (items == null) return;
             for (var item : items) {
-                registerSubtypeInterpreter(item, stack -> stack.hasTagCompound() ? stack.getTagCompound().toString() : ISubtypeInterpreter.NONE);
+                registerSubtypeInterpreter(item, Subtypes::tagText);
             }
         }
 
