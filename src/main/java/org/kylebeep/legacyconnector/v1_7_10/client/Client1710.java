@@ -323,7 +323,7 @@ public final class Client1710 {
             public boolean applyForgeHandTransform(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.player.LocalPlayer player,
                     net.minecraft.world.entity.HumanoidArm arm, net.minecraft.world.item.ItemStack stack, float partialTick, float equip, float swing) {
                 if (!SwordBlock1710.blocking(player, arm, stack)) return false;
-                SwordBlock1710.firstPerson(pose, arm == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1, equip);
+                SwordBlock1710.firstPerson(pose, arm == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1, equip, swing);
                 return true;
             }
 

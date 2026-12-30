@@ -22,6 +22,7 @@ public abstract class SwordBlockThirdPersonMixin1710 {
     private void legacyconnector$swordBlock(LivingEntity entity, ItemStack stack, ItemDisplayContext context, HumanoidArm arm, PoseStack pose,
             MultiBufferSource buffers, int light, CallbackInfo ci) {
         if (!(entity instanceof Player player) || !SwordBlock1710.blocking(player, arm, stack)) return;
-        if (SwordBlock1710.turns(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack))) SwordBlock1710.thirdPerson(pose, arm == HumanoidArm.LEFT ? -1 : 1);
+        var view = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
+        if (SwordBlock1710.turns(view)) SwordBlock1710.thirdPerson(pose, arm == HumanoidArm.LEFT ? -1 : 1, view.getItem().shouldRotateAroundWhenRendering());
     }
 }

@@ -26,39 +26,58 @@ class SwordBlock1710Test {
         rest.translate(0.56F, -0.52F, -0.72F);
         rest.mulPose(Axis.YP.rotationDegrees(45.0F));
         rest.scale(0.4F, 0.4F, 0.4F);
-        PoseStack block = new PoseStack();
-        block.mulPose(rest.last().pose());
-        block.translate(-0.5F, 0.2F, 0.0F);
-        block.mulPose(Axis.YP.rotationDegrees(30.0F));
-        block.mulPose(Axis.XP.rotationDegrees(-80.0F));
-        block.mulPose(Axis.YP.rotationDegrees(60.0F));
-        PoseStack want = new PoseStack();
-        want.mulPose(new Matrix4f(block.last().pose()).mul(new Matrix4f(rest.last().pose()).invert()).mul(arm.last().pose()));
-        PoseStack got = new PoseStack();
-        SwordBlock1710.firstPerson(got, 1, 0.0F);
-        same(want, got, "first person block");
+        for (float swing : new float[] {0.0F, 0.15F, 0.5F}) {
+            PoseStack block = new PoseStack();
+            block.translate(0.56F, -0.52F, -0.72F);
+            block.mulPose(Axis.YP.rotationDegrees(45.0F));
+            // in use or not: the turns of the swing, before the scale
+            double f13 = Math.sin(swing * swing * Math.PI), f14 = Math.sin(Math.sqrt(swing) * Math.PI);
+            block.mulPose(Axis.YP.rotationDegrees((float) (-f13 * 20)));
+            block.mulPose(Axis.ZP.rotationDegrees((float) (-f14 * 20)));
+            block.mulPose(Axis.XP.rotationDegrees((float) (-f14 * 80)));
+            block.scale(0.4F, 0.4F, 0.4F);
+            block.translate(-0.5F, 0.2F, 0.0F);
+            block.mulPose(Axis.YP.rotationDegrees(30.0F));
+            block.mulPose(Axis.XP.rotationDegrees(-80.0F));
+            block.mulPose(Axis.YP.rotationDegrees(60.0F));
+            PoseStack want = new PoseStack();
+            want.mulPose(new Matrix4f(block.last().pose()).mul(new Matrix4f(rest.last().pose()).invert()).mul(arm.last().pose()));
+            PoseStack got = new PoseStack();
+            SwordBlock1710.firstPerson(got, 1, 0.0F, swing);
+            same(want, got, "first person block, swing " + swing);
+        }
     }
 
     @Test
     void theSwordTurnsAcrossTheBodyAtTheGrip() {
-        PoseStack want = new PoseStack();
-        want.translate(-0.0625F, 0.4375F, 0.0625F);
-        want.translate(0.05F, 0.0F, -0.1F);
-        want.mulPose(Axis.YP.rotationDegrees(-50.0F));
-        want.mulPose(Axis.XP.rotationDegrees(-10.0F));
-        want.mulPose(Axis.ZP.rotationDegrees(-60.0F));
-        PoseStack got = new PoseStack();
-        SwordBlock1710.thirdPerson(got, 1);
-        got.translate(-0.0625F, 0.4375F, 0.0625F); // where the item's own placement starts
-        same(want, got, "third person block");
+        for (boolean turned : new boolean[] {false, true}) {
+            PoseStack want = new PoseStack();
+            want.translate(-0.0625F, 0.4375F, 0.0625F);
+            if (turned) half(want);
+            want.translate(0.05F, 0.0F, -0.1F);
+            want.mulPose(Axis.YP.rotationDegrees(-50.0F));
+            want.mulPose(Axis.XP.rotationDegrees(-10.0F));
+            want.mulPose(Axis.ZP.rotationDegrees(-60.0F));
+            PoseStack got = new PoseStack();
+            SwordBlock1710.thirdPerson(got, 1, turned);
+            got.translate(-0.0625F, 0.4375F, 0.0625F); // where the item's own placement starts
+            if (turned) half(got);
+            same(want, got, "third person block, turned around " + turned);
+        }
+    }
+
+    /** shouldRotateAroundWhenRendering in RenderPlayer.renderEquippedItems. */
+    private static void half(PoseStack pose) {
+        pose.mulPose(Axis.ZP.rotationDegrees(180.0F));
+        pose.translate(0.0F, -0.125F, 0.0F);
     }
 
     /** The left arm's is the mirror image of the right one's: a point at x goes where the right arm's puts -x, on the other side. */
     @Test
     void theLeftArmMirrorsTheRight() {
         PoseStack right = new PoseStack(), left = new PoseStack();
-        SwordBlock1710.thirdPerson(right, 1);
-        SwordBlock1710.thirdPerson(left, -1);
+        SwordBlock1710.thirdPerson(right, 1, false);
+        SwordBlock1710.thirdPerson(left, -1, false);
         for (float[] p : new float[][] {{0, 0, 0}, {0.3F, 0.2F, -0.4F}, {-0.1F, 1, 0.5F}}) {
             Vector3f want = right.last().pose().transformPosition(new Vector3f(p[0], p[1], p[2]));
             Vector3f got = left.last().pose().transformPosition(new Vector3f(-p[0], p[1], p[2]));
@@ -99,7 +118,7 @@ class SwordBlock1710Test {
         arm.xRot = -0.9424778F;
         PoseStack hand = new PoseStack();
         arm.translateAndRotate(hand);
-        SwordBlock1710.thirdPerson(hand, 1);
+        SwordBlock1710.thirdPerson(hand, 1, false);
         // ItemInHandLayer, then item/handheld in the right hand
         hand.mulPose(Axis.XP.rotationDegrees(-90.0F));
         hand.mulPose(Axis.YP.rotationDegrees(180.0F));

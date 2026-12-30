@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.v1_7_10.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
@@ -42,11 +43,16 @@ public final class SwordBlock1710 {
 
     /**
      * The game's resting arm, then what {@code renderItemInFirstPerson} added for a block. 1.7.10 added it after turning by 45 degrees and scaling
-     * by 0.4, so it is wrapped in that turn and its offset scaled; the item model's own transform follows. {@code side} is -1 for the left arm.
+     * by 0.4, so it is wrapped in that turn and its offset scaled; the item model's own transform follows. The turns of a swing that still runs came
+     * first, in use or not (only its shift was left out). {@code side} is -1 for the left arm.
      */
-    public static void firstPerson(PoseStack pose, int side, float equip) {
+    public static void firstPerson(PoseStack pose, int side, float equip, float swing) {
         pose.translate(side * 0.56F, -0.52F - equip * 0.6F, -0.72F);
         pose.mulPose(Axis.YP.rotationDegrees(side * 45.0F));
+        float f = Mth.sin(Mth.sqrt(swing) * Mth.PI);
+        pose.mulPose(Axis.YP.rotationDegrees(side * -20.0F * Mth.sin(swing * swing * Mth.PI)));
+        pose.mulPose(Axis.ZP.rotationDegrees(side * -20.0F * f));
+        pose.mulPose(Axis.XP.rotationDegrees(-80.0F * f));
         pose.translate(side * -0.5F * 0.4F, 0.2F * 0.4F, 0.0F);
         pose.mulPose(Axis.YP.rotationDegrees(side * 30.0F));
         pose.mulPose(Axis.XP.rotationDegrees(-80.0F));
@@ -65,14 +71,23 @@ public final class SwordBlock1710 {
 
     /**
      * Third person, on the arm bone: {@code RenderPlayer.renderEquippedItems}' block turn, made at the grip it was made at. {@code side} is -1 for the left
-     * arm, which 1.7.10 did not have: the mirror image.
+     * arm, which 1.7.10 did not have: the mirror image. {@code turned} is {@code Item.shouldRotateAroundWhenRendering}: 1.7.10 made that half turn
+     * first, and it is part of the item's own placement, which follows.
      */
-    public static void thirdPerson(PoseStack pose, int side) {
+    public static void thirdPerson(PoseStack pose, int side, boolean turned) {
         pose.translate(side * -0.0625F, 0.4375F, 0.0625F);
+        if (turned) {
+            pose.mulPose(Axis.ZP.rotationDegrees(180.0F));
+            pose.translate(0.0F, -0.125F, 0.0F);
+        }
         pose.translate(side * 0.05F, 0.0F, -0.1F);
         pose.mulPose(Axis.YP.rotationDegrees(side * -50.0F));
         pose.mulPose(Axis.XP.rotationDegrees(-10.0F));
         pose.mulPose(Axis.ZP.rotationDegrees(side * -60.0F));
+        if (turned) {
+            pose.translate(0.0F, 0.125F, 0.0F);
+            pose.mulPose(Axis.ZP.rotationDegrees(-180.0F));
+        }
         pose.translate(side * 0.0625F, -0.4375F, -0.0625F);
     }
 }

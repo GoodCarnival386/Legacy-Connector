@@ -261,6 +261,11 @@ public class RenderBiped extends RenderLiving {
             if (hold != null) mcc$childsHand(hold.mainModel);
             rightArm.postRender(0.0625F);
             if (hold != null) mcc$ownHold(hold, held);
+            else if (entity.mcc$entity instanceof net.minecraft.world.entity.player.Player player // RenderPlayer's own: mobs did not block
+                    && org.kylebeep.legacyconnector.v1_7_10.client.SwordBlock1710.blocking(player, player.getMainArm(), modern)
+                    && org.kylebeep.legacyconnector.v1_7_10.client.SwordBlock1710.turns(held)) {
+                org.kylebeep.legacyconnector.v1_7_10.client.SwordBlock1710.thirdPerson(pose, 1, held.getItem().shouldRotateAroundWhenRendering());
+            }
             RenderContext.rotate(-90.0F, 1.0F, 0.0F, 0.0F);
             RenderContext.rotate(180.0F, 0.0F, 1.0F, 0.0F);
             RenderContext.translate(1.0F / 16.0F, 0.125F, -0.625F);
