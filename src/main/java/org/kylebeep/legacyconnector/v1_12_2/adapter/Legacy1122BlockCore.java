@@ -458,15 +458,23 @@ public final class Legacy1122BlockCore {
 
     @HostOverride
     public String getDescriptionId() {
-        String key = legacy.getUnlocalizedName() + ".name";
+        String named = legacy.getUnlocalizedName() + ".name", key = named;
+        String readable = legacy.getUnlocalizedName();
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.placeholder(named)) {
+            // blocks without a name all have one key: each goes by its id
+            var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getResourceKey(block).map(k -> k.location()).orElse(null);
+            if (id == null) return named; // not registered yet
+            key = net.minecraft.Util.makeDescriptionId("block", id);
+            readable = id.getPath().replace('/', '_');
+        }
         if (!aliased) {
             aliased = true;
             // 1.12 named a block in the world through its item stack (the item's key: an ItemBlock that adds the mod's namespace); a key no lang
             // file has falls back to that, the way the stack of the block is named
-            org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.alias(key, () -> nameCandidates(key));
+            org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.alias(key, () -> nameCandidates(named));
             // a block nothing names (no lang key, no item: a technical block) shows a readable name, never the raw key
             org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.fallbackText(key,
-                    org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.readable(legacy.getUnlocalizedName()));
+                    org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.readable(readable));
         }
         return key;
     }

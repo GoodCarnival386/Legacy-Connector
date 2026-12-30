@@ -972,12 +972,15 @@ public final class LegacyBlockCore {
         if (memberDescription != null) return shownKey(memberDescription);
         String shown = shownNameKey();
         String key = shown != null ? shown : legacy.getUnlocalizedName() + ".name";
-        if (!aliased) {
+        String given = shownKey(key);
+        // blocks without a name all have one key: each goes by the modern key it was given (none before it is registered)
+        String own = org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.placeholder(key) ? given : key;
+        if (!aliased && !org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.placeholder(own)) {
             aliased = true;
             // a plain key no lang file has (a block named per metadata through its ItemBlock) shows the name of its metadata 0, as getName does
-            org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.alias(key, this::subtypeNameCandidates);
+            org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.alias(own, this::subtypeNameCandidates);
         }
-        return shownKey(key);
+        return given;
     }
 
     private String shownKey(String key) {
