@@ -120,10 +120,13 @@ class GameChests1710Test {
         assertEquals(List.of(), info.mcc$contents());
         var second = new WeightedRandomChestContent(new ItemStack(Items.saddle), 1, 1, 10);
         info.addItem(second);
-        assertEquals(List.of(second), info.mcc$contents(), "a second one comes on top");
+        assertEquals(List.of(), info.mcc$contents());
+        assertEquals(1, info.mcc$changes().changed().size());
+        assertEquals(2, info.mcc$changes().changed().get(0).share(), 1.0E-9, "a second one: twice as common");
         var rarer = new WeightedRandomChestContent(new ItemStack(Items.saddle), 1, 1, 2);
         info.addItem(rarer);
-        assertEquals(List.of(second, rarer), info.mcc$contents());
+        assertEquals(List.of(), info.mcc$contents());
+        assertEquals(2.2, info.mcc$changes().changed().get(0).share(), 1.0E-9, "and one of a fifth");
     }
 
     /** The same with a list a mod wrote into the structure's own array. */

@@ -198,12 +198,16 @@ class OldDungeonLootTest {
         assertTrue(java.util.Arrays.stream((WeightedRandomChestContent[]) asMod("1.5.2", "getItems", DUNGEON)).noneMatch(i -> i.theItemId.getItem() == Items.dye));
     }
 
-    /** Taken out and put back rarer: the number is that of 1.7.10's entry, the meaning is not. */
+    /** Taken out and put back rarer: a tenth of the 100 bread had in 1.5.2, so a tenth of what it has in the modern table. */
     @Test
-    void anItemPutBackRarerIsAnAddition() throws Exception {
+    void anItemPutBackRarerIsRarer() throws Exception {
         ChestGenHooks.removeItem(DUNGEON, new ItemStack(Items.bread));
         asMod("1.5.2", "addItem", DUNGEON, new ItemStack(Items.bread), 10);
-        assertEquals(oldGame(10, 961, 8), perChest(), 0.001);
+        assertEquals(0, perChest());
+        var changed = ChestGenHooks.getInfo(DUNGEON).mcc$changes().changed();
+        assertEquals(1, changed.size());
+        assertEquals(0.1, changed.get(0).share(), 1.0E-9);
+        assertEquals(List.of(), changed.get(0).back());
     }
 
     /** One object added by mods of two versions counts for each by its own list. */

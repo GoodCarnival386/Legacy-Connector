@@ -9,7 +9,8 @@ import legacyconnector.v1_12_2.net.minecraft.util.WeightedRandomChestContent;
 
 /**
  * Forge 1.8.9's structure-chest loot categories, for the mods of that version. Legacy code reads the game's own items ({@code GameChests189}) and the
- * mods' additions; only the additions become an extra pool of the modern loot table of the same structure ({@code ChestLoot189}).
+ * mods' additions; the additions become an extra pool of the modern loot table of the same structure ({@code ChestLoot189}), and an item of the game that a
+ * mod took out or put back with other odds is as rare there.
  */
 public class ChestGenHooks {
     public static final String MINESHAFT_CORRIDOR = "mineshaftCorridor";
@@ -47,28 +48,56 @@ public class ChestGenHooks {
         return items instanceof CategoryItems c && c.size() == c.handedOut ? c.category : null;
     }
 
-    /** The entries mods added. One of the game that a mod took out and put back as a new object is none, nor are those of a list {@link #init} got whole. */
+    /** The entries mods added. One of the game that a mod took out and put back is none, nor are those of a list {@link #init} got whole. */
     public java.util.List<WeightedRandomChestContent> mcc$contents() {
+        return mcc$changes().added();
+    }
+
+    /** What mods made of the list. */
+    public org.kylebeep.legacyconnector.core.worldgen.OldChestList<WeightedRandomChestContent> mcc$changes() {
         synchronized (contents) {
-            ArrayList<WeightedRandomChestContent> gone = new ArrayList<>(), out = new ArrayList<>();
-            for (WeightedRandomChestContent c : mcc$ofTheGame) if (contents.stream().noneMatch(k -> k == c)) gone.add(c);
-            for (WeightedRandomChestContent c : contents) {
-                if (c == null || mcc$ofTheGame.contains(c)) continue;
-                int at = -1;
-                for (int i = 0; i < gone.size() && at < 0; i++) if (mcc$same(c, gone.get(i))) at = i;
-                if (at < 0) out.add(c);
-                else gone.remove(at);
-            }
-            return out;
+            return org.kylebeep.legacyconnector.core.worldgen.OldChestList.read(mcc$ofTheGame, contents, MCC$KIND);
         }
     }
 
-    private static boolean mcc$same(WeightedRandomChestContent c, WeightedRandomChestContent game) {
-        if (c.theItemId == null || c.itemWeight != game.itemWeight || c.minStackSize != game.minStackSize || c.maxStackSize != game.maxStackSize) return false;
-        var item = game.theItemId.mcc$item();
-        return c.theItemId.mcc$item() == item && c.theItemId.getItemDamage() == game.theItemId.getItemDamage()
-                && (!c.theItemId.hasTagCompound() || item == legacyconnector.v1_12_2.net.minecraft.init.Items.ENCHANTED_BOOK); // getItems enchants the book
+    /** The mods' entries for an item of the game. */
+    public java.util.List<WeightedRandomChestContent> mcc$putBack(WeightedRandomChestContent game) {
+        synchronized (contents) {
+            return contents.stream().filter(c -> c != null && !mcc$ofTheGame.contains(c) && MCC$KIND.sameItem(c, game)).toList();
+        }
     }
+
+    /** The game's own entries, whether still in the list or not. */
+    public java.util.Collection<WeightedRandomChestContent> mcc$game() {
+        return mcc$ofTheGame;
+    }
+
+    public static final org.kylebeep.legacyconnector.core.worldgen.OldChestList.Kind<WeightedRandomChestContent> MCC$KIND =
+            new org.kylebeep.legacyconnector.core.worldgen.OldChestList.Kind<>() {
+        @Override
+        public boolean sameItem(WeightedRandomChestContent c, WeightedRandomChestContent game) {
+            if (c == game) return true;
+            if (c.theItemId == null || game.theItemId == null) return false;
+            var item = game.theItemId.mcc$item();
+            return c.theItemId.mcc$item() == item && c.theItemId.getItemDamage() == game.theItemId.getItemDamage()
+                    && (!c.theItemId.hasTagCompound() || item == legacyconnector.v1_12_2.net.minecraft.init.Items.ENCHANTED_BOOK); // getItems enchants the book
+        }
+
+        @Override
+        public boolean sameNumber(WeightedRandomChestContent c, WeightedRandomChestContent game) {
+            return c.minStackSize == game.minStackSize && c.maxStackSize == game.maxStackSize;
+        }
+
+        @Override
+        public double weight(WeightedRandomChestContent game) {
+            return game.itemWeight;
+        }
+
+        @Override
+        public double weight(WeightedRandomChestContent c, WeightedRandomChestContent game) {
+            return c.itemWeight;
+        }
+    };
 
     /** Whether the stack is of no item. 1.8.9 asked for the item alone: a template stack of size 0 is one, and the chest gets the entry's amount of it. */
     private static boolean mcc$none(ItemStack s) {

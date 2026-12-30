@@ -113,7 +113,9 @@ class GameChests189Test {
         assertEquals(List.of(), info.mcc$contents());
         var second = new WeightedRandomChestContent(new ItemStack(Items.SADDLE), 1, 1, 10);
         info.addItem(second);
-        assertEquals(List.of(second), info.mcc$contents(), "a second one comes on top");
+        assertEquals(List.of(), info.mcc$contents());
+        assertEquals(1, info.mcc$changes().changed().size());
+        assertEquals(2, info.mcc$changes().changed().get(0).share(), 1.0E-9, "a second one: twice as common");
     }
 
     /** 1.8's init replaces a category's whole list: only what the game did not have is an addition. */

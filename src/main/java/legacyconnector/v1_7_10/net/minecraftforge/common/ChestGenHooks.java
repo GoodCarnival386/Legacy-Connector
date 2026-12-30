@@ -10,8 +10,9 @@ import legacyconnector.v1_7_10.net.minecraft.util.WeightedRandom;
 import legacyconnector.v1_7_10.net.minecraft.util.WeightedRandomChestContent;
 
 /**
- * Forge 1.7.10 structure-chest loot categories. Legacy code reads the game's own items ({@code GameChests1710}) and the mods' additions; only the
- * additions become an extra pool of the modern loot table of the same structure ({@code ChestLootBridge1710}), which has the game's items already.
+ * Forge 1.7.10 structure-chest loot categories. Legacy code reads the game's own items ({@code GameChests1710}) and the mods' additions; the additions
+ * become an extra pool of the modern loot table of the same structure ({@code ChestLootBridge1710}), which has the game's items already; one of those that a
+ * mod took out or put back with other odds is as rare there.
  */
 public class ChestGenHooks {
     public static final String MINESHAFT_CORRIDOR = "mineshaftCorridor";
@@ -156,8 +157,12 @@ public class ChestGenHooks {
         return out;
     }
 
-    private static boolean mcc$sameItem(WeightedRandomChestContent a, WeightedRandomChestContent b) {
-        return a.theItemId != null && a.theItemId.getItem() == b.theItemId.getItem() && a.theItemId.getItemDamage() == b.theItemId.getItemDamage();
+    private static boolean mcc$sameItem(WeightedRandomChestContent c, WeightedRandomChestContent game) {
+        if (c == game) return true;
+        if (c.theItemId == null || game.theItemId == null) return false;
+        var item = game.theItemId.getItem();
+        return c.theItemId.getItem() == item && c.theItemId.getItemDamage() == game.theItemId.getItemDamage()
+                && (!c.theItemId.hasTagCompound() || item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemEnchantedBook); // getItems enchants the book
     }
 
     public void removeItem(ItemStack item) {
@@ -204,30 +209,60 @@ public class ChestGenHooks {
         return chestInfo.get(category);
     }
 
-    /** The entries mods added, before any item's roll. An entry of the game a mod took out and put back as a new object is none. */
+    /** The entries mods added, before any item's roll. One of the game that a mod took out and put back is none. */
     public java.util.List<WeightedRandomChestContent> mcc$contents() {
-        ArrayList<WeightedRandomChestContent> gone = new ArrayList<>(), others = new ArrayList<>(), older = new ArrayList<>();
-        for (WeightedRandomChestContent c : mcc$ofTheGame) if (contents.stream().noneMatch(k -> k == c)) gone.add(c);
-        for (WeightedRandomChestContent c : contents) {
-            if (c == null || mcc$ofTheGame.contains(c)) continue;
-            int total = mcc$total(c);
-            if (DUNGEON_CHEST.equals(category) && total != mcc$now && c.theItemId != null) { // put back with the weight of an older version
-                var old = java.util.Arrays.stream(org.kylebeep.legacyconnector.v1_6_4.bridge.OldDungeons.game(total)).filter(g -> mcc$same(c, g)).findFirst();
-                var here = gone.stream().filter(g -> mcc$sameItem(g, c)).findFirst();
-                if (old.isPresent() && here.isPresent()) {
-                    gone.remove(here.get());
-                    continue;
-                }
-                older.add(c); // its weight says nothing beside those of 1.7.10
-                continue;
-            }
-            others.add(c);
-        }
-        var left = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<WeightedRandomChestContent, Boolean>());
-        left.addAll(mcc$without(others, gone));
-        left.addAll(older);
-        return contents.stream().filter(left::contains).toList();
+        return mcc$changes().added();
     }
+
+    /** What mods made of the list. */
+    public org.kylebeep.legacyconnector.core.worldgen.OldChestList<WeightedRandomChestContent> mcc$changes() {
+        return org.kylebeep.legacyconnector.core.worldgen.OldChestList.read(mcc$game(), contents, mcc$kind);
+    }
+
+    /** The mods' entries for an item of the game. */
+    public java.util.List<WeightedRandomChestContent> mcc$putBack(WeightedRandomChestContent game) {
+        return contents.stream().filter(c -> c != null && !mcc$ofTheGame.contains(c) && mcc$sameItem(c, game)).toList();
+    }
+
+    /** The game's own entries, whether still in the list or not. */
+    public java.util.Collection<WeightedRandomChestContent> mcc$game() {
+        return mcc$ofTheGame;
+    }
+
+    public final org.kylebeep.legacyconnector.core.worldgen.OldChestList.Kind<WeightedRandomChestContent> mcc$kind =
+            new org.kylebeep.legacyconnector.core.worldgen.OldChestList.Kind<>() {
+        /** The game's entry of the item in the list the mod's version had, where that is another one. */
+        private WeightedRandomChestContent older(WeightedRandomChestContent entry) {
+            int total = mcc$total(entry);
+            if (total == mcc$now || !DUNGEON_CHEST.equals(category)) return null;
+            for (var g : org.kylebeep.legacyconnector.v1_6_4.bridge.OldDungeons.game(total)) if (mcc$sameItem(entry, g)) return g;
+            return null;
+        }
+
+        @Override
+        public boolean sameItem(WeightedRandomChestContent entry, WeightedRandomChestContent game) {
+            return mcc$sameItem(entry, game);
+        }
+
+        @Override
+        public boolean sameNumber(WeightedRandomChestContent entry, WeightedRandomChestContent game) {
+            var g = older(entry);
+            if (g == null) g = game;
+            return entry.theMinimumChanceToGenerateItem == g.theMinimumChanceToGenerateItem && entry.theMaximumChanceToGenerateItem == g.theMaximumChanceToGenerateItem;
+        }
+
+        @Override
+        public double weight(WeightedRandomChestContent game) {
+            return game.itemWeight;
+        }
+
+        @Override
+        public double weight(WeightedRandomChestContent entry, WeightedRandomChestContent game) {
+            var g = older(entry);
+            int total = mcc$total(entry);
+            return g != null ? (double) entry.itemWeight * game.itemWeight / g.itemWeight : total == mcc$now ? entry.itemWeight : (double) entry.itemWeight * mcc$now / total;
+        }
+    };
 
     /** The entries but, once for each, those equal to one of {@code game}: a mod that writes a whole list hands the game's items over again. */
     public static java.util.List<WeightedRandomChestContent> mcc$without(java.util.List<WeightedRandomChestContent> entries,
@@ -244,12 +279,8 @@ public class ChestGenHooks {
     }
 
     private static boolean mcc$same(WeightedRandomChestContent c, WeightedRandomChestContent game) {
-        if (c == game) return true;
-        if (c.theItemId == null || c.itemWeight != game.itemWeight || c.theMinimumChanceToGenerateItem != game.theMinimumChanceToGenerateItem
-                || c.theMaximumChanceToGenerateItem != game.theMaximumChanceToGenerateItem) return false;
-        var item = game.theItemId.getItem();
-        return c.theItemId.getItem() == item && c.theItemId.getItemDamage() == game.theItemId.getItemDamage()
-                && (!c.theItemId.hasTagCompound() || item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemEnchantedBook); // getItems enchants the book
+        return mcc$sameItem(c, game) && c.itemWeight == game.itemWeight && c.theMinimumChanceToGenerateItem == game.theMinimumChanceToGenerateItem
+                && c.theMaximumChanceToGenerateItem == game.theMaximumChanceToGenerateItem;
     }
 
     /** The category of item lists handed out by {@link #getItems} (arrays compare by identity; entries go with the arrays). */
