@@ -15,8 +15,8 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 /**
  * Render pass 1 of legacy entity and tile entity renderers. The old games drew it after the translucent terrain with depth writes off.
  * Depth writes off alone does not work here: the water and everything solid drawn later would paint over it. So the pass is kept and
- * drawn after the level's weather. Where it cannot be kept (a screen, a shader pack, a glow outline, a moving structure's own buffers)
- * it is drawn at once with the state left as it was. Render thread only.
+ * drawn after the level's weather. Where it cannot be kept (a screen, a shader pack, a glow outline, a moving structure's own buffers,
+ * Fabulous graphics) it is drawn at once with the state left as it was. Render thread only.
  */
 public final class LatePasses {
     private static final SecondPasses.Collector COLLECTOR = new SecondPasses.Collector();
@@ -69,9 +69,11 @@ public final class LatePasses {
         return mc != null && mc.options != null && mc.options.graphicsMode().get() == GraphicsStatus.FAST;
     }
 
-    private static void onStage(RenderLevelStageEvent e) {
+    static void onStage(RenderLevelStageEvent e) {
         if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
-            COLLECTOR.start();
+            // Fabulous graphics draw the weather into a picture of its own without the world's depth, and mixing the pictures clears the main one's:
+            // nothing drawn from there on is hidden or shown rightly
+            if (!Minecraft.useShaderTransparency()) COLLECTOR.start();
         } else if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
             List<SecondPasses.Kept> passes = COLLECTOR.finish(RenderSystem.getModelViewMatrix());
             if (!passes.isEmpty()) run(passes);
