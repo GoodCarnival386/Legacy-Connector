@@ -74,6 +74,8 @@
     "SodiumQuadTintMixin",
     "SodiumModelPartsMixin",
     "SodiumHookedQuadsMixin",
+    "SodiumNeighborLightMixin",
+    "SodiumCornerLightMixin",
     "FusionLevelConditionsMixin",
     "FusionInterpolationUploadMixin",
     "SodiumReplacedPolygonsMixin",
