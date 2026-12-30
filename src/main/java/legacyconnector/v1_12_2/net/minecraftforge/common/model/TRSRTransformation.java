@@ -63,7 +63,7 @@ public final class TRSRTransformation implements IModelState, ITransformation {
         this(getMatrix(facing));
     }
 
-    private static Vector3f toVecmath(legacyconnector.v1_12_2.org.lwjgl.util.vector.Vector3f v) {
+    public static Vector3f toVecmath(legacyconnector.v1_12_2.org.lwjgl.util.vector.Vector3f v) {
         return new Vector3f(v.x, v.y, v.z);
     }
 
@@ -291,12 +291,13 @@ public final class TRSRTransformation implements IModelState, ITransformation {
         return ret;
     }
 
+    /** Forge 1.8.9: the vector holds the turns about x, y and z; they are made in the order y, x, z. */
     public static Quat4f quatFromYXZDegrees(Vector3f yxz) {
-        return quatFromYXZ((float) Math.toRadians(yxz.x), (float) Math.toRadians(yxz.y), (float) Math.toRadians(yxz.z));
+        return quatFromYXZ((float) Math.toRadians(yxz.y), (float) Math.toRadians(yxz.x), (float) Math.toRadians(yxz.z));
     }
 
     public static Quat4f quatFromYXZ(Vector3f yxz) {
-        return quatFromYXZ(yxz.x, yxz.y, yxz.z);
+        return quatFromYXZ(yxz.y, yxz.x, yxz.z);
     }
 
     public static Quat4f quatFromYXZ(float y, float x, float z) {
