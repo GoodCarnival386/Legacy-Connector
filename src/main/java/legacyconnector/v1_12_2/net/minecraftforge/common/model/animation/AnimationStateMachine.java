@@ -98,8 +98,20 @@ public final class AnimationStateMachine implements IAnimationStateMachine {
         shouldHandleSpecialEvents = true;
     }
 
-    public static IAnimationStateMachine getMissing() {
+    public static AnimationStateMachine getMissing() {
         return MISSING;
+    }
+
+    /** Forge's own way in; a file that cannot be read is logged and answered by a machine that stands still. */
+    public static IAnimationStateMachine load(legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManager manager, ResourceLocation location,
+            ImmutableMap<String, ITimeValue> customParameters) {
+        try (var reader = new java.io.InputStreamReader(manager.getResource(location).getInputStream(), java.nio.charset.StandardCharsets.UTF_8)) {
+            return mcc$read(reader, customParameters,
+                    (model, clip) -> legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoaderRegistry.getModelOrMissing(model).getClip(clip));
+        } catch (java.io.IOException | JsonParseException e) {
+            LOGGER.error("Exception loading Animation State Machine {}, skipping", location, e);
+            return MISSING;
+        }
     }
 
     /** {@code clip} answers a clip of a model file; the file's own parameters come before the mod's of the same name. */

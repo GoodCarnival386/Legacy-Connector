@@ -56,6 +56,23 @@ class AnimatedModel1122Test {
     }
 
     @Test
+    void aPartThatDoesNotMoveIsStillItsOwn() throws Exception {
+        var joints = ModelClips1122Test.model(ModelClips1122Test.armature(false, ""));
+        var sprite = ModelClips1122Test.sprite();
+        var body = new legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.SimpleBakedModel(List.of(), java.util.Map.of(), true, true, null, null, null) {
+            @Override
+            public List<legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.BakedQuad> getQuads(
+                    legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, EnumFacing side, long rand) {
+                throw new AssertionError("the metadata's model, which is not this part");
+            }
+        };
+        var model = new AnimatedModel1122(body, joints, null, DefaultVertexFormats.ITEM, n -> sprite);
+        IModelState by = part -> part.isPresent() && part.get() instanceof legacyconnector.v1_12_2.net.minecraftforge.common.model.animation.IJoint
+                ? Optional.of(TRSRTransformation.identity()) : Optional.empty();
+        assertEquals(List.of(0.0F, 0.5F), ModelClips1122Test.heights(model.getQuads(state(by), EnumFacing.DOWN, 0)));
+    }
+
+    @Test
     void theBlocksOwnTurnComesFirst() throws Exception {
         var joints = ModelClips1122Test.model(ModelClips1122Test.armature(false, "", ModelClips1122Test.move("offset_y", "nearest", "-1")));
         var sprite = ModelClips1122Test.sprite();

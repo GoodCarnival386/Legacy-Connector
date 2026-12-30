@@ -26,6 +26,8 @@ public class AnimationTESR<T extends TileEntity> extends FastTESR<T> implements 
     @Override
     public void renderTileEntityFast(T te, double x, double y, double z, float partialTick, int breakStage, float partial, BufferBuilder renderer) {
         if (!te.hasCapability(CapabilityAnimation.ANIMATION_CAPABILITY, null)) return;
+        var machine = te.getCapability(CapabilityAnimation.ANIMATION_CAPABILITY, null);
+        if (machine == null) return; // a mod may load it on one side only
         if (blockRenderer == null) blockRenderer = Minecraft.getMinecraft().getBlockRendererDispatcher();
         BlockPos pos = te.getPos();
         var world = MinecraftForgeClient.getRegionRenderCache(te.getWorld(), pos);
@@ -33,7 +35,7 @@ public class AnimationTESR<T extends TileEntity> extends FastTESR<T> implements 
         if (state.getPropertyKeys().contains(Properties.StaticProperty)) state = state.withProperty(Properties.StaticProperty, false);
         if (!(state instanceof IExtendedBlockState extended) || !extended.getUnlistedNames().contains(Properties.AnimationProperty)) return;
         float time = Animation.getWorldTime(getWorld(), partialTick);
-        var now = te.getCapability(CapabilityAnimation.ANIMATION_CAPABILITY, null).apply(time);
+        var now = machine.apply(time);
         handleEvents(te, time, now.getRight());
         var model = blockRenderer.getBlockModelShapes().getModelForState(extended.getClean());
         extended = extended.withProperty(Properties.AnimationProperty, now.getLeft());

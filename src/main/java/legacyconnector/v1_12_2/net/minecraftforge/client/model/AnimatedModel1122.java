@@ -44,7 +44,8 @@ public final class AnimatedModel1122 extends BakedModelWrapper<IBakedModel> {
         Moved moved = last;
         if (moved == null || moved.by != by) {
             IModelState whole = rest == null ? by : new ModelStateComposition(rest, by);
-            last = moved = new Moved(by, joints.mcc$movedBy(whole) ? joints.bake(whole, format, getter) : originalModel);
+            // always from its own json, also when nothing moves: the model at rest may be the metadata's, which holds other parts
+            last = moved = new Moved(by, joints.bake(whole, format, getter));
         }
         return moved.model.getQuads(extended.withProperty(Properties.AnimationProperty, null), side, rand);
     }
