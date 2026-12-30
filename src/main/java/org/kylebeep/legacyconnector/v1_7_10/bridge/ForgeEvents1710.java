@@ -85,24 +85,8 @@ public final class ForgeEvents1710 {
         game.addListener(BrewEvents1710::before);
         game.addListener(BrewEvents1710::after);
 
-        game.addListener((net.neoforged.neoforge.event.PlayLevelSoundEvent.AtEntity e) -> {
-            if (!wants(legacyconnector.v1_7_10.net.minecraftforge.event.entity.PlaySoundAtEntityEvent.class) || e.getSound() == null) return;
-            var entity = EntityBridge.wrap(e.getEntity());
-            if (entity == null) return;
-            var key = e.getSound().value().getLocation();
-            String name = key.getNamespace().equals("minecraft") ? key.getPath() : key.toString();
-            var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.PlaySoundAtEntityEvent(entity, name, e.getOriginalVolume(), e.getOriginalPitch());
-            if (forge().post(legacy) || legacy.name == null || legacy.name.isEmpty()) {
-                e.setCanceled(true);
-                return;
-            }
-            if (!legacy.name.equals(name)) {
-                var replaced = SoundBridge.soundOrSilence(legacy.name);
-                if (replaced != null) e.setSound(net.minecraft.core.Holder.direct(replaced));
-            }
-            e.setNewVolume(legacy.newVolume);
-            e.setNewPitch(legacy.newPitch);
-        });
+        org.kylebeep.legacyconnector.core.EntitySounds.add(EntitySounds1710.LANE);
+        game.addListener((net.neoforged.neoforge.event.PlayLevelSoundEvent.AtEntity e) -> EntitySounds1710.ask(e.getEntity(), e));
 
         game.addListener((net.neoforged.neoforge.event.entity.player.AttackEntityEvent e) -> {
             if (!wants(legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.AttackEntityEvent.class)) return;

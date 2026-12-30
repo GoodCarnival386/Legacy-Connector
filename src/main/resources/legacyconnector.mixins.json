@@ -7,6 +7,7 @@
   "mixins": [
     "BlockableEventLoopReceiverTasksMixin", "PackFilterSectionMixin", "WorldGenSettingsStableLegacy1182Mixin", "WorldDimensionsStableLegacy1182Mixin", "DustParticleOptionsColorAccess", "DustColorTransitionOptionsColorAccess", "PlayerDisplayNameAccess",
     "PassengerTickMixin",
+    "EntityOwnSoundMixin", "PlayerOwnSoundMixin", "ServerLevelSoundAskMixin",
     "ScoreboardNamedTeamMixin",
     "BlockStateMaterialAccess1192", "BlockStateFluidInitGuardMixin", "BlockStateSolidLegacy1192Mixin", "FlowingFluidMaterial1192Mixin", "SpawnUtilGolemMaterial1192Mixin",
     "FolderSourceLegacy1192Mixin",
@@ -693,7 +694,7 @@
     "LivingAttackEvent1201Mixin", "PlayerAttackEvent1201Mixin"
   ],
   "client": [
-    "ClientPassengerTickMixin", "NativeImageOtherFormatsMixin", "ResourcePackPictureMixin",
+    "ClientPassengerTickMixin", "ClientLevelSoundAskMixin", "NativeImageOtherFormatsMixin", "ResourcePackPictureMixin",
     "ScreenCloseLegacyMixin", "GlStateManagerDepthBlitMixin",
     "EmptyHandClickMixin",
     "ShadowVertexLegacy1201Mixin", "PlayerSkinLegacy1201Mixin", "FishingBobberVertexLegacy1201Mixin", "FontSetProvidersAccess",

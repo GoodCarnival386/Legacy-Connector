@@ -3107,12 +3107,22 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void playSound(EntityPlayer player, double x, double y, double z, SoundEvent sound, SoundCategory category, float volume, float pitch) {
+        mcc$playSound(player, player, x, y, z, sound, category, volume, pitch);
+    }
+
+    /** @param of the entity Forge's event names: the player who is left out, and in 1.8 the one that makes the sound */
+    public void mcc$playSound(Entity of, EntityPlayer player, double x, double y, double z, SoundEvent played, SoundCategory in, float loud, float high) {
+        var asked = org.kylebeep.legacyconnector.v1_12_2.entity.EntitySounds1122.asked(of, played, in, loud, high);
+        if (asked == null) return;
+        SoundEvent sound = asked.getSound();
+        SoundCategory category = asked.getCategory();
+        float volume = asked.getVolume(), pitch = asked.getPitch();
         for (IWorldEventListener l : mcc$listeners()) l.playSoundToAllNearExcept(player, sound, category, x, y, z, volume, pitch);
         Level live = mcc$liveLevel();
         var s = modernSound(sound);
         if (live == null || s == null) return;
         net.minecraft.world.entity.player.Player except = player == null ? null : player.mcc$player();
-        live.playSound(except, x, y, z, s, source(category), volume, pitch);
+        org.kylebeep.legacyconnector.core.EntitySounds.told(org.kylebeep.legacyconnector.v1_12_2.entity.EntitySounds1122.LANE, () -> live.playSound(except, x, y, z, s, source(category), volume, pitch));
     }
 
     /** Client only: plays the sound locally. */
