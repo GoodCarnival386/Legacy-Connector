@@ -977,16 +977,39 @@ public final class NeiBridge {
         return out;
     }
 
-    /** The signatures of the recipes with inputs that the lookups {@link #promote} asks give, unpromoted, by handler class, direction and item. */
-    private static final Map<String, java.util.Set<String>> RAW_LOOKUPS = new java.util.concurrent.ConcurrentHashMap<>();
+    /**
+     * What a handler is asked for: its class, the direction, the item and the stack's data. NEI handed a handler the stack itself, and some answer by its
+     * tag (an essence jar's aspect, a tool's materials), so stacks that differ in it have answers of their own. The patch is a snapshot.
+     */
+    private record Lookup(String handler, boolean usage, Object of, net.minecraft.core.component.DataComponentPatch data) {
+        static Lookup of(TemplateRecipeHandler handler, net.minecraft.world.item.ItemStack stack, boolean usage) {
+            return new Lookup(handler.getClass().getName(), usage, stack.getItem(), stack.getComponentsPatch());
+        }
 
-    private static java.util.Set<String> rawLookup(TemplateRecipeHandler handler, net.minecraft.world.item.ItemStack stack, boolean usage) {
-        return rawLookup(handler, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem())
-                + "|" + stack.getOrDefault(org.kylebeep.legacyconnector.core.data.CompatComponents.legacyMeta(), 0), () -> ItemStack.mcc$wrap(stack), usage);
+        static Lookup of(TemplateRecipeHandler handler, Object of, boolean usage) {
+            return new Lookup(handler.getClass().getName(), usage, of, net.minecraft.core.component.DataComponentPatch.EMPTY);
+        }
     }
 
-    private static java.util.Set<String> rawLookup(TemplateRecipeHandler handler, String of, java.util.function.Supplier<ItemStack> stack, boolean usage) {
-        String key = handler.getClass().getName() + (usage ? "|use|" : "|make|") + of;
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(NeiBridge::forgetLookups);
+    }
+
+    /** Before a viewer collects the recipes anew, and when the world is left: a reload or another server may have other recipes. */
+    public static void forgetLookups() {
+        LOOKUPS.clear();
+        FLUID_LOOKUPS.clear();
+        RAW_LOOKUPS.clear();
+    }
+
+    /** The signatures of the recipes with inputs that the lookups {@link #promote} asks give, unpromoted, by handler class, direction and item. */
+    private static final Map<Lookup, java.util.Set<String>> RAW_LOOKUPS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static java.util.Set<String> rawLookup(TemplateRecipeHandler handler, net.minecraft.world.item.ItemStack stack, boolean usage) {
+        return rawLookup(handler, Lookup.of(handler, stack, usage), () -> ItemStack.mcc$wrap(stack), usage);
+    }
+
+    private static java.util.Set<String> rawLookup(TemplateRecipeHandler handler, Lookup key, java.util.function.Supplier<ItemStack> stack, boolean usage) {
         java.util.Set<String> cached = RAW_LOOKUPS.get(key);
         if (cached != null) return cached;
         java.util.Set<String> out = new java.util.HashSet<>();
@@ -1123,7 +1146,7 @@ public final class NeiBridge {
             if (!slot.stacks().isEmpty()) return rawLookup(handler, slot.stacks().get(0), usage).contains(signature);
             // NEI looked a fluid up with the item that stood for it
             ItemStack shown = shownFluid(handler, recipe, slot);
-            return shown != null && rawLookup(handler, slotFluid(slot), () -> shown.copy(), usage).contains(signature);
+            return shown != null && rawLookup(handler, Lookup.of(handler, slotFluid(slot), usage), () -> shown.copy(), usage).contains(signature);
         } catch (RuntimeException | LinkageError e) {
             // not decidable: it stays what it was
         }
@@ -1148,7 +1171,7 @@ public final class NeiBridge {
         return null;
     }
 
-    private static final Map<String, List<Recipe>> LOOKUPS =new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Lookup, List<Recipe>> LOOKUPS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * The recipes a handler shows for one item, as NEI asked on a recipe/usage lookup: {@code loadCraftingRecipes("item", stack)}
@@ -1182,8 +1205,7 @@ public final class NeiBridge {
 
     public static List<Recipe> lookup(TemplateRecipeHandler handler, net.minecraft.world.item.ItemStack stack, boolean usage) {
         if (stack == null || stack.isEmpty()) return List.of();
-        String key = handler.getClass().getName() + (usage ? "|use|" : "|make|") + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem())
-                + "|" + stack.getOrDefault(org.kylebeep.legacyconnector.core.data.CompatComponents.legacyMeta(), 0);
+        Lookup key = Lookup.of(handler, stack, usage);
         List<Recipe> cached = LOOKUPS.get(key);
         if (cached != null) return cached;
         List<Recipe> out = new ArrayList<>();
@@ -1209,7 +1231,7 @@ public final class NeiBridge {
         return out;
     }
 
-    private static final Map<String, List<Recipe>> FLUID_LOOKUPS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Lookup, List<Recipe>> FLUID_LOOKUPS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * NEI's lookup of a FLUID ({@code loadCraftingRecipes("liquid", FluidStack)} / {@code loadUsageRecipes("liquid", FluidStack)}), which fluid machines'
@@ -1217,7 +1239,7 @@ public final class NeiBridge {
      */
     public static List<Recipe> lookupFluid(TemplateRecipeHandler handler, net.neoforged.neoforge.fluids.FluidStack fluid, boolean usage) {
         if (fluid == null || fluid.isEmpty()) return List.of();
-        String key = handler.getClass().getName() + (usage ? "|use|" : "|make|") + net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid.getFluid());
+        Lookup key = Lookup.of(handler, fluid.getFluid(), usage);
         List<Recipe> cached = FLUID_LOOKUPS.get(key);
         if (cached != null) return cached;
         List<Recipe> out = new ArrayList<>();

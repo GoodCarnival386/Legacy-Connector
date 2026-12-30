@@ -77,6 +77,7 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             EmiSpill.areas(screen).forEach(out);
         });
         if (!NeiBridge.emiNative()) return; // the real JEI is installed: EMI shows the JEI half's categories
+        NeiBridge.forgetLookups();
         boolean configs = true;
         try {
             NeiBridge.loadConfigs();
