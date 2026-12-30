@@ -1931,6 +1931,7 @@ public final class Mc1201Migration {
                 c.calls++;
             }
             Call rule = null;
+            boolean nativeRow = false;
             boolean shapeRow = false;   // found as an @virtual or @special row, which says what the receiver becomes
             // constructors are not inherited: MaterialStatsId::new (a ResourceLocation subclass) is not ResourceLocation::new
             for (String owner : ctor ? List.of(hd.getOwner()) : h.minecraftAncestors(hd.getOwner())) {
@@ -1941,6 +1942,11 @@ public final class Mc1201Migration {
                 }
                 shapeRow = rule != null;
                 if (rule == null) rule = t.calls.get(owner + "." + hd.getName() + hd.getDesc());
+                if (rule == null && !special) {
+                    // as for a direct call: a native library's own method that a row replaces all the same
+                    rule = t.calls.get(owner + "." + hd.getName() + hd.getDesc() + "@native");
+                    nativeRow = rule != null && NativeClasses1201.info(hd.getOwner()) != null;
+                }
                 if (rule != null) break;
             }
             if (rule == null) continue;
@@ -1974,7 +1980,7 @@ public final class Mc1201Migration {
                 }
                 continue;
             }
-            if (!ctor && tag != Opcodes.H_INVOKESTATIC && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD) continue;
+            if (!ctor && !nativeRow && tag != Opcodes.H_INVOKESTATIC && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD) continue;
             String desc = rule.helperDesc();
             if (desc == null) {
                 if (ctor) desc = hd.getDesc().substring(0, hd.getDesc().length() - 1) + "L" + hd.getOwner() + ";";
