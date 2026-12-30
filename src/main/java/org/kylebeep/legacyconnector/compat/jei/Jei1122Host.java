@@ -569,7 +569,9 @@ public abstract class Jei1122Host {
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(recipe.wrapper().getClass())) LOG.warn("1.12.2 JEI recipe {} of {} does not tell its ingredients: {}", recipe.wrapper().getClass().getName(), recipe.category().uid, e.toString());
         }
-        return new Parts(modernLists(ingredients.inputs), modernLists(ingredients.outputs));
+        var in = modernLists(ingredients.inputs);
+        in.forEach(Layout::addDeepslate);
+        return new Parts(in, modernLists(ingredients.outputs));
     }
 
     private static List<List<Object>> modernLists(Map<Class<?>, List<List<?>>> byType) {
@@ -1486,10 +1488,11 @@ public abstract class Jei1122Host {
         @Override public void setShapeless() { shapeless = true; }
 
         /** An input that is an ore also takes its deepslate variant (legacy code sees the same item), so a lookup of that finds the recipe. */
-        private static void addDeepslate(List<net.minecraft.world.item.ItemStack> stacks) {
-            for (var stack : List.copyOf(stacks)) {
+        private static void addDeepslate(List<? super net.minecraft.world.item.ItemStack> stacks) {
+            for (Object o : List.copyOf(stacks)) {
+                if (!(o instanceof net.minecraft.world.item.ItemStack stack)) continue;
                 var twin = org.kylebeep.legacyconnector.v1_12_2.bridge.TwinOres1122.deepslateForm(stack.getItem());
-                if (twin != null && stacks.stream().noneMatch(o -> o.is(twin))) {
+                if (twin != null && stacks.stream().noneMatch(s -> s instanceof net.minecraft.world.item.ItemStack other && other.is(twin))) {
                     stacks.add(new net.minecraft.world.item.ItemStack(twin.builtInRegistryHolder(), stack.getCount(), stack.getComponentsPatch()));
                 }
             }

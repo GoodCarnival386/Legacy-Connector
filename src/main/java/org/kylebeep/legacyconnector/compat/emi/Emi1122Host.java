@@ -124,7 +124,7 @@ final class Emi1122Host extends Jei1122Host {
     private static void onClient(Runnable run) {
         var mc = Minecraft.getInstance();
         if (mc == null || mc.isSameThread()) run.run();
-        else mc.submit(run).join();
+        else OnThread.run(mc, run, 1000);
     }
 
     private static void step(String what, Runnable run) {
@@ -299,6 +299,8 @@ final class Emi1122Host extends Jei1122Host {
         }
         n = 1_000_000; // past those of the registration
         for (var modern : viewer.vanillaAdded()) add(registry, modern, n++);
+        // a category of the game a plugin hid: EMI shows none that has no recipes
+        for (var e : vanillaCategories().entrySet()) if (categoryHidden(e.getKey())) registry.removeRecipes(r -> r.getCategory() == e.getValue());
     }
 
     private static void add(EmiRegistry registry, VanillaRecipes.Modern m, int n) {

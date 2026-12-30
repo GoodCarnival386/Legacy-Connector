@@ -48,6 +48,15 @@ public class Jei1122HostTest {
         }
     }
 
+    /** Takes coal ore. */
+    public static final class Ore implements IRecipeWrapper {
+        @Override
+        public void getIngredients(IIngredients ingredients) {
+            ingredients.setInputLists(ItemStack.class, List.of(List.of(new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.COAL_ORE))));
+            ingredients.setOutputLists(ItemStack.class, List.of(List.of(new ItemStack(Items.COAL))));
+        }
+    }
+
     public static final class Category implements IRecipeCategory<IRecipeWrapper> {
         @Override
         public String getUid() {

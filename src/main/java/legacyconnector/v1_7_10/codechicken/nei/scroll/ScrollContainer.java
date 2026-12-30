@@ -108,7 +108,7 @@ public class ScrollContainer extends WidgetContainer {
 
     /** Moves the content; whether it moved. */
     public boolean setHorizontalScrollOffset(int offset) {
-        if (!canScrollHorizontal() && getVisibleWidth() >= getActualWidth()) offset = 0;
+        if (!canScrollHorizontal() && getVisibleWidth() < getActualWidth()) offset = 0;
         int before = xScroll;
         xScroll = Math.max(0, Math.min(getActualWidth() - getVisibleWidth(), offset));
         if (xScroll == before) return false;
@@ -149,7 +149,7 @@ public class ScrollContainer extends WidgetContainer {
 
     /** Moves the content; whether it moved. */
     public boolean setVerticalScrollOffset(int offset) {
-        if (!canScrollVertical() && getVisibleHeight() >= getActualHeight()) offset = 0;
+        if (!canScrollVertical() && getVisibleHeight() < getActualHeight()) offset = 0;
         int before = yScroll;
         yScroll = Math.max(0, Math.min(getActualHeight() - getVisibleHeight(), offset));
         if (yScroll == before) return false;

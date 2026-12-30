@@ -85,6 +85,13 @@ class Emi1122Test {
     }
 
     @Test
+    void theDeepslateOreFindsTheRecipesOfTheOre() {
+        var parts = Jei1122Host.partsOf(new Jei1122Host.Recipe(new Jei1122HostTest.Ore(), new Jei1122HostTest.Host().folded()));
+        assertEquals(List.of(Items.COAL_ORE, Items.DEEPSLATE_COAL_ORE), parts.in().get(0).stream().map(o -> ((ItemStack) o).getItem()).toList());
+        assertEquals(1, parts.made().get(0).size());
+    }
+
+    @Test
     void itemsAndFluidsKeepTheirAmountsBothWays() {
         var stack = (ItemStack) Emi1122Stacks.modern(Emi1122Stacks.of(new ItemStack(Items.STICK, 3)));
         assertSame(Items.STICK, stack.getItem());
