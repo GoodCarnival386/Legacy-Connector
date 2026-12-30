@@ -202,8 +202,9 @@ public final class FluidBridge1122 {
                 if (!(BlockBridge1122.modern(block) instanceof Legacy1122FluidBlock modern) || modern.mcc$fluid() != null) continue;
                 if (!(block instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.IFluidBlock holder)) continue;
                 var fluid = holder.getFluid();
-                if (fluid == null || fluid.getBlock() == null || fluid.getBlock() == block) continue;
-                if (!(BlockBridge1122.modern(fluid.getBlock()) instanceof Legacy1122FluidBlock own) || own.mcc$fluid() == null) continue;
+                var ownBlock = fluid == null ? null : fluid.getBlock() != null ? fluid.getBlock() : HOLDING.get(fluid.getName());
+                if (ownBlock == null || ownBlock == block) continue;
+                if (!(BlockBridge1122.modern(ownBlock) instanceof Legacy1122FluidBlock own) || own.mcc$fluid() == null) continue;
                 modern.mcc$bindShared(own);
                 shared++;
             } catch (RuntimeException | LinkageError e) {

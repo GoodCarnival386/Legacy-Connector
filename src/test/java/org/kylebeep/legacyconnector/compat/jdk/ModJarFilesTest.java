@@ -202,6 +202,7 @@ class ModJarFilesTest {
         try (JarFile jar = new JarFile(whole.toFile())) {
             assertNotNull(ModJarFiles.getEntry(jar, "assets/modb/lang/en_US.lang"));
             assertNotNull(ModJarFiles.getJarEntry(jar, "assets/modb/lang/en_US.lang"));
+            assertNotNull(ModJarFiles.getEntry((ZipFile) jar, "assets/modb/lang/en_US.lang"));
             assertNull(ModJarFiles.getEntry(jar, "assets/modb/lang/De_de.lang"));
         }
     }

@@ -3485,7 +3485,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public long getTotalWorldTime() {
         var info = mcc$modInfo();
         if (info != null) return info.getWorldTotalTime();
-        if (mcc$levelObject() == null) return getWorldInfo().getWorldTotalTime(); // a world a mod builds itself
+        if (lvl() == null) return getWorldInfo().getWorldTotalTime(); // a world a mod builds itself
         return lvl().getLevelData().getGameTime();
     }
 
@@ -3499,7 +3499,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public long mcc$levelTime() {
         var info = mcc$modInfo();
         if (info != null) return info.getWorldTime();
-        if (mcc$levelObject() == null) return getWorldInfo().getWorldTime();
+        if (lvl() == null) return getWorldInfo().getWorldTime();
         return lvl().getLevelData().getDayTime();
     }
 

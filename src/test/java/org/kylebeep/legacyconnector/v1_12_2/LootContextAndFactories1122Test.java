@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.v1_12_2;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -15,6 +16,8 @@ import java.util.Deque;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
+import legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootEntry;
+import legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootPool;
 import legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks;
 import legacyconnector.v1_12_2.net.minecraftforge.common.crafting.CraftingHelper;
 import legacyconnector.v1_12_2.net.minecraftforge.common.crafting.IConditionFactory;
@@ -75,6 +78,25 @@ class LootContextAndFactories1122Test {
         reading("example:chests/two", true);
         assertTrue(ForgeHooks.readPoolName(json("{}")).startsWith("custom#"));
         assertTrue(ForgeHooks.readLootEntryName(json("{\"name\":\"a:b\"}"), "item").startsWith("custom#"));
+    }
+
+    @Test
+    void aTableBeingReadNamesItsPools() throws Exception {
+        String pool = "{\"rolls\":1,\"entries\":[{\"type\":\"empty\"},{\"type\":\"empty\"}]}";
+        var loot = new com.google.gson.GsonBuilder().registerTypeAdapter(LootPool.class, new LootPool.Serializer())
+                .registerTypeAdapter(legacyconnector.v1_12_2.net.minecraft.world.storage.loot.RandomValueRange.class,
+                        new legacyconnector.v1_12_2.net.minecraft.world.storage.loot.RandomValueRange.Serializer())
+                .registerTypeHierarchyAdapter(LootEntry.class, new LootEntry.Serializer()).create();
+        assertEquals("pool", loot.fromJson(pool, LootPool.class).getName(), "read by a mod itself, outside a table");
+        reading("minecraft:chests/one", false);
+        var first = loot.fromJson(pool, LootPool.class);
+        assertEquals("main", first.getName());
+        assertNotNull(first.getEntry("empty"));
+        assertNotNull(first.getEntry("empty#0"), "a second one of the same name is numbered");
+        var second = loot.fromJson(pool, LootPool.class);
+        assertEquals("pool1", second.getName());
+        assertNotNull(second.getEntry("empty"), "each pool counts for itself");
+        assertThrows(JsonParseException.class, () -> loot.fromJson("{\"name\":\"x\",\"rolls\":1,\"entries\":[{\"type\":\"a_mods\"}]}", LootPool.class));
     }
 
     public static final class Always implements IConditionFactory {
