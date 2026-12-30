@@ -23,6 +23,7 @@ class GuiRectangleStateTest {
     private static final class Recorder extends GuiGraphics {
         private List<Integer> waiting;
         List<String> drawn;
+        int depth = -1;
         private boolean closing;
 
         private Recorder() {
@@ -55,6 +56,7 @@ class GuiRectangleStateTest {
         @Override
         public void fillGradient(RenderType type, int x1, int y1, int x2, int y2, int from, int to, int z) {
             waiting.add(from);
+            depth = z;
         }
 
         @Override
@@ -198,6 +200,9 @@ class GuiRectangleStateTest {
     }
 
     private static final class Screen1710 extends legacyconnector.v1_7_10.net.minecraft.client.gui.GuiScreen {
+        void raise() {
+            zLevel = 100;
+        }
     }
 
     private static final class Screen1122 extends legacyconnector.v1_12_2.net.minecraft.client.gui.GuiScreen {
@@ -242,6 +247,22 @@ class GuiRectangleStateTest {
             endsWithBlendingOff("1.7.10", () -> new Screen1710().drawWorldBackground(0));
             endsWithBlendingOff("1.12.2", () -> new Screen1122().drawWorldBackground(0));
         }
+    }
+
+    /** 1.7.10's drawTexturedModalRect draws at 0 here: a panel of a screen that raises its zLevel would vanish behind a background that follows it. */
+    @Test
+    void theDarkLiesBehindThePanelOfARaisedScreen() throws Exception {
+        screenWith(true, 770, 771, true);
+        var recorder = (Recorder) RenderContext.gui();
+        try (var game = new org.kylebeep.legacyconnector.RunningGame()) {
+            game.minecraft.level = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.client.multiplayer.ClientLevel.class);
+            drawing(() -> {
+                var screen = new Screen1710();
+                screen.raise();
+                screen.drawWorldBackground(0);
+            });
+        }
+        assertEquals(0, recorder.depth);
     }
 
     @Test
