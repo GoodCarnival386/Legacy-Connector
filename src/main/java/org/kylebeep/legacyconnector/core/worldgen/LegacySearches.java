@@ -17,6 +17,9 @@ import org.slf4j.LoggerFactory;
  * from about the same place. No clock ends a search or keeps its answer: a slow machine must answer what a fast one does. One log line for each
  * generator and structure name, for a search that was cut off or took more than {@link #SLOW_MILLIS}.
  *
+ * <p>All searches one action sets off (below) share those chunks, and what a player's searches load counts in a window of its own, which is asked only
+ * before a search starts. A search that begins with fewer chunks than a whole one still goes over the land that is loaded; its answer is not kept.
+ *
  * <p>Also the bounds of one explicit action of legacy code on the server thread ({@link #action}: a command, a player's packet or click, a teleporter
  * placing a traveller), inside which a read of a chunk nobody has loaded loads it, as every read did in the old game. What one player asks for in a row
  * shares a second bound ({@link PlayerLoads}).
@@ -42,15 +45,22 @@ public final class LegacySearches {
         final Action kind;
         /** The player whose packet or click it is, null when nobody's. */
         final PlayerLoads player;
+        /** The action this one runs inside, or null. */
+        final Budget outer;
         final long start = System.nanoTime();
+        /** The time spent in structure searches: it is not the action's. */
+        long searching;
+        /** What the searches of the outermost action have loaded together. */
+        int searched;
         int loaded;
         boolean refused;
 
-        Budget(int maxChunks, long maxMillis) {
-            this(maxChunks, maxMillis, null, null);
+        Budget(int maxChunks) {
+            this(maxChunks, Long.MAX_VALUE, null, null, null);
         }
 
-        Budget(int maxChunks, long maxMillis, Action kind, PlayerLoads player) {
+        Budget(int maxChunks, long maxMillis, Action kind, PlayerLoads player, Budget outer) {
+            this.outer = outer;
             this.maxChunks = maxChunks;
             this.maxMillis = maxMillis;
             this.kind = kind;
@@ -68,7 +78,13 @@ public final class LegacySearches {
         }
 
         long millis() {
-            return (System.nanoTime() - start) / 1_000_000L;
+            return (System.nanoTime() - start - searching) / 1_000_000L;
+        }
+
+        Budget outermost() {
+            Budget b = this;
+            while (b.outer != null) b = b.outer;
+            return b;
         }
     }
 
@@ -84,16 +100,23 @@ public final class LegacySearches {
                 if (known != null && Math.abs((long) known.x - x) <= NEAR && Math.abs((long) known.z - z) <= NEAR) return (T) known.found;
             }
         }
-        Budget budget = new Budget(MAX_CHUNKS, Long.MAX_VALUE);
+        Budget action = ACTION.get();
+        Budget budget = new Budget(chunksFor(action));
         RUNNING.set(budget);
         T found;
         try {
             found = search.get();
         } finally {
             RUNNING.remove();
+            if (action != null) {
+                action.outermost().searched += budget.loaded;
+                if (action.player != null) action.player.searched(budget.loaded);
+                long took = System.nanoTime() - budget.start;
+                for (Budget b = action; b != null; b = b.outer) b.searching += took;
+            }
         }
         long millis = budget.millis();
-        boolean kept = budget.refused && repeatable;
+        boolean kept = budget.refused && repeatable && budget.maxChunks == MAX_CHUNKS;
         if (kept) {
             synchronized (CUT_OFF) {
                 CUT_OFF.computeIfAbsent(generator, g -> new ConcurrentHashMap<>()).put(name, new Answer(x, z, found));
@@ -106,6 +129,13 @@ public final class LegacySearches {
         return found;
     }
 
+    /** What a search that starts now may load: a whole search's chunks, less what the action's earlier ones took; none while the player's window is full. */
+    private static int chunksFor(Budget action) {
+        if (action == null) return MAX_CHUNKS;
+        int left = Math.max(0, MAX_CHUNKS - action.outermost().searched);
+        return left > 0 && action.player != null && !action.player.maySearch() ? 0 : left;
+    }
+
     /**
      * Whether legacy code may load a chunk now: always outside such a search or action, and inside while it is within its bounds. Never while the caller
      * has a monitor that the chunk's own generation may need ({@link GenerationMonitors}).
@@ -114,7 +144,7 @@ public final class LegacySearches {
         return ReadyChunks.ready(level, chunkX, chunkZ) || !GenerationMonitors.heldHere() && (RUNNING.get() == null && ACTION.get() == null || take());
     }
 
-    /** While a search runs, its own chunk count alone decides, also inside a click, a packet or a command: those have a clock and fewer chunks. */
+    /** While a search runs, the count it began with alone decides, also inside a click, a packet or a command: those have a clock and fewer chunks. */
     static boolean take() {
         Budget search = RUNNING.get();
         if (search != null) return search.take();
@@ -152,7 +182,7 @@ public final class LegacySearches {
     /** An action inside one of a player's (the command or the teleporter a packet runs) counts as the player's too. */
     static <T> T action(Action kind, PlayerLoads player, Supplier<T> work) {
         Budget outer = ACTION.get();
-        Budget budget = new Budget(kind.chunks, kind.millis, kind, player != null || outer == null ? player : outer.player);
+        Budget budget = new Budget(kind.chunks, kind.millis, kind, player != null || outer == null ? player : outer.player, outer);
         ACTION.set(budget);
         try {
             return work.get();

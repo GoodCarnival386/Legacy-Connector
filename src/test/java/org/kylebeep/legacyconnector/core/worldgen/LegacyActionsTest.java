@@ -73,6 +73,54 @@ class LegacyActionsTest {
     }
 
     @Test
+    void theSearchesOfOneActionShareTheirChunks() {
+        LegacySearches.action(Action.CLICK, () -> {
+            int all = 0;
+            for (int i = 0; i < 10; i++) all += LegacySearches.<Integer>run(new Object(), "Stronghold", 0, 0, true, () -> LegacySearches.take() ? 1 + tenMore() : 0);
+            assertEquals(LegacySearches.MAX_CHUNKS, all);
+            LegacySearches.action(Action.REQUEST, () -> {
+                assertEquals(0, LegacySearches.<Integer>run(new Object(), "Stronghold", 0, 0, true, LegacyActionsTest::greedy), "a command the click runs is the same action");
+            });
+        });
+        assertEquals(LegacySearches.MAX_CHUNKS, LegacySearches.<Integer>action(Action.CLICK,
+                () -> LegacySearches.<Integer>run(new Object(), "Stronghold", 0, 0, true, LegacyActionsTest::greedy)), "the next click has its own");
+    }
+
+    private static int tenMore() {
+        int got = 0;
+        while (got < 10 && LegacySearches.take()) got++;
+        return got;
+    }
+
+    /** A search that began without all its chunks may have missed the place: the next question gets a whole one. */
+    @Test
+    void theAnswerOfAShortSearchIsNotKept() {
+        Object generator = new Object();
+        LegacySearches.action(Action.CLICK, () -> {
+            LegacySearches.<Integer>run(new Object(), "Village", 0, 0, true, LegacyActionsTest::greedy);
+            assertEquals(0, LegacySearches.<Integer>run(generator, "Stronghold", 0, 0, true, LegacyActionsTest::greedy));
+        });
+        assertEquals(LegacySearches.MAX_CHUNKS, LegacySearches.<Integer>run(generator, "Stronghold", 0, 0, true, LegacyActionsTest::greedy));
+    }
+
+    /** After a slow search the action still reads the place that was found, as on a fast machine. */
+    @Test
+    void theTimeOfASearchIsNotTheActions() {
+        LegacySearches.action(Action.CLICK, () -> {
+            aMinutePasses("ACTION");
+            assertFalse(LegacySearches.take(), "a minute of the click's own");
+        });
+        LegacySearches.action(Action.CLICK, () -> {
+            LegacySearches.<Object>run(new Object(), "Stronghold", 0, 0, true, () -> {
+                aMinutePasses("ACTION");
+                aMinutePasses("RUNNING");
+                return null;
+            });
+            assertTrue(LegacySearches.take());
+        });
+    }
+
+    @Test
     void whatRunsWhileAChunkIsAwaitedIsNotPartOfTheAction() {
         LegacySearches.action(Action.CLICK, () -> {
             LegacySearches.suspended(() -> assertFalse(LegacySearches.inAction()));
