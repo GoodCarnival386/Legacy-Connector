@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.world.phys.Vec3;
+import org.kylebeep.legacyconnector.client.LatePasses;
 import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockEntity;
 import org.slf4j.LoggerFactory;
 
@@ -68,12 +69,12 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
         }
         RenderContext.beginWorld(pose, buffers, light, overlay);
         RenderContext.startCulled();
-        boolean pushed = false;
+        boolean pushed = false, later = false;
         try {
             pose.pushPose();
             pushed = true;
             pose.translate(-x, -y, -z);
-            renderPasses(te, renderer, x, y, z, partialTick);
+            later = renderPasses(te, renderer, x, y, z, partialTick, LatePasses.defers(buffers));
             if (FAILURES.containsKey(renderer.getClass())) FAILURES.remove(renderer.getClass());
         } catch (RuntimeException | LinkageError e) {
             int n = FAILURES.merge(renderer.getClass(), 1, Integer::sum);
@@ -90,6 +91,7 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
             RenderContext.end();
             if (pushed && !pose.clear()) pose.popPose();
         }
+        if (later) LatePasses.add(be, pose, (p, b) -> renderTile(be, te, partialTick, p, b, light, overlay));
     }
 
     /**
@@ -99,7 +101,7 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
      * crystal pylon draws its crystal and halo only in pass 1 (its energy beams in pass 0), so with a single call answering pass 0
      * a placed pylon was invisible.
      */
-    private static void renderPasses(TileEntity te, TileEntitySpecialRenderer renderer, double x, double y, double z, float partialTick) {
+    private static boolean renderPasses(TileEntity te, TileEntitySpecialRenderer renderer, double x, double y, double z, float partialTick, boolean defer) {
         int previous = legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$get$renderPass();
         // 1.7.10 renderers often read the raw blockType / blockMetadata fields (not the getters): the fields are filled lazily by the
         // getters, so fill them first (a toy block's renderer cast blockType and dereferenced null)
@@ -122,10 +124,10 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
         try {
             if (shared) {
                 synchronized (renderer) {
-                    renderPassesLocked(te, renderer, x, y, z, partialTick);
+                    return renderPassesLocked(te, renderer, x, y, z, partialTick, defer);
                 }
             } else {
-                renderPassesLocked(te, renderer, x, y, z, partialTick);
+                return renderPassesLocked(te, renderer, x, y, z, partialTick, defer);
             }
         } finally {
             RenderContext.releaseItemLock(heldLock);
@@ -133,12 +135,19 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
         }
     }
 
-    private static void renderPassesLocked(TileEntity te, TileEntitySpecialRenderer renderer, double x, double y, double z, float partialTick) {
+    /** True when pass 1 is wanted and was left for {@link LatePasses}. */
+    private static boolean renderPassesLocked(TileEntity te, TileEntitySpecialRenderer renderer, double x, double y, double z, float partialTick, boolean defer) {
+        boolean later = false;
         {
             for (int pass = 0; pass < 2; pass++) {
-                if (!te.shouldRenderInPass(pass)) continue;
+                if (LatePasses.running() && pass == 0 || !te.shouldRenderInPass(pass)) continue;
+                if (pass == 1 && defer) {
+                    later = true;
+                    continue;
+                }
                 legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$renderPass(pass);
                 RenderContext.color(1.0F, 1.0F, 1.0F, 1.0F); // renderTileEntity reset the colour for every pass
+                if (LatePasses.running()) LatePasses.state(LatePasses.fastGraphics());
                 // a coremod hook may stand in for this call (TileEntityRendererDispatcher.renderTileEntityAt's renderer call)
                 if (!org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesRender.TILE_RENDER.listed()
                         || !org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesRender.legacyTile(renderer, te, x, y, z, partialTick)) {
@@ -149,6 +158,7 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
                 }
             }
         }
+        return later;
     }
 
     /**

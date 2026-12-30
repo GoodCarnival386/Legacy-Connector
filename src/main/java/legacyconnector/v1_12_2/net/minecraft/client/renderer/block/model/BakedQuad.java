@@ -38,6 +38,7 @@ public class BakedQuad {
     }
 
     public int[] getVertexData() {
+        mcc$drawn();
         return vertexData;
     }
 
@@ -51,6 +52,12 @@ public class BakedQuad {
 
     public EnumFacing getFace() {
         return face;
+    }
+
+    /** The vertices are taken to be written into a buffer, where Sodium doesn't see the sprite: it counts as drawn, like one whose place is asked for. */
+    protected final void mcc$drawn() {
+        TextureAtlasSprite shown = getSprite(); // a retextured quad keeps the icon it was made from in the field
+        if (shown != null) shown.mcc$drawn();
     }
 
     public void pipe(IVertexConsumer consumer) {

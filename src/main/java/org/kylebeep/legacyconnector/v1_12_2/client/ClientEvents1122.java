@@ -216,6 +216,13 @@ public final class ClientEvents1122 {
 
     static boolean post(Event event, String what) {
         try {
+            // a HUD event is posted inside its frame: handlers find the GL state GuiIngameForge posted it in
+            if (event instanceof RenderGameOverlayEvent hudEvent && hudEvent.getType() != null) {
+                org.kylebeep.legacyconnector.v1_7_10.client.HudGlState.apply(org.kylebeep.legacyconnector.v1_7_10.client.HudGlState.of1122(
+                        hudEvent.getType().name(), event instanceof RenderGameOverlayEvent.Post,
+                        () -> Minecraft.getInstance().options.getCameraType().isFirstPerson(), textRows,
+                        () -> Minecraft.getInstance().player != null && !Minecraft.getInstance().player.getActiveEffects().isEmpty()));
+            }
             return MinecraftForge.EVENT_BUS.post(event);
         } catch (RuntimeException | LinkageError ex) {
             org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 client event " + what + " handler", null, ex);
@@ -331,9 +338,13 @@ public final class ClientEvents1122 {
         }
     }
 
+    /** Whether the HUD text of this frame has lines ({@link org.kylebeep.legacyconnector.v1_7_10.client.HudGlState#of1122}). */
+    private static boolean textRows;
+
     /** What GuiIngameForge.renderGameOverlay ended with: the HUD text and its events. */
     static void hudEnd(GuiGraphics graphics, float partial) {
         raised(graphics, () -> {
+            textRows = Minecraft.getInstance().getDebugOverlay().showDebugScreen();
             // 1.12 posted the HUD text every frame and drew what handlers added (on top of the debug screen's lines when it was open)
             if (wantsHud(RenderGameOverlayEvent.Text.class) && !Minecraft.getInstance().getDebugOverlay().showDebugScreen()) {
                 ArrayList<String> left = new ArrayList<>();
@@ -346,6 +357,7 @@ public final class ClientEvents1122 {
                     RenderContext.end();
                 }
                 if (!cancelled) HudParts.drawText(graphics, Minecraft.getInstance().font, left, right);
+                textRows = !cancelled && !(left.isEmpty() && right.isEmpty());
             }
             if (!wantsHud(RenderGameOverlayEvent.Post.class)) return;
             RenderContext.beginGui(graphics);
@@ -638,7 +650,7 @@ public final class ClientEvents1122 {
         // a handler that reads the render position (staticPlayerX/Y/Z, viewerPos) is in that frame too
         setOrigin(feet);
         RenderContext.beginWorld(pose, e.getMultiBufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-        RenderContext.disableLightmap(); // 1.12 switched both off right before the outline
+        RenderContext.startHighlightEvent(); // 1.12 switched these off right before the outline
         try {
             if (post(legacy, "block highlight")) e.setCanceled(true);
         } finally {
@@ -739,6 +751,7 @@ public final class ClientEvents1122 {
         org.kylebeep.legacyconnector.core.client.CarriedPoses.Frame left;
         if (renderer != null) org.kylebeep.legacyconnector.core.client.LegacyShadows.remember(renderer, renderer.mcc$shadowSize());
         RenderContext.beginWorld(cam, e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        RenderContext.setCull(true); // 1.12 posted the living and player events outside the glDisable(GL_CULL_FACE) around the model
         try (frame) {
             boolean canceled = post(new RenderLivingEvent.Pre<>(living, renderer, partial, at[0], frame.livingY(), at[2]), "living render");
             // also for a canceled render: the shadow is drawn apart from the model, as 1.12 drew it
@@ -830,6 +843,7 @@ public final class ClientEvents1122 {
             var frame = EntityFrame.open(e.getPoseStack(), entity, e.getPartialTick(), moved(e.getEntityRenderer(), entity, e.getPartialTick()));
             double[] at = frame.at();
             RenderContext.beginWorld(frame.pose(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
+            RenderContext.setCull(true);
             try (frame) {
                 hidden = post(new RenderLivingEvent.Specials.Pre<>(living, livingRenderer(entity, living), at[0], frame.livingY(), at[2]), "living specials");
             } finally {
@@ -850,6 +864,7 @@ public final class ClientEvents1122 {
         var frame = EntityFrame.open(e.getPoseStack(), e.getEntity(), partial, moved(e.getRenderer(), e.getEntity(), partial));
         double[] at = frame.at();
         RenderContext.beginWorld(frame.pose(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        RenderContext.setCull(true);
         try (frame) {
             var renderer = livingRenderer(e.getEntity(), living);
             if (specials) post(new RenderLivingEvent.Specials.Post<>(living, renderer, at[0], frame.livingY(), at[2]), "living specials");
@@ -888,6 +903,7 @@ public final class ClientEvents1122 {
         var frame = EntityFrame.open(e.getPoseStack(), e.getEntity(), partial, moved(e.getRenderer(), e.getEntity(), partial));
         double[] at = frame.at();
         RenderContext.beginWorld(frame.pose(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        RenderContext.setCull(true);
         try (frame) {
             boolean canceled = post(new RenderPlayerEvent.Pre(player, renderer, partial, at[0], at[1], at[2]), "player render");
             if (renderer != null) org.kylebeep.legacyconnector.core.client.LegacyShadows.forward(e.getRenderer(), renderer, renderer.mcc$shadowSize());
@@ -898,6 +914,7 @@ public final class ClientEvents1122 {
             if (renderer != null && renderer.getMainModel() instanceof legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped biped) {
                 hideParts(biped, e.getRenderer().getModel());
             }
+            RenderContext.setCull(false); // the specials were drawn with the model, culling off
             if (wants(RenderPlayerEvent.Specials.Pre.class)) post(new RenderPlayerEvent.Specials.Pre(player, renderer, partial), "player specials");
         } finally {
             RenderContext.end();
@@ -932,6 +949,7 @@ public final class ClientEvents1122 {
         RenderContext.beginWorld(frame.pose(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
         try (frame) {
             if (wants(RenderPlayerEvent.Specials.Post.class)) post(new RenderPlayerEvent.Specials.Post(player, renderer, partial), "player specials");
+            RenderContext.setCull(true);
             post(new RenderPlayerEvent.Post(player, renderer, partial, at[0], at[1], at[2]), "player render");
         } finally {
             RenderContext.end();
@@ -949,7 +967,7 @@ public final class ClientEvents1122 {
             handCanceled = false;
             if (wants(RenderHandEvent.class)) {
                 RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
-                RenderContext.setCull(true); // 1.12's hand pass ran with GL_CULL_FACE on
+                RenderContext.startHandEvent();
                 try {
                     handCanceled = post(new RenderHandEvent(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$renderGlobal(legacyMc()),
                             e.getPartialTick(), 2), "hand");
@@ -978,6 +996,16 @@ public final class ClientEvents1122 {
         }
     }
 
+    /**
+     * The old ItemRenderer.renderOverlays posted RenderBlockOverlayEvent with GL lighting, the lightmap, fog and the alpha test off and face culling
+     * on: a handler that draws its own screen quad was not shaded by the direction the player looked in, and its faint parts showed.
+     */
+    static void beginBlockOverlay(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers) {
+        RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        RenderContext.startHighlightEvent(); // the same state as there, but for the fog
+        RenderContext.setFog(false);
+    }
+
     private static void onBlockOverlay(net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent e) {
         if (!wants(RenderBlockOverlayEvent.class)) return;
         if (!(EntityBridge1122.wrap(e.getPlayer()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player)) return;
@@ -988,7 +1016,7 @@ public final class ClientEvents1122 {
         };
         var pos = e.getBlockPos();
         var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        RenderContext.beginWorld(e.getPoseStack(), buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        beginBlockOverlay(e.getPoseStack(), buffers);
         try {
             if (post(new RenderBlockOverlayEvent(player, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false), type,
                     StatesBridge1122.toLegacy(e.getBlockState()), new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ())),
@@ -1015,12 +1043,19 @@ public final class ClientEvents1122 {
         if (itemFrameRenderer == null) itemFrameRenderer = new legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderItemFrame(legacyMc().getRenderManager(),
                 legacyMc().getRenderItem());
         org.kylebeep.legacyconnector.client.ItemFrames.drawFrame(e.getMultiBufferSource());
-        RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        beginItemFrame(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight());
         try {
             if (post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.RenderItemInFrameEvent(frame, itemFrameRenderer), "item frame")) e.setCanceled(true);
         } finally {
             RenderContext.end();
         }
+    }
+
+    /** The context of {@code RenderItemInFrameEvent}: 1.12's RenderItemFrame had bound the block atlas and switched lighting off before it. */
+    static void beginItemFrame(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        RenderContext.beginWorld(pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        RenderContext.setLighting(false);
+        RenderContext.bindTexture(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);
     }
 
     // ---------------------------------------------------------------- view
