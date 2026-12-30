@@ -387,6 +387,8 @@ public final class LegacyVertices {
         // corners without a colour of their own take the current one (applied as they are written, see RenderContext.color)
         st.drawColor = RenderContext.argbQuiet(st) & 0xFFFFFFFFL;
         st.drawColorSet = true;
+        // a kept draw holds no lightmap coordinates of its own unless it was given them: GL's current ones at the call apply, as the colour does
+        st.drawLight = s.kept ? RenderContext.vertexLight(st) : -1;
         st.inDraw = true;
         st.shadowCache = 0;
         st.lineBuffer = null;
@@ -412,6 +414,7 @@ public final class LegacyVertices {
             st.lineBuffer = null;
             st.drawBuffer = null;
             st.drawColorSet = false;
+            st.drawLight = -1;
             st.cornerNormals = false;
             st.provoking = 3;
         }

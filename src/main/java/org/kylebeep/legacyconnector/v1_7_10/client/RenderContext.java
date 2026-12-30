@@ -305,6 +305,8 @@ public final class RenderContext {
         /** While a draw is emitted: the colour its corners without a colour of their own take ({@link #color(State, double[])}). */
         boolean drawColorSet;
         long drawColor;
+        /** While a kept draw is emitted: the light current at the call, for corners without their own (-1 otherwise). */
+        int drawLight = -1;
         /** The real GL state legacy code changed in this thread's outermost context, put back when it ends. */
         final LegacyGlState gl = new LegacyGlState();
         /** What may stay batched over a change of the depth mask. */
@@ -2900,7 +2902,8 @@ public final class RenderContext {
         if (entity) {
             vc.setUv((float) x[3], (float) x[4]);
             vc.setOverlay(overlay);
-            vc.setLight(s.lightmap ? (int) x[6] : LightTexture.FULL_BRIGHT); // lightmap unit off: its brightness was not applied
+            int light = s.drawLight >= 0 && x.length > 8 && x[8] == 0.0D ? s.drawLight : (int) x[6];
+            vc.setLight(s.lightmap ? light : LightTexture.FULL_BRIGHT); // lightmap unit off: its brightness was not applied
             // GL lighting off in the world: no directional shading (the lit entity shader dimmed Thaumcraft's aspect icons above a node,
             // #152). A normal straight up, not turned by the pose, takes the full diffuse light; the lightmap above still applies.
             // In a slot the item lights (flat or 3D) are neither the world's nor 1.7.10's: SlotLight finds the normal that takes the old
