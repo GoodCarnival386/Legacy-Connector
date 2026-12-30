@@ -7,6 +7,7 @@ import java.io.File;
  * mods use the handler for their own files under the world folder ({@code getWorldDirectory}, {@code data/<name>.dat}).
  */
 public class SaveHandler implements ISaveHandler, IPlayerFileData {
+    private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger();
     private final File worldDirectory;
     private final File mapDataDir;
     private final String saveDirectoryName;
