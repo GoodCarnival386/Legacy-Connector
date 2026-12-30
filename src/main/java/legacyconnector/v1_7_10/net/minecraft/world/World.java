@@ -528,7 +528,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      * {@link #mcc$level()}.
      */
     public Level mcc$levelObject() {
-        return mcc$fullLevel(lvl());
+        Level level = mcc$fullLevel(lvl());
+        return isRemote && level != null ? org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.object(level) : level;
     }
 
     /**
@@ -2753,6 +2754,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     private boolean mcc$spawn(Entity entity, boolean event) {
         if (inDeepPass()) return false; // entity positions are not shifted; entities come from the normal pass (so no refusal to report)
         if (entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt) return addWeatherEffect(entity);
+        // an entity made for the client's own level stays there
+        if (isRemote && (entity.mcc$entity == null || !entity.mcc$entity.level().isClientSide)
+                && org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, w -> w.mcc$spawn(entity, event))) return true;
         boolean spawned = EntityBridge.spawn(this, entity, event);
         org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(spawned ? org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_SPAWNED : org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
         if (spawned && mcc$entityList != null) mcc$entityList.add(entity);
@@ -3472,6 +3476,16 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public Explosion newExplosion(Entity entity, double x, double y, double z, float strength, boolean fire, boolean smoke) {
+        if (isRemote) {
+            int id = entity == null || entity.mcc$entity == null ? 0 : entity.mcc$entity.getId();
+            // the server tells the client, which draws and hears it
+            if (org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, w -> w.newExplosion(id == 0 ? null : w.getEntityByID(id), x, y, z, strength, fire, smoke))) {
+                Explosion there = new Explosion(this, entity, x, y, z, strength);
+                there.isFlaming = fire;
+                there.isSmoking = smoke;
+                return there;
+            }
+        }
         Level level = mcc$liveLevel();
         if (level == null) return new Explosion(this, entity, x, y, z, strength);
         var modern = level.explode(entity == null ? null : entity.mcc$entity(), x, y, z, strength, fire,
@@ -3514,6 +3528,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     private void mcc$setLevelTime(long time) {
         var info = mcc$modInfo();
+        if (isRemote && org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, w -> w.setWorldTime(time))) return;
         if (info != null) info.setWorldTime(time);
         else if (mcc$levelObject() instanceof ServerLevel s) s.setDayTime(time);
     }
@@ -4252,6 +4267,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public void setSpawnLocation(int x, int y, int z) {
+        if (isRemote && org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, w -> w.setSpawnLocation(x, y, z))) return;
         WorldProvider p = mcc$levelObject() == null || mcc$askingSpawn ? null : mcc$get$provider(this);
         if (p != null && p.worldObj != null
                 && org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(p.getClass(), "setSpawnPoint", int.class, int.class, int.class)) {
@@ -4432,6 +4448,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** Lightning a mod creates strikes as a modern lightning bolt (fire, damage, sound and flash included). */
     public boolean addWeatherEffect(Entity entity) {
+        if (isRemote && entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt
+                && org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, w -> w.addWeatherEffect(entity))) return true;
         Level level = mcc$liveLevel();
         if (!(entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt) || level == null) return false;
         var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level);

@@ -109,8 +109,9 @@ Powerful Axes and the small fix packs (cache, pincushion, skeleton, skin). Not t
 - A mod that wrote its dimension into its own copy of `WorldProvider` (`if (id == 7) return new WorldProviderMod()`: Twilight Forest 1.0 and 1.1) gets it registered on the server when
   ModLoader makes the mod, with the teleporter its copy of the server's player manager makes for it (`transform/EditedDimensions`, `PortalDimensions.between`; unseen in a game). A line of
   another shape is named in the report and not taken over.
-- Single player had one world up to 1.2.5. The client world a mod keeps, used on the integrated server's thread, is the server's world of that dimension, and a block that a tick hook, key or
-  GUI of such a mod changes on the client is changed on the server too (`OneWorld125`; blocks and metadata only, not entities, time or weather; unseen in a game).
+- Single player had one world up to 1.2.5. The client world a mod keeps, used on the integrated server's thread, is the server's world of that dimension. What a tick hook, key or window of such a mod
+  does on the client is done on the server (`OneWorld125`): blocks, entities it spawns, removes, hurts, heals, sets on fire or gives an effect, explosions, lightning, time, weather and the spawn
+  point. Fields it writes on an entity (fall distance, motion of another entity) are not carried over. Unseen in a game.
 - A block hook written into a copy of `World` (`setBlock` asks a mod who takes the write, which block instead, and tells it afterwards: ShockAhPI's `IBlockSet`, with which Aether 1.0 lights its
   portal) is taken over (`transform/EditedBlockWrites`, `BlockWriteHooks`; unseen in a game). It is asked in the world the single player is in, not for terrain while it is generated and not
   on a dedicated server.

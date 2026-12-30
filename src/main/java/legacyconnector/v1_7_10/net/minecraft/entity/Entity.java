@@ -1666,6 +1666,7 @@ public abstract class Entity implements ICommandSender {
 
     public void setDead() {
         if (mcc$entity != null) {
+            if (!(mcc$entity instanceof net.minecraft.world.entity.player.Player)) org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, Entity::setDead);
             if (!mcc$entity.isRemoved()) mcc$entity.discard();
         } else mcc$set$isDead(this, true);
     }
@@ -2070,7 +2071,9 @@ public abstract class Entity implements ICommandSender {
     }
 
     public void setFire(int seconds) {
-        if (mcc$entity != null) mcc$entity.igniteForSeconds(seconds);
+        if (mcc$entity == null) return;
+        org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, e -> e.setFire(seconds));
+        mcc$entity.igniteForSeconds(seconds);
     }
 
     /** Lava contact: lava damage and ten more seconds of fire (1.7.10's Entity.setOnFireFromLava). */
@@ -2087,7 +2090,9 @@ public abstract class Entity implements ICommandSender {
     }
 
     public void extinguish() {
-        if (mcc$entity != null) mcc$entity.clearFire();
+        if (mcc$entity == null) return;
+        org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, Entity::extinguish);
+        mcc$entity.clearFire();
     }
 
     public boolean isImmuneToFire() {
@@ -2207,6 +2212,8 @@ public abstract class Entity implements ICommandSender {
     public boolean attackEntityFrom(DamageSource source, float amount) {
         if (mcc$entity == null) return false;
         if (source == null) source = DamageSource.generic;
+        DamageSource by = source;
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, e -> e.attackEntityFrom(by, amount))) return true;
         if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost h) {
             return h.mcc$superHurt(source.mcc$modern(mcc$entity.level()), amount);
         }
@@ -2547,6 +2554,7 @@ public abstract class Entity implements ICommandSender {
     }
 
     public void setAir(int air) {
+        org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, e -> e.setAir(air));
         mcc$writeAir(air);
     }
 

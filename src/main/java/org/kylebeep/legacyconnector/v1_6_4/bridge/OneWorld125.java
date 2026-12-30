@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.v1_6_4.bridge;
 
+import java.util.function.Consumer;
 import legacyconnector.v1_7_10.net.minecraft.block.Block;
+import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -10,7 +12,7 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 /**
  * Up to Minecraft 1.2.5 single player had one world. A mod kept it ({@code ModLoader.getMinecraftInstance().theWorld}) and its in-game tick hook, a key or a GUI changed
  * it; here that object is the client's copy, which the server overwrites. So the client's world, used on the integrated server's thread, is the server's world of
- * that dimension, and a block such client code changes is changed on the server as well.
+ * that dimension, and what such client code does to the world (blocks, entities, explosions, time, weather, spawn point) and to the entities in it is done there.
  */
 public final class OneWorld125 {
     private OneWorld125() {}
@@ -44,9 +46,50 @@ public final class OneWorld125 {
 
     /** The server's level when client code of such a mod is running, else null. */
     private static ServerLevel shared(World client) {
-        if (HOOK.get()[0] == 0 || !(client.mcc$level() instanceof Level level)) return null;
+        return ran && client.mcc$level() instanceof Level level ? shared(level) : null;
+    }
+
+    private static ServerLevel shared(Level level) {
+        if (!ran || !level.isClientSide || HOOK.get()[0] == 0) return null;
         MinecraftServer server = server();
         return server == null || server.isSameThread() ? null : server.getLevel(level.dimension());
+    }
+
+    /**
+     * The level object of a view of the client's {@code level}, for what is made for or kept with a world: an entity such code makes and the world's info are the
+     * server's.
+     */
+    public static Level object(Level level) {
+        Level server = shared(level);
+        return server == null ? level : server;
+    }
+
+    /** Does {@code change} to the server's world on its thread when client code of such a mod is running; false when it is not and the caller goes on. */
+    public static boolean change(World client, Consumer<World> change) {
+        ServerLevel level = shared(client);
+        if (level == null) return false;
+        level.getServer().execute(() -> change.accept(World.mcc$wrap(level)));
+        return true;
+    }
+
+    /** Does {@code change} to the server's entity of the same number, as {@link #change(World, Consumer)}. */
+    public static boolean change(Entity client, Consumer<Entity> change) {
+        if (!ran || client.mcc$entity == null) return false;
+        ServerLevel level = shared(client.mcc$entity.level());
+        if (level == null) return false;
+        int id = client.mcc$entity.getId();
+        level.getServer().execute(() -> {
+            var own = level.getEntity(id);
+            if (own != null) change.accept(org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(own));
+        });
+        return true;
+    }
+
+    /** Whether {@code level} is the server's and such client code writes to it: its world data belongs to the server's thread. */
+    public static boolean late(ServerLevel level, Runnable change) {
+        if (!ran || HOOK.get()[0] == 0 || level.getServer() == null || level.getServer().isSameThread()) return false;
+        level.getServer().execute(change);
+        return true;
     }
 
     /** {@code setBlock} on the client's world; {@code flags} as they count there (after {@code editingBlocks}). */

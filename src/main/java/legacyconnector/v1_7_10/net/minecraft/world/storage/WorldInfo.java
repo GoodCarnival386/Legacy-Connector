@@ -169,7 +169,7 @@ public class WorldInfo {
 
     private void weather(java.util.function.Consumer<net.minecraft.server.level.ServerLevel> change) {
         Level level = level();
-        if (level instanceof net.minecraft.server.level.ServerLevel server) change.accept(server);
+        if (level instanceof net.minecraft.server.level.ServerLevel server && !org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.late(server, () -> change.accept(server))) change.accept(server);
     }
 
     /**

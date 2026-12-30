@@ -39,6 +39,7 @@ class OneWorld125Test {
     @BeforeEach
     void worlds() throws Exception {
         GameForTests.boot();
+        GameForTests.living();
         Mc125Host.registerSingleWorld(OneWorld125Test.class);
         client = BlocksLevel.of(Map.of()).withServer();
         client.writes = true;
@@ -116,6 +117,70 @@ class OneWorld125Test {
         assertTrue(server.getBlockState(AT.east()).is(Blocks.LIME_WOOL), "" + server.getBlockState(AT.east()));
         assertTrue(client.getBlockState(AT.east()).is(Blocks.LIME_WOOL));
         assertTrue(server.getBlockState(AT).isAir());
+    }
+
+    /** An item with the view slot, which a mixin gives every entity in the game. */
+    private static final class Slotted extends net.minecraft.world.entity.item.ItemEntity implements org.kylebeep.legacyconnector.core.perf.LegacySlot {
+        private Object view;
+
+        Slotted(Level level) {
+            super(net.minecraft.world.entity.EntityType.ITEM, level);
+        }
+
+        @Override
+        public Object legacyconnector$slot1710() {
+            return view;
+        }
+
+        @Override
+        public void legacyconnector$setSlot1710(Object value) {
+            view = value;
+        }
+    }
+
+    /** Tale of Kingdoms makes its people in its tick, Portal Gun its ball. */
+    @Test
+    void whatATickHookSpawnsIsSpawnedOnTheServer() throws Exception {
+        serverThreadIs(new Thread());
+        legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem outside = new legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem(world, 1, 64, 1);
+        assertSame(client, outside.mcc$entity.level());
+        OneWorld125.enter();
+        legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem item;
+        try {
+            item = new legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem(world, 1, 64, 1);
+            assertSame(server, item.mcc$entity.level());
+            item.mcc$entity = new Slotted(server);
+            assertTrue(world.spawnEntityInWorld(item));
+        } finally {
+            OneWorld125.exit();
+        }
+        assertTrue(server.entities.isEmpty(), "not from the client's thread");
+        assertEquals(1, serverTasks());
+        assertEquals(List.of(item.mcc$entity), server.entities);
+        assertTrue(client.entities.isEmpty());
+    }
+
+    /** NotEnoughItems removes the drops of the client's world, ThaumCraft's mask hurts mobs there. */
+    @Test
+    void whatATickHookDoesToAnEntityReachesTheServers() throws Exception {
+        serverThreadIs(new Thread());
+        var there = new Slotted(server);
+        var here = new Slotted(client);
+        here.setId(there.getId());
+        server.entities.add(there);
+        var item = org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(here);
+        OneWorld125.enter();
+        try {
+            item.setFire(5);
+            item.setDead();
+        } finally {
+            OneWorld125.exit();
+        }
+        assertFalse(there.isRemoved());
+        assertEquals(2, serverTasks());
+        assertTrue(there.isRemoved());
+        assertEquals(100, there.getRemainingFireTicks());
+        assertTrue(here.isRemoved());
     }
 
     @Test
