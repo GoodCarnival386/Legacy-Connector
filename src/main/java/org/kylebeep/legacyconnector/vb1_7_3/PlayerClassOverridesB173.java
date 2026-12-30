@@ -32,6 +32,13 @@ public final class PlayerClassOverridesB173 {
     private record Sync(Player modern, int tick) {}
     private static final Map<ClientPlayerEntity, Sync> LAST_SYNC = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
+    static {
+        // a class another computer's server gave this client's player ends with that connection; the own server's are taken away as it stops
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            if (net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() == null) DONORS.clear();
+        });
+    }
+
     private PlayerClassOverridesB173() {}
 
     private static boolean subclass(ClientPlayerEntity player) {

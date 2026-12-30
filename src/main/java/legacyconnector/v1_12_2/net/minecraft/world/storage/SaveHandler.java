@@ -68,8 +68,12 @@ public class SaveHandler implements ISaveHandler, IPlayerFileData {
 
     private static final java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.world.gen.structure.template.TemplateManager> TEMPLATES =
             new java.util.concurrent.ConcurrentHashMap<>();
+    static {
+        // 1.12 made the manager with the world's save handler: another world in a folder of the same name must not get the templates of the one before
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(TEMPLATES::clear);
+    }
 
-    /** One template manager per world folder (templates are cached in it). */
+    /** One template manager per world folder (templates are cached in it) while its server runs. */
     @Override
     public legacyconnector.v1_12_2.net.minecraft.world.gen.structure.template.TemplateManager getStructureTemplateManager() {
         String dir = new File(worldDirectory, "structures").getPath();
