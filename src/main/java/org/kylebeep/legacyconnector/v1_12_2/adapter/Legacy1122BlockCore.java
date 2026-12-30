@@ -817,7 +817,7 @@ public final class Legacy1122BlockCore {
         // A tile entity block removed as "moving" is carried away whole (Create contraptions, Sable sub-levels copy its NBT); 1.12.2's
         // pistons never moved tile entities, so breakBlock meant destruction and would drop the inventory that also travels (a duplicate).
         boolean carried = moving && state.hasBlockEntity() && level.getBlockEntity(pos) instanceof Legacy1122BlockEntity;
-        if (broken && !newState.is(block) && !carried) {
+        if (broken && !newState.is(block) && !carried && !org.kylebeep.legacyconnector.core.UnloadingChunk.swaps(level, pos)) {
             try {
                 legacy.breakBlock(world(level), pos(pos), state(state));
             } catch (RuntimeException | LinkageError e) {

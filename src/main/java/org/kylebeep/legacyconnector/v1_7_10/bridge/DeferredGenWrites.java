@@ -85,9 +85,10 @@ public final class DeferredGenWrites {
 
     /**
      * What fills the block entity of a waiting block, and the same as a tag of that block entity's own (as {@code saveCustomOnly} gives it; null when
-     * there is nothing to keep), for a server that stops before the block is placed.
+     * there is nothing to keep), for a server that stops before the block is placed. {@code swap}: the tile entity of the block that stands there goes on in
+     * the waiting one ({@link #tileWhenLoadedAgain}).
      */
-    private record Fill(Consumer<BlockEntity> attach, Function<BlockState, net.minecraft.nbt.CompoundTag> contents) implements Consumer<BlockEntity> {
+    private record Fill(Consumer<BlockEntity> attach, Function<BlockState, net.minecraft.nbt.CompoundTag> contents, boolean swap) implements Consumer<BlockEntity> {
         @Override
         public void accept(BlockEntity be) {
             attach.accept(be);
@@ -291,11 +292,34 @@ public final class DeferredGenWrites {
         queue(level, key(pos), w -> merge(w, pos.getX(), pos.getY(), pos.getZ(), id, source, true, true));
     }
 
+    /** Whether a block waits at the position. */
+    public static boolean waits(ServerLevel level, BlockPos pos) {
+        return pendingState(level, pos) != null;
+    }
+
+    /** What the tile entity on a block of {@link #whenLoadedAgain} holds: the block gets it when it is placed, and the one it replaces does not drop it. */
+    public static void tileWhenLoadedAgain(ServerLevel level, BlockPos pos, net.minecraft.nbt.CompoundTag contents) {
+        fill(level, pos.immutable(), contents, level.registryAccess(), true);
+    }
+
+    private static void fill(ServerLevel level, BlockPos pos, net.minecraft.nbt.CompoundTag contents, net.minecraft.core.HolderLookup.Provider registries, boolean swap) {
+        var fill = new Fill(be -> be.loadCustomOnly(contents, registries), state -> contents, swap);
+        ATTACHES.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).put(pos, fill);
+        add(level, new Write(pos, null, -1, fill, false, 0));
+    }
+
+    /** Whether the tile entity that stands at the position goes on in the block that waits there. */
+    private static boolean swaps(ServerLevel level, BlockPos pos) {
+        Map<BlockPos, Consumer<BlockEntity>> attaches = ATTACHES.get(level);
+        return attaches != null && attaches.get(pos) instanceof Fill fill && fill.swap;
+    }
+
     private static void endTile(ServerLevel level, BlockPos pos, BlockState old, BlockState state) {
         // another block ends the tile entity: a generator that builds over its own work (Advanced Lightsabers' Sith tomb clears and places
         // its chests twice) gets a new stand-in, copied after the new block; reusing the old one left the second chest empty, and
         // The Betweenlands' dungeon, which puts urns, rune doors and alcoves on one spot in turn, got the earlier block's tile entity
         if (!sameBlock(old, state)) {
+            if (swaps(level, pos)) ATTACHES.get(level).remove(pos);
             Map<BlockPos, Object> tiles = TILES.get(level);
             if (tiles != null && tiles.remove(pos) != null) {
                 Map<BlockPos, Consumer<BlockEntity>> attaches = ATTACHES.get(level);
@@ -584,7 +608,7 @@ public final class DeferredGenWrites {
     /** @param contents what the stand-in holds now, as a tag of the block entity the given block makes; null for nothing. Saved with the waiting blocks. */
     public static Object tile(ServerLevel level, BlockPos pos, Function<BlockState, Object> factory, Consumer<BlockEntity> attach,
             Function<BlockState, net.minecraft.nbt.CompoundTag> contents) {
-        return tile(level, pos, factory, new Fill(attach, contents), false);
+        return tile(level, pos, factory, new Fill(attach, contents, false), false);
     }
     public static Object interceptedTile(ServerLevel level,BlockPos pos,Function<BlockState,Object> factory,Consumer<BlockEntity> attach){
         return tile(level,pos,factory,attach,true);
@@ -1062,6 +1086,7 @@ public final class DeferredGenWrites {
             var entry = new net.minecraft.nbt.CompoundTag();
             entry.putLong("pos", pos.asLong());
             entry.put("contents", contents.copy());
+            if (((Fill) attach).swap) entry.putBoolean("swap", true);
             out.add(entry);
         });
         return out;
@@ -1072,9 +1097,7 @@ public final class DeferredGenWrites {
         for (int i = 0; i < tiles.size(); i++) {
             var pos = BlockPos.of(tiles.getCompound(i).getLong("pos"));
             var contents = tiles.getCompound(i).getCompound("contents");
-            var fill = new Fill(be -> be.loadCustomOnly(contents, registries), state -> contents);
-            ATTACHES.computeIfAbsent(level, l -> new ConcurrentHashMap<>()).put(pos, fill);
-            add(level, new Write(pos, null, -1, fill, false, 0));
+            fill(level, pos, contents, registries, tiles.getCompound(i).getBoolean("swap"));
         }
         return tiles.size();
     }
@@ -1390,7 +1413,9 @@ public final class DeferredGenWrites {
                         : BlockBridge.withMeta(current, -1 - value);
                 if (next == current) return;
                 WaitingBlockReach.placing(level, next.getBlock(), pos.getX(), pos.getZ(), () -> {
-                    if (level.setBlock(pos, next, WRITE_FLAGS) || value >= 0) refreshShapes(level, pos);
+                    boolean set = swaps(level, pos) ? org.kylebeep.legacyconnector.core.UnloadingChunk.swapping(pos, () -> level.setBlock(pos, next, WRITE_FLAGS))
+                            : level.setBlock(pos, next, WRITE_FLAGS);
+                    if (set || value >= 0) refreshShapes(level, pos);
                     if (value >= 0 && (value & SET_AGAIN) != 0) keepSetAgain(level, pos, next, WRITE_FLAGS);
                 });
             } catch (RuntimeException e) {

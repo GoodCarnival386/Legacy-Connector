@@ -109,9 +109,59 @@ public final class UnloadingChunk {
             return;
         }
         asking(true, () -> {
-            callback.run();
+            try {
+                callback.run();
+            } finally {
+                keepTiles();
+            }
             return null;
         });
+    }
+
+    /** Where the running callback put a tile entity on a block that is kept; null without any. */
+    private static java.util.List<BlockPos> tilesSet;
+
+    /**
+     * After a legacy mod put a tile entity into the world: one on a block of this chunk that waits for the next load ({@link #keeps}) waits with it. The mod
+     * swapped the block under its machine (a furnace that goes out), and up to 1.12.2 the machine went on with what it held.
+     */
+    public static void tileSet(LevelAccessor ofLevel, BlockPos at) {
+        if (!leavingTile() || level != ofLevel || pos != ChunkPos.asLong(at) || !(ofLevel instanceof ServerLevel server) || !DeferredGenWrites.waits(server, at)) return;
+        if (tilesSet == null) tilesSet = new java.util.ArrayList<>(1);
+        tilesSet.add(at.immutable());
+    }
+
+    /** Once the callback is done: what it changed after it put the tile entity back counts too. */
+    private static void keepTiles() {
+        var set = tilesSet;
+        tilesSet = null;
+        if (set == null || !(level instanceof ServerLevel server) || !(chunk instanceof LevelChunk going)) return;
+        for (BlockPos at : set) {
+            var tile = going.getBlockEntity(at);
+            if (tile != null) DeferredGenWrites.tileWhenLoadedAgain(server, at, tile.saveCustomOnly(server.registryAccess()));
+        }
+    }
+
+    /** The position whose block gives way to one that takes over its tile entity, null while none does. Only the server thread changes it. */
+    private static BlockPos swapped;
+
+    /** Places a kept block whose tile entity goes on: the block that was there breaks without giving up what the tile entity holds. */
+    public static boolean swapping(BlockPos at, java.util.function.BooleanSupplier place) {
+        BlockPos old = swapped;
+        swapped = at;
+        try {
+            return place.getAsBoolean();
+        } finally {
+            swapped = old;
+        }
+    }
+
+    /**
+     * Whether the block that goes at {@code at} keeps quiet: the mod swapped it with its own switch against dropping the contents on, which is off again when
+     * the write is done.
+     */
+    public static boolean swaps(net.minecraft.world.level.Level ofLevel, BlockPos at) {
+        return swapped != null && ofLevel instanceof ServerLevel server && server.getServer().isSameThread() && swapped.equals(at);
     }
 
     static void during(Object ofLevel, long at, Object unloading, boolean saved, Runnable post) {

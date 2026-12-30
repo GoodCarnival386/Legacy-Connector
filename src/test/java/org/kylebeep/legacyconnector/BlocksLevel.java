@@ -48,6 +48,8 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     }
 
     private boolean writable;
+    /** Told of each block that {@link #writable} takes, before it stands there. */
+    public java.util.function.BiConsumer<BlockPos, BlockState> whenSet;
 
     /** Also takes the blocks that code puts into it, telling nothing about them. */
     public BlocksLevel writable() {
@@ -60,6 +62,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         if (writes) return writeAsAChunk(pos, state);
         if (!writable) return super.setBlock(pos, state, flags, limit);
         boolean changed = getBlockState(pos) != state;
+        if (changed && whenSet != null) whenSet.accept(pos, state);
         put(pos, state);
         return changed;
     }
@@ -164,7 +167,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
         @Override
         public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos, EntityCreationType type) {
-            return in.writes ? null : super.getBlockEntity(pos, type);
+            return in.writes ? null : in.madeTiles != null ? in.getBlockEntity(pos) : super.getBlockEntity(pos, type);
         }
     }
 

@@ -27,7 +27,7 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites;
 /** A block that a tile entity sets when it is told that its chunk goes: the chunk's data is made already, the write waits for the next load. */
 class UnloadingWritesTest {
     private static final BlockPos IN = new BlockPos(3, 70, 5), BESIDE = new BlockPos(16, 70, 5);
-    private static final BlockState STONE = Blocks.STONE.defaultBlockState(), GOLD = Blocks.GOLD_BLOCK.defaultBlockState();
+    private static BlockState STONE, GOLD;
 
     private BlocksLevel level;
     private LevelChunk going;
@@ -35,6 +35,8 @@ class UnloadingWritesTest {
     @BeforeAll
     static void boot() {
         GameForTests.boot();
+        STONE = Blocks.STONE.defaultBlockState();
+        GOLD = Blocks.GOLD_BLOCK.defaultBlockState();
     }
 
     @BeforeEach

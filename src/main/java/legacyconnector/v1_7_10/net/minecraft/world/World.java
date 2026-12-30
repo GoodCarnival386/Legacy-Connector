@@ -2725,6 +2725,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             te.zCoord = z;
         }
         TileEntityBridge.setAt(this, pos(x, y, z), te);
+        if (te != null && org.kylebeep.legacyconnector.core.UnloadingChunk.writing()) org.kylebeep.legacyconnector.core.UnloadingChunk.tileSet(lvl(), pos(x, y, z));
         if (te != null) org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.TILE_ATTACHED);
         // client: the block may be drawn from its tile (a packet handler swaps in the tile that names the texture)
         if (isRemote) markBlockRangeForRenderUpdate(x, y, z, x, y, z);
