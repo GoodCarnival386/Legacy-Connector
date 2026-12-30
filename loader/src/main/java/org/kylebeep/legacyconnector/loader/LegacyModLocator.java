@@ -609,6 +609,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             List<Path> nativeModArchives = new ArrayList<>();
             java.util.Set<String> seenNames = new java.util.HashSet<>();
             java.util.Set<Path> movedHere = new java.util.HashSet<>();
+            java.util.Set<String> languages = null; // read once, and only when an old language provider lies in the folders
             // FML also loaded mods/<minecraft version>/ (where dependency downloaders such as CodeChickenCore's put
             // CodeChickenLib); a jar present in both places is taken from mods/. These folders are also where jars that ship
             // launcher services (a shaded Mixin, as many 1.12.2 mods have) must go: NeoForge's early scan of mods/ itself
@@ -676,10 +677,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 // NeoForge 1.21.1's FML has no LANGPROVIDER type: located by NeoForge, such a jar (or one nested in it) stops the whole launch.
                                 // Claimed, not moved: FML already holds the file open at this point, so a move fails on Windows.
                                 context.addLocated(p);
-                                LOG.warn("Legacy Connector: {} is a Forge language provider (FMLModType LANGPROVIDER), which NeoForge 1.21.1 cannot load; it is not loaded."
-                                        + " Mods that need it use its NeoForge 1.21.1 build when that is installed.", p.getFileName());
-                                refuse(p.getFileName() + ": Forge language provider (FMLModType LANGPROVIDER); NeoForge 1.21.1 cannot load it, so it is not loaded."
-                                        + " Install its NeoForge 1.21.1 build for the mods that need it");
+                                if (languages == null) languages = Forge1201Holdbacks.languageTokens(nativeJars(modsDir));
+                                boolean replaced = ForgeLanguageProviders.nativeBuildInstalled(p, languages);
+                                String line = RefusedFiles.providerLine(p.getFileName().toString(), replaced);
+                                LOG.warn("Legacy Connector: {}", line);
+                                refuse(line, !replaced);
                                 continue;
                             }
                             LegacyJar jar = inspectPrefetched(packaged != null ? packaged : p);
@@ -3572,8 +3574,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static final List<String> refusedNotes = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private static void refuse(String line) {
+        refuse(line, true);
+    }
+
+    /** {@code onScreen}: false when the player has nothing to do about it; the report has the line either way. */
+    private static void refuse(String line, boolean onScreen) {
         notSupportedNotes.add(line);
-        refusedNotes.add(line);
+        if (onScreen) refusedNotes.add(line);
     }
 
     /** One warning screen for the refused files; a dedicated server has none and logs them. {@code warnings.refusedFiles = false} turns it off. */

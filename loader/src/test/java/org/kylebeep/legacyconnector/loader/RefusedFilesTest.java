@@ -42,6 +42,33 @@ class RefusedFilesTest {
         assertTrue(copy.startsWith("tools.jar: ") && copy.contains("not loaded") && copy.contains("original mod"), copy);
     }
 
+    /** The scan of the mods folders hands every line of a refused file on: a line that only reaches the log is not in the report or on the screen. */
+    @Test
+    void theScanReportsEveryRefusedFile() throws IOException {
+        var makers = java.util.Set.of("reportLine", "tweakerLine", "translatedCopyLine", "providerLine", "jarModLine");
+        var node = new org.objectweb.asm.tree.ClassNode();
+        try (var in = RefusedFiles.class.getResourceAsStream("LegacyModLocator.class")) {
+            new org.objectweb.asm.ClassReader(in).accept(node, org.objectweb.asm.ClassReader.SKIP_DEBUG | org.objectweb.asm.ClassReader.SKIP_FRAMES);
+        }
+        var scan = node.methods.stream().filter(m -> m.name.equals("findCandidates")).findFirst().orElseThrow();
+        java.util.Set<String> seen = new java.util.TreeSet<>();
+        String open = null;
+        for (var insn : scan.instructions) {
+            if (!(insn instanceof org.objectweb.asm.tree.MethodInsnNode call)) continue;
+            if (makers.contains(call.name)) {
+                assertEquals(null, open, "made and not handed on");
+                open = call.name;
+                seen.add(open);
+            } else if (call.name.equals("refuse")) {
+                open = null;
+            } else if (call.name.equals("addLocated")) {
+                assertEquals(null, open, "made and not handed on");
+            }
+        }
+        assertEquals(null, open, "made and not handed on");
+        assertEquals(new java.util.TreeSet<>(makers), seen);
+    }
+
     @Test
     void theScreenNamesTheFilesAndStaysShort() {
         List<String> lines = new ArrayList<>();

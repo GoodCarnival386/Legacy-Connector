@@ -34,6 +34,12 @@ final class RefusedFiles {
         return line + ": " + engine.reason() + (engine.replacement() == null || engine.replacement().isBlank() ? "" : " (use " + engine.replacement() + ")");
     }
 
+    /** The line for a Forge language provider; {@code replaced}: its NeoForge 1.21.1 build is installed, so nothing is missing. */
+    static String providerLine(String file, boolean replaced) {
+        return file + ": Forge language provider (FMLModType LANGPROVIDER); NeoForge 1.21.1 cannot load it, so it is not loaded. "
+                + (replaced ? "Its NeoForge 1.21.1 build is installed and used instead" : "Install its NeoForge 1.21.1 build for the mods that need it");
+    }
+
     /** The line for a jar out of a translation cache. */
     static String translatedCopyLine(String file) {
         return file + ": a copy of a mod that Legacy Connector already translated, not the original; not loaded. Put the original mod in mods/ instead.";
