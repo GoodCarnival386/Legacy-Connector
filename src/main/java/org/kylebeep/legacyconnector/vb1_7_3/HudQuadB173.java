@@ -8,8 +8,9 @@ import org.joml.Vector3f;
 public final class HudQuadB173 {
     private HudQuadB173(){}
     public record Corner(float x,float y,float z,float u,float v,int argb){}
-    /** {@code CUTOUT} leaves out what is below a tenth of the alpha, Beta's usual alpha test; {@code TEXTURED} only what is wholly clear. */
-    public enum Shader{COLOR,TEXTURED,CUTOUT}
+    /** {@code CUTOUT} leaves out what is below a tenth of the alpha, Beta's usual alpha test; {@code TEXTURED} only what is wholly clear, and has one colour
+     * for the whole quad; {@code BLENDED} leaves out nothing and goes from the colour of one corner to that of the next. */
+    public enum Shader{COLOR,TEXTURED,BLENDED,CUTOUT}
 
     /**
      * @param color the current colour, which a vertex without one of its own (white) has
@@ -24,6 +25,13 @@ public final class HudQuadB173 {
             out[i]=new Corner(p.x*sx,p.y*sy,flat?0:p.z,t.x,t.y,vertex.argb()==-1?color:vertex.argb());
         }
         return out;
+    }
+
+    /** The shader for these corners: without the alpha test, a quad of several colours needs one that takes a colour from each corner. */
+    public static Shader shader(RendererContextB173.Style style,Corner[] corners){
+        var shader=shader(style);
+        if(shader==Shader.TEXTURED)for(var corner:corners)if(corner.argb()!=corners[0].argb())return Shader.BLENDED;
+        return shader;
     }
 
     public static Shader shader(RendererContextB173.Style style){

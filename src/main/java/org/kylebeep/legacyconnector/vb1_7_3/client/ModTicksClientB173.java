@@ -249,10 +249,10 @@ final class ModTicksClientB173 {
     }
     private static void drawQuad(GuiGraphics graphics,List<RendererContextB173.Vertex> vertices,org.joml.Matrix4f matrix,
             net.minecraft.resources.ResourceLocation texture,int color,RendererContextB173.Style style,float sx,float sy,boolean flat,RawGlB173.Snapshot picture){
-        var shader=HudQuadB173.shader(style);
-        if(shader!=HudQuadB173.Shader.COLOR&&!RawTexturesClientB173.prepare(texture,picture))return;
         var corners=HudQuadB173.corners(vertices,matrix,style.textureMatrix(),color,sx,sy,flat);
-        var before=HudState.capture();
+        var shader=HudQuadB173.shader(style,corners);
+        if(shader!=HudQuadB173.Shader.COLOR&&!RawTexturesClientB173.prepare(texture,picture))return;
+        var before=HudState.capture();int light=RenderSystem.getShaderTexture(2);
         try{
             graphics.flush();
             if(style.blend())RenderSystem.enableBlend();else RenderSystem.disableBlend();
@@ -266,6 +266,7 @@ final class ModTicksClientB173 {
             var builder=com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS,switch(shader){
                 case COLOR->com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR;
                 case TEXTURED->com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX;
+                case BLENDED->com.mojang.blaze3d.vertex.DefaultVertexFormat.BLOCK;
                 case CUTOUT->com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR;
             });
             switch(shader){
@@ -274,11 +275,15 @@ final class ModTicksClientB173 {
                 case TEXTURED->{RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);RenderSystem.setShaderTexture(0,texture);
                     int one=corners[0].argb();RenderSystem.setShaderColor((one>>16&255)/255F,(one>>8&255)/255F,(one&255)/255F,(one>>>24)/255F);
                     for(var c:corners)builder.addVertex(pose,c.x(),c.y(),c.z()).setUv(c.u(),c.v());}
+                case BLENDED->{ // the game's only shader for this without fog and without an alpha limit; it also takes light, here from a white picture
+                    RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getRendertypeTranslucentMovingBlockShader);RenderSystem.setShaderTexture(0,texture);
+                    RenderSystem.setShaderTexture(2,net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/misc/white.png"));
+                    for(var c:corners)builder.addVertex(pose,c.x(),c.y(),c.z()).setColor(c.argb()).setUv(c.u(),c.v()).setUv2(0,0).setNormal(0,0,1);}
                 case CUTOUT->{RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexColorShader);RenderSystem.setShaderTexture(0,texture);
                     for(var c:corners)builder.addVertex(pose,c.x(),c.y(),c.z()).setUv(c.u(),c.v()).setColor(c.argb());}
             }
             com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(builder.buildOrThrow());
-        }finally{RenderSystem.colorMask(true,true,true,true);RenderSystem.enableCull();before.restore();}
+        }finally{RenderSystem.colorMask(true,true,true,true);RenderSystem.enableCull();RenderSystem.setShaderTexture(2,light);before.restore();}
     }
     /** Native cache snapshots avoid GL queries and keep legacy HUD state from leaking into later GUI draws. */
     private record HudState(boolean blend,int srcRgb,int dstRgb,int srcAlpha,int dstAlpha,

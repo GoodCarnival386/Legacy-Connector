@@ -95,6 +95,22 @@ class HudStateB173Test {
         }
     }
 
+    /** Without the alpha test a fading picture (a colour of its own at each corner) must not take the first corner's colour for all of it. */
+    @Test
+    void aQuadOfSeveralColoursKeepsThem() {
+        var one = HudQuadB173.corners(square(-1), new Matrix4f(), new Matrix4f(), 0x80102030, 1, 1, true);
+        var several = one.clone();
+        several[2] = new HudQuadB173.Corner(1, 1, 0, 1, 1, 0x00102030);
+        try (var scope = open(new ArrayList<>(), new ArrayList<>())) {
+            assertEquals(HudQuadB173.Shader.CUTOUT, HudQuadB173.shader(RendererContextB173.style(), several));
+            GL11.glAlphaFunc(516, 0F);
+            assertEquals(HudQuadB173.Shader.TEXTURED, HudQuadB173.shader(RendererContextB173.style(), one));
+            assertEquals(HudQuadB173.Shader.BLENDED, HudQuadB173.shader(RendererContextB173.style(), several));
+            GL11.glDisable(3553);
+            assertEquals(HudQuadB173.Shader.COLOR, HudQuadB173.shader(RendererContextB173.style(), several));
+        }
+    }
+
     @Test
     void aBitmapMadeWhileTheHudIsRecordedIsDrawnWithItsPixels() {
         var image = new BufferedImage(2, 1, BufferedImage.TYPE_INT_ARGB);
