@@ -114,10 +114,12 @@ public final class LegacySearches {
         return ReadyChunks.ready(level, chunkX, chunkZ) || !GenerationMonitors.heldHere() && (RUNNING.get() == null && ACTION.get() == null || take());
     }
 
+    /** While a search runs, its own chunk count alone decides, also inside a click, a packet or a command: those have a clock and fewer chunks. */
     static boolean take() {
         Budget search = RUNNING.get();
+        if (search != null) return search.take();
         Budget action = ACTION.get();
-        return (search == null || search.take()) && (action == null || action.take());
+        return action == null || action.take();
     }
 
     // ------------------------------------------------------------------ one explicit action

@@ -294,7 +294,6 @@ public abstract class Entity implements ICommandSender {
     protected Entity(World world, Class<?> exact, java.util.function.Supplier<net.minecraft.world.entity.Entity> modern) {
         if (getClass() == exact && !org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.binding()) {
             this.mcc$entity = modern.get();
-            mcc$viewRounding();
             this.dataWatcher = new DataWatcher(this);
         } else {
             mcc$construct(world);
@@ -317,7 +316,6 @@ public abstract class Entity implements ICommandSender {
         var viewed = org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.takeViewBinding();
         if (viewed != null) {
             this.mcc$entity = viewed;
-            mcc$viewRounding();
             this.mcc$existingNativeView = true;
             try {
                 entityInit();
@@ -333,7 +331,6 @@ public abstract class Entity implements ICommandSender {
         net.minecraft.world.entity.Entity vanilla = host == null ? org.kylebeep.legacyconnector.v1_7_10.entity.VanillaEntities.create(this, world) : null;
         if (vanilla != null) {
             EntityBridge.bind(this, vanilla);
-            mcc$viewRounding();
             org.kylebeep.legacyconnector.core.EntityKinds.made(vanilla);
         }
         else if (host == null && world != null) host = org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.adopt(this, world);
@@ -356,7 +353,6 @@ public abstract class Entity implements ICommandSender {
     /** View constructor used by the bridge for existing modern entities. */
     protected Entity(net.minecraft.world.entity.Entity modern) {
         this.mcc$entity = modern;
-        mcc$viewRounding();
         this.dataWatcher = new DataWatcher(this);
     }
 
@@ -2320,12 +2316,7 @@ public abstract class Entity implements ICommandSender {
         }
         if (kept != null) mcc$entity.setBoundingBox(kept);
         // 1.7.10 picked the tracker's position rounding from the width (HBM's TrackerUtil reads it)
-        myEntitySize = mcc$rounding(width);
-    }
-
-    /** A view of a game entity runs no {@code setSize}, which every such entity of 1.7.10 had run: it takes the rounding of the width it shows. */
-    private void mcc$viewRounding() {
-        if (mcc$entity != null) myEntitySize = mcc$rounding(mcc$get$width(this));
+        mcc$set$myEntitySize(this, mcc$rounding(width));
     }
 
     private static EnumEntitySize mcc$rounding(float width) {
@@ -2334,8 +2325,28 @@ public abstract class Entity implements ICommandSender {
                 : f < 1.375D ? EnumEntitySize.SIZE_4 : f < 1.75D ? EnumEntitySize.SIZE_5 : EnumEntitySize.SIZE_6;
     }
 
-    /** How the entity tracker rounds this entity's position to 1/32 block. */
-    public EnumEntitySize myEntitySize = EnumEntitySize.SIZE_2;
+    /** Phantom: how the entity tracker rounds this entity's position to 1/32 block. */
+    @Deprecated
+    public EnumEntitySize myEntitySize;
+    private EnumEntitySize mcc$local_myEntitySize = EnumEntitySize.SIZE_2;
+    /** The width {@link #mcc$local_myEntitySize} was picked or written for; of a view only. */
+    private float mcc$roundedWidth = Float.NaN;
+
+    /** A view of a game entity follows its width, which 1.7.10's {@code setSize} did whenever the entity grew: a slime, a calf. */
+    public static EnumEntitySize mcc$get$myEntitySize(Entity e) {
+        if (e.mcc$entity == null || e.mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost) return e.mcc$local_myEntitySize;
+        float width = mcc$get$width(e);
+        if (e.mcc$roundedWidth != width) {
+            e.mcc$roundedWidth = width;
+            e.mcc$local_myEntitySize = mcc$rounding(width);
+        }
+        return e.mcc$local_myEntitySize;
+    }
+
+    public static void mcc$set$myEntitySize(Entity e, EnumEntitySize size) {
+        e.mcc$local_myEntitySize = size;
+        if (e.mcc$entity != null) e.mcc$roundedWidth = mcc$get$width(e);
+    }
 
     /** 1.7.10's tracker rounding per entity size. */
     public static enum EnumEntitySize {

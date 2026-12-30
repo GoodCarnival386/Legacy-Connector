@@ -134,7 +134,20 @@ class MobSizesTest {
     }
 
     private static String rounding(Entity mob) {
-        return org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(mob).myEntitySize.name();
+        return legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$myEntitySize(org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(mob)).name();
+    }
+
+    /** A slime 1.7.10's setSlimeSize makes bigger: 0.52 a size, so 2.08 and then 0.52 wide here. */
+    @Test
+    void theRoundingFollowsASizeThatChanges() {
+        var slime = new ASlime(4);
+        var view = org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(slime);
+        assertEquals("SIZE_1", legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$myEntitySize(view).name());
+        slime.setSize(1, true);
+        assertEquals(0.52F, slime.getBbWidth(), 1.0E-4F);
+        assertEquals("SIZE_2", legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$myEntitySize(view).name());
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$myEntitySize(view, legacyconnector.v1_7_10.net.minecraft.entity.Entity.EnumEntitySize.SIZE_6);
+        assertEquals("SIZE_6", legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$myEntitySize(view).name(), "what a mod writes stays while the size does");
     }
 
     private static EntityDimensions sized(Entity mob) {
