@@ -80,10 +80,8 @@ public final class StructureClasses1122 implements LegacyStructureClasses.Family
 
     @Override
     public boolean place(WorldGenLevel level, Class<?> type, Kind kind, BlockPos pos, long seed) {
-        try {
-            return build(WorldBridge1122.wrap(level), type, kind, pos, new Random(seed));
-        } finally {
-            if (!(level instanceof Level)) WorldBridge1122.mcc$releaseRegion();
+        try (var step = WorldBridge1122.generation(level)) {
+            return build(step.world(), type, kind, pos, new Random(seed));
         }
     }
 

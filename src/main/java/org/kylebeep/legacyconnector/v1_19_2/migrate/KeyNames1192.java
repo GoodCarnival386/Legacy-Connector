@@ -18,7 +18,7 @@ public final class KeyNames1192 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("getTranslatedKeyMessage").getDeclaringClass() != KeyMapping.class;
+                return org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "getTranslatedKeyMessage") != KeyMapping.class;
             } catch (ReflectiveOperationException | LinkageError e) {
                 return true;
             }

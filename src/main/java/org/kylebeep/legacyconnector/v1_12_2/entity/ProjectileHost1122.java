@@ -30,6 +30,8 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
     private Entity legacy;
     private float width = -1.0F;
     private float height = -1.0F;
+    /** The legacy entity gave a size of its own, 0 x 0 too. No start value: the game asks for the dimensions before this class is constructed. */
+    private boolean ownSize;
     private int failedTicks;
     private final HookState1122 hooks = new HookState1122();
 
@@ -334,12 +336,13 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
         if (width == this.width && height == this.height) return;
         this.width = width;
         this.height = height;
+        ownSize = width >= 0 && height >= 0;
         refreshDimensions();
     }
 
     @Override
     public EntityDimensions getDimensions(Pose pose) {
-        return width > 0 ? EntityDimensions.scalable(width, height) : super.getDimensions(pose);
+        return ownSize ? EntityDimensions.scalable(width, height) : super.getDimensions(pose);
     }
 
     // ------------------------------------------------------------------ saving and spawn data
@@ -704,5 +707,22 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
     public boolean isIgnoringBlockTriggers() {
         Boolean own = HostForwards1122.ignoresTriggers(legacy);
         return own != null ? own : super.isIgnoringBlockTriggers();
+    }
+
+    /** 1.12's {@code move}, {@code isGlowing} and {@code spawnRunningParticles} of a mod's class. */
+    @Override
+    public void move(net.minecraft.world.entity.MoverType type, net.minecraft.world.phys.Vec3 by) {
+        if (!HostForwards1122.moved(legacy, type, by)) super.move(type, by);
+    }
+
+    @Override
+    public boolean isCurrentlyGlowing() {
+        Boolean answer = HostForwards1122.glowing(legacy, level());
+        return answer != null ? answer : super.isCurrentlyGlowing();
+    }
+
+    @Override
+    protected void spawnSprintParticle() {
+        if (!HostForwards1122.runningParticles(legacy)) super.spawnSprintParticle();
     }
 }

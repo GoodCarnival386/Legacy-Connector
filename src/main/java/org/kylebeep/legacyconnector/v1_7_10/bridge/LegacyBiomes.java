@@ -625,8 +625,8 @@ public final class LegacyBiomes {
 
     static boolean hasOwnSurface(BiomeGenBase legacy) {
         try {
-            return org.kylebeep.legacyconnector.util.Declared.publicMethod(legacy.getClass(), "genTerrainBlocks", World.class, Random.class, Block[].class, byte[].class,
-                    int.class, int.class, double.class).getDeclaringClass() != BiomeGenBase.class;
+            return Declared.publicOwner(legacy.getClass(), "genTerrainBlocks", World.class, Random.class, Block[].class, byte[].class,
+                    int.class, int.class, double.class) != BiomeGenBase.class;
         } catch (NoSuchMethodException | LinkageError e) {
             return false;
         }

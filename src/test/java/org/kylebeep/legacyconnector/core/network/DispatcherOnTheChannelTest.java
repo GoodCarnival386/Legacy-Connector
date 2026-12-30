@@ -23,7 +23,16 @@ class DispatcherOnTheChannelTest {
     }
 
     private static Connection connection() throws ReflectiveOperationException {
-        var connection = new Connection(PacketFlow.SERVERBOUND);
+        return connection(false);
+    }
+
+    private static Connection connection(boolean insideTheGame) throws ReflectiveOperationException {
+        var connection = new Connection(PacketFlow.SERVERBOUND) {
+            @Override
+            public boolean isMemoryConnection() {
+                return insideTheGame;
+            }
+        };
         var channel = Connection.class.getDeclaredField("channel");
         channel.setAccessible(true);
         channel.set(connection, new EmbeddedChannel());
@@ -71,5 +80,17 @@ class DispatcherOnTheChannelTest {
         assertNotNull(found, "the dispatcher on the channel");
         assertEquals(legacyconnector.v1_7_10.cpw.mods.fml.relauncher.Side.SERVER, found.mcc$side());
         assertSame(found, legacyconnector.v1_7_10.cpw.mods.fml.common.network.handshake.NetworkDispatcher.get(manager));
+    }
+
+    /** FML's constructor set it beside the dispatcher; a mod reads it off the channel without asking for the dispatcher first. */
+    @Test
+    void theChannelSaysWhetherItStaysInsideTheGame() throws ReflectiveOperationException {
+        for (boolean inside : new boolean[] {true, false}) {
+            var newer = legacyconnector.v1_12_2.net.minecraft.network.NetworkManager.mcc$of(connection(inside));
+            newer.setNetHandler(handler());
+            assertEquals(inside, newer.channel().attr(legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.handshake.NetworkDispatcher.IS_LOCAL).get(), "1.12.2");
+            var older = legacyconnector.v1_7_10.net.minecraft.network.NetworkManager.mcc$of(connection(inside));
+            assertEquals(inside, older.channel().attr(legacyconnector.v1_7_10.cpw.mods.fml.common.network.handshake.NetworkDispatcher.IS_LOCAL).get(), "1.7.10");
+        }
     }
 }

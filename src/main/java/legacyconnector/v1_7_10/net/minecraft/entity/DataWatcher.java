@@ -98,7 +98,7 @@ public class DataWatcher {
     public byte getWatchableObjectByte(int id) {
         if (id == 0) {
             var m = modern();
-            if (m != null) return mcc$flags(m);
+            if (m != null) return (byte) (mcc$flags(m) | mcc$ownFlags());
         }
         if (id == 11 && living(id) && modern() instanceof net.minecraft.world.entity.Mob mob) return (byte) (mob.isCustomNameVisible() ? 1 : 0);
         // 1.7.10 EntityLivingBase.updatePotionEffects kept slot 8 at 1 while every active effect was ambient (beacon)
@@ -180,6 +180,7 @@ public class DataWatcher {
         if (m != null) {
             if (id == 0 && value instanceof Number n) {
                 mcc$setFlags(m, n.byteValue());
+                mcc$setOwnFlags(n.byteValue());
                 return;
             }
             if (id == 1 && value instanceof Number n) {
@@ -288,6 +289,7 @@ public class DataWatcher {
     /** Mod-owned values (vanilla slots are synced by the modern entity itself). */
     public CompoundTag mcc$toTag() {
         CompoundTag tag = new CompoundTag();
+        if (ownFlags || mcc$ownFlags() != 0) tag.putByte("0", (byte) mcc$ownFlags());
         for (WatchableObject o : watched.values()) {
             // slot 6 is the health of living entities only: a thrown potion, a balloon or a chair has data of its own there
             if (o.dataValueId == 0 || o.dataValueId == 1 || o.object == null && o.objectType != 5 || o.dataValueId == 6 && field_151511_a instanceof EntityLivingBase && living(6)) continue;
@@ -361,6 +363,29 @@ public class DataWatcher {
     public WatchableObject getWatchedObject(int id) {
         return watched.get(id);
     }
+
+    /** The bits of slot 0 the game gave no meaning: a mod's entity keeps something of its own there (a cart: whether it holds its chunks). */
+    private static final int OWN_FLAGS = 1 << 2 | 1 << 6 | 1 << 7;
+
+    private int mcc$ownFlags() {
+        return value(0) instanceof Number n ? n.byteValue() & OWN_FLAGS : 0;
+    }
+
+    private void mcc$setOwnFlags(byte flags) {
+        int own = flags & OWN_FLAGS;
+        if (own == mcc$ownFlags()) return;
+        WatchableObject o = watched.get(0);
+        if (o == null) watched.put(0, o = new WatchableObject(0, 0, (byte) 0));
+        o.object = (byte) own;
+        ownFlags = true;
+        if (field_151511_a != null) field_151511_a.func_145781_i(0);
+        o.watched = true;
+        objectChanged = true;
+        mcc$push();
+    }
+
+    /** Whether a bit of {@link #OWN_FLAGS} was ever set, so that taking it back reaches the clients too. */
+    private boolean ownFlags;
 
     private static byte mcc$flags(net.minecraft.world.entity.Entity m) {
         int f = 0;

@@ -42,4 +42,15 @@ class Gap1201LambdaTest {
         assertNull(Gap1201.lambdaGap(lambda(below.name, "render", "(Lnet/minecraft/Graphics;II)V"), set), "an inherited method is there");
         assertNull(Gap1201.lambdaGap(lambda("dev/absent/Library", "run", "()V"), set), "an unknown interface is reported as a missing class");
     }
+
+    @Test
+    void aLambdaOfALibrarysDataGenerationCallbackIsListedApart() {
+        String mark = "<implemented by a lambda>";
+        String library = "dev/library/Registrar$Bootstrap.run(Lnet/minecraft/data/worldgen/BootstrapContext;)V" + mark;
+        String game = "net/minecraft/Drawable.render(Lnet/minecraft/data/PackOutput;)V" + mark;
+        String runTime = "dev/library/Menu.open(Lnet/minecraft/world/entity/player/Player;)V" + mark;
+        String call = "dev/library/Registrar$Bootstrap.run(Lnet/minecraft/data/worldgen/BootstrapContext;)V";
+        assertEquals(List.of(library), Gap1201.generatorLambdas(new java.util.TreeSet<>(List.of(library, game, runTime, call)),
+                java.util.Set.of("dev/library/Registrar$Bootstrap", "dev/library/Menu")));
+    }
 }

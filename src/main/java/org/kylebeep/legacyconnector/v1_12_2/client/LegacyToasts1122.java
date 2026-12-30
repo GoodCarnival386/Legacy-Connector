@@ -32,7 +32,7 @@ public final class LegacyToasts1122 {
 
     static boolean drawnByLayer(Class<?> cls) {
         try {
-            String owner = cls.getMethod("draw", GuiToast.class, long.class).getDeclaringClass().getName();
+            String owner = org.kylebeep.legacyconnector.util.Declared.publicOwner(cls, "draw", GuiToast.class, long.class).getName();
             return owner.startsWith("legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.");
         } catch (NoSuchMethodException e) {
             return false;

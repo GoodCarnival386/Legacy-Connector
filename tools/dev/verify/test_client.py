@@ -117,6 +117,20 @@ class ParseTest(unittest.TestCase):
         self.assertIsNone(line("cmd /fill -6 148 -6 6 148 6 minecraft:stone\ncmd /gamemode survival\nwait 200"))
         self.assertIsNone(line("wait 200\ncmd /clear"))
 
+    def test_player_mode(self):
+        def mode(text):
+            return client.player_mode(client.parse_scenario("x", text))
+        self.assertEqual("safe", mode("cmd /gamemode survival\ncmd /tp @s 0 149 0\nshot a"))
+        self.assertEqual("mortal", mode("expect ^20 :: mc.player.getHealth()"))
+        self.assertEqual("falls", mode("expect true :: mc.player.isFallFlying()"))
+        self.assertEqual("real", mode("cmd /gamerule fallDamage true\nexpect ^1 :: mc.player.getHealth()"))
+        self.assertEqual("safe", mode("player: safe\nexpect ^20 :: mc.player.getHealth()"))
+        # placing the player as a scenario did before says nothing about falling
+        self.assertEqual("safe", mode("js p.getAbilities().flying=true;p.onUpdateAbilities()"))
+        self.assertEqual(["player real"], [s.text for s in client.parse_scenario("x", "player real").steps])
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("x", "player: immortal\nwait 1")
+
     def test_player_state(self):
         class Cl:
             def send(self, line, timeout):

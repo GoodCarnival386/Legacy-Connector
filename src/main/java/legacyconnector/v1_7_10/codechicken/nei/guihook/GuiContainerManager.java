@@ -164,6 +164,36 @@ public class GuiContainerManager {
         return EnumChatFormatting.getTextWithoutFormattingCodes(String.join("#", itemDisplayNameMultiline(stack, null, includeHandlers)));
     }
 
+    public static void drawItem(int x, int y, ItemStack stack) {
+        drawItem(x, y, stack, getFontRenderer(stack));
+    }
+
+    /** The item with its amount and wear, as a slot shows it. */
+    public static void drawItem(int x, int y, ItemStack stack, FontRenderer font) {
+        if (stack == null || drawItems == null) return;
+        enable3DRender();
+        try {
+            var textures = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getTextureManager();
+            drawItems.renderItemAndEffectIntoGUI(font, textures, stack, x, y);
+            drawItems.renderItemOverlayIntoGUI(font, textures, stack, x, y);
+        } finally {
+            enable2DRender();
+        }
+    }
+
+    /** The item with a text of its own in place of the amount. */
+    public static void mcc$drawItem(int x, int y, ItemStack stack, String quantity) {
+        if (stack == null || drawItems == null) return;
+        enable3DRender();
+        try {
+            var textures = Minecraft.getMinecraft().getTextureManager();
+            drawItems.renderItemAndEffectIntoGUI(getFontRenderer(stack), textures, stack, x, y);
+            drawItems.renderItemOverlayIntoGUI(getFontRenderer(stack), textures, stack, x, y, quantity);
+        } finally {
+            enable2DRender();
+        }
+    }
+
     public static FontRenderer getFontRenderer(ItemStack stack) {
         FontRenderer f = stack == null || stack.getItem() == null ? null : stack.getItem().getFontRenderer(stack);
         return f != null ? f : legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().fontRenderer;
@@ -238,5 +268,164 @@ public class GuiContainerManager {
     }
 
     public void refresh() {
+    }
+
+    /** The page of a tooltip too high for the screen that is shown, and how many it has. */
+    private static int tooltipPage, maxTooltipPage;
+
+    /** The key that turns the page of a tooltip; other uses of the key stay when there is only one page. */
+    public static boolean mcc$nextPageKey(int key) {
+        return maxTooltipPage > 1 && key == (legacyconnector.v1_7_10.codechicken.nei.NEIClientConfig.getKeyBinding("gui.next_tooltip") & 0xFFFFFF) && incrementTooltipPage();
+    }
+
+    /** Shows the next page of a tooltip; true when there was one more. */
+    public static boolean incrementTooltipPage() {
+        int before = tooltipPage;
+        tooltipPage = Math.min(tooltipPage + 1, maxTooltipPage);
+        return before != tooltipPage;
+    }
+
+    /** The lines cut into pages that fit the screen. */
+    public static List<List<String>> splitTooltipByPage(List<String> lines) {
+        List<List<String>> pages = new ArrayList<>();
+        List<String> page = new ArrayList<>();
+        int room = GuiDraw.displaySize().height - 26, height = -2;
+        for (int i = 0; i < lines.size(); i++) {
+            int line = GuiDraw.mcc$lineSize(GuiDraw.fontRenderer, lines, i).height;
+            if (height + line > room && !page.isEmpty()) {
+                pages.add(page);
+                page = new ArrayList<>();
+                height = -2;
+            } else {
+                height += line;
+            }
+            page.add(lines.get(i));
+        }
+        if (!page.isEmpty()) pages.add(page);
+        return pages;
+    }
+
+    /** A tooltip at (x, y); one too high for the screen shows a page of it and says which. */
+    public static void drawPagedTooltip(FontRenderer font, int x, int y, List<String> lines) {
+        if (lines.isEmpty()) return;
+        List<List<String>> pages = splitTooltipByPage(lines);
+        maxTooltipPage = pages.size();
+        if (tooltipPage >= maxTooltipPage) tooltipPage = 0;
+        List<String> page = pages.get(tooltipPage);
+        if (maxTooltipPage > 1) {
+            int last = page.size() - 1;
+            if (!page.get(last).startsWith(GuiDraw.TOOLTIP_HANDLER)) page.set(last, page.get(last) + GuiDraw.TOOLTIP_LINESPACE);
+            page.add(EnumChatFormatting.ITALIC + NEIClientUtils.translate("inventory.tooltip.page", tooltipPage + 1, maxTooltipPage,
+                    legacyconnector.v1_7_10.codechicken.nei.NEIClientConfig.getKeyName("gui.next_tooltip")));
+        }
+        GuiDraw.drawMultilineTip(font, x, y, page);
+    }
+
+    /** With Shift held: how many full stacks the amount is, as a line for its tooltip. */
+    public static void applyItemCountDetails(List<String> lines, ItemStack stack) {
+        if (ItemStack.mcc$get$stackSize(stack) == Integer.MAX_VALUE || !NEIClientUtils.shiftKey()) return;
+        String details = itemCountDetails(stack);
+        if (details != null) lines.add(EnumChatFormatting.GRAY + details + EnumChatFormatting.RESET);
+    }
+
+    /** "Count: 200 = 3 * 64 + 8", null for no more than a stack. */
+    public static String itemCountDetails(ItemStack stack) {
+        int amount = ItemStack.mcc$get$stackSize(stack);
+        var fluid = legacyconnector.v1_7_10.codechicken.nei.recipe.StackInfo.getFluid(stack);
+        if (fluid != null) return fluidAmountDetails(fluid.amount * Math.max(1, amount));
+        return countDetails("item", amount, stack.getMaxStackSize(), NEIClientUtils::formatNumber);
+    }
+
+    public static String fluidAmountDetails(legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidStack fluid) {
+        return fluidAmountDetails(fluid.amount);
+    }
+
+    /** In ingots of 144. */
+    public static String fluidAmountDetails(int amount) {
+        return countDetails("fluid", amount, 144, NEIClientUtils::formatFluid);
+    }
+
+    private static String countDetails(String kind, int amount, int unit, java.util.function.Function<Number, String> format) {
+        if (unit <= 1 || amount <= unit) return null;
+        String details = format.apply(amount) + " = " + NEIClientUtils.formatNumber(amount / unit) + " * " + format.apply(unit);
+        if (amount % unit > 0) details += " + " + format.apply(amount % unit);
+        return NEIClientUtils.translate("inventory.tooltip.count." + kind, details);
+    }
+
+    // What screens that run NEI's hooks themselves call, for windows of their own that are no container GUI of the game.
+
+    private boolean clickHandled;
+
+    public void preDraw() {
+        for (IContainerDrawHandler h : drawHandlers) h.onPreDraw(window);
+    }
+
+    /** The handlers' drawing over the window, from the screen's corner. */
+    public void renderObjects(int mousex, int mousey) {
+        int left = window.mcc$guiLeft(), top = window.mcc$guiTop();
+        GL11.glPushMatrix();
+        GL11.glTranslatef(-left, -top, 200F);
+        try {
+            for (IContainerDrawHandler h : drawHandlers) h.renderObjects(window, mousex, mousey);
+            for (IContainerDrawHandler h : drawHandlers) h.postRenderObjects(window, mousex, mousey);
+        } finally {
+            GL11.glPopMatrix();
+        }
+    }
+
+    public void updateScreen() {
+        for (IContainerObjectHandler h : objectHandlers) h.guiTick(window);
+    }
+
+    public boolean firstKeyTyped(char c, int key) {
+        for (IContainerInputHandler h : inputHandlers) h.onKeyTyped(window, c, key);
+        for (IContainerInputHandler h : inputHandlers) if (h.keyTyped(window, c, key)) return true;
+        return false;
+    }
+
+    public boolean lastKeyTyped(int key, char c) {
+        for (IContainerInputHandler h : inputHandlers) if (h.lastKeyTyped(window, c, key)) return true;
+        return false;
+    }
+
+    public boolean mouseClicked(int mousex, int mousey, int button) {
+        for (IContainerInputHandler h : inputHandlers) h.onMouseClicked(window, mousex, mousey, button);
+        clickHandled = false;
+        for (IContainerInputHandler h : inputHandlers) if (h.mouseClicked(window, mousex, mousey, button)) return clickHandled = true;
+        return false;
+    }
+
+    /** Whether the release belongs to a click a handler took. */
+    public boolean overrideMouseUp(int mousex, int mousey, int button) {
+        if (!clickHandled || button < 0) return false;
+        clickHandled = false;
+        mouseUp(mousex, mousey, button);
+        return true;
+    }
+
+    public void mouseUp(int mousex, int mousey, int button) {
+        for (IContainerInputHandler h : inputHandlers) h.onMouseUp(window, mousex, mousey, button);
+    }
+
+    public void mouseDragged(int mousex, int mousey, int button, long heldTime) {
+        for (IContainerInputHandler h : inputHandlers) h.onMouseDragged(window, mousex, mousey, button, heldTime);
+    }
+
+    public void mouseScrolled(int scrolled) {
+        Point mouse = GuiDraw.getMousePosition();
+        for (IContainerInputHandler h : inputHandlers) h.onMouseScrolled(window, mouse.x, mouse.y, scrolled);
+        for (IContainerInputHandler h : inputHandlers) if (h.mouseScrolled(window, mouse.x, mouse.y, scrolled)) return;
+    }
+
+    public void handleMouseWheel() {
+        int wheel = legacyconnector.v1_7_10.org.lwjgl.input.Mouse.getEventDWheel();
+        if (wheel != 0) mouseScrolled(wheel > 0 ? 1 : -1);
+    }
+
+    /** The click itself, as the player's game sends it. */
+    public void handleSlotClick(int slotIndex, int button, int modifiers) {
+        if (slotIndex == -1) return;
+        var mc = Minecraft.getMinecraft();
+        mc.playerController.windowClick(window.inventorySlots.windowId, slotIndex, button, modifiers, Minecraft.mcc$get$thePlayer(mc));
     }
 }
