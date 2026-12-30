@@ -116,6 +116,11 @@ public final class LegacyEnchantments {
     /** {@code GeneratedPack.Contributor}: one enchantment file per registered legacy enchantment, plus the enchanting table tags. */
     public static void contribute(PackType type, Map<String, Supplier<byte[]>> out) {
         if (type != PackType.SERVER_DATA) return;
+        try {
+            hookedCategoryTags(LegacyEnchantmentCategory.WEAPON::canEnchant, out);
+        } catch (RuntimeException | LinkageError ex) {
+            LOG.warn("items a mod added to an enchantment category could not be tagged: {}", ex.toString());
+        }
         Map<String, List<String>> viewAdds = new java.util.HashMap<>();
         Map<String, List<String>> viewRemoves = new java.util.HashMap<>();
         try {
@@ -164,6 +169,20 @@ public final class LegacyEnchantments {
         tag(out, "non_treasure", nonTreasure, viewAdds, viewRemoves);
         tag(out, "curse", curse, viewAdds, viewRemoves);
         tag(out, "on_random_loot", discoverable, viewAdds, viewRemoves);
+    }
+
+    /**
+     * The game's enchantments read item tags, not categories: an item that is no sword and that a mixin made {@code WEAPON} take goes into the two tags the
+     * sword enchantments read. Without such a mixin there is none.
+     */
+    static void hookedCategoryTags(java.util.function.Predicate<Item> weapon, Map<String, Supplier<byte[]>> out) {
+        java.util.Set<String> added = items(s -> !(s.getItem() instanceof net.minecraft.world.item.SwordItem)
+                && weapon.test(s.getItem()));
+        if (added.isEmpty()) return;
+        // knockback, looting, sweeping edge; fire aspect's tag holds it
+        itemTag(ResourceLocation.withDefaultNamespace("enchantable/sword"), added, out);
+        // sharpness; the tag of smite and bane of arthropods holds it
+        itemTag(ResourceLocation.withDefaultNamespace("enchantable/sharp_weapon"), added, out);
     }
 
     /** A vanilla enchantment tag of the generated pack: mod enchantments, plus what legacy mixins changed for vanilla ones (NeoForge's {@code remove}). */

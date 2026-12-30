@@ -215,7 +215,8 @@ public class LootPool {
         @Override
         public LootPool deserialize(com.google.gson.JsonElement element, java.lang.reflect.Type type, com.google.gson.JsonDeserializationContext context) {
             var json = element.getAsJsonObject();
-            String name = json.has("name") ? json.get("name").getAsString() : "pool";
+            String name = legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.mcc$readsTable()
+                    ? legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.readPoolName(json) : json.has("name") ? json.get("name").getAsString() : "pool";
             LootEntry[] entries = json.has("entries") ? context.deserialize(json.get("entries"), LootEntry[].class) : new LootEntry[0];
             RandomValueRange rolls = json.has("rolls") ? context.deserialize(json.get("rolls"), RandomValueRange.class) : new RandomValueRange(1);
             RandomValueRange bonus = json.has("bonus_rolls") ? context.deserialize(json.get("bonus_rolls"), RandomValueRange.class) : new RandomValueRange(0);

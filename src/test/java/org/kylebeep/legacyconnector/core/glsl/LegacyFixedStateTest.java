@@ -77,6 +77,37 @@ class LegacyFixedStateTest {
     }
 
     @Test
+    void theMaterialFollowsTheColourWhileColorMaterialIsOn() {
+        var s = new LegacyFixedState();
+        float[] red = {1, 0, 0, 1}, blue = {0, 0, 1, 0.5f}, grey = {0.8f, 0.8f, 0.8f, 1};
+        int r = s.revision();
+        s.follow(red);
+        assertArrayEquals(grey, s.material(LegacyFixedState.GL_DIFFUSE), "off: nothing follows");
+        assertEquals(r, s.revision());
+        s.colorMaterial(0x0408, LegacyFixedState.GL_AMBIENT_AND_DIFFUSE);
+        s.colorMaterial(true);
+        s.follow(red);
+        assertArrayEquals(red, dump(s).get("lc_FrontMaterial.ambient"));
+        assertArrayEquals(red, dump(s).get("lc_FrontMaterial.diffuse"));
+        assertArrayEquals(new float[] {0, 0, 0, 1}, s.material(LegacyFixedState.GL_SPECULAR));
+        s.material(LegacyFixedState.GL_AMBIENT_AND_DIFFUSE, blue);
+        assertArrayEquals(red, s.material(LegacyFixedState.GL_DIFFUSE), "a value that follows takes no other");
+        r = s.revision();
+        s.follow(red);
+        assertEquals(r, s.revision(), "the same colour is not sent again");
+        s.colorMaterial(0x0408, LegacyFixedState.GL_SPECULAR);
+        s.follow(blue);
+        assertArrayEquals(blue, s.material(LegacyFixedState.GL_SPECULAR));
+        assertArrayEquals(red, s.material(LegacyFixedState.GL_DIFFUSE), "what followed before keeps its colour");
+        s.colorMaterial(LegacyFixedState.GL_BACK, LegacyFixedState.GL_EMISSION);
+        s.follow(red);
+        assertArrayEquals(new float[] {0, 0, 0, 1}, s.material(LegacyFixedState.GL_EMISSION), "only the back face");
+        s.colorMaterial(false);
+        s.material(LegacyFixedState.GL_DIFFUSE, blue);
+        assertArrayEquals(blue, s.material(LegacyFixedState.GL_DIFFUSE));
+    }
+
+    @Test
     void spotCutoffAndRevision() {
         var s = new LegacyFixedState();
         int r = s.revision();

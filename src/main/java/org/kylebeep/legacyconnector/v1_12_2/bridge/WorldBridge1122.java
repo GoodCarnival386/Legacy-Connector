@@ -52,10 +52,49 @@ public final class WorldBridge1122 {
      */
     private static final org.kylebeep.legacyconnector.core.worldgen.ThreadRegion<World> REGION_VIEW = new org.kylebeep.legacyconnector.core.worldgen.ThreadRegion<>();
 
-    /** A level, or a generation region (its own view: blocks read and written through the region). */
+    /**
+     * A generation step of old code in a region. 1.12.2 handed every generator and population event the one World of its dimension, and mods compare it with
+     * the one they saw last to notice that another world was opened: a view per region made them drop what they keep for the world, or read its saved data
+     * again, at every chunk. The step has the dimension's own World; until it is closed this thread reads and writes the region through it.
+     */
+    public static Generation generation(net.minecraft.world.level.WorldGenLevel level) {
+        if (level instanceof Level || level.getLevel() == null) return new Generation(wrap(level), null, false);
+        var previous = World.mcc$enterRegion(level);
+        try {
+            return new Generation(wrap(level), previous, true);
+        } catch (RuntimeException | Error e) {
+            World.mcc$leaveRegion(previous);
+            throw e;
+        }
+    }
+
+    /** See {@link #generation}. Closed on the thread that opened it. */
+    public record Generation(World world, net.minecraft.world.level.WorldGenLevel previous, boolean entered) implements AutoCloseable {
+        @Override
+        public void close() {
+            if (entered) World.mcc$leaveRegion(previous);
+            mcc$releaseRegion();
+        }
+    }
+
+    /** The world of the region this thread was in last: asked for at each block a generator touches, and {@link #wrap(Level)} takes a lock. */
+    private static final ThreadLocal<java.lang.ref.WeakReference<World>> ENTERED = new ThreadLocal<>();
+
+    private static World worldOf(Level level) {
+        var ref = ENTERED.get();
+        World world = ref == null ? null : ref.get();
+        if (world == null || world.mcc$levelObject() != level) {
+            world = wrap(level);
+            ENTERED.set(new java.lang.ref.WeakReference<>(world));
+        }
+        return world;
+    }
+
+    /** A level, or a generation region: the dimension's World in a step of that region ({@link #generation}), else a view of its own. */
     public static World wrap(LevelAccessor access) {
         if (access == null) return null;
         if (access instanceof Level level) return wrap(level);
+        if (World.mcc$inRegion(access) && access instanceof net.minecraft.world.level.WorldGenLevel region && region.getLevel() != null) return worldOf(region.getLevel());
         return REGION_VIEW.view(access, WorldServer::new);
     }
 
@@ -67,6 +106,7 @@ public final class WorldBridge1122 {
     /** Drops this thread's region view (called when a generation step is done). */
     public static void mcc$releaseRegion() {
         REGION_VIEW.remove();
+        legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkProviderServer.mcc$releaseStep();
     }
 
     /** A block view of a modern block getter for legacy code: the world when it is a level or region, else a read-only view. */

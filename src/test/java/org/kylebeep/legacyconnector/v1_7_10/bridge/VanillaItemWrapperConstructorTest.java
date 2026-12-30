@@ -12,6 +12,11 @@ import org.junit.jupiter.api.Test;
  * without it {@code ItemBridge.vanilla} used to build a plain Item, and a mod's {@code instanceof ItemDye} (Traincraft painting) was false.
  */
 class VanillaItemWrapperConstructorTest {
+    @org.junit.jupiter.api.BeforeAll
+    static void bootstrap() throws Exception {
+        EnchantmentRules1710Test.bootstrap();
+    }
+
     @Test
     void everyHandWrittenVanillaItemClassHasTheWrapperConstructor() {
         List<String> missing = new ArrayList<>();

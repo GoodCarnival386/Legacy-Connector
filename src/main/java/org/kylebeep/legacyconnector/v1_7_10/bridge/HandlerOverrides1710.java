@@ -66,7 +66,7 @@ public final class HandlerOverrides1710 {
             var out = EnumSet.noneOf(Method.class);
             for (Method m : Method.values()) {
                 try {
-                    if (Declared.publicMethod(type, m.name, m.packet).getDeclaringClass() != NetHandlerPlayServer.class) out.add(m);
+                    if (Declared.publicOwner(type, m.name, m.packet) != NetHandlerPlayServer.class) out.add(m);
                 } catch (NoSuchMethodException | LinkageError e) {
                     // not there: not overridden
                 }

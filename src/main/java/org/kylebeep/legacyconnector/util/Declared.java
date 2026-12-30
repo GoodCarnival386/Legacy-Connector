@@ -10,7 +10,8 @@ import org.spongepowered.asm.mixin.throwables.MixinError;
  * Reflection on a class of any mod. Every question here makes the JVM load the types that all methods (or fields, or constructors) of the class name, and one
  * of them may not load: a class of an absent mod is a {@link LinkageError}, which the callers handle. On a dedicated server a type can also be a screen that a
  * mixin of another mod targets: Mixin gives up on it with a {@link MixinError}, which extends {@link Error} directly, so it passed every such handler and
- * stopped the server. These methods answer the same as those of {@link Class}, but throw a {@link NoClassDefFoundError} (cause: Mixin's error) for it.
+ * stopped the server; or a class of the client, which the loader refuses there with a {@link RuntimeException}. These methods answer the same as those of
+ * {@link Class}, but throw a {@link NoClassDefFoundError} (cause: the other error) for both.
  * Every other error (out of memory, stack overflow, thread death) comes through as it is.
  */
 public final class Declared {
@@ -28,6 +29,8 @@ public final class Declared {
             return owner.getDeclaredMethod(name, params);
         } catch (MixinError e) {
             throw unloadable(owner, e);
+        } catch (RuntimeException e) {
+            throw refused(owner, e);
         }
     }
 
@@ -42,6 +45,22 @@ public final class Declared {
             return owner.getMethod(name, params);
         } catch (MixinError e) {
             throw unloadable(owner, e);
+        } catch (RuntimeException e) {
+            throw refused(owner, e);
+        }
+    }
+
+    /**
+     * The class whose method answers a call of the public method {@code name} on a {@code type}: whether a mod overrides something. That is no question of the
+     * old games, so it must not fail because of another method of the class: when reflection cannot tell, the class files do.
+     */
+    public static Class<?> publicOwner(Class<?> type, String name, Class<?>... params) throws NoSuchMethodException {
+        try {
+            return publicMethod(type, name, params).getDeclaringClass();
+        } catch (LinkageError e) {
+            Class<?> owner = OwnMethods.publicOwner(type, name, params);
+            if (owner == null) throw new NoSuchMethodException(type.getName() + "." + name);
+            return owner;
         }
     }
 
@@ -56,6 +75,8 @@ public final class Declared {
             return owner.getDeclaredConstructor(params);
         } catch (MixinError e) {
             throw unloadable(owner, e);
+        } catch (RuntimeException e) {
+            throw refused(owner, e);
         }
     }
 
@@ -70,6 +91,8 @@ public final class Declared {
             return owner.getConstructor(params);
         } catch (MixinError e) {
             throw unloadable(owner, e);
+        } catch (RuntimeException e) {
+            throw refused(owner, e);
         }
     }
 
@@ -79,6 +102,8 @@ public final class Declared {
             return owner.getDeclaredField(name);
         } catch (MixinError e) {
             throw unloadable(owner, e);
+        } catch (RuntimeException e) {
+            throw refused(owner, e);
         }
     }
 
@@ -97,10 +122,18 @@ public final class Declared {
             return question.get();
         } catch (MixinError e) {
             throw unloadable(owner, e);
+        } catch (RuntimeException e) {
+            throw refused(owner, e);
         }
     }
 
-    private static NoClassDefFoundError unloadable(Class<?> owner, MixinError e) {
+    /** The loader's word for a client class on a dedicated server is no class of its own; any other failure stays what it is. */
+    private static RuntimeException refused(Class<?> owner, RuntimeException e) {
+        if (e.getMessage() != null && e.getMessage().contains(" for invalid dist ")) throw unloadable(owner, e);
+        return e;
+    }
+
+    private static NoClassDefFoundError unloadable(Class<?> owner, Throwable e) {
         NoClassDefFoundError answer = new NoClassDefFoundError("a type " + owner.getName() + " names could not be loaded: " + e);
         answer.initCause(e);
         return answer;

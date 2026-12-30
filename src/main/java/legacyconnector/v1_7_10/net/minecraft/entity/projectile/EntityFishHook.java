@@ -6,6 +6,8 @@ import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem;
 import legacyconnector.v1_7_10.net.minecraft.entity.item.EntityXPOrb;
 import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer;
+import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
+import legacyconnector.v1_7_10.net.minecraft.init.Items;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB;
@@ -13,6 +15,7 @@ import legacyconnector.v1_7_10.net.minecraft.util.DamageSource;
 import legacyconnector.v1_7_10.net.minecraft.util.MathHelper;
 import legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition;
 import legacyconnector.v1_7_10.net.minecraft.util.Vec3;
+import legacyconnector.v1_7_10.net.minecraft.util.WeightedRandomFishable;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -23,6 +26,32 @@ import net.minecraft.server.level.ServerLevel;
  * fishing lists or the hooked entity. The vanilla hook a player casts is a view of the modern one.
  */
 public class EntityFishHook extends Entity {
+    /** The three lists of 1.7.10 the catches come from; Forge's fishing lists start with their entries. */
+    public static final List JUNK = java.util.Arrays.asList(
+            new WeightedRandomFishable(new ItemStack(Items.leather_boots), 10).setMaxDamagePercent(0.9F),
+            new WeightedRandomFishable(new ItemStack(Items.leather), 10),
+            new WeightedRandomFishable(new ItemStack(Items.bone), 10),
+            new WeightedRandomFishable(new ItemStack(Items.potionitem), 10),
+            new WeightedRandomFishable(new ItemStack(Items.string), 5),
+            new WeightedRandomFishable(new ItemStack(Items.fishing_rod), 2).setMaxDamagePercent(0.9F),
+            new WeightedRandomFishable(new ItemStack(Items.bowl), 10),
+            new WeightedRandomFishable(new ItemStack(Items.stick), 5),
+            new WeightedRandomFishable(new ItemStack(Items.dye, 10, 0), 1),
+            new WeightedRandomFishable(new ItemStack(Blocks.tripwire_hook), 10),
+            new WeightedRandomFishable(new ItemStack(Items.rotten_flesh), 10));
+    public static final List VALUABLES = java.util.Arrays.asList(
+            new WeightedRandomFishable(new ItemStack(Blocks.waterlily), 1),
+            new WeightedRandomFishable(new ItemStack(Items.name_tag), 1),
+            new WeightedRandomFishable(new ItemStack(Items.saddle), 1),
+            new WeightedRandomFishable(new ItemStack(Items.bow), 1).setMaxDamagePercent(0.25F).setEnchantable(),
+            new WeightedRandomFishable(new ItemStack(Items.fishing_rod), 1).setMaxDamagePercent(0.25F).setEnchantable(),
+            new WeightedRandomFishable(new ItemStack(Items.book), 1).setEnchantable());
+    public static final List FISH = java.util.Arrays.asList(
+            new WeightedRandomFishable(new ItemStack(Items.fish, 1, 0), 60),
+            new WeightedRandomFishable(new ItemStack(Items.fish, 1, 1), 25),
+            new WeightedRandomFishable(new ItemStack(Items.fish, 1, 2), 2),
+            new WeightedRandomFishable(new ItemStack(Items.fish, 1, 3), 13));
+
     public int xTile = -1;
     public int yTile = -1;
     public int zTile = -1;

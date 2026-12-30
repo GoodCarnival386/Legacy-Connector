@@ -43,8 +43,7 @@ class SrgIdVersion1122Test {
     private static String shared() {
         Set<String> ids = new TreeSet<>(McpMappings.ids(V9));
         for (LegacyVersion v : new LegacyVersion[] {V10, V11, V12}) ids.retainAll(McpMappings.ids(v));
-        ids.removeAll(McpMappings.ids(V8));
-        return ids.stream().filter(id -> id.startsWith("func_")).findFirst().orElseThrow();
+        return ids.stream().filter(id -> id.startsWith("func_") && SrgIdVersion1122.isLater(id, V8)).findFirst().orElseThrow();
     }
 
     private Path jar(String folder, String accepted, String mcversion, String inString, String... calls) throws Exception {
@@ -103,7 +102,19 @@ class SrgIdVersion1122Test {
 
     @Test
     void aLaterIdLeavesTheJarToTheLaterVersion() throws Exception {
-        assertNull(source(jar("mods", null, null, null, shared(), only(V9, V10, V11, V12), only(V12, V11, V10, V9, V8))));
+        assertNull(source(jar("mods", null, null, null, shared(), only(V9, V10, V11, V12), "func_194340_a")));
+    }
+
+    /** 1.7.10 has the horse's tail counter, 1.8.9's names leave it out: beside ids 1.8.9 has it does not make a jar one of 1.9.4. */
+    @Test
+    void aMemberOnlyTheNamesLeaveOutIsNotNewerThan189() {
+        Set<String> both = new TreeSet<>(McpMappings.ids(V8));
+        both.retainAll(McpMappings.ids(V9));
+        for (LegacyVersion v : new LegacyVersion[] {V10, V11, V12}) both.removeAll(McpMappings.ids(v));
+        both.add("field_110278_bp");
+        assertNull(SrgIdVersion1122.decide(both));
+        both.add(shared());
+        assertEquals(V9, SrgIdVersion1122.decide(both).version());
     }
 
     @Test

@@ -1,0 +1,234 @@
+package org.kylebeep.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.AnnotationNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
+import org.objectweb.asm.tree.VarInsnNode;
+
+/** 1.20.1 members that had no answer: a mod's override or call of each reaches the layer, with the real tables. */
+class Gaps1201RowsTest implements Opcodes {
+    private static final String MIGRATE = "org/kylebeep/legacyconnector/v1_20_1/migrate/";
+
+    private static ClassNode cls(String name, String sup) {
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = name;
+        n.superName = sup;
+        return n;
+    }
+
+    private static void apply(ClassNode n) {
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h);
+    }
+
+    private static ClassNode overriding(String owner, String name, String desc, int ret) {
+        ClassNode n = cls("test/Mod_" + name, owner);
+        MethodNode m = new MethodNode(ACC_PUBLIC, name, desc, null, null);
+        m.instructions.add(new InsnNode(ret == IRETURN ? ICONST_0 : ACONST_NULL));
+        m.instructions.add(new InsnNode(ret));
+        n.methods.add(m);
+        return n;
+    }
+
+    /** The calls left in a method that loads its parameter and runs the instruction. */
+    private static List<MethodInsnNode> run(String parameter, AbstractInsnNode instruction) {
+        ClassNode n = cls("test/Caller", "java/lang/Object");
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "run", "(L" + parameter + ";)V", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(instruction);
+        m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 2;
+        m.maxLocals = 1;
+        n.methods.add(m);
+        apply(n);
+        List<MethodInsnNode> out = new ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) out.add(c);
+        return out;
+    }
+
+    private static void goesTo(String helper, String name, String owner, int op, String member, String desc) {
+        List<MethodInsnNode> calls = run(owner, new MethodInsnNode(op, owner, member, desc, op == INVOKEINTERFACE));
+        assertTrue(calls.stream().anyMatch(c -> c.owner.equals(MIGRATE + helper) && c.name.equals(name)), owner + "." + member + " -> " + helper + "." + name);
+    }
+
+    @Test
+    void aListenersRegistryAccessOverrideKeepsRunning() {
+        String owner = "net/minecraft/client/multiplayer/ClientPacketListener";
+        ClassNode n = overriding(owner, "registryAccess", "()Lnet/minecraft/core/RegistryAccess;", ARETURN);
+        apply(n);
+        MethodNode bridge = n.methods.stream().filter(m -> m.name.equals("registryAccess") && m.desc.equals("()Lnet/minecraft/core/RegistryAccess$Frozen;"))
+                .findFirst().orElse(null);
+        assertNotNull(bridge);
+        boolean frozen = false;
+        for (AbstractInsnNode in : bridge.instructions) if (in instanceof MethodInsnNode c && c.name.equals("frozen")) frozen = true;
+        assertTrue(frozen);
+    }
+
+    @Test
+    void aPlayerClassWithItsOwnSkinGettersIsMarked() {
+        String location = "()Lnet/minecraft/resources/ResourceLocation;";
+        String[][] cases = {{"getSkinTextureLocation", location, "LegacySkinTexture1201"}, {"getCloakTextureLocation", location, "LegacyCloakTexture1201"},
+                {"isCapeLoaded", "()Z", "LegacyCapeLoaded1201"}, {"getModelName", "()Ljava/lang/String;", "LegacyModelName1201"}};
+        for (String[] c : cases) {
+            ClassNode n = overriding("net/minecraft/client/player/LocalPlayer", c[0], c[1], c[1].equals("()Z") ? IRETURN : ARETURN);
+            apply(n);
+            assertTrue(n.interfaces.contains(MIGRATE + c[2]), c[0]);
+        }
+    }
+
+    @Test
+    void aSuperCallOfASkinGetterAsksTheGame() {
+        goesTo("LegacyPlayerSkin1201", "gameTexture", "net/minecraft/client/player/AbstractClientPlayer", INVOKESPECIAL,
+                "getSkinTextureLocation", "()Lnet/minecraft/resources/ResourceLocation;");
+        goesTo("LegacyPlayerSkin1201", "gameCapeLoaded", "net/minecraft/client/player/AbstractClientPlayer", INVOKESPECIAL, "isCapeLoaded", "()Z");
+    }
+
+    @Test
+    void removedPredicateAndCodecCallsGoToHelpers() {
+        goesTo("EntitySubPredicateCompat1201", "type", "net/minecraft/advancements/critereon/EntitySubPredicate", INVOKEINTERFACE, "type",
+                "()L" + MIGRATE + "LegacyEntitySubPredicate1201$Type;");
+        goesTo("EntitySubPredicateCompat1201", "serializeCustomData", "net/minecraft/advancements/critereon/EntitySubPredicate", INVOKEINTERFACE,
+                "serializeCustomData", "()Lcom/google/gson/JsonObject;");
+        String codec = "()Lcom/mojang/serialization/Codec;";
+        goesTo("LootGaps1201", "modifierCodec", "net/neoforged/neoforge/common/loot/IGlobalLootModifier", INVOKEINTERFACE, "codec", codec);
+        goesTo("LootGaps1201", "particleCodec", "net/minecraft/core/particles/ParticleType", INVOKEVIRTUAL, "codec", codec);
+        goesTo("LootGaps1201", "simpleParticleCodec", "net/minecraft/core/particles/SimpleParticleType", INVOKESPECIAL, "codec", codec);
+    }
+
+    /** The one call left of {@code super.name()} in a class whose parent belongs to a library nobody has. */
+    private static MethodInsnNode superThroughUnknown(String name, String desc) {
+        ClassNode n = cls("test/OfALibrary", "absent/library/Base");
+        MethodNode m = new MethodNode(ACC_PUBLIC, "ask", "()V", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, "absent/library/Base", name, desc, false));
+        if (desc.endsWith("D")) m.instructions.add(new InsnNode(POP2));
+        else if (!desc.endsWith("V")) m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 2;
+        m.maxLocals = 1;
+        n.methods.add(m);
+        apply(n);
+        List<MethodInsnNode> calls = new ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) calls.add(c);
+        assertEquals(1, calls.size(), name);
+        return calls.get(0);
+    }
+
+    @Test
+    void aSuperCallIntoAnUnknownLibraryStaysItsOwnWhenAnyClassMayHaveTheMethod() {
+        for (String[] c : new String[][] {{"codec", "()Lcom/mojang/serialization/Codec;"}, {"toString", "()Ljava/lang/String;"}, {"init", "()V"},
+                {"getModelName", "()Ljava/lang/String;"}, {"isCapeLoaded", "()Z"}}) {
+            MethodInsnNode call = superThroughUnknown(c[0], c[1]);
+            assertEquals(INVOKESPECIAL, call.getOpcode(), c[0]);
+            assertEquals("absent/library/Base", call.owner, c[0]);
+        }
+        for (String[] c : new String[][] {{"getMyRidingOffset", "()D"}, {"getGravity", "()F"}}) {
+            assertEquals(INVOKESTATIC, superThroughUnknown(c[0], c[1]).getOpcode(), c[0]);
+        }
+    }
+
+    @Test
+    void removedFieldsAreReadThroughHelpers() {
+        String bolt = "net/minecraft/advancements/critereon/LightningBoltPredicate";
+        String sequence = "net/minecraft/world/level/storage/loot/functions/SequenceFunction";
+        String[][] cases = {{bolt, "blocksSetOnFire", "Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;"},
+                {bolt, "entityStruck", "Lnet/minecraft/advancements/critereon/EntityPredicate;"},
+                {sequence, "functions", "[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;"}};
+        for (String[] c : cases) {
+            List<MethodInsnNode> calls = run(c[0], new FieldInsnNode(GETFIELD, c[0], c[1], c[2]));
+            assertTrue(calls.stream().anyMatch(x -> x.owner.equals(MIGRATE + "LootGaps1201") && x.name.equals(c[1])), c[1]);
+        }
+    }
+
+    @Test
+    void theClassesAModNamesExist() {
+        Mc1201Tables t = Mc1201Tables.get();
+        assertEquals("net/minecraft/advancements/critereon/LightningBoltPredicate",
+                t.classes.get("net/minecraft/advancements/critereon/LighthingBoltPredicate"));
+        assertEquals("net/minecraft/world/level/storage/loot/functions/SequenceFunction",
+                t.classes.get("net/minecraft/world/level/storage/loot/LootDataManager$FunctionSequence"));
+        assertEquals(MIGRATE + "LegacyEnchantmentCategory$6", t.classes.get("net/minecraft/world/item/enchantment/EnchantmentCategory$6"));
+        assertEquals(MIGRATE + "EntityTypeView1201$Type", t.classes.get("net/minecraft/advancements/critereon/EntityTypePredicate$TypePredicate"));
+    }
+
+    @Test
+    void entityTypeSubclassTestsAskTheView() {
+        String view = MIGRATE + "EntityTypeView1201";
+        for (String type : new String[] {view + "$Type", "net/minecraft/advancements/critereon/EntityTypePredicate$TypePredicate"}) {
+            ClassNode n = cls("test/Asks", "java/lang/Object");
+            MethodNode m = new MethodNode(ACC_STATIC, "run", "(Ljava/lang/Object;)Ljava/lang/Object;", null, null);
+            m.instructions.add(new VarInsnNode(ALOAD, 0));
+            m.instructions.add(new TypeInsnNode(INSTANCEOF, type));
+            m.instructions.add(new InsnNode(POP));
+            m.instructions.add(new VarInsnNode(ALOAD, 0));
+            m.instructions.add(new TypeInsnNode(CHECKCAST, type));
+            m.instructions.add(new FieldInsnNode(GETFIELD, type, "type", "Lnet/minecraft/world/entity/EntityType;"));
+            m.instructions.add(new InsnNode(ARETURN));
+            m.maxStack = 2;
+            m.maxLocals = 1;
+            n.methods.add(m);
+            apply(n);
+            List<String> seen = new ArrayList<>();
+            for (AbstractInsnNode in : m.instructions) {
+                if (in instanceof MethodInsnNode c) seen.add(c.owner + "." + c.name);
+                if (in instanceof FieldInsnNode f) seen.add(f.owner + "." + f.name);
+            }
+            assertEquals(List.of(view + ".isType", view + ".asType", view + "$Type.type"), seen, type);
+        }
+    }
+
+    private static final String WRAPPER = "net.minecraftforge.registries.NamespacedWrapper";
+
+    private static ClassNode wrapperMixin(String selector, String marker) {
+        ClassNode n = cls("test/WrapperMixin", "net/minecraft/core/MappedRegistry");
+        AnnotationNode mixin = new AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");
+        mixin.values = new ArrayList<>(List.of("targets", new ArrayList<>(List.of(WRAPPER))));
+        n.invisibleAnnotations = new ArrayList<>(List.of(mixin));
+        MethodNode m = new MethodNode(ACC_PRIVATE, "hook", "(Ljava/lang/Object;)Ljava/lang/Object;", null, null);
+        AnnotationNode a = new AnnotationNode(marker);
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of(selector))));
+        m.visibleAnnotations = new ArrayList<>(List.of(a));
+        n.methods.add(m);
+        return n;
+    }
+
+    @Test
+    void theRegistryWrappersIdHooksMoveToTheRegistry() {
+        String modify = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
+        ClassNode n = wrapperMixin("getHolder(Lnet/minecraft/resources/ResourceKey;)Ljava/util/Optional;", modify);
+        assertTrue(Mixin1201.retargetNamespacedWrapper(n));
+        assertEquals(List.of("net.minecraft.core.MappedRegistry"), n.invisibleAnnotations.get(0).values.get(1));
+        assertEquals("net/neoforged/neoforge/registries/BaseMappedRegistry", n.superName);
+        assertEquals(List.of("Lnet/minecraft/core/MappedRegistry;getHolder(Lnet/minecraft/resources/ResourceKey;)Ljava/util/Optional;"),
+                n.methods.get(0).visibleAnnotations.get(0).values.get(1));
+    }
+
+    @Test
+    void aWrapperMixinWithAnythingElseStaysAsItIs() {
+        String modify = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
+        for (ClassNode n : new ClassNode[] {wrapperMixin("freeze()Lnet/minecraft/core/Registry;", modify),
+                wrapperMixin("getHolder(I)Ljava/util/Optional;", "Lorg/spongepowered/asm/mixin/Overwrite;")}) {
+            assertFalse(Mixin1201.retargetNamespacedWrapper(n));
+            assertEquals(List.of(WRAPPER), n.invisibleAnnotations.get(0).values.get(1));
+            assertEquals("net/minecraft/core/MappedRegistry", n.superName);
+        }
+    }
+}

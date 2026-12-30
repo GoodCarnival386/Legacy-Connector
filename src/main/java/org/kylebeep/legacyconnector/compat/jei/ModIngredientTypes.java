@@ -16,7 +16,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.TooltipFlag;
-import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 
 /**
  * Ingredient types a 1.12.2 plugin registers for its own objects (gases, essentia, ...): each becomes a modern JEI ingredient type whose
@@ -42,6 +41,7 @@ final class ModIngredientTypes {
 
     static void clear() {
         BRIDGED.clear();
+        Jei1122Host.OWN_TYPES.clear();
     }
 
     record LegacyType<V>(Class<V> cls) implements IIngredientType<V> {
@@ -72,6 +72,7 @@ final class ModIngredientTypes {
         try {
             registration.register(type, list, modernHelper, modernRenderer, codec);
             BRIDGED.put(cls, new Bridged<>(cls, type, modernRenderer));
+            Jei1122Host.OWN_TYPES.add(cls);
             LOG.info("1.12.2 JEI ingredient type {}: {} ingredients", cls.getName(), list.size());
         } catch (RuntimeException e) {
             LOG.warn("JEI refused the 1.12.2 ingredient type {}: {}", cls.getName(), e.toString());
@@ -154,34 +155,21 @@ final class ModIngredientTypes {
             this.height = height;
         }
 
-        /** The same renderer for a slot of another size (a legacy slot says how large its ingredient is drawn). */
-        Renderer<V> sized(int w, int h) {
-            return new Renderer<>(legacy, Math.max(1, w), Math.max(1, h));
+        /** The renderer in a slot, which says how large its ingredient is drawn and may bring a renderer of its own. */
+        @SuppressWarnings("unchecked")
+        Renderer<V> in(Jei1122Host.Placed slot) {
+            var drawn = slot.drawnAs(new Jei1122Host.OwnType(slot.cls, null, legacy, List.of())).renderer();
+            return new Renderer<V>(drawn, Math.max(1, slot.width()), Math.max(1, slot.height()));
         }
 
         @Override
         public void render(GuiGraphics graphics, V ingredient) {
-            RenderContext.beginGui(graphics);
-            try {
-                legacy.render(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft(), 0, 0, ingredient);
-            } catch (RuntimeException | LinkageError e) {
-                if (FAILED.add(legacy.getClass())) LOG.debug("1.12.2 JEI renderer {} failed: {}", legacy.getClass().getName(), e.toString());
-            } finally {
-                RenderContext.end();
-            }
+            Jei1122Host.drawOwn(legacy, graphics, ingredient);
         }
 
         @Override
         public List<Component> getTooltip(V ingredient, TooltipFlag flag) {
-            List<Component> out = new ArrayList<>();
-            try {
-                var lines = legacy.getTooltip(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft(), ingredient,
-                        legacyconnector.v1_12_2.net.minecraft.client.util.ITooltipFlag.mcc$of(flag.isAdvanced()));
-                if (lines != null) out.addAll(org.kylebeep.legacyconnector.core.PrivateUseColors.components(lines));
-            } catch (RuntimeException | LinkageError e) {
-                if (FAILED.add(legacy.getClass())) LOG.debug("1.12.2 JEI tooltip of {} failed: {}", legacy.getClass().getName(), e.toString());
-            }
-            return out;
+            return Jei1122Host.tooltipOfOwn(legacy, ingredient, flag.isAdvanced());
         }
 
         @Override
@@ -194,6 +182,4 @@ final class ModIngredientTypes {
             return height;
         }
     }
-
-    private static final java.util.Set<Class<?>> FAILED = ConcurrentHashMap.newKeySet();
 }

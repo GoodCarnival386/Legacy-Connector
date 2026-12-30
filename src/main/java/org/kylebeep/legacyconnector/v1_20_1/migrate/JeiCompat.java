@@ -41,6 +41,11 @@ public final class JeiCompat {
         return slot.addFluidStack(shownFluid(fluid), amount, fluidPatch(tag));
     }
 
+    /** The same, as mods compiled with the acceptor type as the answer call it. */
+    public static mezz.jei.api.gui.builder.IIngredientAcceptor<?> acceptFluidStack(mezz.jei.api.gui.builder.IIngredientAcceptor<?> acceptor, Fluid fluid, long amount, CompoundTag tag) {
+        return acceptor.addFluidStack(shownFluid(fluid), amount, fluidPatch(tag));
+    }
+
     /** The same for any ingredient acceptor (an ingredient list, a focus link). */
     public static Object addFluidStack(mezz.jei.api.gui.builder.IIngredientAcceptor<?> acceptor, Fluid fluid, long amount, CompoundTag tag) {
         return acceptor.addFluidStack(shownFluid(fluid), amount, fluidPatch(tag));

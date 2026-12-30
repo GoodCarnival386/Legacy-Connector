@@ -1392,6 +1392,14 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
         org.kylebeep.legacyconnector.v1_7_10.client.GuiHold.settle();
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glScissor", p0, p1, p2, p3);
         if (!RenderSystem.isOnRenderThread()) return;
+        if (org.kylebeep.legacyconnector.compat.nei.PageWindow.active()) {
+            var window = net.minecraft.client.Minecraft.getInstance().getWindow();
+            int[] box = org.kylebeep.legacyconnector.compat.nei.PageWindow.box(p0, p1, p2, p3, window.getWidth(), window.getHeight());
+            p0 = box[0];
+            p1 = box[1];
+            p2 = box[2];
+            p3 = box[3];
+        }
         // the geometry batched under the previous box is drawn under it (legacy draws are drawn later; a box applies at once)
         if (p0 != mcc$scissor[0] || p1 != mcc$scissor[1] || p2 != mcc$scissor[2] || p3 != mcc$scissor[3]) {
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
@@ -1672,7 +1680,7 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
         if (RenderSystem.isOnRenderThread()) {
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
             org.kylebeep.legacyconnector.client.WorldLastDepth.using();
-            org.lwjgl.opengl.GL11.glCopyTexImage1D(p0, p1, p2, p3, p4, p5, p6);
+            if (!org.kylebeep.legacyconnector.v1_7_10.client.PixelDraws.copyTexture(1, true, p0, p1, p2, 0, 0, 0, p3, p4, p5, 1, p6)) org.lwjgl.opengl.GL11.glCopyTexImage1D(p0, p1, p2, p3, p4, p5, p6);
         }
     }
 
@@ -1681,7 +1689,7 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
         if (RenderSystem.isOnRenderThread()) {
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
             org.kylebeep.legacyconnector.client.WorldLastDepth.using();
-            org.lwjgl.opengl.GL11.glCopyTexImage2D(p0, p1, p2, p3, p4, p5, p6, p7);
+            if (!org.kylebeep.legacyconnector.v1_7_10.client.PixelDraws.copyTexture(2, true, p0, p1, p2, 0, 0, 0, p3, p4, p5, p6, p7)) org.lwjgl.opengl.GL11.glCopyTexImage2D(p0, p1, p2, p3, p4, p5, p6, p7);
         }
     }
 
@@ -1690,7 +1698,7 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
         if (RenderSystem.isOnRenderThread()) {
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
             org.kylebeep.legacyconnector.client.WorldLastDepth.using();
-            org.lwjgl.opengl.GL11.glCopyTexSubImage1D(p0, p1, p2, p3, p4, p5);
+            if (!org.kylebeep.legacyconnector.v1_7_10.client.PixelDraws.copyTexture(1, false, p0, p1, 0, p2, 0, 0, p3, p4, p5, 1, 0)) org.lwjgl.opengl.GL11.glCopyTexSubImage1D(p0, p1, p2, p3, p4, p5);
         }
     }
 
@@ -1699,7 +1707,7 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
         if (RenderSystem.isOnRenderThread()) {
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
             org.kylebeep.legacyconnector.client.WorldLastDepth.using();
-            org.lwjgl.opengl.GL11.glCopyTexSubImage2D(p0, p1, p2, p3, p4, p5, p6, p7);
+            if (!org.kylebeep.legacyconnector.v1_7_10.client.PixelDraws.copyTexture(2, false, p0, p1, 0, p2, p3, 0, p4, p5, p6, p7, 0)) org.lwjgl.opengl.GL11.glCopyTexSubImage2D(p0, p1, p2, p3, p4, p5, p6, p7);
         }
     }
 
@@ -1895,6 +1903,14 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
         org.kylebeep.legacyconnector.v1_7_10.client.GuiHold.settle();
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glViewport", p0, p1, p2, p3);
         if (RenderSystem.isOnRenderThread()) {
+            if (org.kylebeep.legacyconnector.compat.nei.PageWindow.active()) {
+                var window = net.minecraft.client.Minecraft.getInstance().getWindow();
+                int[] box = org.kylebeep.legacyconnector.compat.nei.PageWindow.box(p0, p1, p2, p3, window.getWidth(), window.getHeight());
+                p0 = box[0];
+                p1 = box[1];
+                p2 = box[2];
+                p3 = box[3];
+            }
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
             org.lwjgl.opengl.GL11.glViewport(p0, p1, p2, p3);
         }
