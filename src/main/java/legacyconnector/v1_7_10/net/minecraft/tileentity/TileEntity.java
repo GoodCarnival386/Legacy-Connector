@@ -226,8 +226,24 @@ public class TileEntity {
         return pass == 0;
     }
 
+    /**
+     * Forge's default: the block's collision box, and everywhere for a block without one. Renderers count on it: they draw beyond the block
+     * of a block with no collision (glows, holograms, wires) and were not culled.
+     */
     public AxisAlignedBB getRenderBoundingBox() {
-        return AxisAlignedBB.getBoundingBox(xCoord, yCoord, zCoord, xCoord + 1, yCoord + 1, zCoord + 1);
+        Block type = getBlockType();
+        if (type == null) return INFINITE_EXTENT_AABB;
+        if (type == legacyconnector.v1_7_10.net.minecraft.init.Blocks.enchanting_table) {
+            return AxisAlignedBB.getBoundingBox(xCoord, yCoord, zCoord, xCoord + 1, yCoord + 1, zCoord + 1);
+        }
+        if (type == legacyconnector.v1_7_10.net.minecraft.init.Blocks.chest || type == legacyconnector.v1_7_10.net.minecraft.init.Blocks.trapped_chest) {
+            return AxisAlignedBB.getBoundingBox(xCoord - 1, yCoord, zCoord - 1, xCoord + 2, yCoord + 2, zCoord + 2);
+        }
+        if (type != legacyconnector.v1_7_10.net.minecraft.init.Blocks.beacon) {
+            AxisAlignedBB box = type.getCollisionBoundingBoxFromPool(worldObj, xCoord, yCoord, zCoord);
+            if (box != null) return box;
+        }
+        return INFINITE_EXTENT_AABB;
     }
 
     public boolean canUpdateWhileInvalid() {

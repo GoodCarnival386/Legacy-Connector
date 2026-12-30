@@ -79,4 +79,43 @@ class ItemLastUse1710Test {
         assertEquals(31, ItemCallbacks.maxDamage(item, modern(10), 11));
         assertEquals(11, ItemCallbacks.maxDamage(new Item().setMaxDamage(10), modern(10), 11));
     }
+
+    /** A tool of 10 uses whose stacks have no maximum. */
+    private static final class Endless extends Item {
+        Endless() {
+            setMaxStackSize(1);
+            setMaxDamage(10);
+        }
+
+        @Override
+        public int getMaxDamage(ItemStack stack) {
+            return 0;
+        }
+    }
+
+    /** 1.7.10's {@code isItemStackDamageable}: false when the item's maximum for the stack is not above 0, so nothing damages or breaks it. */
+    @Test
+    void aStackWithoutAMaximumNeverBreaks() throws Exception {
+        var registry = org.kylebeep.legacyconnector.util.OpenItemRegistry.open();
+        LegacyItemAdapter host;
+        try {
+            host = new LegacyItemAdapter(new Endless(), 0, new net.minecraft.world.item.Item.Properties().durability(11));
+        } finally {
+            registry.restore();
+        }
+        var stack = new net.minecraft.world.item.ItemStack(net.minecraft.core.Holder.direct(host));
+        org.junit.jupiter.api.Assertions.assertTrue(stack.isDamageableItem());
+        for (int amount : new int[] {0, 1, 500}) {
+            boolean[] broke = {false};
+            stack.hurtAndBreak(amount, (net.minecraft.server.level.ServerLevel) null, (net.minecraft.world.entity.LivingEntity) null, i -> broke[0] = true);
+            org.junit.jupiter.api.Assertions.assertFalse(broke[0], "hit for " + amount);
+            assertEquals(1, stack.getCount());
+            assertEquals(0, stack.getDamageValue());
+        }
+        for (var pair : java.util.List.of(org.kylebeep.legacyconnector.core.RepairedPair.inTheGrid(stack.copy(), stack.copy()),
+                org.kylebeep.legacyconnector.core.RepairedPair.inTheGrindstone(stack.copy(), stack.copy()))) {
+            org.junit.jupiter.api.Assertions.assertFalse(pair.isEmpty());
+            assertEquals(0, pair.get(DataComponents.DAMAGE), "two whole ones make a whole one");
+        }
+    }
 }

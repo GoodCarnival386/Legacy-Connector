@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import java.util.List;
 import legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFishHook;
 import legacyconnector.v1_7_10.net.minecraft.util.WeightedRandom;
+import legacyconnector.v1_7_10.net.minecraft.util.WeightedRandomFishable;
 import legacyconnector.v1_7_10.net.minecraftforge.common.FishingHooks;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -35,5 +36,26 @@ class FishingLists1710Test {
         assertSame(EntityFishHook.FISH.get(0), FishingHooks.fish.get(0));
         assertEquals(EntityFishHook.JUNK, FishingHooks.junk.subList(0, 11));
         assertEquals(EntityFishHook.VALUABLES, FishingHooks.treasure.subList(0, 6));
+    }
+
+    /** Forge's private {@code remove(Iterator, Predicate)}: an entry the predicate accepts stays. */
+    @Test
+    void aFilterNamesTheEntriesThatStay() {
+        var before = List.of(List.copyOf(FishingHooks.junk), List.copyOf(FishingHooks.treasure), List.copyOf(FishingHooks.fish));
+        try {
+            WeightedRandomFishable junk = FishingHooks.junk.get(3), treasure = FishingHooks.treasure.get(2), fish = FishingHooks.fish.get(1);
+            FishingHooks.removeJunk(w -> w == junk);
+            FishingHooks.removeTreasure(w -> w == treasure);
+            FishingHooks.removeFish(w -> w == fish);
+            assertEquals(List.of(List.of(junk), List.of(treasure), List.of(fish)), List.of(FishingHooks.junk, FishingHooks.treasure, FishingHooks.fish));
+            FishingHooks.removeFish(w -> true);
+            assertEquals(List.of(fish), FishingHooks.fish);
+        } finally {
+            var lists = List.of(FishingHooks.junk, FishingHooks.treasure, FishingHooks.fish);
+            for (int i = 0; i < 3; i++) {
+                lists.get(i).clear();
+                lists.get(i).addAll(before.get(i));
+            }
+        }
     }
 }

@@ -139,6 +139,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
         if (text == null) return 0;
         if (mcc$perCharacter()) {
             // 1.12: the shadow pass one pixel down and right, then the text, both through renderString
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.enableAlpha(); // as 1.12 did first: glyph sheets drawn with it off are solid
             resetStyles();
             int end = 0;
             if (dropShadow) end = renderString(text, x + 1.0F, y + 1.0F, color, true);
