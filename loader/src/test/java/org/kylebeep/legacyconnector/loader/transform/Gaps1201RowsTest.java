@@ -301,7 +301,7 @@ class Gaps1201RowsTest implements Opcodes {
     void aScreenBelowOneThatAskedForItsBackgroundRunsItsOwn() {
         String screens = "net/minecraft/client/gui/screens/";
         String own = MIGRATE + "ClientCompat.ownOldBackground";
-        for (String sup : new String[] {"ConfirmScreen", "ConfirmLinkScreen", "options/VideoSettingsScreen", "inventory/BookViewScreen"}) {
+        for (String sup : new String[] {"ConfirmScreen", "ConfirmLinkScreen", "options/VideoSettingsScreen", "inventory/BookViewScreen", "NoticeWithLinkScreen"}) {
             assertEquals(List.of(own, screens + sup + ".renderBackground"), background(screens + sup), sup);
         }
         // the options base class itself drew none

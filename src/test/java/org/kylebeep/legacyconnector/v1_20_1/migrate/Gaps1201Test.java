@@ -377,6 +377,81 @@ class Gaps1201Test {
         assertEquals(1, screen.drawn);
     }
 
+    private static final List<String> SEEN = new java.util.ArrayList<>();
+
+    /** Notes what is drawn. */
+    public static class Notes extends net.minecraft.client.gui.GuiGraphics {
+        public Notes() {
+            super(null, null);
+        }
+
+        @Override
+        public void blit(net.minecraft.resources.ResourceLocation picture, int x, int y, int u, int v, int width, int height) {
+            SEEN.add(picture.getPath() + " " + x + " " + y + " " + width + " " + height);
+        }
+
+        @Override
+        public void fillGradient(int x1, int y1, int x2, int y2, int from, int to) {
+            SEEN.add("shade");
+        }
+    }
+
+    public static class ReadBook extends net.minecraft.client.gui.screens.inventory.BookViewScreen {
+        public void renderBackground(net.minecraft.client.gui.GuiGraphics graphics) {
+            ClientCompat.background(this, graphics); // the translated super call
+            SEEN.add("own");
+        }
+    }
+
+    public static class WrittenBook extends net.minecraft.client.gui.screens.inventory.BookEditScreen {
+        public WrittenBook() {
+            super(null, null, null);
+        }
+
+        public void renderBackground(net.minecraft.client.gui.GuiGraphics graphics) {
+            SEEN.add("own");
+        }
+    }
+
+    /** 1.20.1's book screens drew their page after the background, over whatever a mod's own background had drawn. */
+    @Test
+    void aBooksPageLiesOverAModsOwnBackground() throws Exception {
+        String page = "textures/gui/book.png 64 2 192 192";
+        ReadBook read = bare(ReadBook.class);
+        read.width = 320;
+        SEEN.clear();
+        assertTrue(ClientCompat.ownOldBackground(read, bare(Notes.class)));
+        assertEquals(List.of("shade", "own", page), SEEN);
+        WrittenBook written = bare(WrittenBook.class);
+        written.width = 320;
+        SEEN.clear();
+        assertTrue(ClientCompat.ownOldBackground(written, bare(Notes.class)));
+        assertEquals(List.of("own", page), SEEN);
+    }
+
+    public static class OwnPause extends net.minecraft.client.gui.screens.PauseScreen {
+        int drawn;
+
+        public OwnPause() {
+            super(true);
+        }
+
+        public void renderBackground(net.minecraft.client.gui.GuiGraphics graphics) {
+            this.drawn++;
+        }
+    }
+
+    /** 1.20.1's pause screen asked for its background only with the menu; without it (F3+Esc) the world stays clear. */
+    @Test
+    void thePauseScreenWithoutItsMenuAsksForNoBackground() throws Exception {
+        OwnPause screen = bare(OwnPause.class); // no constructor: showPauseMenu is false
+        assertTrue(!ClientCompat.ownOldBackground(screen, null));
+        assertEquals(0, screen.drawn);
+        org.kylebeep.legacyconnector.Allocated.set(screen, net.minecraft.client.gui.screens.PauseScreen.class, "showPauseMenu", true);
+        assertTrue(ClientCompat.ownOldBackground(screen, null));
+        assertEquals(1, screen.drawn);
+    }
+
     @Test
     void aScreensOwnOldBackgroundRunsWhereTheGameAsked() throws Exception {
         OwnBackground screen = bare(OwnBackground.class);

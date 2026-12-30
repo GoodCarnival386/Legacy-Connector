@@ -304,7 +304,7 @@ public final class Mc1201Migration {
      */
     private static final List<String> SCREENS_ASKING_FOR_BACKGROUND = java.util.stream.Stream.of("AlertScreen", "BackupConfirmScreen", "ConfirmScreen",
             "ConnectScreen", "CreateFlatWorldScreen", "CreditsAndAttributionScreen", "DatapackLoadFailureScreen", "DemoIntroScreen",
-            "DirectJoinServerScreen", "DisconnectedScreen", "EditServerScreen", "GenericWaitingScreen", "LevelLoadingScreen", "OutOfMemoryScreen",
+            "DirectJoinServerScreen", "DisconnectedScreen", "EditServerScreen", "GenericWaitingScreen", "LevelLoadingScreen", "NoticeWithLinkScreen", "OutOfMemoryScreen",
             "PauseScreen", "PresetFlatWorldScreen", "ProgressScreen", "ShareToLanScreen", "achievement/StatsScreen", "advancements/AdvancementsScreen",
             "inventory/AbstractCommandBlockEditScreen", "inventory/AbstractSignEditScreen", "inventory/BookEditScreen", "inventory/BookViewScreen",
             "inventory/JigsawBlockEditScreen", "inventory/StructureBlockEditScreen", "multiplayer/JoinMultiplayerScreen", "options/AccessibilityOptionsScreen",

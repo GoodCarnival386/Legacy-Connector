@@ -367,15 +367,32 @@ public final class ClientCompat {
      */
     public static boolean ownOldBackground(net.minecraft.client.gui.screens.Screen screen, net.minecraft.client.gui.GuiGraphics graphics) {
         if (DRAWING_NOW.get()) return false;
+        // the pause screen without its menu (F3+Esc) did not ask
+        if (screen instanceof net.minecraft.client.gui.screens.PauseScreen pause && !pause.showsPauseMenu()) return false;
         var own = OWN_BACKGROUND.get(screen.getClass());
         // a screen of 1.19.2 or older overrides the PoseStack shapes
-        if (own.isEmpty()) return org.kylebeep.legacyconnector.v1_19_2.migrate.Gui1192.ownOldBackground(screen, graphics);
-        OwnMethods1201.invoke(own.get(), screen, graphics);
+        if (own.isEmpty()) {
+            if (!org.kylebeep.legacyconnector.v1_19_2.migrate.Gui1192.ownOldBackground(screen, graphics)) return false;
+        } else {
+            OwnMethods1201.invoke(own.get(), screen, graphics);
+        }
+        if (book(screen)) {
+            graphics.blit(net.minecraft.client.gui.screens.inventory.BookViewScreen.BOOK_LOCATION, (screen.width - 192) / 2, 2, 0, 0, 192, 192);
+        }
         return true;
+    }
+
+    /** The two book screens draw their page as part of 1.21.1's background; 1.20.1's render drew it after the background. */
+    private static boolean book(net.minecraft.client.gui.screens.Screen screen) {
+        return screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen || screen instanceof net.minecraft.client.gui.screens.inventory.BookEditScreen;
     }
 
     /** {@code super.renderBackground(GuiGraphics)}: 1.21.1's screens draw their background themselves before {@code render}. */
     public static void background(net.minecraft.client.gui.screens.Screen screen, net.minecraft.client.gui.GuiGraphics graphics) {
+        if (book(screen)) {
+            screen.renderTransparentBackground(graphics);
+            return;
+        }
         if (gated(screen.getClass())) {
             // 1.20.1 drew the background right here: a mod that draws its panel after this call and then calls super.render (which only drew the widgets)
             // would get 1.21.1's blur laid over its own panel if the background came at the start of Screen.render instead
