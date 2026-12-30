@@ -3061,7 +3061,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      * stood a flying player's server still until the watchdog killed it) an unloaded chunk reads as not loaded, without waiting.
      */
     public static boolean mcc$mayLoadChunks(net.minecraft.server.level.ServerLevel level) {
-        return mcc$inLoadScope() && level.getServer().isSameThread() && level.getServer().isRunning();
+        return mcc$inLoadScope() && level.getServer().isSameThread() && org.kylebeep.legacyconnector.core.Servers.live(level.getServer());
     }
 
     /** Whether this thread runs one explicit action ({@link #mcc$loadingReads}); false for every tick, event and worker. */

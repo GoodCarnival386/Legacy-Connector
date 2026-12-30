@@ -251,16 +251,22 @@ public final class TileEntityBridge {
         }
         // A tile entity invalidated while the server saves and stops (Galacticraft's wire network splitting) asks for its neighbours: the chunk
         // system no longer runs its load tasks then, and a blocking getChunk would never return (the server hung in "Saving worlds").
-        if (level instanceof net.minecraft.server.level.ServerLevel server && !server.getServer().isRunning()) {
+        // The same while a chunk unloads in a running game: the chunk a tile entity asks for in its onChunkUnload would come back, unload again and ask again.
+        if (level instanceof net.minecraft.server.level.ServerLevel server && looksOnly(server)) {
             var loaded = server.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
             return loaded == null ? null : loaded.getBlockEntity(pos);
         }
         return level.getBlockEntity(pos);
     }
 
+    /** Whether a lookup takes what is loaded and never loads a chunk: the server stops, or a mod is told that a chunk goes. */
+    private static boolean looksOnly(net.minecraft.server.level.ServerLevel level) {
+        return !org.kylebeep.legacyconnector.core.Servers.live(level.getServer()) || org.kylebeep.legacyconnector.core.UnloadingChunk.inEvent();
+    }
+
     /** Whether a running server's world is asked by a thread that is not the server's. Not so for generators: their level is a WorldGenRegion, so their tiles are made. */
     private static boolean otherThread(net.minecraft.world.level.LevelAccessor level) {
-        return level instanceof net.minecraft.server.level.ServerLevel server && server.getServer().isRunning() && !server.getServer().isSameThread();
+        return level instanceof net.minecraft.server.level.ServerLevel server && org.kylebeep.legacyconnector.core.Servers.live(server.getServer()) && !server.getServer().isSameThread();
     }
 
     public static TileEntity legacyAt(World world, BlockPos pos) {
@@ -272,7 +278,7 @@ public final class TileEntityBridge {
                 && live.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null
                 && org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere()) return null;
         var be = blockEntityAt(world.mcc$level(), pos);
-        if (be == null && world.mcc$level() instanceof net.minecraft.server.level.ServerLevel stopping && !stopping.getServer().isRunning()) return null;
+        if (be == null && world.mcc$level() instanceof net.minecraft.server.level.ServerLevel level && looksOnly(level)) return null;
         // "none" on another thread does not mean that it was never made: a new one here took the place of the full tank, with every frame drawn (#770)
         if (be == null && otherThread(world.mcc$level())) return null;
         if (be == null && world.mcc$level() instanceof net.minecraft.world.level.Level live) {

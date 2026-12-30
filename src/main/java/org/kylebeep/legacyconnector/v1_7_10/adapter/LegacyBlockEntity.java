@@ -497,7 +497,14 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
     public void onChunkUnloaded() {
         chunkUnloading = true;
         HOSTS.remove(level, this);
-        if (legacy != null) org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.without(legacy::onChunkUnload);
+        TileEntity te = legacy;
+        if (te != null) {
+            try {
+                org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.without(() -> org.kylebeep.legacyconnector.core.UnloadingChunk.leaving(te::onChunkUnload));
+            } catch (RuntimeException | LinkageError e) {
+                LoggerFactory.getLogger("LegacyConnector/TileEntity").warn("Legacy tile entity {} failed in onChunkUnload", te.getClass().getName(), e);
+            }
+        }
         super.onChunkUnloaded();
     }
 

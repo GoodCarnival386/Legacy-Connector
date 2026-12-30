@@ -585,7 +585,7 @@
     "EntityFireImmunity1132Mixin", "PlayerOldFields1132Mixin", "LevelListeners1132Mixin", "ServerLevelListeners1132Mixin", "ServerLevelBlockTellsMixin", "EnderDragonParts1132Mixin",
     "JigsawStructureLegacyVillageMixin",
     "PlaceCommandLegacyStructureMixin", "StructureTemplateSpawnersMixin", "SpawnerOldDataMixin", "EntityOldTagsMixin", "ChunkMapStructureSpacing1165Mixin", "ChunkMapOwnSamplerLegacy1182Mixin", "RandomStateSamplerAccess", "ChunkGeneratorStructureStateAccess", "ChunkStatusTasksLegacyGuardMixin",
-    "ChunkMapStaleUnloadMixin", "ChunkMapUnloadingChunkMixin", "LevelChunkWrittenTileMixin", "ServerChunkCacheUnloadingMixin",
+    "ChunkMapStaleUnloadMixin", "ChunkMapUnloadingChunkMixin", "LevelChunkWrittenTileMixin", "ServerChunkCacheUnloadingMixin", "ServerLevelUnloadingTilesMixin",
     "StructurePlacementAccess",
     "ServerLevelBlockFamilyMixin",
     "LevelChunkAirMarkMixin",

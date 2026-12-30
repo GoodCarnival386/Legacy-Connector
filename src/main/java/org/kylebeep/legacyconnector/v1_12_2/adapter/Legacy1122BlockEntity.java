@@ -383,7 +383,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
         TileEntity te = legacy;
         if (te != null) {
             try {
-                te.onChunkUnload();
+                org.kylebeep.legacyconnector.core.UnloadingChunk.leaving(te::onChunkUnload);
             } catch (RuntimeException | LinkageError e) {
                 LOG.warn("Legacy tile entity {} failed in onChunkUnload: {}", te.getClass().getName(), e.toString());
             }

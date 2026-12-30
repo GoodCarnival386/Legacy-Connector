@@ -74,6 +74,26 @@ class ChunkUnload1122Test {
         assertTrue(host.isRemoved());
     }
 
+    /** The other half of a machine may stand in the same chunk; without the chunk in reach the server loaded it again, which unloaded again. */
+    @Test
+    void aTileEntityThatLooksAroundWhileItsChunkGoesFindsTheChunk() throws Exception {
+        var level = org.kylebeep.legacyconnector.BlocksLevel.of(Map.of()).withServer();
+        var chunk = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.world.level.chunk.LevelChunk.class);
+        var at = new net.minecraft.world.level.ChunkPos(0, 0);
+        org.kylebeep.legacyconnector.Allocated.set(chunk, net.minecraft.world.level.chunk.ChunkAccess.class, "chunkPos", at);
+        Object[] found = new Object[2];
+        var host = host(new TileEntity() {
+            @Override
+            public void onChunkUnload() {
+                found[0] = org.kylebeep.legacyconnector.core.UnloadingChunk.at(level, at.toLong());
+                found[1] = org.kylebeep.legacyconnector.core.UnloadingChunk.at(level, new net.minecraft.world.level.ChunkPos(1, 0).toLong());
+            }
+        });
+        org.kylebeep.legacyconnector.core.UnloadingChunk.tiles(level, chunk, host::onChunkUnloaded);
+        org.junit.jupiter.api.Assertions.assertSame(chunk, found[0]);
+        org.junit.jupiter.api.Assertions.assertNull(found[1], "only the chunk that goes");
+    }
+
     @Test
     void aTileEntityTakenOutIsInvalidated() {
         Tile te = new Tile();

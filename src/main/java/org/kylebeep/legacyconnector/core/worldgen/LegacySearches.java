@@ -216,7 +216,7 @@ public final class LegacySearches {
      */
     public static boolean loadForAction(ServerLevel level, int chunkX, int chunkZ) {
         Budget budget = ACTION.get();
-        if (budget == null || !level.getServer().isSameThread() || !level.getServer().isRunning() || !mayLoad(level, chunkX, chunkZ)) return false;
+        if (budget == null || !level.getServer().isSameThread() || !org.kylebeep.legacyconnector.core.Servers.live(level.getServer()) || !mayLoad(level, chunkX, chunkZ)) return false;
         suspended(() -> level.getChunk(chunkX, chunkZ));
         return true;
     }
