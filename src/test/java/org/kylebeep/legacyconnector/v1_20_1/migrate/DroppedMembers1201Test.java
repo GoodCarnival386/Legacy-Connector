@@ -217,13 +217,29 @@ class DroppedMembers1201Test {
         assertEquals(second, CallGapsClient1201.imageLocation(widget));
     }
 
+    @legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$HasResult
+    public static class Asked extends net.neoforged.bus.api.Event {}
+
+    public static class AskedToo extends Asked {}
+
+    public static class Told extends net.neoforged.bus.api.Event {}
+
+    /** EventListenerHelper.hasAnnotation: the class or one above it; Event itself has no result. */
+    @Test
+    void anEventOfAModsOwnHasAResultWhenItsClassSaysSo() throws ReflectiveOperationException {
+        assertTrue(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(new Asked()));
+        assertTrue(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(new AskedToo()));
+        assertFalse(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(new Told()));
+        assertTrue(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(Allocated.of(org.kylebeep.legacyconnector.v1_16_5.migrate.UseHoeEvent1165.class)));
+        assertFalse(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(Allocated.of(org.kylebeep.legacyconnector.v1_16_5.migrate.PlayerVisibility1165.class)));
+    }
+
     /** Forge's hasResult() is the annotation of the event's class: a tick has no result, a mob griefing question has one. */
     @Test
     void onlyEventsWithAResultSaySo() throws ReflectiveOperationException {
         assertFalse(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(Allocated.of(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class)));
         assertTrue(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(Allocated.of(net.neoforged.neoforge.event.entity.EntityMobGriefingEvent.class)));
         assertTrue(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(Allocated.of(net.neoforged.neoforge.event.level.block.CropGrowEvent.Pre.class)));
-        assertTrue(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(new net.neoforged.bus.api.Event() {}));
     }
 
     /** The Midnight reads all of Forge's registry fields when it loads: one missing, or of another type, ended its construction. */

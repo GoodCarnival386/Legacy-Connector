@@ -1643,14 +1643,14 @@ public final class ForgeApi1201 {
             "CropGrowEvent$Pre", "BlockGrowFeatureEvent", "SaplingGrowTreeEvent");
 
     /**
-     * Forge's {@code Event.hasResult()}: whether the event's class has {@code @HasResult}. NeoForge's events no longer say so, hence the list; an event of a
-     * mod, or one the layer posts for an older version, keeps the answer yes (its {@code setResult} is kept).
+     * Forge's {@code Event.hasResult()}: whether the event's class or one above it has {@code @HasResult}. NeoForge's events no longer say so, hence the
+     * list; a mod's own say it themselves, and so do those the layer posts for an older version.
      */
     public static boolean eventHasResult(Object event) {
         for (Class<?> c = event.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
             String name = c.getName();
             if (!name.startsWith("net.neoforged.") && !name.startsWith("legacyconnector.v1_20_1.net.minecraftforge.")) {
-                if (c == event.getClass() && !name.startsWith("net.minecraft")) return true;
+                if (c.isAnnotationPresent(legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$HasResult.class)) return true;
                 continue;
             }
             if (WITH_RESULT.contains(name.substring(name.lastIndexOf('.') + 1))) return true;
