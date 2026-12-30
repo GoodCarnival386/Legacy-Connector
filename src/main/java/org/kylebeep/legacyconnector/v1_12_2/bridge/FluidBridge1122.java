@@ -104,7 +104,7 @@ public final class FluidBridge1122 {
     /** Registers a modern fluid for every 1.12.2 fluid (call while registries are open, after the mods registered theirs). */
     public static synchronized void register() {
         int flowing = 0, buckets = 0, holders = 0;
-        for (var e : FluidRegistry.getRegisteredFluids().entrySet()) {
+        for (var e : new java.util.ArrayList<>(FluidRegistry.getRegisteredFluids().entrySet())) {
             String name = e.getKey();
             if (MODERN.containsKey(name)) continue;
             var legacy = e.getValue();
