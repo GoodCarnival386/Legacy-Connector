@@ -56,7 +56,8 @@ public class LegacyHorseArmorItem extends AnimalArmorItem {
         ResourceLocation id = textureId(texture);
         ArmorMaterial material = new ArmorMaterial(Map.of(ArmorItem.Type.BODY, protection), 0, BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.HORSE_ARMOR), () -> Ingredient.EMPTY,
                 List.of(new ArmorMaterial.Layer(id)), 0.0F, 0.0F);
-        return ArmorMaterialEntries.register(ArmorCompat.entryId(ArmorCompat.callingMod(), "horse_armor/" + id.getPath()), material);
+        ResourceLocation entry = ArmorCompat.entryId(ArmorCompat.callingMod(), "horse_armor/" + id.getPath());
+        return ArmorMaterialEntries.withKey(ArmorMaterialEntries.register(entry, material), entry);
     }
 
     public int getProtection() {
