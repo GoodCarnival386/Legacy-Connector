@@ -135,7 +135,8 @@ public final class Client1710 {
             var renderer = event.getSkin(skin);
             if (renderer instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer player) {
                 player.addLayer(new LegacyArmorLayer(player));
-                player.addLayer(new LegacyPlayerSpecialsLayer(player));
+                player.layers.add(0, new LegacyPlayerSpecialsLayer(player, true));
+                player.addLayer(new LegacyPlayerSpecialsLayer(player, false));
             }
         }
         for (var type : event.getEntityTypes()) {

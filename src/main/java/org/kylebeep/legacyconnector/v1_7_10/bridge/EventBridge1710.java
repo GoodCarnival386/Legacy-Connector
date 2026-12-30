@@ -1415,7 +1415,7 @@ public final class EventBridge1710 {
      * draw (Legends' Kiryu rotates 180 degrees about X and draws its mech model at 0, -1.625, 0).
      */
     public static void postPlayerSpecials(net.minecraft.world.entity.player.Player player, float partial, com.mojang.blaze3d.vertex.PoseStack pose,
-            net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+            net.minecraft.client.renderer.MultiBufferSource buffers, int light, boolean first) {
         if (!wantsPlayerSpecials()) return;
         if (!(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer legacy)) return;
         double[] at = legacyRenderPos(pose, player, partial);
@@ -1430,7 +1430,12 @@ public final class EventBridge1710 {
             if (player instanceof net.minecraft.client.player.AbstractClientPlayer skinned) {
                 org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.bindModernSkin(skinned.getSkin().texture()); // renderSpecials ran with the skin bound; legacy boxes are 64x32
             }
-            forge().post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Pre(legacy, renderer, partial, x, y, z));
+            if (first) {
+                var pre = new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Pre(legacy, renderer, partial, x, y, z);
+                boolean refused = forge().post(pre);
+                org.kylebeep.legacyconnector.v1_7_10.client.HiddenSpecials.told(refused, pre.renderHelmet, pre.renderCape, pre.renderItem);
+                return;
+            }
             if (org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.active()) {
                 org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.renderSpecials(renderer, legacy, partial);
             }
