@@ -24,7 +24,10 @@ public final class MobTexturesB173 implements GeneratedPack.Contributor {
             Map.entry("mob/spider.png","textures/entity/spider/spider.png"),Map.entry("mob/spider_eyes.png","textures/entity/spider_eyes.png"),
             Map.entry("mob/creeper.png","textures/entity/creeper/creeper.png"),Map.entry("mob/wolf.png","textures/entity/wolf/wolf.png"),
             Map.entry("mob/wolf_angry.png","textures/entity/wolf/wolf_angry.png"),Map.entry("mob/wolf_tame.png","textures/entity/wolf/wolf_tame.png"),
-            Map.entry("mob/skeleton.png","textures/entity/skeleton/skeleton.png"),Map.entry("mob/squid.png","textures/entity/squid/squid.png"));
+            Map.entry("mob/skeleton.png","textures/entity/skeleton/skeleton.png"),Map.entry("mob/squid.png","textures/entity/squid/squid.png"),
+            // the shim's own ghast and slime name these (GhastEntity, SlimeEntity), so a mod's subclass keeps them
+            Map.entry("mob/ghast.png","textures/entity/ghast/ghast.png"),Map.entry("mob/ghast_fire.png","textures/entity/ghast/ghast_shooting.png"),
+            Map.entry("mob/slime.png","textures/entity/slime/slime.png"));
     private static String path(String name){
         if(name==null)return null;String p=name.replace('\\','/');while(p.startsWith("/"))p=p.substring(1);
         if(p.isEmpty()||p.contains(":")||java.util.Arrays.asList(p.split("/")).contains(".."))return null;return p;
