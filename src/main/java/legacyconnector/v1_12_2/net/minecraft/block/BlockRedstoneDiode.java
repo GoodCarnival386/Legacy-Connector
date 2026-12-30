@@ -54,7 +54,7 @@ public abstract class BlockRedstoneDiode extends BlockHorizontal {
         if (isRepeaterPowered && !should) worldIn.setBlockState(pos, getUnpoweredState(state), 2);
         else if (!isRepeaterPowered) {
             worldIn.setBlockState(pos, getPoweredState(state), 2);
-            if (!should) worldIn.scheduleUpdate(pos, getPoweredState(state).getBlock(), getTickDelay(state));
+            if (!should) worldIn.updateBlockTick(pos, getPoweredState(state).getBlock(), getTickDelay(state), -1);
         }
     }
 
@@ -94,7 +94,8 @@ public abstract class BlockRedstoneDiode extends BlockHorizontal {
         if (isLocked(worldIn, pos, state)) return;
         boolean should = shouldBePowered(worldIn, pos, state);
         if (isRepeaterPowered != should && !worldIn.isBlockTickPending(pos, this)) {
-            worldIn.scheduleUpdate(pos, this, getDelay(state));
+            // of the updates due in one tick, one before another diode comes first, then one that goes out
+            worldIn.updateBlockTick(pos, this, getDelay(state), isFacingTowardsRepeater(worldIn, pos, state) ? -3 : isRepeaterPowered ? -2 : -1);
         }
     }
 
