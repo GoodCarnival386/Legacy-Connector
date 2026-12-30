@@ -1926,14 +1926,15 @@ public final class EventBridge1710 {
         int amount = Math.max(1, (int) (e.getOriginalDamage() / 4.0F));
         for (var slot : ARMOR_SLOTS) {
             var stack = player.getItemBySlot(slot);
-            if (stack.isEmpty() || stack.getItem() instanceof net.minecraft.world.item.ArmorItem || !stack.isDamageableItem()
+            if (stack.isEmpty() || stack.getItem() instanceof net.minecraft.world.item.ArmorItem
+                    || !stack.isDamageableItem() && org.kylebeep.legacyconnector.v1_7_10.adapter.OwnWear1710.view(stack) == null
                     || !(stack.getItem() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyItemAdapter adapter)
                     || !(adapter.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor)
                     || adapter.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraftforge.common.ISpecialArmor) continue;
             // the legacy armor rule wore these out in ApplyArmor
             if (org.kylebeep.legacyconnector.core.LegacyConfig.legacyArmor() && ((legacyconnector.v1_7_10.net.minecraft.item.ItemArmor) adapter.legacyItem()).damageReduceAmount > 0) continue;
             if (source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE) && stack.has(net.minecraft.core.component.DataComponents.FIRE_RESISTANT)) continue;
-            stack.hurtAndBreak(cappedWear(stack, amount), player, slot);
+            stack.hurtAndBreak(amount, player, slot); // all of it: OwnWear1710.left keeps the per-point loops short
         }
     }
 
