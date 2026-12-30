@@ -580,7 +580,8 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public boolean isBlocking() {
-        return mcc$player().isBlocking();
+        var p = mcc$player();
+        return p.isBlocking() || org.kylebeep.legacyconnector.v1_7_10.bridge.EventBridge1710.legacyBlocking(p); // a mod's sword held up, no shield to the game
     }
 
     /** Whether this player may hurt {@code other}: the server's player-versus-player setting, then the teams (friendly fire); never for a fake player. */
@@ -880,9 +881,13 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public void setSpawnChunk(ChunkCoordinates coordinates, boolean forced, int dimension) {
-        if (coordinates == null || !(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
+        if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
         var target = org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionBridge.level(sp.server, dimension);
         var key = target == null ? sp.level().dimension() : target.dimension();
+        if (coordinates == null) { // no spawn point any more; the game keeps one for all dimensions
+            if (key != null && key.equals(sp.getRespawnDimension())) sp.setRespawnPosition(key, null, 0.0F, false, false);
+            return;
+        }
         if (key != null) sp.setRespawnPosition(key, new BlockPos(coordinates.posX, coordinates.posY, coordinates.posZ), 0.0F, forced, false);
     }
 
@@ -955,7 +960,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
             mcc$player().startSleeping(pos);
             return EnumStatus.OK;
         }
-        var result = sp.startSleepInBed(pos);
+        var result = org.kylebeep.legacyconnector.core.HostedBeds.asked(() -> sp.startSleepInBed(pos));
         if (result.right().isPresent()) return EnumStatus.OK;
         return switch (result.left().get()) {
             case NOT_POSSIBLE_HERE -> EnumStatus.NOT_POSSIBLE_HERE;

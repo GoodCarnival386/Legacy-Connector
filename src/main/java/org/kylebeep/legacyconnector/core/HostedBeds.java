@@ -42,7 +42,27 @@ public final class HostedBeds {
     /** The setSpawn argument of a legacy wakeUpPlayer that is running on this thread; none while the game itself wakes somebody. */
     private static final ThreadLocal<Boolean> SETS_SPAWN = new ThreadLocal<>();
 
+    /** Set while a mod itself lays a player down: the old games kept their rules where no bed stands too (a sleeping bag), the modern one has none there. */
+    private static final ThreadLocal<Boolean> ASKED = new ThreadLocal<>();
+
     private HostedBeds() {}
+
+    /** Runs a legacy {@code sleepInBedAt} or {@code trySleep}. */
+    public static <T> T asked(java.util.function.Supplier<T> lying) {
+        Boolean before = ASKED.get();
+        ASKED.set(true);
+        try {
+            return lying.get();
+        } finally {
+            if (before == null) ASKED.remove();
+            else ASKED.set(before);
+        }
+    }
+
+    /** Whether the old rules decide: a hosted bed, or a mod's call for a place the game has no rules for. */
+    static boolean oldRules(boolean hostedBed, BlockState state) {
+        return hostedBed || ASKED.get() != null && !state.hasProperty(HorizontalDirectionalBlock.FACING);
+    }
 
     public static synchronized void install(IEventBus game) {
         if (installed) return;
@@ -98,7 +118,7 @@ public final class HostedBeds {
     /** Before the mods' own handlers, which may answer otherwise. */
     private static void liesDown(CanPlayerSleepEvent e) {
         ServerPlayer player = e.getEntity();
-        if (isBed(player.level(), e.getPos(), e.getState(), player)) {
+        if (oldRules(isBed(player.level(), e.getPos(), e.getState(), player), e.getState())) {
             if (e.getProblem() == null) e.setProblem(problem(player, e.getPos(), e.getState()));
         } else if (e.getProblem() == null || e.getProblem() == Player.BedSleepingProblem.NOT_POSSIBLE_NOW) {
             // a bed whose rules the game has just gone through: the mods have their say in the time here too, and the monsters come after it
@@ -123,7 +143,7 @@ public final class HostedBeds {
         if (player.isSleeping() || !player.isAlive()) return Player.BedSleepingProblem.OTHER_PROBLEM;
         if (!level.dimensionType().natural()) return Player.BedSleepingProblem.NOT_POSSIBLE_HERE;
         if (!isTime(player, pos, state, level.isDay())) return Player.BedSleepingProblem.NOT_POSSIBLE_NOW;
-        var foot = pos.relative(state.getBedDirection(level, pos).getOpposite());
+        var foot = isBed(level, pos, state, player) ? pos.relative(state.getBedDirection(level, pos).getOpposite()) : pos;
         if (!reaches(player.position(), pos) && !reaches(player.position(), foot)) return Player.BedSleepingProblem.TOO_FAR_AWAY;
         return monstersNear(player, around(Vec3.atLowerCornerOf(pos)), true) || hostedNear(player, pos) ? Player.BedSleepingProblem.NOT_SAFE : null;
     }

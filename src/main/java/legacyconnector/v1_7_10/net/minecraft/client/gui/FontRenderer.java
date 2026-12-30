@@ -572,10 +572,15 @@ public class FontRenderer implements IResourceManagerReloadListener {
                 out.add(current.toString());
                 return out;
             }
-            for (var line : font().getSplitter().splitLines(LegacyText.strip(text), width, mcc$style())) out.add(line.getString());
+            for (var line : font().getSplitter().splitLines(LegacyText.strip(text), width, mcc$style())) mcc$addLine(out, line.getString());
             return out;
         }
         return Arrays.asList(wrapFormattedStringToWidth(text, width).split("\n"));
+    }
+
+    /** Adds a wrapped line with the colour and style the text had where it was cut. */
+    static void mcc$addLine(List<String> lines, String line) {
+        lines.add(lines.isEmpty() ? line : getFormatFromString(lines.get(lines.size() - 1)) + line);
     }
 
     public String wrapFormattedStringToWidth(String text, int width) {

@@ -1018,7 +1018,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     /** Lies down in the bed at {@code pos} (server: the modern sleep rules and Forge's sleep events); the 1.12 result. */
     public SleepResult trySleep(BlockPos pos) {
         if (pos == null) return SleepResult.OTHER_PROBLEM;
-        var result = mcc$player().startSleepInBed(pos.mcc$modern());
+        var result = org.kylebeep.legacyconnector.core.HostedBeds.asked(() -> mcc$player().startSleepInBed(pos.mcc$modern()));
         return result.right().isPresent() ? SleepResult.OK : switch (result.left().get()) {
             case NOT_POSSIBLE_HERE -> SleepResult.NOT_POSSIBLE_HERE;
             case NOT_POSSIBLE_NOW -> SleepResult.NOT_POSSIBLE_NOW;

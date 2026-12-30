@@ -298,10 +298,10 @@ public class ForgeEventFactory {
         return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).canHarvest();
     }
 
-    /** The burn time mods give the stack (-1: the item's own). */
+    /** The burn time the item and the mods give the stack (-1: the game's own). */
     public static int getItemBurnTime(ItemStack itemStack) {
         if (itemStack == null || itemStack.isEmpty()) return 0;
-        return EventHooks.getItemBurnTime(Stacks1122.toModern(itemStack), -1, null);
+        return EventHooks.getItemBurnTime(Stacks1122.toModern(itemStack), itemStack.getItem().getItemBurnTime(itemStack), null);
     }
 
     /** True when a mod stops the lightning bolt hitting the entity. */

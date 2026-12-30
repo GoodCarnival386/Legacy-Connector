@@ -64,7 +64,7 @@ public class FluidUtil {
         return null;
     }
 
-    /** The fluid handler a legacy tile entity at the position offers on a side (its fluid capability), or null. */
+    /** The fluid handler at the position: the one its tile entity offers on a side (its fluid capability), or a fluid's own block; or null. */
     public static IFluidHandler getFluidHandler(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
         if (world == null || pos == null) return null;
@@ -77,7 +77,20 @@ public class FluidUtil {
                 return null;
             }
         }
+        var block = world.getBlockState(pos).getBlock();
+        if (block instanceof IFluidBlock fluid) return new legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.wrappers.FluidBlockWrapper(fluid, world, pos);
+        if (block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid liquid) {
+            return new legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.wrappers.BlockLiquidWrapper(liquid, world, pos);
+        }
         return null;
+    }
+
+    /** The sound of a filled or emptied container, half a block above the player's feet, for everybody near. */
+    private static void mcc$atPlayer(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.SoundEvent sound) {
+        var world = legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$world(player);
+        if (world == null || sound == null) return;
+        world.playSound(null, legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$posX(player), legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$posY(player) + 0.5D,
+                legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$posZ(player), sound, legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.BLOCKS, 1.0F, 1.0F);
     }
 
     /** Moves up to maxAmount from source to destination (simulated first, as Forge did); the moved fluid or null. */
@@ -113,6 +126,7 @@ public class FluidUtil {
         if (simulated == null) return FluidActionResult.FAILURE;
         if (doFill) {
             tryFluidTransfer(containerHandler, fluidSource, maxAmount, true);
+            if (player != null) mcc$atPlayer(player, simulated.getFluid().getFillSound(simulated));
         } else {
             containerHandler.fill(simulated, true);
         }
@@ -127,6 +141,7 @@ public class FluidUtil {
         FluidStack transfer = tryFluidTransfer(fluidDestination, containerHandler, maxAmount, doDrain);
         if (transfer == null) return FluidActionResult.FAILURE;
         if (!doDrain) containerHandler.drain(transfer, true);
+        else if (player != null) mcc$atPlayer(player, transfer.getFluid().getEmptySound(transfer));
         return new FluidActionResult(containerHandler.getContainer());
     }
 

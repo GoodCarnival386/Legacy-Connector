@@ -1351,7 +1351,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public boolean writeToNBTOptional(NBTTagCompound tag) {
         if (mcc$get$isDead(this) || mcc$entity == null) return false;
         String id = getEntityString();
-        if (id == null) return false;
+        if (id == null || isRiding()) return false; // a rider is saved with what it rides
         tag.setString("id", id);
         writeToNBT(tag);
         return true;
@@ -2170,7 +2170,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public int getBrightnessForRender() {
         if (mcc$entity == null) return 0;
-        var pos = mcc$entity.blockPosition();
+        var pos = net.minecraft.core.BlockPos.containing(mcc$entity.getX(), mcc$entity.getY() + getEyeHeight(), mcc$entity.getZ());
         var level = mcc$entity.level();
         int block = level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos);
         int sky = level.getBrightness(net.minecraft.world.level.LightLayer.SKY, pos);
