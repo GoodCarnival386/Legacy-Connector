@@ -376,7 +376,6 @@ net/minecraft/world/entity/SlotAccess$2	net/minecraft/world/entity/SlotAccess$3
 net/minecraft/world/entity/SlotAccess$3	net/minecraft/world/entity/SlotAccess$4
 net/minecraft/world/entity/animal/Sheep$1	net/minecraft/world/entity/animal/Sheep$1$gone
 net/minecraft/world/entity/animal/horse/AbstractHorse$1	net/minecraft/world/entity/animal/horse/AbstractHorse$2
-net/minecraft/world/inventory/HorseInventoryMenu$2	net/minecraft/world/inventory/HorseInventoryMenu$2$gone
 net/minecraft/world/inventory/InventoryMenu$1	net/minecraft/world/inventory/ArmorSlot
 net/minecraft/world/inventory/InventoryMenu$2	net/minecraft/world/inventory/InventoryMenu$1
 # 1.21.1 spells it Lightning

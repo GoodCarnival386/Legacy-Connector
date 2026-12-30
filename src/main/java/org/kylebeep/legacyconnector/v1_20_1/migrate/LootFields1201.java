@@ -15,17 +15,16 @@ import net.minecraft.advancements.critereon.MinMaxBounds;
 import net.minecraft.advancements.critereon.MobEffectsPredicate;
 import net.minecraft.advancements.critereon.PlayerPredicate;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stat;
+import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.entity.BannerPattern;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -92,8 +91,9 @@ public final class LootFields1201 {
         return list;
     }
 
+    /** Whether the function may roll a treasure enchantment; without a set 1.21.1 rolls every enchantment there is. */
     public static boolean treasure(EnchantWithLevelsFunction function) {
-        return function.options.map(HolderSet<Enchantment>::stream).map(EnchantCandidates1201::treasureOf).orElse(false);
+        return function.options.map(set -> set.stream().anyMatch(holder -> holder.is(EnchantmentTags.TREASURE))).orElse(true);
     }
 
     public static UUID modifierId(SetAttributesFunction.Modifier modifier) {

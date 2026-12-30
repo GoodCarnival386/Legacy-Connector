@@ -95,6 +95,23 @@ class LootFields1201Test {
         assertEquals(Map.of(MobEffects.BLINDNESS.value(), ConstantValue.exactly(5)), LootFields1201.stewEffects(stew));
     }
 
+    /** Asked by a mod that lists loot, with no roll running. */
+    @Test
+    void treasureIsWhatTheFunctionsOwnSetHolds() {
+        var table = EnchantCandidates1201Test.enchantment("sharpness", net.minecraft.tags.EnchantmentTags.IN_ENCHANTING_TABLE);
+        var treasure = EnchantCandidates1201Test.enchantment("mending", net.minecraft.tags.EnchantmentTags.TREASURE);
+        assertTrue(LootFields1201.treasure(withLevels(net.minecraft.core.HolderSet.direct(table, treasure))));
+        assertFalse(LootFields1201.treasure(withLevels(net.minecraft.core.HolderSet.direct(table))));
+        assertTrue(LootFields1201.treasure(withLevels(null)), "every enchantment there is");
+    }
+
+    private static net.minecraft.world.level.storage.loot.functions.EnchantWithLevelsFunction withLevels(
+            net.minecraft.core.HolderSet<net.minecraft.world.item.enchantment.Enchantment> set) {
+        var builder = new net.minecraft.world.level.storage.loot.functions.EnchantWithLevelsFunction.Builder(ConstantValue.exactly(5));
+        if (set != null) builder.fromOptions(set);
+        return (net.minecraft.world.level.storage.loot.functions.EnchantWithLevelsFunction) builder.build();
+    }
+
     @Test
     void whatAPredicateDoesNotAskForIsAny() {
         var any = EntityPredicate.Builder.entity().build();

@@ -314,7 +314,9 @@ class RetypedShadows1201Test {
         assertEquals(dispenser + 7, classes.get(dispenser + 17));
         assertEquals(dispenser + 14, classes.get(dispenser + 24));
         assertEquals(dispenser + 18, classes.get(dispenser + 27));
-        java.util.Set<String> taken = new java.util.HashSet<>();
+        String horse = NM + "world/inventory/HorseInventoryMenu$2";
+        assertEquals(horse, classes.getOrDefault(horse, horse), "the armour slot has the same number in both versions");
+        java.util.Set<String> taken = new java.util.HashSet<>(), without = new java.util.TreeSet<>();
         int rows = 0;
         for (var e : classes.entrySet()) {
             if (!e.getKey().matches("(net/minecraft|com/mojang)/.*\\$\\d+")) continue;
@@ -323,9 +325,16 @@ class RetypedShadows1201Test {
             // a class of the layer's own stands in for it (the constants of the enchantment categories): the game's index does not have that one
             if (e.getValue().startsWith("org/kylebeep/")) continue;
             boolean gone = e.getValue().endsWith("$gone");
+            if (gone) without.add(e.getKey());
             // the member index leaves the Realms classes out
             if (!e.getKey().startsWith("com/mojang/realmsclient/")) assertEquals(!gone, McMembers1201.get(e.getValue()) != null, e.toString());
         }
         assertTrue(rows > 40, rows + " rows");
+        // each of these was looked for in 1.21.1 by its code; a new one needs the same look, or a class that lives on is lost to the mods' mixins
+        java.util.Set<String> read = new java.util.TreeSet<>(List.of("com/mojang/realmsclient/RealmsMainScreen$1", "com/mojang/realmsclient/RealmsMainScreen$2",
+                NM + "Util$3", NM + "Util$4", NM + "gametest/framework/GameTestHelper$1", NM + "network/protocol/BundlerInfo$1",
+                NM + "network/syncher/EntityDataSerializers$3", NM + "network/syncher/EntityDataSerializers$4", NM + "world/entity/animal/Sheep$1"));
+        for (int n : new int[] {1, 2, 3, 4, 5, 6, 7, 8, 14, 15}) read.add(dispenser + n);
+        assertEquals(read, without);
     }
 }
