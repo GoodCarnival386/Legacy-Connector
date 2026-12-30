@@ -687,6 +687,13 @@ class DataConverter1201Test {
     }
 
     @Test
+    void additionsToNeoForgesOwnTagsAreOptional() {
+        JsonElement r = one("data/neoforge/tags/blocks/needs_gold_tool.json", "{\"replace\":false,\"values\":[\"minecraft:glass\",\"gone:block\"]}",
+                "data/neoforge/tags/block/needs_gold_tool.json");
+        same("{\"replace\":false,\"values\":[{\"id\":\"minecraft:glass\",\"required\":false},{\"id\":\"gone:block\",\"required\":false}]}", r);
+    }
+
+    @Test
     void stringRequiredInTagEntriesBecomesBoolean() {
         JsonElement r = one("data/m/tags/entity_types/x.json", "{\"replace\":false,\"values\":[\"minecraft:pig\",{\"id\":\"minecraft:camel\",\"required\":\"false\"}]}",
                 "data/m/tags/entity_type/x.json");

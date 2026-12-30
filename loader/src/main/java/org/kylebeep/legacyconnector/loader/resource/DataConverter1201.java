@@ -2483,6 +2483,11 @@ public final class DataConverter1201 {
             specific.add("gamemode", modes);
             c.hit("legacy_predicate_entity");
         }
+        // 1.20.1's EntitySubPredicate.fromJson answered ANY for a "type_specific" without "type"; 1.21.1's dispatch codec refuses the whole file
+        if (o.get("type_specific") instanceof JsonObject bare && !bare.has("type")) {
+            o.remove("type_specific");
+            c.hit("legacy_predicate_entity");
+        }
         for (String k : new String[] {"location", "stepping_on", "movement_affected_by"}) locationPredicate(o.get(k), c);
         for (String k : new String[] {"vehicle", "passenger", "targeted_entity"}) entityPredicate(o.get(k), c);
     }

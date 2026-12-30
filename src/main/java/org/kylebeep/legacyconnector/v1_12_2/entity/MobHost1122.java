@@ -1966,6 +1966,12 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     }
 
     @Override
+    public boolean shouldDropExperience() {
+        Boolean answer = HostForwards1122.dropsLoot(legacy);
+        return answer != null ? answer : super.shouldDropExperience();
+    }
+
+    @Override
     public boolean isAffectedByPotions() {
         Boolean answer = HostForwards1122.hitByPotions(legacy);
         return answer != null ? answer : super.isAffectedByPotions();
@@ -2190,5 +2196,32 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     /** Whether the mob's mod is written for 1.8.x, whose rules for mobs are 1.7.10's in places. */
     private boolean upTo189() {
         return legacy != null && org.kylebeep.legacyconnector.util.LegacyCallers.sourceVersion(legacy.getClass()).startsWith("1.8");
+    }
+
+    /** 1.12's {@code move}, {@code isGlowing} and {@code spawnRunningParticles} of a mod's class. */
+    @Override
+    public void move(net.minecraft.world.entity.MoverType type, net.minecraft.world.phys.Vec3 by) {
+        if (!HostForwards1122.moved(legacy, type, by)) super.move(type, by);
+    }
+
+    @Override
+    public boolean isCurrentlyGlowing() {
+        Boolean answer = HostForwards1122.glowing(legacy, level());
+        return answer != null ? answer : super.isCurrentlyGlowing();
+    }
+
+    @Override
+    protected void spawnSprintParticle() {
+        if (!HostForwards1122.runningParticles(legacy)) super.spawnSprintParticle();
+    }
+
+    @Override
+    protected void completeUsingItem() {
+        if (!HostForwards1122.itemUseFinished(legacy)) super.completeUsingItem();
+    }
+
+    @Override
+    public void mcc$superCompleteUsingItem() {
+        super.completeUsingItem();
     }
 }

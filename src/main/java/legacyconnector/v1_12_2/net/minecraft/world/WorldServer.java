@@ -203,6 +203,9 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
         return list != null && list.contains(entry);
     }
 
+    /** The spawner of this world, which mods ask for an extra pass. */
+    protected final WorldEntitySpawner entitySpawner = new WorldEntitySpawner();
+
     public net.minecraft.server.level.ServerLevel mcc$serverLevel() {
         return server();
     }

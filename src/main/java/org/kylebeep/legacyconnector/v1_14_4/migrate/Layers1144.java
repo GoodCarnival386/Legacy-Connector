@@ -1,6 +1,9 @@
 package org.kylebeep.legacyconnector.v1_14_4.migrate;
 
-import net.minecraft.world.level.block.Block;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
@@ -29,18 +32,58 @@ public final class Layers1144 {
         BlockLayer1144 getRenderLayer();
     }
 
-    /** {@code block.getRenderLayer()} on any block: the mod's answer when its class overrides it, else 1.14's default, solid. */
+    /**
+     * The classes whose {@code getRenderLayer()} was not solid, by today's names: read in the bytecode of 1.14.4 (47 classes), where 1.13.2's answered the same.
+     * Glass and the abstract glass block are one class today, and the torches and fires have a common one.
+     * In a class of its own, made at the first question: a mod may reach this class while mixins are still prepared, and no block class may be loaded then.
+     */
+    private static final class Vanilla {
+        static final Map<Class<?>, BlockLayer1144> LAYERS = new HashMap<>();
+
+        static {
+            for (Class<?> c : List.<Class<?>>of(BambooSaplingBlock.class, BambooStalkBlock.class, BaseCoralPlantTypeBlock.class, BaseRailBlock.class, BeaconBlock.class,
+                    BedBlock.class, BrewingStandBlock.class, BushBlock.class, CactusBlock.class, CampfireBlock.class, ChorusFlowerBlock.class,
+                    ChorusPlantBlock.class, CocoaBlock.class, ConduitBlock.class, DiodeBlock.class, DoorBlock.class, EndRodBlock.class,
+                    BaseFireBlock.class, FlowerPotBlock.class, TransparentBlock.class, KelpBlock.class, KelpPlantBlock.class, LadderBlock.class,
+                    LanternBlock.class, RedStoneWireBlock.class, ScaffoldingBlock.class, SpawnerBlock.class, StonecutterBlock.class,
+                    SugarCaneBlock.class, BaseTorchBlock.class, TrapDoorBlock.class, TurtleEggBlock.class, VineBlock.class, WebBlock.class)) LAYERS.put(c, BlockLayer1144.CUTOUT);
+            for (Class<?> c : List.<Class<?>>of(GrassBlock.class, HopperBlock.class, IronBarsBlock.class, TripWireHookBlock.class, LeavesBlock.class)) LAYERS.put(c, BlockLayer1144.CUTOUT_MIPPED);
+            for (Class<?> c : List.<Class<?>>of(BubbleColumnBlock.class, IceBlock.class, NetherPortalBlock.class, SlimeBlock.class, StainedGlassBlock.class,
+                    StainedGlassPaneBlock.class, TripWireBlock.class)) LAYERS.put(c, BlockLayer1144.TRANSLUCENT);
+        }
+    }
+
+    /** The layer 1.14.4's game class answered, itself or from the nearest class above it that did. */
+    static BlockLayer1144 classLayer(Class<?> vanilla) {
+        for (Class<?> c = vanilla; c != null; c = c.getSuperclass()) {
+            BlockLayer1144 layer = Vanilla.LAYERS.get(c);
+            if (layer != null) return layer;
+        }
+        return BlockLayer1144.SOLID;
+    }
+
+    /** What the vanilla classes a block extends answered in 1.13.2 and 1.14.4: the nearest one's word, solid without any. A stair block asked the block it is made of. */
+    static BlockLayer1144 vanillaLayer(Block block) {
+        for (Class<?> c = block.getClass(); c != null && c != Block.class; c = c.getSuperclass()) {
+            if (c == StairBlock.class) return blockLayer(((StairBlock) block).baseState.getBlock());
+            BlockLayer1144 layer = Vanilla.LAYERS.get(c);
+            if (layer != null) return layer;
+        }
+        return BlockLayer1144.SOLID;
+    }
+
+    /** {@code block.getRenderLayer()} on any block: the mod's answer when its class overrides it, else that of the vanilla class it extends. */
     public static BlockLayer1144 blockLayer(Block block) {
         if (block instanceof BlockSource s) {
             BlockLayer1144 l = s.getRenderLayer();
             return l != null ? l : BlockLayer1144.SOLID;
         }
-        return BlockLayer1144.SOLID;
+        return vanillaLayer(block);
     }
 
-    /** {@code super.getRenderLayer()} in a block: Minecraft's {@code Block} answered solid (calling the mod's override again would recurse). */
+    /** {@code super.getRenderLayer()} in a block: what the vanilla class above it answered (calling the mod's override again would recurse). */
     public static BlockLayer1144 superBlockLayer(Object block) {
-        return BlockLayer1144.SOLID;
+        return block instanceof Block b ? vanillaLayer(b) : BlockLayer1144.SOLID;
     }
 
     /** Forge 28's {@code block.canRenderInLayer(state, layer)}: the block's own test, else whether the layer is the block's render layer. */

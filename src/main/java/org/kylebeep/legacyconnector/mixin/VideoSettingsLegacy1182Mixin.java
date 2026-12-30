@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 import net.minecraft.network.chat.Component;
+import org.kylebeep.legacyconnector.v1_16_5.client.Option1165;
 import org.kylebeep.legacyconnector.v1_18_2.client.VideoOptions1182;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -33,7 +34,22 @@ public abstract class VideoSettingsLegacy1182Mixin extends OptionsSubScreen {
     @WrapOperation(method = "addOptions", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/components/OptionsList;addSmall([Lnet/minecraft/client/OptionInstance;)V"))
     private void lc$replacedOptions(OptionsList list, OptionInstance<?>[] all, Operation<Void> original) {
-        VideoOptions1182.addSmall(this.options, all, some -> original.call(list, some), list::addSmall);
+        VideoOptions1182.addSmall(this.options, all, old -> {
+            this.lc$addOptions(list, old);
+            this.lc$addOptions1182(list, VideoOptions1182.answered());
+        }, some -> original.call(list, some), list::addSmall);
+    }
+
+    /** The old {@code list.addSmall(options)} for hooks of mods for 1.16.5 and older. */
+    @Unique
+    private void lc$addOptions(OptionsList list, Option1165[] options) {
+        VideoOptions1182.ask(list, options);
+    }
+
+    /** The same for mods of 1.17 to 1.18.2. */
+    @Unique
+    private void lc$addOptions1182(OptionsList list, Option1165[] options) {
+        VideoOptions1182.ask1182(list, options);
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"))

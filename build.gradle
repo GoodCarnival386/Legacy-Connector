@@ -452,6 +452,7 @@ dependencies {
     testImplementation 'com.google.code.gson:gson:2.10.1' // book json conversion tests (Gson is not on the test class path otherwise)
     testImplementation project(':loader') // SwitchRegistryTest: the loader's LoaderFlags go into the same documentation page as the runtime's Flags
     testImplementation "mezz.jei:jei-1.21.1-neoforge-api:${jei_version}" // Jei1122ApiTest: the bridge's classes link against the modern JEI API
+    testImplementation("dev.emi:emi-neoforge:${emi_version}") { transitive = false } // Emi1122Test: old plugins' recipes as EMI's own objects
     // InjectorTargetsKeepThisTest: full JEI builds whose methods our mixins inject into (19.70 reuses local 0 in FluidHelper.getTooltip); read as
     // files, never on the class path
     mixinTargetLibsJei1970('mezz.jei:jei-1.21.1-neoforge:19.70.0.469') { transitive = false }

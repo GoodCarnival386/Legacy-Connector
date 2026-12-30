@@ -97,6 +97,13 @@ public class WorldServer extends World {
     private org.kylebeep.legacyconnector.v1_7_10.bridge.ScheduledTicks1710.LiveSet mcc$tickSet;
     private org.kylebeep.legacyconnector.v1_7_10.bridge.ScheduledTicks1710.DueList mcc$dueList;
 
+    /** The spawner of this world, which mods ask for an extra pass. */
+    protected final SpawnerAnimals animalSpawner = new SpawnerAnimals();
+
+    final net.minecraft.server.level.ServerLevel mcc$spawnLevel() {
+        return mcc$tickLevel();
+    }
+
     private net.minecraft.server.level.ServerLevel mcc$tickLevel() {
         return mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level ? level : null;
     }

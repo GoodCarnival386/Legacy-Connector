@@ -464,7 +464,10 @@ public final class ForgeEvents1122 {
             var view = entity(e.getEntity());
             if (view == null) return;
             int id = org.kylebeep.legacyconnector.v1_12_2.bridge.EventBridge1122.dimensionId(e.getDimension());
-            if (post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityTravelToDimensionEvent(view, id))) e.setCanceled(true);
+            if (post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityTravelToDimensionEvent(view, id))) {
+                e.setCanceled(true);
+                org.kylebeep.legacyconnector.core.entity.EndPortalAsks.oldModRefused(e.getEntity());
+            }
         });
         game.addListener((net.neoforged.neoforge.event.entity.player.AdvancementEvent.AdvancementEarnEvent e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.AdvancementEvent.class)) return;
