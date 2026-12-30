@@ -358,7 +358,7 @@ public final class CoremodAddedFields {
         String c = owner;
         for (int depth = 0; c != null && depth < 64; depth++) {
             Map<String, Added> added = applied.get(supers.game(c));
-            if (added != null && added.containsKey(id)) return c;
+            if (added != null && added.containsKey(id)) return supers.game(c); // the name its value is kept under
             if (supers.declares(c, name, desc)) return null; // the mod's class declares the field itself
             c = supers.of(c);
         }
