@@ -232,4 +232,68 @@ class TilesSwappedAtUnloadTest {
         state.onRemove(level, IN, OUT, false);
         assertEquals(List.of("broke", "broke"), broke);
     }
+
+    /** The chunk comes back from its file: the old block and a new tile entity with what was saved before the unload. */
+    private ChestBlockEntity comesBack(BlocksLevel in, String onDisk) throws ReflectiveOperationException {
+        var again = new ChestBlockEntity(IN, LIT);
+        again.setLootTable(table(onDisk));
+        going.getSection(going.getSectionIndex(70)).setBlockState(3, 70 & 15, 5, LIT);
+        Allocated.set(going, ChunkAccess.class, "blockEntities", new HashMap<>(Map.of(IN, again)));
+        Allocated.set(going, LevelChunk.class, "level", in);
+        in.madeTiles.put(IN, again);
+        try {
+            var handOver = DeferredGenWrites.class.getDeclaredMethod("handOver", ServerLevel.class, LevelChunk.class);
+            handOver.setAccessible(true);
+            handOver.invoke(null, in, going);
+        } catch (NoSuchMethodException withoutTheRepair) {
+            // nothing hears of the chunk's load: the assertions say what that costs
+        }
+        return again;
+    }
+
+    private void swapsHolding(String table) {
+        leaving(() -> {
+            tile.setLootTable(table(table));
+            NeighbourUpdates.setBlock(level, IN, OUT, 3);
+            UnloadingChunk.tileSet(level, IN);
+        });
+    }
+
+    @Test
+    void whatIsDoneWhileTheSwapWaitsStays() throws Exception {
+        swapsHolding("held");
+        var back = comesBack(level, "on_disk");
+        assertEquals(table("held"), back.getLootTable(), "the tile entity that stands there has it at once");
+        back.setLootTable(table("used"));
+        load(level);
+        holds(level, "used");
+        assertEquals(List.of(true), quiet);
+    }
+
+    @Test
+    void aBlockBrokenWhileTheSwapWaitsIsNotBuiltAgain() throws Exception {
+        swapsHolding("held");
+        comesBack(level, "on_disk");
+        level.madeTiles.remove(IN);
+        level.put(IN, Blocks.AIR.defaultBlockState());
+        load(level);
+        assertSame(Blocks.AIR.defaultBlockState(), level.getBlockState(IN));
+    }
+
+    @Test
+    void afterARestartTheContentsAreNotHandedOverTwice() throws Exception {
+        swapsHolding("held");
+        comesBack(level, "on_disk");
+        var saved = saved(level);
+        assertEquals(1, saved.size());
+        var next = newLevel();
+        DeferredGenWrites.whenLoadedAgain(next, IN, OUT);
+        var restore = DeferredGenWrites.class.getDeclaredMethod("restoreTiles", ServerLevel.class, ListTag.class, HolderLookup.Provider.class);
+        restore.setAccessible(true);
+        restore.invoke(null, next, saved, next.registryAccess());
+        var back = comesBack(next, "used"); // the chunk was saved with what was done before the restart
+        assertEquals(table("used"), back.getLootTable());
+        load(next);
+        holds(next, "used");
+    }
 }
