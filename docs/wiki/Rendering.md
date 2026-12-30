@@ -450,12 +450,12 @@ missing or does nothing; the few that may do nothing stand with their reason in 
 | `glPixelTransfer*`, `glPixelMap*`, `GL_COLOR_INDEX` | `PixelTransfer`, on the processor, only while one of them is set |
 | `glPixelStore*`, the unpack half | `PixelTransfer.Store`: what the mod set, not what the uploads of the game leave in the driver |
 | `glMap*`, `glMapGrid*`, `glEval*` | `Evaluators`, into the immediate mode |
-| `glEdgeFlag*`, `glPolygonMode(GL_LINE)` | `LegacyVertices` leaves the marked edges out; a polygon is its outline |
+| `glEdgeFlag*`, `glPolygonMode` | `LegacyVertices` draws the edges or the corners, without the marked ones; a polygon is its outline |
 
 Limits: the secondary colour and the fog coordinate are one value for a draw, not one per corner. Pixels at the raster position are drawn
 without fog and texture. A read into a pixel buffer object, or as a signed or packed type, comes without `glPixelTransfer`,
 and so does a copy into a texture that holds depth and stencil in one.
-`glPolygonMode(GL_POINT)` still fills. Extensions of one maker (NV, ATI, APPLE) are reported as not there, as on a card
+With different `glPolygonMode` for the two faces, all are drawn as the front ones, or as the back ones while the front is culled. Extensions of one maker (NV, ATI, APPLE) are reported as not there, as on a card
 of another maker; a mod asks for them before it uses them.
 
 ## Colored block light (RPLE colors for Colorful Lighting)

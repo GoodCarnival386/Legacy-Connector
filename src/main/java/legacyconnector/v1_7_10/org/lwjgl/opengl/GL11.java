@@ -1117,11 +1117,11 @@ public class GL11 extends GL11Guard {
 
     private static int mcc$listBase;
 
-    /** Legacy geometry is drawn in batches later, so the real polygon mode would not apply to it: line mode is emulated. */
+    /** Legacy geometry is drawn in batches later, so the real polygon mode would not apply to it: it is emulated. */
     public static void glPolygonMode(int face, int mode) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glPolygonMode", face, mode);
         if (DisplayLists.recording() && DisplayLists.record(() -> glPolygonMode(face, mode))) return;
-        RenderContext.setLineMode(mode == 0x1B01); // GL_LINE
+        RenderContext.mcc$polygonMode(face, mode);
     }
 
     /** Offset added to every id {@code glCallLists} calls. */
