@@ -26,6 +26,9 @@ public final class LegacyPartEntity extends PartEntity<Entity> {
 
         boolean pickable();
 
+        /** The margin the crosshair finds the part in around its box: the old getCollisionBorderSize. */
+        float border();
+
         boolean hurt(DamageSource source, float amount);
 
         /** A right click on the part; the old games called the part's own method. */
@@ -121,6 +124,15 @@ public final class LegacyPartEntity extends PartEntity<Entity> {
             return !getParent().isRemoved() && face.stands() && face.pickable();
         } catch (RuntimeException | LinkageError e) {
             return false;
+        }
+    }
+
+    @Override
+    public float getPickRadius() {
+        try {
+            return face.border();
+        } catch (RuntimeException | LinkageError e) {
+            return 0.0F;
         }
     }
 
