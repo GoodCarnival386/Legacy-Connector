@@ -821,21 +821,6 @@ public final class EventBridge1122 {
             if (LOG.isDebugEnabled()) LOG.debug("ItemTossEvent: canceled by a legacy handler={}", canceled);
             if (canceled) e.setCanceled(true);
         });
-        // Forge 1.12.2's EntityItem asked before it let an item despawn; a mod's own item entity asks by itself (ForgeEventFactory), then NeoForge
-        bus.addListener((net.neoforged.neoforge.event.entity.item.ItemExpireEvent e) -> {
-            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.item.ItemExpireEvent.class)) return;
-            var modern = e.getEntity();
-            // Forge posted nothing for an empty stack
-            if (modern instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122 || modern.getItem().isEmpty()) return;
-            if (!(EntityBridge1122.wrap(modern) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem item)) return;
-            var legacy = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.item.ItemExpireEvent(item,
-                    modern.getItem().getEntityLifespan(modern.level()));
-            if (!post(legacy) || legacy.getExtraLife() < 0) return; // not cancelled: it goes, as far as the old game is concerned
-            // cancelled with no time added, 1.12.2 kept the item and asked again next tick; NeoForge needs one tick added for that
-            int extra = Math.min(legacy.getExtraLife(), Short.MAX_VALUE); // the game adds it to the lifespan before it caps the sum
-            if (extra > 0) e.addExtraLife(extra);
-            else if (e.getExtraLife() <= 0) e.addExtraLife(1);
-        });
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Post e) ->
                 Pickups1122.tell(e.getPlayer(), e.getItemEntity(), e.getOriginalStack(), e.getCurrentStack(), EventBridge1122::post));
     }
