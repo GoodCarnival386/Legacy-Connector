@@ -688,6 +688,7 @@
     "LivingAttackEvent1201Mixin", "PlayerAttackEvent1201Mixin"
   ],
   "client": [
+    "LegacySlotHover1122Mixin",
     "ClientPassengerTickMixin", "NativeImageOtherFormatsMixin", "ResourcePackPictureMixin",
     "ScreenCloseLegacyMixin", "GlStateManagerDepthBlitMixin",
     "EmptyHandClickMixin",

@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_12_2.adapter;
 
 import org.kylebeep.legacyconnector.core.degraded.LegacyCall;
+import org.kylebeep.legacyconnector.util.MergedHandlers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -1536,14 +1537,34 @@ public final class Legacy1122BlockCore {
             try {
                 float hardness = legacy.getBlockHardness(state(state), world(level), pos(pos));
                 if (hardness < 0.0F) return 0.0F;
-                boolean harvests = net.neoforged.neoforge.event.EventHooks.doPlayerHarvestCheck(player, state, level, pos);
+                Boolean hooked = hookedHarvest(state, level, pos, player);
+                boolean harvests = hooked != null ? hooked : net.neoforged.neoforge.event.EventHooks.doPlayerHarvestCheck(player, state, level, pos);
                 return player.getDigSpeed(state, pos) / hardness / (harvests ? 30.0F : 100.0F);
             } catch (RuntimeException | LinkageError e) {
                 LegacyCall.failed("getDestroyProgress", legacy, e, null);
                 failure("getBlockHardness", e);
             }
         }
-        return host.mcc$super$getDestroyProgress(state, player, getter, pos);
+        float progress = host.mcc$super$getDestroyProgress(state, player, getter, pos);
+        // 1.12 chose the speed by ForgeHooks' rule; the game's progress was made with its own answer
+        Boolean hooked = progress > 0.0F ? hookedHarvest(state, getter, pos, player) : null;
+        return hooked == null ? progress : HarvestSpeed.of(progress, hooked, net.neoforged.neoforge.event.EventHooks.doPlayerHarvestCheck(player, state, getter, pos));
+    }
+
+    /**
+     * Forge's {@code ForgeHooks.canHarvestBlock}, asked only when a mod's mixin added a handler to that class (without one it answers what the
+     * game answers); null otherwise, or away from the block's own place in a level.
+     */
+    private Boolean hookedHarvest(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos, Player player) {
+        if (player == null || !(getter instanceof Level level) || !MergedHandlers.in(legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.class)
+                || level.getBlockState(pos) != state) return null;
+        try {
+            return legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.canHarvestBlock(legacy, player(player), world(level), pos(pos));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("canHarvestBlock", legacy, e, null);
+            failure("ForgeHooks.canHarvestBlock", e);
+            return null;
+        }
     }
 
     /** Forge's per-block rule of who gets the drops: IC2's cables are metal that any hand harvests. */
@@ -1557,7 +1578,8 @@ public final class Legacy1122BlockCore {
                 failure("canHarvestBlock", e);
             }
         }
-        return host.mcc$super$canHarvestBlock(state, getter, pos, player);
+        Boolean hooked = hookedHarvest(state, getter, pos, player);
+        return hooked != null ? hooked : host.mcc$super$canHarvestBlock(state, getter, pos, player);
     }
 
     /** Forge's {@code isFireSource}: fire on top of the block (peat, netherrack-likes) burns on without fuel. */

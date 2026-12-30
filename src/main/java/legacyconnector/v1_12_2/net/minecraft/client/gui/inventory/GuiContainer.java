@@ -196,6 +196,11 @@ public abstract class GuiContainer extends GuiScreen implements org.kylebeep.leg
         return pointX >= rectX - 1 && pointX < rectX + rectWidth + 1 && pointY >= rectY - 1 && pointY < rectY + rectHeight + 1;
     }
 
+    /** {@link #isMouseOverSlot} for the hosting screen. */
+    public final boolean mcc$overSlot(Slot slot, int mouseX, int mouseY) {
+        return isMouseOverSlot(slot, mouseX, mouseY);
+    }
+
     protected Slot getSlotAtPosition(int x, int y) {
         for (Slot s : inventorySlots.inventorySlots) if (isMouseOverSlot(s, x, y) && s.isEnabled()) return s;
         return null;

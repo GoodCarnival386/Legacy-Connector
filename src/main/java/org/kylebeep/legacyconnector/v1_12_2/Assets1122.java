@@ -4199,6 +4199,15 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             modelPath = VANILLA_MODEL_RENAMES.get(modelPath);
             model = "minecraft:" + modelPath;
         }
+        // a variant with a "type" of the mod's own: its reader of that type could name a model at the root of models/, where the game's own
+        // variants only ever mean block/. Taken only when there is no file under block/ and there is one at the root
+        if (source.has("type") && !modelNs.equals("minecraft") && modelPath.startsWith("block/")) {
+            String bare = modelPath.substring(6);
+            if (!modelExists(modelNs, modelPath) && modelExists(modelNs, bare)) {
+                modelPath = bare;
+                model = modelNs + ":" + bare;
+            }
+        }
         if (ObjAssets1122.isObj(model)) {
             // a Forge OBJ model: NeoForge's OBJ loader draws it (with the variant's texture overrides and flip-v)
             if (!modelNs.equals("minecraft") && !resourceExists("assets/" + modelNs + "/models/" + modelPath)) return null;
