@@ -69,6 +69,41 @@ class KeptRegionReadsTest {
         assertSame(Blocks.GOLD_BLOCK.defaultBlockState(), onItsOwnThread(() -> kept.mcc$state(AT)));
     }
 
+    /** A chest of the live world where the region had the chunk. */
+    private static GenRegionForTests overAChest() throws ReflectiveOperationException {
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        blocks.put(AT, Blocks.CHEST.defaultBlockState());
+        var region = region().over(BlocksLevel.of(blocks).withServer());
+        Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> tiles = new HashMap<>();
+        tiles.put(AT, new net.minecraft.world.level.block.entity.ChestBlockEntity(AT, Blocks.CHEST.defaultBlockState()));
+        org.kylebeep.legacyconnector.Allocated.set(RegionChunks.letGo(region, 0, 0), net.minecraft.world.level.chunk.ChunkAccess.class, "blockEntities", tiles);
+        return region;
+    }
+
+    @Test
+    void aTileEntityIsTheLiveWorldsIn1710() throws Exception {
+        var kept = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(overAChest());
+        assertTrue(onItsOwnThread(() -> kept.getTileEntity(3, 40, 5)) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest);
+        assertNull(onItsOwnThread(() -> kept.getTileEntity(4, 40, 5)));
+    }
+
+    @Test
+    void aTileEntityIsTheLiveWorldsIn1122() throws Exception {
+        var kept = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(overAChest());
+        assertTrue(onItsOwnThread(() -> kept.getTileEntity(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(3, 40, 5)))
+                instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityChest);
+        assertNull(onItsOwnThread(() -> kept.getTileEntity(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(4, 40, 5))));
+    }
+
+    /** The region has neither the water nor the light to answer from, and is not asked for them. */
+    @Test
+    void nothingFreezesOrSnowsInAFinishedRegionIn1122() throws Exception {
+        var kept = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(overAChest());
+        var at = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(3, 40, 5);
+        assertFalse(onItsOwnThread(() -> kept.canBlockFreezeBody(at, false)));
+        assertFalse(onItsOwnThread(() -> kept.canSnowAtBody(at, true)));
+    }
+
     @Test
     void aRunningRegionAnswersForItself() throws Exception {
         var region = region();

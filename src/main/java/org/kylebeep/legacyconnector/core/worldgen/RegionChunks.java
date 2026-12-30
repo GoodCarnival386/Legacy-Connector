@@ -56,6 +56,15 @@ public final class RegionChunks {
     }
 
     /**
+     * The block entity that stands there in a chunk the game has let go of ({@link #letGo}), or null. Only what is there: nothing is made and nothing waits,
+     * as the read comes from a thread of the mod's own.
+     */
+    public static net.minecraft.world.level.block.entity.BlockEntity keptTile(net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos pos) {
+        var chunk = letGo(level, pos.getX() >> 4, pos.getZ() >> 4);
+        return chunk == null ? null : chunk.getBlockEntities().get(pos);
+    }
+
+    /**
      * Whether a generation step may write into the chunk: one beside the region's centre, and with a population that runs in another chunk's step
      * ({@link LatePopulation}) one that step holds. Blocks for any other chunk wait for it, and what is read there comes from {@code GenerationFarReads}.
      */

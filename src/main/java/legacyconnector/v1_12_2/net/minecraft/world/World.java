@@ -2427,6 +2427,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return deferredTile(p, pos);
         }
         if (acc() == null || unloaded(p)) return null;
+        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(acc(), p.getX(), p.getZ())) { // a region a mod kept: 1.12 had the live world there
+            var kept = org.kylebeep.legacyconnector.core.worldgen.RegionChunks.keptTile(acc(), p);
+            return kept instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l ? l.legacy()
+                    : org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.view(this, kept);
+        }
         if (acc() instanceof ServerLevel sl && !sl.getServer().isSameThread()) {
             var holder = org.kylebeep.legacyconnector.core.ReadyChunks.holder(sl, p.getX() >> 4, p.getZ() >> 4);
             var chunk = holder == null ? null : holder.getTickingChunk();
@@ -3347,6 +3352,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public boolean canBlockFreezeBody(BlockPos pos, boolean noWaterAdj) {
         if (mcc$full() == null) return false;
         var p = modern(pos);
+        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(acc(), p.getX(), p.getZ())) return false; // its water and light can't be read
         return acc().getBiome(p).value().shouldFreeze(acc(), p, !noWaterAdj);
     }
 
@@ -3357,6 +3363,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public boolean canSnowAtBody(BlockPos pos, boolean checkLight) {
         if (mcc$full() == null) return false;
         var p = modern(pos);
+        if (checkLight && org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(acc(), p.getX(), p.getZ())) return false;
         return org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122.worldAnswer(
                 org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122.SNOW_AT, this, pos,
                 checkLight ? acc().getBiome(p).value().shouldSnow(acc(), p) : acc().getBiome(p).value().coldEnoughToSnow(p)); // without the light: the cold alone
