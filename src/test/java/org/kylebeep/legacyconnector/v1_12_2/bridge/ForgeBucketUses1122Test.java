@@ -6,6 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
 import legacyconnector.v1_12_2.net.minecraft.block.BlockDispenser;
 import legacyconnector.v1_12_2.net.minecraft.init.Items;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
@@ -17,7 +24,9 @@ import legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack;
 import legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil;
 import legacyconnector.v1_12_2.net.minecraftforge.fluids.UniversalBucket;
 import net.minecraft.world.level.block.DispenserBlock;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.GameForTests;
 
@@ -26,6 +35,43 @@ class ForgeBucketUses1122Test {
     @BeforeAll
     static void boot() {
         GameForTests.boot();
+    }
+
+    /** What the fluid registry held before a test, by field: the next test class finds none of these fluids in it. */
+    private final Map<Field, Object> before = new HashMap<>();
+
+    @BeforeEach
+    void noteTheFluids() throws IllegalAccessException {
+        for (Field field : FluidRegistry.class.getDeclaredFields()) {
+            if (!Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) continue;
+            field.setAccessible(true);
+            Object value = field.get(null);
+            if (value instanceof Map<?, ?> map) before.put(field, new LinkedHashMap<>(map));
+            else if (value instanceof Set<?> set) before.put(field, new LinkedHashSet<>(set));
+            else if (!Modifier.isFinal(field.getModifiers())) before.put(field, value);
+        }
+    }
+
+    @AfterEach
+    @SuppressWarnings("unchecked")
+    void takeTheFluidsOutAgain() throws IllegalAccessException {
+        for (var entry : before.entrySet()) {
+            Field field = entry.getKey();
+            Object was = entry.getValue(), now = field.get(null);
+            if (Modifier.isFinal(field.getModifiers()) || field.getName().equals("bucketFluids")) {
+                if (was instanceof Map<?, ?> map) {
+                    ((Map<Object, Object>) now).clear();
+                    ((Map<Object, Object>) now).putAll(map);
+                } else if (was instanceof Set<?> set) {
+                    ((Set<Object>) now).clear();
+                    ((Set<Object>) now).addAll(set);
+                }
+            } else if (was == null || field.getType().isPrimitive() || was instanceof Set<?>) {
+                field.set(null, was);
+            } else {
+                field.set(null, null); // a table made on demand
+            }
+        }
     }
 
     private static Fluid milk() {
