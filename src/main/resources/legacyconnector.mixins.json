@@ -499,6 +499,7 @@
     "EntityMoveHookMixin",
     "FoodDataHookMixin1122",
     "LevelDatLegacyKeysMixin1122",
+    "PlayerDataVersions1122Mixin",
     "PlayerFoodOwnerMixin",
     "PlayerExhaustionHookMixin",
     "BlockHarvestExhaustionHookMixin",
