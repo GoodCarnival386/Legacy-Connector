@@ -27,4 +27,25 @@ class BeeTrackersTest {
         WorldStateReset.clientLoggedOut();
         assertNotSame(found, trackers.of(player), "a player who leaves another one's server");
     }
+
+    /** The bee root mods ask is the one that forgets. */
+    @Test
+    void ofTheBeeRoot() {
+        var before = legacyconnector.v1_7_10.forestry.api.genetics.AlleleManager.alleleRegistry;
+        BeeRoot root;
+        try {
+            legacyconnector.v1_7_10.forestry.api.genetics.AlleleManager.alleleRegistry = new AlleleRegistry();
+            root = new BeeRoot();
+        } finally {
+            legacyconnector.v1_7_10.forestry.api.genetics.AlleleManager.alleleRegistry = before;
+        }
+        var player = new GameProfile(new UUID(3, 4), "Other");
+        var found = root.getBreedingTracker(null, player);
+        root.setBeekeepingMode(null, "HARD");
+        assertSame(found, root.getBreedingTracker(null, player));
+        assertSame(root.getBeekeepingMode("HARD"), root.getBeekeepingMode((legacyconnector.v1_7_10.net.minecraft.world.World) null));
+        WorldStateReset.serverStopped();
+        assertNotSame(found, root.getBreedingTracker(null, player));
+        assertSame(root.getBeekeepingMode("NORMAL"), root.getBeekeepingMode((legacyconnector.v1_7_10.net.minecraft.world.World) null));
+    }
 }
