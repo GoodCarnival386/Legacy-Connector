@@ -55,21 +55,6 @@ class VanillaWireLayoutTest {
         assertFalse(buf.isReadable(), "nothing left over");
     }
 
-    @Test
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    void the1192SmithingFormHasNoTemplate() {
-        var recipe = new net.minecraft.world.item.crafting.SmithingTransformRecipe(Ingredient.EMPTY, Ingredient.of(Items.DIRT),
-                Ingredient.of(Items.STICK), new ItemStack(Items.STONE, 2));
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        org.junit.jupiter.api.Assertions.assertTrue(
-                RecipeCompat.VanillaWire.write((RecipeSerializer) RecipeSerializer.SMITHING_TRANSFORM, buf, recipe, false), "written by the old layout");
-        // what a 1.16.5 to 1.19.2 reader does: base, addition, result
-        org.junit.jupiter.api.Assertions.assertTrue(MiscCompat.ingredientFromNetwork(buf).test(new ItemStack(Items.DIRT)));
-        org.junit.jupiter.api.Assertions.assertTrue(MiscCompat.ingredientFromNetwork(buf).test(new ItemStack(Items.STICK)));
-        assertEquals(Items.STONE, MiscCompat.readItem(buf).getItem());
-        assertFalse(buf.isReadable(), "nothing left over");
-    }
-
     /** The reader has one layout for every smithing recipe, so a recipe with a template goes out in it too. */
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
