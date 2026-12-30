@@ -133,6 +133,12 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
         private OfBlocks chunk;
 
+        /** No generator: the land is what the test put there. */
+        @Override
+        public net.minecraft.world.level.chunk.ChunkGenerator getGenerator() {
+            return null;
+        }
+
         @Override
         public net.minecraft.server.level.ChunkHolder getVisibleChunkIfPresent(long pos) {
             return null;
