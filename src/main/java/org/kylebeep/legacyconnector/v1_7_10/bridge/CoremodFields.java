@@ -392,12 +392,18 @@ public final class CoremodFields {
                         || get.getParameterTypes()[0] != owner) continue;
                 String name = get.getName().substring("mcc$get$".length());
                 Class<?> type = get.getReturnType();
+                java.lang.reflect.Method set = null;
+                for (java.lang.reflect.Method m : methods) {
+                    if (m.getName().equals("mcc$set$" + name) && java.lang.reflect.Modifier.isStatic(m.getModifiers()) && m.getParameterCount() == 2
+                            && m.getParameterTypes()[0] == owner && m.getParameterTypes()[1] == type) set = m;
+                }
                 Spec spec = new Spec(legacyName(owner), name, type.isPrimitive() ? type.descriptorString() : "Ljava/lang/Object;", java.lang.reflect.Modifier.PUBLIC, null, null);
                 try {
                     Field f = Slot.class.getDeclaredField(slot(spec.desc()));
                     get.setAccessible(true);
+                    if (set != null) set.setAccessible(true);
                     PLACEHOLDERS.put(f, spec);
-                    LIVE.put(f, new Live(owner, false, get, null));
+                    LIVE.put(f, new Live(owner, false, get, set));
                     out.put(name, f);
                 } catch (NoSuchFieldException e) {
                     throw new IllegalStateException(e);
@@ -408,8 +414,8 @@ public final class CoremodFields {
     };
 
     /**
-     * As {@link #facade}, for a field each object had before 1.7 ({@code NetClientHandler.netManager}): a stand-in that reads it, or null. Only its type and its
-     * value are asked for; a mod is not handed it.
+     * As {@link #facade}, for a field each object had before 1.7 ({@code NetClientHandler.netManager}): a stand-in that reads and writes it, or null. A mod
+     * is not handed it.
      */
     public static Field facadeOfObject(Class<?> owner, String name) {
         return owner == null || name == null ? null : OBJECT_FIELDS.get(owner).get(name);
