@@ -225,7 +225,7 @@ public class RenderBiped extends RenderLiving {
                         .func_152674_a(-0.5F, 0.0F, -0.5F, 1, 180.0F, head.getItemDamage(), profile);
             } else {
                 var modern = head.mcc$modern();
-                if (modern == null || modern.isEmpty()) return;
+                if (modern == null || modern.isEmpty() || org.kylebeep.legacyconnector.v1_7_10.client.LegacyArmorLayer.notOnHeads(modern.getItem())) return;
                 var mc = net.minecraft.client.Minecraft.getInstance();
                 // into the modern head layer's space: y up, the head's centre (as CustomHeadLayer places the HEAD transform)
                 RenderContext.translate(0.0F, -0.25F, 0.0F);

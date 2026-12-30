@@ -59,6 +59,27 @@ final class ThirdPersonPose {
         }
     }
 
+    /** The block on a head: from the modern head layer's place back to the head's joint, then as {@code renderEquippedItems} of RenderPlayer and RenderBiped. */
+    static void head(PoseStack pose, net.minecraft.world.item.ItemStack stack, Item item, boolean block3d) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var applied = new PoseStack();
+        mc.getItemRenderer().getModel(stack, mc.level, null, 0).applyTransform(ItemDisplayContext.HEAD, applied, false);
+        applied.translate(-0.5F, -0.5F, -0.5F);
+        pose.mulPose(new Matrix4f(applied.last().pose()).invert());
+        fromHead(pose, block3d || isBlockIn3d(item));
+    }
+
+    /** From where CustomHeadLayer draws the model (a quarter block up, half turned, 0.625 and y up). */
+    static void fromHead(PoseStack pose, boolean block3d) {
+        if (block3d) {
+            pose.mulPose(Axis.YP.rotationDegrees(90.0F));
+        } else {
+            pose.scale(1.6F, -1.6F, -1.6F);
+            pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+            pose.translate(0.0F, 0.25F, 0.0F);
+        }
+    }
+
     private static boolean isBlockIn3d(Item item) {
         if (!(item instanceof ItemBlock ib)) return false;
         Block block = ib.mcc$block();

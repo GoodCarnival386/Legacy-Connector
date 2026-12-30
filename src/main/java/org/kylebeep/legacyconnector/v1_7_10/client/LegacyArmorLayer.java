@@ -171,6 +171,12 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
                 && armor.armorType == legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.HEAD;
     }
 
+    /** A 1.7.10 item that is no block: on a head that game drew only blocks, skulls and armor. */
+    public static boolean notOnHeads(net.minecraft.world.item.Item item) {
+        return item instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyItemHolder holder && holder.legacyItem() != null
+                && !(holder.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock);
+    }
+
     private static ResourceLocation defaultTexture(ItemArmor armor, int slot, String suffix) {
         String prefix = legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$armourPrefix(armor.renderIndex);
         int layer = slot == 2 ? 2 : 1;
