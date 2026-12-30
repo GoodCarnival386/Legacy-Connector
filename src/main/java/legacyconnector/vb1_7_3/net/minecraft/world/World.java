@@ -1172,8 +1172,20 @@ public class World implements BlockView {
         for(Object object:players)if(object instanceof legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity player&&name.equalsIgnoreCase(player.name))return player;
         return null;
     }
-    /** Beta's {@code markBlocksDirty}: render invalidation of a block range; the modern chunk renderer re-meshes on block updates, so there is nothing to queue. */
-    public void setBlocksDirty(int x0,int y0,int z0,int x1,int y1,int z1){}
+    /** Beta's {@code markBlocksDirty}: the renderer draws the blocks of the range anew (their look may hang on tile data alone, which changes no block). */
+    public void setBlocksDirty(int x0,int y0,int z0,int x1,int y1,int z1){
+        if(mcc$level==null||GENERATION.get()!=null)return; // nothing of a chunk in the making is drawn
+        y0=Math.max(y0,mcc$level.getMinBuildHeight());y1=Math.min(y1,mcc$level.getMaxBuildHeight()-1);
+        for(int cx=x0>>4;cx<=x1>>4;cx++)for(int cz=z0>>4;cz<=z1>>4;cz++){
+            if(!mcc$level.hasChunk(cx,cz))continue;
+            for(int x=Math.max(x0,cx<<4);x<=Math.min(x1,(cx<<4)+15);x++)for(int z=Math.max(z0,cz<<4);z<=Math.min(z1,(cz<<4)+15);z++)
+                for(int y=y0;y<=y1;y++)if(!state(x,y,z).isAir())blockUpdateEvent(x,y,z);
+        }
+    }
+    /** Beta's {@code markBlocksDirtyVertical}: a column between two heights, given in either order. */
+    public void setBlocksDirty(int x,int z,int y0,int y1){
+        setBlocksDirty(x,Math.min(y0,y1),z,x,Math.max(y0,y1),z);
+    }
     public legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity getClosestPlayer(double x,double y,double z,double range) {
         legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity closest=null;
         double best=range<0?Double.POSITIVE_INFINITY:range*range;
