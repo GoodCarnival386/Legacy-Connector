@@ -54,7 +54,8 @@ public record OldChestDraws(int min, int max, int weight, int slots) {
     /** The part of the drawn stacks that no later one replaced. */
     private double kept() {
         double drawn = 0, left = 0;
-        for (int n = Math.max(0, min); n <= last(); n++) {
+        int last = last();
+        for (long n = Math.max(1, min); n <= last; n++) {
             drawn += n;
             left += slots * (1 - Math.pow(1 - 1.0 / slots, n));
         }
@@ -74,8 +75,13 @@ public record OldChestDraws(int min, int max, int weight, int slots) {
         return pool.setRolls(min < last() ? UniformGenerator.between(min, last()) : ConstantValue.exactly(min)).build();
     }
 
-    /** Stacks of the mods' items in a chest on average, for the log. */
+    /** Stacks of the mods' items in a chest on average, based on their registered weights, for the log. */
     public double perChest(int items) {
-        return items == 0 ? 0 : (min + last()) / 2.0 * kept() * items / (weight + items);
+        int firstPositive = Math.max(1, min), last = last();
+        if (items == 0 || last < firstPositive) return 0;
+        // A nonpositive draw count leaves the chest empty, but is still a possible outcome of the roll.
+        double positiveShare = (last - (double) firstPositive + 1) / (last - (double) min + 1);
+        double averageDraws = (firstPositive + (double) last) / 2 * positiveShare;
+        return averageDraws * kept() * items / (weight + (double) items);
     }
 }
