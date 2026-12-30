@@ -3274,20 +3274,22 @@ public final class InjectionRepair {
         String gone = callGone(idx, at);
         // a call with a W row is made in another shape: its wrapper is built once the selector has moved
         boolean condition = CallShape1201.WRAP_WITH_CONDITION.contains(injector);
-        if (gone != null && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || MODIFY_ARGS.equals(injector) || MODIFY_ARG.equals(injector) || condition)
+        if (gone != null && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || MODIFY_ARGS.equals(injector) || MODIFY_ARG.equals(injector) || condition
+                || CallShape1201.MODIFY_RECEIVER.equals(injector))
                 && callShapeNatural(injector, at, name) >= 0) gone = null;
         if (gone != null) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the call " + gone + " the injector hooks is not made there");
         int natural = switch (injector) {
             case MODIFY_CONSTANT, MODIFY_ARGS, MODIFY_EXPRESSION, MODIFY_RETURN -> 1;
             case MODIFY_ARG -> ha.length == 1 ? 1 : invokeNatural(idx, at, false);
-            case REDIRECT -> invokeNatural(idx, at, true);
+            case REDIRECT, CallShape1201.MODIFY_RECEIVER -> invokeNatural(idx, at, true);
             case WRAP_OPERATION -> {
                 int n = invokeNatural(idx, at, true);
                 yield n < 0 ? -1 : n + 1;
             }
             default -> -1;
         };
-        if (natural < 0 && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || condition)) natural = callShapeNatural(injector, at, name);
+        if (natural < 0 && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || condition || CallShape1201.MODIFY_RECEIVER.equals(injector)))
+            natural = callShapeNatural(injector, at, name);
         // a condition's wrapper hands over the call's own values only
         if (condition && ha.length != natural) return null;
         if (natural < 0 && WRAP_OPERATION.equals(injector)) natural = bareNewNatural(idx, at, ha);
@@ -3990,7 +3992,7 @@ public final class InjectionRepair {
     private static boolean callShape(ClassNode node, MethodNode handler, AnnotationNode injector, String id, HostIndex idx, Counts counts) {
         if (!CallShape1201.WRAP_OPERATION.equals(injector.desc) && !CallShape1201.REDIRECT.equals(injector.desc)
                 && !CallShape1201.MODIFY_EXPRESSION.equals(injector.desc) && !CallShape1201.MODIFY_ARG.equals(injector.desc) && !MODIFY_ARGS.equals(injector.desc)
-                && !CallShape1201.WRAP_WITH_CONDITION.contains(injector.desc) || injector.values == null) return false;
+                && !CallShape1201.WRAP_WITH_CONDITION.contains(injector.desc) && !CallShape1201.MODIFY_RECEIVER.equals(injector.desc) || injector.values == null) return false;
         AnnotationNode at = null;
         for (int i = 0; i + 1 < injector.values.size(); i += 2) {
             if (!"at".equals(injector.values.get(i))) continue;
@@ -4078,6 +4080,7 @@ public final class InjectionRepair {
         if (m == null || !m.matches() || m.group(3) == null) return -1;
         CallShape1201.Row row = TargetRemap.callShape(m.group(1), m.group(2), m.group(3));
         if (row == null || row.scope() != null && (scopeMethod == null || !List.of(row.scope().split("\\+")).contains(scopeMethod))) return -1;
+        if (!CallShape1201.serves(injector, m.group(3), row)) return -1;
         int n = (row.oldStatic() ? 0 : 1) + (m.group(3).startsWith(":") ? 0 : Type.getArgumentTypes(m.group(3)).length);
         return WRAP_OPERATION.equals(injector) ? n + 1 : n;
     }
