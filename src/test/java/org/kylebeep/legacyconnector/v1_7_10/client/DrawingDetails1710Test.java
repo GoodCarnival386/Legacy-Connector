@@ -88,14 +88,13 @@ class DrawingDetails1710Test {
 
     @Test
     void theBrightnessOfASavedDrawIsItsLastWord() {
-        Tessellator t = Tessellator.mcc$get$instance();
+        Tessellator t = new Tessellator();
         t.startDrawingQuads();
         t.setBrightness(0x00F00050);
         for (int i = 0; i < 4; i++) t.addVertexWithUV(i, i, 0, 0, 0);
         int[] raw = t.getVertexState(0, 0, 0).getRawBuffer();
         assertEquals(0x00F00050, raw[7]);
         assertEquals(0, raw[6]);
-        t.mcc$vertices().mcc$vertices().clear();
     }
 
     @Test

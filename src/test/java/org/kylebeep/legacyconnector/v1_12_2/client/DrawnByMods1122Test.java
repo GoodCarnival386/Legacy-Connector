@@ -13,7 +13,6 @@ import legacyconnector.v1_12_2.net.minecraft.client.particle.IParticleFactory;
 import legacyconnector.v1_12_2.net.minecraft.client.particle.ParticleCrit;
 import legacyconnector.v1_12_2.net.minecraft.client.particle.ParticleDigging;
 import legacyconnector.v1_12_2.net.minecraft.client.particle.ParticleManager;
-import legacyconnector.v1_12_2.net.minecraft.client.renderer.BlockModelRenderer;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.BlockModelShapes;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.BlockRendererDispatcher;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.BufferBuilder;
@@ -60,22 +59,6 @@ class DrawnByMods1122Test {
             return List.of(new BakedQuad(data, -1, only, null, shaded, DefaultVertexFormats.BLOCK));
         };
         return proxy(IBakedModel.class, java.util.Map.of("getQuads", quads));
-    }
-
-    private static int red(EnumFacing side, boolean shaded) {
-        BufferBuilder buffer = new BufferBuilder(4096);
-        buffer.begin(7, DefaultVertexFormats.BLOCK);
-        new BlockModelRenderer(null).renderModelFlat(null, model(side, shaded, new ArrayList<>()), null, new BlockPos(0, 0, 0), buffer, false, 0L);
-        return buffer.getVertexState().getRawBuffer()[3] & 255;
-    }
-
-    @Test
-    void theSidesOfABlockAreDarker() {
-        assertEquals(255, red(EnumFacing.UP, true));
-        assertEquals(204, red(EnumFacing.NORTH, true), 1);
-        assertEquals(153, red(EnumFacing.WEST, true), 1);
-        assertEquals(127, red(EnumFacing.DOWN, true), 1);
-        assertEquals(255, red(EnumFacing.DOWN, false));
     }
 
     private static IBlockState extended;

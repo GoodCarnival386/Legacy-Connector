@@ -89,11 +89,6 @@ public class BlockModelRenderer {
                 float r = (color >> 16 & 255) / 255.0F, g = (color >> 8 & 255) / 255.0F, b = (color & 255) / 255.0F;
                 for (int i = 4; i >= 1; i--) buffer.putColorMultiplier(r, g, b, i);
             }
-            if (quad.shouldApplyDiffuseLighting() && quad.getFace() != null && buffer.getVertexFormat().hasColor()) {
-                // the darker sides and bottom of a block are in the vertices' colour: nothing shades them later
-                float shade = legacyconnector.v1_12_2.net.minecraftforge.client.model.pipeline.LightUtil.diffuseLight(quad.getFace());
-                for (int i = 4; i >= 1; i--) buffer.putColorMultiplier(shade, shade, shade, i);
-            }
             if (org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.QUAD_FLAT.listed()) org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.fire(org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.QUAD_FLAT, world, state, pos, buffer, quad, light); // coremod hook site (no-op unless listed)
         }
     }
