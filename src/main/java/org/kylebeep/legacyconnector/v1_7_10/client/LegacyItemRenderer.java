@@ -244,6 +244,13 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
     private static EntityItem framed;
     private static Object framedLevel;
 
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            framed = null; // both hold the world that was left
+            framedLevel = null;
+        });
+    }
+
     /**
      * An item in a frame whose renderer draws it: RenderItemFrame of 1.7.10 drew it as a dropped item 0.18 below the middle of the frame, with
      * {@code RenderItem.renderInFrame} set, by which a renderer tells a frame from the ground (a map shows its picture only there, an emblem no longer turns

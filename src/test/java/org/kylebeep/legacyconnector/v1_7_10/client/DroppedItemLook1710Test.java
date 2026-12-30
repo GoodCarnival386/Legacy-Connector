@@ -180,6 +180,19 @@ class DroppedItemLook1710Test {
     }
 
     @Test
+    void theFramedItemIsForgottenWithItsWorld() throws Exception {
+        var kept = LegacyItemRenderer.class.getDeclaredField("framed");
+        var level = LegacyItemRenderer.class.getDeclaredField("framedLevel");
+        kept.setAccessible(true);
+        level.setAccessible(true);
+        kept.set(null, dropped());
+        level.set(null, new Object());
+        org.kylebeep.legacyconnector.core.WorldStateReset.clientLoggedOut();
+        assertEquals(null, kept.get(null));
+        assertEquals(null, level.get(null));
+    }
+
+    @Test
     void aDropWithoutARendererIsTheGames() {
         MinecraftForgeClient.registerItemRenderer(item, null);
         assertFalse(LegacyItemRenderer.drawDropped(dropped(), 0, new PoseStack(), null, 0));
