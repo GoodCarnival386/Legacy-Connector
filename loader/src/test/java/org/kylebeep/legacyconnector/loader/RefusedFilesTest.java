@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.loader;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.kylebeep.legacyconnector.loader.StandInArchives.cls;
@@ -31,6 +32,14 @@ class RefusedFilesTest {
         assertFalse(RefusedFiles.worthTelling(jar, jar, false, code), "NeoForge or another loader speaks for a jar of mods/");
         assertTrue(RefusedFiles.worthTelling(jar, jar, true, code), "nothing else reads a version folder");
         assertFalse(RefusedFiles.worthTelling(zipWithCode, zipWithCode, false, "a Forge or FML distribution, not a mod; Legacy Connector stands in for it"));
+    }
+
+    /** Files that were claimed with a line in the log alone: neither the report nor the screen named them. */
+    @Test
+    void aTweakerAndATranslatedCopySayWhyTheyAreNotLoaded() {
+        assertEquals("fps.jar: a LaunchWrapper tweaker (a.b.Tweaker), not a Forge mod; not loaded", RefusedFiles.tweakerLine("fps.jar", "a.b.Tweaker", null));
+        String copy = RefusedFiles.translatedCopyLine("tools.jar");
+        assertTrue(copy.startsWith("tools.jar: ") && copy.contains("not loaded") && copy.contains("original mod"), copy);
     }
 
     @Test

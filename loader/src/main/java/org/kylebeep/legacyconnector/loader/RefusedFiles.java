@@ -9,7 +9,7 @@ import java.util.zip.ZipFile;
 /**
  * Which left-out files of the mods folders the player is told about on screen, and the text. NeoForge says nothing about a .zip or about a file in
  * {@code mods/<version>/}, so without this a download dropped in as it came did nothing without a word. What a working pack holds on purpose (a .jar
- * that another loader takes from mods/, API jars, resource packs) stays in the log and the report only.
+ * that another loader takes from mods/, API jars, a ModLoader or Forge download this layer stands in for, resource packs) stays in the log and the report only.
  */
 final class RefusedFiles {
     private static final int SHOWN = 8;
@@ -25,6 +25,18 @@ final class RefusedFiles {
         // a .jar in mods/ itself: NeoForge has its own line for one it does not know, or another loader (Sinytra Connector) takes it
         if (!versionFolder && file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar")) return false;
         return !ApiOnlyArchive.test(contents) && !isPack(contents);
+    }
+
+    /** The line for a LaunchWrapper tweaker with no Forge mod in it; {@code engine} is what is known of it, or null. */
+    static String tweakerLine(String file, String tweaker, LibraryBridges.EngineMod engine) {
+        String line = file + ": a LaunchWrapper tweaker (" + tweaker + "), not a Forge mod; not loaded";
+        if (engine == null) return line;
+        return line + ": " + engine.reason() + (engine.replacement() == null || engine.replacement().isBlank() ? "" : " (use " + engine.replacement() + ")");
+    }
+
+    /** The line for a jar out of a translation cache. */
+    static String translatedCopyLine(String file) {
+        return file + ": a copy of a mod that Legacy Connector already translated, not the original; not loaded. Put the original mod in mods/ instead.";
     }
 
     /** A resource, data or shader pack: no code, and the folders of a pack at its top. */

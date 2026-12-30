@@ -678,7 +678,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 context.addLocated(p);
                                 LOG.warn("Legacy Connector: {} is a Forge language provider (FMLModType LANGPROVIDER), which NeoForge 1.21.1 cannot load; it is not loaded."
                                         + " Mods that need it use its NeoForge 1.21.1 build when that is installed.", p.getFileName());
-                                notSupportedNotes.add(p.getFileName() + ": Forge language provider (FMLModType LANGPROVIDER); NeoForge 1.21.1 cannot load it, so it is not loaded."
+                                refuse(p.getFileName() + ": Forge language provider (FMLModType LANGPROVIDER); NeoForge 1.21.1 cannot load it, so it is not loaded."
                                         + " Install its NeoForge 1.21.1 build for the mods that need it");
                                 continue;
                             }
@@ -744,16 +744,18 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 // LaunchWrapper to run it on 1.21.1. Claimed so NeoForge's scan of mods/ does not call it "not a valid mod file".
                                 context.addLocated(p);
                                 LibraryBridges.EngineMod engine = LibraryBridges.engineModNamed(tweak);
-                                LOG.info("Legacy Connector: {} is a LaunchWrapper tweaker ({}), not a Forge mod; not loaded{}", p.getFileName(), tweak,
-                                        engine != null ? ": " + engine.reason() + (engine.replacement() == null || engine.replacement().isBlank() ? "" : " (use " + engine.replacement() + ")") : "");
+                                String line = RefusedFiles.tweakerLine(p.getFileName().toString(), tweak, engine);
+                                LOG.info("Legacy Connector: {}", line);
+                                refuse(line);
                                 continue;
                             }
                             if (jar == null && packaged == null && nativeModArchive(p)) nativeModArchives.add(p);
                             if (jar == null && LegacyJarInspector.takeDerivative(p)) {
                                 // a translated jar taken out of a cache: only Legacy Connector itself loads those, from its own cache
                                 context.addLocated(p);
-                                LOG.warn("Legacy Connector: {} is a translated copy of another mod made by Legacy Connector (not an original). "
-                                        + "It is not loaded; put the original mod in mods/ instead and Legacy Connector translates it here.", p.getFileName());
+                                String line = RefusedFiles.translatedCopyLine(p.getFileName().toString());
+                                LOG.warn("Legacy Connector: {}", line);
+                                refuse(line);
                                 continue;
                             }
                             String jarMod = jar == null && packaged == null ? McEarlyJars.jarModLine(p, dir.getFileName().toString()) : null;
