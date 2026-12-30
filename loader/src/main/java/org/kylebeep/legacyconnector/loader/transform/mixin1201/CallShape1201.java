@@ -196,6 +196,7 @@ public final class CallShape1201 {
      * can't be redirected or wrapped (only a redirect of a call that answers its receiver can). {@link #wrap} refuses the same.
      */
     static boolean serves(String injector, String oldDesc, Row row) {
+        if (WRAP_OPERATION.equals(injector) && row.operation() == null) return false;
         if (!REDIRECT.equals(injector) && !WRAP_OPERATION.equals(injector) && !WRAP_WITH_CONDITION.contains(injector) || row.combine() != null) return true;
         if (!oldDesc.startsWith("(") || !row.newDesc().startsWith("(") || !Type.getReturnType(oldDesc).equals(Type.VOID_TYPE)) return true;
         Type now = Type.getReturnType(row.newDesc());

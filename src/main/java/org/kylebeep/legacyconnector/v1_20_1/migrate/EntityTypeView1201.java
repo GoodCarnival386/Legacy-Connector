@@ -1,6 +1,9 @@
 package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonPrimitive;
 import net.minecraft.advancements.critereon.EntityTypePredicate;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 
@@ -17,6 +20,14 @@ public final class EntityTypeView1201 {
         Type(EntityType<?> type) {
             this.type = type;
         }
+
+        public boolean matches(EntityType<?> other) {
+            return type == other;
+        }
+
+        public JsonElement serializeToJson() {
+            return new JsonPrimitive(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString());
+        }
     }
 
     public static final class Tag {
@@ -24,6 +35,14 @@ public final class EntityTypeView1201 {
 
         Tag(TagKey<EntityType<?>> tag) {
             this.tag = tag;
+        }
+
+        public boolean matches(EntityType<?> other) {
+            return other.is(tag);
+        }
+
+        public JsonElement serializeToJson() {
+            return new JsonPrimitive("#" + tag.location());
         }
     }
 

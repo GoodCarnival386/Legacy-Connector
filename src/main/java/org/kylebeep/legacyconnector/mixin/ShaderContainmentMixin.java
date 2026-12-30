@@ -83,7 +83,10 @@ public abstract class ShaderContainmentMixin {
         // (a fragment stage with the mod's lines reads what the mod's lines in the vertex stage wrote)
         if (!forced || type.getPrograms().get(name) != null) {
             try {
-                return original.call(provider, type, name);
+                Program made = original.call(provider, type, name);
+                // (kept from another shader of the same file, it may be the game's own already)
+                if (!fragment) OWN_VERTEX.set(made instanceof org.kylebeep.legacyconnector.client.GameShaderSource.Own);
+                return made;
             } catch (Exception e) {
                 failure = e;
             }

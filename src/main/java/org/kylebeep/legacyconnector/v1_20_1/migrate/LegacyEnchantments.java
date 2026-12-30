@@ -117,7 +117,7 @@ public final class LegacyEnchantments {
     public static void contribute(PackType type, Map<String, Supplier<byte[]>> out) {
         if (type != PackType.SERVER_DATA) return;
         try {
-            hookedCategoryTags(out);
+            hookedCategoryTags(LegacyEnchantmentCategory.WEAPON::canEnchant, out);
         } catch (RuntimeException | LinkageError ex) {
             LOG.warn("items a mod added to an enchantment category could not be tagged: {}", ex.toString());
         }
@@ -175,9 +175,9 @@ public final class LegacyEnchantments {
      * The game's enchantments read item tags, not categories: an item that is no sword and that a mixin made {@code WEAPON} take goes into the two tags the
      * sword enchantments read. Without such a mixin there is none.
      */
-    private static void hookedCategoryTags(Map<String, Supplier<byte[]>> out) {
+    static void hookedCategoryTags(java.util.function.Predicate<Item> weapon, Map<String, Supplier<byte[]>> out) {
         java.util.Set<String> added = items(s -> !(s.getItem() instanceof net.minecraft.world.item.SwordItem)
-                && LegacyEnchantmentCategory.WEAPON.canEnchant(s.getItem()));
+                && weapon.test(s.getItem()));
         if (added.isEmpty()) return;
         // knockback, looting, sweeping edge; fire aspect's tag holds it
         itemTag(ResourceLocation.withDefaultNamespace("enchantable/sword"), added, out);

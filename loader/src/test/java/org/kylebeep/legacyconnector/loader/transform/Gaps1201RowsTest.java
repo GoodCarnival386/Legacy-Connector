@@ -113,6 +113,37 @@ class Gaps1201RowsTest implements Opcodes {
         goesTo("LootGaps1201", "simpleParticleCodec", "net/minecraft/core/particles/SimpleParticleType", INVOKESPECIAL, "codec", codec);
     }
 
+    /** The one call left of {@code super.name()} in a class whose parent belongs to a library nobody has. */
+    private static MethodInsnNode superThroughUnknown(String name, String desc) {
+        ClassNode n = cls("test/OfALibrary", "absent/library/Base");
+        MethodNode m = new MethodNode(ACC_PUBLIC, "ask", "()V", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, "absent/library/Base", name, desc, false));
+        if (desc.endsWith("D")) m.instructions.add(new InsnNode(POP2));
+        else if (!desc.endsWith("V")) m.instructions.add(new InsnNode(POP));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 2;
+        m.maxLocals = 1;
+        n.methods.add(m);
+        apply(n);
+        List<MethodInsnNode> calls = new ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) calls.add(c);
+        assertEquals(1, calls.size(), name);
+        return calls.get(0);
+    }
+
+    @Test
+    void aSuperCallIntoAnUnknownLibraryStaysItsOwnWhenAnyClassMayHaveTheMethod() {
+        for (String[] c : new String[][] {{"codec", "()Lcom/mojang/serialization/Codec;"}, {"toString", "()Ljava/lang/String;"}, {"init", "()V"},
+                {"getModelName", "()Ljava/lang/String;"}, {"isCapeLoaded", "()Z"}}) {
+            MethodInsnNode call = superThroughUnknown(c[0], c[1]);
+            assertEquals(INVOKESPECIAL, call.getOpcode(), c[0]);
+            assertEquals("absent/library/Base", call.owner, c[0]);
+        }
+        MethodInsnNode games = superThroughUnknown("getMyRidingOffset", "()D");
+        assertEquals(INVOKESTATIC, games.getOpcode(), "a method only the game has");
+    }
+
     @Test
     void removedFieldsAreReadThroughHelpers() {
         String bolt = "net/minecraft/advancements/critereon/LightningBoltPredicate";
