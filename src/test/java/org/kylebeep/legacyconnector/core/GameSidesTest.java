@@ -129,6 +129,27 @@ class GameSidesTest {
         }
     }
 
+    /** 1.7.10's "stone_slab" and "stone_stairs" are other blocks too: today's own keep the sides their shape has, which the version did not know. */
+    @Test
+    void todaysStoneSlabAndStairsKeepTheirSides() {
+        var type = net.minecraft.world.level.block.SlabBlock.TYPE;
+        var slab = Blocks.STONE_SLAB.defaultBlockState();
+        assertEquals("dunswe", world1710(slab.setValue(type, net.minecraft.world.level.block.state.properties.SlabType.DOUBLE)));
+        assertEquals("u", world1710(slab.setValue(type, net.minecraft.world.level.block.state.properties.SlabType.TOP)));
+        assertEquals("dn", world1710(Blocks.STONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH)));
+        assertEquals("n", world1710(Blocks.COBBLESTONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH)));
+        assertEquals("dunswe", world1710(Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(type, net.minecraft.world.level.block.state.properties.SlabType.DOUBLE)));
+        // the blocks 1.7.10 did not have whose name it used for another
+        var reused = new java.util.TreeSet<String>();
+        for (var block : BuiltInRegistries.BLOCK) {
+            var old = BlockAccessView.of(new One(block.defaultBlockState())).getBlock(0, 0, 0);
+            if (old.mcc$vanilla == null || old.mcc$vanilla.legacyId() >= 0) continue;
+            assertTrue(old.mcc$modernOnly(), block.toString());
+            if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaObjects1710.block(old.mcc$vanilla.legacyName()) != null) reused.add(BuiltInRegistries.BLOCK.getKey(block).getPath());
+        }
+        assertEquals("[pumpkin, stone_slab, stone_stairs]", reused.toString());
+    }
+
     /** The world and the block at the position say the same, for every state of every block of the game that the version had. */
     @Test
     void theWorldAndTheBlockAgree() {

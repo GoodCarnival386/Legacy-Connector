@@ -123,7 +123,8 @@ public class Block {
     public Block(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
         this.mcc$vanilla = info;
         // what 1.7.10's own registration gave this block (material, sound, tab, ...); blocks 1.7.10 did not have derive them from the modern block
-        this.mcc$row = org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaObjects1710.block(info.legacyName());
+        // (a block without a number of 1.7.10 may still have the name of one: its stone_slab is the smooth stone slab of today, its stone_stairs the cobblestone stairs)
+        this.mcc$row = info.legacyId() < 0 ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaObjects1710.block(info.legacyName());
         Material tableMaterial = mcc$row == null ? null : (Material) org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaObjects1710.constant(Material.class, mcc$row.material());
         this.blockMaterial = tableMaterial != null ? tableMaterial : BlockBridge.vanillaMaterial(info);
         this.stepSound = soundTypeStone;
