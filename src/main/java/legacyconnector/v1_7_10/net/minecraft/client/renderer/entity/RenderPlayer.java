@@ -364,6 +364,11 @@ public class RenderPlayer extends RendererLivingEntity {
         if (entity instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer p) func_82408_c(p, pass, partialTicks);
     }
 
+    /** {@link #func_82408_c} for the armour passes of a player the game's own renderer draws. */
+    public final void mcc$secondLayer(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase player, int pass, float partialTicks) {
+        func_82408_c(player, pass, partialTicks);
+    }
+
     /** Players are drawn at 15/16 of the model size. */
     protected void preRenderCallback(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer player, float partialTicks) {
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glScalef(0.9375F, 0.9375F, 0.9375F);

@@ -25,7 +25,7 @@ class ArmorPasses1710Test {
         final List<Integer> slots = new ArrayList<>();
         int answer = -1;
         ModelBase gives;
-        boolean sneak, drawable;
+        boolean sneak, drawable, child;
 
         @SubscribeEvent
         public void on(RenderPlayerEvent.SetArmorModel e) {
@@ -33,9 +33,15 @@ class ArmorPasses1710Test {
             slots.add(e.slot);
             sneak = e.renderer.modelBipedMain.isSneak;
             drawable = RenderContext.pose() != null;
+            child = e.renderer.modelBipedMain.isChild;
             if (gives != null) e.renderer.setRenderPassModel(gives);
             e.result = answer;
         }
+    }
+
+    @org.junit.jupiter.api.BeforeAll
+    static void boot() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.boot();
     }
 
     @Test
@@ -46,6 +52,8 @@ class ArmorPasses1710Test {
         AbstractClientPlayer player = (AbstractClientPlayer) unsafe.allocateInstance(legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP.class);
         RenderPlayer renderer = (RenderPlayer) unsafe.allocateInstance(RenderPlayer.class);
         renderer.modelBipedMain = new ModelBiped(0.0F);
+        unsafe.putObject(player, unsafe.objectFieldOffset(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class.getField("inventory")),
+                new legacyconnector.v1_7_10.net.minecraft.entity.player.InventoryPlayer(null));
         int[] drawn = new int[1];
         ModelBase own = new ModelBase() {
             @Override public void render(Entity entity, float a, float b, float c, float d, float e, float s) {
@@ -62,6 +70,7 @@ class ArmorPasses1710Test {
             assertTrue(h.drawable);
             assertTrue(h.sneak, "a handler's model copies the pose of the player's");
             assertFalse(renderer.modelBipedMain.isSneak);
+            assertFalse(h.child, "a grown player");
 
             h.answer = 0;
             assertTrue(post(player, renderer, 1, posed), "0: nothing is drawn for the piece");
@@ -71,8 +80,23 @@ class ArmorPasses1710Test {
             h.gives = own;
             assertTrue(post(player, renderer, 1, posed));
             assertEquals(1, drawn[0], "the handler's model instead of the piece");
+
+            // RendererLivingEntity.doRender copies the three flags onto the model the last draw left, before the passes
+            assertTrue(own.isChild, "as a new model starts");
+            posed.isRiding = true;
+            posed.onGround = 0.5F;
+            for (int pass = 0; pass < 4; pass++) post(player, renderer, pass, posed);
+            assertFalse(own.isChild);
+            assertTrue(own.isRiding);
+            assertEquals(0.5F, own.onGround);
+            assertEquals(5, drawn[0]);
+
+            h.answer = 16;
+            assertTrue(post(player, renderer, 1, posed));
+            assertEquals(7, drawn[0], "16: the undyed layer too");
         } finally {
             MinecraftForge.EVENT_BUS.unregister(h);
+            ArmorPasses1710.left = null;
         }
     }
 

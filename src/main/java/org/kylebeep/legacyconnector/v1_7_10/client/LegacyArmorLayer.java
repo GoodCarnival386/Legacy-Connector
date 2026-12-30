@@ -26,6 +26,7 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
     private static ModelBiped inner;
     private static ModelBiped posed;
     private static int failures;
+    private static int passFailures;
 
     public LegacyArmorLayer(RenderLayerParent<T, M> parent) {
         super(parent);
@@ -66,7 +67,7 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
     public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity, float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks,
             float netHeadYaw, float headPitch) {
         if (failures > 20) return;
-        var handled = entity instanceof net.minecraft.world.entity.player.Player && ClientEvents1710.wantsArmorPasses()
+        var handled = entity instanceof net.minecraft.world.entity.player.Player && passFailures <= 20 && ClientEvents1710.wantsArmorPasses()
                 && EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer p ? p : null;
         for (int slot = 0; slot < 4; slot++) {
             var stack = entity.getItemBySlot(SLOTS[slot]);
@@ -166,7 +167,7 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
                     stack.isEmpty() ? null : legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack), getParentModel(), posed, walk,
                     pose, buffers, light, LivingEntityRenderer.getOverlayCoords(entity, 0.0F));
         } catch (RuntimeException | LinkageError e) {
-            if (failures++ < 3) LoggerFactory.getLogger("LegacyConnector/Render").error("A legacy armor pass failed to render", e);
+            if (passFailures++ < 3) LoggerFactory.getLogger("LegacyConnector/Render").error("A legacy armor pass failed to render", e);
             return false;
         }
     }
