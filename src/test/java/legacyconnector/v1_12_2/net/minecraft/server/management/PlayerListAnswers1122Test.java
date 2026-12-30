@@ -12,7 +12,8 @@ import java.util.Map;
 import java.util.UUID;
 import legacyconnector.v1_12_2.net.minecraft.server.FakeRunningServer1122;
 import legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer;
-import net.minecraft.client.server.IntegratedPlayerList;
+import net.minecraft.server.dedicated.DedicatedPlayerList;
+import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.UserWhiteList;
 import net.minecraft.world.level.GameType;
@@ -33,13 +34,24 @@ class PlayerListAnswers1122Test {
     @BeforeAll
     static void boot() {
         GameForTests.boot();
+        GameForTests.living();
     }
 
-    private static final class Counting extends net.minecraft.server.players.PlayerList {
+    /** The server's own list, which writes no settings file here. */
+    private static final class Counting extends DedicatedPlayerList {
         int reloads;
 
         private Counting() {
-            super(null, null, null, 0);
+            super(null, null, null);
+        }
+
+        @Override
+        public DedicatedServer getServer() {
+            try {
+                return Allocated.of(Quiet.class);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
         }
 
         @Override
@@ -48,8 +60,18 @@ class PlayerListAnswers1122Test {
         }
     }
 
+    private static final class Quiet extends DedicatedServer {
+        private Quiet() {
+            super(null, null, null, null, null, null, null, null);
+        }
+
+        @Override
+        public void storeUsingWhiteList(boolean on) {
+        }
+    }
+
     private net.minecraft.server.players.PlayerList give(FakeRunningServer1122 running) throws Exception {
-        var modern = Allocated.of(IntegratedPlayerList.class);
+        var modern = Allocated.of(Counting.class);
         Allocated.set(modern, net.minecraft.server.players.PlayerList.class, "whitelist",
                 new UserWhiteList(dir.resolve("whitelist.json").toFile()));
         running.set("playerList", modern);

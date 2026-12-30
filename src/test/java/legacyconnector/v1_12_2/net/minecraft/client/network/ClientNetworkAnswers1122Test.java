@@ -155,7 +155,9 @@ class ClientNetworkAnswers1122Test {
         try (var game = new RunningGame()) {
             var level = Allocated.of(ClientLevel.class);
             var board = new Scoreboard();
-            Allocated.set(level, ClientLevel.class, "scoreboard", board);
+            var connection = Allocated.of(ClientPacketListener.class);
+            Allocated.set(connection, ClientPacketListener.class, "scoreboard", board);
+            Allocated.set(level, ClientLevel.class, "connection", connection);
             game.minecraft.level = level;
             var modern = Allocated.of(PlayerInfo.class);
             Allocated.set(modern, PlayerInfo.class, "profile", new GameProfile(new UUID(1, 2), "Runner"));

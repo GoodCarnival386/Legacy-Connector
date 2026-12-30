@@ -61,7 +61,8 @@ public class NetworkRegistry {
     }
 
     public boolean hasChannel(String name, legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.Side side) {
-        return channels.get(side).containsKey(name);
+        // a message channel gets its pipelines only when someone looks into them
+        return channels.get(side).containsKey(name) || org.kylebeep.legacyconnector.v1_12_2.bridge.NetworkBridge1122.has(name);
     }
 
     /** The channels made so far. */

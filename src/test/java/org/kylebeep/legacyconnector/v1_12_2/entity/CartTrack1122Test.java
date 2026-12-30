@@ -46,7 +46,7 @@ class CartTrack1122Test {
 
     private static Roller rolled(BlockState rail) throws ReflectiveOperationException {
         var at = new net.minecraft.core.BlockPos(0, 64, 0);
-        var level = BlocksLevel.of(Map.of(at, rail)).withWorldData();
+        var level = BlocksLevel.of(Map.of(at, rail)).withWorldData().withServer();
         var cart = HostedMob1122.thing(Roller.class, level);
         cart.setPosition(0.5D, 64.0625D, 0.3D);
         Entity.mcc$set$motionX(cart, 0.4D);

@@ -23,7 +23,7 @@ class PlayHandlerCounters1122Test {
     @BeforeAll
     static void boot() {
         GameForTests.boot();
-        GameForTests.entities();
+        GameForTests.living();
     }
 
     private static Object read(Object modern, String field) throws ReflectiveOperationException {

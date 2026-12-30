@@ -18,7 +18,7 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
     private final legacyconnector.v1_12_2.net.minecraft.server.management.PlayerList mcc$defaultPlayerList =
             new legacyconnector.v1_12_2.net.minecraft.server.management.PlayerList(this);
     private volatile legacyconnector.v1_12_2.net.minecraft.server.management.PlayerList playerList = mcc$defaultPlayerList;
-    private final legacyconnector.v1_12_2.net.minecraft.server.management.PlayerProfileCache profileCache =
+    private legacyconnector.v1_12_2.net.minecraft.server.management.PlayerProfileCache profileCache =
             new legacyconnector.v1_12_2.net.minecraft.server.management.PlayerProfileCache();
     /** The section profiler mods report to (it records nothing until enabled). */
     public final legacyconnector.v1_12_2.net.minecraft.profiler.Profiler profiler = new legacyconnector.v1_12_2.net.minecraft.profiler.Profiler();
@@ -51,11 +51,12 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
 
     /**
      * 1.12's constructor (world folder, proxy, data fixer, authentication services, profile cache): a mod's own server class extends this one;
-     * the game runs the real server, so the arguments are not used.
+     * the game runs the real server, so of the arguments only the profile cache is kept.
      */
     public MinecraftServer(java.io.File anvilFileIn, java.net.Proxy proxyIn, legacyconnector.v1_12_2.net.minecraft.util.datafix.DataFixer dataFixerIn,
             com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService authServiceIn, com.mojang.authlib.minecraft.MinecraftSessionService sessionServiceIn,
             com.mojang.authlib.GameProfileRepository profileRepoIn, legacyconnector.v1_12_2.net.minecraft.server.management.PlayerProfileCache profileCacheIn) {
+        if (profileCacheIn != null) profileCache = profileCacheIn;
     }
 
     public static MinecraftServer mcc$instance() {

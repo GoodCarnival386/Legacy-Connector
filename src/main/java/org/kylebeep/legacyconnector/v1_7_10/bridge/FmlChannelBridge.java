@@ -96,7 +96,7 @@ public final class FmlChannelBridge {
     }
 
     public static boolean has(String name) {
-        return CHANNELS.containsKey(name) || EVENT_CHANNELS.containsKey(name) || RAW.containsKey(name);
+        return CHANNELS.containsKey(name) || EVENT_CHANNELS.containsKey(name) || RAW.containsKey(name) || NetworkBridge.has(name);
     }
 
     /** Receives the bytes of a channel as they arrived (1.6.4's {@code IPacketHandler}s: no pipeline, the handler decodes). */

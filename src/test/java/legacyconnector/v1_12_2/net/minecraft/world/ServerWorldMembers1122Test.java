@@ -111,7 +111,11 @@ class ServerWorldMembers1122Test {
             public void setDoneWorking() {
             }
         };
-        var world = loaded(BlocksLevel.of(Map.of()));
+        var level = BlocksLevel.of(Map.of());
+        var chunks = Allocated.of(ServerChunkCache.class);
+        Allocated.set(chunks, ServerChunkCache.class, "dataStorage", new DimensionDataStorage(dir.toFile(), null, RegistryAccess.EMPTY));
+        Allocated.set(level, ServerLevel.class, "chunkSource", chunks);
+        var world = loaded(level);
         try {
             world.saveAllChunks(true, progress);
         } catch (RuntimeException e) {

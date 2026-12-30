@@ -50,6 +50,13 @@ class QueuedTweakers1122Test {
     @Test
     void aQueuedTweakerGetsItsOptionsAndThenTheClassLoader() throws Exception {
         CALLS.clear();
+        // Mixin's property store, which the game's launcher gives and a unit test lacks
+        var mixin = org.spongepowered.asm.service.MixinService.class.getDeclaredMethod("getInstance");
+        mixin.setAccessible(true);
+        var store = org.spongepowered.asm.service.MixinService.class.getDeclaredField("propertyService");
+        store.setAccessible(true);
+        if (store.get(mixin.invoke(null)) == null)
+            store.set(mixin.invoke(null), new org.kylebeep.legacyconnector.mixinplugin.late.FixtureMixinService.Properties());
         Launch.ensureInitialized();
         Object before = Launch.blackboard.get("TweakClasses");
         var gameDir = new File("answers-game");

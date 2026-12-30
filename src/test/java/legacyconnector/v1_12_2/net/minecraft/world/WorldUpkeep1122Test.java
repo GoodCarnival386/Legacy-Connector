@@ -154,7 +154,17 @@ class WorldUpkeep1122Test {
     @Test
     void lightIsCheckedWhereTheAreaIsLoaded() {
         var checked = new ArrayList<net.minecraft.core.BlockPos>();
-        var engine = new LevelLightEngine(null, false, false) {
+        var engine = new LevelLightEngine(new net.minecraft.world.level.chunk.LightChunkGetter() {
+            @Override
+            public net.minecraft.world.level.chunk.LightChunk getChunkForLighting(int x, int z) {
+                return null;
+            }
+
+            @Override
+            public net.minecraft.world.level.BlockGetter getLevel() {
+                return net.minecraft.world.level.EmptyBlockGetter.INSTANCE;
+            }
+        }, false, false) {
             @Override
             public void checkBlock(net.minecraft.core.BlockPos pos) {
                 checked.add(pos.immutable());

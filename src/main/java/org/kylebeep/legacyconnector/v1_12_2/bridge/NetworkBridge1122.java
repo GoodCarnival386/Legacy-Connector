@@ -37,6 +37,11 @@ public final class NetworkBridge1122 {
         return CHANNELS.computeIfAbsent(name, Channel::new);
     }
 
+    /** Whether a mod made a message channel of this name. */
+    public static boolean has(String name) {
+        return CHANNELS.containsKey(name);
+    }
+
     private static void receive(LegacyPayload payload, IPayloadContext context) {
         Channel channel = CHANNELS.get(payload.channel());
         if (channel == null) {
