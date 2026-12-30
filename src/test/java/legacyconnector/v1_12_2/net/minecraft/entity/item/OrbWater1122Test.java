@@ -18,7 +18,7 @@ import testmod1122.VanillaSubclasses1122;
 class OrbWater1122Test {
     @BeforeAll
     static void boot() {
-        GameForTests.boot();
+        GameForTests.entities();
     }
 
     @Test
