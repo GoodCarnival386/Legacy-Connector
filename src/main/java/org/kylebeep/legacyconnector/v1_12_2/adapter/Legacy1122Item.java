@@ -459,7 +459,7 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
             READING_MAX.set(Boolean.TRUE);
             try {
                 int own = legacy.getMaxDamage(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(stack));
-                return own > 0 ? org.kylebeep.legacyconnector.core.LegacyDurability.modern(own) : fixed;
+                return own > 0 ? org.kylebeep.legacyconnector.core.LegacyDurability.modern(own) : unbreaking(stack);
             } catch (RuntimeException | LinkageError e) {
                 return fixed;
             } finally {
@@ -468,12 +468,32 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
         }
         READING_MAX.set(Boolean.TRUE);
         try {
-            return Math.max(0, legacy.getMaxDamage(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(stack)));
+            int own = legacy.getMaxDamage(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(stack));
+            return own > 0 ? own : unbreaking(stack);
         } catch (RuntimeException | LinkageError e) {
             return super.getMaxDamage(stack);
         } finally {
             READING_MAX.remove();
         }
+    }
+
+    /**
+     * A stack whose legacy maximum is 0 or less could not be damaged and never broke. The modern game breaks a stack once its damage reaches the
+     * maximum, so 0 would break it at the first hit: a stack that can wear out today gets a maximum it never reaches.
+     */
+    private static int unbreaking(ItemStack stack) {
+        return stack.has(net.minecraft.core.component.DataComponents.MAX_DAMAGE) ? Integer.MAX_VALUE : 0;
+    }
+
+    /** Whether the legacy item says this stack has no maximum. */
+    private boolean unbreakable(ItemStack stack) {
+        return stack.has(net.minecraft.core.component.DataComponents.MAX_DAMAGE) && getMaxDamage(stack) == Integer.MAX_VALUE;
+    }
+
+    @Override
+    public <T extends net.minecraft.world.entity.LivingEntity> int damageItem(ItemStack stack, int amount, @org.jetbrains.annotations.Nullable T entity,
+            java.util.function.Consumer<net.minecraft.world.item.Item> onBroken) {
+        return unbreakable(stack) ? 0 : super.damageItem(stack, amount, entity, onBroken);
     }
 
     /** With a stack-dependent maximum the damage is kept as the legacy item set it: 1.12 stored it as it was, the legacy item clamps it itself. */
@@ -497,7 +517,7 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
     @Override
     public boolean isBarVisible(ItemStack stack) {
         Boolean legacyBar = cb().durabilityBar ? cb().durabilityBar(stack) : null;
-        return legacyBar != null ? legacyBar : super.isBarVisible(stack);
+        return legacyBar != null ? legacyBar : !unbreakable(stack) && super.isBarVisible(stack);
     }
 
     @Override

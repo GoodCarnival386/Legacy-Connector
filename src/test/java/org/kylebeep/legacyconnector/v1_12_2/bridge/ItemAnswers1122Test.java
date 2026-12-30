@@ -55,6 +55,50 @@ class ItemAnswers1122Test {
         assertFalse(ItemBridge1122.ownMaxDamage(new Item().setMaxDamage(10)));
     }
 
+    /** A tool that never wears out: no maximum for its stacks. */
+    private static final class Endless extends Item {
+        Endless(int fixed) {
+            setMaxStackSize(1);
+            setMaxDamage(fixed);
+        }
+
+        @Override
+        public boolean isDamageable() {
+            return true;
+        }
+
+        @Override
+        public int getMaxDamage(ItemStack stack) {
+            return 0;
+        }
+    }
+
+    /** 1.12.2's {@code ItemStack.isItemStackDamageable}: false when the item's maximum for the stack is not above 0, so nothing damages or breaks it. */
+    @Test
+    void aStackWithoutAMaximumNeverBreaks() throws Exception {
+        for (int fixed : new int[] {10, 0}) {
+            var modern = host(new Endless(fixed), ItemBridge1122.properties(new Endless(fixed)));
+            var stack = new net.minecraft.world.item.ItemStack(net.minecraft.core.Holder.direct(modern));
+            assertEquals(fixed == 0, ItemBridge1122.stackDurability(new Endless(fixed)));
+            if (fixed == 0) {
+                assertEquals(0, stack.getMaxDamage(), "no durability of today's kind either");
+                // a script or another mod gives the stack one
+                stack.set(DataComponents.MAX_DAMAGE, 10);
+                stack.set(DataComponents.DAMAGE, 0);
+            }
+            assertTrue(stack.isDamageableItem());
+            for (int amount : new int[] {0, 1, 500}) {
+                boolean[] broke = {false};
+                stack.hurtAndBreak(amount, (net.minecraft.server.level.ServerLevel) null, (net.minecraft.world.entity.LivingEntity) null, i -> broke[0] = true);
+                assertFalse(broke[0], fixed + ", hit for " + amount);
+                assertEquals(1, stack.getCount());
+                assertEquals(0, stack.getDamageValue());
+            }
+            stack.set(DataComponents.DAMAGE, 5);
+            assertFalse(modern.isBarVisible(stack), "no bar for a stack that cannot be damaged");
+        }
+    }
+
     private static final class TwoTabs extends Item {
         TwoTabs() {
             setHasSubtypes(true);

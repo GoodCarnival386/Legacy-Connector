@@ -9,7 +9,11 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
     public final ItemRenderer itemRenderer;
     public int debugViewDirection;
     public boolean debugView;
+    /** Phantom: the render distance in blocks (redirected to {@link #mcc$get$farPlaneDistance}). */
+    @Deprecated
     public float farPlaneDistance;
+    /** The value a mod gave a renderer of its own. */
+    private float mcc$farPlaneDistance;
     public int rendererUpdateCount;
     private final legacyconnector.v1_7_10.net.minecraft.client.gui.MapItemRenderer theMapItemRenderer;
 
@@ -34,12 +38,27 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
         return theMapItemRenderer;
     }
 
-    /** Finds what the crosshair is on (block or entity), from the current camera entity: the modern pick. */
+    /** 1.7.10 set it from the render distance at the start of every world pass, so on the renderer in use it is always that. */
+    public static float mcc$get$farPlaneDistance(EntityRenderer r) {
+        var mc = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+        return mcc$farPlane(r, mc != null && mc.entityRenderer == r, legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$renderDistanceChunks(null));
+    }
+
+    static float mcc$farPlane(EntityRenderer r, boolean inUse, int chunks) {
+        return inUse ? chunks * 16 : r.mcc$farPlaneDistance;
+    }
+
+    /** Without effect on the renderer in use. */
+    public static void mcc$set$farPlaneDistance(EntityRenderer r, float value) {
+        r.mcc$farPlaneDistance = value;
+    }
+
     /** The field of view in degrees: the one the modern renderer projects the world with ({@code client/LegacyFov}). */
     public float getFOVModifier(float partialTicks, boolean useSetting) {
         return org.kylebeep.legacyconnector.client.LegacyFov.degrees(partialTicks, useSetting);
     }
 
+    /** Finds what the crosshair is on (block or entity), from the current camera entity: the modern pick. */
     public void getMouseOver(float partialTicks) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.gameRenderer != null && mc.level != null && mc.getCameraEntity() != null) org.kylebeep.legacyconnector.v1_7_10.client.LegacyRendererOverrides.modernPick(partialTicks);
@@ -47,11 +66,10 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
 
     /**
      * 1.7.10 loaded the world projection and camera matrices here before drawing world overlays. The modern game renderer owns
-     * both; this keeps the fields legacy code reads afterwards (far plane, billboard rotations) up to date.
+     * both; this keeps the billboard rotations legacy code reads afterwards up to date.
      */
     public void setupCameraTransform(float partialTicks, int pass) {
         var mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.options != null) farPlaneDistance = mc.options.getEffectiveRenderDistance() * 16;
         var camera = mc.gameRenderer == null ? null : mc.gameRenderer.getMainCamera();
         if (camera != null && camera.isInitialized()) ActiveRenderInfo.mcc$update(camera.getYRot(), camera.getXRot());
     }

@@ -193,6 +193,12 @@ public class LegacyBlockItemAdapter extends BlockItem implements LegacyItemHolde
 
     /** An ItemBlock draws a bar too (energy cells and tanks showing their charge through Forge's showDurabilityBar). */
     @Override
+    public <T extends net.minecraft.world.entity.LivingEntity> int damageItem(ItemStack stack, int amount, @org.jetbrains.annotations.Nullable T entity,
+            java.util.function.Consumer<net.minecraft.world.item.Item> onBroken) {
+        return ItemCallbacks.wear(stack, super.damageItem(stack, amount, entity, onBroken));
+    }
+
+    @Override
     public boolean isBarVisible(ItemStack stack) {
         return ItemCallbacks.barVisible(binding.legacy(), stack);
     }
