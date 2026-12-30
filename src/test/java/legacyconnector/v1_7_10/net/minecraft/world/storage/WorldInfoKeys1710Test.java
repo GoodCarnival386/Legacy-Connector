@@ -169,4 +169,24 @@ class WorldInfoKeys1710Test {
         assertEquals(5L, copy.getWorldTime());
         assertEquals(70, view.getSpawnY());
     }
+
+    /** 1.7.10 gave every other dimension a DerivedWorldInfo, whose setters are empty. */
+    @Test
+    void anotherDimensionsInfoSetsNothing() throws ReflectiveOperationException {
+        var level = org.kylebeep.legacyconnector.BlocksLevel.of(Map.of());
+        Allocated.set(level, Level.class, "dimension", Level.NETHER);
+        var world = Allocated.of(legacyconnector.v1_7_10.net.minecraft.world.WorldServer.class);
+        Allocated.set(world, legacyconnector.v1_7_10.net.minecraft.world.World.class, "mcc$level", new org.kylebeep.legacyconnector.core.worldgen.RegionRef(level));
+        WorldInfo info = new WorldInfo(world);
+        WorldType before = WorldInfo.mcc$overworldType;
+        WorldType other = before == WorldType.FLAT ? WorldType.DEFAULT : WorldType.FLAT;
+        try {
+            info.setTerrainType(other);
+            assertSame(before, WorldInfo.mcc$overworldType);
+        } finally {
+            WorldInfo.mcc$overworldType = before;
+        }
+        // the level has no data to write to: a setter that reached it would throw
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> info.setSpawnPosition(1, 2, 3));
+    }
 }

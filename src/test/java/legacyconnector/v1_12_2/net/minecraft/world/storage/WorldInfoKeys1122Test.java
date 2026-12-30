@@ -277,4 +277,14 @@ class WorldInfoKeys1122Test {
         assertSame(view, WorldInfo.mcc$of(level));
         assertEquals(1343, view.getVersionId());
     }
+
+    /** 1.12.2 gave every other dimension a DerivedWorldInfo, whose setDifficulty is empty. */
+    @Test
+    void anotherDimensionsInfoDoesNotSetTheServersDifficulty() throws ReflectiveOperationException {
+        var level = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of());
+        Allocated.set(level, Level.class, "dimension", Level.NETHER);
+        WorldInfo info = WorldInfo.mcc$of(level);
+        // the level has no server: a setter that asked for it would throw
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> info.setDifficulty(EnumDifficulty.PEACEFUL));
+    }
 }

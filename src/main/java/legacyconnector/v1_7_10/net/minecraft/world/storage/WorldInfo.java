@@ -67,6 +67,7 @@ public class WorldInfo {
             saved().setInteger("GameType", type.getID());
             return;
         }
+        if (derived()) return;
         var current = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (current != null) current.setDefaultGameType(net.minecraft.world.level.GameType.byId(type.getID()));
     }
@@ -86,6 +87,11 @@ public class WorldInfo {
 
     private Level level() {
         return world == null ? null : world.mcc$levelObject();
+    }
+
+    /** The info of a server's other dimension: 1.7.10's DerivedWorldInfo, whose setters do nothing (one server has one spawn, game type and world type). */
+    private boolean derived() {
+        return level() instanceof net.minecraft.server.level.ServerLevel s && s.dimension() != Level.OVERWORLD;
     }
 
     public long getSeed() {
@@ -116,7 +122,7 @@ public class WorldInfo {
         if (saved() != null) {
             saved().setString("generatorName", type.getWorldTypeName());
             saved().setInteger("generatorVersion", type.getGeneratorVersion());
-        } else mcc$overworldType = type;
+        } else if (!derived()) mcc$overworldType = type;
     }
 
     public String getGeneratorOptions() {
@@ -337,6 +343,7 @@ public class WorldInfo {
             saved().setInteger("SpawnZ", z);
             return;
         }
+        if (derived()) return;
         weather(l -> l.setDefaultSpawnPos(new net.minecraft.core.BlockPos(x, y, z), l.getSharedSpawnAngle()));
     }
 

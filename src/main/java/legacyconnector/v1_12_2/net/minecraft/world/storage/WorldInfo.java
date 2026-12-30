@@ -435,6 +435,8 @@ public class WorldInfo {
     }
 
     public void setDifficulty(EnumDifficulty value) {
+        // the info of another dimension is 1.12.2's DerivedWorldInfo, whose setter does nothing: a server has one difficulty
+        if (level instanceof net.minecraft.server.level.ServerLevel other && other.dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
         if (level instanceof net.minecraft.server.level.ServerLevel sl && value != null) sl.getServer().setDifficulty(value.mcc$modern(), true);
         else difficulty = value;
     }
