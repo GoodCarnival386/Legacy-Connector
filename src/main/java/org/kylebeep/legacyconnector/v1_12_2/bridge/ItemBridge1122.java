@@ -128,9 +128,9 @@ public final class ItemBridge1122 {
      * name places the block (a door, a cake). The modern game answers with the item of the unlit lamp for the lit one.
      */
     private static final java.util.Set<String> WITHOUT_ITEM = java.util.Set.of("acacia_door", "bed", "beetroots", "birch_door", "brewing_stand", "cake", "carrots",
-            "cauldron", "cocoa", "dark_oak_door", "daylight_detector_inverted", "end_gateway", "end_portal", "fire", "flower_pot", "flowing_lava", "flowing_water",
+            "cauldron", "cocoa", "dark_oak_door", "daylight_detector_inverted", "double_stone_slab", "double_stone_slab2", "double_wooden_slab", "end_gateway", "end_portal", "fire", "flower_pot", "flowing_lava", "flowing_water",
             "frosted_ice", "iron_door", "jungle_door", "lava", "lit_furnace", "lit_redstone_lamp", "lit_redstone_ore", "melon_stem", "nether_wart",
-            "piston_extension", "piston_head", "portal", "potatoes", "powered_comparator", "powered_repeater", "pumpkin_stem", "redstone_wire", "reeds", "skull",
+            "piston_extension", "piston_head", "portal", "potatoes", "powered_comparator", "powered_repeater", "pumpkin_stem", "purpur_double_slab", "redstone_wire", "reeds", "skull",
             "spruce_door", "standing_sign", "tripwire", "unlit_redstone_torch", "unpowered_comparator", "unpowered_repeater", "wall_banner", "wall_sign", "water",
             "wheat", "wooden_door");
 
