@@ -839,9 +839,4 @@ public final class ApiCompat {
         for (net.neoforged.fml.ModLoadingIssue issue : failure.getIssues()) out.add(new net.neoforged.fml.ModLoadingException(issue));
         return out;
     }
-
-    /** 1.20.1 {@code SimpleParticleType.codec()} was a Codec; 1.21.1's is the MapCodec of the same value. */
-    public static com.mojang.serialization.Codec<?> simpleParticleCodec(net.minecraft.core.particles.SimpleParticleType type) {
-        return type.codec().codec();
-    }
 }

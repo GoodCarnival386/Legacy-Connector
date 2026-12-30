@@ -120,7 +120,11 @@ def static_touch(ty):
     for f in ty.fields.values():
         if f.init and "static" in f.mods and not constant(f):
             if ty.src.tok[f.init[0]] == "{" and f.type[1]: on("array", ty.src.resolve(f.type, ty) or "", None, f.init[0])
-            Walker(ty, on, False).walk(*f.init)
+            a, b = f.init; tok = ty.src.tok
+            if ty.kind == "enum" and f.type == ([simple(ty.name)], 0):  # a constant's own class body runs later
+                k = ty.src.match[a] + 1 if tok[a] == "(" else a
+                if tok[k] == "{": b = k
+            Walker(ty, on, False).walk(a, b)
     for static, a, b in ty.blocks:
         if static: Walker(ty, on, False).walk(a, b)
     return min(hits) if hits else None
@@ -192,6 +196,8 @@ def mixin_targets():
         if line.strip() and not line.startswith("#"): c = line.split("\t"); rows[c[0]][c[1]] = i
     for name, listed in rows.items():
         ty, left = repo.load(name), dict(listed)
+        outer = None if ty else repo.load(re.sub(r"\$\d+$", "", name))
+        if outer and outer.kind == "enum": continue  # the body of an enum constant: only the compiled class has the name, the test reads that
         if not ty: report("targets", path, min(listed.values()), f"no class {name}"); continue
         for text, key, types, generic in compiled_members(ty):
             hit = next((r for r in left if r.startswith(key) and len(types_of(r[len(key) - 1:])) == len(types)

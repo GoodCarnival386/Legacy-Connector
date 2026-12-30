@@ -1370,7 +1370,37 @@ public final class Mc1201Migration {
         return before instanceof MethodInsnNode call && call.desc.equals("()Ljava/lang/Object;") && (call.name.equals("get") || call.name.equals("value"));
     }
 
+    private static final String ENTITY_TYPE_VIEW = "org/kylebeep/legacyconnector/v1_20_1/migrate/EntityTypeView1201";
+    /** 1.20.1's two EntityTypePredicate subclasses, by their own names and as mc-classes renames them, to the view's nested class. */
+    private static final java.util.Map<String, String> ENTITY_TYPE_VIEWS = java.util.Map.of(
+            "net/minecraft/advancements/critereon/EntityTypePredicate$TypePredicate", "Type",
+            "net/minecraft/advancements/critereon/EntityTypePredicate$TagPredicate", "Tag",
+            ENTITY_TYPE_VIEW + "$Type", "Type",
+            ENTITY_TYPE_VIEW + "$Tag", "Tag");
+
+    /**
+     * The two classes are one record in 1.21.1: {@code instanceof} and casts ask {@code EntityTypeView1201}, field reads go to its view. Other uses of
+     * the class constant ({@code Class::isInstance}) are not covered.
+     */
+    private static void entityTypeViews(MethodNode m, Counts c) {
+        for (AbstractInsnNode in : m.instructions.toArray()) {
+            if (in instanceof TypeInsnNode ti && (ti.getOpcode() == Opcodes.CHECKCAST || ti.getOpcode() == Opcodes.INSTANCEOF)) {
+                String kind = ENTITY_TYPE_VIEWS.get(ti.desc);
+                if (kind == null) continue;
+                boolean cast = ti.getOpcode() == Opcodes.CHECKCAST;
+                m.instructions.set(ti, new MethodInsnNode(Opcodes.INVOKESTATIC, ENTITY_TYPE_VIEW, (cast ? "as" : "is") + kind,
+                        cast ? "(Ljava/lang/Object;)L" + ENTITY_TYPE_VIEW + "$" + kind + ";" : "(Ljava/lang/Object;)Z", false));
+                c.calls++;
+            } else if (in instanceof org.objectweb.asm.tree.FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD) {
+                String kind = ENTITY_TYPE_VIEWS.get(f.owner);
+                if (kind != null) f.owner = ENTITY_TYPE_VIEW + "$" + kind;
+            }
+        }
+    }
+
     private static void rewriteBody(MethodNode m, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
+        // first, so that nothing below sees a cast to a class that is gone; bodies of every stage's jars pass here, class names already renamed
+        entityTypeViews(m, c);
         Deque<TypeInsnNode> news = new ArrayDeque<>();
         AbstractInsnNode next;
         for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = next) {

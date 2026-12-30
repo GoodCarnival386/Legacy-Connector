@@ -302,6 +302,65 @@ final class Mixin1201 {
         return true;
     }
 
+    private static final String FORGE_WRAPPER = "net.minecraftforge.registries.NamespacedWrapper";
+
+    /**
+     * Forge 1.20.1's registry was {@code NamespacedWrapper}, a subclass of {@code MappedRegistry}; 1.21.1's registry is {@code MappedRegistry} itself. A
+     * mixin that does nothing but hook the wrapper's two named {@code getHolder} lookups moves there. Its selectors are written with their new owner, so
+     * the jar's refmap (which names the wrapper) has no say. A mixin with anything else in it is left as it is. True when it moved.
+     */
+    static boolean retargetNamespacedWrapper(ClassNode node) {
+        AnnotationNode mixin = find(node.invisibleAnnotations, MIXIN);
+        if (mixin == null || mixin.values == null) return false;
+        List<?> targets = null;
+        int at = -1;
+        for (int i = 0; i < mixin.values.size(); i += 2) {
+            if ("value".equals(mixin.values.get(i))) return false;
+            if ("targets".equals(mixin.values.get(i)) && mixin.values.get(i + 1) instanceof List<?> l) {
+                targets = l;
+                at = i + 1;
+            }
+        }
+        if (targets == null || !targets.equals(List.of(FORGE_WRAPPER))) return false;
+        if (!node.fields.isEmpty() || node.interfaces != null && !node.interfaces.isEmpty()) return false;
+        if (!"net/minecraft/core/MappedRegistry".equals(node.superName) && !"java/lang/Object".equals(node.superName)) return false;
+        java.util.Map<AnnotationNode, List<String>> selectors = new java.util.LinkedHashMap<>();
+        for (MethodNode m : node.methods) {
+            if (m.name.startsWith("<") || (m.access & org.objectweb.asm.Opcodes.ACC_SYNTHETIC) != 0) continue;
+            int hooks = 0;
+            for (List<AnnotationNode> l : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (l == null) continue;
+                for (AnnotationNode a : l) {
+                    if (a.desc.startsWith("Lorg/spongepowered/asm/mixin/") && !org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) {
+                        return false; // @Shadow, @Overwrite, @Unique ...
+                    }
+                    if (!org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) continue;
+                    int k = a.values == null ? -1 : a.values.indexOf("method");
+                    if (k < 0 || !(a.values.get(k + 1) instanceof List<?> named) || named.isEmpty()) return false;
+                    List<String> moved = new ArrayList<>();
+                    for (Object n : named) {
+                        String s = (String) n;
+                        String desc = s.startsWith("getHolder(") ? s.substring("getHolder".length()) : s.startsWith("m_203636_(") ? s.substring("m_203636_".length()) : null;
+                        if (desc == null) return false;
+                        moved.add("Lnet/minecraft/core/MappedRegistry;getHolder" + desc);
+                    }
+                    selectors.put(a, moved);
+                    hooks++;
+                }
+            }
+            if (hooks == 0) return false; // a method that would be merged into the registry
+        }
+        if (selectors.isEmpty()) return false;
+        selectors.forEach((a, moved) -> a.values.set(a.values.indexOf("method") + 1, moved));
+        mixin.values.set(at, new ArrayList<>(List.of("net.minecraft.core.MappedRegistry")));
+        // a mixin may extend its target's super class, not its target
+        if ("net/minecraft/core/MappedRegistry".equals(node.superName)) {
+            node.superName = "net/neoforged/neoforge/registries/BaseMappedRegistry";
+            node.signature = null;
+        }
+        return true;
+    }
+
     /** Reduces the mixin class to the interfaces it adds; false, with the class unchanged, when none can stay. */
     static boolean keepInterfaces(ClassNode node, List<String> targets, Mc1201Hierarchy h) {
         if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 || node.interfaces == null || node.interfaces.isEmpty() || targets.size() != 1) return false;
@@ -383,6 +442,9 @@ final class Mixin1201 {
 
     /** {@code forge}: the transformer's class mapping, for the Forge owners a selector spells out ({@code Lnet/minecraftforge/common/ForgeHooks;name}). */
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st, java.util.function.UnaryOperator<String> forge) {
+        if (retargetNamespacedWrapper(node)) {
+            st.repair.notes.add("Mixin " + node.name + ": its getHolder hooks of Forge's NamespacedWrapper apply to the game's registry (MappedRegistry)");
+        }
         for (MethodNode m : node.methods) {
             for (List<AnnotationNode> l : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
                 if (l != null) for (AnnotationNode a : l) if (org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) st.stringsMoved += Refmaps.specs(a);
