@@ -435,6 +435,18 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         return wanted == 32767 || given == 32767 || wanted == given;
     }
 
+    /** Forge 1.8.9: lets an item change the chest entry that names it, or drop it with null; an enchanted book is enchanted anew at level 30. */
+    public legacyconnector.v1_12_2.net.minecraft.util.WeightedRandomChestContent getChestGenBase(
+            legacyconnector.v1_12_2.net.minecraftforge.common.ChestGenHooks chest, java.util.Random rnd,
+            legacyconnector.v1_12_2.net.minecraft.util.WeightedRandomChestContent original) {
+        if (!(this instanceof ItemEnchantedBook)) return original;
+        var book = legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.addRandomEnchantment(rnd,
+                new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.BOOK), 30);
+        // without a running server there are no enchantments to choose from and the entry stays as it is
+        return book.getItem() instanceof ItemEnchantedBook ? new legacyconnector.v1_12_2.net.minecraft.util.WeightedRandomChestContent(book,
+                original.minStackSize, original.maxStackSize, original.itemWeight) : original;
+    }
+
     public static Item getItemFromBlock(legacyconnector.v1_12_2.net.minecraft.block.Block block) {
         if (org.kylebeep.legacyconnector.v1_12_2.OracleRegistry1122.active) {
             // the dev-only vanilla oracle's blocks (OracleSelfTest1122) reach here through the base methods they inherit

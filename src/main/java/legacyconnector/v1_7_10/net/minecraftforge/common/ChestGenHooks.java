@@ -10,8 +10,8 @@ import legacyconnector.v1_7_10.net.minecraft.util.WeightedRandom;
 import legacyconnector.v1_7_10.net.minecraft.util.WeightedRandomChestContent;
 
 /**
- * Forge 1.7.10 structure-chest loot categories. Mod additions are recorded, served to legacy code and become an extra pool of the
- * modern loot table of the same structure ({@code ChestLootBridge1710}); the game's own items are not in the lists.
+ * Forge 1.7.10 structure-chest loot categories. Legacy code reads the game's own items ({@code GameChests1710}) and the mods' additions; only the
+ * additions become an extra pool of the modern loot table of the same structure ({@code ChestLootBridge1710}), which has the game's items already.
  */
 public class ChestGenHooks {
     public static final String MINESHAFT_CORRIDOR = "mineshaftCorridor";
@@ -31,6 +31,8 @@ public class ChestGenHooks {
     private int countMin;
     private int countMax;
     private final ArrayList<WeightedRandomChestContent> contents = new ArrayList<>();
+    /** Those of {@link #contents} that are the game's own. */
+    private final java.util.Set<WeightedRandomChestContent> mcc$ofTheGame = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
     public ChestGenHooks(String category) {
         this.category = category;
@@ -44,14 +46,32 @@ public class ChestGenHooks {
     }
 
     public static synchronized ChestGenHooks getInfo(String category) {
-        return chestInfo.computeIfAbsent(category, c -> {
-            var draws = org.kylebeep.legacyconnector.core.worldgen.OldChestDraws.of1710(c);
-            return new ChestGenHooks(c, new WeightedRandomChestContent[0], draws.min(), draws.max());
-        });
+        ChestGenHooks info = chestInfo.get(category);
+        if (info == null) {
+            info = new ChestGenHooks(category);
+            var draws = org.kylebeep.legacyconnector.core.worldgen.OldChestDraws.of1710(category);
+            if (draws.weight() > 0) { // a category of the game; one of a mod draws nothing until the mod says how often
+                info.countMin = draws.min();
+                info.countMax = draws.max();
+                java.util.Collections.addAll(info.contents, org.kylebeep.legacyconnector.v1_7_10.bridge.GameChests1710.of(category));
+                info.mcc$ofTheGame.addAll(info.contents);
+            }
+            chestInfo.put(category, info);
+        }
+        return info;
     }
 
     public static ItemStack[] generateStacks(Random rand, ItemStack source, int min, int max) {
-        int count = min + (max > min ? rand.nextInt(max - min + 1) : 0);
+        int count = min + rand.nextInt(Math.max(0, max - min) + 1); // asked for a single amount too: what is built next draws from the same numbers
+        if (source.getItem() == null) return new ItemStack[0];
+        if (count > source.getMaxStackSize()) { // more than a stack holds: one by one
+            ItemStack[] single = new ItemStack[count];
+            for (int i = 0; i < count; i++) {
+                single[i] = source.copy();
+                ItemStack.mcc$set$stackSize(single[i], 1);
+            }
+            return single;
+        }
         ItemStack s = source.copy();
         ItemStack.mcc$set$stackSize(s, count);
         return new ItemStack[] {s};
@@ -82,7 +102,9 @@ public class ChestGenHooks {
     }
 
     public void removeItem(ItemStack item) {
-        contents.removeIf(c -> c.theItemId != null && c.theItemId.isItemEqual(item));
+        if (item == null) return;
+        contents.removeIf(c -> c.theItemId != null && (item.isItemEqual(c.theItemId)
+                || item.getItemDamage() == 32767 && item.getItem() == c.theItemId.getItem())); // the wildcard
     }
 
     /**
@@ -92,6 +114,7 @@ public class ChestGenHooks {
     public WeightedRandomChestContent[] getItems(Random rnd) {
         ArrayList<WeightedRandomChestContent> rolled = new ArrayList<>(contents.size());
         for (WeightedRandomChestContent c : contents) {
+            if (c == null || c.theItemId == null || c.theItemId.getItem() == null) continue;
             WeightedRandomChestContent n = mcc$roll(c, rnd);
             if (n != null) rolled.add(n);
         }
@@ -113,9 +136,40 @@ public class ChestGenHooks {
         }
     }
 
-    /** The registered entries, before any item's roll. */
+    /** A category if a mod asked for it, else null (none is made). */
+    public static synchronized ChestGenHooks mcc$existing(String category) {
+        return chestInfo.get(category);
+    }
+
+    /** The entries mods added, before any item's roll. An entry of the game a mod took out and put back as a new object is none. */
     public java.util.List<WeightedRandomChestContent> mcc$contents() {
-        return java.util.List.copyOf(contents);
+        ArrayList<WeightedRandomChestContent> gone = new ArrayList<>(), others = new ArrayList<>();
+        for (WeightedRandomChestContent c : mcc$ofTheGame) if (contents.stream().noneMatch(k -> k == c)) gone.add(c);
+        for (WeightedRandomChestContent c : contents) if (c != null && !mcc$ofTheGame.contains(c)) others.add(c);
+        return mcc$without(others, gone);
+    }
+
+    /** The entries but, once for each, those equal to one of {@code game}: a mod that writes a whole list hands the game's items over again. */
+    public static java.util.List<WeightedRandomChestContent> mcc$without(java.util.List<WeightedRandomChestContent> entries,
+            java.util.Collection<WeightedRandomChestContent> game) {
+        ArrayList<WeightedRandomChestContent> left = new ArrayList<>(game), out = new ArrayList<>();
+        for (WeightedRandomChestContent c : entries) {
+            if (c == null) continue;
+            int at = -1;
+            for (int i = 0; i < left.size() && at < 0; i++) if (mcc$same(c, left.get(i))) at = i;
+            if (at < 0) out.add(c);
+            else left.remove(at);
+        }
+        return out;
+    }
+
+    private static boolean mcc$same(WeightedRandomChestContent c, WeightedRandomChestContent game) {
+        if (c == game) return true;
+        if (c.theItemId == null || c.itemWeight != game.itemWeight || c.theMinimumChanceToGenerateItem != game.theMinimumChanceToGenerateItem
+                || c.theMaximumChanceToGenerateItem != game.theMaximumChanceToGenerateItem) return false;
+        var item = game.theItemId.getItem();
+        return c.theItemId.getItem() == item && c.theItemId.getItemDamage() == game.theItemId.getItemDamage()
+                && (!c.theItemId.hasTagCompound() || item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemEnchantedBook); // getItems enchants the book
     }
 
     /** The category of item lists handed out by {@link #getItems} (arrays compare by identity; entries go with the arrays). */
@@ -135,7 +189,7 @@ public class ChestGenHooks {
         WeightedRandomChestContent[] items = getItems(rand);
         if (items.length == 0) return null;
         WeightedRandomChestContent item = (WeightedRandomChestContent) WeightedRandom.getRandomItem(rand, items);
-        ItemStack[] stacks = item.generateChestContent(rand, null);
+        ItemStack[] stacks = generateStacks(rand, item.theItemId, item.theMinimumChanceToGenerateItem, item.theMaximumChanceToGenerateItem);
         return stacks.length > 0 ? stacks[0] : null;
     }
 

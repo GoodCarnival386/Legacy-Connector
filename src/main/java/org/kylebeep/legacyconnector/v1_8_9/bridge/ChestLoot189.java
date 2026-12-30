@@ -83,7 +83,9 @@ public final class ChestLoot189 {
         int added = 0;
         for (WeightedRandomChestContent c : info.mcc$contents()) {
             if (c == null || c.theItemId == null || c.itemWeight <= 0) continue; // a weight of 0 was never drawn
-            var stack = Stacks1122.toModern(c.theItemId);
+            var one = c.theItemId.copy();
+            one.setCount(1); // a template of size 0 is one too: the entry says how many
+            var stack = Stacks1122.toModern(one);
             if (stack.isEmpty()) continue;
             int min = Math.max(1, c.minStackSize);
             var item = LootItem.lootTableItem(stack.getItem()).setWeight(c.itemWeight)

@@ -90,10 +90,12 @@ public final class ChestLootBridge1710 {
     }
 
     public static LootPool pool(String category, HolderLookup.Provider registries) {
-        ChestGenHooks info = ChestGenHooks.getInfo(category);
-        WeightedRandomChestContent[] hooked = info.mcc$contents().toArray(new WeightedRandomChestContent[0]);
         // Mods that appended to the structure piece's own chest array (reflection or direct access) instead of ChestGenHooks.
         WeightedRandomChestContent[] fields = StructureChestFields.extras(category);
+        if (fields.length == 0 && ChestGenHooks.mcc$existing(category) == null) return null; // no mod asked: none of the old items is loaded for it
+        ChestGenHooks info = ChestGenHooks.getInfo(category);
+        WeightedRandomChestContent[] hooked = info.mcc$contents().toArray(new WeightedRandomChestContent[0]);
+        if (fields.length > 0) fields = ChestGenHooks.mcc$without(java.util.Arrays.asList(fields), List.of(GameChests1710.of(category))).toArray(new WeightedRandomChestContent[0]);
         WeightedRandomChestContent[] items = new WeightedRandomChestContent[hooked.length + fields.length];
         System.arraycopy(hooked, 0, items, 0, hooked.length);
         System.arraycopy(fields, 0, items, hooked.length, fields.length);
@@ -117,7 +119,7 @@ public final class ChestLootBridge1710 {
                 weight += c.itemWeight;
                 continue;
             }
-            var stack = c.theItemId.mcc$modern();
+            var stack = c.theItemId.mcc$asOne(); // a template of size 0 is one too: the entry says how many
             if (stack.isEmpty()) continue;
             int min = Math.max(1, c.theMinimumChanceToGenerateItem);
             int max = Math.max(min, c.theMaximumChanceToGenerateItem);
