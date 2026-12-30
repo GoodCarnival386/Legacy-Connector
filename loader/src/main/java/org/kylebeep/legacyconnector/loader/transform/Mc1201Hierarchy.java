@@ -1098,6 +1098,21 @@ public final class Mc1201Hierarchy {
         return null;
     }
 
+    /** Whether loading the class loads a client class of the game: it is one, or a known link of its superclass chain is. */
+    boolean needsClientClass(String name) {
+        String c = name;
+        for (int guard = 0; guard < 64 && c != null; guard++) {
+            if (ClientClassLinks1201.isClientClass(c)) return true;
+            ClassNode n = mod.get(c);
+            if (n != null) c = superOf(n);
+            else if (mc().containsKey(c)) c = mc().get(c).superName();
+            else if (peers.containsKey(c)) c = peers.get(c).superName;
+            else if (standInSupers().containsKey(c)) c = standInSupers().get(c);
+            else c = nativeSuper(c);
+        }
+        return false;
+    }
+
     /** Whether {@code target} is a link of the superclass chain of {@code from}, walking the known links (the class names of the unknown end count). */
     private boolean chainReaches(String from, String target) {
         String c = from;

@@ -515,6 +515,9 @@ What each bridged library needed (measured with `libApiDiff` and `gap1201 -Pgap.
     Before that the call loaded an interface that had left its mixin config.
   - A call row that narrows a Minecraft return type (`TerrainParticle.updateSprite` answered `Particle`) gets a cast back to the old type. Without it,
     the verifier of a common class loaded the client particle classes on a dedicated server.
+  - Recomputed frames and method references that became helper calls made the verifier check `ClientLevel` against `Level` or `LocalPlayer` against
+    `LivingEntity` where the original class had no such check, so a class of both sides failed to link on a dedicated server. `ClientClassLinks1201` writes
+    `Object` in those frames and a cast where the value is used, neither of which loads a class at link time (all sources of the in-place pipeline).
   - `PotionBrewing.addContainer/addContainerRecipe` go to the brewing bridge. `FoodProperties.fastFood/saturationModifier` writes, such as a mod changing
     `Foods.COOKIE`, rebuild the food component of every item that uses that food.
   - The vanilla `RecordItem` constructor's length is read as seconds.
