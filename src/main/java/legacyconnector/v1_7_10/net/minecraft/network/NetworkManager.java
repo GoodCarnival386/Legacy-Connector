@@ -90,6 +90,7 @@ public class NetworkManager {
 
     public io.netty.channel.Channel channel() {
         org.kylebeep.legacyconnector.core.network.FmlPipeline.ensure(channel); // a mod asks for it to add its own handler
+        if (channel != null) mcc$dispatcher(); // or to read the dispatcher off it, as FML left it there when the connection opened
         return channel;
     }
 
