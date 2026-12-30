@@ -111,7 +111,11 @@ public class LoadController {
     /** Forge's global phase entry point. The platform separately dispatches per-mod events with each mod's metadata. */
     public void distributeStateMessage(LoaderState state, Object... eventData) {
         if (!state.hasEvent()) return;
-        Object event = state.getEvent(eventData);
+        mcc$post(state.getEvent(eventData));
+    }
+
+    /** An event of the loading sequence, to what hears it before the mods; {@link #mcc$afterMods} follows. */
+    void mcc$post(Object event) {
         mcc$late = event;
         ((org.kylebeep.legacyconnector.core.event.MasterBus) masterChannel).beforeMods(event);
     }

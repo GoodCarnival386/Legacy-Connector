@@ -96,6 +96,24 @@ public class Loader {
         for (com.google.common.eventbus.EventBus bus : MCC$CORE_BUSES) if (bus != LoadController.mcc$master()) mcc$post(bus, event);
     }
 
+    /** The coremods' containers alone, for the events FML hands its mod list itself (no listener on its bus). */
+    public static void mcc$postToContainerBuses(Object event) {
+        for (com.google.common.eventbus.EventBus bus : MCC$CORE_BUSES) if (bus != LoadController.mcc$master()) mcc$post(bus, event);
+    }
+
+    /** FML's one IMCEvent: what listens on its bus and the coremods' containers have it before the mods, each container with its own messages. */
+    public static void mcc$postImc() {
+        mcc$postToMasterBus(new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLInterModComms.IMCEvent(List.of()), false);
+        for (com.google.common.eventbus.EventBus bus : MCC$CORE_BUSES) {
+            ModContainer container = MCC$BUS_CONTAINERS.get(bus);
+            if (container == null) continue;
+            String id = container.getModId();
+            // messages under a mod's id are that mod's
+            mcc$post(bus, new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLInterModComms.IMCEvent(LegacyMods.byLegacyId(id) != null ? List.of()
+                    : legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLInterModComms.mcc$drain(id)));
+        }
+    }
+
     /**
      * What listens on FML's own bus (a library a mod brings): for a certain event before the mods, for the base event after the last of them, both
      * with the loader in the event's state. See {@link org.kylebeep.legacyconnector.core.event.MasterBus}.

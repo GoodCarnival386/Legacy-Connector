@@ -75,12 +75,17 @@ public class Loader {
     /** The lifecycle buses of the coremods' containers that registered handlers (LambdaLib 2 takes the annotation table from its construction event). */
     private static final List<com.google.common.eventbus.EventBus> MCC$CORE_BUSES = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    private static final Map<com.google.common.eventbus.EventBus, String> MCC$BUS_IDS = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static void mcc$registerCoreModBus(ModContainer container) {
         String id = container.getModId();
         try {
             var bus = new com.google.common.eventbus.EventBus((error, context) -> org.slf4j.LoggerFactory.getLogger("LegacyConnector/CoreMods")
                     .warn("The coremod container {} failed handling {}", id, context.getEvent().getClass().getSimpleName(), error));
-            if (container.registerBus(bus, INSTANCE.modController)) MCC$CORE_BUSES.add(bus);
+            if (container.registerBus(bus, INSTANCE.modController)) {
+                MCC$BUS_IDS.put(bus, id);
+                MCC$CORE_BUSES.add(bus);
+            }
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/CoreMods").warn("The coremod container {} could not register its event bus: {}", id, e.toString());
         }
@@ -106,6 +111,11 @@ public class Loader {
         if (state == mcc$state && state == mcc$posted) return;
         mcc$state = state;
         mcc$posted = state;
+        mcc$distributeEvent(state, eventData);
+    }
+
+    /** The state's event to what listens on FML's bus and to the coremods' containers, whatever state the loader is in. */
+    public static void mcc$distributeEvent(LoaderState state, Object... eventData) {
         try {
             INSTANCE.modController.distributeStateMessage(state, eventData);
         } catch (Throwable e) {
@@ -114,6 +124,33 @@ public class Loader {
             org.slf4j.LoggerFactory.getLogger(LoadController.class).error("Legacy lifecycle hook failed at {}", state, e);
         }
         if (state.hasEvent() && !MCC$CORE_BUSES.isEmpty()) mcc$postToCoreModBuses(state.getEvent(eventData));
+    }
+
+    /**
+     * One of FML's server steps: the event goes to what listens on FML's bus, the coremods' containers and the mods, and the loader enters the state
+     * afterwards ({@code Loader.serverStarting} and its like: distributeStateMessage, then transition).
+     */
+    public static void mcc$serverStep(LoaderState state, Runnable mods, Object... eventData) {
+        mcc$distributeEvent(state, eventData);
+        mods.run();
+        mcc$afterMods();
+        // the stopped state is left at once
+        mcc$state = state == LoaderState.SERVER_STOPPED ? LoaderState.AVAILABLE : state;
+    }
+
+    /** FML's one IMCEvent: what listens on its bus and the coremods' containers have it before the mods, each container with its own messages. */
+    public static void mcc$distributeImc() {
+        try {
+            INSTANCE.modController.mcc$post(new legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLInterModComms.IMCEvent(List.of()));
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger(LoadController.class).error("Legacy lifecycle hook failed at the inter-mod messages", e);
+        }
+        for (var bus : MCC$CORE_BUSES) {
+            String id = MCC$BUS_IDS.get(bus);
+            // messages under a mod's id are that mod's
+            bus.post(new legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLInterModComms.IMCEvent(id == null || LegacyMods.byLegacyId(id) != null
+                    ? List.of() : legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLInterModComms.mcc$drain(id)));
+        }
     }
 
     public static void mcc$setState(LoaderState state) {
