@@ -73,7 +73,7 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
         // buttons legacy mods add to the game's screens (an inventory tab beside the inventory): EMI's panels keep clear of them
         registry.addGenericExclusionArea((screen, out) -> {
             for (int[] a : org.kylebeep.legacyconnector.client.LegacyWidgets.areas(screen)) out.accept(new dev.emi.emi.api.widget.Bounds(a[0], a[1], a[2], a[3]));
-            if (NeiBridge.emiNative()) sidePanels(screen, out);
+            if (NeiBridge.emiNative()) sidePanels(screen, out); // beside the real JEI, EMI asks the JEI half for them
             EmiSpill.areas(screen).forEach(out);
         });
         if (!NeiBridge.emiNative()) return; // the real JEI is installed: EMI shows the JEI half's categories
