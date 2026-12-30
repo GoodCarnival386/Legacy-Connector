@@ -56,4 +56,22 @@ class SourceMarks1710Test {
         source.cull();
         assertFalse(marked(source));
     }
+
+    /** What is asked before the sound thread has made the channel runs in the order it was asked, a stop last. */
+    @Test
+    void whatWaitsForTheChannelRunsInOrder() throws Exception {
+        var source = sounding();
+        @SuppressWarnings("unchecked")
+        var made = (CompletableFuture<net.minecraft.client.sounds.ChannelAccess.ChannelHandle>) field("handle").get(source);
+        var on = LegacySoundSources.Source.class.getDeclaredMethod("onChannel", java.util.function.Consumer.class);
+        on.setAccessible(true);
+        var ran = new java.util.ArrayList<String>();
+        for (String what : java.util.List.of("play", "pause", "stop")) {
+            on.invoke(source, (java.util.function.Consumer<com.mojang.blaze3d.audio.Channel>) channel -> ran.add(what));
+            assertTrue(source.playing());
+        }
+        var access = new net.minecraft.client.sounds.ChannelAccess(null, Runnable::run);
+        made.complete(access.new ChannelHandle(org.kylebeep.legacyconnector.Allocated.of(com.mojang.blaze3d.audio.Channel.class)));
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of("play", "pause", "stop"), ran);
+    }
 }
