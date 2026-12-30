@@ -118,6 +118,15 @@ public final class LegacyVertices {
         this.q = q;
     }
 
+    /**
+     * The vertices so far keep the colour that was current when they were added, although none was set since the draw began (a ring whose inner edge has
+     * the colour set before {@code glBegin} and whose outer one is set in between: without this both took the last colour).
+     */
+    public void keepColors() {
+        if (hasColor) return;
+        for (int i = 0; i < vertices.size(); i++) vertices.get(i)[7] = 1.0D;
+    }
+
     public void color(float r, float g, float b, float a) {
         if (colorDisabled) return;
         argb = clamp(a) << 24 | clamp(r) << 16 | clamp(g) << 8 | clamp(b);

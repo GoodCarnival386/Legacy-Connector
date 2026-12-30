@@ -847,11 +847,13 @@ public class GL11 extends GL11Guard {
      * array of a glDrawElements: CustomOreGen's wireframes took the last vertex's colour for a whole batch and came out banded).
      */
     private static void mcc$color(float r, float g, float b, float a) {
+        var immediate = RenderContext.immediate();
+        if (immediate.isDrawing()) immediate.keepColors(); // glVertex took the colour current then, not the one of glEnd
         // what is batched was drawn with the material of the colour before
-        if (org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterial() && !RenderContext.immediate().isDrawing())
+        else if (org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterial())
             org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.stateAboutToChange();
         RenderContext.color(r, g, b, a);
-        if (RenderContext.immediate().isDrawing()) RenderContext.immediate().color(r, g, b, a);
+        if (immediate.isDrawing()) immediate.color(r, g, b, a);
     }
 
     public static void glColor4f(float r, float g, float b, float a) {
