@@ -49,10 +49,32 @@ class OwnWear1122MixinTest {
         // a maximum only the stack knows is not one higher in the modern game
         has(out, "perStackStopping hits=300 broken=0 left=1 damage=100");
         has(out, "perStackWearing hits=101 broken=1 left=0 damage=-");
-        has(out, "perStackPlain hits=100 broken=1 left=0 damage=-");
+        has(out, "perStackPlain hits=101 broken=1 left=0 damage=-");
+        has(out, "perStackBlock hits=101 broken=1 left=0 damage=-");
+        has(out, "unbreakable left=1 damage=0");
         has(out, "huge Tool left=0");
         has(out, "huge Stopping left=1");
         has(out, "huge Tagged left=0");
+
+        // the legacy stack's damageItem
+        for (String how : List.of("held ", "stored ")) {
+            has(out, how + "perStack hits=101 told=" + (how.equals("held ") ? 1 : 0));
+            has(out, how + "five left=4 damage=0");
+            has(out, how + "past left=0 damage=-");
+            has(out, how + "repaired left=1 damage=30");
+            has(out, how + "tagged left=1 damage=500");
+            // an item that pays with energy pays for the whole hit
+            has(out, how + "paid=5000");
+            has(out, how + "paid all=2147483647");
+            // unbreaking spares three points of four, however large the hit
+            has(out, how + "level 255 left=0 damage=-");
+            has(out, how + "share=5/20");
+            has(out, how + "share of all=5/20");
+            has(out, how + "wrapped left=0 damage=-");
+        }
+        // and of armour's points three tenths: 1.12.2 let it spare only four of ten
+        has(out, "stored armor share=14/20");
+        has(out, "game's left=0 damage=-");
     }
 
     private static void has(List<String> out, String line) {

@@ -142,7 +142,7 @@ public class InventoryPlayer implements IInventory {
         for (var slot : new net.minecraft.world.entity.EquipmentSlot[] {net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.entity.EquipmentSlot.LEGS,
                 net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.HEAD}) {
             var stack = p.getItemBySlot(slot);
-            if (stack.isDamageableItem()) stack.hurtAndBreak(amount, p, slot);
+            if (stack.isDamageableItem()) stack.hurtAndBreak(org.kylebeep.legacyconnector.v1_12_2.adapter.OwnWear1122.hit(stack, amount), p, slot);
         }
     }
 

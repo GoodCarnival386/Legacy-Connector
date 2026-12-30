@@ -418,26 +418,28 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
         return cb().lifespan ? cb().lifespan(stack, level, modern) : modern;
     }
 
-    private static boolean wears(ItemStack stack) {
-        return !org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.storedDamageAsked()
-                && stack.has(net.minecraft.core.component.DataComponents.MAX_DAMAGE);
+    @Override
+    public boolean mcc$damageable(ItemStack stack) {
+        return Legacy1122Item.damageable(legacy, stack);
     }
 
     @Override
     public Boolean mcc$wornOut(ItemStack stack) {
-        return (cb().readDamage || cb().writeDamage) && wears(stack) ? stack.getDamageValue() >= stack.getMaxDamage() : null;
+        return Legacy1122Item.wornOut(legacy, cb(), stack);
     }
 
     @Override
     public int getDamage(ItemStack stack) {
         // while the maximum is read the damage is not cut at it
-        if (Legacy1122Item.readingMaximum()) return Math.max(0, stack.getOrDefault(net.minecraft.core.component.DataComponents.DAMAGE, 0));
-        Integer own = cb().readDamage && wears(stack) ? cb().damage(stack) : null;
-        return own != null ? own : super.getDamage(stack);
+        if (Legacy1122Item.readingMaximum()) return Legacy1122Item.storedDamage(stack);
+        Integer own = cb().readDamage && Legacy1122Item.wears(legacy, stack) ? cb().damage(stack) : null;
+        return own != null ? own : org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.stackDurability(legacy) ? Legacy1122Item.storedDamage(stack) : super.getDamage(stack);
     }
 
     @Override
     public void setDamage(ItemStack stack, int damage) {
-        if (!cb().writeDamage || !wears(stack) || !cb().setDamage(stack, damage)) super.setDamage(stack, damage);
+        if (cb().writeDamage && Legacy1122Item.wears(legacy, stack) && cb().setDamage(stack, damage)) return;
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.stackDurability(legacy)) Legacy1122Item.storeDamage(stack, damage);
+        else super.setDamage(stack, damage);
     }
 }
