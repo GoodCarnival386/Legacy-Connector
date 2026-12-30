@@ -373,7 +373,7 @@ class LegacyModLocksServerInLineTest {
         });
     }
 
-    // 2.3: fails without the repair (settle returns at 500 ms with the worker inside)
+    // 2.3: fails without the repair (settle returns at its limit with the worker inside)
     @Test
     void anUnloadThatGivesUpStillWaitsForTheLentTurn() {
         assertTimeoutPreemptively(Duration.ofSeconds(20), () -> {
@@ -385,11 +385,11 @@ class LegacyModLocksServerInLineTest {
             server(() -> LegacyModLocks.serverSide(lock, () -> {
                 start(() -> LegacyModLocks.generation(lock, () -> {
                     entered.set(true);
-                    sleep(1500);
+                    sleep(4500);
                     finished.set(true);
                 }));
                 through.set(LevelUnloads.settle(() -> true,
-                        () -> LockSupport.parkNanos(1_000_000), TimeUnit.MILLISECONDS.toNanos(500)));
+                        () -> LockSupport.parkNanos(1_000_000), TimeUnit.SECONDS.toNanos(3)));
                 seen.set(finished.get());
             }));
             assertTrue(serverDone.await(15, TimeUnit.SECONDS));
