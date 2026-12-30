@@ -8,6 +8,7 @@ import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.Render;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem;
 import legacyconnector.v1_12_2.net.minecraftforge.client.MinecraftForgeClient;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.Allocated;
@@ -38,6 +39,12 @@ class EntityPasses1122Test {
         LegacyEntityRenderer1122.inEachPass(Allocated.of(type), false, pass -> seen.add(MinecraftForgeClient.getRenderPass()));
         assertEquals(-1, MinecraftForgeClient.getRenderPass(), "no pass once the entity is drawn");
         return seen;
+    }
+
+    /** A kept pass turns depth writes off; the drawing context of a game puts that back, here there is none. */
+    @AfterEach
+    void depthIsWrittenAgain() {
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.resetState();
     }
 
     @Test
