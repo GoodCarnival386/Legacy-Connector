@@ -434,6 +434,9 @@ public final class CustomModels1122 {
                 boolean ofFile = VARIANT_OF.containsKey(model);
                 BakedModel ofBlock = Models1122.ofBlock(modern);
                 for (var location : e.getValue()) {
+                    // a fluid block's item has a model file with the still texture, and the fluid's colour from Fluids1122
+                    if (model instanceof legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelFluid && "inventory".equals(location.getVariant())
+                            && models.containsKey(location)) continue;
                     if (!ofFile || !OF_BLOCKSTATE.containsKey(location)) models.put(location, "inventory".equals(location.getVariant()) ? modern : ofBlock);
                 }
             } catch (RuntimeException | LinkageError ex) {
