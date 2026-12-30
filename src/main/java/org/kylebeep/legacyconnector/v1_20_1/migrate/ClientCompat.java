@@ -360,6 +360,20 @@ public final class ClientCompat {
         else OwnMethods1201.invoke(own.get(), screen, graphics);
     }
 
+    /**
+     * Where one of 1.20.1's own screens (a confirm screen, a container window...) called {@code renderBackground(graphics)} from its render, so that
+     * a subclass's override ran: runs the screen's own method and answers true. False when there is none, and while the background is drawn because
+     * that method asked the game for it (its super call).
+     */
+    public static boolean ownOldBackground(net.minecraft.client.gui.screens.Screen screen, net.minecraft.client.gui.GuiGraphics graphics) {
+        if (DRAWING_NOW.get()) return false;
+        var own = OWN_BACKGROUND.get(screen.getClass());
+        // a screen of 1.19.2 or older overrides the PoseStack shapes
+        if (own.isEmpty()) return org.kylebeep.legacyconnector.v1_19_2.migrate.Gui1192.ownOldBackground(screen, graphics);
+        OwnMethods1201.invoke(own.get(), screen, graphics);
+        return true;
+    }
+
     /** {@code super.renderBackground(GuiGraphics)}: 1.21.1's screens draw their background themselves before {@code render}. */
     public static void background(net.minecraft.client.gui.screens.Screen screen, net.minecraft.client.gui.GuiGraphics graphics) {
         if (gated(screen.getClass())) {

@@ -7,12 +7,19 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import net.minecraft.advancements.CriterionTrigger;
 import net.minecraft.advancements.critereon.EntityTypePredicate;
+import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.CrossbowAttackMob;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.Allocated;
@@ -163,5 +170,184 @@ class Gaps1201Test {
         assertEquals(plain.registries().count(), frozen.registries().count());
         assertSame(frozen, MiddleClientCompat.frozen(frozen));
         assertNull(MiddleClientCompat.frozen(null));
+    }
+
+    @org.junit.jupiter.api.BeforeAll
+    static void bootstrap() throws Exception {
+        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        dist.setAccessible(true);
+        dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+        net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), java.util.Map.of());
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
+
+    /** An object without its constructor: an entity without a world, a screen without a game. */
+    @SuppressWarnings("unchecked")
+    private static <T> T bare(Class<T> type) throws Exception {
+        var unsafe = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafe.setAccessible(true);
+        return (T) ((sun.misc.Unsafe) unsafe.get(null)).allocateInstance(type);
+    }
+
+    /** A mod's crossbow mob that overrides the four-argument shot and ends it in a super call. */
+    public static class Aiming extends Zombie implements CrossbowAttackMob {
+        int shots, aims;
+        float angle;
+
+        public Aiming() {
+            super((net.minecraft.world.level.Level) null);
+        }
+
+        public void shootCrossbowProjectile(LivingEntity target, ItemStack crossbow, Projectile projectile, float angle) {
+            this.shots++;
+            this.angle = angle;
+            // what the loader makes of super.shootCrossbowProjectile(...)
+            Round13Compat.shootCrossbowProjectile((CrossbowAttackMob) this, target, crossbow, projectile, angle);
+        }
+
+        @Override
+        public void setChargingCrossbow(boolean charging) {}
+
+        @Override
+        public void onCrossbowAttackPerformed() {}
+
+        @Override
+        public void performRangedAttack(LivingEntity target, float velocity) {}
+    }
+
+    /** One that only overrides the five-argument shot, which the pillager's four-argument one went on to. */
+    public static class Arcing extends Aiming {
+        @Override
+        public void shootCrossbowProjectile(LivingEntity target, ItemStack crossbow, Projectile projectile, float angle) {
+            Round13Compat.shootCrossbowProjectile((CrossbowAttackMob) this, target, crossbow, projectile, angle);
+        }
+
+        public void shootCrossbowProjectile(LivingEntity user, LivingEntity target, Projectile projectile, float angle, float velocity) {
+            this.aims++;
+            this.angle = velocity;
+        }
+    }
+
+    @Test
+    void aCrossbowsShotReachesTheMobsOwnMethodOnce() throws Exception {
+        Aiming mob = bare(Aiming.class);
+        Round13Compat.askCrossbowShot(mob, null, null, null, 7.0F);
+        assertEquals(1, mob.shots, "the override runs; its super call gets the default");
+        assertEquals(7.0F, mob.angle);
+    }
+
+    @Test
+    void theDefaultGoesOnToTheMobsFiveArgumentMethodWithVelocity16() throws Exception {
+        Arcing mob = bare(Arcing.class);
+        Round13Compat.askCrossbowShot(mob, null, null, null, 7.0F);
+        assertEquals(1, mob.aims);
+        assertEquals(1.6F, mob.angle);
+    }
+
+    /** Mods register their triggers under the id they ask the trigger for. */
+    @Test
+    void anUnregisteredTriggerAnswersItsOwnId() {
+        class Own implements CriterionTrigger<net.minecraft.advancements.CriterionTriggerInstance> {
+            public ResourceLocation getId() {
+                return at("own_trigger");
+            }
+
+            @Override
+            public void addPlayerListener(net.minecraft.server.PlayerAdvancements a, Listener<net.minecraft.advancements.CriterionTriggerInstance> l) {}
+
+            @Override
+            public void removePlayerListener(net.minecraft.server.PlayerAdvancements a, Listener<net.minecraft.advancements.CriterionTriggerInstance> l) {}
+
+            @Override
+            public void removePlayerListeners(net.minecraft.server.PlayerAdvancements a) {}
+
+            @Override
+            public com.mojang.serialization.Codec<net.minecraft.advancements.CriterionTriggerInstance> codec() {
+                return null;
+            }
+        }
+        assertEquals(at("own_trigger"), Round5Compat.triggerId(new Own()));
+    }
+
+    /** A condition that implements the interface itself, not through the abstract class. */
+    static class DirectCondition implements net.minecraft.advancements.CriterionTriggerInstance {
+        public ResourceLocation getCriterion() {
+            return at("direct");
+        }
+
+        public com.google.gson.JsonObject serializeToJson(LegacySerializationContext context) {
+            com.google.gson.JsonObject json = new com.google.gson.JsonObject();
+            json.addProperty("count", 3);
+            return json;
+        }
+
+        @Override
+        public void validate(net.minecraft.advancements.critereon.CriterionValidator validator) {}
+    }
+
+    @Test
+    void aDirectConditionNamesItsTriggerAndWritesItsFields() {
+        assertEquals(at("direct"), Round6Compat.criterionId(new DirectCondition()));
+        assertEquals("{\"count\":3}", CritCompat.conditionsToJson(new DirectCondition(), LegacySerializationContext.INSTANCE).toString());
+    }
+
+    @Test
+    void aModsOwnDrawingLoopRunsTheTypesWholeEnd() throws Exception {
+        class Type implements ParticleRenderType {
+            int ended;
+
+            @Override
+            public com.mojang.blaze3d.vertex.BufferBuilder begin(com.mojang.blaze3d.vertex.Tesselator t, net.minecraft.client.renderer.texture.TextureManager m) {
+                return null;
+            }
+
+            public void end(com.mojang.blaze3d.vertex.Tesselator tesselator) {
+                this.ended++;
+            }
+        }
+        Type type = new Type();
+        Round10ClientCompat.particleEnd(type, bare(com.mojang.blaze3d.vertex.Tesselator.class));
+        assertEquals(1, type.ended);
+    }
+
+    /** A confirm screen's subclass with its own background, asking the game for it inside. */
+    public static class OwnBackground extends net.minecraft.client.gui.screens.Screen {
+        int drawn;
+
+        public OwnBackground() {
+            super(net.minecraft.network.chat.Component.empty());
+        }
+
+        public void renderBackground(net.minecraft.client.gui.GuiGraphics graphics) {
+            this.drawn++;
+        }
+    }
+
+    /** The same for a 1.19.2 (or 1.16.5, 1.18.2) screen, whose method takes a PoseStack. */
+    public static class PoseBackground extends net.minecraft.client.gui.screens.Screen {
+        int drawn;
+
+        public PoseBackground() {
+            super(net.minecraft.network.chat.Component.empty());
+        }
+
+        public void renderBackground(com.mojang.blaze3d.vertex.PoseStack pose, int vOffset) {
+            this.drawn++;
+        }
+    }
+
+    @Test
+    void anOlderScreensOwnBackgroundRunsThereToo() throws Exception {
+        PoseBackground screen = bare(PoseBackground.class);
+        assertTrue(ClientCompat.ownOldBackground(screen, null));
+        assertEquals(1, screen.drawn);
+    }
+
+    @Test
+    void aScreensOwnOldBackgroundRunsWhereTheGameAsked() throws Exception {
+        OwnBackground screen = bare(OwnBackground.class);
+        assertTrue(ClientCompat.ownOldBackground(screen, null));
+        assertEquals(1, screen.drawn);
     }
 }

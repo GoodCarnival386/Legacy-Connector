@@ -1524,11 +1524,6 @@ public final class MiscCompat {
         return e instanceof net.minecraft.world.level.block.entity.DispenserBlockEntity d ? d : null;
     }
 
-    /** {@code BlockSource.center()} of a legacy block source: the centre of its position. */
-    public static net.minecraft.world.phys.Vec3 sourceCenter(BlockPos pos) {
-        return net.minecraft.world.phys.Vec3.atCenterOf(pos);
-    }
-
     // ------------------------------------------------------------------ other signature changes
 
     /** {@code Commands.performPrefixedCommand(source, command)} returned the result; it returns nothing now. */
