@@ -33,13 +33,16 @@ public final class HudGlState {
 
     /**
      * 1.12.2, which drew the hotbar before the crosshair. {@code firstPerson}: only then was a crosshair drawn. {@code textRows}: the HUD text had
-     * lines, whose backgrounds switched blending off.
+     * lines, whose backgrounds switched blending off. {@code effects}: the player has one, whose icon switched it on again.
      */
-    public static State of1122(String element, boolean post, java.util.function.BooleanSupplier firstPerson, boolean textRows) {
+    public static State of1122(String element, boolean post, java.util.function.BooleanSupplier firstPerson, boolean textRows,
+            java.util.function.BooleanSupplier effects) {
         return switch (element) {
             case "ALL" -> post ? State.BLEND : null;
-            case "VIGNETTE", "HELMET", "PORTAL", "DEBUG", "POTION_ICONS", "SUBTITLES", "BOSSINFO" -> State.BLEND;
+            case "VIGNETTE", "HELMET", "PORTAL", "DEBUG", "BOSSINFO" -> State.BLEND;
             case "TEXT" -> post && textRows ? State.PLAIN : State.BLEND;
+            case "POTION_ICONS" -> textRows && !(post && effects.getAsBoolean()) ? State.PLAIN : State.BLEND;
+            case "SUBTITLES" -> textRows && !effects.getAsBoolean() ? State.PLAIN : State.BLEND;
             case "HOTBAR" -> post ? State.PLAIN : State.BLEND;
             case "CROSSHAIRS" -> !post ? State.PLAIN : firstPerson.getAsBoolean() ? State.BLEND_INVERT : State.BLEND;
             case "BOSSHEALTH" -> post ? State.PLAIN : firstPerson.getAsBoolean() ? State.BLEND_INVERT : State.BLEND;

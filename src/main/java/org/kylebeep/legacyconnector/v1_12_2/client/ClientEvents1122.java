@@ -222,7 +222,8 @@ public final class ClientEvents1122 {
             if (event instanceof RenderGameOverlayEvent hudEvent && hudEvent.getType() != null) {
                 org.kylebeep.legacyconnector.v1_7_10.client.HudGlState.apply(org.kylebeep.legacyconnector.v1_7_10.client.HudGlState.of1122(
                         hudEvent.getType().name(), event instanceof RenderGameOverlayEvent.Post,
-                        () -> Minecraft.getInstance().options.getCameraType().isFirstPerson(), textRows));
+                        () -> Minecraft.getInstance().options.getCameraType().isFirstPerson(), textRows,
+                        () -> Minecraft.getInstance().player != null && !Minecraft.getInstance().player.getActiveEffects().isEmpty()));
             }
             return MinecraftForge.EVENT_BUS.post(event);
         } catch (RuntimeException | LinkageError ex) {

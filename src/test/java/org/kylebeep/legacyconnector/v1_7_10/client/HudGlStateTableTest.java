@@ -17,11 +17,22 @@ class HudGlStateTableTest {
 
     @Test
     void theElementsDiffer1122() {
-        assertEquals(HudGlState.State.PLAIN, HudGlState.of1122("CROSSHAIRS", false, () -> true, false));
-        assertEquals(HudGlState.State.BLEND_INVERT, HudGlState.of1122("CROSSHAIRS", true, () -> true, false));
-        assertEquals(HudGlState.State.BLEND, HudGlState.of1122("CROSSHAIRS", true, () -> false, false));
-        assertEquals(HudGlState.State.PLAIN, HudGlState.of1122("TEXT", true, () -> true, true));
-        assertEquals(HudGlState.State.BLEND_NO_ALPHA, HudGlState.of1122("CHAT", false, () -> true, false));
-        assertEquals(HudGlState.State.BLEND, HudGlState.of1122("PLAYER_LIST", true, () -> true, false));
+        assertEquals(HudGlState.State.PLAIN, HudGlState.of1122("CROSSHAIRS", false, () -> true, false, () -> false));
+        assertEquals(HudGlState.State.BLEND_INVERT, HudGlState.of1122("CROSSHAIRS", true, () -> true, false, () -> false));
+        assertEquals(HudGlState.State.BLEND, HudGlState.of1122("CROSSHAIRS", true, () -> false, false, () -> false));
+        assertEquals(HudGlState.State.PLAIN, HudGlState.of1122("TEXT", true, () -> true, true, () -> false));
+        assertEquals(HudGlState.State.BLEND_NO_ALPHA, HudGlState.of1122("CHAT", false, () -> true, false, () -> false));
+        assertEquals(HudGlState.State.BLEND, HudGlState.of1122("PLAYER_LIST", true, () -> true, false, () -> false));
+    }
+
+    /** The text's backgrounds left blending off; an effect's icon switched it on again. */
+    @Test
+    void theIconsFollowTheTextsRows1122() {
+        assertEquals(HudGlState.State.BLEND, HudGlState.of1122("POTION_ICONS", false, () -> true, false, () -> false));
+        assertEquals(HudGlState.State.PLAIN, HudGlState.of1122("POTION_ICONS", false, () -> true, true, () -> true));
+        assertEquals(HudGlState.State.BLEND, HudGlState.of1122("POTION_ICONS", true, () -> true, true, () -> true));
+        assertEquals(HudGlState.State.PLAIN, HudGlState.of1122("POTION_ICONS", true, () -> true, true, () -> false));
+        assertEquals(HudGlState.State.BLEND, HudGlState.of1122("SUBTITLES", false, () -> true, true, () -> true));
+        assertEquals(HudGlState.State.PLAIN, HudGlState.of1122("SUBTITLES", true, () -> true, true, () -> false));
     }
 }
