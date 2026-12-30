@@ -52,4 +52,25 @@ class AimBorder1710Test {
         Allocated.set(host, type, "legacy", Allocated.of(legacy));
         return host.getPickRadius();
     }
+
+    /** A mob of several hit boxes. */
+    public static class Whole extends Plain {
+        static Entity part;
+
+        @Override
+        public Entity[] getParts() {
+            return new Entity[] {part};
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(classes = {Plain.class, Wide.class})
+    void aHitBoxOfABiggerMobHasItsOwnBorder(Class<? extends Entity> type) throws Exception {
+        Whole.part = Allocated.of(type);
+        try {
+            assertEquals(type == Wide.class ? 0.75F : 0.1F, Allocated.part(LegacyHosts.parts(Allocated.of(Whole.class)).get(0)).getPickRadius());
+        } finally {
+            Whole.part = null;
+        }
+    }
 }
