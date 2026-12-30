@@ -38,6 +38,8 @@ class OldLandAnyThreadTest {
         chunks = ChunkInTheMaking.of(Biomes.OCEAN);
         chunks.done(1, 1);
         chunks.work = () -> {};
+        org.kylebeep.legacyconnector.Allocated.set(chunks.level, net.minecraft.world.level.Level.class, "biomeManager",
+                new net.minecraft.world.level.biome.BiomeManager(chunks.level, 42L)); // what 1.12.2 code asked on the server thread before
         land = chunks.layers(Biomes.PLAINS, Biomes.DESERT);
     }
 
@@ -74,7 +76,7 @@ class OldLandAnyThreadTest {
         int asked = land.asked.get();
         var worker = shaped(column); // the test's own thread is no server thread any more
         assertEquals(List.of(surface), worker.stream().distinct().toList());
-        assertEquals(worker, server);
+        assertEquals(worker, server, "the server thread and a worker shape the same land");
         assertTrue(asked >= CELLS && asked <= CELLS * 11 / 10, asked + " questions to the generator for " + CELLS + " cells");
         assertEquals(0, chunks.waits);
     }
