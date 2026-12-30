@@ -625,6 +625,11 @@ public class ForgeHooks {
         return tables == null ? null : tables.peek();
     }
 
+    /** Whether a table is being read in this thread ({@link #loadLootTable}): its pools and entries get their names from here. */
+    public static boolean mcc$readsTable() {
+        return getLootTableContext() != null;
+    }
+
     /**
      * Reads a loot table from json as 1.12's loader did: mods' {@code LootTableLoadEvent} handlers see the tables that are not custom
      * (data pack replacements), a canceled table is empty, and the result is frozen.

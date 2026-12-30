@@ -105,6 +105,11 @@ public final class ModJarFiles {
         return now == null || installed(Path.of(zip.getName())) == null ? entry : zip.getEntry(now);
     }
 
+    /** The same call on a variable of the type {@code JarFile}. */
+    public static java.util.zip.ZipEntry getEntry(JarFile jar, String name) {
+        return getEntry((ZipFile) jar, name);
+    }
+
     public static java.util.jar.JarEntry getJarEntry(JarFile jar, String name) {
         java.util.jar.JarEntry entry = jar.getJarEntry(name);
         String now = entry != null || name == null ? null : ResourceCompat.lowerAssets(name);

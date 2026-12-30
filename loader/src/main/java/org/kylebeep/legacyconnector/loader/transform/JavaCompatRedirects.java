@@ -42,6 +42,7 @@ public final class JavaCompatRedirects {
         // the names it shipped its files under still find them there
         virtualToStatic("java/nio/file/FileSystem", "getPath", "(Ljava/lang/String;[Ljava/lang/String;)Ljava/nio/file/Path;", COMPAT + "ModJarFiles");
         virtualToStatic("java/util/zip/ZipFile", "getEntry", "(Ljava/lang/String;)Ljava/util/zip/ZipEntry;", COMPAT + "ModJarFiles");
+        virtualToStatic("java/util/jar/JarFile", "getEntry", "(Ljava/lang/String;)Ljava/util/zip/ZipEntry;", COMPAT + "ModJarFiles");
         virtualToStatic("java/util/jar/JarFile", "getJarEntry", "(Ljava/lang/String;)Ljava/util/jar/JarEntry;", COMPAT + "ModJarFiles");
         for (String desc : new String[] {"(Ljava/lang/String;)V", "(Ljava/io/File;)V", "(Ljava/io/File;I)V", "(Ljava/lang/String;Ljava/nio/charset/Charset;)V",
                 "(Ljava/io/File;Ljava/nio/charset/Charset;)V", "(Ljava/io/File;ILjava/nio/charset/Charset;)V"}) {
