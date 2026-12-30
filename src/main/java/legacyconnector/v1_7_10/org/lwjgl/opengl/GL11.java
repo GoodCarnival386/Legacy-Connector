@@ -1581,13 +1581,6 @@ public class GL11 extends GL11Guard {
         org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.element(index, ARRAYS);
     }
 
-    public static void glDrawElements(int mode, int count, int type, java.nio.ByteBuffer indices) {
-        int width = type == GL_UNSIGNED_INT ? 4 : type == GL_UNSIGNED_SHORT ? 2 : 1;
-        java.nio.ByteBuffer part = indices.duplicate().order(indices.order());
-        part.limit(Math.min(part.limit(), part.position() + count * width));
-        glDrawElements(mode, type, part);
-    }
-
     public static java.nio.ByteBuffer glGetPointer(int pname, long size) {
         int array = pname == 0x808E ? 0x8074 : pname == 0x808F ? 0x8075 : pname == 0x8090 ? 0x8076 : pname == 0x8092 ? 0x8078 : 0;
         return org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.memory(array);
