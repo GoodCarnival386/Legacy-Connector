@@ -514,7 +514,7 @@ public class Block {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return Declared.publicMethod(type, "getHardness", int.class).getDeclaringClass() != Block.class;
+                return Declared.publicOwner(type, "getHardness", int.class) != Block.class;
             } catch (ReflectiveOperationException e) {
                 return false;
             }

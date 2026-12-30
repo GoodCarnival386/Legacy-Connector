@@ -120,7 +120,7 @@ public class EventBus implements IEventExceptionHandler {
     private boolean mcc$handlesFailures() {
         if (getClass() == EventBus.class) return false;
         try {
-            return getClass().getMethod("handleException", EventBus.class, Event.class, IEventListener[].class, int.class, Throwable.class).getDeclaringClass() != EventBus.class;
+            return org.kylebeep.legacyconnector.util.Declared.publicOwner(getClass(), "handleException", EventBus.class, Event.class, IEventListener[].class, int.class, Throwable.class) != EventBus.class;
         } catch (NoSuchMethodException e) {
             return false;
         }

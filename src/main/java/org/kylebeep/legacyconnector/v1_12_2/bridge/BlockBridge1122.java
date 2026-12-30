@@ -20,8 +20,8 @@ public final class BlockBridge1122 {
     /** Whether the block's own class (not Block or BlockContainer) overrides hasTileEntity(IBlockState) or createTileEntity. */
     private static boolean decidesTileEntity(legacyconnector.v1_12_2.net.minecraft.block.Block block) {
         try {
-            Class<?> has = Declared.publicMethod(block.getClass(), "hasTileEntity", legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class).getDeclaringClass();
-            Class<?> create = Declared.publicMethod(block.getClass(), "createTileEntity", legacyconnector.v1_12_2.net.minecraft.world.World.class, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class).getDeclaringClass();
+            Class<?> has = Declared.publicOwner(block.getClass(), "hasTileEntity", legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class);
+            Class<?> create = Declared.publicOwner(block.getClass(), "createTileEntity", legacyconnector.v1_12_2.net.minecraft.world.World.class, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class);
             return !isBase(has) || !isBase(create);
         } catch (NoSuchMethodException | LinkageError e) {
             return false;
