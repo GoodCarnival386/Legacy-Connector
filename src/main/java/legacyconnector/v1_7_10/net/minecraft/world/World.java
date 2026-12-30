@@ -2174,7 +2174,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             for (int y = region.getMaxBuildHeight() - 1; y >= region.getMinBuildHeight(); y--) {
                 var state = region.getBlockState(p.set(x, y, z));
                 if (state.isAir()) continue;
-                if (noLeaves && state.is(net.minecraft.tags.BlockTags.LEAVES)) continue;
+                if (noLeaves && org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.leaves(state)) continue;
                 if (type == Heightmap.Types.WORLD_SURFACE || org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(state)
                         || !floor && !state.getFluidState().isEmpty()) return y + 1;
             }
@@ -2194,7 +2194,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
             for (int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1; y >= min; y--) {
                 var state = level.getBlockState(p.set(x, y, z));
-                if (org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(state) && !state.is(net.minecraft.tags.BlockTags.LEAVES)) return y + 1;
+                if (org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(state) && !org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.leaves(state)) return y + 1;
             }
             return min;
         }

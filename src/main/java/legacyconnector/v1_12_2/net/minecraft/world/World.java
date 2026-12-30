@@ -1711,7 +1711,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             for (int y = from - 1; y >= region.getMinBuildHeight(); y--) {
                 var state = far ? org.kylebeep.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(region, p.set(x, y, z)) : region.getBlockState(p.set(x, y, z));
                 if (state.isAir()) continue;
-                if (noLeaves && state.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock) continue;
+                if (noLeaves && org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.leaves(state)) continue;
                 if (type == Heightmap.Types.WORLD_SURFACE || state.blocksMotion() || !noFluid && !state.getFluidState().isEmpty()) return y + 1;
             }
             return region.getMinBuildHeight();
@@ -1787,7 +1787,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // the water just above the floor (mods test that for liquid to keep structures off the sea, Techguns among them)
         int x = pos.getX(), z = pos.getZ();
         int y = mcc$walkDown(x, z, surfaceModern(x, z, Heightmap.Types.OCEAN_FLOOR),
-                (land, below, p) -> org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(below) && !(below.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock));
+                (land, below, p) -> org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(below)
+                        && !org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.leaves(below));
         return new BlockPos(x, mcc$topOrNone(y), z);
     }
 

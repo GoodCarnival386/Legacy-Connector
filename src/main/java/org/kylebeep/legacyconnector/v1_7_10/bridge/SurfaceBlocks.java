@@ -26,6 +26,11 @@ public final class SurfaceBlocks {
         return state.blocksMotion();
     }
 
+    /** Leaves, a mod's own too: getTopSolidOrLiquidBlock goes on down through them. */
+    public static boolean leaves(BlockState state) {
+        return state.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock || state.is(net.minecraft.tags.BlockTags.LEAVES);
+    }
+
     /**
      * Whether the block counts in 1.7.10's {@code Chunk.heightMap}: its 1.7.10 light opacity there, or the modern one of a block 1.7.10 never had.
      *
