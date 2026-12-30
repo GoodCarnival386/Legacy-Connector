@@ -222,4 +222,30 @@ class Mc1192JarsTest {
         assertEquals(LegacyVersion.V1_20_1, LegacyVersion.V1_19_2.family());
         assertEquals("legacyconnector/v1_20_1/", LegacyVersion.V1_19_2.linkPrefix());
     }
+
+    /** Forge [44,) and [45,) with no minecraft range: 1.19.3 and 1.19.4 jars, unless the file name or the classes say 1.20 (a map mod, a config library). */
+    @Test
+    void aForge44BoundAloneDoesNotMakeA1201JarA1193Jar() throws IOException {
+        String map = toml("[44,)", "[44.0.0,)", null), config = toml("[34,)", "[45,)", null);
+        LegacyJar named = inspect(jar("somemap-1.20.1-5.10.3-forge.jar", map, null));
+        assertNull(named.sourceVersion);
+        assertNull(named.release);
+        LegacyJar drawn = inspect(jar("config-11.1.136-forge.jar", config, "net/minecraft/client/gui/GuiGraphics"));
+        assertNull(drawn.sourceVersion);
+        assertNull(drawn.release);
+        assertEquals("1.19.3", inspect(jar("f.jar", map, null)).release);
+        assertEquals("1.19.4", inspect(jar("remover-forge-mc1.19.4-2.1.2.jar", config, null)).release);
+        // a stated range still names the release
+        assertEquals("1.19.4", inspect(jar("g-1.20.jar", toml("[45,)", "[45,)", "[1.19.4]"), null)).release);
+    }
+
+    @Test
+    void memberIdsTellForge44JarsApart() {
+        var older = java.util.Set.of("m_1_", "m_2_");
+        var newest = java.util.Set.of("m_1_", "m_3_", "m_4_");
+        assertTrue(SrgIdVersion.idsOf120(java.util.Set.of("m_1_", "m_3_", "m_4_"), older, newest));
+        assertFalse(SrgIdVersion.idsOf120(java.util.Set.of("m_1_", "m_3_"), older, newest), "one id may stand in a string");
+        assertFalse(SrgIdVersion.idsOf120(java.util.Set.of("m_1_", "m_2_"), older, newest));
+        assertFalse(SrgIdVersion.idsOf120(java.util.Set.of("m_3_", "m_4_"), java.util.Set.of(), newest), "no table, no answer");
+    }
 }

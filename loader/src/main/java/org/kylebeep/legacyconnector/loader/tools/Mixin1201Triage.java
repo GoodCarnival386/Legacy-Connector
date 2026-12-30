@@ -422,6 +422,8 @@ public final class Mixin1201Triage {
      * index, "left" when it is an MCP class name whose Mojang name still does not resolve, "" otherwise.
      */
     private static void miss(Stats st, String kind, String key, boolean viaRefmap, String mcp) {
+        // the translation writes this selector only for a lambda it found in the member index: it names a method of the game
+        if (key.contains(org.kylebeep.legacyconnector.loader.transform.mixin1201.LambdaPrints.SELECTOR)) return;
         st.missingByKind.merge(kind, 1, Integer::sum);
         if (viaRefmap) st.refmapResolvable++;
         if (!mcp.isEmpty()) st.mcpNames.merge(mcp, 1, Integer::sum);

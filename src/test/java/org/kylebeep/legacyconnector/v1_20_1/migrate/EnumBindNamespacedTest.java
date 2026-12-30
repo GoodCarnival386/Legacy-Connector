@@ -14,6 +14,16 @@ class EnumBindNamespacedTest {
         assertEquals("MYMOD_a_b", EnumBind.namespacedField("mymod:a/b"));
     }
 
+    /** A mod's constructor hands its plain text on: the loader's list says which declared constant that is, unless two mods use the same text. */
+    @Test
+    void aPlainNameIsFoundThroughTheLoadersList() {
+        var names = java.util.Map.of("a/Rarity\tMYMOD_novel", "novel", "a/Rarity\tMYMOD_x", "x", "a/Rarity\tOTHER_x", "x", "b/Other\tMYMOD_y", "y");
+        assertEquals("MYMOD_novel", EnumBind.renamedField(names, "a/Rarity", "novel"));
+        assertNull(EnumBind.renamedField(names, "a/Rarity", "x"));
+        assertNull(EnumBind.renamedField(names, "a/Rarity", "y"));
+        assertNull(EnumBind.renamedField(names, "a/Rarity", null));
+    }
+
     @Test
     void otherNamesHaveNoNamespacedForm() {
         assertNull(EnumBind.namespacedField("NONE"));

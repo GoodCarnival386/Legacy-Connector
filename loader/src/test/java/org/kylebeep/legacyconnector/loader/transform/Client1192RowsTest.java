@@ -391,4 +391,19 @@ class Client1192RowsTest implements Opcodes {
         // and the 1.20.1 chain does not
         assertNull(Mc1201Tables.loadChain(ForwardStage.chainFrom("1.20.1")).classes.get("net/minecraft/client/gui/GuiComponent"));
     }
+
+    /** Forge 43's font choice for a tooltip took the caller's font first; a mod that lays out a tooltip itself starts with it (Iceberg's tooltip parts). */
+    @Test
+    void theTooltipFontKeepsTheCallersFontArgument() {
+        String font = "Lnet/minecraft/client/gui/Font;", desc = "(" + font + "Lnet/minecraft/world/item/ItemStack;" + font + ")" + font;
+        ClassNode c = cls("test/OwnTooltip", "java/lang/Object");
+        MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "font", desc);
+        for (int i = 0; i < 3; i++) m.instructions.add(new VarInsnNode(ALOAD, i));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/neoforged/neoforge/client/ClientHooks", "getTooltipFont", desc, false));
+        m.instructions.add(new InsnNode(ARETURN));
+        apply(c);
+        MethodInsnNode call = find(m, MIG + "Tooltips1192", "getTooltipFont");
+        assertNotNull(call);
+        assertEquals(desc, call.desc);
+    }
 }
