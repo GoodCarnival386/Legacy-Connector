@@ -144,8 +144,11 @@ public abstract class Container {
      * the hosting menu for every click and reach it through {@code super.slotClick}.
      */
     public ItemStack slotClick(int slotId, int dragType, ClickType clickType, EntityPlayer player) {
-        ItemStack before = slotId >= 0 && slotId < inventorySlots.size() ? inventorySlots.get(slotId).getStack().copy() : ItemStack.EMPTY;
+        boolean answers = (clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE) && (dragType == 0 || dragType == 1)
+                && slotId >= 0 && slotId < inventorySlots.size();
+        ItemStack before = answers ? inventorySlots.get(slotId).getStack().copy() : ItemStack.EMPTY;
         if (mcc$menu instanceof org.kylebeep.legacyconnector.v1_12_2.gui.LegacyMenu1122 menu) menu.mcc$modernClick(slotId, dragType, clickType);
+        if (clickType == ClickType.QUICK_MOVE && answers && ItemStack.areItemStacksEqual(before, inventorySlots.get(slotId).getStack())) return ItemStack.EMPTY; // nothing moved
         return before;
     }
 

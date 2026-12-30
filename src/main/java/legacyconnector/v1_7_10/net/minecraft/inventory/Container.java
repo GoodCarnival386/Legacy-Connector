@@ -90,8 +90,12 @@ public abstract class Container {
      * hosting menu for every click and reach it through {@code super.slotClick}.
      */
     public ItemStack slotClick(int slotId, int mouseButton, int mode, EntityPlayer player) {
+        boolean answers = (mode == 0 || mode == 1) && (mouseButton == 0 || mouseButton == 1) && slotId >= 0 && slotId < inventorySlots.size();
+        ItemStack before = answers ? ((Slot) inventorySlots.get(slotId)).getStack() : null;
+        if (before != null) before = before.copy();
         if (mcc$menu instanceof org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu menu) menu.mcc$modernClick(slotId, mouseButton, mode, player);
-        return null;
+        if (mode == 1 && before != null && ItemStack.areItemStacksEqual(before, ((Slot) inventorySlots.get(slotId)).getStack())) return null; // nothing moved
+        return before;
     }
 
     public void retrySlotClick(int slotId, int mouseButton, boolean mode, EntityPlayer player) {
