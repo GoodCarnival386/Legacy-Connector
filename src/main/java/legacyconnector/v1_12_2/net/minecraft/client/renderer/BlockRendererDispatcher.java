@@ -67,14 +67,20 @@ public class BlockRendererDispatcher {
             }
             var specialSite = org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122.BLOCK_MESH_SPECIAL; // coremod hook site (no-op unless listed)
             if (specialSite.listed() && specialSite.active() && specialSite.cancels(this, state, pos, blockAccess, bufferBuilderIn)) return true;
+            legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType type = state.getRenderType();
+            if (type == legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.INVISIBLE) return false;
+            // the look that depends on the neighbours (fences, connected textures), except in the world that shows every state
+            if (blockAccess.getWorldType() != legacyconnector.v1_12_2.net.minecraft.world.WorldType.DEBUG_ALL_BLOCK_STATES) state = state.getActualState(blockAccess, pos);
             var fluidSite = org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesR8A1122.FLUID_MESHED; // coremod hook site (no-op unless listed)
-            if (fluidSite.listed() && state.getRenderType() == legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.LIQUID) {
+            if (type == legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.LIQUID) {
                 // 1.12.2's fluid branch: the fluid renderer meshes the liquid, then the hooks at its end run
                 boolean fluidDrawn = fluidRenderer.renderFluid(blockAccess, state, pos, bufferBuilderIn);
-                if (fluidSite.active()) fluidSite.fire(fluidRenderer, blockAccess, state, pos, bufferBuilderIn);
+                if (fluidSite.listed() && fluidSite.active()) fluidSite.fire(fluidRenderer, blockAccess, state, pos, bufferBuilderIn);
                 return fluidDrawn;
             }
+            if (type != legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.MODEL) return false;
             IBakedModel model = getModelForState(state);
+            state = state.getBlock().getExtendedState(state, blockAccess, pos);
             boolean drawn = blockModelRenderer.renderModel(blockAccess, model, state, pos, bufferBuilderIn, true);
             var meshedSite = org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122.BLOCK_MESH_MODEL; // coremod hook site (no-op unless listed)
             if (meshedSite.listed() && meshedSite.active()) meshedSite.fire(blockModelRenderer, blockAccess, model, state, pos, bufferBuilderIn);
