@@ -1453,8 +1453,17 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                 // a tooltip that needs the client shows without the item's lines
             }
         }
-        for (var e : legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.getEnchantments(this).entrySet()) {
-            if (e.getKey() != null) list.add(e.getKey().getTranslatedName(e.getValue()));
+        if (item instanceof ItemEnchantedBook) {
+            // the stored enchantments are the book's own lines (addInformation); 1.12.2 added only the "ench" ones here
+            var own = getEnchantmentTagList();
+            for (int i = 0; i < own.tagCount(); i++) {
+                var e = legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.getEnchantmentByID(own.getCompoundTagAt(i).getShort("id"));
+                if (e != null) list.add(e.getTranslatedName(own.getCompoundTagAt(i).getShort("lvl")));
+            }
+        } else {
+            for (var e : legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.getEnchantments(this).entrySet()) {
+                if (e.getKey() != null) list.add(e.getKey().getTranslatedName(e.getValue()));
+            }
         }
         if (advanced != null && advanced.isAdvanced()) {
             if (isItemDamaged()) list.add("Durability: " + (getMaxDamage() - getItemDamage()) + " / " + getMaxDamage());
