@@ -135,7 +135,7 @@ public class ServerListEntryNormal implements GuiListExtended.IGuiListEntry {
             }
             mcc$icon.upload(com.mojang.blaze3d.platform.NativeImage.read(bytes));
             mcc$iconBytes = bytes;
-            field_148301_e.playerList = java.util.Base64.getEncoder().encodeToString(bytes);
+            field_148301_e.setBase64EncodedIconData(java.util.Base64.getEncoder().encodeToString(bytes));
         } catch (Exception e) {
             logger.error("Invalid icon for server {} ({})", field_148301_e.serverName, field_148301_e.serverIP, e);
             mcc$iconBytes = bytes;

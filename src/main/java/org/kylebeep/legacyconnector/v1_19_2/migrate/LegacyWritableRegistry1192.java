@@ -39,7 +39,7 @@ public class LegacyWritableRegistry1192<T> extends MappedRegistry<T> {
         Boolean o = overrides;
         if (o == null) {
             try {
-                o = getClass().getMethod("register", ResourceKey.class, Object.class, Lifecycle.class).getDeclaringClass() != LegacyWritableRegistry1192.class;
+                o = org.kylebeep.legacyconnector.util.Declared.publicOwner(getClass(), "register", ResourceKey.class, Object.class, Lifecycle.class) != LegacyWritableRegistry1192.class;
             } catch (NoSuchMethodException | RuntimeException e) {
                 o = false;
             }

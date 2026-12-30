@@ -1954,7 +1954,28 @@ public abstract class EntityLivingBase extends Entity {
         return l != null && l.isBlocking();
     }
 
+    /** The item in use was eaten or drunk: what is left of it goes into the hand (mods' mobs add to it, fake players call it themselves). */
     protected void onItemUseFinish() {
+        if (mcc$host() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.LivingHost1122 host) {
+            host.mcc$superCompleteUsingItem();
+            return;
+        }
+        var l = mcc$living();
+        if (l == null || !l.isUsingItem() || l.getUseItem().isEmpty()) return;
+        // EntityPlayerMP told the player's own client first (status 9: it ends the use there too)
+        if (l instanceof net.minecraft.server.level.ServerPlayer p && p.connection != null) {
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundEntityEventPacket(p, (byte) 9));
+        }
+        var hand = l.getUsedItemHand();
+        var using = l.getUseItem();
+        var copy = using.copy();
+        var left = net.neoforged.neoforge.event.EventHooks.onItemUseFinish(l, copy, l.getUseItemRemainingTicks(), using.finishUsingItem(l.level(), l));
+        if (left != using) l.setItemInHand(hand, left);
+        l.stopUsingItem();
+    }
+
+    public final void mcc$onItemUseFinish() {
+        onItemUseFinish();
     }
 
     protected void updateActiveHand() {

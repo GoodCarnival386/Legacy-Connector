@@ -23,10 +23,23 @@ import org.objectweb.asm.tree.MethodNode;
  * <p>Such a reference is given the owner the shadow stands for: the declaring mixin's target. Mixin requires a mixin superclass's target to be a superclass
  * of the subclass mixin's target, so the owner holds in the merged class. Only members that the 1.21.1 target chain does not have with that name and
  * descriptor (removed, renamed or retyped since the jar's version) are moved: those are the references the call, field and member tables rewrite; a
- * shadow that still matches keeps working as it is and is left alone. Runs before the call and field rewrites.</p>
+ * shadow that still matches keeps working as it is and is left alone.</p>
+ *
+ * <p>Runs over the whole jar before any of its classes is rewritten: the rewrites give a mixin's own shadows 1.21.1's name and type ({@code random} becomes a
+ * {@code RandomSource}), and a subclass translated after that no longer finds the shadow its references name.</p>
  */
 final class InheritedShadows1201 {
     private InheritedShadows1201() {}
+
+    /** All classes of a jar, none of them rewritten yet; the references moved, by class name (classes without one are left out). */
+    static Map<String, Integer> applyAll(Iterable<ClassNode> nodes, Mc1201Hierarchy h) {
+        Map<String, Integer> moved = new HashMap<>();
+        for (ClassNode node : nodes) {
+            int n = apply(node, h);
+            if (n > 0) moved.merge(node.name, n, Integer::sum);
+        }
+        return moved;
+    }
 
     static int apply(ClassNode node, Mc1201Hierarchy h) {
         if (!Mixin1201.isMixin(node) || node.methods.isEmpty()) return 0;

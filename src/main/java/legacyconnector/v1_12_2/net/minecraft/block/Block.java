@@ -444,8 +444,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return Declared.publicMethod(type, "getLightValue", legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class,
-                        legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class).getDeclaringClass() != Block.class;
+                return Declared.publicOwner(type, "getLightValue", legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class,
+                        legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class) != Block.class;
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;
             }

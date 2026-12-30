@@ -45,7 +45,23 @@ public class VillageCollection extends legacyconnector.v1_12_2.net.minecraft.wor
     }
 
     private net.minecraft.server.level.ServerLevel mcc$level() {
-        return world != null && world.mcc$level() instanceof net.minecraft.server.level.ServerLevel s ? s : null;
+        return mcc$live(world);
+    }
+
+    /**
+     * The level whose points of interest may be read: only on the server's thread and not while a chunk is made. The store loads and changes its
+     * sections as it is asked, which no other thread may do.
+     */
+    static net.minecraft.server.level.ServerLevel mcc$live(World world) {
+        return world != null && world.mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel s && s.getServer().isSameThread() ? s : null;
+    }
+
+    /**
+     * Whether a server's world is asked where its villages are out of reach. There is none then, as for a village that is being built in 1.12.2,
+     * which knew one only once villagers had lived in it. One small difference: for a later chunk of such a village 1.12.2 did find it.
+     */
+    private boolean mcc$outOfReach() {
+        return world != null && world.mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel && mcc$level() == null;
     }
 
     /** A mod's villager is here: the wooden doors around it are looked at on a later tick, one position a tick (at most 65 wait). */
@@ -148,6 +164,7 @@ public class VillageCollection extends legacyconnector.v1_12_2.net.minecraft.wor
     }
 
     public List<Village> getVillageList() {
+        if (mcc$outOfReach()) return new ArrayList<>();
         List<Village> out = new ArrayList<>(mcc$ofDoors);
         var level = mcc$level();
         if (level == null) return out;
@@ -183,7 +200,7 @@ public class VillageCollection extends legacyconnector.v1_12_2.net.minecraft.wor
 
     /** The village whose center is nearest {@code pos} within {@code radius} of its edge, or null. */
     public Village getNearestVillage(BlockPos pos, int radius) {
-        if (pos == null) return null;
+        if (pos == null || mcc$outOfReach()) return null;
         Village best = null;
         double nearest = Float.MAX_VALUE;
         for (Village village : mcc$ofDoors) {

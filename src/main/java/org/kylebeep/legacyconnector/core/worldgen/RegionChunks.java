@@ -37,6 +37,25 @@ public final class RegionChunks {
     }
 
     /**
+     * The level's own chunk where the region had one and the game has let go of it, or null. That happens only after the region's step: while it runs the
+     * game holds every chunk the step depends on. A mod may keep the world its generator was handed and read it later from a thread of its own (Mystcraft
+     * profiles the chunks it generated), where 1.7.10 and 1.12 had the live world. Read as {@link org.kylebeep.legacyconnector.core.ReadyChunks#now}, without waiting.
+     */
+    public static net.minecraft.world.level.chunk.LevelChunk letGo(net.minecraft.world.level.LevelReader level, int cx, int cz) {
+        if (!(level instanceof WorldGenRegion region) || !region.hasChunk(cx, cz)) return null;
+        try {
+            int distance = region.getCenter().getChessboardDistance(cx, cz);
+            var dependencies = region.generatingStep.directDependencies();
+            ChunkStatus required = distance >= dependencies.size() ? null : dependencies.get(distance);
+            GenerationChunkHolder holder = required == null ? null : region.cache.get(cx, cz);
+            if (holder == null || holder.getChunkIfPresentUnchecked(required) != null || preview(region) && previewed(region, cx, cz)) return null;
+            return org.kylebeep.legacyconnector.core.ReadyChunks.now(region.getLevel(), cx, cz);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
      * Whether a generation step may write into the chunk: one beside the region's centre, and with a population that runs in another chunk's step
      * ({@link LatePopulation}) one that step holds. Blocks for any other chunk wait for it, and what is read there comes from {@code GenerationFarReads}.
      */

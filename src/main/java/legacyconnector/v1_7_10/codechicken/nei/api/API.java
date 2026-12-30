@@ -27,6 +27,11 @@ public class API {
         NeiBridge.registerUsageHandler(handler);
     }
 
+    /** Draws the fluid by a renderer of its own in tanks; null takes it away. */
+    public static void registerFluidRenderer(legacyconnector.v1_7_10.net.minecraftforge.fluids.Fluid fluid, IFluidRenderer renderer) {
+        legacyconnector.v1_7_10.codechicken.nei.item.FluidDrawer.registerFluidRenderer(fluid, renderer);
+    }
+
     public static void hideItem(ItemStack stack) {
         ItemInfo.hiddenItems.add(stack);
     }
@@ -66,6 +71,23 @@ public class API {
     /** Lists exactly these stacks of the item (none: the item is not listed); null lists its own subtypes again. */
     public static void setItemListEntries(Item item, Iterable<ItemStack> entries) {
         NeiBridge.setListed(item, entries);
+    }
+
+    /** Further names the search finds the stack by; none: it has none any more. */
+    public static void setAliases(ItemStack stack, String... aliases) {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (String a : aliases) if (a != null && !a.trim().isEmpty()) names.add(a.trim());
+        if (names.isEmpty()) ItemInfo.itemAliases.remove(stack);
+        else ItemInfo.itemAliases.put(stack, names);
+    }
+
+    /** A key binding of the later NEI, whose keys may hold modifiers. */
+    public static void addHashBind(String name, int defaultKey) {
+        legacyconnector.v1_7_10.codechicken.nei.NEIClientConfig.addKeyBinding(name, defaultKey);
+    }
+
+    public static void addFastTransferExemptSlot(Class<? extends legacyconnector.v1_7_10.net.minecraft.inventory.Slot> slot) {
+        ItemInfo.fastTransferExemptions.add(slot);
     }
 
     /** The name shown for the stack (damage 32767: for every damage of the item). */
@@ -111,6 +133,15 @@ public class API {
     /** A provider of item filters for the search text, see {@link legacyconnector.v1_7_10.codechicken.nei.SearchField#searchProviders}. */
     public static void addSearchProvider(legacyconnector.v1_7_10.codechicken.nei.SearchField.ISearchProvider provider) {
         legacyconnector.v1_7_10.codechicken.nei.SearchField.searchProviders.add(provider);
+    }
+
+    /** The later NEI's kind of provider, see {@link legacyconnector.v1_7_10.codechicken.nei.SearchField#searchParser}. */
+    public static void addSearchProvider(legacyconnector.v1_7_10.codechicken.nei.SearchTokenParser.ISearchParserProvider provider) {
+        legacyconnector.v1_7_10.codechicken.nei.SearchField.searchParser.addProvider(provider);
+    }
+
+    public static void registerStackStringifyHandler(IStackStringifyHandler handler) {
+        legacyconnector.v1_7_10.codechicken.nei.recipe.StackInfo.stackStringifyHandlers.add(handler);
     }
 
     /** NEI 1.4.7 / 1.5.2: the root tag of a mod's subsets in the item panel's tree (kept, nothing draws it under JEI). */
@@ -178,5 +209,9 @@ public class API {
 
     public static void removeRecipeCatalyst(ItemStack stack, String handlerId) {
         NeiBridge.removeCatalyst(handlerId, stack);
+    }
+
+    /** NEI sorted the recipes of a lookup by these; the recipe viewer keeps its own order and never asks. */
+    public static void registerRecipeOutputMatcher(IRecipeOutputMatcher.Provider provider) {
     }
 }

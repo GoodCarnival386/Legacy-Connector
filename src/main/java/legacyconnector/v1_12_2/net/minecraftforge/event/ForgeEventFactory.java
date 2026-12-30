@@ -33,18 +33,36 @@ public class ForgeEventFactory {
     /** Forge: posts AttachCapabilitiesEvent for a world and wraps what handlers attached (null when none attached anything and there is no parent). */
     public static legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher gatherCapabilities(World world,
             legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider parent) {
-        var bus = legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
-        var event = new AttachCapabilitiesEvent.World(world);
-        bus.post(event);
+        return mcc$gather(new AttachCapabilitiesEvent.World(world), parent);
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher gatherCapabilities(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack,
+            legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider parent) {
+        return mcc$gather(new AttachCapabilitiesEvent.Item(stack.getItem(), stack), parent);
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher gatherCapabilities(legacyconnector.v1_12_2.net.minecraft.entity.Entity entity) {
+        return mcc$gather(new AttachCapabilitiesEvent.Entity(entity), null);
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher gatherCapabilities(legacyconnector.v1_12_2.net.minecraft.village.Village village) {
+        return mcc$gather(new AttachCapabilitiesEvent<>(legacyconnector.v1_12_2.net.minecraft.village.Village.class, village), null);
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher gatherCapabilities(legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk chunk) {
+        return mcc$gather(new AttachCapabilitiesEvent<>(legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.class, chunk), null);
+    }
+
+    private static legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher mcc$gather(AttachCapabilitiesEvent<?> event,
+            legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider parent) {
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
         return event.getCapabilities().isEmpty() && parent == null ? null
                 : new legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher(event.getCapabilities(), parent);
     }
 
     /** 1.8, for a tile entity: what handlers attach to it, null when nothing. */
     public static legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher gatherCapabilities(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity tile) {
-        var event = new AttachCapabilitiesEvent.TileEntity(tile);
-        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
-        return event.getCapabilities().isEmpty() ? null : new legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher(event.getCapabilities(), null);
+        return mcc$gather(new AttachCapabilitiesEvent.TileEntity(tile), null);
     }
 
     /** 1.8, without the clicked point. */

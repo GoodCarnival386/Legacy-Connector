@@ -34,7 +34,7 @@ public class WorldChunkManager {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("getTemperatureAtHeight", float.class, int.class).getDeclaringClass() != WorldChunkManager.class;
+                return org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "getTemperatureAtHeight", float.class, int.class) != WorldChunkManager.class;
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;
             }

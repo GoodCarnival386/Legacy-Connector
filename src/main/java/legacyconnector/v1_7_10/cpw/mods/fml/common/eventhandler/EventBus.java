@@ -31,6 +31,11 @@ public class EventBus implements IEventExceptionHandler {
         }
 
         @Override
+        public void phase(Object event, int priority) {
+            ((Event) event).setPhase(EventPriority.mcc$of(priority));
+        }
+
+        @Override
         public Object currentOwnerToken() {
             return org.kylebeep.legacyconnector.v1_7_10.LegacyModContainer1710.active();
         }
