@@ -312,10 +312,10 @@ public class RenderPlayer extends RendererLivingEntity {
     protected int shouldRenderPass(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer player, int pass, float partialTicks) {
         if (mcc$additionsOnly) return -1;  // the game's armour layer drew it
         legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack = player.inventory.armorItemInSlot(3 - pass);
-        if (stack == null || !(stack.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor)) return -1;
-        // Forge: a SetArmorModel handler may answer for the whole pass (0: nothing is drawn for the piece)
+        // Forge: a SetArmorModel handler may answer for the whole pass (0: nothing is drawn for the piece), an empty one too
         int answer = org.kylebeep.legacyconnector.v1_7_10.client.ClientEvents1710.armorPass(player, this, 3 - pass, partialTicks, stack);
         if (answer != -1) return answer;
+        if (stack == null || !(stack.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor)) return -1;
         bindTexture(RenderBiped.getArmorResource(player, stack, pass, null));
         ModelBiped model = pass == 2 ? modelArmor : modelArmorChestplate;
         model.bipedHead.showModel = pass == 0;

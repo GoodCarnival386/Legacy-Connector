@@ -13,6 +13,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyItemAdapter;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.EventBridge1710;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -23,6 +24,7 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static ModelBiped outer;
     private static ModelBiped inner;
+    private static ModelBiped posed;
     private static int failures;
 
     public LegacyArmorLayer(RenderLayerParent<T, M> parent) {
@@ -64,10 +66,13 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
     public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity, float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks,
             float netHeadYaw, float headPitch) {
         if (failures > 20) return;
+        var handled = entity instanceof net.minecraft.world.entity.player.Player && ClientEvents1710.wantsArmorPasses()
+                && EntityBridge.wrap(entity) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer p ? p : null;
         for (int slot = 0; slot < 4; slot++) {
             var stack = entity.getItemBySlot(SLOTS[slot]);
+            if (handled != null && passAnswered(handled, slot, stack, entity, pose, buffers, light,
+                    new ArmorPasses1710.Walk(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, partialTick))) continue;
             if (stack.isEmpty() || !(stack.getItem() instanceof LegacyItemAdapter adapter) || !(adapter.legacyItem() instanceof ItemArmor armor) || armor.armorType != slot) continue;
-            if (!ClientEvents1710.armorPiece(entity, slot, stack, partialTick)) continue;
             RenderContext.beginWorld(pose, buffers, light, LivingEntityRenderer.getOverlayCoords(entity, 0.0F));
             try {
                 var legacyEntity = EntityBridge.wrap(entity);
@@ -146,6 +151,23 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
                 RenderContext.setLayersMatch(false);
                 RenderContext.end();
             }
+        }
+    }
+
+    private boolean passAnswered(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int slot, net.minecraft.world.item.ItemStack stack, T entity,
+            PoseStack pose, MultiBufferSource buffers, int light, ArmorPasses1710.Walk walk) {
+        try {
+            if (posed == null) posed = new ModelBiped(0.0F);
+            posed.isSneak = entity.isCrouching();
+            posed.isRiding = entity.isPassenger() && (entity.getVehicle() == null || entity.getVehicle().shouldRiderSit());
+            posed.onGround = entity.getAttackAnim(walk.partial());
+            HeldPose1710.apply(posed, entity);
+            return ArmorPasses1710.answered(player, EventBridge1710.playerRenderer(), slot,
+                    stack.isEmpty() ? null : legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack), getParentModel(), posed, walk,
+                    pose, buffers, light, LivingEntityRenderer.getOverlayCoords(entity, 0.0F));
+        } catch (RuntimeException | LinkageError e) {
+            if (failures++ < 3) LoggerFactory.getLogger("LegacyConnector/Render").error("A legacy armor pass failed to render", e);
+            return false;
         }
     }
 
