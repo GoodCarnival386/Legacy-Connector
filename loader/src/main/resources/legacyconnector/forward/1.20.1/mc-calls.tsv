@@ -1166,8 +1166,9 @@ net/minecraft/world/entity/monster/Strider	$put$TEMPT_ITEMS	(Lnet/minecraft/worl
 net/minecraft/world/entity/animal/horse/AbstractHorse	$put$FOOD_ITEMS	(Lnet/minecraft/world/item/crafting/Ingredient;)V	AnimalFood1201	setHorse	(Lnet/minecraft/world/item/crafting/Ingredient;)V
 net/minecraft/world/entity/animal/Parrot	$put$TAME_FOOD	(Ljava/util/Set;)V	AnimalFood1201	setParrotTame	(Ljava/util/Set;)V
 net/minecraft/world/entity/LivingEntity	dropCustomDeathLoot	(Lnet/minecraft/world/damagesource/DamageSource;IZ)V	=args	Round9Compat.serverLevelOf@this:net/minecraft/world/entity/LivingEntity,0,2	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;Z)V
-net/minecraft/world/item/Item	onArmorTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;)V	Round9Compat	noArmorTick
-net/minecraft/world/item/ItemStack	onArmorTick	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;)V	Round9Compat	stackArmorTick
+net/minecraft/world/item/Item	onArmorTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;)V	InventoryTicks1201	onArmorTick
+net/minecraft/world/item/Item	onArmorTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;)V@special	InventoryTicks1201	superOnArmorTick
+net/minecraft/world/item/ItemStack	onArmorTick	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;)V	InventoryTicks1201	onArmorTick
 net/minecraft/world/level/block/entity/BannerBlockEntity	createPatterns	(Lnet/minecraft/world/item/DyeColor;Lnet/minecraft/nbt/ListTag;)Ljava/util/List;	Round9Compat	createPatterns
 net/minecraft/world/level/block/entity/BannerBlockEntity	getItemPatterns	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/nbt/ListTag;	Round9Compat	getItemPatterns
 net/minecraft/world/level/block/entity/BannerBlockEntity	getPatternCount	(Lnet/minecraft/world/item/ItemStack;)I	Round9Compat	getPatternCount
@@ -3263,7 +3264,7 @@ net/minecraft/world/item/alchemy/Potion	isFoil	(Lnet/minecraft/world/item/ItemSt
 net/minecraft/world/level/biome/MultiNoiseBiomeSourceParameterList$Preset	possibleBiomes	()Ljava/util/stream/Stream;	MiscCompat	presetBiomes	-
 net/minecraft/world/level/storage/loot/LootTable$Builder	pool	(Lnet/minecraft/world/level/storage/loot/LootPool;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;	Round11Compat	tablePool	-
 net/minecraft/world/entity/ai/goal/FollowOwnerGoal	canTeleportTo	(Lnet/minecraft/core/BlockPos;)Z	Round11Compat	canTeleportTo	-
-# Forge's onInventoryTick: a mod's own call reaches the override; its super call did nothing outside the armour (armour ran onArmorTick, bridged above)
+# Forge's onInventoryTick: a mod's own call reaches the override; its super call ran the armour tick for a worn piece
 net/minecraft/world/item/Item	onInventoryTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;II)V	InventoryTicks1201	onInventoryTick	-
 net/minecraft/world/item/Item	onInventoryTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;II)V@special	InventoryTicks1201	superOnInventoryTick	-
 # --- Forge's onDestroyedByPlayer default told the block (playerWillDestroy) before it took it away; NeoForge's does not, its game mode does

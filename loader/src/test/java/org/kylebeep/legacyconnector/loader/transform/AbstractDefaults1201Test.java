@@ -99,6 +99,27 @@ class AbstractDefaults1201Test implements Opcodes {
      * An item that is also a Container (its own inventory) inherits two defaults of getMaxStackSize(ItemStack) in 1.21.1 (Container's is new, the item
      * extension's was the only one in 1.20.1): the class gets the item's answer. A plain Container and an item whose ancestor answers it get nothing.
      */
+    /** 1.14.4 to 1.20.1: {@code randomTick} was {@code tick} unless a class said otherwise. */
+    @Test
+    void aBlockThatWritesOnlyTickIsTickedByRandomTicks() {
+        String desc = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;"
+                + "Lnet/minecraft/util/RandomSource;)V", block = "net/minecraft/world/level/block/Block";
+        ClassNode foam = cls("test/Foam", block, 0), child = cls("test/HardFoam", "test/Foam", 0), quiet = cls("test/Quiet", block, 0), both = cls("test/Both", block, 0),
+                crop = cls("test/Crop", "net/minecraft/world/level/block/CropBlock", 0);
+        method(foam, "tick", desc, RETURN);
+        method(both, "tick", desc, RETURN);
+        method(both, "randomTick", desc, RETURN);
+        method(crop, "tick", desc, RETURN);
+        migrate(foam, child, quiet, both, crop);
+        MethodInsnNode call = onlyCall(find(foam, "randomTick", desc));
+        assertEquals("randomTick", call.name);
+        assertTrue(call.owner.endsWith("/BlockTicks1201"));
+        assertNull(find(child, "randomTick", desc), "its parent has it");
+        assertNull(find(quiet, "randomTick", desc), "nothing to tick");
+        assertEquals(1, find(both, "randomTick", desc).instructions.size(), "its own stays");
+        assertNull(find(crop, "randomTick", desc), "the game's crops grow by themselves");
+    }
+
     @Test
     void anItemThatIsAContainerGetsOneMaxStackSize() {
         String desc = "(Lnet/minecraft/world/item/ItemStack;)I";

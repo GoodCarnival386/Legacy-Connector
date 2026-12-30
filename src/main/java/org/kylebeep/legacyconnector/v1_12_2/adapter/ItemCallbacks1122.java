@@ -488,7 +488,8 @@ public final class ItemCallbacks1122 {
     void update(net.minecraft.world.item.ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         try {
             ItemStack view = tickView(stack, entity, slot);
-            legacy.onUpdate(view, world(level), EntityBridge1122.wrap(entity), slot, selected);
+            legacy.onUpdate(view, world(level), EntityBridge1122.wrap(entity), org.kylebeep.legacyconnector.core.CompartmentSlots.slot(stack, entity, slot),
+                    org.kylebeep.legacyconnector.core.CompartmentSlots.selected(stack, entity, slot, selected));
             if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemMapBase map && entity instanceof net.minecraft.server.level.ServerPlayer holder) {
                 org.kylebeep.legacyconnector.v1_12_2.bridge.Maps1122.send(map, view, world(level), holder);
             }
