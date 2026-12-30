@@ -28,7 +28,7 @@ public final class PerspectiveDraw1122 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                var declared = type.getMethod("handlePerspective", ItemCameraTransforms.TransformType.class).getDeclaringClass();
+                var declared = org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "handlePerspective", ItemCameraTransforms.TransformType.class);
                 return !declared.getName().startsWith("legacyconnector.") && !declared.getName().startsWith("org.kylebeep.");
             } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
                 return false;
@@ -40,7 +40,7 @@ public final class PerspectiveDraw1122 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                var declared = type.getMethod("getQuads", IBlockState.class, EnumFacing.class, long.class).getDeclaringClass();
+                var declared = org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "getQuads", IBlockState.class, EnumFacing.class, long.class);
                 return !declared.getName().startsWith("legacyconnector.") && !declared.getName().startsWith("org.kylebeep.");
             } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
                 return false;

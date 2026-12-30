@@ -191,7 +191,7 @@ public final class Dimensions1122 {
             DimensionType type = DimensionManager.getProviderType(1);
             Class<?> cls = type == null ? null : type.mcc$providerClass();
             if (cls == null || cls.getName().startsWith("legacyconnector.")) return null;
-            return Declared.publicMethod(cls, "createChunkGenerator").getDeclaringClass().getName().startsWith("legacyconnector.") ? null : cls;
+            return Declared.publicOwner(cls, "createChunkGenerator").getName().startsWith("legacyconnector.") ? null : cls;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return null;
         }

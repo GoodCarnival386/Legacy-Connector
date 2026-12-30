@@ -435,7 +435,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         if (!(legacy instanceof EntityLivingBase)) return false;
         return ARMOR_OVERRIDES.computeIfAbsent(legacy.getClass(), c -> {
             try {
-                return Declared.publicMethod(c, "getTotalArmorValue").getDeclaringClass() != EntityLivingBase.class;
+                return Declared.publicOwner(c, "getTotalArmorValue") != EntityLivingBase.class;
             } catch (ReflectiveOperationException | LinkageError e) {
                 return false;
             }

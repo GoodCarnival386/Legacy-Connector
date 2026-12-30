@@ -95,7 +95,7 @@ public final class HostForwards1710 {
             Class<?> c = type;
             while (c != null && !c.getName().startsWith("legacyconnector.")) c = c.getSuperclass();
             try {
-                return c != null && c.getMethod("getBrightnessForRender", float.class).getDeclaringClass() != Entity.class;
+                return c != null && org.kylebeep.legacyconnector.util.Declared.publicOwner(c, "getBrightnessForRender", float.class) != Entity.class;
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;
             }
