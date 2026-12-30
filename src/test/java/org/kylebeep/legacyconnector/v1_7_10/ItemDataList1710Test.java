@@ -118,6 +118,7 @@ class ItemDataList1710Test {
         for (Block block : new Block[] {Blocks.stone, Blocks.redstone_lamp, Blocks.water, Blocks.fire, Blocks.lit_furnace}) {
             org.junit.jupiter.api.Assertions.assertNotNull(Item.getItemFromBlock(block), block.getUnlocalizedName());
         }
+        // not as in the original, where this stack had no item: the layer keeps one, since its own recipes and views come through this constructor
         org.junit.jupiter.api.Assertions.assertNotNull(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(Blocks.bed).getItem());
     }
 }
