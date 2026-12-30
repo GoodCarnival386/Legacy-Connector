@@ -41,6 +41,23 @@ class ModelViewStackEdit1201Test {
     }
 
     @Test
+    void anEditOfALevelTheGameHasLeftIsForgotten() throws Exception {
+        Matrix4fStack target = new Matrix4fStack(4);
+        PoseStack stack = mirror(target);
+        target.pushMatrix();
+        target.translate(0.0F, 0.0F, -2000.0F);
+        call(stack, "sync");
+        stack.last().pose().translate(7.0F, 0.0F, 0.0F);
+        target.popMatrix();
+        call(stack, "flush");
+        assertEquals(new Matrix4f(), new Matrix4f(target), "the level below stays");
+        target.translate(0.0F, 0.0F, -2000.0F);
+        call(stack, "flush");
+        assertEquals(0.0F, target.m30(), "nor does it come back when the matrix looks the same again");
+        assertEquals(-2000.0F, target.m32());
+    }
+
+    @Test
     void anUntouchedTopWritesNothingBack() throws Exception {
         Matrix4fStack target = new Matrix4fStack(4);
         PoseStack stack = mirror(target);

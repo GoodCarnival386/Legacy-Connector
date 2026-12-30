@@ -277,17 +277,24 @@ public final class ClientCompat {
     private static final class ModelViewStack extends PoseStack {
         private final org.joml.Matrix4fStack target;
         private int depth;
-        /** The top matrix as this class last left it: a different one was written by the mod ({@code last().pose().identity()}). */
+        /** The real matrix and the top one as this class last left them: a different top was written by the mod ({@code last().pose().identity()}). */
         private final Matrix4f seen = new Matrix4f();
 
         ModelViewStack(org.joml.Matrix4fStack target) {
             this.target = target;
         }
 
-        /** Writes the mod's own edit of the top matrix through; true when there was one. */
+        /**
+         * Writes the mod's own edit of the top matrix through; true when there was one. Only while the real matrix is still the one the mod was given: once
+         * the game has moved or popped it, the edit belongs to a level that is gone and is forgotten.
+         */
         private boolean flush() {
             Matrix4f top = last().pose();
             if (top.equals(seen)) return false;
+            if (!seen.equals(target)) {
+                mark();
+                return false;
+            }
             target.set(top);
             seen.set(top);
             return true;
