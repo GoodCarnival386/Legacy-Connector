@@ -1988,7 +1988,12 @@ public final class Legacy1122BlockCore {
 
     /** The mod's own {@code isSideSolid} at the place, or null when its class has none or it failed. */
     Boolean mcc$sideSolid(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos, net.minecraft.core.Direction face) {
-        if (!sideSolid || face == null) return null;
+        return sideSolid ? mcc$forgeSideSolid(state, getter, pos, face) : null;
+    }
+
+    /** Forge's {@code isSideSolid} at the place, the default included (a normal cube, a solid top, half a slab); null when it failed. */
+    Boolean mcc$forgeSideSolid(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos, net.minecraft.core.Direction face) {
+        if (face == null) return null;
         try {
             return legacy.isSideSolid(state(state), WorldBridge1122.access(getter), pos(pos), facing(face));
         } catch (RuntimeException | LinkageError e) {

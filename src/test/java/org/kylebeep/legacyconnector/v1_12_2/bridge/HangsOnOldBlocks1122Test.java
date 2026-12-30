@@ -121,6 +121,49 @@ class HangsOnOldBlocks1122Test {
         assertEquals("dnswe", faces(bush));
     }
 
+    /** Forge's {@code World.isSideSolid} asks {@code Block.isSideSolid} alone, a normal cube by default: what may hang on the face has no part in it. */
+    @Test
+    void aFaceThatHoldsIsNoSolidSide() throws ReflectiveOperationException {
+        var noCube = hosted(new SmallNoCube(), "side_no_cube");
+        for (Direction face : Direction.values()) {
+            var side = EnumFacing.byName(face.getName());
+            var at = new BlockPos(AT.getX(), AT.getY(), AT.getZ());
+            assertFalse(WorldBridge1122.access(only(noCube)).isSideSolid(at, side, false), "no full cube " + face);
+            assertTrue(WorldBridge1122.access(only(small)).isSideSolid(at, side, false), "full cube by its word " + face);
+        }
+        assertEquals("dnswe", faces(noCube));
+    }
+
+    /** This block everywhere, as a view that is no world. */
+    private static net.minecraft.world.level.BlockGetter only(BlockState state) {
+        return new net.minecraft.world.level.BlockGetter() {
+            @Override
+            public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(net.minecraft.core.BlockPos pos) {
+                return null;
+            }
+
+            @Override
+            public BlockState getBlockState(net.minecraft.core.BlockPos pos) {
+                return state;
+            }
+
+            @Override
+            public net.minecraft.world.level.material.FluidState getFluidState(net.minecraft.core.BlockPos pos) {
+                return state.getFluidState();
+            }
+
+            @Override
+            public int getHeight() {
+                return 256;
+            }
+
+            @Override
+            public int getMinBuildHeight() {
+                return 0;
+            }
+        };
+    }
+
     @Test
     void aBlockThatSaysOtherwiseIsHeard() throws ReflectiveOperationException {
         assertEquals("e", faces(eastOnly));

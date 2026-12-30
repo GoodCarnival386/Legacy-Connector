@@ -915,7 +915,12 @@ public final class LegacyBlockCore {
 
     /** The mod's own {@code isSideSolid} at the place, or null when its class has none or it failed. */
     Boolean mcc$sideSolid(BlockGetter getter, BlockPos pos, Direction face) {
-        if (!bound.sideSolid || face == null) return null;
+        return bound.sideSolid ? forgeSideSolid(getter, pos, face) : null;
+    }
+
+    /** Forge's {@code isSideSolid} at the place, the default included (a normal cube by the block's word, the game's half shapes); null when it failed. */
+    Boolean forgeSideSolid(BlockGetter getter, BlockPos pos, Direction face) {
+        if (face == null) return null;
         try {
             return legacy.isSideSolid(BlockAccessView.of(getter), pos.getX(), pos.getY(), pos.getZ(),
                     legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.mcc$of(face));
@@ -925,13 +930,12 @@ public final class LegacyBlockCore {
         }
     }
 
-    /** The block leaves {@code isSideSolid} to Forge, which then answered with {@code isNormalCube}: opaque material, renderAsNormalBlock, no redstone source. */
-    boolean cubeByItsWord() {
-        if (bound.sideSolid) return false;
+    /** {@code BlockVine}'s question to the block beside it: drawn as a normal block, of a material that blocks movement. Its box was not looked at. */
+    boolean holdsVine() {
         try {
-            return legacy.isNormalCube();
+            return legacy.renderAsNormalBlock() && legacy.getMaterial().blocksMovement();
         } catch (RuntimeException | LinkageError e) {
-            LegacyCall.failed("isNormalCube", legacy, e, null);
+            LegacyCall.failed("renderAsNormalBlock", legacy, e, null);
             return false;
         }
     }

@@ -120,15 +120,17 @@ public final class NeighbourUpdates {
     }
 
     /**
-     * What a block of the game is after it was told: air without its support or, for half a bed, the other half; a vine keeps the sides that still hang on
-     * something. Asks for the support first: an observer takes a shape update for a change it has seen. Old mods' own blocks hear the notification itself.
+     * What a block of the game is after it was told: air without its support or, for half a bed, door or tall plant, the other half (its lower half stands on
+     * the ground, and went all the same); a vine keeps the sides that still hang on something. Asks for the support first: an observer takes a shape update for a change it has seen. Old mods' own blocks hear the notification itself.
      */
     static BlockState told(BlockState state, LevelAccessor level, BlockPos pos) {
         Block block = state.getBlock();
         if (state.isAir() || block instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockHostBase
                 || block instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockHostBase) return state;
         boolean vine = block instanceof net.minecraft.world.level.block.VineBlock;
-        if (!vine && !(block instanceof net.minecraft.world.level.block.BedBlock) && state.canSurvive(level, pos)) return state;
+        boolean half = block instanceof net.minecraft.world.level.block.BedBlock || block instanceof net.minecraft.world.level.block.DoorBlock
+                || block instanceof net.minecraft.world.level.block.DoublePlantBlock;
+        if (!vine && !half && state.canSurvive(level, pos)) return state;
         for (Direction side : SHAPE_ORDER) {
             BlockPos beside = pos.relative(side);
             if (!level.hasChunkAt(beside)) continue;

@@ -80,6 +80,29 @@ class NeighbourUpdatesTest {
         assertFalse(NeighbourUpdates.stays(two, one, 3));
     }
 
+    /** 1.7.10 and 1.12.2 alike: the lower half of a door or a tall plant goes when it is told that nothing stands on it, though its ground is there. */
+    @Test
+    void halfADoorOrTallPlantGoes() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        var at = new BlockPos(5, 64, 5);
+        var half = net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF;
+        var above = net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER;
+        for (var block : new net.minecraft.world.level.block.Block[] {net.minecraft.world.level.block.Blocks.OAK_DOOR,
+                net.minecraft.world.level.block.Blocks.IRON_DOOR, net.minecraft.world.level.block.Blocks.SUNFLOWER, net.minecraft.world.level.block.Blocks.TALL_GRASS}) {
+            var ground = (block instanceof net.minecraft.world.level.block.DoorBlock ? net.minecraft.world.level.block.Blocks.STONE
+                    : net.minecraft.world.level.block.Blocks.FARMLAND).defaultBlockState();
+            var lower = block.defaultBlockState();
+            var upper = lower.setValue(half, above);
+            var alone = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of(at.below(), ground, at, lower));
+            var whole = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of(at.below(), ground, at, lower, at.above(), upper));
+            assertTrue(NeighbourUpdates.told(lower, alone, at).isAir(), block + " without its upper half");
+            assertEquals(lower, NeighbourUpdates.told(lower, whole, at), block + " whole");
+            assertEquals(upper, NeighbourUpdates.told(upper, whole, at.above()), block + " whole");
+            var top = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of(at.below(), ground, at, upper));
+            assertTrue(NeighbourUpdates.told(upper, top, at).isAir(), block + " without its lower half");
+        }
+    }
+
     /** {@code BlockBed.neighborChanged}: half a bed goes when it is told, though it needs no ground. */
     @Test
     void halfABedGoes() throws Exception {

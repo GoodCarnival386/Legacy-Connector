@@ -88,9 +88,21 @@ public interface LegacyBlockAdapter extends LegacyBlockHostBase, net.minecraft.w
     @Override
     default boolean mcc$supports(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos,
             net.minecraft.core.Direction face, net.minecraft.world.level.block.SupportType type) {
-        if (org.kylebeep.legacyconnector.core.SolidFaces.super.mcc$supports(state, getter, pos, face, type)) return true;
+        return org.kylebeep.legacyconnector.core.SolidFaces.super.mcc$supports(state, getter, pos, face, type)
+                || Boolean.TRUE.equals(mcc$forgeSideSolid(state, getter, pos, face));
+    }
+
+    @Override
+    default Boolean mcc$forgeSideSolid(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos,
+            net.minecraft.core.Direction face) {
         LegacyBlockCore core = mcc$core();
-        return core != null && core.cubeByItsWord();
+        return core == null ? null : core.forgeSideSolid(getter, pos, face);
+    }
+
+    @Override
+    default boolean mcc$holdsVine() {
+        LegacyBlockCore core = mcc$core();
+        return core != null && core.holdsVine();
     }
 
     @Override

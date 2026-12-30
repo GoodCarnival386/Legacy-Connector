@@ -395,7 +395,7 @@
     "CrossCollisionHookMixin",
     "LiquidCollisionHookMixin",
     "LargeCollisionShapeHookMixin",
-    "BlockStateSolidFaceMixin",
+    "BlockStateSolidFaceMixin", "VineOnOldBlockMixin",
     "PackRepositoryOrderMixin",
     "EntityLightProbeHookMixin",
     "UnloadedChunkSlowFallHookMixin",

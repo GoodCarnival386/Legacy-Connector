@@ -70,6 +70,19 @@ class BlockHooks1710Test {
         }
     }
 
+    /** {@code BlockVine} asked the block beside it for renderAsNormalBlock and a material that blocks movement, not for its box or its redstone. */
+    @Test
+    void aVineHangsOnASmallBlock() {
+        assertTrue(holdsVine(new HostBlocks1710.SmallBox()));
+        assertTrue(holdsVine(new HostBlocks1710.PowerStorage()));
+        assertFalse(holdsVine(new HostBlocks1710.SmallNoCube()));
+        assertFalse(holdsVine(new HostBlocks1710.Weed()));
+    }
+
+    private static boolean holdsVine(legacyconnector.v1_7_10.net.minecraft.block.Block block) {
+        return ((SolidFaces) LegacyBlockAdapter.create(block).block()).mcc$holdsVine();
+    }
+
     /** A redstone block of a mod (Forge's positional answer always true): a source, so nothing conducts through it. */
     @Test
     void aBlockThatGivesPowerDoesNotConduct() {
