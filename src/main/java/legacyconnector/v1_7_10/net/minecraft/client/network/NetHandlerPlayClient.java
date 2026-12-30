@@ -68,17 +68,9 @@ public class NetHandlerPlayClient implements legacyconnector.v1_7_10.net.minecra
         if (manager != null) manager.closeChannel(packet == null ? null : packet.func_149165_c());
     }
 
-    /** The players the server lists, with their ping. */
+    /** The players the server lists, with their ping: one list a mod may keep and change, as the old client's. */
     public static java.util.List mcc$get$playerInfoList(NetHandlerPlayClient handler) {
-        java.util.List out = new java.util.ArrayList();
-        var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
-        if (connection == null) return out;
-        for (var info : connection.getListedOnlinePlayers()) {
-            var entry = new legacyconnector.v1_7_10.net.minecraft.client.gui.GuiPlayerInfo(info.getProfile().getName());
-            entry.responseTime = info.getLatency();
-            out.add(entry);
-        }
-        return out;
+        return org.kylebeep.legacyconnector.v1_7_10.client.PlayerInfoList1710.list();
     }
 
     public static void mcc$set$playerInfoList(NetHandlerPlayClient handler, java.util.List list) {

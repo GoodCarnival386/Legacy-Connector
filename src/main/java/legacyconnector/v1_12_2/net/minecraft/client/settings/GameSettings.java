@@ -277,19 +277,20 @@ public class GameSettings {
     @Deprecated
     public java.util.List<String> resourcePacks;
 
+    /** A live view: 1.12.2 mods take names out of the list in place. */
     public static java.util.List<String> mcc$get$resourcePacks(GameSettings s) {
-        java.util.List<String> out = new java.util.ArrayList<>();
         try {
-            var repo = mc().getResourcePackRepository();
-            for (String id : mc().options.resourcePacks) {
-                var pack = repo.getPack(id);
-                if (pack != null && pack.isRequired()) continue;
-                out.add(id.startsWith("file/") ? id.substring("file/".length()) : id);
+            if (mc().options.resourcePacks != null) {
+                var repo = mc().getResourcePackRepository();
+                return new org.kylebeep.legacyconnector.v1_12_2.client.ChosenPacks1122(() -> mc().options.resourcePacks, id -> {
+                    var pack = repo.getPack(id);
+                    return pack != null && pack.isRequired();
+                }, name -> repo.getPack("file/" + name) != null ? "file/" + name : name);
             }
         } catch (RuntimeException | LinkageError e) {
             // options not available (dedicated server)
         }
-        return out;
+        return new java.util.ArrayList<>();
     }
 
     /** Sets the chosen packs by name (applied at the next resource reload, as in 1.12.2); the packs the game always loads stay. */

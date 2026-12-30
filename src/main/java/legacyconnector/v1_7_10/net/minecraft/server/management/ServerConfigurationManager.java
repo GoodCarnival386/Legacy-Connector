@@ -44,10 +44,19 @@ public class ServerConfigurationManager {
         return list != null && list.isOp(profile);
     }
 
+    /** The one list object, which mods keep (see {@link org.kylebeep.legacyconnector.core.GameList}). */
+    private org.kylebeep.legacyconnector.core.GameList<EntityPlayerMP> mcc$view;
+
     public static List mcc$get$playerEntityList(ServerConfigurationManager m) {
-        List<EntityPlayerMP> out = new ArrayList<>();
-        for (var p : m.mcc$players()) out.add((EntityPlayerMP) EntityBridge.wrap(p));
-        return out;
+        if (m.mcc$view == null) {
+            java.util.function.LongSupplier tick = () -> {
+                var server = m.mcServer.mcc$modern();
+                return server == null ? 0L : server.getTickCount();
+            };
+            m.mcc$view = new org.kylebeep.legacyconnector.core.GameList<>(new org.kylebeep.legacyconnector.core.Mirrored<>(
+                    m::mcc$players, p -> (EntityPlayerMP) EntityBridge.wrap(p), tick), tick);
+        }
+        return m.mcc$view;
     }
 
     /** 1.2.5 {@code PlayerManager.sendPacket(name, packet)} (Feather name): sends the packet to the player of that name; false when nobody of that name is online. */
