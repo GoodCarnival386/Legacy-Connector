@@ -20,14 +20,31 @@ public final class Mobs1152 {
         return OwnAttributes1152.register(map, attribute);
     }
 
-    private static final java.util.Set<Object> REGISTERED = java.util.Collections.newSetFromMap(java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>()));
+    // by identity: Entity.hashCode is the entity id, which a client changes after the constructor
+    private static final java.util.Set<Object> REGISTERED = java.util.Collections.newSetFromMap(new com.google.common.collect.MapMaker().weakKeys().<Object, Boolean>makeMap());
 
-    /**
-     * True the first time it is asked for an entity: the loader ({@code Attributes1152Pass}) calls a 1.15 entity's {@code registerAttributes()} at the end
-     * of its constructors when this answers true, so the innermost constructor runs it once, as 1.15's {@code LivingEntity} constructor did.
-     */
+    /** True the first time it is asked for an entity. */
     public static boolean attributesOnce(Object entity) {
         return REGISTERED.add(entity);
+    }
+
+    /** An entity class of a mod that declares {@code registerAttributes()} (the loader adds this to it, {@code Attributes1152Pass}). */
+    public interface OwnAttributes {
+        void legacyconnector$registerAttributes();
+    }
+
+    /**
+     * Runs a 1.15 entity's {@code registerAttributes()}, once, at the first of these points its construction reaches: the mod's own {@code createBodyControl},
+     * {@code createNavigation} or {@code registerGoals}, which {@code Mob}'s constructor calls, else the end of a constructor of the class that declares it.
+     * 1.15 ran it in {@code LivingEntity}'s constructor, before all of those, and filled the health to the new maximum right after.
+     */
+    public static void ownAttributes(Object entity) {
+        if (!(entity instanceof OwnAttributes own) || !attributesOnce(entity)) return;
+        net.minecraft.world.entity.LivingEntity living = entity instanceof net.minecraft.world.entity.LivingEntity l ? l : null;
+        // health somebody already changed stays
+        boolean full = living != null && living.getHealth() == living.getMaxHealth();
+        own.legacyconnector$registerAttributes();
+        if (full) living.setHealth(living.getMaxHealth());
     }
 
     /** {@code super.registerAttributes()}: the game class's attributes come from the type's supplier now; nothing to register. */

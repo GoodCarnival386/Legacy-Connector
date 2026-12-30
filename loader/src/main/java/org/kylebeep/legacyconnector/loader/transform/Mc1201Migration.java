@@ -1901,6 +1901,7 @@ public final class Mc1201Migration {
                 c.calls++;
             }
             Call rule = null;
+            boolean shapeRow = false;   // found as an @virtual or @special row, which says what the receiver becomes
             // constructors are not inherited: MaterialStatsId::new (a ResourceLocation subclass) is not ResourceLocation::new
             for (String owner : ctor ? List.of(hd.getOwner()) : h.minecraftAncestors(hd.getOwner())) {
                 if (special) {
@@ -1908,10 +1909,14 @@ public final class Mc1201Migration {
                 } else if (!ctor && tag != Opcodes.H_INVOKESTATIC) {
                     rule = t.calls.get(owner + "." + hd.getName() + hd.getDesc() + "@virtual");
                 }
+                shapeRow = rule != null;
                 if (rule == null) rule = t.calls.get(owner + "." + hd.getName() + hd.getDesc());
                 if (rule != null) break;
             }
             if (rule == null) continue;
+            // texture::processLegacySkin: a row for the older static method cannot take the reference's receiver (as for a direct call)
+            if (!ctor && tag != Opcodes.H_INVOKESTATIC && !shapeRow && takesNoReceiver(rule, hd.getDesc())
+                    && hostHasInstanceMethod(rule, hd.getName(), hd.getDesc())) continue;
             // a mod's own static method with a Minecraft name and descriptor (ModifierItemPredicate::fromJson in a class extending ItemPredicate) is the
             // mod's, as for a direct INVOKESTATIC: redirecting it to the vanilla helper made the mod's predicate factory call the helper, which called it again
             if (tag == Opcodes.H_INVOKESTATIC && h.isMod(hd.getOwner()) && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD) continue;
@@ -2188,11 +2193,12 @@ public final class Mc1201Migration {
     static boolean redirect(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, Mc1201Tables t) {
         Call rule = null;
         boolean special = call.getOpcode() == Opcodes.INVOKESPECIAL;
-        boolean nativeRow = false, specialRow = false;
+        boolean nativeRow = false, specialRow = false, virtualRow = false;
         for (String owner : h.minecraftAncestors(call.owner)) {
             if (special) rule = t.calls.get(owner + "." + call.name + call.desc + "@special");
             else rule = t.calls.get(owner + "." + call.name + call.desc + "@virtual");   // rows that must not touch super calls
             specialRow = special && rule != null;
+            virtualRow = !special && rule != null;
             if (rule == null) rule = t.calls.get(owner + "." + call.name + call.desc);
             if (rule == null && !special) {
                 rule = t.calls.get(owner + "." + call.name + call.desc + "@native");
@@ -2231,6 +2237,9 @@ public final class Mc1201Migration {
             return true;
         }
         if (hd == null) hd = call.getOpcode() == Opcodes.INVOKESTATIC ? call.desc : "(L" + rule.owner() + ";" + call.desc.substring(1);
+        // a plain row whose helper takes only the method's parameters was written for the static method of an older version; this call has a receiver
+        boolean unusedReceiver = call.getOpcode() != Opcodes.INVOKESTATIC && !specialRow && !virtualRow && takesNoReceiver(rule, call.desc);
+        if (unusedReceiver && hostHasInstanceMethod(rule, call.name, call.desc)) return false;
         Type oldReturn = Type.getReturnType(call.desc);
         Type helperReturn = Type.getReturnType(hd);
         if (oldReturn.getSort() != Type.VOID && helperReturn.getSort() == Type.VOID) {
@@ -2247,6 +2256,7 @@ public final class Mc1201Migration {
             castClientReceiver(m, call, rule.owner());
         }
         if (call.getOpcode() != Opcodes.INVOKESTATIC && hd.startsWith("(Ljava/lang/Object;")) dropReceiverCast(m, call);
+        if (unusedReceiver) dropReceiver(m, call);
         MethodInsnNode replaced = new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false);
         m.instructions.set(call, replaced);
         // a helper that cannot name the library type it returns (the layer does not compile against it) answers Object: the caller gets its own type back
@@ -2255,6 +2265,37 @@ public final class Mc1201Migration {
             m.instructions.insert(replaced, new TypeInsnNode(Opcodes.CHECKCAST, oldReturn.getInternalName()));
         }
         return true;
+    }
+
+    /** A row with a helper of its own whose parameters are exactly the method's: no place for a receiver. */
+    private static boolean takesNoReceiver(Call rule, String desc) {
+        return rule.helperDesc() != null && java.util.Arrays.equals(Type.getArgumentTypes(rule.helperDesc()), Type.getArgumentTypes(desc));
+    }
+
+    /**
+     * Whether 1.21.1 still declares the method as the instance method the mod's call was compiled against ({@code HttpTexture.processLegacySkin}: static
+     * until 1.16, an instance method since). Such a call is left as it is: the row is for the older static form.
+     */
+    private static boolean hostHasInstanceMethod(Call rule, String name, String desc) {
+        return Boolean.FALSE.equals(McMembers1201.isStatic(rule.owner(), name + desc));
+    }
+
+    /**
+     * Takes the receiver from under the arguments of a call that is about to go to a helper without one. Left on the stack it stays under the helper's
+     * result, and the next instruction that looks deeper (a {@code putfield} storing that result) fails verification.
+     */
+    private static void dropReceiver(MethodNode m, MethodInsnNode call) {
+        Type[] args = Type.getArgumentTypes(call.desc);
+        int[] slots = new int[args.length];
+        InsnList out = new InsnList();
+        for (int i = args.length - 1; i >= 0; i--) {
+            slots[i] = m.maxLocals;
+            m.maxLocals += args[i].getSize();
+            out.add(new VarInsnNode(args[i].getOpcode(Opcodes.ISTORE), slots[i]));
+        }
+        out.add(new InsnNode(Opcodes.POP));
+        for (int i = 0; i < args.length; i++) out.add(new VarInsnNode(args[i].getOpcode(Opcodes.ILOAD), slots[i]));
+        m.instructions.insertBefore(call, out);
     }
 
     /**
