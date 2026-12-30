@@ -678,7 +678,31 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side, float hitX, float hitY,
             float hitZ) {
-        return mcc$used().onItemUse(player, world, pos, hand, side, hitX, hitY, hitZ);
+        if (mcc$clicksAsPlayer(player, world, hand)) { // Forge: the server asks the placement handlers, and counts the use
+            return legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onPlaceItemIntoWorld(this, player, world, pos, side, hitX, hitY, hitZ, hand);
+        }
+        Item used = mcc$used();
+        var result = used.onItemUse(player, world, pos, hand, side, hitX, hitY, hitZ);
+        if (result == legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS) mcc$countUse(player, used);
+        return result;
+    }
+
+    /**
+     * Whether this is the stack in the player's hand on a server: the items read the hand, and the game's own hook the stack it is given, so only then
+     * both mean the same one.
+     */
+    private boolean mcc$clicksAsPlayer(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.world.World world,
+            legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        var p = player == null || hand == null || isEmpty() ? null : player.mcc$player();
+        if (p == null || world == null || !(world.mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel)) return false;
+        var held = p.getItemInHand(hand.mcc$modern());
+        if (held.isEmpty()) return false;
+        if (mcc$backing == null && player.getHeldItem(hand) == this) mcc$bind(held);
+        return mcc$backing == held;
+    }
+
+    private static void mcc$countUse(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, Item used) {
+        if (player != null) player.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.getObjectUseStats(used));
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.ActionResult<ItemStack> useItemRightClick(legacyconnector.v1_12_2.net.minecraft.world.World world,
@@ -698,11 +722,13 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
 
     public void onBlockDestroyed(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
-        mcc$used().onBlockDestroyed(this, world, state, pos, player);
+        Item used = mcc$used();
+        if (used.onBlockDestroyed(this, world, state, pos, player)) mcc$countUse(player, used);
     }
 
     public void hitEntity(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase target, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
-        mcc$used().hitEntity(this, target, player);
+        Item used = mcc$used();
+        if (used.hitEntity(this, target, player)) mcc$countUse(player, used);
     }
 
     public boolean interactWithEntity(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
@@ -808,23 +834,31 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     }
 
     /**
-     * Damages the stack as 1.12 did: unbreaking may save the damage and a stack that breaks shrinks by one. A held view is damaged
-     * through the modern stack (break animation, stats); creative players' stacks are not damaged.
+     * Damages the stack as 1.12 did: unbreaking may save the damage and a stack that breaks shrinks by one, with the sound and the statistic. A held or
+     * worn view is damaged through the modern stack (which does all that); creative players' stacks are not damaged.
      */
     public void damageItem(int amount, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entity) {
         if (mcc$creative(entity) || !isItemStackDamageable()) return;
         var b = mcc$backing;
         if (b != null && entity != null && entity.mcc$entity instanceof net.minecraft.world.entity.LivingEntity l
                 && l.level() instanceof net.minecraft.server.level.ServerLevel) {
-            net.minecraft.world.entity.EquipmentSlot slot = l.getMainHandItem() == b ? net.minecraft.world.entity.EquipmentSlot.MAINHAND
-                    : l.getOffhandItem() == b ? net.minecraft.world.entity.EquipmentSlot.OFFHAND : null;
+            net.minecraft.world.entity.EquipmentSlot slot = null;
+            if (!b.isEmpty()) for (var s : net.minecraft.world.entity.EquipmentSlot.values()) if (slot == null && l.getItemBySlot(s) == b) slot = s;
             if (slot != null) {
                 b.hurtAndBreak(mcc$cappedDamage(amount), l, slot);
                 return;
             }
         }
-        if (attemptDamageItem(amount, new java.util.Random(), null)) {
+        var random = entity == null ? null : entity.getRNG();
+        if (attemptDamageItem(amount, random == null ? new java.util.Random() : random,
+                entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP mp ? mp : null)) {
+            if (entity != null) entity.renderBrokenItemStack(this);
+            Item broken = mcc$used();
             shrink(1);
+            if (entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+                var stat = legacyconnector.v1_12_2.net.minecraft.stats.StatList.getObjectBreakStats(broken);
+                if (stat != null) player.addStat(stat);
+            }
             setItemDamage(0);
         }
     }
@@ -843,6 +877,10 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             }
             amount -= saved;
             if (amount <= 0) return false;
+        }
+        if (player != null && amount != 0 && player.mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+            net.minecraft.advancements.CriteriaTriggers.ITEM_DURABILITY_CHANGED.trigger(sp, org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(this),
+                    getItemDamage() + amount);
         }
         setItemDamage((int) Math.min((long) getItemDamage() + amount, (long) getMaxDamage() + 1));
         return getItemDamage() > getMaxDamage();
@@ -1433,7 +1471,10 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult onItemUseFirst(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer playerIn,
             legacyconnector.v1_12_2.net.minecraft.world.World worldIn, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side, float hitX, float hitY, float hitZ) {
-        return mcc$used().onItemUseFirst(playerIn, worldIn, pos, side, hitX, hitY, hitZ, hand);
+        Item used = mcc$used();
+        var result = used.onItemUseFirst(playerIn, worldIn, pos, side, hitX, hitY, hitZ, hand);
+        if (result == legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS) mcc$countUse(playerIn, used);
+        return result;
     }
 
     /**

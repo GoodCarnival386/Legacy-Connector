@@ -654,7 +654,10 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public void renderBrokenItemStack(ItemStack stack) {
-        if (mcc$entity != null && stack != null) mcc$living().playSound(net.minecraft.sounds.SoundEvents.ITEM_BREAK, 0.8F, 0.8F);
+        if (mcc$entity == null || stack == null) return;
+        var living = mcc$living();
+        living.playSound(net.minecraft.sounds.SoundEvents.ITEM_BREAK, 0.8F, 0.8F + living.level().random.nextFloat() * 0.4F);
+        org.kylebeep.legacyconnector.core.BrokenItems.crumbs(living, stack.mcc$modern());
     }
 
     /** Phantom field: the active effects by potion id; accesses are redirected to {@code mcc$get$activePotionsMap}. */

@@ -2792,7 +2792,12 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     @Override
     public legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent getDisplayName() {
         var m = mcc$entity;
-        return new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(m == null ? getName() : m.getDisplayName().getString());
+        // the name with its team's colour as codes, the entity in the hover text and its id for a click with shift
+        var name = new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(
+                m == null ? getName() : org.kylebeep.legacyconnector.core.LegacyText.of(m.getDisplayName()));
+        name.getStyle().setHoverEvent(getHoverEvent());
+        name.getStyle().setInsertion(getCachedUniqueIdString());
+        return name;
     }
 
     public boolean hasCustomName() {

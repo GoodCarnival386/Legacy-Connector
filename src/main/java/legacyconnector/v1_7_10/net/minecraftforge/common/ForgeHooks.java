@@ -283,8 +283,7 @@ public class ForgeHooks {
     }
 
     /**
-     * Forge's wrapper around an item's use on a block. The block placement events of the use (the snapshots Forge recorded, and
-     * {@code BlockEvent.PlaceEvent}) are posted by the modern game around the use itself, so this runs the item's own use.
+     * Forge's wrapper around an item's use on a block, with the block placement events of the use: the stack's own method goes through the modern game's.
      */
     public static boolean onPlaceItemIntoWorld(ItemStack stack, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player,
             legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ) {

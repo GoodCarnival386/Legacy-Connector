@@ -876,7 +876,23 @@ public final class ItemStack {
     // ------------------------------------------------------------------ behaviour delegation
 
     public boolean tryPlaceItemIntoWorld(EntityPlayer player, World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ) {
-        return mcc$item != null && mcc$item.onItemUse(this, player, world, x, y, z, side, hitX, hitY, hitZ);
+        if (mcc$item == null) return false;
+        var p = player == null ? null : player.mcc$player();
+        if (p != null && !mcc$stack.isEmpty() && org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaOps.live(world) instanceof net.minecraft.server.level.ServerLevel level) {
+            // Forge's ForgeHooks.onPlaceItemIntoWorld: the server asks the placement handlers, takes the blocks back when one refuses, and counts the use
+            var hit = new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(x + hitX, y + hitY, z + hitZ),
+                    net.minecraft.core.Direction.from3DDataValue(side), new net.minecraft.core.BlockPos(x, y, z), false);
+            return net.neoforged.neoforge.common.CommonHooks.onPlaceItemIntoWorld(new net.minecraft.world.item.context.UseOnContext(level, p,
+                    net.minecraft.world.InteractionHand.MAIN_HAND, mcc$modern(), hit)).consumesAction();
+        }
+        var used = mcc$modern().getItem();
+        boolean done = mcc$item.onItemUse(this, player, world, x, y, z, side, hitX, hitY, hitZ);
+        if (done) mcc$countUse(player, used);
+        return done;
+    }
+
+    private static void mcc$countUse(EntityPlayer player, net.minecraft.world.item.Item used) {
+        if (player != null && player.mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) sp.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(used));
     }
 
     public float getStrVsBlock(Block block) {
@@ -904,7 +920,8 @@ public final class ItemStack {
     }
 
     public void hitEntity(EntityLivingBase target, EntityPlayer attacker) {
-        if (mcc$item != null && mcc$item.hitEntity(this, target, attacker)) attacker.mcc$addStat("useItem");
+        var used = mcc$modern().getItem();
+        if (mcc$item != null && mcc$item.hitEntity(this, target, attacker)) mcc$countUse(attacker, used);
     }
 
     public boolean interactWithEntity(EntityPlayer player, EntityLivingBase entity) {
@@ -1098,7 +1115,8 @@ public final class ItemStack {
 
     public void onBlockDestroyed(legacyconnector.v1_7_10.net.minecraft.world.World world, legacyconnector.v1_7_10.net.minecraft.block.Block block, int x, int y, int z,
             legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
-        if (mcc$item != null) mcc$item.onBlockDestroyed(this, world, block, x, y, z, player);
+        var used = mcc$modern().getItem();
+        if (mcc$item != null && mcc$item.onBlockDestroyed(this, world, block, x, y, z, player)) mcc$countUse(player, used);
     }
 
     /** {@code field_82843_f}: the frame this stack is shown in (legacy frames that have no modern entity). */
