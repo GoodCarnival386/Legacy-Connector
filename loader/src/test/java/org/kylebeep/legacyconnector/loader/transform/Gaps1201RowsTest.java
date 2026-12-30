@@ -146,6 +146,19 @@ class Gaps1201RowsTest implements Opcodes {
     }
 
     @Test
+    void anItemsOldGettersAskTheItemAndSuperCallsDoNot() {
+        String material = "()L" + MIGRATE + "LegacyArmorMaterial;", items = "net/minecraft/world/item/";
+        String[][] cases = {{"MiscCompat", "askSwordDamage", "swordDamage", "SwordItem", "getDamage", "()F"},
+                {"MiscCompat", "askDiggerDamage", "diggerDamage", "DiggerItem", "getAttackDamage", "()F"},
+                {"MiscCompat", "askDiggerDamage", "diggerDamage", "AxeItem", "getAttackDamage", "()F"},
+                {"ArmorCompat", "askMaterial", "getMaterial", "ArmorItem", "getMaterial", material}};
+        for (String[] c : cases) {
+            goesTo(c[0], c[1], items + c[3], INVOKEVIRTUAL, c[4], c[5]);
+            goesTo(c[0], c[2], items + c[3], INVOKESPECIAL, c[4], c[5]);
+        }
+    }
+
+    @Test
     void removedFieldsAreReadThroughHelpers() {
         String bolt = "net/minecraft/advancements/critereon/LightningBoltPredicate";
         String sequence = "net/minecraft/world/level/storage/loot/functions/SequenceFunction";
@@ -230,5 +243,82 @@ class Gaps1201RowsTest implements Opcodes {
             assertEquals(List.of(WRAPPER), n.invisibleAnnotations.get(0).values.get(1));
             assertEquals("net/minecraft/core/MappedRegistry", n.superName);
         }
+    }
+
+    private static final String CROSSBOW_MOB = "net/minecraft/world/entity/monster/CrossbowAttackMob";
+
+    private static List<MethodInsnNode> invoke(int opcode, String owner, String name, String desc, boolean itf) {
+        ClassNode n = cls("test/Caller", "java/lang/Object");
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "run", "()V", null, null);
+        m.instructions.add(new MethodInsnNode(opcode, owner, name, desc, itf));
+        m.instructions.add(new InsnNode(RETURN));
+        n.methods.add(m);
+        apply(n);
+        List<MethodInsnNode> out = new ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) out.add(c);
+        return out;
+    }
+
+    private static void rowGoesTo(String helper, String name, int opcode, String owner, String member, String desc, boolean itf) {
+        List<MethodInsnNode> calls = invoke(opcode, owner, member, desc, itf);
+        assertTrue(calls.stream().anyMatch(c -> c.owner.equals(MIGRATE + helper) && c.name.equals(name)),
+                owner + "." + member + " -> " + helper + "." + name + ", got " + calls.stream().map(c -> c.owner + "." + c.name).toList());
+    }
+
+    /** 1.20.1 asked the mob: a mod's crossbow reaches the mob's own method; the mob's own super call does not come back to it. */
+    @Test
+    void aCrossbowsCallAsksTheMobAndASuperCallDoesNot() {
+        String living = "Lnet/minecraft/world/entity/LivingEntity;", projectile = "Lnet/minecraft/world/entity/projectile/Projectile;";
+        String shot = "(" + living + "Lnet/minecraft/world/item/ItemStack;" + projectile + "F)V";
+        String aim = "(" + living + living + projectile + "FF)V";
+        rowGoesTo("Round13Compat", "askCrossbowShot", INVOKEINTERFACE, CROSSBOW_MOB, "shootCrossbowProjectile", shot, true);
+        rowGoesTo("Round13Compat", "askCrossbowAim", INVOKEINTERFACE, CROSSBOW_MOB, "shootCrossbowProjectile", aim, true);
+        rowGoesTo("Round13Compat", "shootCrossbowProjectile", INVOKESPECIAL, CROSSBOW_MOB, "shootCrossbowProjectile", shot, true);
+        rowGoesTo("Round13Compat", "shootCrossbowProjectile", INVOKESPECIAL, CROSSBOW_MOB, "shootCrossbowProjectile", aim, true);
+    }
+
+    @Test
+    void aTriggersIdIsAskedOfTheTriggerButNotBySuper() {
+        String trigger = "net/minecraft/advancements/CriterionTrigger", desc = "()Lnet/minecraft/resources/ResourceLocation;";
+        rowGoesTo("Round5Compat", "triggerId", INVOKEINTERFACE, trigger, "getId", desc, true);
+        rowGoesTo("Round5Compat", "superTriggerId", INVOKESPECIAL, "net/minecraft/advancements/critereon/PlayerTrigger", "getId", desc, false);
+    }
+
+    /** The calls of the four-argument renderBackground the loader adds to a class below {@code sup}; empty when it adds none. */
+    private static List<String> background(String sup) {
+        ClassNode n = cls("test/ModScreen", sup);
+        apply(n);
+        List<String> out = new ArrayList<>();
+        for (MethodNode m : n.methods) {
+            if (!m.name.equals("renderBackground") || !m.desc.equals("(Lnet/minecraft/client/gui/GuiGraphics;IIF)V")) continue;
+            for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) out.add(c.owner + "." + c.name);
+        }
+        return out;
+    }
+
+    /** 1.20.1's ConfirmScreen.render (and the others) called renderBackground(graphics), so a subclass's own ran; 1.21.1's asks the four-argument one. */
+    @Test
+    void aScreenBelowOneThatAskedForItsBackgroundRunsItsOwn() {
+        String screens = "net/minecraft/client/gui/screens/";
+        String own = MIGRATE + "ClientCompat.ownOldBackground";
+        for (String sup : new String[] {"ConfirmScreen", "ConfirmLinkScreen", "options/VideoSettingsScreen", "inventory/BookViewScreen", "NoticeWithLinkScreen"}) {
+            assertEquals(List.of(own, screens + sup + ".renderBackground"), background(screens + sup), sup);
+        }
+        // the options base class itself drew none
+        assertTrue(background(screens + "options/OptionsSubScreen").isEmpty());
+        assertEquals(own, background(screens + "inventory/CraftingScreen").get(0), "a container window's own render asked too");
+        assertFalse(background(screens + "inventory/AbstractContainerScreen").contains(own), "the container base did not");
+    }
+
+    /** 1.20.1's dispenser took a source's x(), y() and z(); 1.21.1's takes center(). */
+    @Test
+    void aModsBlockSourceAnswersTheCentreWithItsOwnCoordinates() {
+        ClassNode n = cls("test/Source", "java/lang/Object");
+        n.interfaces = new ArrayList<>(List.of(ClassShape1201.BLOCK_SOURCE));
+        new ClassShape1201().apply(n);
+        MethodNode center = n.methods.stream().filter(m -> m.name.equals("center")).findFirst().orElseThrow();
+        List<String> calls = new ArrayList<>();
+        for (AbstractInsnNode in : center.instructions) if (in instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name);
+        assertEquals(List.of("test/Source.x", "test/Source.y", "test/Source.z", "net/minecraft/world/phys/Vec3.<init>"), calls);
     }
 }
