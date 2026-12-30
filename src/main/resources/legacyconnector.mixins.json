@@ -148,6 +148,7 @@
     "MapItemSavedDataLegacyPointsMixin",
     "LegacyMapSpinMixin",
     "ItemStackLegacyRarityMixin",
+    "ItemStackReplacedUseMixin",
     "RarityLegacyNameMixin",
     "SpawnEggRequiredFeaturesMixin",
     "ItemTab1192Mixin",
