@@ -48,7 +48,7 @@ class SpecialSpawns1710Test {
         MinecraftForge.EVENT_BUS.unregister(handler);
     }
 
-    private static FinalizeSpawnEvent spawn(HostedMob1710 mob, MobSpawnType type) {
+    private static FinalizeSpawnEvent spawn(HostedMob1710 mob, MobSpawnType type) throws ReflectiveOperationException {
         var event = new FinalizeSpawnEvent(mob, BlocksLevel.of(Map.of()), 1.5, 64, -2.5, null, type, null, null);
         SpecialSpawns1710.announce(event);
         return event;
