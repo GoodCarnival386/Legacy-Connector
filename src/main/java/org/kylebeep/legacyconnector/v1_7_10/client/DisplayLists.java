@@ -55,6 +55,8 @@ public final class DisplayLists {
         KeptDraw.Store<RenderContext.BakeState, Entry> kept;
         /** The passes over it that no copy can draw, null until there was one. */
         KeptDraw.Layers layers;
+        /** The animated icons it was made with ({@link #drawsSprite}), null without one; render thread only. */
+        String[] sprites;
 
         Entry(Runnable[] actions) {
             this.actions = actions;
@@ -70,7 +72,29 @@ public final class DisplayLists {
     private static final ThreadLocal<Recording> RECORDING = new ThreadLocal<>();
     private static final ThreadLocal<int[]> DEPTH = ThreadLocal.withInitial(() -> new int[1]);
 
-    private record Recording(int id, List<Runnable> actions, boolean execute) {}
+    private record Recording(int id, List<Runnable> actions, boolean execute, List<String> sprites) {}
+
+    /** The list being called from outside any list; render thread only. */
+    private static Entry calling;
+
+    /**
+     * An animated icon was asked for its place in the atlas. A list asks only while it is made (and one that is baked runs no list it calls either), so it
+     * keeps the icon's name and says at every call that the icon is drawn: Sodium stops the animation of one nobody draws.
+     */
+    static void drawsSprite(String id) {
+        Recording r = COMPILING.get() == 0 ? null : RECORDING.get();
+        if (r != null) {
+            if (!r.sprites.contains(id)) r.sprites.add(id);
+            return;
+        }
+        Entry e = calling;
+        if (e == null) return;
+        if (e.sprites != null) for (String s : e.sprites) if (s.equals(id)) return;
+        int n = e.sprites == null ? 0 : e.sprites.length;
+        String[] more = n == 0 ? new String[1] : java.util.Arrays.copyOf(e.sprites, n + 1);
+        more[n] = id;
+        e.sprites = more;
+    }
 
     private DisplayLists() {}
 
@@ -123,7 +147,7 @@ public final class DisplayLists {
 
     public static void begin(int list, int mode) {
         if (RECORDING.get() == null) COMPILING.incrementAndGet();
-        RECORDING.set(new Recording(list, new ArrayList<>(), mode == GL_COMPILE_AND_EXECUTE));
+        RECORDING.set(new Recording(list, new ArrayList<>(), mode == GL_COMPILE_AND_EXECUTE, new ArrayList<>(0)));
     }
 
     public static void end() {
@@ -131,7 +155,9 @@ public final class DisplayLists {
         if (r == null) return;
         RECORDING.remove();
         COMPILING.decrementAndGet();
-        release(put(r.id, new Entry(r.actions.toArray(EMPTY))));
+        Entry made = new Entry(r.actions.toArray(EMPTY));
+        if (!r.sprites.isEmpty()) made.sprites = r.sprites.toArray(new String[0]);
+        release(put(r.id, made));
     }
 
     /** Compiles what {@code body} draws as list {@code id}; a list this thread is compiling at the moment is set aside and goes on afterwards. */
@@ -201,6 +227,9 @@ public final class DisplayLists {
         if (e == null || e.actions.length == 0) return;
         int[] depth = DEPTH.get();
         if (depth[0] >= MAX_DEPTH) return;
+        if (e.sprites != null) for (String s : e.sprites) AtlasUV.markActive(s);
+        boolean outermost = depth[0] == 0 && com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread();
+        if (outermost) calling = e;
         depth[0]++;
         try {
             if (bake && depth[0] == 1 && !e.off && BakedLists.tryCall(e)) return;
@@ -218,6 +247,7 @@ public final class DisplayLists {
             }
             layers.box(box);
         } finally {
+            if (outermost) calling = null;
             depth[0]--;
         }
     }

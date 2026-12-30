@@ -104,6 +104,25 @@ public final class Mc1201Tables {
         return specialByDesc.get(name + desc);
     }
 
+    /**
+     * Methods without a type of the game in their descriptor whose names no library gives a method of its own, or whose helper takes any receiver
+     * ({@code getGravity}). Left out on purpose, as a library's own class may well have one: {@code FlowerBlock.getEffectDuration} and
+     * {@code MobEffect.getAttributeModifiers}, beside {@code toString}, {@code init}, {@code codec}, {@code getModelName} and {@code isCapeLoaded}.
+     */
+    private static final Set<String> ONLY_THE_GAMES = Set.of("getMyRidingOffset()D", "getPassengersRidingOffset()D", "getPortalWaitTime()I", "tickLeash()V",
+            "onLeashDistance(F)V", "getGravity()F", "getCurativeItems()Ljava/util/List;", "setKnockback(I)V");
+
+    /**
+     * {@link #specialRuleFor} for a super call into a class nobody knows. The helper takes the receiver as the row's class; where name and descriptor do
+     * not show that the method is the game's ({@code toString}, a screen's {@code init}, a {@code codec()}), the class may be anything, and the wrong
+     * receiver keeps the mod's class from loading at all.
+     */
+    Call specialRuleForUnknown(String name, String desc) {
+        boolean games = desc.contains("net/minecraft/") || desc.contains("net/minecraftforge/") || desc.contains("net/neoforged/") || desc.contains("com/mojang/blaze3d/")
+                || desc.contains("legacyconnector/") || ONLY_THE_GAMES.contains(name + desc);
+        return games ? specialRuleFor(name, desc) : null;
+    }
+
     private Set<String> watched;
 
     /** Names of methods the tables mention (calls, overrides and bridges): what another jar's class must say about itself so subclasses can be judged. */
@@ -301,7 +320,9 @@ public final class Mc1201Tables {
             List<String> args = f[5].equals("-") ? List.of() : List.of(f[5].split(","));
             t.bridges.add(new Bridge(f[0], f[1], f[2], f[3], f[4], args, f[6].equals("-") ? null : f[6], f[7].equals("-") ? -1 : Integer.parseInt(f[7])));
         }
-        for (String[] f : rows(stage, "coremod-targets.tsv", 6)) t.coremodTargets.put(f[0] + "." + f[1] + f[2], new String[] {f[3], f[4], f[5]});
+        for (String[] f : rows(stage, "coremod-targets.tsv", 6)) {
+            t.coremodTargets.put(f[0] + "." + f[1] + f[2], f.length > 6 ? new String[] {f[3], f[4], f[5], f[6]} : new String[] {f[3], f[4], f[5]});
+        }
         for (String[] f : rows(stage, "mc-defaults.tsv", 4)) {
             t.defaults.add(new Default(f[0], f[1], f[2], f[3], f.length > 4 && !f[4].equals("-") ? f[4] : null, f.length > 5 && !f[5].equals("-") ? f[5] : null,
                     f.length > 6 && !f[6].equals("-") ? f[6] : null));

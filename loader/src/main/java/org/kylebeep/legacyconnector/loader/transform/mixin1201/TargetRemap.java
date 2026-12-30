@@ -57,6 +57,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * {@code overwriteOnly} (see {@link Entry#overwriteOnly()}) and
  * {@code sameLocals=<descriptor>[+<descriptor>...]} (see {@link Entry#sameLocals}) and
  * {@code paramLocals=<descriptor>[+<descriptor>...]} (see {@link Entry#paramLocals}) and
+ * {@code sameCalls=<class>[+<class>...]} (see {@link Entry#sameCalls}) and
  * {@code vars=<old slot>:<new slot>[+...]} (see {@link Entry#movedSlot}) and {@code getter} (see {@link Entry#getter()}).
  */
 public final class TargetRemap {
@@ -125,6 +126,15 @@ public final class TargetRemap {
                 for (String d : f.substring("paramLocals=".length()).split("\\+")) if (d.equals(type.getDescriptor())) return true;
             }
             return false;
+        }
+
+        /**
+         * {@code sameCalls=java/util/Iterator+...}: the new body calls the methods of these Java classes in the old body's order, so an {@code ordinal} means
+         * the same call. The host index knows the game's classes only; without the flag a {@code @Redirect} of a Java class's call does not follow the row.
+         */
+        public boolean sameCalls(String owner) {
+            String classes = flag("sameCalls=");
+            return classes != null && List.of(classes.split("\\+")).contains(owner);
         }
 
         /**
@@ -226,6 +236,15 @@ public final class TargetRemap {
          */
         public String voidCancel() {
             return flag("voidCancel=");
+        }
+
+        /**
+         * {@code source=<version>}: the row is for hooks of jars built for that version. The same descriptor held other elements elsewhere (the list of
+         * {@code BiomeSource(List)} holds biomes until 1.18.1 and their holders in 1.18.2).
+         */
+        public boolean holdsFor(String source) {
+            String v = flag("source=");
+            return v == null || v.equals(source) || source != null && source.equals("fabric-" + v);
         }
 
         /** The old parameters were supertypes of the new ones ({@code FriendlyByteBuf} became {@code RegistryFriendlyByteBuf}): the new argument is passed as it is. */
@@ -655,6 +674,23 @@ public final class TargetRemap {
         if (s.captureMap() != null || s.fromParams() != null && !s.fromParams().isEmpty()) CAPTURES.put(annotation, s);
     }
 
+    /**
+     * For an injection whose {@code S} row moved it to a point with other locals in a method that has no {@code M} row: the parameters as they are, so that
+     * {@link #wrap} hands the old handler its locals. Null when no row said where they are now.
+     */
+    static Entry movedCaptures(AnnotationNode annotation) {
+        Scoped s = CAPTURES.get(annotation);
+        if (s == null || s.captureMap() == null) return null;
+        List<String> same = new ArrayList<>();
+        for (int i = 0; i < Type.getArgumentTypes(s.newDesc()).length; i++) same.add(Integer.toString(i));
+        return new Entry(s.newDesc(), same, "", List.of("locals"));
+    }
+
+    /** Whether {@link #captureAt} recorded a row for {@code annotation}. */
+    static boolean capturesMoved(AnnotationNode annotation) {
+        return CAPTURES.containsKey(annotation);
+    }
+
     /** The {@code S} row for an injection into {@code owner.name+desc} at {@code atTarget}, or null. */
     public static synchronized Scoped scoped(String owner, String name, String desc, String atTarget) {
         return scoped(owner, name, desc, atTarget, null);
@@ -968,7 +1004,7 @@ public final class TargetRemap {
                         else if (flag.trim().startsWith("ordinal=")) ordinal = Integer.valueOf(flag.trim().substring(8));
                         else if (flag.trim().matches("arg\\d+=.+")) argBack.put(Integer.valueOf(flag.trim().substring(3, flag.trim().indexOf('='))), flag.trim().substring(flag.trim().indexOf('=') + 1));
                     }
-                    CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null,
+                    CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], f[7].isBlank() ? List.of() : List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() && !f[8].trim().equals("-") ? f[8].trim() : null,
                             scope, newStatic, ret, val, back, argBack, combine, ordinals, params, oldStatic, ordinal, unless));
                     continue;
                 }

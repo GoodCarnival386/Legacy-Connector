@@ -179,6 +179,35 @@ class ModJarFilesTest {
     }
 
     @Test
+    void theNamesTheModShippedFindItsFiles(@TempDir Path dir) throws Exception {
+        Path b = modB(dir);
+        try (FileSystem fs = ModJarFiles.newFileSystem(b)) {
+            Path folder = ModJarFiles.getPath(fs, "/assets/ModB");
+            try (Stream<Path> walk = Files.walk(folder)) {
+                assertEquals(List.of("textures/items/Gem.png"), walk.filter(Files::isRegularFile).map(p -> folder.relativize(p).toString()).toList());
+            }
+            assertEquals(fs, ModJarFiles.getPath(fs, RENAMED).getFileSystem(), "what is there comes from the translation");
+            assertEquals(fs, ModJarFiles.getPath(fs, "assets", "ModB", "none").getFileSystem());
+        }
+        try (FileSystem again = ModJarFiles.newFileSystem(b)) {
+            assertTrue(Files.exists(ModJarFiles.getPath(again, RENAMED_FROM)), "closing one view leaves the next one working");
+        }
+        Path whole = dir.resolve(".legacyconnector/cache/whole.jar");
+        zip(whole, Map.of("assets/modb/lang/en_us.lang", bytes("a=b")));
+        try (ZipFile plain = new ZipFile(whole.toFile())) {
+            assertNull(ModJarFiles.getEntry(plain, "assets/modb/lang/en_US.lang"), "a file that is no mod's translation");
+        }
+        Flags.OVERLAY_ORIGINALS.set(whole.toAbsolutePath().normalize() + "\t" + dir.resolve("mods/modb.jar").toAbsolutePath().normalize() + "\n");
+        TranslatedJars.forget();
+        try (JarFile jar = new JarFile(whole.toFile())) {
+            assertNotNull(ModJarFiles.getEntry(jar, "assets/modb/lang/en_US.lang"));
+            assertNotNull(ModJarFiles.getJarEntry(jar, "assets/modb/lang/en_US.lang"));
+            assertNotNull(ModJarFiles.getEntry((ZipFile) jar, "assets/modb/lang/en_US.lang"));
+            assertNull(ModJarFiles.getEntry(jar, "assets/modb/lang/De_de.lang"));
+        }
+    }
+
+    @Test
     void anyOtherFileOpensAsBefore(@TempDir Path dir) throws Exception {
         modB(dir);
         Path plain = dir.resolve("mods/plain.jar");

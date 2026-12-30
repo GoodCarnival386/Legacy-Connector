@@ -37,7 +37,9 @@ public class Gui {
     public static void drawRect(int left, int top, int right, int bottom, int color) {
         var gui = RenderContext.gui();
         // over what was drawn before when the legacy code runs without depth testing (a tooltip box lies over the item icons)
-        if (gui != null) RenderContext.mcc$fill(gui, left, top, right, bottom, color);
+        if (gui == null) return;
+        RenderContext.mcc$fill(gui, left, top, right, bottom, color);
+        legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.enableTexture2D(); // 1.12.2 switched it on again when done
     }
 
     protected void drawGradientRect(int left, int top, int right, int bottom, int startColor, int endColor) {
@@ -47,7 +49,8 @@ public class Gui {
         // which the modern screen draws at z 100 to 200; at z 0 the icons, the stack counts and tab titles covered the tooltip
         int z = Math.max(0, (int) zLevel);
         var type = RenderContext.mcc$guiDepthOff() ? net.minecraft.client.renderer.RenderType.guiOverlay() : net.minecraft.client.renderer.RenderType.gui();
-        gui.fillGradient(type, left, top, right, bottom, startColor, endColor, z);
+        RenderContext.mcc$unmodulated(gui, () -> gui.fillGradient(type, left, top, right, bottom, startColor, endColor, z));
+        legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.enableTexture2D();
     }
 
     public void drawCenteredString(FontRenderer font, String text, int x, int y, int color) {
@@ -63,7 +66,7 @@ public class Gui {
     /** Blits a region of the bound texture, taken as 256x256 (the classic behaviour). */
     public void drawTexturedModalRect(int x, int y, int textureX, int textureY, int width, int height) {
         var gui = RenderContext.gui();
-        if (gui == null) return;
+        if (gui == null || RenderContext.mcc$flat(gui, x, y, zLevel, width, height)) return;
         if (zLevel == 0.0F) {
             gui.blit(RenderContext.texture(), x, y, textureX, textureY, width, height);
             return;
@@ -79,7 +82,7 @@ public class Gui {
 
     public void drawTexturedModalRect(float xCoord, float yCoord, int minU, int minV, int maxU, int maxV) {
         var gui = RenderContext.gui();
-        if (gui == null) return;
+        if (gui == null || RenderContext.mcc$flat(gui, xCoord, yCoord, zLevel, maxU, maxV)) return;
         var pose = gui.pose();
         pose.pushPose();
         pose.translate(xCoord - (int) xCoord, yCoord - (int) yCoord, zLevel);

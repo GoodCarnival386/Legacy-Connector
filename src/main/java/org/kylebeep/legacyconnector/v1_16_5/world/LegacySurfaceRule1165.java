@@ -145,8 +145,11 @@ public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockStat
                 config = new SurfaceBuilderConfig1165(rule.top.orElse(rule.defaultBlock), rule.under.orElse(rule.defaultBlock),
                         rule.underwater.orElse(rule.under.orElse(rule.defaultBlock)));
             } else {
-                String id = context.biome.get().unwrapKey().map(k -> k.location().toString()).orElse(null);
-                if (!(id != null && BiomeTerrain1165.surface(id) instanceof ConfiguredSurfaceBuilder1165 configured)) return null;
+                var key = context.biome.get().unwrapKey().orElse(null);
+                if (key == null || !(BiomeTerrain1165.surface(key.location().toString()) instanceof ConfiguredSurfaceBuilder1165 configured)) return null;
+                // a native build of the same mod lays its own ground
+                if (!rule.overworld && org.kylebeep.legacyconnector.core.NativeMods.isLoaded(key.location().getNamespace())
+                        && !key.location().getNamespace().equals("minecraft")) return null;
                 builder = configured.surfaceBuilder;
                 config = configured.config;
             }
@@ -185,7 +188,7 @@ public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockStat
             }
             try {
                 builder.initNoise(seed);
-                builder.apply(random, chunk, biome.value(), x, z, height, noise, rule.defaultBlock, rule.defaultFluid, rule.seaLevel, seed, config);
+                builder.apply(random, chunk, biome.value(), x, z, height, noise, rule.defaultBlock, rule.defaultFluid, rule.seaLevel, 0, seed, config);
                 if (rule.bedrock.isPresent()) rule.bedrock.get().place(chunk, x, z, bedrockRandom);
                 return true;
             } catch (Throwable t) {

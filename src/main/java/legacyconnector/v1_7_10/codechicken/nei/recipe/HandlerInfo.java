@@ -27,7 +27,7 @@ public class HandlerInfo {
     private boolean allowOverflowX = true;
     private boolean allowOverflowY = false;
     private boolean recipeSpacing = false;
-    private boolean image;
+    private legacyconnector.v1_7_10.codechicken.nei.drawable.DrawableResource image;
     private ItemStack itemStack;
 
     public HandlerInfo(String handlerName, String modName, String modId, boolean requiresMod, String excludedModId) {
@@ -51,6 +51,21 @@ public class HandlerInfo {
         if (hasImageOrItem()) return false;
         itemStack = NEIServerUtils.getModdedItem(itemId, nbtString);
         return itemStack != null;
+    }
+
+    public boolean setImage(String texture, int x, int y, int width, int height) {
+        return setImage(texture, x, y, width, height, 256, 256);
+    }
+
+    public boolean setImage(String texture, int x, int y, int width, int height, int textureWidth, int textureHeight) {
+        if (hasImageOrItem()) return false;
+        image = new legacyconnector.v1_7_10.codechicken.nei.drawable.DrawableBuilder(texture, x, y, width, height).setTextureSize(textureWidth, textureHeight).build();
+        return true;
+    }
+
+    /** The picture of the handler's tab, null for none. */
+    public legacyconnector.v1_7_10.codechicken.nei.drawable.DrawableResource getImage() {
+        return image;
     }
 
     public ItemStack getItemStack() {
@@ -82,7 +97,7 @@ public class HandlerInfo {
     }
 
     public boolean hasImageOrItem() {
-        return image || itemStack != null;
+        return image != null || itemStack != null;
     }
 
     public int getYShift() {
@@ -178,19 +193,23 @@ public class HandlerInfo {
 
         public Builder setDisplayStack(ItemStack stack) {
             info.itemStack = stack;
-            info.image = false;
+            info.image = null;
+            return this;
+        }
+
+        public Builder setDisplayImage(legacyconnector.v1_7_10.codechicken.nei.drawable.DrawableResource image) {
+            info.image = image;
+            info.itemStack = null;
             return this;
         }
 
         /** The viewer's tab shows an item: the picture is not drawn, the handler's machine takes its place. */
         public Builder setDisplayImage(ResourceLocation location, int x, int y, int width, int height) {
-            info.image = true;
-            info.itemStack = null;
-            return this;
+            return setDisplayImage(location, x, y, width, height, 256, 256);
         }
 
         public Builder setDisplayImage(ResourceLocation location, int x, int y, int width, int height, int textureWidth, int textureHeight) {
-            return setDisplayImage(location, x, y, width, height);
+            return setDisplayImage(new legacyconnector.v1_7_10.codechicken.nei.drawable.DrawableBuilder(location, x, y, width, height).setTextureSize(textureWidth, textureHeight).build());
         }
 
         public Builder setUseCustomScroll(boolean value) {

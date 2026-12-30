@@ -28,34 +28,92 @@ public final class ModJarFiles {
 
     public static FileSystem newFileSystem(Path path) throws IOException {
         FileSystem view = TranslatedJars.unionView(path);
-        return view != null ? view : FileSystems.newFileSystem(path);
+        return opened(view != null ? view : FileSystems.newFileSystem(path), path);
     }
 
     public static FileSystem newFileSystem(Path path, ClassLoader loader) throws IOException {
         FileSystem view = TranslatedJars.unionView(path);
-        return view != null ? view : FileSystems.newFileSystem(path, loader);
+        return opened(view != null ? view : FileSystems.newFileSystem(path, loader), path);
     }
 
     public static FileSystem newFileSystem(Path path, Map<String, ?> env) throws IOException {
         FileSystem view = TranslatedJars.unionView(path);
-        return view != null ? view : FileSystems.newFileSystem(path, env);
+        return opened(view != null ? view : FileSystems.newFileSystem(path, env), path);
     }
 
     public static FileSystem newFileSystem(Path path, Map<String, ?> env, ClassLoader loader) throws IOException {
         FileSystem view = TranslatedJars.unionView(path);
-        return view != null ? view : FileSystems.newFileSystem(path, env, loader);
+        return opened(view != null ? view : FileSystems.newFileSystem(path, env, loader), path);
     }
 
     public static FileSystem newFileSystem(URI uri, Map<String, ?> env) throws IOException {
         Path jar = jarOf(uri);
         FileSystem view = jar == null ? null : TranslatedJars.unionView(jar);
-        return view != null ? view : FileSystems.newFileSystem(uri, env);
+        return opened(view != null ? view : FileSystems.newFileSystem(uri, env), jar);
     }
 
     public static FileSystem newFileSystem(URI uri, Map<String, ?> env, ClassLoader loader) throws IOException {
         Path jar = jarOf(uri);
         FileSystem view = jar == null ? null : TranslatedJars.unionView(jar);
-        return view != null ? view : FileSystems.newFileSystem(uri, env, loader);
+        return opened(view != null ? view : FileSystems.newFileSystem(uri, env, loader), jar);
+    }
+
+    /** The jar the user installed, by the filesystem legacy code opened of its translation. */
+    private static final Map<FileSystem, Path> INSTALLED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static FileSystem opened(FileSystem view, Path jar) {
+        Path installed = installed(jar);
+        if (installed != null) INSTALLED.put(view, installed);
+        return view;
+    }
+
+    /** The jar the user installed when {@code jar} is its translation (whole or class-only), else null. */
+    private static Path installed(Path jar) {
+        if (jar == null) return null;
+        Path original = TranslatedJars.originalOf(jar);
+        if (original != null) return original;
+        try {
+            var mod = ResourceCompat.recordOf(jar.toUri().toURL());
+            original = mod == null ? null : mod.originalFile();
+            return original == null || original.toAbsolutePath().normalize().equals(jar.toAbsolutePath().normalize()) ? null : original;
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * {@code FileSystem.getPath}: a mod names its files as it shipped them, and the translation gave its assets the modern names (lower case). A
+     * path that is not there answers the installed jar's own, so a folder that is copied out keeps its files' names
+     * (Chocolate Quest's {@code assets/cqrepoured/defaultConfigs}).
+     */
+    public static Path getPath(FileSystem fs, String first, String... more) {
+        Path path = fs.getPath(first, more);
+        Path installed = INSTALLED.get(fs);
+        if (installed == null || java.nio.file.Files.exists(path)) return path;
+        try {
+            Path own = TranslatedJars.fileSystem(installed).getPath(first, more);
+            return java.nio.file.Files.exists(own) ? own : path;
+        } catch (IOException | RuntimeException e) {
+            return path;
+        }
+    }
+
+    /** {@code ZipFile.getEntry} by the name the mod shipped the file under: the entry the translation made of it. */
+    public static java.util.zip.ZipEntry getEntry(ZipFile zip, String name) {
+        java.util.zip.ZipEntry entry = zip.getEntry(name);
+        String now = entry != null || name == null ? null : ResourceCompat.lowerAssets(name);
+        return now == null || installed(Path.of(zip.getName())) == null ? entry : zip.getEntry(now);
+    }
+
+    /** The same call on a variable of the type {@code JarFile}. */
+    public static java.util.zip.ZipEntry getEntry(JarFile jar, String name) {
+        return getEntry((ZipFile) jar, name);
+    }
+
+    public static java.util.jar.JarEntry getJarEntry(JarFile jar, String name) {
+        java.util.jar.JarEntry entry = jar.getJarEntry(name);
+        String now = entry != null || name == null ? null : ResourceCompat.lowerAssets(name);
+        return now == null || installed(Path.of(jar.getName())) == null ? entry : jar.getJarEntry(now);
     }
 
     /** The file of a {@code jar:file:...!/} URI, or null. */

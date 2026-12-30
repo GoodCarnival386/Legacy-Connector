@@ -61,7 +61,7 @@ public final class ModDimensions1152 implements CodeDimensions.LevelSource {
     static void install() {
         CodeDimensions.addSource(LABEL, new ModDimensions1152());
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Pre e) -> {
-            if (e.getLevel() instanceof ServerLevel level) run(level, "tick", LegacyDimension1152::tick);
+            if (e.getLevel() instanceof ServerLevel level && org.kylebeep.legacyconnector.core.WorldRuns.now(level)) run(level, "tick", LegacyDimension1152::tick);
         });
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && e.getLevel() instanceof ServerLevel level) run(level, "onPlayerAdded", d -> d.onPlayerAdded(p));

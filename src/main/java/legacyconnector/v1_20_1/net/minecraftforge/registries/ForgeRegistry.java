@@ -104,6 +104,15 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         }
     }
 
+    /** {@link #mcc$registryOrNull}; for the biomes before any world what mods registered so far and the game's own, as {@code ForgeRegistries.BIOMES} held them up to 1.19.2. */
+    @SuppressWarnings("unchecked")
+    private Registry<V> mcc$listed() {
+        Registry<V> r = mcc$registryOrNull();
+        return r == null && ((Object) mcc$key()) == net.minecraft.core.registries.Registries.BIOME
+                && org.kylebeep.legacyconnector.v1_20_1.ObjectHolders1201.biomesInRegistry(org.kylebeep.legacyconnector.util.LegacyCallers.callerWrittenFor())
+                ? (Registry<V>) org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registry("BIOME") : r;
+    }
+
     // Forge's ForgeRegistry declares the queries itself: mixins that shadow or inject into them (getValues, getKey, isEmpty) look for them in this class
     public boolean containsKey(ResourceLocation k) {
         k = mcc$currentBiomeName(k);
@@ -131,7 +140,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     }
 
     public boolean containsValue(V value) {
-        Registry<V> r = mcc$registryOrNull();
+        Registry<V> r = mcc$listed();
         if (org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.registeredName(mcc$key(), value) != null) return true;
         if (r == null || value == null) return false;
         if (mcc$particles() && org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.oldName(value) != null) return true;
@@ -142,7 +151,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     public boolean isEmpty() {
         if (mcc$view() != null) return getValues().isEmpty();
-        Registry<V> r = mcc$registryOrNull();
+        Registry<V> r = mcc$listed();
         return r == null || r.keySet().isEmpty();
     }
 
@@ -276,9 +285,9 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         }
         // enchantments: vanilla's and native ones too, as 1.20.1 listed them (LegacyEnchantments.all)
         if (((Object) mcc$key()) == org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) return org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.allIds();
-        Registry<V> r = mcc$registryOrNull();
+        Registry<V> r = mcc$listed();
         if (r == null) return Set.of();
-        if (mcc$view() == null) return Collections.unmodifiableSet(r.keySet());
+        if (mcc$view() == null) return mcc$keysView(r);
         Set<ResourceLocation> out = new java.util.LinkedHashSet<>();
         for (var e : r.entrySet()) if (mcc$legacy(e.getValue()) != null) out.add(e.getKey().location());
         return Collections.unmodifiableSet(out);
@@ -289,7 +298,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         if (mcc$particles()) return (Collection<V>) org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.listed();
         // enchantments: vanilla's and native ones too, as 1.20.1 listed them (LegacyEnchantments.all)
         if (((Object) mcc$key()) == org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) return (Collection<V>) org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.all();
-        Registry<V> r = mcc$registryOrNull();
+        Registry<V> r = mcc$listed();
         if (r == null) return java.util.List.of();
         // Forge 47's getValues is a read-only view of its map, not a copy: mods call it once per creative tab build (a loop over every item to
         // find their own); a fresh list of the whole item registry per call froze large packs for seconds while the tabs were built
@@ -297,17 +306,44 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         return r.stream().map(this::mcc$legacy).filter(java.util.Objects::nonNull).collect(Collectors.toList());
     }
 
-    /** A live read-only set of a registry's entries (iteration in id order, size and lookup answered by the registry). */
-    private static <V> Collection<V> mcc$valuesView(Registry<V> r) {
-        return Collections.unmodifiableSet(new java.util.AbstractSet<V>() {
+    /** The names as a live read-only set, as Forge's: a set a mod keeps shows what is registered later. Walks and lookups as in {@link #mcc$valuesView}. */
+    public static Set<ResourceLocation> mcc$keysView(Registry<?> r) {
+        return Collections.unmodifiableSet(new java.util.AbstractSet<ResourceLocation>() {
             @Override
-            public java.util.Iterator<V> iterator() {
-                return r.iterator();
+            public java.util.Iterator<ResourceLocation> iterator() {
+                var hidden = org.kylebeep.legacyconnector.v1_20_1.RegistrationWalk1201.hidden(r.key());
+                return hidden == null ? r.keySet().iterator() : r.keySet().stream().filter(hidden.negate()).iterator();
             }
 
             @Override
             public int size() {
-                return r.size();
+                var hidden = org.kylebeep.legacyconnector.v1_20_1.RegistrationWalk1201.hidden(r.key());
+                return hidden == null ? r.keySet().size() : (int) r.keySet().stream().filter(hidden.negate()).count();
+            }
+
+            @Override
+            public boolean contains(Object o) {
+                return r.keySet().contains(o);
+            }
+        });
+    }
+
+    /**
+     * A live read-only set of a registry's entries (iteration in id order, size and lookup answered by the registry). While the mods register, a
+     * walk leaves out the game's entries the asking mod's version did not have (RegistrationWalk1201); {@code contains} is a lookup and does not.
+     */
+    private static <V> Collection<V> mcc$valuesView(Registry<V> r) {
+        return Collections.unmodifiableSet(new java.util.AbstractSet<V>() {
+            @Override
+            public java.util.Iterator<V> iterator() {
+                var hidden = org.kylebeep.legacyconnector.v1_20_1.RegistrationWalk1201.hidden(r.key());
+                return hidden == null ? r.iterator() : r.stream().filter(v -> !hidden.test(r.getKey(v))).iterator();
+            }
+
+            @Override
+            public int size() {
+                var hidden = org.kylebeep.legacyconnector.v1_20_1.RegistrationWalk1201.hidden(r.key());
+                return hidden == null ? r.size() : (int) r.keySet().stream().filter(hidden.negate()).count();
             }
 
             @Override
@@ -326,7 +362,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     @SuppressWarnings("unchecked")
     public Set<Map.Entry<ResourceKey<V>, V>> getEntries() {
-        Registry<V> r = mcc$registryOrNull();
+        Registry<V> r = mcc$listed();
         Map<ResourceKey<V>, V> out = new LinkedHashMap<>();
         if (mcc$particles()) {
             for (V v : getValues()) out.put(getResourceKey(v).orElseThrow(), v);
@@ -340,9 +376,10 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
             return Collections.unmodifiableSet(out.entrySet());
         }
         if (r != null) {
+            var hidden = org.kylebeep.legacyconnector.v1_20_1.RegistrationWalk1201.hidden(r.key());
             for (var e : r.entrySet()) {
                 V v = mcc$legacy(e.getValue());
-                if (v != null) out.put(e.getKey(), v);
+                if (v != null && (hidden == null || !hidden.test(e.getKey().location()))) out.put(e.getKey(), v);
             }
         }
         return Collections.unmodifiableSet(out.entrySet());

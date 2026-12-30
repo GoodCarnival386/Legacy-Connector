@@ -64,6 +64,7 @@
     "SodiumMeshingDrawnAirMixin",
     "SodiumMeshingHeldFluidMixin",
     "SodiumMeshingLegacyBlockEntityMixin",
+    "SodiumOwnLightMixin",
     "SodiumSliceHeldFluidMixin",
     "SodiumSliceSkyLightMixin",
     "SodiumOcclusionSideMixin",
@@ -72,8 +73,11 @@
     "SodiumDistanceRangeMixin",
     "SodiumExpFogMixin",
     "SodiumQuadTintMixin",
+    "SodiumSpriteMarkMixin",
     "SodiumModelPartsMixin",
     "SodiumHookedQuadsMixin",
+    "SodiumNeighborLightMixin",
+    "SodiumCornerLightMixin",
     "FusionLevelConditionsMixin",
     "FusionInterpolationUploadMixin",
     "SodiumReplacedPolygonsMixin",
@@ -82,7 +86,14 @@
     "IrisSecondViewMatrixMixin",
     "JeiFabricPluginsMixin",
     "EmiFabricPluginsMixin",
-    "EmiLookupMixin"
+    "EmiLookupMixin",
+    "EmiRecipePlaceMixin",
+    "EmiRecipeSpillMixin",
+    "JeiRecipePlaceMixin",
+    "JeiRecipeSpillMixin",
+    "JeiRecipeSpillMouseMixin",
+    "JeiRecipesScreenMixin",
+    "EmiStackListMixin"
   ],
   "injectors": {
     "defaultRequire": 0

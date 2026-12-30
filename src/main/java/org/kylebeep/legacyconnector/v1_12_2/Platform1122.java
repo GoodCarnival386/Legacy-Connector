@@ -659,6 +659,7 @@ public final class Platform1122 implements LegacyPlatform {
         for (var custom : late) step("a mod's own registry", () -> postCustom(custom));
         if (FMLEnvironment.dist.isClient()) {
             post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelRegistryEvent());
+            step("the game's font renderers", () -> legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$makeFonts());
             step("the first atlas stitch", () -> org.kylebeep.legacyconnector.v1_12_2.client.Client1122.earlyStitchPre());
         }
         // Forge's Loader.initializeMods came to the recipes after every other registry and the models: the game's own are in the registry, then

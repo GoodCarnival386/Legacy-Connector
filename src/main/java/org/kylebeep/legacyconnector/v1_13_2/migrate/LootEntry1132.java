@@ -2,10 +2,6 @@ package org.kylebeep.legacyconnector.v1_13_2.migrate;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSerializationContext;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.Decoder;
-import com.mojang.serialization.Encoder;
-import com.mojang.serialization.MapCodec;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -18,6 +14,7 @@ import net.minecraft.world.level.storage.loot.entries.LootPoolEntry;
 import net.minecraft.world.level.storage.loot.entries.LootPoolEntryType;
 import net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import org.kylebeep.legacyconnector.core.data.CodeOnlyLoot;
 
 /**
  * 1.13.2's {@code LootEntry} as a mod's own entry class extends it: a weight, a quality, conditions and a name, and {@code addLoot}, which puts what the
@@ -25,8 +22,7 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
  */
 public abstract class LootEntry1132 extends LootPoolSingletonContainer {
     /** An entry made in code is written to no file; a table that holds one says so when somebody tries. */
-    private static final LootPoolEntryType TYPE = new LootPoolEntryType(MapCodec.assumeMapUnsafe(Codec.of(Encoder.<LootEntry1132>error("a 1.13.2 loot entry made in code"),
-            Decoder.<LootEntry1132>error("a 1.13.2 loot entry made in code"))));
+    private static final LootPoolEntryType TYPE = new LootPoolEntryType(CodeOnlyLoot.<LootEntry1132>codec("a 1.13.2 loot entry made in code"));
 
     /** The fields a subclass reads. */
     protected final int field_186364_c, field_186365_d;

@@ -45,7 +45,7 @@ class OwnWorldgen1132Test {
             }
         };
         own.initNoise(5);
-        own.apply(new Random(), null, null, 3, 4, 70, 0.0, null, null, 63, 5, null);
+        own.apply(new Random(), null, null, 3, 4, 70, 0.0, null, null, 63, 5, (SurfaceBuilderConfiguration1165) null);
         assertEquals(List.of(3, 4, 70), List.of(asked[0], asked[1], asked[2]));
     }
 

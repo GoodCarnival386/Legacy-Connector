@@ -39,6 +39,8 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     private Entity legacy;
     private float width = -1.0F;
     private float height = -1.0F;
+    /** The legacy entity gave a size of its own, 0 x 0 too. No start value: the game asks for the dimensions before this class is constructed. */
+    private boolean ownSize;
     private ServerLevel dropLevel;
     private DamageSource dropSource;
     private boolean dropRecentlyHit;
@@ -238,14 +240,17 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     }
 
     /**
-     * The mob host whose legacy {@code onUpdate} runs right now on this thread. Its own motion writes (AI, leaps, its own movement code)
+     * The host whose legacy {@code onUpdate} is running on this thread. Its own motion writes (AI, leaps, its own movement code)
      * are routine: 1.7.10 sent such a mob's position only (velocity went out for {@code velocityChanged} and the tracker's own delta check),
      * so they do not force a velocity packet every tick ({@code Entity.mcc$velocityChanged}).
+     *
+     * <p>Keep only the innermost tick on each thread: a nested tick can push its caller, and the client and server tick concurrently.
+     * Remove the entry on exit from the outermost tick so the thread cannot retain a mob or its world.
      */
-    private static net.minecraft.world.entity.Entity ticking;
+    private static final ThreadLocal<LegacyMobHost> TICKING = new ThreadLocal<>();
 
     public static boolean mcc$inOwnTick(net.minecraft.world.entity.Entity e) {
-        return ticking == e;
+        return e instanceof LegacyMobHost && TICKING.get() == e;
     }
 
     @Override
@@ -254,10 +259,20 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             if (!level().isClientSide()) discard();
             return;
         }
-        var outer = ticking;
-        ticking = this;
         var ticked = legacy;
-        ticked.mcc$beginTick();
+        var outer = TICKING.get();
+        TICKING.set(this);
+        try {
+            ticked.mcc$beginTick();
+            tickLegacy(ticked);
+        } finally {
+            if (outer == null) TICKING.remove();
+            else TICKING.set(outer);
+        }
+        parts.follow();
+    }
+
+    private void tickLegacy(Entity ticked) {
         try {
             legacy.onUpdate();
             // 1.7.10 called it from EntityLiving.onUpdate; the modern mob only keeps the lead
@@ -269,9 +284,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             if (LegacyHosts.tickFailed(this, legacy.getClass(), e, ++failedTicks)) discard();
         } finally {
             ticked.mcc$endTick();
-            ticking = outer;
         }
-        parts.follow();
     }
 
     @Override
@@ -424,7 +437,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         if (!(legacy instanceof EntityLivingBase)) return false;
         return ARMOR_OVERRIDES.computeIfAbsent(legacy.getClass(), c -> {
             try {
-                return Declared.publicMethod(c, "getTotalArmorValue").getDeclaringClass() != EntityLivingBase.class;
+                return Declared.publicOwner(c, "getTotalArmorValue") != EntityLivingBase.class;
             } catch (ReflectiveOperationException | LinkageError e) {
                 return false;
             }
@@ -562,6 +575,18 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             return l.mcc$canDropLoot();
         } catch (RuntimeException | LinkageError e) {
             return super.shouldDropLoot();
+        }
+    }
+
+    /** 1.7.10 asked the same question before it gave experience. */
+    @Override
+    public boolean shouldDropExperience() {
+        EntityLivingBase l = living();
+        if (l == null) return super.shouldDropExperience();
+        try {
+            return l.mcc$canDropLoot();
+        } catch (RuntimeException | LinkageError e) {
+            return super.shouldDropExperience();
         }
     }
 
@@ -1246,6 +1271,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         if (width == this.width && height == this.height) return;
         this.width = width;
         this.height = height;
+        ownSize = width >= 0 && height >= 0;
         refreshDimensions();
     }
 
@@ -1258,7 +1284,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     protected EntityDimensions getDefaultDimensions(Pose pose) {
         // without a size of its own a mob keeps the one its type was made with, and still has its own eyes
-        var size = width > 0 ? EntityDimensions.scalable(width, height) : super.getDefaultDimensions(pose);
+        var size = ownSize ? EntityDimensions.scalable(width, height) : super.getDefaultDimensions(pose);
         if (legacy == null || askingEyes) return size.withEyeHeight(legacy == null ? eyes = size.height() * 0.85F : size.height() * 0.85F);
         askingEyes = true;
         try {
@@ -1441,11 +1467,10 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         hooks.superFallState(y, onGround, this::superCheckFallDamage, this);
     }
 
-    /** 1.7.10 {@code getCollisionBorderSize}: the margin added around the box when projectiles and the crosshair test it. */
+    /** 1.7.10 {@code getCollisionBorderSize}: the margin the crosshair finds the entity in around its box, a tenth of a block unless a mod says otherwise. */
     @Override
     public float getPickRadius() {
-        if (legacy != null && LegacyHookState.customBorder(legacy)) return legacy.getCollisionBorderSize();
-        return super.getPickRadius();
+        return legacy != null ? legacy.getCollisionBorderSize() : super.getPickRadius();
     }
 
     /** 1.7.10 {@code canAttackWithItem} and {@code hitByEntity}: a player's melee attack that this entity swallows. */
@@ -1712,5 +1737,22 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     /** The game's own {@code knockBack}: what a blow, a mod's call or a mod class's {@code super.knockBack} does. */
     public void mcc$knockBack(double strength, double x, double z) {
         org.kylebeep.legacyconnector.core.LegacyKnockback.knock(this, strength, x, z, true);
+    }
+
+    /** 1.7.10's {@code moveEntity} of a mod's class. */
+    @Override
+    public void move(net.minecraft.world.entity.MoverType type, net.minecraft.world.phys.Vec3 by) {
+        if (!HostForwards1710.moved(legacy, by)) super.move(type, by);
+    }
+
+    /** 1.7.10's {@code updatePotionEffects} of a mod's class. */
+    @Override
+    protected void tickEffects() {
+        if (!HostForwards1710.potionEffects(legacy)) super.tickEffects();
+    }
+
+    @Override
+    public void mcc$superTickEffects() {
+        super.tickEffects();
     }
 }

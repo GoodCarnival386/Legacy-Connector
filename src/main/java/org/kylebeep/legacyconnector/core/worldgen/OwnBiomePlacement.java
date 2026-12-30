@@ -1,7 +1,6 @@
 package org.kylebeep.legacyconnector.core.worldgen;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.Holder;
@@ -108,9 +107,7 @@ public final class OwnBiomePlacement {
 
     /** Trees, ores and structures only generate in biomes the source lists. */
     private static void addPossibleBiomes(MultiNoiseBiomeSource source, List<BiomePlacement.Entry> entries, Registry<Biome> biomes) {
-        Set<Holder<Biome>> all = new LinkedHashSet<>(source.possibleBiomes());
-        for (BiomePlacement.Entry e : entries) all.add(biomes.getHolderOrThrow(e.biome()));
-        Set<Holder<Biome>> fixed = java.util.Collections.unmodifiableSet(all);
+        Set<Holder<Biome>> fixed = PossibleBiomes.with(source.possibleBiomes(), entries.stream().map(e -> biomes.getHolderOrThrow(e.biome())).toList());
         ((BiomeSourcePossibleBiomesAccessor) source).legacyconnector$setPossibleBiomes(() -> fixed);
     }
 }

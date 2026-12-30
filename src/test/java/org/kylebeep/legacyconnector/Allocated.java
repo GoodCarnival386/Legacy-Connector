@@ -29,12 +29,19 @@ public final class Allocated {
         else unsafe.putObject(object, at, value);
     }
 
+    /** The hit box of a multi-part entity that asks {@code face}. */
+    public static org.kylebeep.legacyconnector.core.host.LegacyPartEntity part(org.kylebeep.legacyconnector.core.host.LegacyPartEntity.Face face)
+            throws ReflectiveOperationException {
+        var part = of(org.kylebeep.legacyconnector.core.host.LegacyPartEntity.class);
+        set(part, org.kylebeep.legacyconnector.core.host.LegacyPartEntity.class, "face", face);
+        return part;
+    }
+
     /** A modern entity standing at the block whose legacy view is {@code legacy}, whichever version that is. */
     public static net.minecraft.world.entity.Entity standingFor(Object legacy, net.minecraft.core.BlockPos at) throws ReflectiveOperationException {
-        var part = of(org.kylebeep.legacyconnector.core.host.LegacyPartEntity.class);
         var face = (org.kylebeep.legacyconnector.core.host.LegacyPartEntity.Face) java.lang.reflect.Proxy.newProxyInstance(Allocated.class.getClassLoader(),
                 new Class<?>[] {org.kylebeep.legacyconnector.core.host.LegacyPartEntity.Face.class}, (p, m, a) -> m.getName().equals("legacy") ? legacy : null);
-        set(part, org.kylebeep.legacyconnector.core.host.LegacyPartEntity.class, "face", face);
+        var part = part(face);
         set(part, net.minecraft.world.entity.Entity.class, "blockPosition", at);
         return part;
     }
@@ -55,5 +62,17 @@ public final class Allocated {
         else if (t == long.class) unsafe.putLong(to, at, unsafe.getLong(from, at));
         else if (t == float.class) unsafe.putFloat(to, at, unsafe.getFloat(from, at));
         else unsafe.putDouble(to, at, unsafe.getDouble(from, at));
+    }
+
+    /** A server level that knows nothing but the generator of its chunks. */
+    public static net.minecraft.server.level.ServerLevel withGenerator(net.minecraft.world.level.chunk.ChunkGenerator generator) throws ReflectiveOperationException {
+        var level = of(net.minecraft.server.level.ServerLevel.class);
+        var chunks = of(net.minecraft.server.level.ServerChunkCache.class);
+        var map = of(net.minecraft.server.level.ChunkMap.class);
+        set(map, net.minecraft.server.level.ChunkMap.class, "worldGenContext",
+                new net.minecraft.world.level.chunk.status.WorldGenContext(level, generator, null, null, null));
+        set(chunks, net.minecraft.server.level.ServerChunkCache.class, "chunkMap", map);
+        set(level, net.minecraft.server.level.ServerLevel.class, "chunkSource", chunks);
+        return level;
     }
 }

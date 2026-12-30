@@ -26,7 +26,7 @@ public final class DimensionHooks1122 {
         bus.addListener(LegacySpawn1122::onCreateSpawn);
         org.kylebeep.legacyconnector.v1_12_2.compat.StructureMarkers1122.register(bus);
         bus.addListener((LevelTickEvent.Post e) -> {
-            if (!(e.getLevel() instanceof ServerLevel level)) return;
+            if (!(e.getLevel() instanceof ServerLevel level) || !org.kylebeep.legacyconnector.core.WorldRuns.now(level)) return;
             villages(level);
             if ((level.getGameTime() % 20L) != 0L) return;
             try {

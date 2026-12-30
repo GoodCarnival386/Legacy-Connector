@@ -14,7 +14,7 @@ final class AnimatedTexturesB173 {
             if(e.getAtlas().location().equals(TextureAtlas.LOCATION_BLOCKS))atlas=e.getAtlas();
         });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e)->{
-            if(atlas==null || net.minecraft.client.Minecraft.getInstance().isPaused())return;
+            var mc=net.minecraft.client.Minecraft.getInstance();if(atlas==null||mc.isPaused()||!org.kylebeep.legacyconnector.core.WorldRuns.now(mc.level))return;
             atlas.bind();AnimationsB173.tick(AnimatedTexturesB173::upload);
         });
     }

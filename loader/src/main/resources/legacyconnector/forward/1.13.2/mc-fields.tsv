@@ -231,3 +231,20 @@ net/minecraft/nbt/Tag	TAG_NAMES	[Ljava/lang/String;	-	none	org/kylebeep/legacyco
 net/minecraft/world/entity/player/Player$BedSleepingProblem	OK	Lnet/minecraft/world/entity/player/Player$BedSleepingProblem;	-	none	org/kylebeep/legacyconnector/v1_13_2/migrate/Sleep1132.ok
 # earlier builds of Forge 25 spelled the tag of quartz gems wrong
 net/neoforged/neoforge/common/Tags$Items	GEMS_QUARRTZ	Lorg/kylebeep/legacyconnector/v1_17_1/migrate/Tag1171;	-	none	org/kylebeep/legacyconnector/v1_13_2/migrate/Calls1132.quartzGems
+# the game's trees were typed as trees, in 1.14 as plain features: the same stand-ins, which are trees (Plants1144)
+net/minecraft/world/level/levelgen/feature/Feature	FANCY_TREE	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
+net/minecraft/world/level/levelgen/feature/Feature	BIRCH_TREE	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
+net/minecraft/world/level/levelgen/feature/Feature	SUPER_BIRCH_TREE	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
+net/minecraft/world/level/levelgen/feature/Feature	JUNGLE_GROUND_BUSH	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
+net/minecraft/world/level/levelgen/feature/Feature	JUNGLE_TREE	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
+net/minecraft/world/level/levelgen/feature/Feature	PINE_TREE	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
+net/minecraft/world/level/levelgen/feature/Feature	DARK_OAK_TREE	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
+net/minecraft/world/level/levelgen/feature/Feature	SAVANNA_TREE	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
+net/minecraft/world/level/levelgen/feature/Feature	SPRUCE_TREE	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
+net/minecraft/world/level/levelgen/feature/Feature	SWAMP_TREE	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
+net/minecraft/world/level/levelgen/feature/Feature	NORMAL_TREE	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
+net/minecraft/world/level/levelgen/feature/Feature	MEGA_JUNGLE_TREE	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
+net/minecraft/world/level/levelgen/feature/Feature	MEGA_PINE_TREE	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
+net/minecraft/world/level/levelgen/feature/Feature	MEGA_SPRUCE_TREE	Lorg/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144;	-	none-name	org/kylebeep/legacyconnector/v1_14_4/migrate/Plants1144.tree
+# 1.13 typed the witch's hut as any structure
+net/minecraft/world/level/levelgen/feature/Feature	SWAMP_HUT	Lorg/kylebeep/legacyconnector/v1_17_1/world/structure/StructureFeature1171;	-	none	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132.swampHut

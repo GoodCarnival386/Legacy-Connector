@@ -105,6 +105,19 @@ public class ModelBakery {
         return model;
     }
 
+    /** The names of the models an item can show: the ones registered for it, else its own name. */
+    protected java.util.List<String> getVariantNames(Item stack) {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (ResourceLocation name : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$itemVariants(stack)) names.add(name.toString());
+        return names.isEmpty() ? java.util.Collections.singletonList(String.valueOf(stack.getRegistryName())) : names;
+    }
+
+    /** Where the model file of such a name is. */
+    protected ResourceLocation getItemLocation(String location) {
+        ResourceLocation name = new ResourceLocation(location.replaceAll("#.*", ""));
+        return new ResourceLocation(name.getNamespace(), "item/" + name.getPath());
+    }
+
     /** 1.8's form, by name. */
     public static void addVariantName(Item item, String... names) {
         for (String name : names) if (name != null) registerItemVariants(item, new ResourceLocation(name));
@@ -112,5 +125,20 @@ public class ModelBakery {
 
     public static void registerItemVariants(Item item, ResourceLocation... names) {
         legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.registerItemVariants(item, names);
+    }
+
+    /**
+     * 1.12.2's private maps of the models it had read and of the variants of the blockstates by model location. The game reads and bakes the models itself, so
+     * they hold what a mod registers ({@link #registerVariant}) or puts in.
+     */
+    private final java.util.Map<ResourceLocation, ModelBlock> models = new java.util.LinkedHashMap<>();
+    private final java.util.Map<ModelResourceLocation, VariantList> variants = new java.util.LinkedHashMap<>();
+
+    protected void registerVariant(ModelBlockDefinition blockstateDefinition, ModelResourceLocation location) {
+        try {
+            variants.put(location, blockstateDefinition.getVariant(location.getVariant()));
+        } catch (RuntimeException e) {
+            if (!blockstateDefinition.hasMultipartData()) LOGGER.warn("Unable to load variant: {} from {}", location.getVariant(), location);
+        }
     }
 }

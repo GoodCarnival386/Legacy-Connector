@@ -48,6 +48,14 @@ class HandWrittenMembers1710Test {
         assertFalse(CommandTestForBlock.func_147181_a(wanted, actual), "another kind of tag");
     }
 
+    /** Silk Touch on a lit block gives the unlit one; the lit forms have no item. */
+    @Test
+    void litBlocksStackAsTheUnlitOnes() {
+        assertTrue(Item.getItemFromBlock(Blocks.lit_redstone_ore) == null && Item.getItemFromBlock(Blocks.lit_redstone_lamp) == null);
+        org.junit.jupiter.api.Assertions.assertSame(Item.getItemFromBlock(Blocks.redstone_ore), Blocks.lit_redstone_ore.mcc$createStackedBlock(0).getItem());
+        org.junit.jupiter.api.Assertions.assertSame(Item.getItemFromBlock(Blocks.redstone_lamp), Blocks.lit_redstone_lamp.mcc$createStackedBlock(0).getItem());
+    }
+
     @Test
     void pumpkinsAndSkullsGoOnTheHead() {
         assertTrue(Items.skull.isValidArmor(null, 0, null));

@@ -180,7 +180,7 @@ public class LegacyB173BlockEntity extends net.minecraft.world.level.block.entit
             if (legacyconnector.vb1_7_3.net.minecraft.block.entity.SignBlockEntity.class.isAssignableFrom(t)) return true;
             // a tile entity that writes its own update packet: under Beta's name for it, or (a mod built against MCP names) under MCP's
             for (String name : new String[]{"createUpdatePacket", "getDescriptionPacket"}) {
-                try { if (Declared.publicMethod(t, name).getDeclaringClass() != BlockEntity.class) return true; }
+                try { if (Declared.publicOwner(t, name) != BlockEntity.class) return true; }
                 catch (ReflectiveOperationException e) { /* the other name */ }
             }
             return false;
@@ -215,7 +215,7 @@ public class LegacyB173BlockEntity extends net.minecraft.world.level.block.entit
             // a sign's text can change on the server at any time: it is visited each tick so syncToClients sends the change
             if (legacyconnector.vb1_7_3.net.minecraft.block.entity.SignBlockEntity.class.isAssignableFrom(t)) return true;
             try {
-                return Declared.publicMethod(t, "tick").getDeclaringClass() != BlockEntity.class;
+                return Declared.publicOwner(t, "tick") != BlockEntity.class;
             } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
                 return false;
             }

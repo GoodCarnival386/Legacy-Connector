@@ -50,6 +50,8 @@ public class Item {
     public org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo mcc$vanilla;
     /** LC: the legacy id registered for this object, plus one (0: none yet); kept in step with the bridge's id table (lock-free idOf). */
     public volatile int mcc$registeredIdPlusOne;
+    /** An ItemBlock registered as its block's item: it has the block's number (ItemBridge.idOf). */
+    public volatile boolean mcc$ofItsBlock;
     /** LC: a modern-only id, packed with the {@code IdCache} generation it was computed in (0: none). */
     public volatile long mcc$modernIdCache;
 
@@ -105,7 +107,25 @@ public class Item {
         return ItemBridge.byId(id);
     }
 
+    /**
+     * The game's blocks {@code Item.registerItems} gave no item to: null here, also where an item of the same name places the block (a bed, a cake)
+     * or the modern game answers with another block's item (a lit lamp).
+     */
+    private static final java.util.Set<String> mcc$WITHOUT_ITEM = java.util.Set.of("minecraft:brewing_stand", "minecraft:bed", "minecraft:nether_wart",
+            "minecraft:cauldron", "minecraft:flower_pot", "minecraft:wheat", "minecraft:reeds", "minecraft:cake", "minecraft:skull", "minecraft:piston_head",
+            "minecraft:piston_extension", "minecraft:lit_redstone_ore", "minecraft:powered_repeater", "minecraft:pumpkin_stem", "minecraft:standing_sign",
+            "minecraft:powered_comparator", "minecraft:tripwire", "minecraft:lit_redstone_lamp", "minecraft:melon_stem", "minecraft:unlit_redstone_torch",
+            "minecraft:unpowered_comparator", "minecraft:redstone_wire", "minecraft:wall_sign", "minecraft:unpowered_repeater", "minecraft:iron_door",
+            "minecraft:wooden_door");
+
     public static Item getItemFromBlock(Block block) {
+        Item item = mcc$ofBlock(block);
+        // an item a mod registered for the game's block counts
+        return item != null && item.mcc$vanilla != null && block.mcc$vanilla != null && mcc$WITHOUT_ITEM.contains(block.mcc$vanilla.legacyName()) ? null : item;
+    }
+
+    /** The item standing for a block in a stack: older versions had one for every block, so {@code new ItemStack(block)} keeps it. */
+    public static Item mcc$ofBlock(Block block) {
         Item item = ItemBridge.fromBlock(block);
         // an id-based version's block that has no item (a mod never registered it, or registered it as a block only) still had an ItemBlock in 1.6.4
         if (item == null && block != null && block.mcc$vanilla == null

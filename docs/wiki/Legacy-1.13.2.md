@@ -75,7 +75,7 @@ No Forge was ever released for 1.13, 1.13.1, 1.14 or 1.14.1: jars listed for 1.1
   A data pack's table for the block wins. Leaves of a mod that names no sapling drop an oak's. Not run in a game.
 - Skipped among the 100 most used: Forge's old `Fluid`, `FluidStack.getFluid`, the boolean `doFill` (4 to 6 jars): Forge 25 had no working fluid registry, so no game fluid stands behind them.
 - An ore feature's target predicate cannot be written to data; `field` values of vanilla inventories answer 0.
-- World generation: a mod's composite features (`Features1132`), the placements a biome names (`Biomes1132`), spawn rules and the phantom spawner are translated. Biome layers,
+- World generation: a mod's composite features (`Features1132`), the placements a biome names (`Biomes1132`), its call for the game's own structures (`Biome.addStructureFeatures`), its carvers, the biome of an old number, spawn rules and the phantom spawner are translated. Biome layers,
   chunk generator settings and chunk internals are not (estimate, section 3). Forge 25 asked no `IWorldGenerator` any more; the type is there for mods that still name it.
 - A village is read-only: its center is the bell, its doors are the beds within 32 blocks (`Village1132`).
 - Elytra flight from a mod's own chestplate does not work: Colytra's chestplate is crafted and worn, but the player does not glide. Colytra relies on
@@ -89,5 +89,5 @@ No Forge was ever released for 1.13, 1.13.1, 1.14 or 1.14.1: jars listed for 1.1
 
 ## Testing
 
-`tools/compat/probe.py <dir> --mc 1.13.2`; `./gradlew gap1132` (as `gap1144`); suite `tools/dev/verify.sh mc1132` (first run 2026-12-25); jars: `tools/compat/fetch_probe_mods.py 1.13.2 test-mods-1132`
+`tools/compat/probe.py <dir> --mc 1.13.2`; `./gradlew gap1132` (as `gap1144`); suite `tools/dev/verify.sh mc1132` (first run 2026-12-25, baseline of 2026-12-27: server starts, four of the six jars load, 162 blocks placed); jars: `tools/compat/fetch_probe_mods.py 1.13.2 test-mods-1132`
 (gitignored; more than half are multi-loader wrappers without 1.13.2 code). `Mc1132CorpusNeighboursTest` with `LC_NEIGHBOUR_CORPORA=<dir;dir>` checks that jars of other versions keep theirs.

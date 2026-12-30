@@ -83,7 +83,7 @@ class FeatureGridPlacement1171Test {
         other.invoke(null, Registries.STRUCTURE, id, new ConfiguredStructureFeature1171<>(feature, NoneFeatureConfiguration.INSTANCE));
 
         StructureFeatureConfiguration1171 grid = new StructureFeatureConfiguration1171(20, 14, 1234);
-        JsonObject set = Structures1171.structureSet(id.toString(), grid, true);
+        JsonObject set = Structures1171.structureSet(id.toString(), grid, feature);
         JsonObject placementJson = set.getAsJsonObject("placement");
         assertEquals("legacyconnector:feature_grid", placementJson.get("type").getAsString());
         FeatureGridPlacement1171 placement = FeatureGridPlacement1171.CODEC.codec().parse(JsonOps.INSTANCE, placementJson).getOrThrow();
@@ -106,6 +106,37 @@ class FeatureGridPlacement1171Test {
         assertInstanceOf(FeatureGridPlacement1171.class, regridded);
         assertEquals(id, regridded.structure());
         assertEquals(30, regridded.spacing());
+    }
+
+    /** 1.16's and 1.17's spread of end cities and mansions, which a mod's feature can ask for (Forge name {@code func_230365_b_}): the mean of two offsets. */
+    static final class Centred extends StructureFeature1171<NoneFeatureConfiguration> {
+        Centred() {
+            super(NoneFeatureConfiguration.CODEC);
+        }
+
+        @Override
+        public StructureStartFactory1171<NoneFeatureConfiguration> getStartFactory() {
+            return null;
+        }
+
+        @Override
+        protected boolean linearSeparation() {
+            return false;
+        }
+    }
+
+    @Test
+    void aFeatureThatAsksForTheMeanOfTwoOffsetsIsPlacedThere() {
+        Centred feature = new Centred();
+        StructureFeatureConfiguration1171 grid = new StructureFeatureConfiguration1171(32, 12, 10387313);
+        var placed = (net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement)
+                Structures1171Access.randomSpread(Structures1171.structureSet("examplemod:centred", grid, feature));
+        for (int x = -500; x <= 500; x += 37) {
+            for (int z = -500; z <= 500; z += 41) {
+                assertEquals(feature.getPotentialFeatureChunk(grid, 1234567L, new WorldgenRandom(new LegacyRandomSource(0L)), x, z),
+                        placed.getPotentialStructureChunk(1234567L, x, z), "chunk " + x + "," + z);
+            }
+        }
     }
 
     /** Decodes a plain random spread set. */

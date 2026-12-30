@@ -136,8 +136,11 @@ public class NetworkManager {
     }
 
     public io.netty.channel.Channel channel() {
-        org.kylebeep.legacyconnector.core.network.FmlPipeline.ensure(connection.channel()); // a mod asks for it to add its own handler
-        return connection.channel();
+        var channel = connection.channel();
+        org.kylebeep.legacyconnector.core.network.FmlPipeline.ensure(channel); // a mod asks for it to add its own handler
+        // or to read the dispatcher off it, as FML left it there when the connection opened
+        legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.handshake.NetworkDispatcher.mcc$attach(this, channel);
+        return channel;
     }
 
     /** Phantom: whether the connection is encrypted ({@link #mcc$get$isEncrypted}). */

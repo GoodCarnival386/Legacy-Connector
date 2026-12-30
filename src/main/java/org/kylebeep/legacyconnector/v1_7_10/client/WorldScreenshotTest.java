@@ -125,17 +125,18 @@ public final class WorldScreenshotTest {
 
     /**
      * A screen a mod opens after loading in place of the title screen (a notice that waits for a click) holds an unattended test forever: after a
-     * minute with loading done, it is logged and the title screen is opened, which starts the test.
+     * minute with loading done, it is logged and the title screen is opened, which starts the test. So does a title screen, or no screen, whose opening
+     * a mod handled in a way the listener above did not see.
      */
     private static void waitOnForeignScreen() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc == null || mc.getOverlay() != null || mc.screen == null || mc.screen instanceof TitleScreen) {
+        if (mc == null || mc.getOverlay() != null) {
             waitingTicks = 0;
             return;
         }
         if (++waitingTicks < 1200) return;
         waitingTicks = 0;
-        LOG.warn("Screenshot test: {} held the game for a minute after loading; opening the title screen", mc.screen.getClass().getName());
+        LOG.warn("Screenshot test: {} held the game for a minute after loading; opening the title screen", mc.screen == null ? "no screen" : mc.screen.getClass().getName());
         mc.setScreen(new TitleScreen());
         // a mod with a main menu of its own puts it in place of every title screen: that menu is the title screen here
         if (started || mc.screen instanceof TitleScreen) return;
@@ -718,6 +719,17 @@ public final class WorldScreenshotTest {
             all.forEach((ns, ids) -> blocks.put(ns, spread(ids, perModBlocks)));
             LOG.info("Forge 1.20.1 mods with blocks to show: {} of {}", all.size(), mods1201.size());
         }
+        // 1.12.2 mods' blocks have adapters of their own
+        Map<String, List<ResourceLocation>> blocks1122 = new LinkedHashMap<>();
+        for (var block : org.kylebeep.legacyconnector.v1_12_2.bridge.BlockBridge1122.modBlocks()) {
+            if (!(block.mcc$modern instanceof net.minecraft.world.level.block.Block modern) || modern.asItem() == net.minecraft.world.item.Items.AIR) continue;
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(modern);
+            if (skip.contains(id.getNamespace()) || skipBlocks.contains(id.getNamespace()) || skip.contains(id.toString())) continue;
+            if (!modsProp.isEmpty() && !java.util.Arrays.asList(modsProp.split(",")).contains(id.getNamespace())) continue;
+            if (!onlyBlocks.isEmpty() && !onlyBlocks.contains(id.toString())) continue;
+            blocks1122.computeIfAbsent(id.getNamespace(), k -> new ArrayList<>()).add(id);
+        }
+        blocks1122.forEach((ns, ids) -> blocks.putIfAbsent(ns, spread(ids, perModBlocks)));
         add(command("gamemode creative"), command("tp @s 0 200 0"), settle(60, 5, 600), look(0f, 20f), settle(10, 2, 200), shot("hud_creative"));
         // the held item (a pack's starting kit) covered part of every later shot: the hand is not drawn from here on
         add(run(mc -> mc.gameRenderer.setRenderHand(false)));
@@ -739,6 +751,16 @@ public final class WorldScreenshotTest {
                 items.computeIfAbsent(id.getNamespace(), k -> new ArrayList<>()).add(id);
             }
         }
+        Map<String, List<ResourceLocation>> items1122 = new LinkedHashMap<>();
+        for (var item : org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems()) {
+            for (var modern : org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.variants(item).values()) {
+                ResourceLocation id = BuiltInRegistries.ITEM.getKey(modern);
+                if (skip.contains(id.getNamespace()) || skip.contains(id.toString())) continue;
+                if (!modsProp.isEmpty() && !java.util.Arrays.asList(modsProp.split(",")).contains(id.getNamespace())) continue;
+                items1122.computeIfAbsent(id.getNamespace(), k -> new ArrayList<>()).add(id);
+            }
+        }
+        items1122.forEach((ns, ids) -> items.putIfAbsent(ns, spread(ids, perModItems)));
         if (!mods1201.isEmpty()) {
             Map<String, List<ResourceLocation>> all = new LinkedHashMap<>();
             for (var e : inIdOrder(BuiltInRegistries.ITEM)) {
