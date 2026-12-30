@@ -35,4 +35,19 @@ class SplitOresTest {
         assertEquals(500, OreSpread.startY(1002, 504, 1001));
         assertEquals(520, OreSpread.startY(1002, 520, 1001), "too far to be the same vein");
     }
+
+    /** What one pass wrote says nothing about the next, which may be another chunk's or another world's. */
+    @Test
+    void aPassStartsWithoutTheVeinsOfTheLast() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        for (int again = 0; again < 2; again++) {
+            legacyconnector.v1_7_10.net.minecraft.world.World.mcc$enterDeepPass(-64);
+            try {
+                int y = again == 0 ? 60 : 66;
+                assertEquals(y, OreSpread.startY(5, y, 5));
+            } finally {
+                legacyconnector.v1_7_10.net.minecraft.world.World.mcc$leaveDeepPass();
+            }
+        }
+    }
 }

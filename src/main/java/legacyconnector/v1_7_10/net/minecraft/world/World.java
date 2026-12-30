@@ -591,6 +591,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public static void mcc$enterDeepPass(int shift) {
         mcc$passChanged();
         DEEP_PASSES.incrementAndGet();
+        org.kylebeep.legacyconnector.core.worldgen.OreSpread.reset();
         DEEP_SHIFT.set(new int[] {shift, DEEP_CROSS});
     }
 

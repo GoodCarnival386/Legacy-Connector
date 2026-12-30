@@ -292,5 +292,6 @@ public final class OreSpread {
     /** Forgets the vein being tracked on this thread (start of a pass, tests). */
     public static void reset() {
         ANCHOR.remove();
+        FIRST.remove();
     }
 }
