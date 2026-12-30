@@ -313,10 +313,11 @@ public class GL11 extends GL11Guard {
             case 3553: return org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.unitTexture2d();
             case 2896: case 3008: case 2912: return RenderContext.fixedFunctionEnabled(cap); // GL_LIGHTING, GL_ALPHA_TEST, GL_FOG
             case 32826: return RenderContext.rescaleNormal();
+            case 2977: return RenderContext.normalizeNormals();
             case 2852: return RenderContext.lineStipple();
             case 3058: return RenderContext.logic(); // a drawn type leaves the real one off
             case 3168: case 3169: case 3170: case 3171: return RenderContext.mcc$texGenEnabled(cap - 3168); // GL_TEXTURE_GEN_S..Q
-            case 2977: case 2903: case 3552:
+            case 2903: case 3552:
                 return false;
             default:
                 if (cap >= 0x4000 && cap <= 0x4007) return false; // GL_LIGHT0..7

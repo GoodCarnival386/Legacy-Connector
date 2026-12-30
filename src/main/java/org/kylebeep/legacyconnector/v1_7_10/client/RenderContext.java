@@ -1846,6 +1846,10 @@ public final class RenderContext {
         st().normalizeNormals = on;
     }
 
+    public static boolean normalizeNormals() {
+        return st().normalizeNormals;
+    }
+
     /**
      * GL's current normal, which lights a draw that brings none. Only one shorter than one under GL_RESCALE_NORMAL is kept: the arrow renderer and
      * all that copy it (IC2 Classic's laser) scale by 0.05625 and set a normal of that length, which rescaling leaves as short as it is, so the
@@ -2835,7 +2839,8 @@ public final class RenderContext {
             boolean depthTest, int depthFunc, boolean depthWrite, int colorWrite, boolean lighting, boolean alphaTest, int alphaFunc, float alphaRef, float r, float g, float b, float a,
             int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, boolean startCulled, boolean cullSet, int cullFace, int frontFace, boolean flat, boolean smooth,
             boolean scissor, int[] scissorBox, int[] viewport, int clipMask, float[][] clipPlanes, float lineWidth,
-            boolean lineStipple, int stippleFactor, int stipplePattern, boolean logic, int logicOp) {}
+            boolean lineStipple, int stippleFactor, int stipplePattern, boolean logic, int logicOp, boolean worldGuiLights, SlotLight.Lights oldLights,
+            boolean rescaleNormal, boolean normalizeNormals) {}
 
     private static final int GL_CURRENT_BIT = 0x1, GL_LINE_BIT = 0x4, GL_POLYGON_BIT = 0x8, GL_FOG_BIT = 0x80, GL_LIGHTING_BIT = 0x40, GL_DEPTH_BUFFER_BIT = 0x100, GL_ENABLE_BIT = 0x2000,
             GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE_BIT = 0x40000, GL_SCISSOR_BIT = 0x80000, GL_VIEWPORT_BIT = 0x800, GL_TRANSFORM_BIT = 0x1000;
@@ -2854,7 +2859,7 @@ public final class RenderContext {
                 gl && (mask & GL_VIEWPORT_BIT) != 0 ? viewport() : null,
                 // user clip planes: their enables are GL_ENABLE_BIT and GL_TRANSFORM_BIT state, the planes GL_TRANSFORM_BIT state
                 s.clipMask, (mask & GL_TRANSFORM_BIT) != 0 ? copyPlanes(s.clipPlanes) : null, s.lineWidth,
-                s.lineStipple, s.stippleFactor, s.stipplePattern, s.logic, s.logicOp));
+                s.lineStipple, s.stippleFactor, s.stipplePattern, s.logic, s.logicOp, s.worldGuiLights, s.oldLights, s.rescaleNormal, s.normalizeNormals));
     }
 
     private static float[][] copyPlanes(float[][] planes) {
@@ -2915,9 +2920,15 @@ public final class RenderContext {
             if (s.cullFace() != st.cullFace) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glCullFace(s.cullFace());
             if (s.frontFace() != st.frontFace) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glFrontFace(s.frontFace());
         }
-        if ((m & GL_LIGHTING_BIT) != 0) { // glShadeModel
+        if ((m & GL_LIGHTING_BIT) != 0) { // glShadeModel, and where the lights stand
             st.flat = s.flat();
             st.smooth = s.smooth();
+            st.worldGuiLights = s.worldGuiLights();
+            st.oldLights = s.oldLights();
+        }
+        if ((m & (GL_ENABLE_BIT | GL_TRANSFORM_BIT)) != 0) { // GL_RESCALE_NORMAL, GL_NORMALIZE
+            if (st.rescaleNormal != s.rescaleNormal()) setRescaleNormal(s.rescaleNormal());
+            st.normalizeNormals = s.normalizeNormals();
         }
         if ((m & GL_LINE_BIT) != 0) st.lineWidth = s.lineWidth();
         if ((m & (GL_ENABLE_BIT | GL_LINE_BIT)) != 0) st.lineStipple = s.lineStipple();

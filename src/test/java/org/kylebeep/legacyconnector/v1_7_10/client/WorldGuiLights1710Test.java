@@ -86,6 +86,11 @@ class WorldGuiLights1710Test {
 
     /** A quad of the mod's own geometry. */
     private static float emitted(boolean gui, Vector3f n) {
+        return emitted(gui, 0, n);
+    }
+
+    /** The same after the renderer's lights were set between glPushAttrib({@code saved}) and glPopAttrib; 0: without the two. */
+    private static float emitted(boolean gui, int saved, Vector3f n) {
         Vector3f out = new Vector3f();
         PoseStack pose = new PoseStack();
         VertexConsumer recorder = recorder(out);
@@ -93,7 +98,9 @@ class WorldGuiLights1710Test {
         try {
             RenderContext.bindTexture(ResourceLocation.withDefaultNamespace("textures/block/stone.png"));
             face(pose);
+            if (saved != 0) RenderContext.pushAttrib(saved);
             RenderContext.standardLights(gui);
+            if (saved != 0) RenderContext.popAttrib();
             legacyBlock(pose);
             LegacyVertices v = new LegacyVertices();
             v.begin(LegacyVertices.GL_QUADS);
@@ -167,6 +174,38 @@ class WorldGuiLights1710Test {
         legacyBlock(expected);
         for (Vector3f n : new Vector3f[] {TOP, WEST, SOUTH}) {
             assertEquals(shader(expected.last().transformNormal(n.x, n.y, n.z, new Vector3f())), emitted(false, n), 0.01F, n.toString());
+        }
+    }
+
+    private static final int LIGHTING_BIT = 0x40, TRANSFORM_BIT = 0x1000, ENABLE_BIT = 0x2000, ALL_BITS = 0xFFFFF;
+
+    /** Where the lights stand is GL_LIGHTING_BIT state: a renderer that saves it draws the rest under the level's lights again. */
+    @Test
+    void savedAttributesBringTheLevelsLightsBack() {
+        for (Vector3f n : new Vector3f[] {TOP, WEST, SOUTH}) {
+            assertEquals(emitted(false, n), emitted(true, ALL_BITS, n), 0.01F, "all, " + n);
+            assertEquals(emitted(false, n), emitted(true, LIGHTING_BIT, n), 0.01F, "lighting, " + n);
+            assertEquals(emitted(true, n), emitted(true, ENABLE_BIT, n), 0.01F, "the enables alone, " + n);
+        }
+    }
+
+    @Test
+    void savedAttributesBringTheNormalSwitchesBack() {
+        RenderContext.beginWorld(new PoseStack(), type -> recorder(new Vector3f()), 0, OverlayTexture.NO_OVERLAY);
+        try {
+            for (int saved : new int[] {ENABLE_BIT, TRANSFORM_BIT, LIGHTING_BIT}) {
+                RenderContext.setRescaleNormal(false);
+                RenderContext.setNormalizeNormals(false);
+                RenderContext.pushAttrib(saved);
+                RenderContext.setRescaleNormal(true);
+                RenderContext.setNormalizeNormals(true);
+                assertEquals(true, legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glIsEnabled(2977), "asked while on");
+                RenderContext.popAttrib();
+                assertEquals(saved == LIGHTING_BIT, RenderContext.rescaleNormal(), "GL_RESCALE_NORMAL after " + saved);
+                assertEquals(saved == LIGHTING_BIT, legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glIsEnabled(2977), "GL_NORMALIZE after " + saved);
+            }
+        } finally {
+            RenderContext.end();
         }
     }
 }
