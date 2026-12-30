@@ -5,7 +5,7 @@ public class DerivedWorldInfo extends WorldInfo {
     private final WorldInfo delegate;
 
     public DerivedWorldInfo(WorldInfo worldInfoIn) {
-        super(worldInfoIn);
+        super(worldInfoIn, true);
         this.delegate = worldInfoIn;
     }
 

@@ -14,6 +14,11 @@ import org.junit.jupiter.api.Test;
  * Quark's PotionReflection finds by reflection in its class initializer: the stand-in class has it, public, and the handle Quark makes of it links.
  */
 class LegacyBrewingMix1165Test {
+    @org.junit.jupiter.api.BeforeAll
+    static void boot() {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+    }
+
     @Test
     void forge36ConstructorIsThere() throws Exception {
         // the class name string becomes the stand-in (stage D's class renames reach class-name strings), the class literal ForgeRegistryEntry Object
@@ -25,8 +30,15 @@ class LegacyBrewingMix1165Test {
         assertEquals(3, handle.type().parameterCount());
     }
 
+    /** Forge 36 to 40 took any registry entry: a mod keeps its own list of these over its own registry. */
     @Test
-    void onlyPotionsAndItemsMix() {
+    void anEntryOfAnotherRegistryMixes() throws Exception {
+        var entry = net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.iterator().next();
+        assertEquals(entry, LegacyBrewing.Mix.registeredHolder(entry).value());
+    }
+
+    @Test
+    void onlyRegisteredEntriesMix() {
         assertThrows(IllegalArgumentException.class, () -> LegacyBrewing.Mix.registeredHolder("not a registry entry"));
         assertThrows(IllegalArgumentException.class, () -> LegacyBrewing.Mix.registeredHolder(null));
     }

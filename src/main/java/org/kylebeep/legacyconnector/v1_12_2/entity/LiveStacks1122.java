@@ -596,7 +596,7 @@ public final class LiveStacks1122 {
         org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> release(CLIENT));
         game.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
             endTick(e.getLevel().isClientSide() ? CLIENT : SERVER);
-            Stacks1122.flushViews();
+            Stacks1122.flushTick();
         });
         game.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> close(e.getLevel()));
     }

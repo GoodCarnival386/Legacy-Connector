@@ -523,6 +523,22 @@ public final class Gui1192 {
         else org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.invoke(own.get(), screen, ps);
     }
 
+    /**
+     * {@code ClientCompat.ownOldBackground} for a screen of 1.19.2 or older: its own {@code renderBackground(PoseStack)}, else the two-argument one the
+     * game's one-argument method went on to. False when it has neither.
+     */
+    public static boolean ownOldBackground(Screen screen, GuiGraphics graphics) {
+        var own = OWN_BACKGROUND.get(screen.getClass());
+        if (own.isPresent()) {
+            org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.invoke(own.get(), screen, pose(graphics));
+            return true;
+        }
+        var at = OWN_BACKGROUND_AT.get(screen.getClass());
+        if (at.isEmpty()) return false;
+        org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.invoke(at.get(), screen, pose(graphics), 0);
+        return true;
+    }
+
     /** {@code super.renderBackground(PoseStack)}: 1.19.2's body, {@code this.renderBackground(pose, 0)}. */
     public static void backgroundBody(Screen screen, PoseStack ps) {
         renderBackground(screen, ps, 0);

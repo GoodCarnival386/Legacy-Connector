@@ -30,6 +30,13 @@ public abstract class EntityCollisionBoxes1122Mixin {
         return CollisionBoxes1122.blockCollisions(entity, box, original.call(level, entity, box));
     }
 
+    /** Whether a swimming entity has room to climb out of the liquid. */
+    @WrapOperation(method = "isFree(Lnet/minecraft/world/phys/AABB;)Z", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/Level;noCollision(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Z"), require = 0)
+    private boolean legacyconnector$free1122(Level level, Entity entity, AABB box, Operation<Boolean> original) {
+        return CollisionBoxes1122.noCollision(entity, box, () -> original.call(level, entity, box));
+    }
+
     /** An entity that does not move gathers no block shapes; 1.12 still asked for its boxes (mods measure the surroundings there). */
     @ModifyExpressionValue(method = "collide", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;getEntityCollisions(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;"),

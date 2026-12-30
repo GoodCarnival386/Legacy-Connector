@@ -6,7 +6,7 @@ package legacyconnector.v1_7_10.org.lwjgl.opengl;
  * shader support is reported while {@code render.legacyShaders} is on. Off, the honest answer is "no shader support" and mods draw their
  * fixed-function fallbacks.
  */
-public class ContextCapabilities {
+public class ContextCapabilities extends OtherCapabilities {
     public final boolean OpenGL11 = true, OpenGL12 = true, OpenGL13 = true, OpenGL14 = true, OpenGL15 = true, OpenGL20 = org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.enabled(),
             OpenGL21 = org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.enabled(), OpenGL30 = true, OpenGL31 = true, OpenGL32 = true, OpenGL33 = true, OpenGL40 = true, OpenGL41 = true,
             OpenGL42 = true, OpenGL43 = true, OpenGL44 = false, OpenGL45 = false;

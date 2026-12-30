@@ -184,6 +184,14 @@ public final class CustomModels1122 {
         return state != null ? state : model.getDefaultState();
     }
 
+    /** The state of a variant as {@code Assets1122.variantOf} merged it. */
+    static legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelState variantState(IModel model, com.google.gson.JsonObject merged) {
+        // x and y beside a kept transform are the same turn once more, for vanilla's variant
+        return merged.has(org.kylebeep.legacyconnector.v1_12_2.Assets1122.ITEM_TRANSFORM)
+                ? variantState(model, merged.get(org.kylebeep.legacyconnector.v1_12_2.Assets1122.ITEM_TRANSFORM), 0, 0)
+                : variantState(model, merged.get("transform"), rotation(merged, "x"), rotation(merged, "y"));
+    }
+
     /**
      * A Forge 1.12 blockstate {@code "transform"} as a model state, or null for none: a name ({@code forge:default-block}, {@code x90_y180}) or an
      * object of view transforms ({@code gui}, {@code thirdperson_righthand}, ..., and the older {@code thirdperson}/{@code firstperson}) and a base
@@ -434,6 +442,9 @@ public final class CustomModels1122 {
                 boolean ofFile = VARIANT_OF.containsKey(model);
                 BakedModel ofBlock = Models1122.ofBlock(modern, models);
                 for (var location : e.getValue()) {
+                    // a fluid block's item has a model file with the still texture, and the fluid's colour from Fluids1122
+                    if (model instanceof legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelFluid && "inventory".equals(location.getVariant())
+                            && models.containsKey(location)) continue;
                     if (!ofFile || !OF_BLOCKSTATE.containsKey(location)) models.put(location, "inventory".equals(location.getVariant()) ? modern : ofBlock);
                 }
             } catch (RuntimeException | LinkageError ex) {
