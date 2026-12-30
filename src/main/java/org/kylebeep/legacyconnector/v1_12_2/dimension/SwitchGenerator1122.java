@@ -102,9 +102,16 @@ public class SwitchGenerator1122 extends NoiseBasedChunkGenerator implements org
             biomes.getHolder(net.minecraft.resources.ResourceLocation.parse(id)).ifPresent(listed::add);
         }
         var source = new LegacyBiomeSource1122(0, net.minecraft.core.HolderSet.direct(listed));
-        var type = legacyconnector.v1_12_2.net.minecraft.world.WorldType.mcc$ofSettings(original);
         LOG.info("A mod replaced the world provider of dimension 0: its chunk generator makes the overworld");
-        return new LegacyChunkGenerator1122(0, source, type != null ? type.getName() : "default");
+        return new LegacyChunkGenerator1122(0, source, typeName(original));
+    }
+
+    /** The name of the world type the world was made with: the hosted generator takes the place of the only thing that tells it. */
+    private static String typeName(ChunkGenerator original) {
+        if (original instanceof net.minecraft.world.level.levelgen.FlatLevelSource) return "flat";
+        if (original instanceof net.minecraft.world.level.levelgen.DebugLevelSource) return "debug_all_block_states";
+        var type = legacyconnector.v1_12_2.net.minecraft.world.WorldType.mcc$ofSettings(original);
+        return type != null ? type.getName() : "default";
     }
 
     public String mcc$worldType() {

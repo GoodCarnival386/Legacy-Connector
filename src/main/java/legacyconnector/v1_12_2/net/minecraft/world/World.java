@@ -2128,7 +2128,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** The light in a chunk being generated, all of it or one kind; what no chunk was answered (EmptyChunk) where none can be read. */
     private int mcc$unlit(net.minecraft.core.BlockPos p, EnumSkyBlock kind) {
         if (kind != null && kind != EnumSkyBlock.SKY) return acc().getBrightness(kind.mcc$modern(), p);
-        if (outsideRegion(p) && !shifted()) return p.getY() >= surface(p.getX(), p.getZ(), Heightmap.Types.MOTION_BLOCKING) ? 15 : 0;
+        if (outsideRegion(p) && !shifted()) return p.getY() >= getHeight(p.getX(), p.getZ()) ? 15 : 0; // (as canSeeSky)
         if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(acc(), p.getX(), p.getZ())) return kind == null ? 0 : kind.defaultLightValue;
         return kind == null ? org.kylebeep.legacyconnector.core.worldgen.GenerationLight.at(acc(), p) : org.kylebeep.legacyconnector.core.worldgen.GenerationLight.sky(acc(), p);
     }

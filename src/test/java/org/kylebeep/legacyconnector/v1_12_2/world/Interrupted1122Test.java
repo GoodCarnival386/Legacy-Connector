@@ -97,4 +97,29 @@ class Interrupted1122Test {
         }
         assertNull(mob.mcc$region());
     }
+
+    /** The same spawner, its mob made during one step and asked in the next while the first one's region is still in memory. */
+    @Test
+    void aMobMadeInOneStepReadsTheNextOne() throws Exception {
+        var first = GenRegionForTests.empty();
+        var second = GenRegionForTests.empty();
+        Allocated.set(second, GenRegionForTests.class, "level", first.getLevel());
+        var mob = Allocated.of(EntityItem.class);
+        Entity.mcc$set$world(mob, new World(first.getLevel()) {});
+        Allocated.set(mob, Entity.class, "mcc$madeIn", new org.kylebeep.legacyconnector.core.worldgen.RegionRef(first));
+        for (var step : new GenRegionForTests[] {first, second}) {
+            var before = World.mcc$enterRegion(step);
+            try {
+                assertSame(step, mob.mcc$region());
+            } finally {
+                World.mcc$leaveRegion(before);
+            }
+        }
+        var elsewhere = World.mcc$enterRegion(GenRegionForTests.empty());
+        try {
+            assertSame(first, mob.mcc$region(), "another level's step says nothing about this mob");
+        } finally {
+            World.mcc$leaveRegion(elsewhere);
+        }
+    }
 }
