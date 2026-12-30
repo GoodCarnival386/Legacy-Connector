@@ -11,8 +11,60 @@ import java.util.HashSet;
 import java.util.List;
 import net.minecraft.world.level.ChunkPos;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.Allocated;
+import org.kylebeep.legacyconnector.RunningGame;
 
 class DirtySectionsTest {
+    @org.junit.jupiter.api.BeforeAll
+    static void boot() {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+    }
+
+    /** A renderer as Sodium makes it: the range is marked as it is given, without one block more on every side. */
+    private static final class Unwidened extends net.minecraft.client.renderer.LevelRenderer {
+        HashSet<List<Integer>> marked;
+
+        private Unwidened() {
+            super(null, null, null, null);
+        }
+
+        @Override
+        public void setBlocksDirty(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+            DirtySections.forEach(minX, minY, minZ, maxX, maxY, maxZ, this::setSectionDirty);
+        }
+
+        @Override
+        public void setSectionDirty(int x, int y, int z) {
+            marked.add(List.of(x, y, z));
+        }
+    }
+
+    private static java.util.Set<List<Integer>> marked(java.util.function.Consumer<Unwidened> mark) throws ReflectiveOperationException {
+        try (var game = new RunningGame()) {
+            var renderer = Allocated.of(Unwidened.class);
+            renderer.marked = new HashSet<>();
+            Allocated.set(game.minecraft, net.minecraft.client.Minecraft.class, "levelRenderer", renderer);
+            Allocated.set(game.minecraft, net.minecraft.client.Minecraft.class, "gameThread", Thread.currentThread());
+            mark.accept(renderer);
+            return renderer.marked;
+        }
+    }
+
+    @Test
+    void theSectionNextDoorIsMarkedWhenTheRendererDoesNot() throws ReflectiveOperationException {
+        assertEquals(java.util.Set.of(List.of(0, 6, 0), List.of(1, 6, 0)), marked(r -> DirtySections.mark(r, 15, 100, 6, 15, 100, 6)));
+        assertEquals(java.util.Set.of(List.of(0, 6, 0)), marked(r -> DirtySections.mark(r, 14, 100, 6, 14, 100, 6)));
+    }
+
+    /** 1.13.2's markBlockRangeForRenderUpdate goes the same way. */
+    @Test
+    void aRangeOf1132MarksTheSectionNextDoorToo() throws ReflectiveOperationException {
+        var level = Allocated.of(net.minecraft.client.multiplayer.ClientLevel.class);
+        Allocated.set(level, net.minecraft.world.level.Level.class, "isClientSide", true);
+        var at = new net.minecraft.core.BlockPos(15, 100, 6);
+        assertEquals(java.util.Set.of(List.of(0, 6, 0), List.of(1, 6, 0)), marked(r -> org.kylebeep.legacyconnector.v1_13_2.migrate.Members1132.renderUpdate(level, at, at)));
+    }
+
     private final Long2LongOpenHashMap waiting = new Long2LongOpenHashMap();
 
     @Test
