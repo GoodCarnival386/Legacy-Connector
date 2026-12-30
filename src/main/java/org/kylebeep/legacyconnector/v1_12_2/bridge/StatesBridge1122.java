@@ -252,6 +252,12 @@ public final class StatesBridge1122 {
         }
     }
 
+    /** Whether a block's states can carry an animation (Forge's {@code forge_animation}), so that its renderer draws the parts that move. */
+    public static boolean animated(legacyconnector.v1_12_2.net.minecraft.block.Block block) {
+        return block.getBlockState() instanceof legacyconnector.v1_12_2.net.minecraftforge.common.property.ExtendedBlockState container
+                && container.getUnlistedProperties().contains(legacyconnector.v1_12_2.net.minecraftforge.common.property.Properties.AnimationProperty);
+    }
+
     /**
      * The block's own state instance with the properties of a state some mod wrapped or copied (EnderIO's BlockStateWrapperBase delegates the
      * properties to the state it wraps but is not equal to it): lookups by state identity and equals need the container's instance.

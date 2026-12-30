@@ -34,19 +34,19 @@ import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.GameForTests;
 
 /** Forge 1.12.2's clips of an armature file, and a json model baked with a state made from one. Expected values from Forge's formulas. */
-class ModelClips1122Test {
+public class ModelClips1122Test {
     @BeforeAll
-    static void boot(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+    public static void boot(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
         // the model loader asks for the game object, which asks for the game folder
         if (net.neoforged.fml.loading.FMLPaths.GAMEDIR.get() == null) net.neoforged.fml.loading.FMLPaths.loadAbsolutePaths(dir);
         GameForTests.boot();
     }
 
-    private static String move(String variable, String interpolation, String samples) {
+    public static String move(String variable, String interpolation, String samples) {
         return "{'variable':'" + variable + "','type':'uniform','interpolation':'" + interpolation + "','samples':[" + samples + "]}";
     }
 
-    private static ModelBlockAnimation armature(boolean loop, String events, String... moves) {
+    public static ModelBlockAnimation armature(boolean loop, String events, String... moves) {
         return ModelBlockAnimation.mcc$read(new StringReader(("{'joints':{'arm':{'1':[1.0]}},'clips':{'c':{'loop':" + loop + ",'joint_clips':{'arm':["
                 + String.join(",", moves) + "]},'events':{" + events + "}}}}").replace('\'', '"')));
     }
@@ -144,23 +144,32 @@ class ModelClips1122Test {
             + "{'from':[0,0,0],'to':[16,1,16],'faces':{'down':{'texture':'#t','cullface':'down'}}},"
             + "{'from':[0,8,0],'to':[16,9,16],'faces':{'down':{'texture':'#t','cullface':'down'}}}]}";
 
-    private static IBakedModel bake(ModelBlockAnimation a, IModelState state) throws Exception {
+    public static TextureAtlasSprite sprite() throws Exception {
         var contents = Allocated.of(net.minecraft.client.renderer.texture.SpriteContents.class);
         var modern = Allocated.of(net.minecraft.client.renderer.texture.TextureAtlasSprite.class);
         Allocated.set(contents, net.minecraft.client.renderer.texture.SpriteContents.class, "width", 16);
         Allocated.set(contents, net.minecraft.client.renderer.texture.SpriteContents.class, "name", net.minecraft.resources.ResourceLocation.parse("test:t"));
         Allocated.set(contents, net.minecraft.client.renderer.texture.SpriteContents.class, "height", 16);
         Allocated.set(modern, net.minecraft.client.renderer.texture.TextureAtlasSprite.class, "contents", contents);
-        var sprite = new TextureAtlasSprite("test:t") {
+        return new TextureAtlasSprite("test:t") {
             @Override public net.minecraft.client.renderer.texture.TextureAtlasSprite mcc$modern() { return modern; }
         };
-        var model = new ModelLoader().new VanillaModelWrapper(new ResourceLocation("test:block/m"), ModelBlock.deserialize(new StringReader(MODEL.replace('\'', '"'))), false, a);
+    }
+
+    /** Two flat elements, at heights 0 and 0.5; the joint {@code arm} moves the second. */
+    public static ModelLoader.VanillaModelWrapper model(ModelBlockAnimation a) throws Exception {
+        return new ModelLoader().new VanillaModelWrapper(new ResourceLocation("test:block/m"), ModelBlock.deserialize(new StringReader(MODEL.replace('\'', '"'))), false, a);
+    }
+
+    private static IBakedModel bake(ModelBlockAnimation a, IModelState state) throws Exception {
+        var model = model(a);
+        var sprite = sprite();
         assertNotNull(model.getClip("c").orElse(null));
         assertTrue(model.getClip("d").isEmpty());
         return model.bake(state, DefaultVertexFormats.ITEM, name -> sprite);
     }
 
-    private static List<Float> heights(List<BakedQuad> quads) {
+    public static List<Float> heights(List<BakedQuad> quads) {
         return quads.stream().map(q -> Math.round(Float.intBitsToFloat(q.getVertexData()[1]) * 1.0E4F) / 1.0E4F).toList();
     }
 

@@ -129,64 +129,31 @@ public class ModelLoaderRegistry {
         return MISSING;
     }
 
-    /**
-     * Forge's animation state machine of an {@code asms/*.json} file. The clips are not played (legacy animated blocks keep their static
-     * model, see AnimationTESR): the machine keeps its named state, starting at the file's {@code start_state} and following
-     * {@link IAnimationStateMachine#transition}s, and answers the identity pose with no events.
-     */
+    /** Forge's animation state machine of an {@code asms/*.json} file; one that cannot be read is logged and answered by one that stands still. */
     public static legacyconnector.v1_12_2.net.minecraftforge.common.model.animation.IAnimationStateMachine loadASM(ResourceLocation location,
             com.google.common.collect.ImmutableMap<String, legacyconnector.v1_12_2.net.minecraftforge.common.animation.ITimeValue> customParameters) {
         try (java.io.Reader reader = new java.io.InputStreamReader(
                 legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureUtil.open(location), java.nio.charset.StandardCharsets.UTF_8)) {
-            return mcc$readASM(reader);
-        } catch (java.io.IOException | RuntimeException e) {
-            LOG.debug("Couldn't read animation state machine {}: {}", location, e.toString());
+            return legacyconnector.v1_12_2.net.minecraftforge.common.model.animation.AnimationStateMachine.mcc$read(reader, customParameters,
+                    (model, clip) -> getModelOrMissing(model).getClip(clip));
+        } catch (java.io.IOException | com.google.gson.JsonParseException e) {
+            LOG.error("Exception loading Animation State Machine {}, skipping", location, e);
+            return legacyconnector.v1_12_2.net.minecraftforge.common.model.animation.AnimationStateMachine.getMissing();
         }
-        return new StaticStateMachine("default", java.util.Set.of());
     }
 
-    static legacyconnector.v1_12_2.net.minecraftforge.common.model.animation.IAnimationStateMachine mcc$readASM(java.io.Reader reader) {
-        var json = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
-        java.util.Set<String> states = new java.util.HashSet<>();
-        if (json.has("states")) for (var e : json.getAsJsonArray("states")) states.add(e.getAsString());
-        return new StaticStateMachine(json.has("start_state") ? json.get("start_state").getAsString() : "default", states);
-    }
-
-    private static final class StaticStateMachine implements legacyconnector.v1_12_2.net.minecraftforge.common.model.animation.IAnimationStateMachine {
-        private final java.util.Set<String> states;
-        private String current;
-
-        StaticStateMachine(String start, java.util.Set<String> states) {
-            this.current = start;
-            this.states = states;
-        }
-
-        @Override
-        public org.apache.commons.lang3.tuple.Pair<IModelState, Iterable<legacyconnector.v1_12_2.net.minecraftforge.common.animation.Event>> apply(float time) {
-            return org.apache.commons.lang3.tuple.Pair.of(legacyconnector.v1_12_2.net.minecraftforge.common.model.TRSRTransformation.identity(),
-                    java.util.Collections.emptyList());
-        }
-
-        @Override
-        public void transition(String newState) {
-            if (!states.isEmpty() && !states.contains(newState)) throw new IllegalStateException("unknown state: " + newState);
-            current = newState;
-        }
-
-        @Override
-        public String currentState() {
-            return current;
-        }
-
-        @Override
-        public void shouldHandleSpecialEvents(boolean value) {
-        }
+    /** {@code still} answering animations when {@code model} is a json model with joints; else {@code still} itself. */
+    public static IBakedModel mcc$animated(IModel model, IModelState rest, IBakedModel still, VertexFormat format,
+            Function<ResourceLocation, TextureAtlasSprite> getter) {
+        var joints = model instanceof GameModel game ? game.jointed() : null;
+        return joints == null ? still : new AnimatedModel1122(still, joints, rest, format, getter);
     }
 
     /** Forgets loaded models (resources were reloaded). */
     public static void clearModelCache(legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManager manager) {
         CACHE.clear();
         org.kylebeep.legacyconnector.v1_12_2.client.OrphanVariants1122.clear();
+        org.kylebeep.legacyconnector.v1_12_2.client.AnimatedVariants1122.clear();
     }
 
     /** Plain model locations mods asked for, to be baked by the game as standalone models. */
@@ -443,6 +410,16 @@ public class ModelLoaderRegistry {
 
         @Override
         public IBakedModel bake(IModelState state, VertexFormat format, Function<ResourceLocation, TextureAtlasSprite> bakedTextureGetter) {
+            IBakedModel still = bakeStill(state, format, bakedTextureGetter);
+            var getter = bakedTextureGetter != null ? bakedTextureGetter : ModelLoader.defaultTextureGetter();
+            if (location instanceof ModelResourceLocation variant && itemFile() == null) {
+                return org.kylebeep.legacyconnector.v1_12_2.client.AnimatedVariants1122.of(variant, textures, state, still, format, getter);
+            }
+            var joints = jointed();
+            return joints == null ? still : new AnimatedModel1122(still, joints, state, format, getter);
+        }
+
+        private IBakedModel bakeStill(IModelState state, VertexFormat format, Function<ResourceLocation, TextureAtlasSprite> bakedTextureGetter) {
             // a mod asking for a model in init (Dawn of Time bakes its custom models there): the game's model manager does not exist yet
             var mc = net.minecraft.client.Minecraft.getInstance();
             // a state that moves the model's joints (made from its clips): baked element by element, as Forge did. The game's own turns move none.
