@@ -972,14 +972,15 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     public static void spawnAsEntity(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
         if (world == null || world.isRemote || stack == null || stack.isEmpty()) return;
         var level = world.mcc$levelObject(); // only to construct the entity: drops happen during generation too
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) return;
         // 1.12.2 asked both before anything else, the drops a mod collects included
         if (legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$restoringBlockSnapshots(world)
-                || !server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS)) return;
+                || level instanceof net.minecraft.server.level.ServerLevel server
+                        && !server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS)) return;
         if (captureDrops.get()) {
             capturedDrops.get().add(stack);
             return;
         }
+        if (!(level instanceof net.minecraft.server.level.ServerLevel)) return;
         // the legacy world's own random, as 1.12 (worldIn.rand): drops happen during generation too, and the level's random throws when a
         // generation thread and the server thread draw from it together
         double dx = world.rand.nextFloat() * 0.5F + 0.25D;
