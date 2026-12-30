@@ -4172,10 +4172,17 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (modelPath.startsWith("builtin/") || modelPath.startsWith("block/builtin/")) {
             // "builtin/generated", "builtin/entity": the block is drawn by code (a model replaced in ModelBakeEvent, a TESR); the game's own model
             // is an empty one, so nothing is drawn if the mod does not replace it and no missing-model warning is logged per variant
-            String emptyPath = "block/lc1122/builtin_empty";
-            if (GENERATED_MODELS.putIfAbsent(blockId.getNamespace() + "|builtin_empty", emptyPath) == null) {
+            // but for the texture its breaking particles take
+            String particle = particleOf(source);
+            String emptyPath = "block/lc1122/builtin_empty" + (particle == null ? "" : "_" + particle.replace(':', '/'));
+            if (GENERATED_MODELS.putIfAbsent(blockId.getNamespace() + "|" + emptyPath, emptyPath) == null) {
                 JsonObject empty = new JsonObject();
                 empty.add("elements", new JsonArray());
+                if (particle != null) {
+                    JsonObject textures = new JsonObject();
+                    textures.addProperty("particle", particle);
+                    empty.add("textures", textures);
+                }
                 String emptyJson = GSON.toJson(empty);
                 byte[] emptyBytes = emptyJson.getBytes(StandardCharsets.UTF_8);
                 out.put("assets/" + blockId.getNamespace() + "/models/" + emptyPath + ".json", () -> emptyBytes);
@@ -4260,6 +4267,16 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
         copy.addProperty("model", model);
         return copy;
+    }
+
+    /** The particle texture of a variant without a model of its own: the one it names, or its first layer. */
+    static String particleOf(JsonObject variant) {
+        if (!variant.has("textures") || !variant.get("textures").isJsonObject()) return null;
+        JsonObject textures = variant.getAsJsonObject("textures");
+        for (String name : List.of("particle", "layer0")) {
+            if (textures.has(name) && textures.get(name).isJsonPrimitive() && !textures.get(name).getAsString().startsWith("#")) return lowerRef(textures.get(name).getAsString());
+        }
+        return null;
     }
 
     private static String lowerRef(String ref) {
