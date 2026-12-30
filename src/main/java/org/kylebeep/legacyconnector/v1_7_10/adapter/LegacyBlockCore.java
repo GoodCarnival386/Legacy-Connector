@@ -925,6 +925,17 @@ public final class LegacyBlockCore {
         }
     }
 
+    /** The block leaves {@code isSideSolid} to Forge, which then answered with {@code isNormalCube}: opaque material, renderAsNormalBlock, no redstone source. */
+    boolean cubeByItsWord() {
+        if (bound.sideSolid) return false;
+        try {
+            return legacy.isNormalCube();
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("isNormalCube", legacy, e, null);
+            return false;
+        }
+    }
+
     /** Whether the mod's own {@code canPlaceTorchOnTop} lets a torch stand here (1.7.10 asked it with a world only). */
     boolean mcc$torchOnTop(BlockGetter getter, BlockPos pos) {
         if (!bound.torchTop || !(getter instanceof LevelAccessor level)) return false;
