@@ -559,10 +559,11 @@ public final class RecipeCompat {
     }
 
     /**
-     * 1.20.1's network layout of the vanilla shaped, shapeless and cooking serializers, used when 1.20.1 code calls their {@code toNetwork} /
+     * 1.20.1's network layout of the vanilla shaped, shapeless, cooking, stonecutting and smithing serializers, used when 1.20.1 code calls their {@code toNetwork} /
      * {@code fromNetwork}. Mods wrap these serializers and often write one side by hand in the 1.20.1 layout while the other side delegates (e.g. a
      * hand-written shaped {@code toNetwork} with a delegated {@code fromNetwork}); with 1.21.1's stream codec on the delegated side the recipe
      * packet misaligns and the client cannot join. Both directions of a delegating mod use this layout, so they stay symmetric too.
+     * Up to 1.19.2 smithing had no template: base, addition, result.
      */
     static final class VanillaWire {
         static boolean write(net.minecraft.world.item.crafting.RecipeSerializer<?> serializer, net.minecraft.network.FriendlyByteBuf buf, Recipe<?> recipe, boolean v1193) {
@@ -592,6 +593,25 @@ public final class RecipeCompat {
                 MiscCompat.writeItem(buf, r.getResultItem(registries));
                 buf.writeFloat(r.getExperience());
                 buf.writeVarInt(r.getCookingTime());
+                return true;
+            }
+            if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.STONECUTTER && recipe instanceof net.minecraft.world.item.crafting.StonecutterRecipe r) {
+                buf.writeUtf(r.getGroup());
+                MiscCompat.ingredientToNetwork(r.getIngredients().get(0), buf);
+                MiscCompat.writeItem(buf, r.getResultItem(registries));
+                return true;
+            }
+            if (smithing(serializer) && recipe instanceof net.minecraft.world.item.crafting.SmithingTransformRecipe r) {
+                if (v1193) MiscCompat.ingredientToNetwork(r.template, buf);
+                MiscCompat.ingredientToNetwork(r.base, buf);
+                MiscCompat.ingredientToNetwork(r.addition, buf);
+                MiscCompat.writeItem(buf, r.getResultItem(registries));
+                return true;
+            }
+            if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SMITHING_TRIM && recipe instanceof net.minecraft.world.item.crafting.SmithingTrimRecipe r) {
+                MiscCompat.ingredientToNetwork(r.template, buf);
+                MiscCompat.ingredientToNetwork(r.base, buf);
+                MiscCompat.ingredientToNetwork(r.addition, buf);
                 return true;
             }
             return false;
@@ -636,7 +656,29 @@ public final class RecipeCompat {
                     return new net.minecraft.world.item.crafting.SmokingRecipe(group, category, ingredient, result, xp, time);
                 return new net.minecraft.world.item.crafting.CampfireCookingRecipe(group, category, ingredient, result, xp, time);
             }
+            if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.STONECUTTER) {
+                String group = buf.readUtf();
+                var ingredient = MiscCompat.ingredientFromNetwork(buf);
+                return new net.minecraft.world.item.crafting.StonecutterRecipe(group, ingredient, MiscCompat.readItem(buf));
+            }
+            if (smithing(serializer)) {
+                var template = v1193 ? MiscCompat.ingredientFromNetwork(buf) : net.minecraft.world.item.crafting.Ingredient.EMPTY;
+                var base = MiscCompat.ingredientFromNetwork(buf);
+                var addition = MiscCompat.ingredientFromNetwork(buf);
+                return new net.minecraft.world.item.crafting.SmithingTransformRecipe(template, base, addition, MiscCompat.readItem(buf));
+            }
+            if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SMITHING_TRIM) {
+                var template = MiscCompat.ingredientFromNetwork(buf);
+                var base = MiscCompat.ingredientFromNetwork(buf);
+                return new net.minecraft.world.item.crafting.SmithingTrimRecipe(template, base, MiscCompat.ingredientFromNetwork(buf));
+            }
             return null;
+        }
+
+        /** The transform serializer, and the one that stands under the id of 1.19.2's. */
+        private static boolean smithing(net.minecraft.world.item.crafting.RecipeSerializer<?> s) {
+            return s == net.minecraft.world.item.crafting.RecipeSerializer.SMITHING_TRANSFORM
+                    || s == org.kylebeep.legacyconnector.v1_19_2.migrate.LegacySmithingSerializer1192.INSTANCE;
         }
 
         private static boolean cooking(net.minecraft.world.item.crafting.RecipeSerializer<?> s) {
