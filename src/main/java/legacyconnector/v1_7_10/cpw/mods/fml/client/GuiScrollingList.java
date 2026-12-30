@@ -223,6 +223,6 @@ public abstract class GuiScrollingList {
 
     protected void drawGradientRect(int x1, int y1, int x2, int y2, int colorTop, int colorBottom) {
         var gui = RenderContext.gui();
-        if (gui != null) gui.fillGradient(x1, y1, x2, y2, colorTop, colorBottom);
+        if (gui != null) Gui.mcc$gradient(gui, 0, x1, y1, x2, y2, colorTop, colorBottom);
     }
 }

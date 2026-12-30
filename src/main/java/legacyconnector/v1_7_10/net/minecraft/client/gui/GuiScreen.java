@@ -222,7 +222,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
     public void drawWorldBackground(int tint) {
         var gui = RenderContext.gui();
         if (gui == null) return;
-        if (net.minecraft.client.Minecraft.getInstance().level != null) gui.fillGradient(0, 0, width, height, -1072689136, -804253680);
+        if (net.minecraft.client.Minecraft.getInstance().level != null) drawGradientRect(0, 0, width, height, -1072689136, -804253680);
         else drawBackground(tint);
         // drawn now, its depth (z=0) kept as 1.7.10 kept it: screens draw behind it with GL_GEQUAL to mark the area they clip to
         // (the Thaumonomicon's research map at z=-200; see RenderContext.mcc$beginScreenDepth)

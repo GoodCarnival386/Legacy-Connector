@@ -289,7 +289,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
                 Object[] b = colorSite.answer(true);
                 if (b != null && b[0] instanceof Integer c) bottom = c;
             }
-            gui.fillGradient(0, 0, width, height, top, bottom);
+            drawGradientRect(0, 0, width, height, top, bottom);
         }
         else drawBackground(tint);
     }

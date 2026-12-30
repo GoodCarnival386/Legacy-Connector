@@ -59,7 +59,11 @@ public class Gui {
         if (gui == null) return;
         // 1.12 drew the gradient at zLevel: tooltips raise it to 300 (and drop the depth test) to lie over the item icons and their counts,
         // which the modern screen draws at z 100 to 200; at z 0 the icons, the stack counts and tab titles covered the tooltip
-        int z = Math.max(0, (int) zLevel);
+        mcc$gradient(gui, Math.max(0, (int) zLevel), left, top, right, bottom, startColor, endColor);
+    }
+
+    /** The old games' gradient with the state it left behind: blending off, alpha test and texture on. */
+    public static void mcc$gradient(net.minecraft.client.gui.GuiGraphics gui, int z, int left, int top, int right, int bottom, int startColor, int endColor) {
         var type = RenderContext.mcc$guiDepthOff() ? net.minecraft.client.renderer.RenderType.guiOverlay() : net.minecraft.client.renderer.RenderType.gui();
         RenderContext.mcc$unmodulated(gui, () -> gui.fillGradient(type, left, top, right, bottom, startColor, endColor, z));
         legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.enableTexture2D();

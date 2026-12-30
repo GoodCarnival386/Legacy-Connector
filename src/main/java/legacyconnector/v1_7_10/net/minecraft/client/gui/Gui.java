@@ -87,7 +87,11 @@ public class Gui {
         var gui = RenderContext.gui();
         if (gui == null) return;
         // 1.7.10 drew the gradient at zLevel (tooltips raise it to 300 to lie over items); a lowered one stays at z 0 as it always did here
-        int z = Math.max(0, (int) zLevel);
+        mcc$gradient(gui, Math.max(0, (int) zLevel), x1, y1, x2, y2, colorTop, colorBottom);
+    }
+
+    /** The old games' gradient with the state it left behind: blending off, alpha test and texture on. */
+    public static void mcc$gradient(net.minecraft.client.gui.GuiGraphics gui, int z, int x1, int y1, int x2, int y2, int colorTop, int colorBottom) {
         var type = RenderContext.mcc$guiDepthOff() ? net.minecraft.client.renderer.RenderType.guiOverlay() : net.minecraft.client.renderer.RenderType.gui();
         RenderContext.mcc$unmodulated(gui, () -> gui.fillGradient(type, x1, y1, x2, y2, colorTop, colorBottom, z));
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_TEXTURE_2D);

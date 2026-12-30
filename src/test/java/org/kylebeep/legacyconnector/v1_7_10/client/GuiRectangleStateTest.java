@@ -106,16 +106,34 @@ class GuiRectangleStateTest {
         open = true;
     }
 
-    /** As the render thread, the only one that may ask for the shader's colour. */
+    /** As the render thread, the only one that may ask for the shader's colour. A flush sets the depth and blend switches: they are where it puts them, so no call reaches the driver. */
     private static void drawing(Runnable draw) throws ReflectiveOperationException {
         var field = RenderSystem.class.getDeclaredField("renderThread");
         field.setAccessible(true);
         Object before = field.get(null);
+        var depth = com.mojang.blaze3d.platform.GlStateManager.DEPTH;
+        boolean enabled = depth.mode.enabled, mask = depth.mask;
+        int func = depth.func;
+        var blend = com.mojang.blaze3d.platform.GlStateManager.BLEND;
+        boolean blended = blend.mode.enabled;
+        int[] factors = {blend.srcRgb, blend.dstRgb};
+        depth.mode.enabled = true;
+        depth.mask = true;
+        depth.func = 515;
+        blend.mode.enabled = true;
+        blend.srcRgb = 770;
+        blend.dstRgb = 771;
         field.set(null, Thread.currentThread());
         try {
             draw.run();
         } finally {
             field.set(null, before);
+            depth.mode.enabled = enabled;
+            depth.mask = mask;
+            depth.func = func;
+            blend.mode.enabled = blended;
+            blend.srcRgb = factors[0];
+            blend.dstRgb = factors[1];
         }
     }
 
@@ -159,26 +177,10 @@ class GuiRectangleStateTest {
     @Test
     void theGradientLeavesTheAlphaTestOn() throws Exception {
         screenWith(false, 770, 771, false);
-        // the change draws what the screen has batched: with the driver's switches already where that puts them, no call reaches it
-        var depth = com.mojang.blaze3d.platform.GlStateManager.DEPTH;
-        boolean enabled = depth.mode.enabled, mask = depth.mask;
-        int func = depth.func;
-        var renderThread = RenderSystem.class.getDeclaredField("renderThread");
-        renderThread.setAccessible(true);
-        Object thread = renderThread.get(null);
-        depth.mode.enabled = true;
-        depth.mask = true;
-        depth.func = 515;
-        renderThread.set(null, Thread.currentThread());
-        try {
+        drawing(() -> {
             new Gui1710().gradient();
             assertTrue(GL11.glIsEnabled(3008), "1.7.10");
-        } finally {
-            renderThread.set(null, thread);
-            depth.mode.enabled = enabled;
-            depth.mask = mask;
-            depth.func = func;
-        }
+        });
     }
 
     @Test
@@ -193,5 +195,59 @@ class GuiRectangleStateTest {
         };
         drawing(font::underlined);
         assertTrue(RenderContext.blendEnabled());
+    }
+
+    private static final class Screen1710 extends legacyconnector.v1_7_10.net.minecraft.client.gui.GuiScreen {
+    }
+
+    private static final class Screen1122 extends legacyconnector.v1_12_2.net.minecraft.client.gui.GuiScreen {
+    }
+
+    private static final class List1710 extends legacyconnector.v1_7_10.cpw.mods.fml.client.GuiScrollingList {
+        List1710() {
+            super(null, 10, 10, 0, 10, 0, 10);
+        }
+
+        public int getSize() {
+            return 0;
+        }
+
+        public void elementClicked(int index, boolean doubleClick) {}
+
+        public boolean isSelected(int index) {
+            return false;
+        }
+
+        public void drawBackground() {}
+
+        public void drawSlot(int a, int b, int c, int d, legacyconnector.v1_7_10.net.minecraft.client.renderer.Tessellator t) {}
+
+        void gradient() {
+            drawGradientRect(0, 0, 10, 10, -1, -1);
+        }
+    }
+
+    private static void endsWithBlendingOff(String what, Runnable draw) throws ReflectiveOperationException {
+        RenderContext.setBlend(true);
+        drawing(draw);
+        assertFalse(RenderContext.blendEnabled(), what);
+    }
+
+    /** What nearly every screen draws first: the originals drew it with drawGradientRect. */
+    @Test
+    void theDarkBehindAScreenEndsWithBlendingOff() throws Exception {
+        screenWith(true, 770, 771, true);
+        try (var game = new org.kylebeep.legacyconnector.RunningGame()) {
+            game.minecraft.level = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.client.multiplayer.ClientLevel.class);
+            endsWithBlendingOff("1.7.10", () -> new Screen1710().drawWorldBackground(0));
+            endsWithBlendingOff("1.12.2", () -> new Screen1122().drawWorldBackground(0));
+        }
+    }
+
+    @Test
+    void theGradientOfForgesListsEndsWithBlendingOff() throws Exception {
+        screenWith(true, 770, 771, true);
+        endsWithBlendingOff("1.7.10", () -> new List1710().gradient());
+        endsWithBlendingOff("1.12.2", () -> legacyconnector.v1_12_2.net.minecraftforge.fml.client.config.GuiUtils.drawGradientRect(0, 0, 0, 10, 10, -1, -1));
     }
 }
