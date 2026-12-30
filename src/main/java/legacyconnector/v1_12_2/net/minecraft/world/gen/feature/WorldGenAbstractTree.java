@@ -42,14 +42,10 @@ public abstract class WorldGenAbstractTree extends WorldGenerator {
         if (!s.is(net.minecraft.world.level.block.Blocks.DIRT)) mcc$setModern(worldIn, pos, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
     }
 
-    /** Forge: the soil under a grown trunk hears {@code onPlantGrow} and decides; a mod's soil stays unless it changes itself. */
+    /** Forge: the soil under a grown trunk hears {@code onPlantGrow} and decides: grass and farmland turn into dirt, podzol and a mod's soil stay. */
     protected void mcc$plantGrows(World worldIn, BlockPos soil, BlockPos source) {
-        if (mcc$modernAt(worldIn, soil).getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block) {
-            IBlockState state = worldIn.getBlockState(soil);
-            state.getBlock().onPlantGrow(state, worldIn, soil, source);
-        } else {
-            setDirtAt(worldIn, soil);
-        }
+        IBlockState state = worldIn.getBlockState(soil);
+        if (state != null) state.getBlock().onPlantGrow(state, worldIn, soil, source);
     }
 
     public boolean isReplaceable(World world, BlockPos pos) {
