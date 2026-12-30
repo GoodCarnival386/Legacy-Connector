@@ -125,17 +125,18 @@ public final class WorldScreenshotTest {
 
     /**
      * A screen a mod opens after loading in place of the title screen (a notice that waits for a click) holds an unattended test forever: after a
-     * minute with loading done, it is logged and the title screen is opened, which starts the test.
+     * minute with loading done, it is logged and the title screen is opened, which starts the test. So does a title screen, or no screen, whose opening
+     * a mod handled in a way the listener above did not see.
      */
     private static void waitOnForeignScreen() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc == null || mc.getOverlay() != null || mc.screen == null || mc.screen instanceof TitleScreen) {
+        if (mc == null || mc.getOverlay() != null) {
             waitingTicks = 0;
             return;
         }
         if (++waitingTicks < 1200) return;
         waitingTicks = 0;
-        LOG.warn("Screenshot test: {} held the game for a minute after loading; opening the title screen", mc.screen.getClass().getName());
+        LOG.warn("Screenshot test: {} held the game for a minute after loading; opening the title screen", mc.screen == null ? "no screen" : mc.screen.getClass().getName());
         mc.setScreen(new TitleScreen());
         // a mod with a main menu of its own puts it in place of every title screen: that menu is the title screen here
         if (started || mc.screen instanceof TitleScreen) return;
