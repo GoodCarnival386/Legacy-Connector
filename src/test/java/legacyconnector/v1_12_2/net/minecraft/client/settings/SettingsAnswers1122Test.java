@@ -53,6 +53,7 @@ class SettingsAnswers1122Test {
         Allocated.set(options, Options.class, field, value);
     }
 
+    /** The game's own broadcastOptions tells the server only while there is a player, as 1.12.2's sendSettingsToServer did: these tests count the asking. */
     private static final class Telling extends Options {
         int told;
 
@@ -124,7 +125,7 @@ class SettingsAnswers1122Test {
     }
 
     @Test
-    void sendingTheSettingsTellsTheServer() throws Exception {
+    void sendingTheSettingsAsksTheGameTo() throws Exception {
         try (var game = new RunningGame()) {
             var options = Allocated.of(Telling.class);
             Allocated.set(game.minecraft, net.minecraft.client.Minecraft.class, "options", options);

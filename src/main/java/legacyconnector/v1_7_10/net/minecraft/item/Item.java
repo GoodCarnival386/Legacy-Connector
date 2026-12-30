@@ -761,6 +761,11 @@ public class Item {
      */
     protected final IIcon mcc$vanillaItemIcon(int damage, int pass) {
         if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return null;
+        // 1.7.10's head item is a flat picture (LegacySkullIcons); the modern model's only sprite is soul sand
+        if (this instanceof ItemSkull) {
+            String[] kinds = ItemSkull.field_94587_a;
+            return VANILLA_ICONS.registerIcon("minecraft:skull_" + kinds[damage < 0 || damage >= kinds.length ? 0 : damage]);
+        }
         var modern = new ItemStack(this, 1, damage).mcc$modern();
         String name = org.kylebeep.legacyconnector.v1_7_10.client.VanillaModelIcons.itemName(modern.getItem(), pass);
         if (name != null) return VANILLA_ICONS.registerIcon("minecraft:" + name);

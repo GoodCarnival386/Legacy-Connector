@@ -89,11 +89,12 @@ class PlayerListAnswers1122Test {
     @Test
     void commandsForAllReadBack() throws Exception {
         try (var running = new FakeRunningServer1122()) {
-            give(running);
+            var modern = give(running);
             var list = new PlayerList(new MinecraftServer());
             assertFalse(PlayerList.mcc$get$commandsAllowedForAll(list));
             list.setCommandsAllowedForAll(true);
             assertTrue(PlayerList.mcc$get$commandsAllowedForAll(list));
+            assertTrue(modern.isAllowCommandsForAllPlayers());
             list.setCommandsAllowedForAll(false);
             assertFalse(PlayerList.mcc$get$commandsAllowedForAll(list));
         }

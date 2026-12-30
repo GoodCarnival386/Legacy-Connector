@@ -97,6 +97,7 @@ class ControllerAnswers1122Test {
     }
 
     /** The layer's controller is a view: one a mod constructs answers from the running game. */
+    /** The layer's own choice: every controller is a view of the running game (1.12.2 started a new one in survival mode at slot 0). */
     @Test
     void aConstructedControllerAnswersFromTheGame() throws Exception {
         try (var game = new RunningGame()) {
@@ -172,11 +173,18 @@ class ControllerAnswers1122Test {
         try (var game = new RunningGame()) {
             var mode = mode(game);
             var sent = connection(mode);
-            var player = player(game, Using.class);
-            PlayerControllerMP.mcc$INSTANCE.onStoppedUsingItem(null);
-            assertEquals(1, player.released);
-            assertEquals(1, sent.packets.size());
-            var packet = assertInstanceOf(ServerboundPlayerActionPacket.class, sent.packets.get(0));
+            var local = player(game, Using.class);
+            var user = player(game, Using.class);
+            game.minecraft.player = local;
+            local.getInventory().selected = 3;
+            var legacy = Allocated.of(legacyconnector.v1_12_2.net.minecraft.client.entity.EntityPlayerSP.class);
+            Allocated.set(legacy, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class, "mcc$entity", user);
+            PlayerControllerMP.mcc$INSTANCE.onStoppedUsingItem(legacy);
+            assertEquals(1, user.released, "the player it was asked about");
+            assertEquals(0, local.released);
+            assertEquals(2, sent.packets.size());
+            assertEquals(3, assertInstanceOf(ServerboundSetCarriedItemPacket.class, sent.packets.get(0)).getSlot(), "the held slot goes first");
+            var packet = assertInstanceOf(ServerboundPlayerActionPacket.class, sent.packets.get(1));
             assertEquals(ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM, packet.getAction());
             assertEquals(BlockPos.ZERO, packet.getPos());
             assertEquals(Direction.DOWN, packet.getDirection());

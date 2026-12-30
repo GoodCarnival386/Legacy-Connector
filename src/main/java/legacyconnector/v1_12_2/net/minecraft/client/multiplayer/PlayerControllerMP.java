@@ -143,8 +143,9 @@ public class PlayerControllerMP {
     /** Releases the item in use (a drawn bow fires). */
     public void onStoppedUsingItem(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
         var m = mode();
-        var local = net.minecraft.client.Minecraft.getInstance().player;
-        if (m != null && local != null) m.releaseUsingItem(local);
+        net.minecraft.world.entity.player.Player user = player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player given
+                ? given : net.minecraft.client.Minecraft.getInstance().player;
+        if (m != null && user != null) m.releaseUsingItem(user);
     }
 
     /** Whether the player sits on a horse, donkey, mule or llama, tamed and saddled or not. */

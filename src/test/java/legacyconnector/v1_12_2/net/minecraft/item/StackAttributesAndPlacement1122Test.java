@@ -55,8 +55,12 @@ class StackAttributesAndPlacement1122Test {
         var tag = new NBTTagCompound();
         tag.setTag("CanPlaceOn", names);
         stack.setTagCompound(tag);
-        assertTrue(stack.canPlaceOn(Blocks.STONE));
+        assertFalse(stack.canPlaceOn(Blocks.STONE), "the last answer is kept for the same block, whatever the tag says now");
         assertTrue(stack.canPlaceOn(Blocks.DIRT));
+        assertTrue(stack.canPlaceOn(Blocks.STONE));
         assertFalse(stack.canPlaceOn(Blocks.SAND));
+        stack.setTagCompound(null);
+        assertFalse(stack.canPlaceOn(Blocks.SAND));
+        assertFalse(stack.canPlaceOn(Blocks.STONE));
     }
 }

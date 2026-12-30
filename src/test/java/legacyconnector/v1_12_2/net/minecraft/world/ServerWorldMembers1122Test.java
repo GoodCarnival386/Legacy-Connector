@@ -175,6 +175,7 @@ class ServerWorldMembers1122Test {
             world.initCapabilities();
             assertEquals(1, handler.asked);
             assertTrue(world.hasCapability(handler.kind, null));
+            // the layer's own guard: a question asked before the world was loaded has gathered them already (1.12.2 asked at every call, and called once)
             world.initCapabilities();
             assertEquals(1, handler.asked);
         } finally {
