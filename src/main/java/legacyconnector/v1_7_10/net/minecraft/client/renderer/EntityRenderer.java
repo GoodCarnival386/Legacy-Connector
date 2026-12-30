@@ -148,6 +148,19 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
         activateNextShader(location);
     }
 
+    /** The window has a new size: the running chain's framebuffers get it. */
+    public void updateShaderGroupSize(int width, int height) {
+        if (OpenGlHelper.shadersSupported && theShaderGroup != null) theShaderGroup.createBindFramebuffers(width, height);
+    }
+
+    /** Draws the signs of a running broadcast over the game. */
+    public void func_152430_c(float partialTicks) {
+        setupOverlayRendering();
+        var mc = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+        var resolution = new legacyconnector.v1_7_10.net.minecraft.client.gui.ScaledResolution(mc, legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$displayWidth(mc), legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$displayHeight(mc));
+        mc.ingameGUI.renderStreamIndicator(resolution.getScaledWidth(), resolution.getScaledHeight());
+    }
+
     /** How bright night vision makes the world, 0 to 1 (flashes when the effect is about to end). */
     public float getNightVisionBrightness(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, float partialTicks) {
         return player != null && player.mcc$entity instanceof net.minecraft.world.entity.LivingEntity living

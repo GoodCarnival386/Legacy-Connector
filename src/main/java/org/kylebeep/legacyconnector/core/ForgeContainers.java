@@ -55,8 +55,10 @@ public final class ForgeContainers {
             for (String mod : new String[] {"legacyconnector", "neoforge"}) {
                 var file = list.getModFileById(mod);
                 Path path = file == null ? null : file.getFile().getFilePath();
+                // a file, as Forge's was, not a development build's class folder: mods look for "assets/<mod id>/..." in it with every id of the list, and
+                // the id of an API ("mod|API") is no name of a file on Windows (CodeChickenLib fails to load)
                 // a jar inside another jar has a path in a file system of its own, which java.io.File cannot name
-                if (path != null && path.getFileSystem() == FileSystems.getDefault() && Files.exists(path)) return forge = path.toFile();
+                if (path != null && path.getFileSystem() == FileSystems.getDefault() && Files.isRegularFile(path)) return forge = path.toFile();
             }
         }
         return new File("minecraftforge-universal.jar"); // before there is a mod list, and in tools

@@ -12,9 +12,9 @@ import legacyconnector.v1_12_2.net.minecraft.world.biome.Biome;
 public final class WorldEntitySpawner {
     public static final int MOB_COUNT_DIV = (int) Math.pow(17.0D, 2.0D);
 
-    /** Natural spawning runs in the modern level; this reports no extra spawns. */
+    /** One more pass of natural spawning; the game makes its own every tick without asking this. */
     public int findChunksForSpawning(WorldServer worldServerIn, boolean spawnHostileMobs, boolean spawnPeacefulMobs, boolean spawnOnSetTickRate) {
-        return 0;
+        return worldServerIn == null ? 0 : org.kylebeep.legacyconnector.core.entity.NaturalSpawnPass.run(worldServerIn.mcc$serverLevel(), spawnHostileMobs, spawnPeacefulMobs, spawnOnSetTickRate);
     }
 
     /** Whether a creature placed this way may spawn at the position: inside the world border, and the type's own rule. */

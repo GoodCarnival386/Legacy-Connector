@@ -36,6 +36,14 @@ public final class CraftingStations {
     /** The modern stacks of the legacy crafting stations among the given legacy stacks (NEI's item list: every item and subtype). */
     public static synchronized List<net.minecraft.world.item.ItemStack> find(List<ItemStack> items) {
         if (stations != null) return stations;
+        try {
+            return scanStations(items);
+        } finally {
+            forgetFiles();
+        }
+    }
+
+    private static List<net.minecraft.world.item.ItemStack> scanStations(List<ItemStack> items) {
         List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
         Map<Class<?>, Set<String>> createdByBlock = new HashMap<>();
         List<String> unconfirmed = new ArrayList<>();
@@ -128,6 +136,14 @@ public final class CraftingStations {
      */
     public static synchronized List<net.minecraft.world.item.ItemStack> findSmelters(List<ItemStack> items) {
         if (smelters != null) return smelters;
+        try {
+            return scanSmelters(items);
+        } finally {
+            forgetFiles();
+        }
+    }
+
+    private static List<net.minecraft.world.item.ItemStack> scanSmelters(List<ItemStack> items) {
         List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
         int listed = 0;
         if (items != null) {
@@ -160,9 +176,8 @@ public final class CraftingStations {
         boolean result = false;
         String current = name;
         for (int depth = 0; current != null && !isShim(current) && depth < 12 && !result; depth++) {
-            byte[] bytes = bytes(current, loader);
-            if (bytes == null) break;
-            Scan scan = scan(bytes);
+            Scan scan = scanned(current, loader);
+            if (scan == null) break;
             result = scan.smelts;
             for (String nested : scan.nested) {
                 if (result) break;
@@ -256,19 +271,18 @@ public final class CraftingStations {
 
     private static List<String> containersBeside(String tile) {
         try {
-            for (var info : net.neoforged.fml.ModList.get().getModFiles()) {
-                if (!java.nio.file.Files.isRegularFile(info.getFile().findResource(tile.replace('.', '/') + ".class"))) continue;
-                java.nio.file.Path root = info.getFile().getSecureJar().getRootPath();
-                List<String> known = CONTAINERS.get(root);
-                if (known != null) return known;
-                List<String> out = new ArrayList<>();
-                try (var files = java.nio.file.Files.walk(root)) {
-                    files.map(f -> root.relativize(f).toString().replace('\\', '/')).filter(CraftingStations::containerPath)
-                            .forEach(n -> out.add(n.substring(0, n.length() - 6).replace('/', '.')));
-                }
-                CONTAINERS.put(root, out);
-                return out;
+            var hit = modFiles().find(tile.replace('.', '/') + ".class");
+            if (hit == null) return List.of();
+            java.nio.file.Path root = hit.file().getSecureJar().getRootPath();
+            List<String> known = CONTAINERS.get(root);
+            if (known != null) return known;
+            List<String> out = new ArrayList<>();
+            try (var files = java.nio.file.Files.walk(root)) {
+                files.map(f -> root.relativize(f).toString().replace('\\', '/')).filter(CraftingStations::containerPath)
+                        .forEach(n -> out.add(n.substring(0, n.length() - 6).replace('/', '.')));
             }
+            CONTAINERS.put(root, out);
+            return out;
         } catch (Exception | LinkageError e) {
             // outside a running game: no list
         }
@@ -313,9 +327,8 @@ public final class CraftingStations {
         Set<String> candidates = new LinkedHashSet<>(classesIn(name.substring(0, name.lastIndexOf('.'))));
         candidates.addAll(containersBeside(name));
         for (String candidate : candidates) {
-            byte[] bytes = bytes(candidate, loader);
-            if (bytes == null) continue;
-            Scan scan = scan(bytes);
+            Scan scan = scanned(candidate, loader);
+            if (scan == null) continue;
             if (!scan.crafts() || scan.constructors.stream().noneMatch(d -> d.contains(parameter))) continue;
             for (String made : scan.created) {
                 if (isCraftingSlot(made, loader)) return true;
@@ -328,8 +341,8 @@ public final class CraftingStations {
         for (int depth = 0; name != null && depth < 8; depth++) {
             if (name.endsWith(".inventory.SlotCrafting")) return true;
             if (isShim(name)) return false;
-            byte[] bytes = bytes(name, loader);
-            name = bytes == null ? null : scan(bytes).superName;
+            Scan scan = scanned(name, loader);
+            name = scan == null ? null : scan.superName;
         }
         return false;
     }
@@ -338,19 +351,8 @@ public final class CraftingStations {
     private static Set<String> createdClasses(Class<?> type) {
         Set<String> out = new LinkedHashSet<>();
         for (Class<?> c = type; c != null && !isShim(c.getName()); c = c.getSuperclass()) {
-            byte[] bytes = bytes(c.getName(), c.getClassLoader());
-            if (bytes == null) continue;
-            new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
-                @Override
-                public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
-                    return new MethodVisitor(Opcodes.ASM9) {
-                        @Override
-                        public void visitTypeInsn(int opcode, String t) {
-                            if (opcode == Opcodes.NEW) out.add(t.replace('/', '.'));
-                        }
-                    };
-                }
-            }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            Scan scan = scanned(c.getName(), c.getClassLoader());
+            if (scan != null) out.addAll(scan.created);
         }
         return out;
     }
@@ -363,9 +365,8 @@ public final class CraftingStations {
         boolean result = false;
         String current = name;
         for (int depth = 0; current != null && !isShim(current) && depth < 12 && !result; depth++) {
-            byte[] bytes = bytes(current, loader);
-            if (bytes == null) break;
-            Scan scan = scan(bytes);
+            Scan scan = scanned(current, loader);
+            if (scan == null) break;
             result = scan.crafts();
             for (Call call : scan.staticCalls) {
                 if (result) break;
@@ -385,8 +386,8 @@ public final class CraftingStations {
     private static boolean looksUpRecipes(Call call, ClassLoader loader) {
         Set<String> lookups = LOOKUPS.get(call.owner());
         if (lookups == null) {
-            byte[] bytes = bytes(call.owner(), loader);
-            lookups = bytes == null ? Set.of() : scan(bytes).lookupMethods;
+            Scan scan = scanned(call.owner(), loader);
+            lookups = scan == null ? Set.of() : scan.lookupMethods;
             LOOKUPS.put(call.owner(), lookups);
         }
         return lookups.contains(call.method());
@@ -467,17 +468,49 @@ public final class CraftingStations {
         return scan;
     }
 
+    /** What one scan ({@link #find}, {@link #findSmelters}) keeps while it runs: every tile entity of a mod asks for all of the mod's containers again. */
+    private static ModFileLookup<net.neoforged.neoforgespi.locating.IModFile> modFiles;
+    private static final Map<ScanKey, java.util.Optional<Scan>> SCANS = new HashMap<>();
+
+    private record ScanKey(String name, ClassLoader loader) {}
+
+    private static ModFileLookup<net.neoforged.neoforgespi.locating.IModFile> modFiles() {
+        if (modFiles == null) {
+            modFiles = new ModFileLookup<>(net.neoforged.fml.ModList.get().getModFiles().stream().map(info -> info.getFile()).toList(), (file, path) -> file.findResource(path));
+        }
+        return modFiles;
+    }
+
+    private static void forgetFiles() {
+        modFiles = null;
+        SCANS.clear();
+    }
+
+    /** What a class file does, read once per scan; null when its bytes are not found. */
+    static synchronized Scan scanned(String name, ClassLoader loader) {
+        ScanKey key = new ScanKey(name, loader);
+        java.util.Optional<Scan> known = SCANS.get(key);
+        if (known == null) {
+            byte[] bytes = bytes(name, loader);
+            known = bytes == null ? java.util.Optional.empty() : java.util.Optional.of(scan(bytes));
+            SCANS.put(key, known);
+        }
+        return known.orElse(null);
+    }
+
+    static synchronized int scansHeld() {
+        return SCANS.size();
+    }
+
     private static int missingBytes;
     private static int fromModFiles;
 
     private static byte[] modFileBytes(String path) {
         try {
-            for (var info : net.neoforged.fml.ModList.get().getModFiles()) {
-                java.nio.file.Path p = info.getFile().findResource(path);
-                if (java.nio.file.Files.isRegularFile(p)) {
-                    fromModFiles++;
-                    return java.nio.file.Files.readAllBytes(p);
-                }
+            var hit = modFiles().find(path);
+            if (hit != null) {
+                fromModFiles++;
+                return java.nio.file.Files.readAllBytes(hit.path());
             }
         } catch (Exception | LinkageError e) {
             // outside a running game (unit tests): the class loaders

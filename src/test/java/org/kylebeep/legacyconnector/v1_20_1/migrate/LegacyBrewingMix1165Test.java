@@ -32,6 +32,7 @@ class LegacyBrewingMix1165Test {
         assertEquals(3, handle.type().parameterCount());
     }
 
+    /** Forge 36 to 40 took any registry entry: a mod keeps its own list of these over its own registry. */
     @Test
     void nothingDoesNotMix() {
         assertThrows(IllegalArgumentException.class, () -> LegacyBrewing.Mix.registeredHolder(null));

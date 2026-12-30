@@ -197,6 +197,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
     public void mcc$stitchPre(Runnable post) {
         synchronized (this) {
             for (TextureAtlasSprite sprite : mapRegisteredSprites.values()) if (!superseded.contains(sprite)) superseded.add(sprite);
+            mapRegisteredSprites.forEach(mapUploadedSprites::remove); // loadTextureAtlas emptied it: a new registration makes a new sprite
             mapRegisteredSprites.clear();
             org.kylebeep.legacyconnector.v1_12_2.client.OwnSpriteTicks1122.clear();
             registeringSprites = true;
@@ -362,6 +363,10 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
             } catch (RuntimeException e) {
                 org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122.report("placing a legacy sprite", e);
             }
+        }
+        // finishLoading listed every sprite of the atlas here: CodeChickenLib looks through this map for the sprite at a texture position
+        synchronized (this) {
+            mapUploadedSprites.putAll(mapRegisteredSprites);
         }
         initMissingImage();
     }

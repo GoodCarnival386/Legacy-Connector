@@ -22,6 +22,47 @@ public class GuiIngame extends Gui {
         this.mc = mc;
     }
 
+    private GuiStreamIndicator streamIndicator;
+
+    private GuiStreamIndicator mcc$stream() {
+        if (streamIndicator == null) streamIndicator = new GuiStreamIndicator(mc);
+        return streamIndicator;
+    }
+
+    /** Draws the signs of a running broadcast (its viewers, paused, microphone) with their right edge 10 left of {@code width}. */
+    public void renderStreamIndicator(float width, float height) {
+        mcc$stream().render((int) (width - 10.0F), 10);
+    }
+
+    private static boolean mcc$drawingAll;
+
+    /**
+     * Draws the whole HUD where the caller draws: the game's own, with its layers (a mod's picture of the game's screen, a HUD subclass that calls its
+     * parent). The overlay events of the frame are the game's own drawing's; a mod that calls this from one of them gets nothing drawn twice.
+     */
+    public void renderGameOverlay(float partialTicks, boolean hasScreen, int mouseX, int mouseY) {
+        var modern = net.minecraft.client.Minecraft.getInstance();
+        if (mcc$drawingAll || modern.level == null || modern.player == null || !modern.isSameThread()) return;
+        var graphics = RenderContext.gui();
+        boolean own = graphics == null;
+        if (own) graphics = new net.minecraft.client.gui.GuiGraphics(modern, modern.renderBuffers().bufferSource());
+        mcc$drawingAll = true;
+        try {
+            modern.gui.render(graphics, modern.getTimer());
+            if (own) graphics.flush();
+        } finally {
+            mcc$drawingAll = false;
+        }
+    }
+
+    /**
+     * One tick of the HUD. Its counters (action bar, held item's name, age) are the modern HUD's own, which the game ticks once; here only the broadcast
+     * sign pulses, or a mod ticking a HUD of its own would run the game's messages out twice as fast.
+     */
+    public void updateTick() {
+        mcc$stream().func_152439_a();
+    }
+
     public GuiNewChat getChatGUI() {
         return persistantChatGUI;
     }

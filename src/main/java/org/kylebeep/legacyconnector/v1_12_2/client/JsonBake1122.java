@@ -34,13 +34,7 @@ public final class JsonBake1122 {
      */
     public static IBakedModel bake(ResourceLocation location, Map<String, String> textures, int x, int y, boolean uvlock,
             Function<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, TextureAtlasSprite> getter) {
-        return bake(location, textures, x, y, uvlock, null, getter);
-    }
-
-    /** The same with display views of its own ({@code "display"} as in a model file; null: the json's). */
-    static IBakedModel bake(ResourceLocation location, Map<String, String> textures, int x, int y, boolean uvlock, com.google.gson.JsonObject display,
-            Function<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, TextureAtlasSprite> getter) {
-        return bake(location, textures, BlockModelRotation.by(Math.floorMod(x, 360), Math.floorMod(y, 360)), uvlock, display, getter);
+        return bake(location, textures, BlockModelRotation.by(Math.floorMod(x, 360), Math.floorMod(y, 360)), uvlock, null, getter);
     }
 
     /** The same with any turn or move of the whole model ({@link #turnOf}). */
@@ -71,7 +65,8 @@ public final class JsonBake1122 {
         };
     }
 
-    private static IBakedModel bake(ResourceLocation location, Map<String, String> textures, net.minecraft.client.resources.model.ModelState rotation, boolean uvlock,
+    /** The same with display views of its own ({@code "display"} as in a model file; null: the json's). */
+    static IBakedModel bake(ResourceLocation location, Map<String, String> textures, net.minecraft.client.resources.model.ModelState rotation, boolean uvlock,
             com.google.gson.JsonObject display, Function<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, TextureAtlasSprite> getter) {
         try {
             Map<ResourceLocation, BlockModel> cache = new HashMap<>();
@@ -113,14 +108,14 @@ public final class JsonBake1122 {
 
     /**
      * A model written in code ({@code {"parent": ..., "textures": {...}}}, a blockstate variant that names a model and overrides its textures)
-     * baked with the game's sprites and the variant's rotation; null when its parent chain does not resolve.
+     * baked with the getter's sprites and the variant's turn or move; null when its parent chain does not resolve.
      */
-    public static IBakedModel bakeVariant(String json, int x, int y) {
+    static IBakedModel bakeVariant(String json, net.minecraft.client.resources.model.ModelState turn,
+            Function<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, TextureAtlasSprite> getter) {
         try {
             Map<ResourceLocation, BlockModel> cache = new HashMap<>();
             BlockModel model = BlockModel.fromStream(new java.io.StringReader(json));
-            var rotation = BlockModelRotation.by(Math.floorMod(x, 360), Math.floorMod(y, 360));
-            return bake(ResourceLocation.parse("legacyconnector:variant"), model, cache, legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.defaultTextureGetter(), rotation);
+            return bake(ResourceLocation.parse("legacyconnector:variant"), model, cache, getter, turn);
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report("baking a blockstate variant model", e);
             return null;

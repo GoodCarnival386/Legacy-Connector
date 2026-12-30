@@ -144,9 +144,14 @@ public final class HostForwards1710 {
         return declares(legacy, "isEntityInvulnerable") && Boolean.TRUE.equals(guarded(legacy, "isEntityInvulnerable", legacy::isEntityInvulnerable));
     }
 
-    /** {@code isInRangeToRenderDist}: how far off the mod's entity is still drawn; null when neither its class nor the game's it extends says anything of its own. */
+    /**
+     * {@code isInRangeToRenderDist}: how far off the mod's entity is still drawn; null when neither its class nor the game's it extends says anything of its
+     * own. The game's own method multiplies the distance by {@code renderDistanceWeight} (10 for every arrow), which the modern one knows nothing of: a small
+     * shot was gone after a dozen blocks.
+     */
     public static Boolean inRenderRange(Entity legacy, double distanceSq) {
-        if (!declares(legacy, "isInRangeToRenderDist", double.class) && (legacy == null || !legacy.mcc$answers("isInRangeToRenderDist"))) return null;
+        if (legacy == null || legacy.renderDistanceWeight == 1.0D && !declares(legacy, "isInRangeToRenderDist", double.class)
+                && !legacy.mcc$answers("isInRangeToRenderDist")) return null;
         return guarded(legacy, "isInRangeToRenderDist", () -> legacy.isInRangeToRenderDist(distanceSq));
     }
 
@@ -200,6 +205,46 @@ public final class HostForwards1710 {
     static boolean pushed(Entity legacy, Entity by, float strength, double x, double z) {
         return legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase living && ownKnockBack(legacy) && by != null && guarded(legacy, "knockBack", () -> {
             living.knockBack(by, strength, x, z);
+            return Boolean.TRUE;
+        }) != null;
+    }
+
+    private static final Class<?>[] MOVE = {double.class, double.class, double.class};
+
+    /** A mod's class has its own {@code moveEntity}, or the old game's does (a picture or frame that something moves falls off its wall). */
+    private static boolean movesItself(Entity legacy) {
+        return legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityHanging || declares(legacy, "moveEntity", MOVE);
+    }
+
+    /** {@code moveEntity}: true when the mod's method ran in place of the modern one (an entity nothing can push, one that is slowed down). */
+    public static boolean moved(Entity legacy, net.minecraft.world.phys.Vec3 by) {
+        return movesItself(legacy) && guarded(legacy, "moveEntity", () -> {
+            legacy.moveEntity(by.x, by.y, by.z);
+            return Boolean.TRUE;
+        }) != null;
+    }
+
+    /** Runs the game's own move for the legacy base method: a mod that calls its own moveEntity has been through its override already. */
+    public static void baseMove(Entity legacy, Runnable move) {
+        if (!movesItself(legacy)) {
+            move.run();
+            return;
+        }
+        var active = ACTIVE.get();
+        active.add(legacy);
+        active.add("moveEntity");
+        try {
+            move.run();
+        } finally {
+            active.remove(active.size() - 1);
+            active.remove(active.size() - 1);
+        }
+    }
+
+    /** {@code updatePotionEffects}: true when the mod's method ran in place of the modern one. */
+    public static boolean potionEffects(Entity legacy) {
+        return legacy instanceof EntityLivingBase living && declares(legacy, "updatePotionEffects") && guarded(legacy, "updatePotionEffects", () -> {
+            living.mcc$updatePotionEffects();
             return Boolean.TRUE;
         }) != null;
     }
