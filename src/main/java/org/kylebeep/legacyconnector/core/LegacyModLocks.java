@@ -46,6 +46,14 @@ public final class LegacyModLocks {
         Thread holder() {
             return getOwner();
         }
+
+        /** Wakes the thread that waits for the turn: on a full computer each look of its own costs a whole step of the system's timer. */
+        @Override
+        public void unlock() {
+            super.unlock();
+            Thread waits = pausing;
+            if (waits != null) LockSupport.unpark(waits);
+        }
     }
 
     private static final class OwnedLock extends ReentrantLock {
@@ -402,12 +410,29 @@ public final class LegacyModLocks {
     private static volatile OwnedLock serverWants;
 
     /**
-     * Whether the server thread, which is not running, only waits for its turn in a mod that a running thread has: it goes on by itself, and gives back what it
+     * Whether the server thread, which is not running, only waits for its turn in a mod, at a monitor or at a saved data turn that a running thread has: it goes on by itself, and gives back what it
      * holds. Not when that thread, or one it waits for, waits for {@code self} or for something else than a mod's turn (a chunk, perhaps the one {@code self}
      * makes): then somebody has to go on without a lock.
      */
-    private static boolean serverTurnComes(Thread self) {
+    private static boolean serverTurnComes(Thread self, Thread server) {
         OwnedLock wanted = serverWants;
+        if (wanted == null) {
+            // no mod's turn: a generation monitor or a turn at saved data has one owner too
+            var threads = java.lang.management.ManagementFactory.getThreadMXBean();
+            var at = threads.getThreadInfo(server.threadId());
+            long owner = at == null ? -1 : at.getLockOwnerId();
+            if (owner < 0 || owner == self.threadId() || owner == server.threadId()) return false;
+            for (var waits : WAITS.entrySet()) {
+                if (waits.getKey().threadId() == owner) {
+                    wanted = waits.getValue();
+                    break;
+                }
+            }
+            if (wanted == null) {
+                var has = threads.getThreadInfo(owner);
+                return has != null && has.getThreadState() == Thread.State.RUNNABLE;
+            }
+        }
         for (int steps = 0; wanted != null && steps < 64; steps++) {
             Thread holder = wanted.holder();
             if (holder == null) return true; // given back just now
@@ -416,6 +441,12 @@ public final class LegacyModLocks {
             if (wanted == null) return holder.getState() == Thread.State.RUNNABLE;
         }
         return false;
+    }
+
+    /** Whether {@code holder} is the server thread and stands still for something that will not end by itself, as far as can be told. */
+    private static boolean keeps(Thread holder) {
+        return holder != null && holder != lender && holder != closing && holder != pausing && isServerThread(holder)
+                && holder.getState() != Thread.State.RUNNABLE && !serverTurnComes(Thread.currentThread(), holder);
     }
 
     /** Whether {@code waiting} stands in line for a mod's turn that {@code holder} has, or that a thread has which stands in line for such a turn. */
@@ -487,15 +518,15 @@ public final class LegacyModLocks {
                     parked = 0;
                     continue;
                 }
-                if (lock.keptByServer && !lock.isHeldByCurrentThread()) break;
-                if (lock.tryLock(50, TimeUnit.MILLISECONDS)) return lock::unlock;
+                // only while what was found then still holds: a server thread that went on, or stands in line for a turn that is coming, is waited for
+                if (lock.keptByServer && !lock.isHeldByCurrentThread() && keeps(lock.holder())) break;
+                // looks again soon once it was found kept: the server thread that waits for a chunk runs for a moment now and then
+                if (lock.tryLock(lock.keptByServer ? 1 : 50, TimeUnit.MILLISECONDS)) return lock::unlock;
                 if (System.nanoTime() - start >= limit || yieldsInRing(lock, Thread.currentThread())) break;
                 // a server thread that holds the lock and keeps waiting (parked: for a chunk, perhaps this one) is not
                 // going to release it; one that is running (building CustomOreGen's wireframes) or has its turn in another mod soon will
                 Thread holder = lock.holder();
-                boolean waiting = holder != null && holder != lender && holder != closing && holder != pausing && isServerThread(holder)
-                        && holder.getState() != Thread.State.RUNNABLE && !serverTurnComes(Thread.currentThread());
-                parked = waiting ? parked + 1 : 0;
+                parked = keeps(holder) ? parked + 1 : 0;
                 if (parked >= 4) {
                     lock.keptByServer = true;
                     if (lock.holder() != holder) lock.keptByServer = false; // let go just now

@@ -1,13 +1,16 @@
 package org.kylebeep.legacyconnector.core;
 
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.LockSupport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -182,7 +185,7 @@ class LegacyModLocksServerInLineTest {
                 turn.set(LegacyModLocks.holdsAny());
                 work.set(false);
             }));
-            through.set(LevelUnloads.settle(work::get, () -> java.util.concurrent.locks.LockSupport.parkNanos(1_000_000), TimeUnit.SECONDS.toNanos(10)));
+            through.set(LevelUnloads.settle(work::get, () -> LockSupport.parkNanos(1_000_000), TimeUnit.SECONDS.toNanos(10)));
         }));
         assertTrue(serverDone.await(15, TimeUnit.SECONDS));
         assertTrue(through.get(), "the work was not done in time");
@@ -241,5 +244,158 @@ class LegacyModLocksServerInLineTest {
         worker.join(4000);
         assertFalse(worker.isAlive(), "both waited until the server gave up");
         assertTrue(serverDone.await(5, TimeUnit.SECONDS));
+    }
+
+    private static void untilItIsBlocked(Thread server) {
+        while (server.getState() != Thread.State.BLOCKED) Thread.onSpinWait();
+    }
+
+    /** A worker without a mod lock that has {@code monitor} until {@link #generated}, as a terrain pass does. */
+    private Thread terrainPass(Object monitor) throws InterruptedException {
+        Thread worker = start(() -> {
+            synchronized (monitor) {
+                generating.countDown();
+                while (!generated.get()) Thread.onSpinWait();
+            }
+        });
+        assertTrue(generating.await(5, TimeUnit.SECONDS));
+        return worker;
+    }
+
+    // 2.1 (a): fails without the repair (the worker runs after four looks)
+    @Test
+    void aGeneratorWaitsForTheTickThatStandsAtAGenerationMonitor() {
+        assertTimeoutPreemptively(Duration.ofSeconds(20), () -> {
+            Object monitor = new Object();
+            terrainPass(monitor);
+            Thread server = server(() -> LegacyModLocks.serverSide(LegacyModLocks.of(MOD), () -> {
+                synchronized (monitor) {
+                    insideTheMod();
+                }
+            }));
+            untilItIsBlocked(server);
+            Thread worker = start(() -> LegacyModLocks.generation(LegacyModLocks.of(MOD), this::insideTheMod));
+            sleep(800);
+            assertEquals(0, most.get(), "the generator ran beside the tick");
+            generated.set(true);
+            worker.join(5000);
+            assertTrue(serverDone.await(5, TimeUnit.SECONDS));
+            assertEquals(1, most.get(), "two threads were in the mod at once");
+        });
+    }
+
+    // guard for 2.1 (passes before and after): the monitor's owner is the one that asks, it must go on
+    @Test
+    void theOwnerOfTheMonitorTheServerStandsAtGoesOn() {
+        assertTimeoutPreemptively(Duration.ofSeconds(20), () -> {
+            Object monitor = new Object();
+            CountDownLatch blocked = new CountDownLatch(1);
+            Thread worker = start(() -> {
+                synchronized (monitor) {
+                    generating.countDown();
+                    try {
+                        blocked.await();
+                    } catch (InterruptedException e) {
+                        return;
+                    }
+                    LegacyModLocks.generation(LegacyModLocks.of(MOD), () -> {});
+                }
+            });
+            assertTrue(generating.await(5, TimeUnit.SECONDS));
+            Thread server = server(() -> LegacyModLocks.serverSide(LegacyModLocks.of(MOD), () -> {
+                synchronized (monitor) {
+                    inside.get();
+                }
+            }));
+            untilItIsBlocked(server);
+            blocked.countDown();
+            worker.join(5000);
+            assertFalse(worker.isAlive(), "each waits for the other");
+            assertTrue(serverDone.await(5, TimeUnit.SECONDS));
+        });
+    }
+
+    // 2.1 (c): fails without the repair
+    @Test
+    void aGeneratorWaitsForTheTickThatStandsAtSavedData() {
+        assertTimeoutPreemptively(Duration.ofSeconds(20), () -> {
+            var turns = new SavedDataTurns();
+            start(() -> turns.one("x", () -> {
+                generating.countDown();
+                while (!generated.get()) Thread.onSpinWait();
+                return 1;
+            }));
+            assertTrue(generating.await(5, TimeUnit.SECONDS));
+            Thread server = server(() -> LegacyModLocks.serverSide(LegacyModLocks.of(MOD), () -> turns.one("x", () -> {
+                insideTheMod();
+                return 1;
+            })));
+            untilItStands(server);
+            Thread worker = start(() -> LegacyModLocks.generation(LegacyModLocks.of(MOD), this::insideTheMod));
+            sleep(800);
+            assertEquals(0, most.get(), "the generator ran beside the tick");
+            generated.set(true);
+            worker.join(5000);
+            assertTrue(serverDone.await(5, TimeUnit.SECONDS));
+            assertEquals(1, most.get(), "two threads were in the mod at once");
+        });
+    }
+
+    // 2.2: fails without the repair (the second worker leaves at once)
+    @Test
+    void aServerThreadThatWentOnIsWaitedForAgain() {
+        assertTimeoutPreemptively(Duration.ofSeconds(20), () -> {
+            var lock = LegacyModLocks.of(MOD);
+            CountDownLatch held = new CountDownLatch(1), goOn = new CountDownLatch(1), running = new CountDownLatch(1);
+            server(() -> LegacyModLocks.serverSide(lock, () -> {
+                held.countDown();
+                try {
+                    goOn.await(); // parked, for nothing the layer can tell
+                } catch (InterruptedException e) {
+                    return;
+                }
+                running.countDown();
+                while (!generated.get()) Thread.onSpinWait();
+            }));
+            assertTrue(held.await(5, TimeUnit.SECONDS));
+            Thread first = start(() -> LegacyModLocks.generation(lock, () -> {}));
+            first.join(5000);
+            assertFalse(first.isAlive(), "the first worker goes on without the lock");
+            goOn.countDown();
+            assertTrue(running.await(5, TimeUnit.SECONDS));
+            AtomicBoolean ran = new AtomicBoolean();
+            Thread second = start(() -> LegacyModLocks.generation(lock, () -> ran.set(true)));
+            sleep(800);
+            assertFalse(ran.get(), "ran beside the running server thread");
+            generated.set(true);
+            second.join(5000);
+            assertTrue(ran.get());
+        });
+    }
+
+    // 2.3: fails without the repair (settle returns at 500 ms with the worker inside)
+    @Test
+    void anUnloadThatGivesUpStillWaitsForTheLentTurn() {
+        assertTimeoutPreemptively(Duration.ofSeconds(20), () -> {
+            var lock = LegacyModLocks.of(MOD);
+            var entered = new AtomicBoolean();
+            var finished = new AtomicBoolean();
+            var seen = new AtomicBoolean();
+            var through = new AtomicBoolean(true);
+            server(() -> LegacyModLocks.serverSide(lock, () -> {
+                start(() -> LegacyModLocks.generation(lock, () -> {
+                    entered.set(true);
+                    sleep(1500);
+                    finished.set(true);
+                }));
+                through.set(LevelUnloads.settle(() -> true,
+                        () -> LockSupport.parkNanos(1_000_000), TimeUnit.MILLISECONDS.toNanos(500)));
+                seen.set(finished.get());
+            }));
+            assertTrue(serverDone.await(15, TimeUnit.SECONDS));
+            assertTrue(entered.get(), "the worker got no lent turn");
+            assertFalse(through.get());
+            assertTrue(seen.get(), "the server went on beside the worker in its lent turn");
+        });
     }
 }

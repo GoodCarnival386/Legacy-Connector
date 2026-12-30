@@ -227,17 +227,15 @@ public final class LevelUnloads {
     /** What this thread holds is lent to the workers it waits for, as while it waits for a chunk. */
     static boolean settle(java.util.function.BooleanSupplier hasWork, Runnable round, long limitNanos) {
         long end = System.nanoTime() + limitNanos;
-        boolean[] through = {true};
-        LegacyModLocks.lending(() -> !hasWork.getAsBoolean(), done -> {
+        boolean[] gaveUp = {false};
+        // given up or not, lending ends only when the lent turns are back (or its own limit has passed)
+        LegacyModLocks.lending(() -> gaveUp[0] || !hasWork.getAsBoolean(), done -> {
             while (!done.getAsBoolean()) {
-                if (System.nanoTime() > end) {
-                    through[0] = false;
-                    return;
-                }
+                if (System.nanoTime() > end) gaveUp[0] = true;
                 round.run();
             }
         });
-        return through[0];
+        return !gaveUp[0];
     }
 
     /** Whether {@code level} is being emptied to be closed: {@code ChunkMapStaleUnloadMixin} then drops orders with nothing to do, as when the server stops. */
