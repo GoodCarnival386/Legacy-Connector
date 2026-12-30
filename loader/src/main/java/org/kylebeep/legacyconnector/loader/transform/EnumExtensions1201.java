@@ -15,6 +15,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -150,8 +151,9 @@ public final class EnumExtensions1201 {
                     LdcInsnNode ldc = nameValue.insns.size() == 1 && nameValue.insns.iterator().next() instanceof LdcInsnNode l && l.cst instanceof String ? l : null;
                     if (ldc == null) {
                         int param = passedParameter(m, nameValue);
+                        boolean unchanged = param >= 0;
                         if (param < 0) param = nameParameter(m);
-                        if (param >= 0) wrappers.put(node.name + "." + m.name + m.desc, new Wrapper(spec, param, node.name + "." + m.name));
+                        if (param >= 0) wrappers.put(node.name + "." + m.name + m.desc, new Wrapper(spec, param, node.name + "." + m.name, unchanged));
                         else result.unresolved.add(node.name + "." + m.name + ": " + spec.name() + " with a computed constant name");
                         continue;
                     }
@@ -204,8 +206,11 @@ public final class EnumExtensions1201 {
         return result;
     }
 
-    /** A static method or constructor of the jar whose String parameter {@code param} becomes the constant name of a helper call it makes. */
-    record Wrapper(Spec spec, int param, String where) {}
+    /**
+     * A static method or constructor of the jar whose String parameter {@code param} becomes the constant name of a helper call it makes, as it came in
+     * ({@code unchanged}) or perhaps with something added.
+     */
+    record Wrapper(Spec spec, int param, String where, boolean unchanged) {}
 
     /**
      * The index of the String parameter a static method passes on as the constant name (it is the method's only String parameter and the method
@@ -252,6 +257,40 @@ public final class EnumExtensions1201 {
         return known ? wrappers.get(call.owner + "." + call.name + call.desc) : null;
     }
 
+    /** The wrapper a lambda or method reference runs, or null. */
+    private static Wrapper lambda(AbstractInsnNode in, Map<String, Wrapper> wrappers) {
+        if (!(in instanceof InvokeDynamicInsnNode made) || !made.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory")
+                || !(made.bsmArgs[1] instanceof org.objectweb.asm.Handle body)) return null;
+        boolean known = body.getTag() == Opcodes.H_INVOKESTATIC || body.getTag() == Opcodes.H_NEWINVOKESPECIAL;
+        return known ? wrappers.get(body.getOwner() + "." + body.getName() + body.getDesc()) : null;
+    }
+
+    /**
+     * The name a lambda is handed when it runs, as far as the code shows it: the one string constant in the call that takes the lambda, as in
+     * {@code register("name", (name, properties) -> new ModItem(name, properties))}. Null when there is none or more than one.
+     */
+    private static SourceValue nameBesideLambda(MethodNode m, Frame<SourceValue>[] frames, AbstractInsnNode lambda) {
+        for (int i = 0; i < m.instructions.size(); i++) {
+            if (!(m.instructions.get(i) instanceof MethodInsnNode call) || frames[i] == null) continue;
+            int argCount = Type.getArgumentTypes(call.desc).length;
+            boolean takes = false;
+            SourceValue name = null;
+            int names = 0;
+            for (int a = 0; a < argCount; a++) {
+                SourceValue value = frames[i].getStack(frames[i].getStackSize() - argCount + a);
+                if (value.insns.size() != 1) continue;
+                AbstractInsnNode from = value.insns.iterator().next();
+                if (from == lambda) takes = true;
+                else if (from instanceof LdcInsnNode l && l.cst instanceof String) {
+                    name = value;
+                    names++;
+                }
+            }
+            if (takes) return names == 1 ? name : null;
+        }
+        return null;
+    }
+
     /**
      * Declares one constant per call of a wrapper with a string constant as its name; a call that passes the caller's own parameter makes the caller a
      * wrapper ({@code outer}), any other computed name stays unresolved.
@@ -272,7 +311,7 @@ public final class EnumExtensions1201 {
                 if (m.instructions == null || m.instructions.size() == 0) continue;
                 boolean calls = false;
                 for (AbstractInsnNode in : m.instructions) {
-                    if (called(in, wrappers) != null) { calls = true; break; }
+                    if (called(in, wrappers) != null || lambda(in, wrappers) != null) { calls = true; break; }
                 }
                 if (!calls) continue;
                 Frame<SourceValue>[] frames;
@@ -283,17 +322,23 @@ public final class EnumExtensions1201 {
                     continue;
                 }
                 for (int i = 0; i < m.instructions.size(); i++) {
-                    Wrapper w = called(m.instructions.get(i), wrappers);
+                    AbstractInsnNode in = m.instructions.get(i);
+                    Wrapper w = called(in, wrappers);
+                    if (w == null) w = lambda(in, wrappers);
                     Frame<SourceValue> frame = frames[i];
                     if (w == null || frame == null) continue;
-                    MethodInsnNode call = (MethodInsnNode) m.instructions.get(i);
-                    int argCount = Type.getArgumentTypes(call.desc).length;
-                    SourceValue value = frame.getStack(frame.getStackSize() - argCount + w.param());
+                    // a lambda's first parameters are the values it was made with, the others come from whoever runs it
+                    int argCount = Type.getArgumentTypes(in instanceof MethodInsnNode call ? call.desc : ((InvokeDynamicInsnNode) in).desc).length;
+                    SourceValue value = w.param() < argCount ? frame.getStack(frame.getStackSize() - argCount + w.param()) : nameBesideLambda(m, frames, in);
+                    if (value == null) {
+                        result.unresolved.add(node.name + "." + m.name + ": " + w.spec().name() + " through " + w.where() + ", run by a lambda whose name is not in sight");
+                        continue;
+                    }
                     String constant = value.insns.size() == 1 && value.insns.iterator().next() instanceof LdcInsnNode l && l.cst instanceof String c ? c : null;
                     String field = constant == null ? null : fieldName(modId, constant);
                     int passed = constant == null ? passedParameter(m, value) : -1;
                     if (passed >= 0) {
-                        outer.put(node.name + "." + m.name + m.desc, new Wrapper(w.spec(), passed, node.name + "." + m.name));
+                        outer.put(node.name + "." + m.name + m.desc, new Wrapper(w.spec(), passed, node.name + "." + m.name, w.unchanged()));
                         continue;
                     }
                     if (field == null || !SourceVersion.isIdentifier(field)) {
@@ -304,6 +349,8 @@ public final class EnumExtensions1201 {
                     List<String> params = new ArrayList<>();
                     for (String p : w.spec().params()) params.add(p.equals("@name") ? quote(key) : p);
                     seen.putIfAbsent(w.spec().enumName() + "." + field, new Entry(w.spec().enumName(), field, w.spec().ctor(), params));
+                    // the helper is handed the mod's own name at run time: EnumBind.declared finds the constant by it
+                    if (w.unchanged() && !field.equals(constant)) result.renamed.putIfAbsent(w.spec().enumName() + "\t" + field, constant);
                 }
             }
         }
