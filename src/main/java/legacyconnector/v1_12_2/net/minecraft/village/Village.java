@@ -67,7 +67,7 @@ public class Village implements legacyconnector.v1_12_2.net.minecraftforge.commo
     }
 
     private net.minecraft.server.level.ServerLevel mcc$level() {
-        return mcc$world != null && mcc$world.mcc$level() instanceof net.minecraft.server.level.ServerLevel s ? s : null;
+        return VillageCollection.mcc$live(mcc$world);
     }
 
     /** Mods' own villagers and golems included. */
