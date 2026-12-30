@@ -649,6 +649,11 @@ public final class Hosts1122 {
                 }
 
                 @Override
+                public float border() {
+                    return part.getCollisionBorderSize();
+                }
+
+                @Override
                 public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
                     return part.attackEntityFrom(legacyconnector.v1_12_2.net.minecraft.util.DamageSource.mcc$of(source), amount);
                 }
