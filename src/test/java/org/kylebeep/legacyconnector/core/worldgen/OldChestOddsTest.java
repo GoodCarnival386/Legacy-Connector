@@ -131,6 +131,14 @@ class OldChestOddsTest {
         }
     }
 
+    @Test
+    void negativeDrawCountsLeaveAnEmptyChest() {
+        // Counts -2 through 1 are equally likely, and only the last one makes a draw.
+        var draws = OldChestDraws.of1710("dungeonChest").drawn(-2, 2);
+        assertEquals(0.25 * 2 / 122, draws.perChest(2), 1e-12);
+        assertEquals(0, draws.drawn(-4, -1).perChest(2));
+    }
+
     /** Weight 0 (a mod's option turned down) was never drawn. */
     @Test
     void anItemOfWeightZeroNeverComes() {

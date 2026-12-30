@@ -26,11 +26,11 @@ final class ItemCallbacksB173 {
     ItemCallbacksB173(legacyconnector.vb1_7_3.net.minecraft.item.Item legacy) {
         this.legacy = legacy;
         try {
-            usesAir = Declared.publicMethod(legacy.getClass(), "use", legacyconnector.vb1_7_3.net.minecraft.item.ItemStack.class,
-                    World.class, legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity.class).getDeclaringClass()
+            usesAir = Declared.publicOwner(legacy.getClass(), "use", legacyconnector.vb1_7_3.net.minecraft.item.ItemStack.class,
+                    World.class, legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity.class)
                     != legacyconnector.vb1_7_3.net.minecraft.item.Item.class;
-            usesEntity = Declared.publicMethod(legacy.getClass(), "useOnEntity", legacyconnector.vb1_7_3.net.minecraft.item.ItemStack.class,
-                    legacyconnector.vb1_7_3.net.minecraft.entity.LivingEntity.class).getDeclaringClass()
+            usesEntity = Declared.publicOwner(legacy.getClass(), "useOnEntity", legacyconnector.vb1_7_3.net.minecraft.item.ItemStack.class,
+                    legacyconnector.vb1_7_3.net.minecraft.entity.LivingEntity.class)
                     != legacyconnector.vb1_7_3.net.minecraft.item.Item.class;
         } catch (NoSuchMethodException e) {
             throw new IllegalStateException(e);
