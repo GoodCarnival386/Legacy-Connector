@@ -418,12 +418,11 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             if (context != ItemDisplayContext.HEAD && ItemBlockShapes.cube(block.getRenderType()) && legacyconnector.v1_6_4.net.minecraft.util.Ids.madeFor125(block)) {
                 pose.mulPose(Axis.YP.rotationDegrees(-90));
             }
-            int rgb = view.getItem().getColorFromItemStack(view, 0); // the hand set it; renderBlockAsItem its own only where the block has one
-            RenderContext.color((rgb >> 16 & 255) / 255.0F, (rgb >> 8 & 255) / 255.0F, (rgb & 255) / 255.0F, 1.0F);
             boolean blend = block.getRenderBlockPass() != 0;
             if (blend) {
                 RenderContext.pushAttrib(0x4100); // GL_COLOR_BUFFER_BIT and GL_DEPTH_BUFFER_BIT: blending, depth mask
-                legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthMask(false);
+                // 1.7's hand left the depth alone for a see-through block, the ones before wrote it
+                if (!legacyconnector.v1_6_4.net.minecraft.util.Ids.madeBefore17(block)) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthMask(false);
                 legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(3042);
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.glBlendFunc(770, 771, 1, 0);
             }

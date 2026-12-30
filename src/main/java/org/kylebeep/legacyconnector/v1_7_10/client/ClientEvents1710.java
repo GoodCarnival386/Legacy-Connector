@@ -239,12 +239,13 @@ public final class ClientEvents1710 {
             if (overridden) {
                 var stack = ir.itemToRender;
                 if (stack != null) {
-                    var custom = legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.getItemRenderer(
+                    var type = legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.mcc$form(
                             stack, legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED_FIRST_PERSON);
+                    var custom = legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.getItemRenderer(stack, type);
                     if (custom != null) {
                         RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
                         try {
-                            custom.renderItem(legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED_FIRST_PERSON, stack);
+                            custom.renderItem(type, stack);
                         } catch (RuntimeException | LinkageError ex) {
                             failed("hand-override", ex);
                         } finally {

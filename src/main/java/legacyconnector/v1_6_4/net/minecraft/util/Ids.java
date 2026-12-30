@@ -133,6 +133,14 @@ public final class Ids {
         return mod == null ? before16(content.getClass()) : java.util.Set.of("1.5.2", "1.4.7", "1.3.2", "1.2.5").contains(mod.version);
     }
 
+    /** The same for a mod for 1.6.4 or older. */
+    public static boolean madeBefore17(Object content) {
+        if (LOADER_VERSION.isEmpty()) return false;
+        var mod = constructedBy(content);
+        if (mod == null) mod = constructedIn(content);
+        return mod == null ? idEraClass(content.getClass()) : !"1.7.10".equals(mod.version);
+    }
+
     /** Whether a mod for Minecraft 1.2.5 made this block or item (such a mod is hosted as 1.4.7). */
     public static boolean madeFor125(Object content) {
         if (SOURCE_VERSION.isEmpty()) return false;

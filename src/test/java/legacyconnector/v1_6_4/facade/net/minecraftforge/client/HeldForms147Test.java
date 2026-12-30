@@ -25,6 +25,30 @@ class HeldForms147Test {
         @Override public void renderItem(ItemRenderType type, ItemStack stack, Object... data) {}
     }
 
+    @org.junit.jupiter.api.BeforeAll
+    static void boot() {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aModOf164WroteTheDepthOfASeeThroughBlock() throws ReflectiveOperationException {
+        var field = legacyconnector.v1_6_4.net.minecraft.util.Ids.class.getDeclaredField("LOADER_VERSION");
+        field.setAccessible(true);
+        var versions = (java.util.Map<Object, String>) field.get(null);
+        Object mods = getClass().getClassLoader();
+        String before = versions.get(mods);
+        try {
+            versions.remove(mods);
+            assertEquals(false, legacyconnector.v1_6_4.net.minecraft.util.Ids.madeBefore17(new Object[0].getClass()), "no such mod");
+            versions.put(mods, "1.6.4");
+            assertEquals(true, legacyconnector.v1_6_4.net.minecraft.util.Ids.madeBefore17(new Takes(Set.of())));
+        } finally {
+            if (before == null) versions.remove(mods);
+            else versions.put(mods, before);
+        }
+    }
+
     @Test
     void theFirstPersonAsksAsTheRenderersForgeDid() {
         org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
