@@ -3,7 +3,7 @@ package legacyconnector.v1_7_10.cpw.mods.fml.common;
 /** FML's mod load controller; coremod containers receive one when they register their event bus. */
 public class LoadController {
     /** FML's lifecycle bus (one for the game); the lifecycle posts its events to it too (see Loader's coremod buses). */
-    private static final org.kylebeep.legacyconnector.core.event.MasterBus MASTER =
+    private static final com.google.common.eventbus.EventBus MASTER =
             new org.kylebeep.legacyconnector.core.event.MasterBus(legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLEvent.class);
     private final com.google.common.eventbus.EventBus masterChannel = MASTER;
     /**
@@ -21,7 +21,7 @@ public class LoadController {
     }
 
     public static org.kylebeep.legacyconnector.core.event.MasterBus mcc$master() {
-        return MASTER;
+        return (org.kylebeep.legacyconnector.core.event.MasterBus) MASTER;
     }
 
     public LoadController() {
