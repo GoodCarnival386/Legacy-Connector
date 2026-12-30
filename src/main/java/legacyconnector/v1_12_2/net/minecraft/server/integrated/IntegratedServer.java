@@ -105,6 +105,11 @@ public class IntegratedServer extends legacyconnector.v1_12_2.net.minecraft.serv
     }
 
     public boolean isWorldIconSet() {
+        var running = mcc$server();
+        if (mcc$iconOf.get() != running) { // 1.12.2 made a new server for every world
+            mcc$iconOf = new java.lang.ref.WeakReference<>(running);
+            mcc$iconSet = false;
+        }
         if (!mcc$iconSet) {
             java.io.File f = getWorldIconFile();
             mcc$iconSet = f != null && f.isFile();
@@ -114,6 +119,7 @@ public class IntegratedServer extends legacyconnector.v1_12_2.net.minecraft.serv
 
     /** Once the world had its icon it stays so for this server. */
     private boolean mcc$iconSet;
+    private java.lang.ref.WeakReference<net.minecraft.server.MinecraftServer> mcc$iconOf = new java.lang.ref.WeakReference<>(null);
 
     /** The mode the world was made with; {@code setGameType} changes the mode of new players only. */
     @Override

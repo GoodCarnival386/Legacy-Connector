@@ -257,7 +257,6 @@ public class Library {
     public void play(Source source) {
         if (source == null) return;
         if (source.active()) source.play(source.channel);
-        else if (source.toLoop) source.toPlay = true; // heard once it is activated
     }
 
     public void stop(String name) {

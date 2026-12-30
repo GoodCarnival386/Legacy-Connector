@@ -246,10 +246,13 @@ public class PlayerControllerMP {
         return m != null && local() != null && m.sameDestroyTarget(new net.minecraft.core.BlockPos(x, y, z));
     }
 
-    /** Whether the inventory key opens the ridden animal's inventory, which the server shows, instead of the player's own. */
+    /** Whether the inventory key opens the ridden animal's inventory, which the server shows, instead of the player's own: on every horse, a mod's own too. */
     public boolean isRidingHorse() {
-        var m = mode();
-        return m != null && local() != null && m.isServerControlledInventory();
+        var local = local();
+        if (local == null || !local.isPassenger()) return false;
+        return local.getVehicle() instanceof net.minecraft.world.entity.animal.horse.AbstractHorse
+                || local.getVehicle() instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost host
+                        && host.mcc$legacy() instanceof legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityHorse;
     }
 
     /** Phantom: the game. */

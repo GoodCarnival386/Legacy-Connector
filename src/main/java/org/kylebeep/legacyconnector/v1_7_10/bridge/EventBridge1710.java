@@ -2073,14 +2073,11 @@ public final class EventBridge1710 {
         var filled = legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidContainerRegistry.fillFluidContainer(
                 new legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidStack(fluid, 1000),
                 new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.bucket));
-        if (filled == null) return;
+        if (filled == null || fluidBlock != null && !mcc$givesABucket(fluidBlock, world, x, y, z)) return;
         var player = e.getEntity();
         var level = e.getLevel();
         if (!level.isClientSide) {
-            if (fluidBlock != null) {
-                if (!fluidBlock.canDrain(world, x, y, z)) return;
-                fluidBlock.drain(world, x, y, z, true);
-            }
+            if (fluidBlock != null) fluidBlock.drain(world, x, y, z, true);
             if (BlockBridge.legacyBlock(level.getBlockState(new net.minecraft.core.BlockPos(x, y, z))) == block) world.setBlockToAir(x, y, z);
             level.playSound(null, player.getX(), player.getY(), player.getZ(), net.minecraft.sounds.SoundEvents.BUCKET_FILL,
                     net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -2093,5 +2090,12 @@ public final class EventBridge1710 {
         inHand.shrink(1);
         if (inHand.isEmpty()) player.setItemInHand(e.getHand(), modern);
         else if (!player.getInventory().add(modern)) player.drop(modern, false);
+    }
+
+    /** Whether the block holds a whole bucket: a finite fluid can always be drained, its lowest layer of an eighth too. */
+    static boolean mcc$givesABucket(legacyconnector.v1_7_10.net.minecraftforge.fluids.IFluidBlock block, World world, int x, int y, int z) {
+        if (!block.canDrain(world, x, y, z)) return false;
+        var drained = block.drain(world, x, y, z, false);
+        return drained != null && drained.amount >= 1000;
     }
 }

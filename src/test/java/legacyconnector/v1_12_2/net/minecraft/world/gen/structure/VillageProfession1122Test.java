@@ -38,4 +38,33 @@ class VillageProfession1122Test {
         assertSame(butcher, new Church().chooseForgeProfession(0, butcher));
         assertSame(VillagerRegistry.getById(2), new Church().chooseForgeProfession(1, butcher));
     }
+
+    /** All of its villagers are butchers. */
+    public static final class Butchery extends House {
+        @Override
+        public int chooseProfession(int count, int profession) {
+            return 4;
+        }
+    }
+
+    /** 1.12.2 sets the piece's answer whatever it is, also when the villager happened to be just that already. */
+    @Test
+    void theAnswerCountsWhateverTheVillagerWasBefore() {
+        var all = VillagerRegistry.mcc$professions();
+        boolean same = false;
+        for (int seed = 0; seed < 50; seed++) {
+            var before = all.get(new Random(seed).nextInt(all.size()));
+            same |= before == VillagerRegistry.getById(4);
+            assertSame(VillagerRegistry.getById(4), new Butchery().mcc$professionOf(0, new Random(seed)));
+            assertSame(before, new House().mcc$professionOf(0, new Random(seed)));
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(same, "none of the seeds gave a butcher");
+    }
+
+    @Test
+    void aZombieVillagesPieceIsToldOfAFarmer() {
+        var house = new House();
+        house.isZombieInfested = true;
+        assertSame(VillagerRegistry.getById(0), house.mcc$professionOf(0, new Random(1)));
+    }
 }

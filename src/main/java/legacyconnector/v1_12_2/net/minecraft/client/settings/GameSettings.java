@@ -307,9 +307,11 @@ public class GameSettings {
                 if (pack != null && pack.isRequired()) ids.add(id);
             }
             if (names != null) {
+                var always = java.util.Set.copyOf(ids);
                 for (String name : names) {
                     String id = repo.getPack("file/" + name) != null ? "file/" + name : name;
-                    if (!ids.contains(id)) ids.add(id);
+                    // a name may be there twice for a moment: two entries change places one after the other
+                    if (!always.contains(id)) ids.add(id);
                 }
             }
             mc().options.resourcePacks = ids;

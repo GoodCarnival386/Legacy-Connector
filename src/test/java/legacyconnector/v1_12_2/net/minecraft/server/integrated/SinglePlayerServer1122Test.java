@@ -194,4 +194,19 @@ class SinglePlayerServer1122Test {
             worlds.remove(level);
         }
     }
+
+    /** The next world has a server of its own, and no icon yet. */
+    @Test
+    void theNextWorldIsAskedAnew(@TempDir Path other) throws Exception {
+        var server = new IntegratedServer();
+        try (var running = new FakeRunningServer1122()) {
+            running.worldFolder(other);
+            Files.write(other.resolve("icon.png"), new byte[] {1});
+            assertTrue(server.isWorldIconSet());
+        }
+        try (var running = new FakeRunningServer1122()) {
+            running.worldFolder(other.resolve("next"));
+            assertFalse(server.isWorldIconSet());
+        }
+    }
 }

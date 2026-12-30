@@ -47,4 +47,27 @@ class HudFields1122Test {
     void theHudHasASubtitleOverlay() {
         assertNotNull(GuiIngame.mcc$INSTANCE.overlaySubtitle);
     }
+
+    /** 1.12.2 takes one thing a call: the title, else the subtitle, else the times. */
+    @Test
+    void aCallSetsTheTitleOrTheSubtitleOrTheTimes() throws Exception {
+        try (RunningGame game = new RunningGame()) {
+            withHud(game);
+            GuiIngame.mcc$INSTANCE.displayTitle("Hello", "World", 1, 2, 3);
+            assertEquals("Hello", GuiIngame.mcc$get$displayedTitle(null));
+            assertEquals("", GuiIngame.mcc$get$displayedSubTitle(null));
+            assertEquals(0, time(game));
+            GuiIngame.mcc$INSTANCE.displayTitle(null, "World", 1, 2, 3);
+            assertEquals("World", GuiIngame.mcc$get$displayedSubTitle(null));
+            assertEquals(0, time(game));
+            GuiIngame.mcc$INSTANCE.displayTitle(null, null, 1, 2, 3);
+            assertEquals(2, time(game));
+        }
+    }
+
+    private static int time(RunningGame game) throws ReflectiveOperationException {
+        var stay = net.minecraft.client.gui.Gui.class.getDeclaredField("titleStayTime");
+        stay.setAccessible(true);
+        return stay.getInt(game.minecraft.gui);
+    }
 }

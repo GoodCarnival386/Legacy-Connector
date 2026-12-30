@@ -143,4 +143,27 @@ class ModDataFixesAtLoad1122Test {
         var player = player();
         assertSame(player, new CompoundDataFixer().process(FixTypes.PLAYER, player));
     }
+
+    /** Up to 1.10.2 the game's entities were ItemFrame and Zombie, a mod's was modid.Name: only the game's own have the game's keys. */
+    @Test
+    void theOldNamesOfTheGamesEntitiesAreKnown() {
+        for (String id : new String[] {"minecraft:item_frame", "ItemFrame", "lc_test.Frame", "lc_test:frame"}) {
+            var frame = saved(0);
+            frame.setString("id", id);
+            frame.setTag("Item", item("lc_test:old"));
+            boolean games = !id.startsWith("lc_test");
+            assertEquals(games ? "lc_test:new" : "lc_test:old", items().process(FixTypes.ENTITY, frame).getCompoundTag("Item").getString("id"), id);
+        }
+        for (String id : new String[] {"minecraft:villager", "Villager"}) {
+            var recipe = new NBTTagCompound();
+            recipe.setTag("sell", item("lc_test:old"));
+            var offers = new NBTTagCompound();
+            offers.setTag("Recipes", listOf(recipe));
+            var villager = saved(0);
+            villager.setString("id", id);
+            villager.setTag("Offers", offers);
+            var out = items().process(FixTypes.ENTITY, villager).getCompoundTag("Offers").getTagList("Recipes", 10).getCompoundTagAt(0);
+            assertEquals("lc_test:new", out.getCompoundTag("sell").getString("id"), id);
+        }
+    }
 }

@@ -344,4 +344,196 @@ class DataFix1122Test {
             assertEquals(2, versions.getInt("lc_test"));
         }
     }
+
+    /** {@code lc_mod} in version 2: its first fix counts, on the tile and on what it holds, the second one throws while {@code broken}. */
+    private static CompoundDataFixer twoSteps(boolean[] broken) {
+        OriginalIds.onServerStopped();
+        var fixer = new CompoundDataFixer();
+        var mod = fixer.init("lc_mod", 2);
+        for (FixTypes type : new FixTypes[] {FixTypes.BLOCK_ENTITY, FixTypes.ENTITY, FixTypes.ITEM_INSTANCE}) {
+            mod.registerFix(type, fix(1, c -> c.setInteger("one", c.getInteger("one") + 1)));
+        }
+        mod.registerFix(FixTypes.ITEM_INSTANCE, fix(2, c -> {
+            if (broken[0]) throw new IllegalStateException("test");
+            c.setInteger("two", c.getInteger("two") + 1);
+        }));
+        fixer.init("lc_other", 1).registerFix(FixTypes.BLOCK_ENTITY, fix(1, c -> c.setInteger("other", c.getInteger("other") + 1)));
+        fixer.registerVanillaWalker(FixTypes.BLOCK_ENTITY, (f, c, v) -> DataFixesManager.processInventory(f, c, v, "Items"));
+        return fixer;
+    }
+
+    private static CompoundTag versions(Object... entries) {
+        var forge = new CompoundTag();
+        for (int i = 0; i < entries.length; i += 2) forge.putInt((String) entries[i], (Integer) entries[i + 1]);
+        var out = new CompoundTag();
+        out.put("ForgeDataVersion", forge);
+        return out;
+    }
+
+    private static CompoundTag held(CompoundTag tile) {
+        return tile.getList("Items", 10).getCompound(0);
+    }
+
+    /** Forge's failed load was never written back: the data keeps the version it had for that mod, and each of its fixes runs once when they can. */
+    @Test
+    void aFixThatThrewIsTriedAgain() {
+        for (int from : new int[] {-1, 0}) {
+            boolean[] broken = {true};
+            var fixer = twoSteps(broken);
+            var saved = tile("lc_test:new");
+            var holder = from < 0 ? versions("lc_other", 0) : versions("lc_mod", from, "lc_other", 0);
+            var host = new Object();
+            var read = DataFix1122.tile(fixer, saved, holder, REGISTERED, host);
+            assertFalse(read.contains("one"), "the item's fix threw: none of the mod's counts on the tile that holds it");
+            assertFalse(held(read).contains("one"));
+            assertEquals(1, read.getInt("other"));
+            assertFalse(read.contains(CompoundDataFixer.HELD));
+
+            var next = new CompoundTag();
+            DataFix1122.stamp(fixer, next, host);
+            var written = next.getCompound("ForgeDataVersion");
+            assertEquals(from >= 0, written.contains("lc_mod"));
+            assertEquals(Math.max(from, 0), written.getInt("lc_mod"));
+            assertEquals(1, written.getInt("lc_other"));
+            assertEquals(1343, written.getInt("minecraft"));
+
+            broken[0] = false;
+            var fixed = DataFix1122.tile(fixer, read, next, REGISTERED, host);
+            assertEquals(1, fixed.getInt("one"));
+            assertEquals(1, held(fixed).getInt("one"));
+            assertEquals(1, held(fixed).getInt("two"));
+            assertEquals(1, fixed.getInt("other"));
+            var last = new CompoundTag();
+            DataFix1122.stamp(fixer, last, host);
+            assertEquals(2, last.getCompound("ForgeDataVersion").getInt("lc_mod"));
+            assertSame(fixed, DataFix1122.tile(fixer, fixed, last, REGISTERED, host));
+        }
+    }
+
+    @Test
+    void anEntityOfAFixThatThrewKeepsItsVersionToo() {
+        OriginalIds.onServerStopped();
+        var fixer = new CompoundDataFixer();
+        fixer.init("lc_mod", 3).registerFix(FixTypes.ENTITY, fix(3, c -> {
+            throw new IllegalStateException("test");
+        }));
+        var host = new Object();
+        var saved = versions("lc_mod", 2);
+        saved.putInt("Mood", 4);
+        var read = DataFix1122.entity(fixer, saved, "lc_mod:cow", host);
+        assertEquals(4, read.getInt("Mood"));
+        assertFalse(read.contains(CompoundDataFixer.HELD));
+        var next = new CompoundTag();
+        DataFix1122.stamp(fixer, next, host);
+        assertEquals(2, next.getCompound("ForgeDataVersion").getInt("lc_mod"));
+        DataFix1122.forget(host);
+        DataFix1122.stamp(fixer, next, host);
+        assertEquals(3, next.getCompound("ForgeDataVersion").getInt("lc_mod"));
+    }
+
+    private static CompoundTag originalChunk(CompoundTag versions, CompoundTag... tiles) {
+        var list = new ListTag();
+        for (var tile : tiles) list.add(tile);
+        var level = new CompoundTag();
+        level.put("TileEntities", list);
+        var chunk = versions.copy();
+        chunk.put("Level", level);
+        chunk.putInt("DataVersion", 1343);
+        return chunk;
+    }
+
+    @Test
+    void anOriginalChunksTileKeepsTheVersionOfAFixThatThrew() {
+        boolean[] broken = {true};
+        var fixer = twoSteps(broken);
+        var chunk = originalChunk(versions("lc_mod", 0, "lc_other", 1), tile("lc_test:new"));
+        var read = DataFix1122.original(fixer, FixTypes.CHUNK, chunk).getCompound("Level").getList("TileEntities", 10).getCompound(0);
+        var hosted = new CompoundTag();
+        hosted.put("legacy", read);
+        DataFix1122.fixed(fixer, hosted);
+        assertEquals(tile("lc_test:new"), hosted.getCompound("legacy"));
+        assertEquals(0, hosted.getCompound("ForgeDataVersion").getInt("lc_mod"));
+        assertTrue(hosted.getCompound("ForgeDataVersion").contains("lc_mod"));
+        broken[0] = false;
+        var fixed = DataFix1122.tile(fixer, hosted.getCompound("legacy"), hosted, REGISTERED);
+        assertEquals(1, held(fixed).getInt("two"));
+        assertEquals(1, fixed.getInt("one"));
+    }
+
+    /** What an item carries has nobody who would take the mark out. */
+    @Test
+    void onlyTileEntitiesAndEntitiesAreMarked() {
+        var fixer = twoSteps(new boolean[] {true});
+        var box = new CompoundTag();
+        box.putString("id", "minecraft:red_shulker_box");
+        var tag = new CompoundTag();
+        tag.put("BlockEntityTag", tile("minecraft:shulker_box"));
+        box.put("tag", tag);
+        box.putInt("DataVersion", 1343);
+        var out = DataFix1122.original(fixer, FixTypes.ITEM_INSTANCE, box);
+        assertFalse(out.toString().contains(CompoundDataFixer.HELD), out.toString());
+    }
+
+    @Test
+    void whoRidesAnEntityIsMarkedWithIt() {
+        OriginalIds.onServerStopped();
+        var fixer = new CompoundDataFixer();
+        fixer.init("lc_mod", 1).registerFix(FixTypes.ENTITY, fix(1, c -> {
+            throw new IllegalStateException("test");
+        }));
+        var pig = new CompoundTag();
+        pig.putString("id", "minecraft:pig");
+        var riders = new ListTag();
+        var rider = new CompoundTag();
+        rider.putString("id", "lc_mod:rider");
+        riders.add(rider);
+        pig.put("Passengers", riders);
+        pig.putInt("DataVersion", 1343);
+        var out = DataFix1122.original(fixer, FixTypes.ENTITY, pig).getList("Passengers", 10).getCompound(0);
+        DataFix1122.fixed(fixer, out);
+        assertFalse(out.getCompound("ForgeDataVersion").contains("lc_mod"), out.toString());
+        assertFalse(out.contains(CompoundDataFixer.HELD));
+    }
+
+    /** Set aside while its mod is missing: the fixes the chunk had already been through do not run when the mod is back. */
+    @Test
+    void aMissingModsDataKeepsTheVersionOfItsChunk() {
+        for (boolean anotherFixer : new boolean[] {false, true}) {
+            OriginalIds.onServerStopped();
+            var then = new CompoundDataFixer();
+            if (anotherFixer) then.init("lc_other", 5).registerFix(FixTypes.BLOCK_ENTITY, fix(5, c -> c.setInteger("other", c.getInteger("other") + 1)));
+            var chunk = originalChunk(versions("lc_missing", 3, "lc_other", 4), tile("lc_missing:tile"));
+            var kept = DataFix1122.original(then, FixTypes.CHUNK, chunk).getCompound("Level").getList("TileEntities", 10).getCompound(0).copy();
+            DataFix1122.setAside(then, kept, chunk);
+            assertEquals(3, kept.getCompound("ForgeDataVersion").getInt("lc_missing"));
+            assertEquals(anotherFixer ? 5 : 4, kept.getCompound("ForgeDataVersion").getInt("lc_other"));
+
+            for (int version : new int[] {3, 4}) {
+                var now = new CompoundDataFixer();
+                var back = now.init("lc_missing", version);
+                for (int i = 1; i <= version; i++) {
+                    int step = i;
+                    back.registerFix(FixTypes.BLOCK_ENTITY, fix(step, c -> c.setString("ran", c.getString("ran") + step)));
+                }
+                var hosted = new CompoundTag();
+                hosted.put("legacy", kept.copy());
+                DataFix1122.asOf(hosted, kept);
+                var read = DataFix1122.tile(now, hosted.getCompound("legacy"), hosted, REGISTERED);
+                assertEquals(version == 3 ? "" : "4", read.getString("ran"));
+            }
+        }
+    }
+
+    /** Forge wrote the versions always, so a mod's first fix, which comes with an update, finds data that is behind it. */
+    @Test
+    void aFixerThatComesWithAnUpdateFindsTheOldData() {
+        OriginalIds.onServerStopped();
+        var host = new Object();
+        var saved = new CompoundTag();
+        DataFix1122.stamp(new CompoundDataFixer(), saved, host);
+        assertEquals(1343, saved.getCompound("ForgeDataVersion").getInt("minecraft"));
+        var updated = new CompoundDataFixer();
+        updated.init("lc_test", 1).registerFix(FixTypes.BLOCK_ENTITY, fix(1, c -> c.setString("fixed", "yes")));
+        assertEquals("yes", DataFix1122.tile(updated, tile("lc_test:new"), saved, REGISTERED, host).getString("fixed"));
+    }
 }

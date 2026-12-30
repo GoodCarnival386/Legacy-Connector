@@ -654,7 +654,7 @@ public abstract class EntityLiving extends EntityLivingBase {
         if (!org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesMore1122.pickupKeepsDespawn(stack)) mcc$set$persistenceRequired(this, true);
         m.onItemPickup(ie);
         onItemPickup(itemEntity, count);
-        itemEntity.setDead();
+        itemEntity.mcc$taken();
     }
 
     /** Whether the item on the ground takes the place of the one in the slot. */
@@ -711,6 +711,7 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     /** The host's call of the protected {@link #updateEquipmentIfNeeded}. */
     public void mcc$pickUp(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem item) {
+        if (Entity.mcc$get$isDead(item)) return; // onLivingUpdate passed over dead items; a mod's own one is still in the world until the tick ends
         updateEquipmentIfNeeded(item);
     }
 

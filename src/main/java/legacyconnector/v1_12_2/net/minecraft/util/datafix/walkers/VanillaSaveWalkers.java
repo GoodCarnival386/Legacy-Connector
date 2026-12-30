@@ -46,12 +46,12 @@ public final class VanillaSaveWalkers {
             list(f, c, "Passengers", FixTypes.ENTITY, v);
             // the game's own entities only: a mod's entity is walked when the mod registered a walker for it
             String id = c.getString("id");
-            if (!id.startsWith("minecraft:")) return c;
+            if (!ofTheGame(id)) return c;
             for (String key : new String[] {"ArmorItems", "HandItems", "Items", "Inventory"}) DataFixesManager.processInventory(f, c, v, key);
             for (String key : new String[] {"Item", "SaddleItem", "ArmorItem", "FireworksItem", "Potion"}) DataFixesManager.processItemStack(f, c, v, key);
-            if (id.equals("minecraft:spawner_minecart")) spawner(f, c, v);
+            if (id.equals("minecraft:spawner_minecart") || id.equals("MinecartSpawner")) spawner(f, c, v);
             // EntityVillager$1
-            if (id.equals("minecraft:villager") && c.hasKey("Offers", 10)) {
+            if ((id.equals("minecraft:villager") || id.equals("Villager")) && c.hasKey("Offers", 10)) {
                 NBTTagCompound offers = c.getCompoundTag("Offers");
                 if (offers.hasKey("Recipes", 9)) {
                     NBTTagList recipes = offers.getTagList("Recipes", 10);
@@ -90,6 +90,11 @@ public final class VanillaSaveWalkers {
             nbt(f, c, "blocks", FixTypes.BLOCK_ENTITY, v);
             return c;
         });
+    }
+
+    /** Up to 1.10.2 the game's own entities had plain names ({@code ItemFrame}), and mods' were {@code modid.Name}. */
+    private static boolean ofTheGame(String id) {
+        return id.startsWith("minecraft:") || !id.isEmpty() && id.indexOf(':') < 0 && id.indexOf('.') < 0;
     }
 
     /** The tile entity of the game's own container items, or null. */

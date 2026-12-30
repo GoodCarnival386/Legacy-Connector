@@ -73,7 +73,8 @@ public class NetworkRegistry {
     }
 
     public FMLEmbeddedChannel getChannel(String name, legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.Side side) {
-        return channels.get(side).get(name);
+        FMLEmbeddedChannel made = channels.get(side).get(name);
+        return made != null ? made : org.kylebeep.legacyconnector.v1_12_2.bridge.NetworkBridge1122.pipeline(name, side);
     }
 
     /** The names of every mod channel. */

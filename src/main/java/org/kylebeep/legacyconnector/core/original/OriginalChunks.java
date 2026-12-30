@@ -316,7 +316,7 @@ public final class OriginalChunks {
             if (hosted != null) {
                 for (OriginalLane lane : lanes()) lane.fixed(hosted);
                 blockEntities.add(hosted);
-            } else unplacedTiles.add(setAside(tile));
+            } else unplacedTiles.add(setAside(tile, chunk));
         }
         upgraded.put("block_entities", blockEntities);
         if (parts.stacks > 0) {
@@ -332,7 +332,7 @@ public final class OriginalChunks {
             }
             LOG.warn("The entity {} at {} of the original world has no host here; its data is kept", entity.getString("id"),
                     entity.getList("Pos", Tag.TAG_DOUBLE));
-            entities.add(setAside(entity));
+            entities.add(setAside(entity, chunk));
         }
         if (!placedEntities.isEmpty()) upgraded.put("entities", placedEntities);
         CompoundTag kept = new CompoundTag();
@@ -348,10 +348,10 @@ public final class OriginalChunks {
         if (!list.isEmpty()) to.put(key, list);
     }
 
-    /** What is kept of a tile entity or entity without a host, with the data versions it was fixed to. */
-    private static CompoundTag setAside(CompoundTag data) {
+    /** What is kept of a tile entity or entity without a host, with the data versions it was fixed to, or saved with. */
+    private static CompoundTag setAside(CompoundTag data, CompoundTag chunk) {
         CompoundTag out = data.copy();
-        for (OriginalLane lane : lanes()) lane.fixed(out);
+        for (OriginalLane lane : lanes()) lane.setAside(out, chunk);
         return out;
     }
 

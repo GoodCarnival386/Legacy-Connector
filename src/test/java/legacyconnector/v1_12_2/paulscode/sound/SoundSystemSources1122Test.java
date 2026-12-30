@@ -174,4 +174,32 @@ class SoundSystemSources1122Test {
         system.activate(NAME);
         assertTrue(engine.playing(source()), "the loop resumes without another play call");
     }
+
+    /** paulscode's Source.stop and Source.pause take the mark back. */
+    @Test
+    void aCulledLoopThatWasStoppedOrPausedStaysSilent() {
+        for (boolean pause : new boolean[] {false, true}) {
+            system.newSource(false, NAME, url, "sound.ogg", true, 0, 0, 0, 0, 0);
+            system.play(NAME);
+            system.cull(NAME);
+            assertTrue(source().toPlay);
+            if (pause) source().pause();
+            else source().stop();
+            assertFalse(source().toPlay);
+            system.activate(NAME);
+            assertFalse(engine.playing(source()), pause ? "paused" : "stopped");
+            system.removeSource(NAME);
+        }
+    }
+
+    /** Library.play does nothing at all with a source that is not active: the loop is not started later either. */
+    @Test
+    void aLoopPlayedWhileCulledStaysSilent() {
+        system.newSource(false, NAME, url, "sound.ogg", true, 0, 0, 0, 0, 0);
+        system.cull(NAME);
+        system.play(NAME);
+        assertFalse(source().toPlay);
+        system.activate(NAME);
+        assertFalse(engine.playing(source()));
+    }
 }

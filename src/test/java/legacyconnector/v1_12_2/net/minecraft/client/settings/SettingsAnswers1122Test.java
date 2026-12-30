@@ -247,4 +247,18 @@ class SettingsAnswers1122Test {
             assertEquals(0, clicks.getInt(modern));
         }
     }
+
+    /** A pack menu changes the places of two packs by setting one entry after the other: for a moment one of them is there twice. */
+    @Test
+    void twoPacksChangePlaces() throws Exception {
+        try (var game = new RunningGame()) {
+            var repository = Allocated.of(PackRepository.class);
+            Allocated.set(repository, PackRepository.class, "available", new HashMap<>(Map.of("file/x.zip", optional(), "file/y.zip", optional())));
+            Allocated.set(game.minecraft, net.minecraft.client.Minecraft.class, "resourcePackRepository", repository);
+            game.minecraft.options.resourcePacks = new ArrayList<>(List.of("file/x.zip", "file/y.zip"));
+            var settings = Allocated.of(GameSettings.class);
+            java.util.Collections.swap(GameSettings.mcc$get$resourcePacks(settings), 0, 1);
+            assertEquals(List.of("file/y.zip", "file/x.zip"), game.minecraft.options.resourcePacks);
+        }
+    }
 }

@@ -152,7 +152,7 @@ public final class MixedViews1122 {
         NBTTagCompound tag = new NBTTagCompound();
         forward(view, "writing the NBT of", () -> view.mcc$writeEntityToNBT(tag));
         if (!tag.mcc$modern().isEmpty()) {
-            org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.stamp(tag.mcc$modern());
+            org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.stamp(tag.mcc$modern(), view);
             modern.getPersistentData().put(NBT_KEY, tag.mcc$modern());
         }
     }

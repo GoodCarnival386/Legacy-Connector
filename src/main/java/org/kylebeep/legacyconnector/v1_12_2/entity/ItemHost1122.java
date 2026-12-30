@@ -462,7 +462,7 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
             legacy.mcc$writeEntityToNBT(new NBTTagCompound(tag));
             legacy.mcc$writeCaps(new NBTTagCompound(tag));
         }, legacy, net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(getType()), blockPosition().toShortString());
-        org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.stamp(tag);
+        org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.stamp(tag, legacy);
     }
 
     @Override

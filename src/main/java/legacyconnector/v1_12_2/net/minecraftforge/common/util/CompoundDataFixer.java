@@ -23,12 +23,18 @@ import org.slf4j.LoggerFactory;
  * Forge's data fixer: vanilla's fixes and walkers plus each mod's own fixes, run for data saved with an older version of that mod (the versions
  * are kept in the data's {@code ForgeDataVersion} tag). As in Forge the versions of the outer data also count for everything a walker reaches.
  *
- * <p>Unlike Forge's, a mod's fix or walker that throws does not fail the load: what it was given stays as it was. {@link #process(IFixType,
- * NBTTagCompound)} never changes the compound it is given; it hands that one back when there is nothing to do.
+ * <p>Unlike Forge's, a mod's fix or walker that throws does not fail the load: what it was given stays as it was. For a tile entity or entity that
+ * is all it holds: none of that mod's fixes counts there, and {@link #HELD} says so, for Forge never wrote such data back under the new version.
+ * {@link #process(IFixType, NBTTagCompound)} never changes the compound it is given; it hands that one back when there is nothing to do.
  */
 public class CompoundDataFixer extends DataFixer {
     public static final CompoundDataFixer INSTANCE = new CompoundDataFixer();
     public static final String VERSIONS = "ForgeDataVersion";
+    /**
+     * In a tile entity or entity that comes out of {@link #process}, by itself or in its chunk: the mods of whom a fix threw on it, with the version its
+     * data still has for each. What an item, a player or a structure template carries is not marked: nobody would take the mark out there.
+     */
+    public static final String HELD = "legacyconnector:held_versions";
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/DataFix");
     private static final AtomicInteger FAILURES = new AtomicInteger();
     private final Map<String, ModFixs> modFixers = new LinkedHashMap<>();
@@ -84,33 +90,61 @@ public class CompoundDataFixer extends DataFixer {
     public NBTTagCompound process(IFixType type, NBTTagCompound compound) {
         if (!active) return compound;
         int vanilla = compound.hasKey("DataVersion", 99) ? compound.getInteger("DataVersion") : -1;
-        Map<String, Integer> versions = versions(compound);
-        IDataFixer nested = new IDataFixer() {
-            @Override
-            public NBTTagCompound process(IFixType t, NBTTagCompound c, int versionIn) {
-                return run(this, t, c, vanilla, versions);
-            }
-        };
-        return run(nested, type, compound, vanilla, versions);
+        boolean marked = type == FixTypes.CHUNK || type == FixTypes.BLOCK_ENTITY || type == FixTypes.ENTITY;
+        return run(type, compound, vanilla, versions(compound), null, marked);
+    }
+
+    /**
+     * {@code held}: the mods whose fixes threw somewhere in the tile entity or entity that is being fixed, null outside of one. It is fixed anew without
+     * those, from what it was, so that no fix of theirs has run on a part of it and runs there again when they are tried the next time.
+     */
+    private NBTTagCompound run(IFixType type, NBTTagCompound compound, int vanilla, Map<String, Integer> versions, Map<String, Integer> held, boolean marked) {
+        if (held != null || type != FixTypes.BLOCK_ENTITY && type != FixTypes.ENTITY) return pass(type, compound, vanilla, versions, held, marked);
+        Map<String, Integer> threw = new LinkedHashMap<>();
+        while (true) {
+            int before = threw.size();
+            NBTTagCompound fixed = pass(type, compound, vanilla, versions, threw, marked);
+            if (threw.size() > before) continue;
+            if (threw.isEmpty() || !marked) return fixed;
+            if (fixed == compound) fixed = compound.copy();
+            net.minecraft.nbt.CompoundTag kept = new net.minecraft.nbt.CompoundTag();
+            threw.forEach(kept::putInt);
+            mark(fixed.mcc$modern(), kept);
+            return fixed;
+        }
+    }
+
+    /** Whoever rides it is fixed with it, and becomes an entity of its own again when it is read. */
+    private static void mark(net.minecraft.nbt.CompoundTag data, net.minecraft.nbt.CompoundTag kept) {
+        data.put(HELD, kept.copy());
+        net.minecraft.nbt.ListTag riders = data.getList("Passengers", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < riders.size(); i++) mark(riders.getCompound(i), kept);
+        if (data.contains("Riding", net.minecraft.nbt.Tag.TAG_COMPOUND)) mark(data.getCompound("Riding"), kept);
     }
 
     /** Forge's order: vanilla first, then the mods; each that is behind runs its fixes and then the type's walkers. */
-    private NBTTagCompound run(IDataFixer nested, IFixType type, NBTTagCompound compound, int vanilla, Map<String, Integer> versions) {
+    private NBTTagCompound pass(IFixType type, NBTTagCompound compound, int vanilla, Map<String, Integer> versions, Map<String, Integer> held, boolean marked) {
+        IDataFixer nested = new IDataFixer() {
+            @Override
+            public NBTTagCompound process(IFixType t, NBTTagCompound c, int versionIn) {
+                return run(t, c, vanilla, versions, held, marked);
+            }
+        };
         if (vanilla < VERSION) {
-            compound = fix(compound, fixesOf(type), vanilla, "minecraft", type);
+            compound = fix(compound, fixesOf(type), vanilla, "minecraft", type, null);
             compound = walk(nested, type, compound, vanilla);
         }
         for (ModFixs mod : mods()) {
             int saved = versions.getOrDefault(mod.mod, -1);
-            if (saved >= mod.version) continue;
-            compound = fix(compound, mod.getFixes(type), saved, mod.mod, type);
+            if (saved >= mod.version || held != null && held.containsKey(mod.mod)) continue;
+            compound = fix(compound, mod.getFixes(type), saved, mod.mod, type, held);
             compound = walk(nested, type, compound, vanilla);
         }
         return compound;
     }
 
     /** One mod's fixes newer than {@code saved}, on a copy: when one of them throws, none of them counts, as each expects the one before it. */
-    private static NBTTagCompound fix(NBTTagCompound data, List<IFixableData> fixes, int saved, String mod, IFixType type) {
+    private static NBTTagCompound fix(NBTTagCompound data, List<IFixableData> fixes, int saved, String mod, IFixType type, Map<String, Integer> held) {
         if (fixes.isEmpty()) return data;
         try {
             NBTTagCompound work = null;
@@ -121,6 +155,7 @@ public class CompoundDataFixer extends DataFixer {
             return work != null ? work : data;
         } catch (RuntimeException | LinkageError | StackOverflowError | AssertionError e) {
             failed("a data fix of " + mod, type, e);
+            if (held != null) held.put(mod, saved);
             return data;
         }
     }
@@ -157,7 +192,7 @@ public class CompoundDataFixer extends DataFixer {
      */
     public NBTTagCompound mcc$renamed(IFixType type, NBTTagCompound compound) {
         for (ModFixs mod : mods()) {
-            NBTTagCompound out = fix(compound, mod.getFixes(type), -1, mod.mod, type);
+            NBTTagCompound out = fix(compound, mod.getFixes(type), -1, mod.mod, type, null);
             if (out != compound && !out.getString("id").equals(compound.getString("id"))) compound = out;
         }
         return compound;

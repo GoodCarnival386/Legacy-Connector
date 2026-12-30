@@ -54,10 +54,24 @@ class MixinGapRepairsTest {
     }
 
     @Test
-    void theRecipeFilesAreReadOnce() {
-        CraftingHelper.loadRecipes(false);
-        CraftingHelper.loadRecipes(true);
-        CraftingHelper.mcc$readRecipeFiles();
+    void theRecipeFilesAreReadOnce() throws Exception {
+        var read = CraftingHelper.class.getDeclaredField("mcc$recipeFilesRead");
+        read.setAccessible(true);
+        read.set(null, false);
+        var loader = legacyconnector.v1_12_2.net.minecraftforge.fml.common.Loader.instance();
+        var before = loader.activeModContainer();
+        var mod = new legacyconnector.v1_12_2.net.minecraftforge.fml.common.MinecraftDummyContainer("1.12.2");
+        try {
+            loader.setActiveModContainer(mod);
+            CraftingHelper.loadRecipes(false);
+            assertTrue(read.getBoolean(null));
+            org.junit.jupiter.api.Assertions.assertNull(loader.activeModContainer(), "the files are read for no mod in particular");
+            loader.setActiveModContainer(mod);
+            CraftingHelper.loadRecipes(true);
+            org.junit.jupiter.api.Assertions.assertSame(mod, loader.activeModContainer(), "the second call does nothing");
+        } finally {
+            loader.setActiveModContainer(before);
+        }
     }
 
     @Test

@@ -1740,7 +1740,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             legacy.mcc$writeEntityToNBT(new NBTTagCompound(tag));
             legacy.mcc$writeCaps(new NBTTagCompound(tag));
         }, legacy, net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(getType()), blockPosition().toShortString());
-        org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.stamp(tag);
+        org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.stamp(tag, legacy);
         // a legacy owned entity (tameable) also exposes its owner the modern way: "Owner" as a UUID int array, as vanilla tameables save it
         UUID owner = getOwnerUUID();
         if (owner != null && !tag.contains("Owner")) tag.putUUID("Owner", owner);

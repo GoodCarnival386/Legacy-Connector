@@ -42,7 +42,12 @@ public final class OriginalBlocks1122 implements OriginalLane {
 
     @Override
     public void fixed(CompoundTag hosted) {
-        DataFix1122.stamp(hosted);
+        DataFix1122.fixed(hosted);
+    }
+
+    @Override
+    public void setAside(CompoundTag kept, CompoundTag chunk) {
+        DataFix1122.setAside(kept, chunk);
     }
 
     @Override

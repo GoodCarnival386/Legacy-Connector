@@ -288,10 +288,7 @@ public class StructureVillagePieces {
                 if (entity == null) continue;
                 entity.moveTo(j + 0.5D, k, l + 0.5D, 0.0F, 0.0F);
                 if (entity instanceof net.minecraft.world.entity.Mob mob) mob.setPersistenceRequired();
-                // as in 1.12 the piece is told whom it has before it: a farmer in a zombie village, else a villager of a random profession
-                var before = this.isZombieInfested ? mcc$farmer() : mcc$anyProfession(worldIn.rand);
-                var forge = this.chooseForgeProfession(i, before);
-                if (forge == before && !this.isZombieInfested) forge = null; // the piece names none of its own: the host's villager finds its work
+                var forge = mcc$professionOf(i, worldIn.rand);
                 if (forge != null && forge.mcc$modern() != null && entity instanceof net.minecraft.world.entity.npc.Villager villager) {
                     villager.setVillagerData(villager.getVillagerData().setProfession(forge.mcc$modern()));
                     org.kylebeep.legacyconnector.core.entity.LegacyProfessions.keep(villager);
@@ -307,6 +304,14 @@ public class StructureVillagePieces {
 
         protected int chooseProfession(int villagersSpawnedIn, int currentVillagerProfession) {
             return currentVillagerProfession;
+        }
+
+        /**
+         * As in 1.12.2 the piece is told whom it has before it, a farmer in a zombie village, else a villager of a random profession, and its answer
+         * counts whatever it is: a piece that chooses none leaves the villager what he was.
+         */
+        final legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession mcc$professionOf(int villager, java.util.Random random) {
+            return this.chooseForgeProfession(villager, this.isZombieInfested ? mcc$farmer() : mcc$anyProfession(random));
         }
 
         private static legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession mcc$farmer() {

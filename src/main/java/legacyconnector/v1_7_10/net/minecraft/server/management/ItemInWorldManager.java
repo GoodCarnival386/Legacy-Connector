@@ -18,16 +18,16 @@ import org.kylebeep.legacyconnector.core.DiggingState;
  */
 public class ItemInWorldManager {
     public World theWorld;
-    private final ServerPlayer mcc$player;
+    private final ServerPlayer mcc$own;
 
     public ItemInWorldManager(World world) {
         this.theWorld = world;
-        this.mcc$player = null;
+        this.mcc$own = null;
     }
 
     public ItemInWorldManager(World world, ServerPlayer player) {
         this.theWorld = world;
-        this.mcc$player = player;
+        this.mcc$own = player;
     }
 
     /** Phantom: the player this manager belongs to (its live view). */
@@ -35,9 +35,14 @@ public class ItemInWorldManager {
     public legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP thisPlayerMP;
     private legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP mcc$thisPlayer;
 
+    /** The player everything here is done for: 1.7.10 went through {@link #thisPlayerMP}, which a player's constructor sets in the manager it is given. */
+    private ServerPlayer mcc$player() {
+        return mcc$thisPlayer != null && mcc$thisPlayer.mcc$entity instanceof ServerPlayer player ? player : mcc$own;
+    }
+
     public static legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP mcc$get$thisPlayerMP(ItemInWorldManager m) {
-        if (m.mcc$thisPlayer != null || m.mcc$player == null) return m.mcc$thisPlayer;
-        return org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(m.mcc$player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP p ? p : null;
+        if (m.mcc$thisPlayer != null || m.mcc$own == null) return m.mcc$thisPlayer;
+        return org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(m.mcc$own) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP p ? p : null;
     }
 
     public static void mcc$set$thisPlayerMP(ItemInWorldManager m, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP player) {
@@ -45,13 +50,13 @@ public class ItemInWorldManager {
     }
 
     public double getBlockReachDistance() {
-        return mcc$player != null ? mcc$player.blockInteractionRange() : 5.0D;
+        return mcc$player() != null ? mcc$player().blockInteractionRange() : 5.0D;
     }
 
     /** The player's block reach: the host's block-interaction-range attribute, which also bounds what the server accepts. */
     public void setBlockReachDistance(double distance) {
-        if (mcc$player == null) return;
-        var attribute = mcc$player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE);
+        if (mcc$player() == null) return;
+        var attribute = mcc$player().getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE);
         if (attribute != null) attribute.setBaseValue(Math.max(0.0D, Math.min(distance, 1024.0D)));
     }
 
@@ -69,25 +74,25 @@ public class ItemInWorldManager {
 
     public boolean isCreative() {
         // a spectator counts as creative for legacy code (1.7.10 had no spectator mode; see PlayerCapabilities.isCreativeMode)
-        return mcc$player != null && (mcc$player.isCreative() || mcc$player.isSpectator());
+        return mcc$player() != null && (mcc$player().isCreative() || mcc$player().isSpectator());
     }
 
     public boolean tryHarvestBlock(int x, int y, int z) {
-        if (mcc$player == null) return false;
-        return mcc$player.gameMode.destroyBlock(new BlockPos(x, y, z));
+        if (mcc$player() == null) return false;
+        return mcc$player().gameMode.destroyBlock(new BlockPos(x, y, z));
     }
 
     public legacyconnector.v1_7_10.net.minecraft.world.WorldSettings.GameType getGameType() {
-        if (mcc$player == null) return legacyconnector.v1_7_10.net.minecraft.world.WorldSettings.GameType.SURVIVAL;
-        var mode = mcc$player.gameMode.getGameModeForPlayer();
+        if (mcc$player() == null) return legacyconnector.v1_7_10.net.minecraft.world.WorldSettings.GameType.SURVIVAL;
+        var mode = mcc$player().gameMode.getGameModeForPlayer();
         if (mode == net.minecraft.world.level.GameType.SPECTATOR) return legacyconnector.v1_7_10.net.minecraft.world.WorldSettings.GameType.CREATIVE;
         return legacyconnector.v1_7_10.net.minecraft.world.WorldSettings.GameType.getByID(mode.getId());
     }
 
     /** Changes the player's game mode (and with it the capabilities the client is told about). */
     public void setGameType(legacyconnector.v1_7_10.net.minecraft.world.WorldSettings.GameType type) {
-        if (mcc$player == null || type == null || type.getID() < 0) return;
-        mcc$player.setGameMode(net.minecraft.world.level.GameType.byId(type.getID()));
+        if (mcc$player() == null || type == null || type.getID() < 0) return;
+        mcc$player().setGameMode(net.minecraft.world.level.GameType.byId(type.getID()));
     }
 
     public void initializeGameType(legacyconnector.v1_7_10.net.minecraft.world.WorldSettings.GameType type) {
@@ -114,7 +119,7 @@ public class ItemInWorldManager {
     }
 
     private int mcc$buildHeight() {
-        return mcc$player.serverLevel().getMaxBuildHeight();
+        return mcc$player().serverLevel().getMaxBuildHeight();
     }
 
     // ------------------------------------------------------------------ the digging state (1.7.10 private fields, read by reflection or an access transformer)
@@ -123,165 +128,165 @@ public class ItemInWorldManager {
     public boolean isDestroyingBlock;
 
     public static boolean mcc$get$isDestroyingBlock(ItemInWorldManager m) {
-        return (Boolean) DiggingState.read(m.mcc$player, DiggingState.DESTROYING, false);
+        return (Boolean) DiggingState.read(m.mcc$player(), DiggingState.DESTROYING, false);
     }
 
     public static void mcc$set$isDestroyingBlock(ItemInWorldManager m, boolean v) {
-        DiggingState.write(m.mcc$player, DiggingState.DESTROYING, v);
+        DiggingState.write(m.mcc$player(), DiggingState.DESTROYING, v);
     }
 
     @Deprecated
     public int initialDamage;
 
     public static int mcc$get$initialDamage(ItemInWorldManager m) {
-        return (Integer) DiggingState.read(m.mcc$player, DiggingState.START_TICK, 0);
+        return (Integer) DiggingState.read(m.mcc$player(), DiggingState.START_TICK, 0);
     }
 
     public static void mcc$set$initialDamage(ItemInWorldManager m, int v) {
-        DiggingState.write(m.mcc$player, DiggingState.START_TICK, v);
+        DiggingState.write(m.mcc$player(), DiggingState.START_TICK, v);
     }
 
     @Deprecated
     public int curblockDamage;
 
     public static int mcc$get$curblockDamage(ItemInWorldManager m) {
-        return (Integer) DiggingState.read(m.mcc$player, DiggingState.TICKS, 0);
+        return (Integer) DiggingState.read(m.mcc$player(), DiggingState.TICKS, 0);
     }
 
     public static void mcc$set$curblockDamage(ItemInWorldManager m, int v) {
-        DiggingState.write(m.mcc$player, DiggingState.TICKS, v);
+        DiggingState.write(m.mcc$player(), DiggingState.TICKS, v);
     }
 
     @Deprecated
     public boolean receivedFinishDiggingPacket;
 
     public static boolean mcc$get$receivedFinishDiggingPacket(ItemInWorldManager m) {
-        return (Boolean) DiggingState.read(m.mcc$player, DiggingState.FINISHED, false);
+        return (Boolean) DiggingState.read(m.mcc$player(), DiggingState.FINISHED, false);
     }
 
     public static void mcc$set$receivedFinishDiggingPacket(ItemInWorldManager m, boolean v) {
-        DiggingState.write(m.mcc$player, DiggingState.FINISHED, v);
+        DiggingState.write(m.mcc$player(), DiggingState.FINISHED, v);
     }
 
     @Deprecated
     public int initialBlockDamage;
 
     public static int mcc$get$initialBlockDamage(ItemInWorldManager m) {
-        return (Integer) DiggingState.read(m.mcc$player, DiggingState.FINISHED_TICK, 0);
+        return (Integer) DiggingState.read(m.mcc$player(), DiggingState.FINISHED_TICK, 0);
     }
 
     public static void mcc$set$initialBlockDamage(ItemInWorldManager m, int v) {
-        DiggingState.write(m.mcc$player, DiggingState.FINISHED_TICK, v);
+        DiggingState.write(m.mcc$player(), DiggingState.FINISHED_TICK, v);
     }
 
     @Deprecated
     public int durabilityRemainingOnBlock;
 
     public static int mcc$get$durabilityRemainingOnBlock(ItemInWorldManager m) {
-        return (Integer) DiggingState.read(m.mcc$player, DiggingState.SENT_STAGE, -1);
+        return (Integer) DiggingState.read(m.mcc$player(), DiggingState.SENT_STAGE, -1);
     }
 
     public static void mcc$set$durabilityRemainingOnBlock(ItemInWorldManager m, int v) {
-        DiggingState.write(m.mcc$player, DiggingState.SENT_STAGE, v);
+        DiggingState.write(m.mcc$player(), DiggingState.SENT_STAGE, v);
     }
 
     @Deprecated
     public int partiallyDestroyedBlockX;
 
     public static int mcc$get$partiallyDestroyedBlockX(ItemInWorldManager m) {
-        return ((BlockPos) DiggingState.read(m.mcc$player, DiggingState.POS, BlockPos.ZERO)).getX();
+        return ((BlockPos) DiggingState.read(m.mcc$player(), DiggingState.POS, BlockPos.ZERO)).getX();
     }
 
     public static void mcc$set$partiallyDestroyedBlockX(ItemInWorldManager m, int v) {
-        BlockPos p = (BlockPos) DiggingState.read(m.mcc$player, DiggingState.POS, BlockPos.ZERO);
-        DiggingState.write(m.mcc$player, DiggingState.POS, new BlockPos(v, p.getY(), p.getZ()));
+        BlockPos p = (BlockPos) DiggingState.read(m.mcc$player(), DiggingState.POS, BlockPos.ZERO);
+        DiggingState.write(m.mcc$player(), DiggingState.POS, new BlockPos(v, p.getY(), p.getZ()));
     }
 
     @Deprecated
     public int partiallyDestroyedBlockY;
 
     public static int mcc$get$partiallyDestroyedBlockY(ItemInWorldManager m) {
-        return ((BlockPos) DiggingState.read(m.mcc$player, DiggingState.POS, BlockPos.ZERO)).getY();
+        return ((BlockPos) DiggingState.read(m.mcc$player(), DiggingState.POS, BlockPos.ZERO)).getY();
     }
 
     public static void mcc$set$partiallyDestroyedBlockY(ItemInWorldManager m, int v) {
-        BlockPos p = (BlockPos) DiggingState.read(m.mcc$player, DiggingState.POS, BlockPos.ZERO);
-        DiggingState.write(m.mcc$player, DiggingState.POS, new BlockPos(p.getX(), v, p.getZ()));
+        BlockPos p = (BlockPos) DiggingState.read(m.mcc$player(), DiggingState.POS, BlockPos.ZERO);
+        DiggingState.write(m.mcc$player(), DiggingState.POS, new BlockPos(p.getX(), v, p.getZ()));
     }
 
     @Deprecated
     public int partiallyDestroyedBlockZ;
 
     public static int mcc$get$partiallyDestroyedBlockZ(ItemInWorldManager m) {
-        return ((BlockPos) DiggingState.read(m.mcc$player, DiggingState.POS, BlockPos.ZERO)).getZ();
+        return ((BlockPos) DiggingState.read(m.mcc$player(), DiggingState.POS, BlockPos.ZERO)).getZ();
     }
 
     public static void mcc$set$partiallyDestroyedBlockZ(ItemInWorldManager m, int v) {
-        BlockPos p = (BlockPos) DiggingState.read(m.mcc$player, DiggingState.POS, BlockPos.ZERO);
-        DiggingState.write(m.mcc$player, DiggingState.POS, new BlockPos(p.getX(), p.getY(), v));
+        BlockPos p = (BlockPos) DiggingState.read(m.mcc$player(), DiggingState.POS, BlockPos.ZERO);
+        DiggingState.write(m.mcc$player(), DiggingState.POS, new BlockPos(p.getX(), p.getY(), v));
     }
 
     @Deprecated
     public int posX;
 
     public static int mcc$get$posX(ItemInWorldManager m) {
-        return ((BlockPos) DiggingState.read(m.mcc$player, DiggingState.FINISHED_POS, BlockPos.ZERO)).getX();
+        return ((BlockPos) DiggingState.read(m.mcc$player(), DiggingState.FINISHED_POS, BlockPos.ZERO)).getX();
     }
 
     public static void mcc$set$posX(ItemInWorldManager m, int v) {
-        BlockPos p = (BlockPos) DiggingState.read(m.mcc$player, DiggingState.FINISHED_POS, BlockPos.ZERO);
-        DiggingState.write(m.mcc$player, DiggingState.FINISHED_POS, new BlockPos(v, p.getY(), p.getZ()));
+        BlockPos p = (BlockPos) DiggingState.read(m.mcc$player(), DiggingState.FINISHED_POS, BlockPos.ZERO);
+        DiggingState.write(m.mcc$player(), DiggingState.FINISHED_POS, new BlockPos(v, p.getY(), p.getZ()));
     }
 
     @Deprecated
     public int posY;
 
     public static int mcc$get$posY(ItemInWorldManager m) {
-        return ((BlockPos) DiggingState.read(m.mcc$player, DiggingState.FINISHED_POS, BlockPos.ZERO)).getY();
+        return ((BlockPos) DiggingState.read(m.mcc$player(), DiggingState.FINISHED_POS, BlockPos.ZERO)).getY();
     }
 
     public static void mcc$set$posY(ItemInWorldManager m, int v) {
-        BlockPos p = (BlockPos) DiggingState.read(m.mcc$player, DiggingState.FINISHED_POS, BlockPos.ZERO);
-        DiggingState.write(m.mcc$player, DiggingState.FINISHED_POS, new BlockPos(p.getX(), v, p.getZ()));
+        BlockPos p = (BlockPos) DiggingState.read(m.mcc$player(), DiggingState.FINISHED_POS, BlockPos.ZERO);
+        DiggingState.write(m.mcc$player(), DiggingState.FINISHED_POS, new BlockPos(p.getX(), v, p.getZ()));
     }
 
     @Deprecated
     public int posZ;
 
     public static int mcc$get$posZ(ItemInWorldManager m) {
-        return ((BlockPos) DiggingState.read(m.mcc$player, DiggingState.FINISHED_POS, BlockPos.ZERO)).getZ();
+        return ((BlockPos) DiggingState.read(m.mcc$player(), DiggingState.FINISHED_POS, BlockPos.ZERO)).getZ();
     }
 
     public static void mcc$set$posZ(ItemInWorldManager m, int v) {
-        BlockPos p = (BlockPos) DiggingState.read(m.mcc$player, DiggingState.FINISHED_POS, BlockPos.ZERO);
-        DiggingState.write(m.mcc$player, DiggingState.FINISHED_POS, new BlockPos(p.getX(), p.getY(), v));
+        BlockPos p = (BlockPos) DiggingState.read(m.mcc$player(), DiggingState.FINISHED_POS, BlockPos.ZERO);
+        DiggingState.write(m.mcc$player(), DiggingState.FINISHED_POS, new BlockPos(p.getX(), p.getY(), v));
     }
 
     /** Advances block breaking by one tick (the progress the player made since {@link #onBlockClicked}). */
     public void updateBlockRemoving() {
-        if (mcc$player != null) mcc$player.gameMode.tick();
+        if (mcc$player() != null) mcc$player().gameMode.tick();
     }
 
     /** The player starts hitting a block: creative players break it at once, others start breaking it. */
     public void onBlockClicked(int x, int y, int z, int side) {
-        if (mcc$player == null) return;
-        mcc$player.gameMode.handleBlockBreakAction(new BlockPos(x, y, z), ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK,
+        if (mcc$player() == null) return;
+        mcc$player().gameMode.handleBlockBreakAction(new BlockPos(x, y, z), ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK,
                 Direction.from3DDataValue(side), mcc$buildHeight(), 0);
     }
 
     /** Stops breaking the block and clears its crack overlay. */
     public void cancelDestroyingBlock(int x, int y, int z) {
-        if (mcc$player == null) return;
-        mcc$player.gameMode.handleBlockBreakAction(new BlockPos(x, y, z), ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK,
+        if (mcc$player() == null) return;
+        mcc$player().gameMode.handleBlockBreakAction(new BlockPos(x, y, z), ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK,
                 Direction.UP, mcc$buildHeight(), 0);
     }
 
     /** Clears the crack overlay and harvests the block without the breaking-time checks. */
     public void uncheckedTryHarvestBlock(int x, int y, int z) {
-        if (mcc$player == null) return;
+        if (mcc$player() == null) return;
         BlockPos pos = new BlockPos(x, y, z);
-        mcc$player.serverLevel().destroyBlockProgress(mcc$player.getId(), pos, -1);
-        mcc$player.gameMode.destroyBlock(pos);
+        mcc$player().serverLevel().destroyBlockProgress(mcc$player().getId(), pos, -1);
+        mcc$player().gameMode.destroyBlock(pos);
     }
 
     private static ServerPlayer mcc$serverPlayer(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, ServerPlayer fallback) {
@@ -308,7 +313,7 @@ public class ItemInWorldManager {
     /** Right-click with an item in the air; true when the item did something. */
     public boolean tryUseItem(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, World world,
             legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
-        ServerPlayer sp = mcc$serverPlayer(player, mcc$player);
+        ServerPlayer sp = mcc$serverPlayer(player, mcc$player());
         if (sp == null || stack == null) return false;
         net.minecraft.world.level.Level level = world == null ? sp.level() : world.mcc$liveLevel();
         if (level == null) return false; // no player acts in a chunk that is being generated
@@ -321,7 +326,7 @@ public class ItemInWorldManager {
      */
     public boolean activateBlockOrUseItem(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, World world,
             legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int x, int y, int z, int side, float hitX, float hitY, float hitZ) {
-        ServerPlayer sp = mcc$serverPlayer(player, mcc$player);
+        ServerPlayer sp = mcc$serverPlayer(player, mcc$player());
         if (sp == null) return false;
         net.minecraft.world.level.Level level = world == null ? sp.level() : world.mcc$liveLevel();
         if (level == null) return false;

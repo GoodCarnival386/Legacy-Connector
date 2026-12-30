@@ -36,6 +36,9 @@ public interface OriginalLane {
     /** The saved form of a host block entity or entity made from the fixed chunk: may record the data versions it was fixed to. */
     default void fixed(CompoundTag hosted) {}
 
+    /** An old tile entity or entity without a host, about to be kept: may record the data versions it has, of which {@code chunk} says what it was saved with. */
+    default void setAside(CompoundTag kept, CompoundTag chunk) {}
+
     /**
      * The saved form of a host made from data that was set aside when its world was converted: the data counts as fixed only as far as {@code kept} says,
      * so that the fixes of a mod that was missing then still run.

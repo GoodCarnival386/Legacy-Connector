@@ -160,6 +160,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
         } catch (RuntimeException | LinkageError e) {
             // replaced regardless
         }
+        org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.forget(this);
         legacy = null;
         failed = false;
         pending = null;
@@ -254,6 +255,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
             hosted.removed();
             hosted = null;
         }
+        org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.forget(this);
         legacy = te;
         failed = false;
         pending = null;
@@ -270,6 +272,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
         tag.putInt("x", worldPosition.getX());
         tag.putInt("y", worldPosition.getY());
         tag.putInt("z", worldPosition.getZ());
+        org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.forget(this);
         if (!readInPlace(tag)) {
             legacy = null;
             failed = false;
@@ -461,11 +464,11 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
             if (fresh != null) lastGood = fresh;
             if (lastGood != null) {
                 tag.put("legacy", lastGood);
-                org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.stamp(tag);
+                org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.stamp(tag, this);
             }
         } else if (pending != null) {
             tag.put("legacy", pending);
-            org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.stamp(tag);
+            org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.stamp(tag, this);
             if (turns != null) tag.putString(org.kylebeep.legacyconnector.v1_12_2.bridge.TileTurns1122.KEY, turns);
         }
     }
@@ -601,7 +604,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
             // BlockEntityTag) is the legacy tile entity's own data; the layer's saves keep it under "legacy"
             // the layer's own saves get mods' data fixes, as the original's chunk loading ran them (not the client's copy of the data)
             pending = flat != null ? flat : level != null && level.isClientSide ? tag.getCompound("legacy")
-                    : org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.tile(tag.getCompound("legacy"), tag);
+                    : org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.tile(tag.getCompound("legacy"), tag, this);
             // Saved at another position (Create contraptions and Sable/Create Aeronautics sub-levels load a moved block's tag into a new
             // block entity, fixing only the modern x/y/z): readFromNBT must see where the tile entity is now.
             if (pending.contains("x") && (pending.getInt("x") != worldPosition.getX() || pending.getInt("y") != worldPosition.getY()
@@ -612,6 +615,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
                 pending.putInt("z", worldPosition.getZ());
             }
             lastGood = pending;
+            if (flat != null) org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.forget(this);
             String kept = tag.getString(org.kylebeep.legacyconnector.v1_12_2.bridge.TileTurns1122.KEY);
             turns = kept.isEmpty() ? null : kept;
             if (readInPlace(pending)) {

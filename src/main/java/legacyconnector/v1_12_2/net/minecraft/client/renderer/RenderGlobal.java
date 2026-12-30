@@ -265,7 +265,11 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     public void setWorldAndLoadRenderers(legacyconnector.v1_12_2.net.minecraft.client.multiplayer.WorldClient worldClientIn) {
         if (this == instance) return;
         mcc$boundWorld = worldClientIn;
-        if (worldClientIn != null) return;
+        if (worldClientIn != null) {
+            // loadRenderers made a new one when the old was gone with the last world
+            if (renderDispatcher == null) renderDispatcher = new legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.ChunkRenderDispatcher();
+            return;
+        }
         chunksToUpdate.clear();
         renderInfos.clear();
         if (viewFrustum != null) viewFrustum.deleteGlResources();

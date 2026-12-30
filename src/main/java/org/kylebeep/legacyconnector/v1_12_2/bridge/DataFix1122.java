@@ -22,10 +22,86 @@ public final class DataFix1122 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/DataFix");
     private static final AtomicInteger FAILURES = new AtomicInteger();
     private static final String VERSIONS = CompoundDataFixer.VERSIONS;
+    /** The hosts in the world whose data a mod's fix threw on, and the version it has for that mod: written with it until the fix can run. */
+    private static final java.util.concurrent.ConcurrentMap<Object, CompoundTag> HELD = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     private DataFix1122() {}
 
-    /** The layer's own save of a tile entity or entity: writes the versions the data was written with. */
+    /**
+     * The layer's own save of the tile entity or entity {@code host}: writes the versions its data has, also while no mod has a fix (as Forge did), for
+     * data without them is taken for current when a later version of a mod brings its first fix. A mod whose fix threw keeps the version from before it.
+     */
+    public static void stamp(CompoundTag saved, Object host) {
+        stamp(CompoundDataFixer.INSTANCE, saved, host);
+    }
+
+    static void stamp(CompoundDataFixer fixer, CompoundTag saved, Object host) {
+        fixer.writeVersionData(new NBTTagCompound(saved));
+        hold(saved, host == null ? null : HELD.get(host));
+    }
+
+    /** {@code host} holds other data now. */
+    public static void forget(Object host) {
+        HELD.remove(host);
+    }
+
+    private static void remember(Object host, CompoundTag held) {
+        if (host == null) return;
+        if (held == null || held.isEmpty()) HELD.remove(host);
+        else HELD.put(host, held);
+    }
+
+    /** The versions of {@link CompoundDataFixer#HELD} instead of the current ones; -1 is no entry, as Forge read it. */
+    private static void hold(CompoundTag saved, CompoundTag held) {
+        if (held == null || held.isEmpty()) return;
+        CompoundTag versions = saved.getCompound(VERSIONS).copy();
+        for (String mod : held.getAllKeys()) {
+            if (held.getInt(mod) < 0) versions.remove(mod);
+            else versions.putInt(mod, held.getInt(mod));
+        }
+        saved.put(VERSIONS, versions);
+    }
+
+    /** Takes the note of the fixes that threw out of data the fixer has handed back; null without one. */
+    private static CompoundTag takeHeld(CompoundTag data) {
+        if (!data.contains(CompoundDataFixer.HELD, Tag.TAG_COMPOUND)) return null;
+        CompoundTag held = data.getCompound(CompoundDataFixer.HELD);
+        data.remove(CompoundDataFixer.HELD);
+        return held;
+    }
+
+    /** The saved form of a host made from a chunk that has been through {@link #original}. */
+    static void fixed(CompoundTag hosted) {
+        fixed(CompoundDataFixer.INSTANCE, hosted);
+    }
+
+    static void fixed(CompoundDataFixer fixer, CompoundTag hosted) {
+        CompoundTag held = takeHeld(hosted);
+        if (held == null && hosted.contains("legacy", Tag.TAG_COMPOUND)) held = takeHeld(hosted.getCompound("legacy"));
+        stamp(fixer, hosted, null);
+        hold(hosted, held);
+    }
+
+    /**
+     * A tile entity or entity of {@code chunk} that is kept because it has no host here: it has the versions of the mods that are here, whose fixes have
+     * run, and for the others, its own mod mostly, the one the chunk was saved with.
+     */
+    static void setAside(CompoundTag kept, CompoundTag chunk) {
+        setAside(CompoundDataFixer.INSTANCE, kept, chunk);
+    }
+
+    static void setAside(CompoundDataFixer fixer, CompoundTag kept, CompoundTag chunk) {
+        CompoundTag held = takeHeld(kept), versions = chunk.getCompound(VERSIONS).copy();
+        if (fixer.mcc$active()) {
+            stamp(fixer, kept);
+            versions.merge(kept.getCompound(VERSIONS));
+        }
+        if (versions.isEmpty()) return; // never had any: every fix is still to run
+        kept.put(VERSIONS, versions);
+        hold(kept, held);
+    }
+
+    /** What else Forge wrote the versions into (a player, a chunk): nothing reads them there, so it is done for mods with fixes only. */
     public static void stamp(CompoundTag saved) {
         stamp(CompoundDataFixer.INSTANCE, saved);
     }
@@ -67,9 +143,13 @@ public final class DataFix1122 {
         return run(fixer, type, old);
     }
 
-    /** A tile entity's data as the layer saved it under {@code holder}. */
-    public static CompoundTag tile(CompoundTag legacy, CompoundTag holder) {
-        return tile(CompoundDataFixer.INSTANCE, legacy, holder, TileEntityBridge1122::known);
+    /** A tile entity's data as the layer saved it under {@code holder}, about to be read into {@code host}. */
+    public static CompoundTag tile(CompoundTag legacy, CompoundTag holder, Object host) {
+        return tile(CompoundDataFixer.INSTANCE, legacy, holder, TileEntityBridge1122::known, host);
+    }
+
+    static CompoundTag tile(CompoundDataFixer fixer, CompoundTag legacy, CompoundTag holder, Predicate<String> registered) {
+        return tile(fixer, legacy, holder, registered, null);
     }
 
     /**
@@ -77,9 +157,10 @@ public final class DataFix1122 {
      * more: running all fixes over current data is not safe (some move item damage into a tag and would reset it on a second run). Then only a
      * tile entity fix that gives it another id is taken, and nothing inside it is touched.
      */
-    static CompoundTag tile(CompoundDataFixer fixer, CompoundTag legacy, CompoundTag holder, Predicate<String> registered) {
+    static CompoundTag tile(CompoundDataFixer fixer, CompoundTag legacy, CompoundTag holder, Predicate<String> registered, Object host) {
+        remember(host, null);
         if (!fixer.mcc$active() || OriginalIds.untold()) return legacy;
-        if (holder.contains(VERSIONS, Tag.TAG_COMPOUND)) return versioned(fixer, FixTypes.BLOCK_ENTITY, legacy, legacy, holder);
+        if (holder.contains(VERSIONS, Tag.TAG_COMPOUND)) return versioned(fixer, FixTypes.BLOCK_ENTITY, legacy, legacy, holder, host);
         fixer.mcc$skippedUnstamped();
         try {
             String id = legacy.getString("id");
@@ -97,7 +178,7 @@ public final class DataFix1122 {
         if (!fixer.mcc$active() || OriginalIds.untold()) return saved;
         try {
             var key = EntityList.getKey(legacy.getClass());
-            return entity(fixer, saved, key == null ? null : key.toString());
+            return entity(fixer, saved, key == null ? null : key.toString(), legacy);
         } catch (RuntimeException | LinkageError e) {
             failed(FixTypes.ENTITY, e);
             return saved;
@@ -106,6 +187,11 @@ public final class DataFix1122 {
 
     /** Entities saved without versions are left: their id is the current one, the host was chosen by it. */
     static CompoundTag entity(CompoundDataFixer fixer, CompoundTag saved, String legacyId) {
+        return entity(fixer, saved, legacyId, null);
+    }
+
+    static CompoundTag entity(CompoundDataFixer fixer, CompoundTag saved, String legacyId, Object host) {
+        remember(host, null);
         if (!fixer.mcc$active() || OriginalIds.untold()) return saved;
         if (!saved.contains(VERSIONS, Tag.TAG_COMPOUND)) {
             fixer.mcc$skippedUnstamped();
@@ -114,7 +200,7 @@ public final class DataFix1122 {
         if (legacyId == null) return saved;
         CompoundTag in = saved.copy();
         in.putString("id", legacyId);
-        CompoundTag out = versioned(fixer, FixTypes.ENTITY, in, saved, saved);
+        CompoundTag out = versioned(fixer, FixTypes.ENTITY, in, saved, saved, host);
         if (out == saved) return saved;
         // the id is the modern save's own; the host was chosen by it
         if (saved.contains("id")) out.put("id", saved.get("id").copy());
@@ -124,9 +210,9 @@ public final class DataFix1122 {
 
     /**
      * {@code data} fixed as of {@code holder}'s versions, with the two version keys as {@code data} had them; {@code unchanged} when there is
-     * nothing to do or it failed.
+     * nothing to do or it failed. The fixes that threw are remembered for {@code host}'s next save.
      */
-    private static CompoundTag versioned(CompoundDataFixer fixer, FixTypes type, CompoundTag data, CompoundTag unchanged, CompoundTag holder) {
+    private static CompoundTag versioned(CompoundDataFixer fixer, FixTypes type, CompoundTag data, CompoundTag unchanged, CompoundTag holder, Object host) {
         try {
             if (!fixer.mcc$outdated(new NBTTagCompound(holder))) return unchanged;
             CompoundTag in = data.copy();
@@ -135,6 +221,7 @@ public final class DataFix1122 {
             in.put(VERSIONS, holder.getCompound(VERSIONS).copy());
             CompoundTag out = run(fixer, type, in);
             if (out == in) return unchanged; // it failed, or there was no fix and no walker
+            remember(host, takeHeld(out));
             restore(out, "DataVersion", hadVersion);
             restore(out, VERSIONS, hadForge);
             return out;

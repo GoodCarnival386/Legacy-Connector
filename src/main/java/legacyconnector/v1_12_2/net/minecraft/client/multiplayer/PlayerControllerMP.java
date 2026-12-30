@@ -151,7 +151,11 @@ public class PlayerControllerMP {
     /** Whether the player sits on a horse, donkey, mule or llama, tamed and saddled or not. */
     public boolean isRidingHorse() {
         var local = net.minecraft.client.Minecraft.getInstance().player;
-        return local != null && local.isPassenger() && local.getVehicle() instanceof net.minecraft.world.entity.animal.horse.AbstractHorse;
+        if (local == null || !local.isPassenger()) return false;
+        // a mod's own horse is hosted by a creature that is none of the game's horses
+        return local.getVehicle() instanceof net.minecraft.world.entity.animal.horse.AbstractHorse
+                || local.getVehicle() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122 host
+                        && host.mcc$legacy() instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.AbstractHorse;
     }
 
     /** A click on a container button (enchanting table slots, mod GUIs' buttons): the server container's enchantItem. */

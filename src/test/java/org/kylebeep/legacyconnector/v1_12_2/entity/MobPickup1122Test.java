@@ -93,4 +93,41 @@ class MobPickup1122Test {
         assertSame(Items.IRON_SWORD, mob.getMainHandItem().getItem());
         assertTrue(sword.isRemoved());
     }
+
+    /** A mod's own item entity stays in the world until the end of the tick when it is dead: a second mob beside it finds nothing left to take. */
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void aModsOwnItemIsTakenOnce() throws Exception {
+        var level = BlocksLevel.of(Map.of()).withWorldData();
+        Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "chunkSource", Allocated.of(Silent.class));
+        Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "server", BlocksLevel.of(Map.of()).withServer().getServer());
+        var sword = new testmod1122.OwnItem1122(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.IRON_SWORD));
+        var host = new ItemHost1122((EntityType) EntityType.ITEM, level, sword);
+        sword.mcc$markHosted();
+        var first = HostedMob1122.in(Taker.class, level);
+        var second = HostedMob1122.in(Taker.class, level);
+        first.mcc$pickUp(sword);
+        assertSame(Items.IRON_SWORD, HostedMob1122.host(first).getMainHandItem().getItem());
+        assertTrue(legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$isDead(sword));
+        assertTrue(host.getItem().isEmpty(), "nothing for a hopper either");
+        second.mcc$pickUp(sword);
+        second.take(sword);
+        assertTrue(HostedMob1122.host(second).getMainHandItem().isEmpty());
+    }
+
+    /** A dead item is passed over, whoever killed it. */
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void aDeadItemIsLeftAlone() throws Exception {
+        var level = BlocksLevel.of(Map.of()).withWorldData();
+        Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "chunkSource", Allocated.of(Silent.class));
+        Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "server", BlocksLevel.of(Map.of()).withServer().getServer());
+        var sword = new testmod1122.OwnItem1122(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.IRON_SWORD));
+        new ItemHost1122((EntityType) EntityType.ITEM, level, sword);
+        sword.mcc$markHosted();
+        sword.setDead();
+        var taker = HostedMob1122.in(Taker.class, level);
+        taker.mcc$pickUp(sword);
+        assertTrue(HostedMob1122.host(taker).getMainHandItem().isEmpty());
+    }
 }

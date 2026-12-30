@@ -195,4 +195,20 @@ class WorldRendererState1122Test {
         assertNull(global.viewFrustum);
         assertNull(global.renderDispatcher);
     }
+
+    /** 1.12.2: loadRenderers makes a new dispatcher for the next world. */
+    @Test
+    void theNextWorldHasADispatcherAgain() throws Exception {
+        RenderGlobal global = renderGlobal();
+        var world = Allocated.of(legacyconnector.v1_12_2.net.minecraft.client.multiplayer.WorldClient.class);
+        try (RunningGame game = new RunningGame()) {
+            global.setWorldAndLoadRenderers(null);
+            assertNull(global.renderDispatcher);
+            global.setWorldAndLoadRenderers(world);
+            var made = global.renderDispatcher;
+            org.junit.jupiter.api.Assertions.assertNotNull(made);
+            global.setWorldAndLoadRenderers(world);
+            assertSame(made, global.renderDispatcher);
+        }
+    }
 }

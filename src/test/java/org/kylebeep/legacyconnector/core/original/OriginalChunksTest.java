@@ -286,6 +286,11 @@ class OriginalChunksTest {
             public void fixed(CompoundTag hosted) {
                 hosted.putString("stamped", "yes");
             }
+
+            @Override
+            public void setAside(CompoundTag kept, CompoundTag chunk) {
+                kept.putInt("savedWith", chunk.getCompound("ForgeDataVersion").getInt("gone"));
+            }
         };
     }
 
@@ -312,6 +317,24 @@ class OriginalChunksTest {
         assertEquals("chunk", hosted.getCompound("legacy").getString("fixed"));
         assertEquals("yes", hosted.getString("stamped"));
         assertEquals(read, old);
+    }
+
+    /** What no mod here hosts is kept with what its chunk was saved with. */
+    @Test
+    void whatIsSetAsideIsToldOfItsChunk() throws Exception {
+        table();
+        OriginalChunks.lanes = () -> List.of(fixing(new java.util.ArrayList<>(), false));
+        CompoundTag old = chunkWithMachine(), versions = new CompoundTag();
+        versions.putInt("gone", 3);
+        old.put("ForgeDataVersion", versions);
+        ListTag tiles = old.getCompound("Level").getList("TileEntities", Tag.TAG_COMPOUND), entities = new ListTag();
+        tiles.add(tile("GoneThing", 35, 1, -14));
+        entities.add(entity("gone.Beast"));
+        old.getCompound("Level").put("Entities", entities);
+        OriginalChunks.upgrade(old, GAME, world.resolve("kept"), registries());
+        CompoundTag kept = NbtIo.readCompressed(world.resolve("kept/c.2.-1.nbt"), NbtAccounter.unlimitedHeap());
+        assertEquals(3, kept.getList("blockEntities", Tag.TAG_COMPOUND).getCompound(0).getInt("savedWith"));
+        assertEquals(3, kept.getList("entities", Tag.TAG_COMPOUND).getCompound(0).getInt("savedWith"));
     }
 
     @Test

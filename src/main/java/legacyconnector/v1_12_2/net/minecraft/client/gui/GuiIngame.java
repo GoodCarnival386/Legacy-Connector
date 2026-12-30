@@ -438,9 +438,10 @@ public class GuiIngame extends Gui {
             h.clear();
             return;
         }
+        // one thing a call, as in 1.12.2: the title, else the subtitle, else the times
         if (title != null) h.setTitle(title.isEmpty() ? net.minecraft.network.chat.Component.empty() : mcc$titles[0].write(title));
-        if (subTitle != null) h.setSubtitle(subTitle.isEmpty() ? net.minecraft.network.chat.Component.empty() : mcc$titles[1].write(subTitle));
-        if (timeFadeIn >= 0 || displayTime >= 0 || timeFadeOut >= 0) h.setTimes(timeFadeIn, displayTime, timeFadeOut);
+        else if (subTitle != null) h.setSubtitle(subTitle.isEmpty() ? net.minecraft.network.chat.Component.empty() : mcc$titles[1].write(subTitle));
+        else h.setTimes(timeFadeIn, displayTime, timeFadeOut);
     }
 
     /** The boss bars (area R2b). */

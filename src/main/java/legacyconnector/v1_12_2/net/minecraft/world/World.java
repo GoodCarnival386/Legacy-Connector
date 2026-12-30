@@ -799,9 +799,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             long clientKey = mcc$tickKey(w.mcc$full());
             if (w.mcc$tileList == null || w.mcc$tileListKey != clientKey) {
                 w.mcc$tileList = org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$loadedOnClient(w.mcc$full());
+                if (w.mcc$tileList != null) w.mcc$tileList.removeIf(te -> te.mcc$unlisted);
                 w.mcc$tileListKey = clientKey;
             }
-            if (w.mcc$tileList != null) w.mcc$tileList.removeIf(te -> te.mcc$unlisted);
             return w.mcc$tileList;
         }
         // the chunk map is the server thread's: another thread walking it raced chunk loads and unloads
@@ -2580,6 +2580,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         var be = acc().getBlockEntity(p);
         if (be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity host) {
             tileEntity.setPos(pos);
+            mcc$listed(tileEntity); // also the one that stands there already
             host.mcc$setLegacy(tileEntity);
             org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.TILE_ATTACHED);
         } else if (be != null && org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.fill(this, be, tileEntity, acc().registryAccess())) {
@@ -2591,10 +2592,17 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public boolean addTileEntity(TileEntity tile) {
         if (tile == null || tile.getPos() == null) return false;
+        mcc$listed(tile); // before it is told onLoad, where some take themselves off the ticked ones
         setTileEntity(tile.getPos(), tile);
-        if (tile.mcc$unlisted) tile.mcc$unlisted = tile.mcc$untickable = false;
         mcc$tileListKey = Long.MIN_VALUE;
         return true;
+    }
+
+    /** 1.12.2's addTileEntity put it on the lists of the loaded and of the ticked ones, a marked and dropped one ({@link #mcc$dropMarked}) again. */
+    private void mcc$listed(TileEntity tile) {
+        if (!tile.mcc$unlisted && !tile.mcc$untickable) return;
+        tile.mcc$unlisted = tile.mcc$untickable = false;
+        mcc$tileListKey = Long.MIN_VALUE;
     }
 
     public void addTileEntities(java.util.Collection<TileEntity> tiles) {
