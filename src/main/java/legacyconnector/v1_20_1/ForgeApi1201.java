@@ -1470,13 +1470,25 @@ public final class ForgeApi1201 {
 
     public static void eventSetCanceled(Object event, boolean canceled) {
         if (event instanceof net.neoforged.bus.api.ICancellableEvent c) c.setCanceled(canceled);
+        else if (event instanceof net.neoforged.neoforge.event.entity.item.ItemExpireEvent e) org.kylebeep.legacyconnector.core.ItemExpiry.setCanceled(e, canceled);
         if (canceled && event instanceof net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent travel) {
             org.kylebeep.legacyconnector.core.entity.EndPortalAsks.oldModRefused(travel.getEntity());
         }
     }
 
     public static boolean eventIsCanceled(Object event) {
-        return event instanceof net.neoforged.bus.api.ICancellableEvent c && c.isCanceled();
+        return event instanceof net.neoforged.bus.api.ICancellableEvent c ? c.isCanceled()
+                : event instanceof net.neoforged.neoforge.event.entity.item.ItemExpireEvent e && org.kylebeep.legacyconnector.core.ItemExpiry.canceled(e);
+    }
+
+    /** {@code ItemExpireEvent.getExtraLife()}: the item's own lifespan until a handler says otherwise. */
+    public static int itemExpireExtraLife(net.neoforged.neoforge.event.entity.item.ItemExpireEvent event) {
+        return org.kylebeep.legacyconnector.core.ItemExpiry.extraLife(event);
+    }
+
+    /** {@code ItemExpireEvent.setExtraLife(int)}: counts only when the event is cancelled, before or after. */
+    public static void itemExpireSetExtraLife(net.neoforged.neoforge.event.entity.item.ItemExpireEvent event, int extraLife) {
+        org.kylebeep.legacyconnector.core.ItemExpiry.setExtraLife(event, extraLife);
     }
 
     /** The cancel flag of a legacy event class that answers Forge's isCanceled/setCanceled itself (see {@link #legacyEventIsCanceled}). */

@@ -66,7 +66,7 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
         if (failures > 20) return;
         for (int slot = 0; slot < 4; slot++) {
             var stack = entity.getItemBySlot(SLOTS[slot]);
-            if (stack.isEmpty() || !(stack.getItem() instanceof LegacyItemAdapter adapter) || !(adapter.legacyItem() instanceof ItemArmor armor) || armor.armorType != slot) continue;
+            if (stack.isEmpty() || !(stack.getItem() instanceof LegacyItemAdapter adapter) || !(adapter.legacyItem() instanceof ItemArmor armor)) continue; // 1.7.10 drew it as the slot it is in, whatever slot it is made for
             if (!ClientEvents1710.armorPiece(entity, slot, stack, partialTick)) continue;
             RenderContext.beginWorld(pose, buffers, light, LivingEntityRenderer.getOverlayCoords(entity, 0.0F));
             try {
