@@ -81,7 +81,15 @@ class LinkGapRows1171Test {
         String getId = "legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistry.getID(Ljava/lang/Object;)I";
         assertEquals(ids + "forgeGetID", ForgeApiRewrites1201.table("1.17.1").get(getId));
         assertEquals(ids + "forgeGetID", ForgeApiRewrites1201.table("1.16.5").get(getId));
-        assertTrue(!(ids + "forgeGetID").equals(ForgeApiRewrites1201.table("1.18.2").get(getId)));
+        for (String v : List.of("1.18.1", "1.18.2")) assertTrue(!(ids + "forgeGetID").equals(ForgeApiRewrites1201.table(v).get(getId)), v);
+        // the way back answers for the same numbers: getKey(getID(biome)) is the biome's key in every version
+        String getKey = "legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistry.getKey(I)Lnet/minecraft/resources/ResourceKey;";
+        call(getKey, W + "v1_16_5/migrate/LinkGaps1165.registryKeyById", "1.16.5", "1.17.1");
+        for (String v : List.of("1.18.1", "1.18.2", "1.19.2")) {
+            Mc1201Tables.Call c = Mc1201Tables.forSource(v).calls.get(getKey);
+            assertTrue(c == null || !c.helper().endsWith("LinkGaps1165"), v + " getKey(int)");
+        }
+        call(getKey, W + "v1_20_1/migrate/MemberGaps1201.registryKeyById", "1.20.1");
     }
 
     /** 1.18 renamed many vanilla biomes: a name read from a data file is looked up under the new one for 1.16.5 and 1.17.1 mods, and only for them. */
