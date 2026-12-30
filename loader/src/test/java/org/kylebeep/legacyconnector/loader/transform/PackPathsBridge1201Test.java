@@ -43,6 +43,18 @@ class PackPathsBridge1201Test implements Opcodes {
     }
 
     @Test
+    void theNamespacesAPackListsGoThroughTheHelper() {
+        ClassNode n = pack("m/TagPack", ACC_PUBLIC, "java/lang/Object", PackPaths1201.PACK);
+        MethodNode own = new MethodNode(ACC_PUBLIC, "getNamespaces", PackPaths1201.NAMESPACES_DESC, null, null);
+        own.instructions.add(new InsnNode(ACONST_NULL));
+        own.instructions.add(new InsnNode(ARETURN));
+        n.methods.add(own);
+        assertEquals(3, PackPaths1201.apply(n, Map.of()));
+        assertEquals("namespaces", ((org.objectweb.asm.tree.MethodInsnNode) own.instructions.get(1)).name);
+        assertEquals(ARETURN, own.instructions.get(2).getOpcode());
+    }
+
+    @Test
     void aPackOnlyBelowAVanillaPackClassIsLeftAlone() {
         // a mod pack over its own translated jar (extends vanilla's AbstractPackResources): its files already have the 1.21.1 names
         ClassNode n = pack("m/JarPack", ACC_PUBLIC, "net/minecraft/server/packs/AbstractPackResources");
