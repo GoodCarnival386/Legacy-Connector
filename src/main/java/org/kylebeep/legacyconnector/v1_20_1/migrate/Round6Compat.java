@@ -74,6 +74,9 @@ public final class Round6Compat {
         if (instance instanceof LegacyCriterionInstance legacy) return legacy.getCriterion();
         if (instance instanceof InventoryChangeTrigger.TriggerInstance) return net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.getKey(net.minecraft.advancements.CriteriaTriggers.INVENTORY_CHANGED);
         if (instance == null) return null;
+        // a mod's class that implements the interface itself names its trigger itself
+        OwnMethods1201.Own own = OwnMethods1201.nearest(instance.getClass(), OwnMethods1201::belowTheGame, "getCriterion", ResourceLocation.class);
+        if (own != null) return (ResourceLocation) OwnMethods1201.invoke(own.handle(), instance);
         net.minecraft.advancements.CriterionTrigger<?> made = MADE_BY.get(instance);
         if (made instanceof LegacyPendingTrigger<?> pending) return pending.id();
         if (made != null) return net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.getKey(made);

@@ -87,7 +87,7 @@ class ForgeCommonMembers1122Test {
         EventBus bus = new EventBus((b, event, listeners, index, failure) -> told.add(event.getClass().getSimpleName() + " " + listeners.length + " " + index + " " + failure.getMessage()));
         bus.register(new Failing());
         assertEquals("broken", assertThrows(IllegalStateException.class, () -> bus.post(new Ping())).getMessage());
-        // Forge puts the priority itself in front of its listeners (ListenerListInst.buildCache)
+        // ListenerListInst.buildCache puts the priority itself before its listeners
         assertEquals(List.of("Ping 2 1 broken"), told);
     }
 

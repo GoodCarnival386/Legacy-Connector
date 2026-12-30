@@ -128,9 +128,9 @@ public final class ItemBridge1122 {
      * name places the block (a door, a cake). The modern game answers with the item of the unlit lamp for the lit one.
      */
     private static final java.util.Set<String> WITHOUT_ITEM = java.util.Set.of("acacia_door", "bed", "beetroots", "birch_door", "brewing_stand", "cake", "carrots",
-            "cauldron", "cocoa", "dark_oak_door", "daylight_detector_inverted", "end_gateway", "end_portal", "fire", "flower_pot", "flowing_lava", "flowing_water",
+            "cauldron", "cocoa", "dark_oak_door", "daylight_detector_inverted", "double_stone_slab", "double_stone_slab2", "double_wooden_slab", "end_gateway", "end_portal", "fire", "flower_pot", "flowing_lava", "flowing_water",
             "frosted_ice", "iron_door", "jungle_door", "lava", "lit_furnace", "lit_redstone_lamp", "lit_redstone_ore", "melon_stem", "nether_wart",
-            "piston_extension", "piston_head", "portal", "potatoes", "powered_comparator", "powered_repeater", "pumpkin_stem", "redstone_wire", "reeds", "skull",
+            "piston_extension", "piston_head", "portal", "potatoes", "powered_comparator", "powered_repeater", "pumpkin_stem", "purpur_double_slab", "redstone_wire", "reeds", "skull",
             "spruce_door", "standing_sign", "tripwire", "unlit_redstone_torch", "unpowered_comparator", "unpowered_repeater", "wall_banner", "wall_sign", "water",
             "wheat", "wooden_door");
 
@@ -138,6 +138,8 @@ public final class ItemBridge1122 {
     public static synchronized Item listedItemOf(Block block) {
         if (block != null && block.getRegistryName() != null && "minecraft".equals(block.getRegistryName().getNamespace())
                 && WITHOUT_ITEM.contains(block.getRegistryName().getPath())) {
+            // the question lets the item of that name join its registry: worlds without written numbers count on that order
+            itemOf(block);
             Item own = BLOCK_ITEMS.get(block);
             return own != null ? own : legacyconnector.v1_12_2.net.minecraftforge.registries.GameData.mcc$plainBlockItemMap().get(block);
         }
@@ -506,6 +508,28 @@ public final class ItemBridge1122 {
         }
     }
 
+    /** Item classes that answer the maximum per stack ({@code Item.getMaxDamage(ItemStack)} of a mod class). */
+    private static final ClassValue<Boolean> OWN_MAX = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+                try {
+                    c.getDeclaredMethod("getMaxDamage", legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class);
+                    return true;
+                } catch (NoSuchMethodException e) {
+                    // the next class up
+                } catch (LinkageError e) {
+                    return false;
+                }
+            }
+            return false;
+        }
+    };
+
+    public static boolean ownMaxDamage(Item item) {
+        return OWN_MAX.get(item.getClass());
+    }
+
     static int stackLimit(Item item) {
         try { return item.getItemStackLimit(); }
         catch (RuntimeException | LinkageError e) { propertyFailure(item, "stackLimit", e); return item.mcc$rawStackLimit(); }
@@ -526,6 +550,20 @@ public final class ItemBridge1122 {
         return new ArrayList<>(List.of(0));
     }
 
+    /** The tabs an item is in, as {@code isInCreativeTab} answers: those {@code getCreativeTabs} names, and its own one always. */
+    static java.util.Set<CreativeTabs> tabsOf(Item item) {
+        var out = new java.util.LinkedHashSet<CreativeTabs>();
+        try {
+            var tabs = item.getCreativeTabs();
+            if (tabs != null) for (var tab : tabs) if (tab != null) out.add(tab);
+        } catch (RuntimeException | LinkageError e) {
+            // its own one is left
+        }
+        var own = item.getCreativeTab();
+        if (own != null) out.add(own);
+        return out;
+    }
+
     private static List<Integer> listMetas(Item item) {
         List<Integer> out = new ArrayList<>();
         // an item that never called setHasSubtypes but lists stacks of several metadata values in the creative inventory is still one item per
@@ -542,6 +580,8 @@ public final class ItemBridge1122 {
                     // many items list their subtypes only for their own tab (Electroblob's Wizardry spell books: `if (tab == WizardryTabs.SPELLS)`)
                     var own = item.getCreativeTab();
                     if (own != null && own != CreativeTabs.SEARCH) item.getSubItems(own, list);
+                    // ... or under each of the several tabs they name
+                    for (CreativeTabs tab : tabsOf(item)) if (tab != own && tab != CreativeTabs.SEARCH) item.getSubItems(tab, list);
                     // an item with no tab of its own that lists its stacks only for a given mod tab (1.12's inventory asked every item for every tab)
                     if (!listsItself(list, item)) {
                         for (CreativeTabs tab : CreativeTabs.mcc$get$CREATIVE_TAB_ARRAY()) {
@@ -642,7 +682,7 @@ public final class ItemBridge1122 {
     }
 
     /**
-     * Mod bus: the durability of every 1.12 item as its finished object answers it. The modern item is built when the mod registers the legacy one,
+     * Mod bus: the durability and stack size of every 1.12 item as its finished object answers it. The modern item is built when the mod registers the legacy one,
      * and mods register from a superclass constructor before their own constructor sets the durability (IC2's electric tools, armour and
      * batteries call setMaxDamage(27) after ItemIC2 registered them): 1.12 read getMaxDamage on use, so the modern defaults follow the item now.
      */
@@ -668,7 +708,8 @@ public final class ItemBridge1122 {
                     event.modify(modern, b -> b.set(net.minecraft.core.component.DataComponents.MAX_DAMAGE, max + 1)
                             .set(net.minecraft.core.component.DataComponents.DAMAGE, 0)
                             .set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 1));
-                } else if (haveMax != null) {
+                } else if (haveMax != null || have.getOrDefault(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 1) != stack) {
+                    // a stack size the mod set after registering the item counts as well: 1.12 asked for it on use
                     event.modify(modern, b -> b.remove(net.minecraft.core.component.DataComponents.MAX_DAMAGE)
                             .remove(net.minecraft.core.component.DataComponents.DAMAGE)
                             .set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, stack));

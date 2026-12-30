@@ -107,6 +107,43 @@ public final class AdvancementCompat {
         return Advancement.name(holder);
     }
 
+    /** The chat line of an earned advancement ({@code AdvancementType.createAnnouncement}) with the name a mod's hook answered. */
+    public static net.minecraft.network.chat.MutableComponent announcement(Component name, net.minecraft.advancements.AdvancementType type,
+            AdvancementHolder holder, net.minecraft.server.level.ServerPlayer player) {
+        return Component.translatable("chat.type.advancement." + type.getSerializedName(), player.getDisplayName(), name);
+    }
+
+    /** {@code Operation} of 1.20.1's {@code advancement.getChatComponent()} over the wrapped {@code AdvancementType.createAnnouncement}: the name in its line. */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Component> nameIn(
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<net.minecraft.network.chat.MutableComponent> original,
+            net.minecraft.advancements.AdvancementType type, net.minecraft.server.level.ServerPlayer player) {
+        return args -> announcedName(original.call(type, args[0], player));
+    }
+
+    /** The advancement's name in the chat line 1.21.1 makes (its second argument); the line itself where another mod made it differently. */
+    public static Component announcedName(net.minecraft.network.chat.MutableComponent line) {
+        Object[] args = lineArguments(line);
+        return args == null ? line : (Component) args[1];
+    }
+
+    /** {@code line} with the name a mod's hook answered. */
+    public static net.minecraft.network.chat.MutableComponent renamed(Component name, net.minecraft.network.chat.MutableComponent line) {
+        Object[] args = lineArguments(line);
+        if (args == null) return name == line ? line : name.copy();
+        if (name == args[1]) return line;
+        Object[] now = args.clone();
+        now[1] = name;
+        var made = Component.translatable(((net.minecraft.network.chat.contents.TranslatableContents) line.getContents()).getKey(), now).setStyle(line.getStyle());
+        line.getSiblings().forEach(made::append);
+        return made;
+    }
+
+    @Nullable
+    private static Object[] lineArguments(Component line) {
+        return line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().startsWith("chat.type.advancement.")
+                && t.getArgs().length == 2 && t.getArgs()[1] instanceof Component ? t.getArgs() : null;
+    }
+
     /** The parent advancement, looked up where the holder lives: the connected client's tree, else the server's advancement manager. */
     @Nullable
     public static AdvancementHolder getParent(AdvancementHolder holder) {

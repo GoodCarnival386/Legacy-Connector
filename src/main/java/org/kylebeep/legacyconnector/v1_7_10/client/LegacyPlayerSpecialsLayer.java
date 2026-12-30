@@ -22,6 +22,8 @@ public class LegacyPlayerSpecialsLayer extends RenderLayer<AbstractClientPlayer,
     public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float limbSwing, float limbSwingAmount, float partialTick,
             float ageInTicks, float netHeadYaw, float headPitch) {
         EventBridge1710.drawReplacedHat(player, getParentModel(), pose, buffers, light); // a mod's own hat part, drawn in the main pass in 1.7.10
-        EventBridge1710.postPlayerSpecials(player, partialTick, pose, buffers, light);
+        if (!EventBridge1710.wantsPlayerSpecials()) return;
+        LegacyPlayerPose.whilePosed(EventBridge1710.playerRenderer().modelBipedMain, getParentModel(),
+                () -> EventBridge1710.postPlayerSpecials(player, partialTick, pose, buffers, light));
     }
 }

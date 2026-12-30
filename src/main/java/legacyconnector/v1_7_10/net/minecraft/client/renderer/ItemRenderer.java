@@ -133,6 +133,7 @@ public class ItemRenderer {
         float pitch = net.minecraft.util.Mth.lerp(partialTicks, player.xRotO, player.getXRot());
         float swing = player.swingingArm == null || player.swingingArm == net.minecraft.world.InteractionHand.MAIN_HAND ? player.getAttackAnim(partialTicks) : 0.0F;
         mcc$inFirstPerson = true;
+        RenderContext.beginHeldItems();
         try {
             if (mcc$renderArm != null) {
                 var stack = (net.minecraft.world.item.ItemStack) mcc$mainItem.get(hand);
@@ -145,6 +146,7 @@ public class ItemRenderer {
         } catch (ReflectiveOperationException e) {
             // nothing drawn this frame
         } finally {
+            RenderContext.endHeldItems();
             mcc$inFirstPerson = false;
         }
     }

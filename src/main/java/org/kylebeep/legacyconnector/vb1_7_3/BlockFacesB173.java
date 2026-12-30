@@ -8,7 +8,7 @@ public final class BlockFacesB173 {
     private static final int[][] OFFSETS={{0,-1,0},{0,1,0},{0,0,-1},{0,0,1},{-1,0,0},{1,0,0}};
     private BlockFacesB173(){}
     public static boolean hasCallback(Block block) {
-        try{return block.getClass().getMethod("isSideVisible",BlockView.class,int.class,int.class,int.class,int.class).getDeclaringClass()!=Block.class;}
+        try{return org.kylebeep.legacyconnector.util.Declared.publicOwner(block.getClass(), "isSideVisible",BlockView.class,int.class,int.class,int.class,int.class)!=Block.class;}
         catch(ReflectiveOperationException e){return false;}
     }
     public static int visibleFaces(Block block,BlockView view,int x,int y,int z) {

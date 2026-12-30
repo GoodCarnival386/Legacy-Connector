@@ -23,8 +23,8 @@ public final class LegacyModDecl {
     public String credits;
     /** FML dependency string, e.g. {@code required-after:Forge@[10.13.4,);after:NotEnoughItems}. */
     public String dependencies = "";
-    /** {@code @Mod(useMetadata = false)} written out: the annotation's dependencies count whatever mcmod.info says (FML's {@code overridesMetadata}). */
-    public boolean ownDependencies;
+    /** {@code @Mod(useMetadata = false)}: the annotation counts, whatever mcmod.info asks for. */
+    public boolean overridesMetadata;
     public String acceptedMinecraftVersions;
     /** A ModLoader mod (1.4.x and earlier): the main class extends {@code BaseMod} and there is no {@code @Mod} annotation. */
     public boolean modLoader;

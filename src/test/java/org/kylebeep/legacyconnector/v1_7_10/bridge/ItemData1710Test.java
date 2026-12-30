@@ -56,6 +56,7 @@ class ItemData1710Test {
     @BeforeAll
     static void bootstrap() throws Exception {
         EnchantmentRules1710Test.bootstrap();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
     @BeforeEach

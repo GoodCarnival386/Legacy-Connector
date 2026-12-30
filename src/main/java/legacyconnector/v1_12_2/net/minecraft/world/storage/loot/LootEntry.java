@@ -40,9 +40,14 @@ public abstract class LootEntry {
             String kind = json.has("type") ? json.get("type").getAsString() : "item";
             int weight = json.has("weight") ? json.get("weight").getAsInt() : 1;
             int quality = json.has("quality") ? json.get("quality").getAsInt() : 0;
-            String name = json.has("entryName") ? json.get("entryName").getAsString() : json.has("name") ? json.get("name").getAsString() : kind;
             // the entry's conditions and (for items) functions: without them every entry dropped every time as the plain item
             LootCondition[] conditions = json.has("conditions") ? context.deserialize(json.get("conditions"), LootCondition[].class) : new LootCondition[0];
+            if (!kind.equals("item") && !kind.equals("loot_table") && !kind.equals("empty")) {
+                throw new com.google.gson.JsonSyntaxException("Unknown loot entry type '" + kind + "'");
+            }
+            String name = legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.mcc$readsTable()
+                    ? legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.readLootEntryName(json, kind)
+                    : json.has("entryName") ? json.get("entryName").getAsString() : json.has("name") ? json.get("name").getAsString() : kind;
             switch (kind) {
                 case "item": {
                     var item = legacyconnector.v1_12_2.net.minecraft.item.Item.getByNameOrId(json.get("name").getAsString());
@@ -54,10 +59,8 @@ public abstract class LootEntry {
                 case "loot_table":
                     return new LootEntryTable(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(json.get("name").getAsString()), weight, quality, conditions,
                             name);
-                case "empty":
-                    return new LootEntryEmpty(weight, quality, conditions, name);
                 default:
-                    throw new com.google.gson.JsonSyntaxException("Unknown loot entry type " + kind);
+                    return new LootEntryEmpty(weight, quality, conditions, name);
             }
         }
 

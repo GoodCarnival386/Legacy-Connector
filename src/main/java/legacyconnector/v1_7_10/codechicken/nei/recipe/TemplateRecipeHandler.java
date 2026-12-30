@@ -266,6 +266,11 @@ public abstract class TemplateRecipeHandler implements ICraftingHandler, IUsageH
     }
 
     @Override
+    public boolean mouseScrolled(GuiRecipe gui, int scroll, int recipe) {
+        return false;
+    }
+
+    @Override
     public boolean mouseClicked(GuiRecipe gui, int button, int recipe) {
         return (button == 0 || button == 1) && transferRect(gui, recipe, button == 1);
     }
@@ -446,6 +451,11 @@ public abstract class TemplateRecipeHandler implements ICraftingHandler, IUsageH
 
         public boolean contains(Collection<PositionedStack> ingredients, ItemStack ingredient) {
             for (PositionedStack stack : ingredients) if (stack.contains(ingredient)) return true;
+            return false;
+        }
+
+        public boolean containsWithNBT(Collection<PositionedStack> ingredients, ItemStack ingredient) {
+            for (PositionedStack stack : ingredients) if (stack.containsWithNBT(ingredient)) return true;
             return false;
         }
 

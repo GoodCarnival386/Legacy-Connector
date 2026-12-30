@@ -44,6 +44,10 @@ public class FluidStackRenderer implements legacyconnector.v1_12_2.mezz.jei.api.
         return tooltipMode == TooltipMode.SHOW_AMOUNT_AND_CAPACITY;
     }
 
+    public legacyconnector.v1_12_2.mezz.jei.api.gui.IDrawable mcc$overlay() {
+        return overlay;
+    }
+
     @Override
     public void render(Minecraft minecraft, int xPosition, int yPosition, FluidStack fluidStack) {
         org.kylebeep.legacyconnector.compat.jei.Jei1122Renderers.fluid(xPosition, yPosition, width, height, capacityMb, fluidStack);

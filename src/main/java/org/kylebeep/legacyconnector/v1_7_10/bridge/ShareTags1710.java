@@ -28,7 +28,7 @@ public final class ShareTags1710 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return Declared.publicMethod(type, "getShareTag").getDeclaringClass() != Item.class;
+                return Declared.publicOwner(type, "getShareTag") != Item.class;
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;
             }

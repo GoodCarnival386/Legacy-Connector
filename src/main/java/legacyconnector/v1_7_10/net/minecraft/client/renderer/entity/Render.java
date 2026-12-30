@@ -45,7 +45,7 @@ public abstract class Render {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("doRenderShadowAndFire", Entity.class, double.class, double.class, double.class, float.class, float.class).getDeclaringClass() != Render.class;
+                return org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "doRenderShadowAndFire", Entity.class, double.class, double.class, double.class, float.class, float.class) != Render.class;
             } catch (ReflectiveOperationException | LinkageError e) {
                 return false;
             }

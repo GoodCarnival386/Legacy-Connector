@@ -233,7 +233,7 @@ public final class HostForwards1122 {
             Class<?> c = type;
             while (c != null && !c.getName().startsWith("legacyconnector.")) c = c.getSuperclass();
             try {
-                return c != null && c.getMethod("getBrightnessForRender").getDeclaringClass() != Entity.class;
+                return c != null && org.kylebeep.legacyconnector.util.Declared.publicOwner(c, "getBrightnessForRender") != Entity.class;
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;
             }
@@ -355,9 +355,9 @@ public final class HostForwards1122 {
         return view != null && guarded(legacy, "getCollisionBox", () -> legacy.getCollisionBox(view)) != null;
     }
 
-    /** {@code canDropLoot} of a living entity (the modern {@code shouldDropLoot}). */
+    /** {@code canDropLoot} of a living entity (the modern {@code shouldDropLoot} and {@code shouldDropExperience}): no child, unless the mod's class says so. */
     public static Boolean dropsLoot(Entity legacy) {
-        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living) || !declares(legacy, "canDropLoot")) return null;
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living)) return null;
         return (Boolean) guarded(legacy, "canDropLoot", living::mcc$canDropLoot);
     }
 

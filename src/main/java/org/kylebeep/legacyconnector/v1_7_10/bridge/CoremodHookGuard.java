@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.kylebeep.legacyconnector.util.OwnMethods;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.Label;
@@ -51,15 +52,21 @@ public final class CoremodHookGuard {
 
     /** The guard of {@code method}'s parameter number {@code param}, or null (no guard found, the class is not readable, the hook is no boolean one). */
     public static CoremodHookGuard of(Class<?> owner, Method method, int param) {
-        if (method.getReturnType() != boolean.class || "false".equals(Flags.COREMOD_GUARDS.get())) return null; // the property switches the guards off for timing
-        Class<?>[] types = method.getParameterTypes();
-        int slot = java.lang.reflect.Modifier.isStatic(method.getModifiers()) ? 0 : 1; // an instance hook's receiver is local 0
-        for (int i = 0; i < param; i++) slot += types[i] == long.class || types[i] == double.class ? 2 : 1;
+        return of(owner, new OwnMethods.Sig(method.getModifiers(), method.getName(), Type.getMethodDescriptor(method)), param);
+    }
+
+    /** The same by the method's name and descriptor: no other method of the class has to load its types. */
+    public static CoremodHookGuard of(Class<?> owner, OwnMethods.Sig method, int param) {
+        if (!method.returns(boolean.class) || "false".equals(Flags.COREMOD_GUARDS.get())) return null; // the property switches the guards off for timing
+        Type[] types = Type.getArgumentTypes(method.desc());
+        int first = method.isStatic() ? 0 : 1; // an instance hook's receiver is local 0
+        for (int i = 0; i < param; i++) first += types[i].getSize();
+        int slot = first;
         ClassLoader loader = owner.getClassLoader();
         try (InputStream in = loader == null ? null : loader.getResourceAsStream(owner.getName().replace('.', '/') + ".class")) {
             if (in == null) return null;
-            String name = method.getName();
-            String desc = Type.getMethodDescriptor(method);
+            String name = method.name();
+            String desc = method.desc();
             List<Object[]> code = new ArrayList<>(); // {opcode, var or null, class name or null, label or null}
             Map<Label, Integer> labels = new HashMap<>();
             new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
@@ -132,7 +139,7 @@ public final class CoremodHookGuard {
             LOG.debug("Coremod hook {}.{}: entity guard nullFails={} mustBe={}", owner.getName(), name, nullFails, mustBe);
             return new CoremodHookGuard(nullFails, mustBe);
         } catch (IOException | ClassNotFoundException | LinkageError | RuntimeException e) {
-            LOG.debug("The first instructions of coremod hook {}.{} could not be read: {}", owner.getName(), method.getName(), e.toString());
+            LOG.debug("The first instructions of coremod hook {}.{} could not be read: {}", owner.getName(), method.name(), e.toString());
             return null;
         }
     }

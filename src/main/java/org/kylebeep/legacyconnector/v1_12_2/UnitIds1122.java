@@ -80,6 +80,12 @@ public final class UnitIds1122 {
         return own(Ids.namespace(legacyDomain));
     }
 
+    /** The domain of a name as 1.12.2's {@code ResourceLocation} split it: "minecraft" without one, and for one of no or a single letter (":blocks/x"). */
+    public static String domainOf(String name) {
+        int colon = name.indexOf(':');
+        return colon > 1 ? name.substring(0, colon) : "minecraft";
+    }
+
     /** {@link Ids#modernModId} of a mod's name for itself, in the modern game. */
     public static String modernModId(String legacyId) {
         return own(Ids.modernModId(legacyId));
