@@ -120,7 +120,7 @@ public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraf
         if (type == null || type == legacyconnector.v1_12_2.net.minecraft.init.Blocks.STRUCTURE_BLOCK || type == legacyconnector.v1_12_2.net.minecraft.init.Blocks.BEACON) return INFINITE_EXTENT_AABB;
         try {
             return world.getBlockState(at).getCollisionBoundingBox(world, at).offset(at);
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             return new legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB(at.add(-1, 0, -1), at.add(1, 1, 1));
         }
     }
