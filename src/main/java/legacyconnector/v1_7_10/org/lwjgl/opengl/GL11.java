@@ -877,6 +877,7 @@ public class GL11 extends GL11Guard {
             case 2896 -> org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setLighting(on); // GL_LIGHTING
             case 2912 -> org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setFog(on); // GL_FOG
             case 32826 -> RenderContext.setRescaleNormal(on); // GL_RESCALE_NORMAL
+            case 2977 -> RenderContext.setNormalizeNormals(on); // GL_NORMALIZE
             case 2852 -> RenderContext.setLineStipple(on); // GL_LINE_STIPPLE
             case 3058 -> RenderContext.setLogic(on); // GL_COLOR_LOGIC_OP
             case 0x0C60, 0x0C61, 0x0C62, 0x0C63 -> org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$texGenEnable(cap - 0x0C60, on); // GL_TEXTURE_GEN_S..Q

@@ -168,7 +168,14 @@ public class RenderItem extends Render {
             var model = renderer.getModel(modern, (net.minecraft.world.level.Level) (Object) minecraft.level, null, 0);
             pose.translate(x + 8.0F, y + 8.0F, 8.5F + Math.max(0.0F, depth));
             pose.scale(16.0F, -16.0F, 16.0F);
-            renderer.render(modern, ItemDisplayContext.GUI, false, pose, buffers, RenderContext.vertexLight(), RenderContext.overlay(), model);
+            // 1.7.10 drew a flat icon with lighting off and switched it on again: the GUI lights a renderer set do not dim it
+            boolean unlit = !model.isGui3d() && RenderContext.worldGuiLights() && RenderContext.isLightingEnabled();
+            if (unlit) RenderContext.setLighting(false);
+            try {
+                renderer.render(modern, ItemDisplayContext.GUI, false, pose, buffers, RenderContext.vertexLight(), RenderContext.overlay(), model);
+            } finally {
+                if (unlit) RenderContext.setLighting(true);
+            }
         } finally {
             mcc$worldIconDepth--;
             pose.popPose();

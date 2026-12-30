@@ -173,7 +173,16 @@ public class RenderItem implements legacyconnector.v1_12_2.net.minecraft.client.
             var model = modernRenderer().getModel(modern, minecraft.level, null, 0);
             pose.translate(x + 8.0F, y + 8.0F, 100.0F + zLevel);
             pose.scale(16.0F, -16.0F, 16.0F);
-            modernRenderer().render(modern, ItemDisplayContext.GUI, false, pose, buffers, RenderContext.vertexLight(), RenderContext.overlay(), model);
+            // 1.12.2 drew the icon with GL_RESCALE_NORMAL on, and a flat one with lighting off
+            boolean rescaled = RenderContext.rescaleNormal(), unlit = !model.isGui3d() && RenderContext.worldGuiLights() && RenderContext.isLightingEnabled();
+            RenderContext.setRescaleNormal(true);
+            if (unlit) RenderContext.setLighting(false);
+            try {
+                modernRenderer().render(modern, ItemDisplayContext.GUI, false, pose, buffers, RenderContext.vertexLight(), RenderContext.overlay(), model);
+            } finally {
+                if (unlit) RenderContext.setLighting(true);
+                RenderContext.setRescaleNormal(rescaled);
+            }
         } catch (RuntimeException e) {
             org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122.report("drawing a GUI item in the world", e);
         } finally {
@@ -326,11 +335,15 @@ public class RenderItem implements legacyconnector.v1_12_2.net.minecraft.client.
         if (pose == null) return;
         var displaySite = org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122.ITEM_DISPLAY_MODEL; // coremod hook site (no-op unless listed)
         if (displaySite.listed() && displaySite.active()) displaySite.fire(stack, bakedmodel, transform, leftHanded);
+        boolean rescaled = RenderContext.rescaleNormal();
         try {
+            RenderContext.setRescaleNormal(true); // as 1.12.2 had it for every item model
             modernRenderer().render(Stacks1122.toModern(stack), transform == null ? ItemDisplayContext.NONE : transform.mcc$modern(), leftHanded, pose,
                     RenderContext.buffers(), RenderContext.vertexLight(), RenderContext.overlay(), Models1122.modern(bakedmodel));
         } catch (RuntimeException e) {
             org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122.report("drawing an item model", e);
+        } finally {
+            RenderContext.setRescaleNormal(rescaled);
         }
     }
 
