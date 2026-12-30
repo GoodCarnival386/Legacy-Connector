@@ -2,6 +2,7 @@
 # basic drawer of planks in the shape "xxx", " y ", "xxx" around a chest; BlockDrawers.onBlockActivated puts the whole held stack in, onBlockClicked takes one out
 # on the drawer's front. The sixth click finds it empty. The hand holds a stick for the clicks: with an empty hand the
 # first item taken lands in it, and a held button starts on the block again when the held item changes (the old game and this one), which is a second click. An empty stack is null for this mod.
+# The brightness of the block on the front, as fixed-function GL gave it with the matrices and lights read from the mod and the game: top 1.00, left (east) 0.64, right (north) 0.42: the mod sets the lights itself and has the normals left unscaled.
 # judge: a wooden drawer with its front to the camera; in the second picture cobblestone is drawn on the front with its count of 5, in the third nothing is.
 mods: 1.10.2 StorageDrawers-1.10.2
 mods: 1.10.2 Chameleon-1.10.2
@@ -33,6 +34,7 @@ wait 10
 expect ^drawer 5 hand empty true$ :: lcOn(function(p){return "drawer "+lcTile().getDrawer(0).getStoredItemCount()+" hand empty "+p.getMainHandItem().isEmpty();})
 wait 20
 shot drawers1102-full
+expect ^faces top (0\.9[4-9]|1\.0[0-6]) left 0\.(5[8-9]|6[0-9]) right 0\.[34][0-9]$ :: (function(){var i=Java.type('net.minecraft.client.Screenshot').takeScreenshot(mc.getMainRenderTarget()),w=i.getWidth(),h=i.getHeight(),f=function(cx,cy,rx,ry){var t=0,n=0;for(var x=Math.floor(w*(cx-rx));x<w*(cx+rx);x+=2)for(var y=Math.floor(h*(cy-ry));y<h*(cy+ry);y+=2){t+=(i.getPixelRGBA(x,y)>>8)&255;n++;}return (t/n/127).toFixed(2);},s='faces top '+f(0.5,0.4396,0.022,0.012)+' left '+f(0.4745,0.506,0.013,0.025)+' right '+f(0.5255,0.506,0.013,0.025);i.close();return s;})()
 cmd /item replace entity @s hotbar.0 with minecraft:stick
 wait 10
 button 0 2

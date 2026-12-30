@@ -99,6 +99,19 @@ public final class SlotLight {
         return new SlotLight(sum, side.normalize(), cos);
     }
 
+    /** The world's lights as RenderHelper set them: where the shader has them in the world, except in a dimension with light from below. */
+    static final Lights WORLD = new Lights(LEVEL0, LEVEL1);
+
+    /** The lights the shader has in the world now, also those of a dimension lit from below too (one light opposite the other). */
+    static SlotLight inWorld() {
+        SlotLight now = current();
+        if (now != null) return now;
+        Vector3f[] shader = RenderSystem.shaderLightDirections;
+        if (shader == null || shader.length < 2 || shader[0] == null || shader[1] == null || new Vector3f(shader[0]).add(shader[1]).lengthSquared() > 1.0E-6F) return null;
+        Vector3f a = new Vector3f(shader[0]).normalize();
+        return new SlotLight(a, new Vector3f(a).orthogonalize(a), 0.5F); // one of the two lights a surface at a time
+    }
+
     /** The brightness 1.7.10 to 1.14.4 gave a surface in a slot, for its normal in the slot's space (y down, z to the viewer). */
     static float legacyBrightness(float x, float y, float z) {
         return OLD.brightness(x, y, z);

@@ -210,6 +210,9 @@ public final class RenderContext {
         boolean lighting = true;
         /** GL_RESCALE_NORMAL, and a glNormal shorter than one set while it is on (x, y, z, length 0..1), else null: see {@link #currentNormal}. */
         boolean rescaleNormal;
+        /** A slot icon is being drawn in the world ({@link #guiItemInWorld}), and the lights a mod set under a flattened matrix there, or null. */
+        boolean guiItemInWorld;
+        SlotLight.Lights worldLights;
         float[] shortNormal;
         /** In a slot: the lights it is drawn with (see {@link #beginSlotItem}), else null. */
         SlotLight slotLight;
@@ -1770,7 +1773,24 @@ public final class RenderContext {
         if (buffer instanceof SlotNormalConsumer || buffer instanceof UnlitNormalConsumer || buffer instanceof TextureMatrixConsumer) return buffer;
         SlotLight slot = shaderLight(s);
         if (slot != null) return new SlotNormalConsumer(buffer, slot, s.lighting, oldLights(s));
+        if (s.guiItemInWorld && s.lighting && pose(s) != null) {
+            SlotLight world = SlotLight.inWorld();
+            GlNormals stretched = world == null ? null : GlNormals.of(pose(s).last(), s.worldLights != null ? s.worldLights : SlotLight.WORLD, s.rescaleNormal);
+            if (stretched != null) return new SlotNormalConsumer(buffer, world, true, SlotLight.WORLD, stretched);
+        }
         return s.lighting || gui(s) != null ? buffer : new UnlitNormalConsumer(buffer, unlitNormal(s));
+    }
+
+    /** Draws a slot icon with the world's renderer ({@code RenderItem.renderItemIntoGUI} outside a screen): under a flattened matrix it is lit as GL lit it. */
+    public static void guiItemInWorld(Runnable item) {
+        State s = st();
+        boolean before = s.guiItemInWorld;
+        s.guiItemInWorld = true;
+        try {
+            item.run();
+        } finally {
+            s.guiItemInWorld = before;
+        }
     }
 
     /** {@link #buffers} through {@link #legacyLit}. */
@@ -1802,8 +1822,13 @@ public final class RenderContext {
         setLighting(true);
         State s = st();
         s.smooth = false; // the original ends with glShadeModel(GL_FLAT)
-        if (gui(s) == null && s.slotLight == null) return;
         PoseStack p = pose(s);
+        if (gui(s) == null && s.slotLight == null) {
+            // under a flattened matrix a mod puts the lights where they suit the icon it draws next
+            s.worldLights = p == null || !GlNormals.stretched(p.last()) ? null
+                    : slotLights ? SlotLight.Lights.underGui(p.last().pose()) : SlotLight.Lights.under(p.last().pose());
+            return;
+        }
         if (p == null) return;
         org.joml.Matrix4f m = p.last().pose();
         s.oldLights = slotLights ? SlotLight.Lights.underGui(m) : SlotLight.Lights.under(m);
@@ -2771,6 +2796,7 @@ public final class RenderContext {
         s.shortNormal = null;
         s.guiLighting = false;
         s.oldLights = null;
+        s.worldLights = null;
         s.forcedLight = -1;
         s.activeUnit = 0;
         ClientArrays.clientUnit(0x84C0); // 1.7.10's Tessellator selected the default unit after every lit draw
@@ -2798,7 +2824,7 @@ public final class RenderContext {
             boolean depthTest, int depthFunc, boolean depthWrite, int colorWrite, boolean lighting, boolean alphaTest, int alphaFunc, float alphaRef, float r, float g, float b, float a,
             int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, boolean startCulled, boolean cullSet, int cullFace, int frontFace, boolean flat, boolean smooth,
             boolean scissor, int[] scissorBox, int[] viewport, int clipMask, float[][] clipPlanes, float lineWidth,
-            boolean lineStipple, int stippleFactor, int stipplePattern, boolean logic, int logicOp) {}
+            boolean lineStipple, int stippleFactor, int stipplePattern, boolean logic, int logicOp, boolean rescaleNormal) {}
 
     private static final int GL_CURRENT_BIT = 0x1, GL_LINE_BIT = 0x4, GL_POLYGON_BIT = 0x8, GL_FOG_BIT = 0x80, GL_LIGHTING_BIT = 0x40, GL_DEPTH_BUFFER_BIT = 0x100, GL_ENABLE_BIT = 0x2000,
             GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE_BIT = 0x40000, GL_SCISSOR_BIT = 0x80000, GL_VIEWPORT_BIT = 0x800, GL_TRANSFORM_BIT = 0x1000;
@@ -2817,7 +2843,7 @@ public final class RenderContext {
                 gl && (mask & GL_VIEWPORT_BIT) != 0 ? viewport() : null,
                 // user clip planes: their enables are GL_ENABLE_BIT and GL_TRANSFORM_BIT state, the planes GL_TRANSFORM_BIT state
                 s.clipMask, (mask & GL_TRANSFORM_BIT) != 0 ? copyPlanes(s.clipPlanes) : null, s.lineWidth,
-                s.lineStipple, s.stippleFactor, s.stipplePattern, s.logic, s.logicOp));
+                s.lineStipple, s.stippleFactor, s.stipplePattern, s.logic, s.logicOp, s.rescaleNormal));
     }
 
     private static float[][] copyPlanes(float[][] planes) {
@@ -2882,6 +2908,7 @@ public final class RenderContext {
             st.flat = s.flat();
             st.smooth = s.smooth();
         }
+        if ((m & (GL_ENABLE_BIT | GL_TRANSFORM_BIT)) != 0) st.rescaleNormal = s.rescaleNormal();
         if ((m & GL_LINE_BIT) != 0) st.lineWidth = s.lineWidth();
         if ((m & (GL_ENABLE_BIT | GL_LINE_BIT)) != 0) st.lineStipple = s.lineStipple();
         if ((m & GL_LINE_BIT) != 0) {
