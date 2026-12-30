@@ -136,6 +136,31 @@ public final class OwnMethods {
         return out;
     }
 
+    /** Whether a method of {@code owner} the test accepts (not a constructor) sets a field of one of these names; false when the class file cannot be read. */
+    public static boolean setsField(Class<?> owner, java.util.Set<String> fields, Predicate<Sig> methods) {
+        String resource = owner.getName().replace('.', '/') + ".class";
+        ClassLoader loader = owner.getClassLoader();
+        boolean[] found = {false};
+        try (InputStream in = loader != null ? loader.getResourceAsStream(resource) : ClassLoader.getSystemResourceAsStream(resource)) {
+            if (in == null) return false;
+            new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override
+                public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
+                    if (found[0] || name.startsWith("<") || !methods.test(new Sig(access, name, desc))) return null;
+                    return new MethodVisitor(Opcodes.ASM9) {
+                        @Override
+                        public void visitFieldInsn(int opcode, String fieldOwner, String field, String fieldDesc) {
+                            if (opcode == Opcodes.PUTFIELD && fields.contains(field)) found[0] = true;
+                        }
+                    };
+                }
+            }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        } catch (java.io.IOException | RuntimeException e) {
+            return false;
+        }
+        return found[0];
+    }
+
     /** Whether {@code owner} itself declares a method of that name with exactly these parameters. */
     public static boolean declares(Class<?> owner, String name, Class<?>... params) {
         try {

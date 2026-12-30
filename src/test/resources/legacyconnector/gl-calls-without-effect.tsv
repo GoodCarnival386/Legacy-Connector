@@ -1,0 +1,7 @@
+# Calls of lwjgl2-gl-calls.tsv that do nothing, and why. A call that does something must leave this list; a new line needs a reason that holds for the original too
+EXTCompiledVertexArray	glLockArraysEXT	only a promise not to change the arrays
+EXTCompiledVertexArray	glUnlockArraysEXT	only a promise not to change the arrays
+GL11	glAccum	the game's window never had an accumulation buffer (LWJGL 2's PixelFormat asks for none)
+GL11	glAreTexturesResident	answers that all are at hand, as the drivers did
+GL11	glClearAccum	the game's window never had an accumulation buffer (LWJGL 2's PixelFormat asks for none)
+GL11	glPrioritizeTextures	a hint about video memory the drivers ignored

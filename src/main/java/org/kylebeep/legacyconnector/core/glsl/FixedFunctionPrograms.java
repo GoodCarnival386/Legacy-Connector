@@ -274,5 +274,24 @@ public final class FixedFunctionPrograms {
     public static void clip(ShaderInstance shader, Matrix4f a, Matrix4f b) {
         shader.safeGetUniform("LegacyClipA").set(a == null ? NO_CLIP : a);
         shader.safeGetUniform("LegacyClipB").set(a == null ? NO_CLIP : b);
+        extras(shader, null, null);
+    }
+
+    /** The whole draw at one place in the fog (glFogCoord), not by its distance. Call after {@link #fog}. */
+    public static void fogAt(ShaderInstance shader, float at) {
+        shader.safeGetUniform("LegacyFogDistance").set(-1.0F - at);
+    }
+
+    /** What GL_COLOR_SUM adds ({@code rgb}) and the rows of GL_POLYGON_STIPPLE's pattern from the bottom up, the left pixel in the highest bit; null: off. Call after {@link #clip}. */
+    public static void extras(ShaderInstance shader, float[] rgb, int[] stipple) {
+        shader.safeGetUniform("LegacyExtra").set(rgb == null ? 0.0F : rgb[0], rgb == null ? 0.0F : rgb[1], rgb == null ? 0.0F : rgb[2], stipple == null ? 0.0F : 1.0F);
+        if (stipple != null) for (int i = 0; i < 4; i++) shader.safeGetUniform("LegacyStipple" + i).set(stippleRows(stipple, i * 8));
+    }
+
+    /** Eight rows as the fragment stage reads them: the halves of 16 bits in column order. */
+    static Matrix4f stippleRows(int[] stipple, int first) {
+        float[] halves = new float[16];
+        for (int i = 0; i < 16; i++) halves[i] = stipple[first + i / 2] >>> ((i & 1) == 0 ? 16 : 0) & 0xFFFF;
+        return new Matrix4f().set(halves);
     }
 }
