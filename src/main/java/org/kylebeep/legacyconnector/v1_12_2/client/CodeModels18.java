@@ -40,6 +40,11 @@ public final class CodeModels18 {
         return GAMES.get();
     }
 
+    /** Numbers in the newer form go into a transform a model is asked for. */
+    public static void gave() {
+        GAMES.set(true);
+    }
+
     /** A model's own numbers as a transform: 1.8 turned about y, x and z in this order, 1.9 and later about x, y and z. */
     public static TRSRTransformation transform(IBakedModel model, ItemTransformVec3f numbers) {
         return transform(numbers, written(model));
@@ -67,6 +72,15 @@ public final class CodeModels18 {
      * 1.8 did.
      */
     public static Matrix4f modern(ItemDisplayContext context, Matrix4f old, boolean gui3d, boolean builtIn) {
+        Matrix4f m = around(context, gui3d);
+        if (m == null) return old;
+        if (old != null) m.mul(old);
+        m.scale(0.5F);
+        return builtIn ? m.rotateY(rad(180)) : m;
+    }
+
+    /** What 1.8 did before a model's transform, seen from where the newer game applies one; null for a context 1.8 did not have. */
+    static Matrix4f around(ItemDisplayContext context, boolean gui3d) {
         Matrix4f m = new Matrix4f();
         switch (context) {
             case THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND ->
@@ -85,12 +99,10 @@ public final class CodeModels18 {
             }
             case HEAD -> m.scale(2);
             default -> {
-                return old;
+                return null;
             }
         }
-        if (old != null) m.mul(old);
-        m.scale(0.5F);
-        return builtIn ? m.rotateY(rad(180)) : m;
+        return m;
     }
 
     private static float rad(float degrees) {

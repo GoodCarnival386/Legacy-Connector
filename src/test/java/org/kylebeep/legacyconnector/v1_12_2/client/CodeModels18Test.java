@@ -103,6 +103,20 @@ class CodeModels18Test {
                 Vector3f e = file.transformPosition(new Vector3f(p));
                 near(e.x, e.y, e.z, code.transformPosition(new Vector3f(p)), what);
             }
+            // drawn by a 1.8 mod itself: RenderItem doubled a flat item, ItemRenderer a solid one, and every model was halved
+            boolean entity = kind.toString().equals("ENTITY");
+            Matrix4f inFile = new Matrix4f().translation(0, lift, 0).mul(file);
+            for (boolean hands : new boolean[] {false, true}) {
+                Matrix4f was = new Matrix4f().scaling(flat || hands ? 2 : 1).mul(old(o)).scale(0.5F);
+                if (entity) was.rotateY((float) Math.PI);
+                Matrix4f ofFile = ItemDraws18.step((ItemDisplayContext) context[1], !flat, entity, hands, s[1]).mul(inFile);
+                Matrix4f ofCode = ItemDraws18.step((ItemDisplayContext) context[1], !flat, entity, hands, 0).mul(code);
+                for (float[] p : new float[][] {{-.5F, -.5F, -.5F}, {.5F, -.5F, -.5F}, {-.5F, .5F, -.5F}}) {
+                    Vector3f e = was.transformPosition(new Vector3f(p));
+                    near(e.x, e.y, e.z, ofFile.transformPosition(new Vector3f(p)), "a mod's own draw, model file, " + what);
+                    near(e.x, e.y, e.z, ofCode.transformPosition(new Vector3f(p)), "a mod's own draw, model in code, " + what);
+                }
+            }
         }
     }
 
@@ -144,6 +158,21 @@ class CodeModels18Test {
         return new Plain() {
             @Override public ItemCameraTransforms getItemCameraTransforms() { return all; }
         };
+    }
+
+    /** A mod that reads its model file itself and hands its transforms out as a map: the file was rewritten when it was read. */
+    @Test void theNumbersOfAFileAreNotRewrittenAgain() {
+        var file = legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelBlock.deserialize(
+                "{\"elements\":[],\"display\":{\"firstperson_righthand\":{\"rotation\":[0,45,0],\"translation\":[1,3,0],\"scale\":[0.68,0.68,0.68]}}}");
+        var map = legacyconnector.v1_12_2.net.minecraftforge.client.model.PerspectiveMapWrapper.getTransforms(file.getAllTransforms());
+        Plain model = new Plain() {
+            @Override public Pair<? extends IBakedModel, javax.vecmath.Matrix4f> handlePerspective(ItemCameraTransforms.TransformType type) {
+                return legacyconnector.v1_12_2.net.minecraftforge.client.model.PerspectiveMapWrapper.handlePerspective(this, map, type);
+            }
+        };
+        Matrix4f m = drawn(model, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, false, true);
+        assertEquals(.68F, m.transformDirection(new Vector3f(1, 0, 0)).length(), 0.002F);
+        near(1 / 16F, 3 / 16F, 0, m.transformPosition(new Vector3f()), "the middle");
     }
 
     @Test void theGamesNumbersAreNotRewrittenAgain() {
