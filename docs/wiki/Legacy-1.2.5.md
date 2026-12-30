@@ -489,7 +489,8 @@ and a field that was static there and is not in the shim (`SoundManager.sndSyste
 1.2.5. Forge's tool tables (`ForgeHooks.toolClasses`, `toolHarvestLevels`, `toolEffectiveness`; IC2's Miner, Railcraft's Tunnel Bore) hold the game's own tools and blocks too, by
 number up to 1.2.5 and by object from 1.3.2 (`OldToolTables`). LWJGL's private `Mouse.x`, `y`, `dwheel` and `event_dwheel` can be written. `BlockFire`'s two arrays stay live after a
 mod got them; what it writes while a world runs reaches the modern fire block when the odds are next read. `removeBlockEffectiveness` leaves the harvest level.
-Unit-tested; not run in a client. Limits: the tables of 1.0 and 1.1 follow Forge 1.2.5's list (no Forge of those versions at hand); `SoundManager.latestSoundID` and `ticksBeforeMusic`
+Unit-tested; not run in a client. Limits: TooManyItems for 1.0 to 1.6.4 finds its fields, but its panel is drawn by its own copy of `GuiContainer`, which is not hosted, so
+nothing of it shows; the tables of 1.0 and 1.1 follow Forge 1.2.5's list (no Forge of those versions at hand); `SoundManager.latestSoundID` and `ticksBeforeMusic`
 are stand-ins that only keep what is written.
 
 ## Fields read by position (2026-12-21)
