@@ -127,17 +127,23 @@ public abstract class Jei1122Host {
     static final class Subtypes implements legacyconnector.v1_12_2.mezz.jei.api.ISubtypeRegistry {
         private final Map<legacyconnector.v1_12_2.net.minecraft.item.Item, ISubtypeInterpreter> interpreters = new java.util.LinkedHashMap<>();
 
+        /** The stack's tag as text with its keys in order: a recipe's result was read back from the data pack, so its equal tag can list them in another one. */
+        static String tagText(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+            var tag = stack.getTagCompound();
+            return tag == null || tag.mcc$modern().isEmpty() ? ISubtypeInterpreter.NONE : tag.mcc$modern().toString();
+        }
+
         @Override
         public synchronized void useNbtForSubtypes(legacyconnector.v1_12_2.net.minecraft.item.Item... items) {
             if (items == null) return;
             for (var item : items) {
-                registerSubtypeInterpreter(item, stack -> stack.hasTagCompound() ? stack.getTagCompound().toString() : ISubtypeInterpreter.NONE);
+                registerSubtypeInterpreter(item, Subtypes::tagText);
             }
         }
 
         @Override
         public synchronized void registerSubtypeInterpreter(legacyconnector.v1_12_2.net.minecraft.item.Item item, ISubtypeInterpreter interpreter) {
-            if (item != null && interpreter != null) interpreters.put(item, interpreter);
+            if (item != null && interpreter != null) interpreters.putIfAbsent(item, interpreter); // JEI 4 kept the first and logged the second
         }
 
         @Override
@@ -172,6 +178,7 @@ public abstract class Jei1122Host {
 
         /** Every modern item of the legacy items a plugin interprets; {@link #infoOf} tells its stacks apart. */
         synchronized void apply(java.util.function.Consumer<net.minecraft.world.item.Item> register) {
+            java.util.Set<net.minecraft.world.item.Item> registered = new java.util.HashSet<>(); // two legacy items may be one today
             for (var item : interpreters.keySet()) {
                 java.util.Set<net.minecraft.world.item.Item> modern = new java.util.LinkedHashSet<>();
                 try {
@@ -181,7 +188,7 @@ public abstract class Jei1122Host {
                         var m = ItemBridge1122.modern(item, meta);
                         if (m != null) modern.add(m);
                     }
-                    for (var m : modern) register.accept(m);
+                    for (var m : modern) if (registered.add(m)) register.accept(m);
                 } catch (RuntimeException | LinkageError e) {
                     LOG.debug("No JEI subtypes for {}: {}", item, e.toString());
                 }
