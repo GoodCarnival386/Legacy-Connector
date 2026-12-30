@@ -31,8 +31,10 @@ public class Gui {
 
     public static void drawRect(int x1, int y1, int x2, int y2, int color) {
         var gui = RenderContext.gui();
-        if (gui != null) mcc$unmodulated(gui, () -> RenderContext.mcc$fill(gui, x1, y1, x2, y2, color));
-        else if (RenderContext.pose() != null) mcc$flatQuad(x1, y1, x2, y2, color);
+        if (gui != null) {
+            RenderContext.mcc$fill(gui, x1, y1, x2, y2, color);
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_TEXTURE_2D); // 1.7.10 switched it on again when done
+        } else if (RenderContext.pose() != null) mcc$flatQuad(x1, y1, x2, y2, color);
     }
 
     /** drawRect outside a screen (an item renderer drawing its own charge bar): 1.7.10's untextured quad on the current matrix. */
@@ -65,35 +67,14 @@ public class Gui {
         t.draw();
     }
 
-    /**
-     * 1.7.10's drawRect/drawGradientRect set their own GL colour, so a glColor4f left behind by earlier drawing never touched them.
-     * The modern fill is modulated by the shader colour at flush time: Mystcraft's pulsing panel (glColor4f(.5,.5,.5,alpha)) turned the
-     * black name field of the book binder translucent. The fill is drawn with a white modulator and flushed before the colour returns.
-     */
-    static void mcc$unmodulated(net.minecraft.client.gui.GuiGraphics gui, Runnable draw) {
-        float[] c = com.mojang.blaze3d.systems.RenderSystem.getShaderColor();
-        if (c[0] == 1f && c[1] == 1f && c[2] == 1f && c[3] == 1f) {
-            draw.run();
-            return;
-        }
-        float r = c[0], g = c[1], b = c[2], a = c[3];
-        gui.flush();
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
-        try {
-            draw.run();
-            gui.flush();
-        } finally {
-            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(r, g, b, a);
-        }
-    }
-
     protected void drawGradientRect(int x1, int y1, int x2, int y2, int colorTop, int colorBottom) {
         var gui = RenderContext.gui();
         if (gui == null) return;
         // 1.7.10 drew the gradient at zLevel (tooltips raise it to 300 to lie over items); a lowered one stays at z 0 as it always did here
         int z = Math.max(0, (int) zLevel);
         var type = RenderContext.mcc$guiDepthOff() ? net.minecraft.client.renderer.RenderType.guiOverlay() : net.minecraft.client.renderer.RenderType.gui();
-        mcc$unmodulated(gui, () -> gui.fillGradient(type, x1, y1, x2, y2, colorTop, colorBottom, z));
+        RenderContext.mcc$unmodulated(gui, () -> gui.fillGradient(type, x1, y1, x2, y2, colorTop, colorBottom, z));
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
     }
 
     public void drawCenteredString(FontRenderer font, String text, int x, int y, int color) {
@@ -114,12 +95,8 @@ public class Gui {
         // blit draws at once while legacy Tessellator geometry waits in the batch: flush it first so the order stays 1.7.10's
         // (Thaumcraft's darkening overlay, batched, covered the Thaumonomicon frame blitted after it)
         RenderContext.mcc$flushGui(gui);
-        if (!RenderContext.texture2dEnabled()) {
-            // glDisable(GL_TEXTURE_2D) makes the quad a flat rectangle in the current colour (Fisk's Heroes' key list draws its
-            // translucent black background this way; it came out as a piece of the bound texture, narrower than its text)
-            RenderContext.mcc$fill(gui, x, y, x + width, y + height, RenderContext.argb());
-            return;
-        }
+        // a key list's translucent black background (it came out as a piece of the bound texture, narrower than its text)
+        if (RenderContext.mcc$flat(gui, x, y, 0.0F, width, height)) return;
         org.kylebeep.legacyconnector.v1_7_10.client.SidePanels.drawn(gui.pose(), x, y, width, height);
         if (mcc$blitVanillaSheet(gui, x, y, u, v, width, height)) return;
         gui.blit(RenderContext.texture(), x, y, u, v, width, height);
