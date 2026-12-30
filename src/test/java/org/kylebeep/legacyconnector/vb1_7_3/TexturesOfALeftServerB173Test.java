@@ -5,30 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Map;
-import java.util.UUID;
 import legacyconnector.vb1_7_3.net.minecraft.client.texture.TextureManager;
-import legacyconnector.vb1_7_3.net.minecraft.entity.player.ClientPlayerEntity;
 import org.junit.jupiter.api.Test;
-import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.core.WorldStateReset;
 
-/** What a server gave this client's player ends with the connection: the next server knows nothing of it. */
-class LeftServerB173Test {
-    @Test
-    @SuppressWarnings("unchecked")
-    void thePlayerClassEndsWithTheConnection() throws Exception {
-        var field = PlayerClassOverridesB173.class.getDeclaredField("DONORS");
-        field.setAccessible(true);
-        var donors = (Map<UUID, ClientPlayerEntity>) field.get(null);
-        donors.put(new UUID(1, 2), (ClientPlayerEntity) Allocated.of(Class.forName("betaplayermod.FlyingPlayer")));
-        try {
-            WorldStateReset.clientLoggedOut();
-            assertTrue(donors.isEmpty());
-        } finally {
-            donors.clear();
-        }
-    }
-
+/** The textures a server set end with the connection: the next server knows nothing of it. */
+class TexturesOfALeftServerB173Test {
     @Test
     @SuppressWarnings("unchecked")
     void theTexturesOfTheServerEndToo() throws Exception {

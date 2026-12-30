@@ -87,19 +87,8 @@ public class FurnaceRecipes {
         }
     }
 
-    /**
-     * What the game's recipes answered for each item, with the recipe table they were read from. A client keeps one recipe manager for its whole
-     * connection and only gets a new table in it when the server reloads, so the manager alone does not tell that the recipes changed.
-     */
-    private record ModernResults(Object table, Map<net.minecraft.world.item.Item, net.minecraft.world.item.ItemStack> results) {
-        static final ModernResults NONE = new ModernResults(null, Map.of());
-    }
-
-    private static volatile ModernResults mcc$modern = ModernResults.NONE;
-
-    static {
-        org.kylebeep.legacyconnector.core.WorldStateReset.onWorldLeft(() -> mcc$modern = ModernResults.NONE);
-    }
+    private static volatile Object mcc$cacheOwner;
+    private static final Map<net.minecraft.world.item.Item, net.minecraft.world.item.ItemStack> MCC$MODERN = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * The vanilla smelting recipes 1.7.10's table held live in the modern recipe manager: once a server runs, an input no legacy
@@ -111,11 +100,13 @@ public class FurnaceRecipes {
         var level = mcc$recipeLevel();
         if (level == null) return null;
         var manager = level.getRecipeManager();
-        ModernResults known = mcc$modern;
-        if (known.table() != manager.byName) mcc$modern = known = new ModernResults(manager.byName, new java.util.concurrent.ConcurrentHashMap<>());
+        if (mcc$cacheOwner != manager) {
+            MCC$MODERN.clear();
+            mcc$cacheOwner = manager;
+        }
         net.minecraft.world.item.ItemStack modern = ItemStack.mcc$toModern(input);
         if (modern.isEmpty()) return null;
-        net.minecraft.world.item.ItemStack result = known.results().computeIfAbsent(modern.getItem(), item -> {
+        net.minecraft.world.item.ItemStack result = MCC$MODERN.computeIfAbsent(modern.getItem(), item -> {
             try {
                 var in = new net.minecraft.world.item.crafting.SingleRecipeInput(new net.minecraft.world.item.ItemStack(item));
                 return manager.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING, in, level)
