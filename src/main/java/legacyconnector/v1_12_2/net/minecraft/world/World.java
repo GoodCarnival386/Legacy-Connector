@@ -1728,7 +1728,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (kept != null) return Chunk.mcc$lightHeight(this, kept.getChunk(x >> 4, z >> 4), x, z);
         // the chunk's height map of 1.12: above the topmost block that takes light away; grass, flowers, torches, snow layers and glass do not count.
         // The top block of any kind bounds it from above, so mostly one block is read; the modern maps by motion miss cobwebs and count glass and fences
-        return mcc$walkDown(x, z, surfaceModern(x, z, Heightmap.Types.WORLD_SURFACE), (below, p) -> mcc$dimsLight(this, acc(), below, p));
+        return mcc$walkDown(x, z, surfaceModern(x, z, Heightmap.Types.WORLD_SURFACE), (land, below, p) -> mcc$dimsLight(this, land, below, p));
     }
 
     /**
@@ -1744,8 +1744,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return SHIFT.get()[0];
     }
 
+    /** Whether {@link #mcc$walkDown} stops at a block; {@code land} is what the walk reads, which a region a mod kept may have let go of meanwhile. */
+    private interface SurfaceBlock {
+        boolean counts(net.minecraft.world.level.BlockGetter land, BlockState state, net.minecraft.core.BlockPos p);
+    }
+
     /** From a modern height of the column down to the first free y above a block that counts; the height itself where the column cannot be read. */
-    private int mcc$walkDown(int x, int z, int y, java.util.function.BiPredicate<BlockState, net.minecraft.core.BlockPos> counts) {
+    private int mcc$walkDown(int x, int z, int y, SurfaceBlock wanted) {
         var farRegion = acc() instanceof net.minecraft.server.level.WorldGenRegion g && !shifted() && outsideRegion(new net.minecraft.core.BlockPos(x, 0, z)) ? g : null;
         boolean readable = farRegion != null || (acc() instanceof net.minecraft.server.level.WorldGenRegion region ? org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)
                 : acc() != null && !unloaded(new net.minecraft.core.BlockPos(x, 0, z)));
@@ -1757,7 +1762,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         while (y > min) {
             p.set(x, y - 1, z);
             var below = farRegion != null ? org.kylebeep.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(farRegion, p) : land.getBlockState(p);
-            if (counts.test(below, p)) break;
+            if (wanted.counts(land, below, p)) break;
             y--;
         }
         return y;
@@ -1776,7 +1781,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // the water just above the floor (mods test that for liquid to keep structures off the sea, Techguns among them)
         int x = pos.getX(), z = pos.getZ();
         int y = mcc$walkDown(x, z, surfaceModern(x, z, Heightmap.Types.OCEAN_FLOOR),
-                (below, p) -> org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(below) && !(below.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock));
+                (land, below, p) -> org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(below) && !(below.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock));
         return new BlockPos(x, mcc$topOrNone(y), z);
     }
 
