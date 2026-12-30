@@ -1098,6 +1098,8 @@ and the changes without a row in `forward/1.20.1/lib-*.tsv` were added:
 - **Patchouli**: custom components and variable serializers get the method with the registry provider. **Caelus**: `RenderCapeEvent`, `canFly`.
 - **GeckoLib**: `MolangParser.setValue`/`setMemoizedValue`, `applyMolangQueries(animatable, time)`, `getPackedOverlay` and `renderInGui` without the
   partial tick, `stopTriggeredAnimation`. An argument map entry `N>getter` in a bridge row reads an old parameter from a getter of new parameter N.
+  mclib's `Variable` and `LazyVariable`, its subclass, are both 4.9's one `Variable`; `MolangParser.register` puts the mod's object into `MathParser`. On a
+  dedicated server, where 4.9's variable table cannot load (it names client classes), the layer keeps the variables itself.
 
 - **Old hooks without a counterpart** are called through an interface the translator puts on the class (`mark:` and `self:` result entries of a bridge
   row): a mod's own `SerializableDataTicket` gets a codec over its `encode`/`decode`, `ItemArmorGeoLayer.getVanillaArmorResource`/`getArmorBuffer`
