@@ -198,6 +198,12 @@ public final class ClientArrays {
         return BUFFERS.get(buffer);
     }
 
+    /** {@link #boundData} for one who only reads: copies made of the buffer stay. */
+    public static ByteBuffer dataToRead(int target) {
+        int buffer = bound(target);
+        return isEmulated(buffer) ? BUFFERS.get(buffer) : null;
+    }
+
     /** {@code glBufferSubData}: changes part of the emulated buffer bound to {@code target}; false when there is none. What reaches past its end is left out. */
     public static boolean write(int target, long offset, Buffer data) {
         ByteBuffer dest = boundData(target);
@@ -212,7 +218,7 @@ public final class ClientArrays {
 
     /** {@code glGetBufferSubData}: fills {@code out} from the emulated buffer bound to {@code target}, without moving it; false when there is none. */
     public static boolean read(int target, long offset, Buffer out) {
-        ByteBuffer data = boundData(target);
+        ByteBuffer data = dataToRead(target);
         if (data == null) return false;
         if (offset < 0 || offset >= data.capacity()) return true;
         ByteBuffer from = data.duplicate().clear().position((int) offset).slice().order(ByteOrder.nativeOrder());

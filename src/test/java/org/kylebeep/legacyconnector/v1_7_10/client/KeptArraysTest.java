@@ -86,6 +86,19 @@ class KeptArraysTest {
         assertTrue(KeptArrays.kept(call(), 4).changed);
     }
 
+    /** {@code glGetBufferSubData} and {@code glGetBufferParameteri} change nothing. */
+    @Test
+    void lookingAtABufferKeepsTheCopies() {
+        KeptArrays.Kept kept = KeptArrays.kept(call(), 1);
+        kept.changed = false;
+        ClientArrays.bind(ARRAYS, vertices);
+        assertTrue(ClientArrays.read(ARRAYS, 0, FloatBuffer.allocate(30)));
+        assertEquals(3600, legacyconnector.v1_7_10.org.lwjgl.opengl.GL15.glGetBufferParameteri(ARRAYS, 0x8764));
+        assertFalse(KeptArrays.kept(call(), 2).changed);
+        ClientArrays.write(ARRAYS, 0, FloatBuffer.allocate(3));
+        assertTrue(KeptArrays.kept(call(), 3).changed);
+    }
+
     @Test
     void otherCurrentTextureCoordinatesEndTheCopies() {
         KeptArrays.Kept kept = KeptArrays.kept(call(), 1);
