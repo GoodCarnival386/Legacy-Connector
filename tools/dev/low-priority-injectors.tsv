@@ -2,6 +2,7 @@
 # hook-point: the method the mixin adds and mods' translated mixins hook; Mixin lets a mod's hook into it only from a higher priority.
 # order: why the hook has to apply before the mods' ones.
 # mixin class	kind	method or reason
+BookPagesLegacy1201Mixin	hook-point	lc$signBook
 BubbleColumnDragLegacy1165Mixin	hook-point	getDrag
 CatTypesLegacy1182Mixin	hook-point	setCatType
 ChatListenerStandardLegacy1182Mixin	order	innermost: applied first, so another mod's wrap of the same call stays around the layer's, which gets the text the layer passes on
