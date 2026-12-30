@@ -263,22 +263,52 @@ public final class ClientCompat {
     public static PoseStack getModelViewStack() {
         ModelViewStack s = modelView;
         if (s == null) modelView = s = new ModelViewStack(com.mojang.blaze3d.systems.RenderSystem.getModelViewStack());
+        s.sync();
         return s;
+    }
+
+    /** {@code RenderSystem.applyModelViewMatrix()}: first what a mod wrote into the returned stack's top matrix itself (1.20.1's was the real one). */
+    public static void applyModelViewMatrix() {
+        ModelViewStack s = modelView;
+        if (s != null) s.flush();
+        com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
     }
 
     private static final class ModelViewStack extends PoseStack {
         private final org.joml.Matrix4fStack target;
         private int depth;
+        /** The top matrix as this class last left it: a different one was written by the mod ({@code last().pose().identity()}). */
+        private final Matrix4f seen = new Matrix4f();
 
         ModelViewStack(org.joml.Matrix4fStack target) {
             this.target = target;
         }
 
+        /** Writes the mod's own edit of the top matrix through; true when there was one. */
+        private boolean flush() {
+            Matrix4f top = last().pose();
+            if (top.equals(seen)) return false;
+            target.set(top);
+            seen.set(top);
+            return true;
+        }
+
+        /** The top matrix becomes the real one, which game code may have moved since. */
+        private void mark() {
+            seen.set(last().pose().set(target));
+        }
+
+        private void sync() {
+            if (!flush()) mark();
+        }
+
         @Override
         public void pushPose() {
+            flush();
             super.pushPose();
             target.pushMatrix();
             depth++;
+            mark();
         }
 
         @Override
@@ -287,6 +317,7 @@ public final class ClientCompat {
             depth--;
             super.popPose();
             target.popMatrix();
+            mark();
         }
 
         @Override
@@ -298,38 +329,50 @@ public final class ClientCompat {
 
         @Override
         public void translate(float x, float y, float z) {
+            flush();
             super.translate(x, y, z);
             target.translate(x, y, z);
+            mark();
         }
 
         @Override
         public void scale(float x, float y, float z) {
+            flush();
             super.scale(x, y, z);
             target.scale(x, y, z);
+            mark();
         }
 
         @Override
         public void mulPose(org.joml.Quaternionf q) {
+            flush();
             super.mulPose(q);
             target.rotate(q);
+            mark();
         }
 
         @Override
         public void mulPose(Matrix4f m) {
+            flush();
             super.mulPose(m);
             target.mul(m);
+            mark();
         }
 
         @Override
         public void rotateAround(org.joml.Quaternionf q, float x, float y, float z) {
+            flush();
             super.rotateAround(q, x, y, z);
             target.rotateAround(q, x, y, z);
+            mark();
         }
 
         @Override
         public void setIdentity() {
+            flush();
             super.setIdentity();
             target.identity();
+            mark();
         }
     }
 
