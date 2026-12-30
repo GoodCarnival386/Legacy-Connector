@@ -56,6 +56,17 @@ public final class OwnMethods1201 {
         return !c.getName().startsWith("net.minecraft.");
     }
 
+    /** Per class, its own or an inherited method below the game's classes, of that name and these parameters ({@link #nearest}); empty when it has none. */
+    public static ClassValue<java.util.Optional<MethodHandle>> own(String name, Class<?> returns, Class<?>... params) {
+        return new ClassValue<>() {
+            @Override
+            protected java.util.Optional<MethodHandle> computeValue(Class<?> type) {
+                Own own = nearest(type, OwnMethods1201::belowTheGame, name, returns, params);
+                return own == null ? java.util.Optional.empty() : java.util.Optional.of(own.handle());
+            }
+        };
+    }
+
     /** The virtual method of exactly that type {@code owner} itself declares, or null; no other method of the class is looked at. */
     @Nullable
     public static MethodHandle resolved(Class<?> owner, String name, MethodType type) {

@@ -1152,6 +1152,82 @@ class MovedHooks1182Test implements Opcodes {
         assertTrue(selector(moved(n)).startsWith("init"));
     }
 
+    /** Cubes Without Borders swaps the full screen switch for its own control in the call that hands the options to the video settings' list. */
+    @Test
+    void theVideoOptionsAreHandedOverInTheOldCall() {
+        String screen = "net/minecraft/client/gui/screens/options/VideoSettingsScreen", list = "Lnet/minecraft/client/gui/components/OptionsList;";
+        String option = "[Lorg/kylebeep/legacyconnector/v1_16_5/client/Option1165;", now = "[Lnet/minecraft/client/OptionInstance;";
+        String wrap = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", operation = "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;";
+        for (var e : Map.of("1.15.2", "lc$addOptions", "1.16.5", "lc$addOptions", "1.17.1", "lc$addOptions1182", "1.18.2", "lc$addOptions1182", "1.20.1", "addOptions").entrySet()) {
+            boolean own = e.getKey().equals("1.20.1");
+            // the handler's code has the layer's class by then, the annotation the one the jar names (Cubes Without Borders 5.0.1: init, ordinal 0, no refmap)
+            String options = own ? now : option, named = own ? now : "[Lnet/minecraft/client/Option;";
+            for (String init : List.of("init", "init()V")) {
+                ClassNode n = mixin(screen);
+                AnnotationNode at = at("INVOKE", list + "addSmall(" + named + ")V");
+                at.values.addAll(List.of("ordinal", 0));
+                handler(n, "(" + list + options + operation + ")V", wrap, init, at);
+                MethodNode m = translated(n, e.getKey());
+                String into = selector(m);
+                assertEquals(e.getValue(), into.indexOf('(') < 0 ? into : into.substring(0, into.indexOf('(')), e.getKey() + " " + init);
+                String call = own ? list + "addSmall(" + now + ")V"
+                        : "Lorg/kylebeep/legacyconnector/v1_18_2/client/VideoOptions1182;" + (e.getValue().endsWith("1182") ? "ask1182(" : "ask(") + list + option + ")V";
+                assertEquals(call, value(where(m), "target"));
+                assertEquals("(" + list + options + operation + ")V", m.desc);
+                // Oculus adds its own entry to the array, by the argument's type or by its index
+                for (Object[] index : new Object[][] {{}, {"index", 0}}) {
+                    n = mixin(screen);
+                    handler(n, "(" + options + ")" + options, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", init, at("INVOKE", list + "addSmall(" + named + ")V"), index);
+                    m = translated(n, e.getKey());
+                    assertEquals(call, value(where(m), "target"));
+                    assertEquals(index.length == 0 ? null : own ? 0 : 1, value(injector(m), "index"));
+                }
+            }
+        }
+    }
+
+    /** An injector that no row moves keeps the names its jar gave it. */
+    @Test
+    void aHookNoRowMovesKeepsItsNames() {
+        String screen = "net/minecraft/client/gui/screens/options/VideoSettingsScreen", target = "Lnet/minecraft/client/Option;aCallNobodyKnows()V";
+        ClassNode n = mixin(screen);
+        handler(n, "(" + CI + ")V", INJECT, "init()V", at("INVOKE", target));
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.source = st.repair.source = "1.18.2";
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.18.2"), st);
+        assertTrue(st.repair.notes.stream().noneMatch(x -> x.contains("Option1165")), String.valueOf(st.repair.notes));
+    }
+
+    /** Runs the translation of a jar for {@code source} with that version's own class table; nothing may be dropped. */
+    private static MethodNode translated(ClassNode n, String source) {
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.source = st.repair.source = source;
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource(source), st);
+        assertEquals(List.of(), List.copyOf(st.dropped), source + " " + st.repair.notes);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, source + " " + st.repair.notes);
+        return n.methods.stream().filter(x -> injector(x) != null).findFirst().orElseThrow(() -> new AssertionError(source + " no injector left: " + st.repair.notes));
+    }
+
+    /** Roundabout 1.20.1 adds its button to the options screen's grid where the full grid was arranged, with the grid and its row helper as captured locals. */
+    @Test
+    void aButtonForTheOptionsGridGoesInBeforeTheGridIsHandedOver() {
+        String layouts = "net/minecraft/client/gui/layouts/", grid = "L" + layouts + "GridLayout;", rows = "L" + layouts + "GridLayout$RowHelper;";
+        String callback = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;", hard = "Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;";
+        ClassNode n = mixin("net/minecraft/client/gui/screens/options/OptionsScreen");
+        handler(n, "(" + callback + grid + rows + ")V", INJECT, "init()V", at("INVOKE", grid + "arrangeElements()V"), "locals", new String[] {hard, "CAPTURE_FAILHARD"});
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.source = st.repair.source = "1.20.1";
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(List.of(), List.copyOf(st.dropped), String.valueOf(st.repair.notes));
+        MethodNode m = n.methods.stream().filter(x -> injector(x) != null).findFirst().orElseThrow();
+        String header = "L" + layouts + "LinearLayout;", element = "L" + layouts + "LayoutElement;";
+        assertEquals("(" + callback + header + header + grid + rows + ")V", m.desc);
+        assertEquals("L" + layouts + "HeaderAndFooterLayout;addToContents(" + element + ")" + element, value(where(m), "target"));
+        List<Integer> handed = new java.util.ArrayList<>();
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.VarInsnNode v) handed.add(v.var);
+        assertEquals(List.of(0, 1, 4, 5), handed, "the mixin, the callback, the grid, its row helper");
+    }
+
     /** Applied Energistics 2 1.18.2 answers that a world with its dimension is no experimental one. */
     @Test
     void theHookOfTheWorldSettingsStabilityStays() {

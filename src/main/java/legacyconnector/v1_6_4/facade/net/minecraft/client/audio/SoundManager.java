@@ -11,6 +11,16 @@ public final class SoundManager {
         return self.mcc$sndSystem();
     }
 
+    /** SoundManager.sndSystem up to 1.5.2, where the field is static ({@code getstatic field_77381_a}); 1.6.4 made it an instance field. */
+    public static legacyconnector.v1_7_10.paulscode.sound.SoundSystem mcc$get$sndSystem() {
+        return legacyconnector.v1_7_10.net.minecraft.client.audio.SoundManager.INSTANCE.mcc$sndSystem();
+    }
+
+    /** SoundManager.loaded up to 1.5.2: static as well. */
+    public static boolean mcc$get$loaded() {
+        return legacyconnector.v1_7_10.net.minecraft.client.audio.SoundManager.INSTANCE.mcc$loaded();
+    }
+
     /** SoundManager.soundPoolSounds */
     public static SoundPool mcc$get$soundPoolSounds(legacyconnector.v1_7_10.net.minecraft.client.audio.SoundManager self) {
         return SoundPool.SOUNDS;

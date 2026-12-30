@@ -38,7 +38,8 @@ public final class BiomeDictionary1182 {
     }
 
     public static Set<ResourceKey<Biome>> getBiomes(Type type) {
-        Set<ResourceKey<Biome>> out = new HashSet<>();
+        // by name: the registry's key set and the map hash keys by identity, in another order at every start, and mods register spawns and structures in this order
+        Set<ResourceKey<Biome>> out = new java.util.TreeSet<>(java.util.Comparator.comparing(ResourceKey<Biome>::location));
         for (ResourceKey<Biome> key : Biomes1182.keys()) {
             if (hasType(key, type)) out.add(key);
         }

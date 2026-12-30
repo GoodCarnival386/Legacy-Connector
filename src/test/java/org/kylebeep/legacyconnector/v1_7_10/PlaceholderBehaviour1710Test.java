@@ -138,7 +138,7 @@ class PlaceholderBehaviour1710Test {
         global.clipRenderersByFrustum(camera, 1);
         assertEquals(2 + 15 + 2, camera.asked);
         global.deleteAllDisplayLists();
-        assertTrue(all[0].skipAllRenderPasses(), "no list is left to call");
+        assertFalse(all[0].skipAllRenderPasses(), "deleting the lists leaves what the renderers know of their passes");
     }
 
     @Test

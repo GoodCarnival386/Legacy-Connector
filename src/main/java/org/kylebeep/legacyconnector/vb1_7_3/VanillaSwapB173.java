@@ -58,7 +58,7 @@ public final class VanillaSwapB173 {
     /** Whether the mod's own classes declare the hook: one that the layer's copy of a vanilla class declares is the vanilla block's own business. */
     private boolean own(String name, Class<?>... params) {
         try {
-            return !shim(Declared.publicMethod(legacy.getClass(), name, params).getDeclaringClass());
+            return !shim(Declared.publicOwner(legacy.getClass(), name, params));
         } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
             return false;
         }

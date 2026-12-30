@@ -164,7 +164,8 @@ public final class ClientEvents1122 {
 
     /**
      * The local player's per-tick legacy hooks, which the modern client does not have. 1.12's {@code EntityPlayerSP.onLivingUpdate} posts
-     * {@code PlayerSPPushOutOfBlocksEvent}, and {@code Entity.move} asks {@code World.getCollisionBoxes} for the movement box, which posts
+     * {@code PlayerSPPushOutOfBlocksEvent} ({@code PushOut1122} does before the push; here for a tick without one, e.g. in spectator mode),
+     * and {@code Entity.move} asks {@code World.getCollisionBoxes} for the movement box, which posts
      * {@code GetCollisionBoxesEvent} (mods add custom collision boxes and measure the player's surroundings there; The Betweenlands recomputes
      * its view-obstruction distance in that event: never asked, the distance stayed 0 and its full-screen black overlay covered the game).
      * A moving player posts the latter from its movement ({@code CollisionBoxes1122}); a player that does not move (spectators, riders) here.
@@ -177,10 +178,7 @@ public final class ClientEvents1122 {
         if (!pushOut && !boxes) return;
         if (!(EntityBridge1122.wrap(mc.player) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player)) return;
         var box = mc.player.getBoundingBox();
-        if (pushOut) {
-            post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.PlayerSPPushOutOfBlocksEvent(player,
-                    legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB.mcc$of(box)), "player push-out");
-        }
+        if (pushOut) PushOut1122.ask(mc.player);
         if (boxes && (mc.player.noPhysics || mc.player.isPassenger())) {
             var world = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(mc.level);
             if (world != null) {
@@ -671,11 +669,13 @@ public final class ClientEvents1122 {
 
     /**
      * The frame of an entity render event: the legacy origin with the camera statics on it, the entity's position {@code at} relative to
-     * it and a pose there. Closing puts the statics back.
+     * it and a pose there. Closing puts the statics back. {@code sunk} is how far the game drew the entity below that position.
      */
-    private record EntityFrame(double[] at, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.phys.Vec3 before)
+    private record EntityFrame(double[] at, double sunk, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.phys.Vec3 before)
             implements AutoCloseable {
-        static EntityFrame open(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.entity.Entity entity, float partial) {
+        /** @param moved how far the game moved {@code pose} off the entity before the event */
+        static EntityFrame open(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.entity.Entity entity, float partial,
+                net.minecraft.world.phys.Vec3 moved) {
             var origin = WorldFrame1122.origin(partial);
             double[] at = {net.minecraft.util.Mth.lerp(partial, entity.xOld, entity.getX()) - origin.x,
                     net.minecraft.util.Mth.lerp(partial, entity.yOld, entity.getY()) - origin.y,
@@ -685,7 +685,16 @@ public final class ClientEvents1122 {
                     legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.staticPlayerY,
                     legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.staticPlayerZ);
             setOrigin(origin);
-            return new EntityFrame(at, atCamera(pose, at), before);
+            double[] posed = {at[0] + moved.x, at[1] + moved.y, at[2] + moved.z};
+            return new EntityFrame(at, moved.y, atCamera(pose, posed), before);
+        }
+
+        /**
+         * The y of a RenderLivingEvent: 1.12's RenderPlayer took 2/16 off a sneaking player before RenderLivingBase posted it, after its own
+         * RenderPlayerEvent, which has {@code at}.
+         */
+        double livingY() {
+            return at[1] + sunk;
         }
 
         @Override
@@ -694,7 +703,18 @@ public final class ClientEvents1122 {
         }
     }
 
-    /** A pose at the legacy origin (the modern pose is at the entity; legacy handlers translate by x/y/z themselves). */
+    /**
+     * How far the dispatcher moved the pose off the entity: a crouching player is 2/16 lower. Players only: an enderman's shake is random
+     * at every call.
+     */
+    private static net.minecraft.world.phys.Vec3 moved(net.minecraft.client.renderer.entity.EntityRenderer<?> renderer,
+            net.minecraft.world.entity.Entity entity, float partial) {
+        return renderer instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer players
+                && entity instanceof net.minecraft.client.player.AbstractClientPlayer player
+                ? players.getRenderOffset(player, partial) : net.minecraft.world.phys.Vec3.ZERO;
+    }
+
+    /** A pose at the legacy origin (the modern pose is moved from there to {@code at}; legacy handlers translate by x/y/z themselves). */
     private static com.mojang.blaze3d.vertex.PoseStack atCamera(com.mojang.blaze3d.vertex.PoseStack pose, double[] at) {
         var out = new com.mojang.blaze3d.vertex.PoseStack();
         out.last().pose().set(pose.last().pose());
@@ -702,9 +722,6 @@ public final class ClientEvents1122 {
         out.translate(-at[0], -at[1], -at[2]);
         return out;
     }
-
-    /** Tracks whether {@link #onLivingPre} pushed a legacy matrix transform onto {@code e.getPoseStack()} to pop in {@link #onLivingPost}. */
-    private static final java.util.ArrayDeque<Boolean> LIVING_POSE_PUSHED = new java.util.ArrayDeque<>();
 
     private static void onLivingPre(net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> e) {
         if (!wants(RenderLivingEvent.Pre.class)) return;
@@ -719,16 +736,15 @@ public final class ClientEvents1122 {
             biped.leftArmPose = legacyPose(humanoid.leftArmPose);
             biped.rightArmPose = legacyPose(humanoid.rightArmPose);
         }
-        var frame = EntityFrame.open(e.getPoseStack(), e.getEntity(), partial);
+        var frame = EntityFrame.open(e.getPoseStack(), e.getEntity(), partial, moved(e.getRenderer(), e.getEntity(), partial));
         double[] at = frame.at();
         var cam = frame.pose();
-        var before = new org.joml.Matrix4f(cam.last().pose());
-        org.joml.Matrix4f left;
-        org.joml.Matrix3f leftNormal;
+        var before = org.kylebeep.legacyconnector.core.client.CarriedPoses.Frame.of(cam);
+        org.kylebeep.legacyconnector.core.client.CarriedPoses.Frame left;
         if (renderer != null) org.kylebeep.legacyconnector.core.client.LegacyShadows.remember(renderer, renderer.mcc$shadowSize());
         RenderContext.beginWorld(cam, e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
         try (frame) {
-            boolean canceled = post(new RenderLivingEvent.Pre<>(living, renderer, partial, at[0], at[1], at[2]), "living render");
+            boolean canceled = post(new RenderLivingEvent.Pre<>(living, renderer, partial, at[0], frame.livingY(), at[2]), "living render");
             // also for a canceled render: the shadow is drawn apart from the model, as 1.12 drew it
             if (renderer != null) org.kylebeep.legacyconnector.core.client.LegacyShadows.forward(e.getRenderer(), renderer, renderer.mcc$shadowSize());
             if (canceled) {
@@ -736,20 +752,13 @@ public final class ClientEvents1122 {
                 return;
             }
             // what the Pre handlers left, read before RenderContext.end(), which pops every matrix a handler left pushed
-            left = new org.joml.Matrix4f(cam.last().pose());
-            leftNormal = new org.joml.Matrix3f(cam.last().normal());
+            left = org.kylebeep.legacyconnector.core.client.CarriedPoses.Frame.of(cam);
         } finally {
             RenderContext.end();
         }
         // Forward any matrix transform a RenderLivingEvent.Pre handler left on the stack (e.g. GlStateManager.pushMatrix + scale/translate
-        // for entity resizing) onto the modern PoseStack, and pop it in onLivingPost.
-        boolean pushed = !left.equals(before, 1e-5f);
-        if (pushed) {
-            e.getPoseStack().pushPose();
-            e.getPoseStack().last().pose().set(left).translate((float) at[0], (float) at[1], (float) at[2]);
-            e.getPoseStack().last().normal().set(leftNormal);
-        }
-        LIVING_POSE_PUSHED.push(pushed);
+        // for entity resizing) onto the modern PoseStack, until onLivingPost or the end of a draw that a later listener cancels.
+        org.kylebeep.legacyconnector.core.client.CarriedPoses.carry(e.getPoseStack(), before, left);
         if (biped != null && humanoid != null) {
             if (biped.leftArmPose != legacyPose(humanoid.leftArmPose)) humanoid.leftArmPose = modernPose(biped.leftArmPose);
             if (biped.rightArmPose != legacyPose(humanoid.rightArmPose)) humanoid.rightArmPose = modernPose(biped.rightArmPose);
@@ -822,11 +831,11 @@ public final class ClientEvents1122 {
         if (!pre && !wants(RenderLivingEvent.Specials.Post.class)) return;
         boolean hidden = false;
         if (pre && EntityBridge1122.wrap(entity) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living) {
-            var frame = EntityFrame.open(e.getPoseStack(), entity, e.getPartialTick());
+            var frame = EntityFrame.open(e.getPoseStack(), entity, e.getPartialTick(), moved(e.getEntityRenderer(), entity, e.getPartialTick()));
             double[] at = frame.at();
             RenderContext.beginWorld(frame.pose(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
             try (frame) {
-                hidden = post(new RenderLivingEvent.Specials.Pre<>(living, livingRenderer(entity, living), at[0], at[1], at[2]), "living specials");
+                hidden = post(new RenderLivingEvent.Specials.Pre<>(living, livingRenderer(entity, living), at[0], frame.livingY(), at[2]), "living specials");
             } finally {
                 RenderContext.end();
             }
@@ -838,19 +847,17 @@ public final class ClientEvents1122 {
     private static void onLivingPost(net.neoforged.neoforge.client.event.RenderLivingEvent.Post<?, ?> e) {
         boolean specials = specialsOpen == e.getEntity() && wants(RenderLivingEvent.Specials.Post.class);
         specialsOpen = null;
-        if (!LIVING_POSE_PUSHED.isEmpty() && Boolean.TRUE.equals(LIVING_POSE_PUSHED.pop())) {
-            e.getPoseStack().popPose();
-        }
+        org.kylebeep.legacyconnector.core.client.CarriedPoses.drop(e.getPoseStack());
         if (!specials && !wants(RenderLivingEvent.Post.class)) return;
         if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living)) return;
         float partial = e.getPartialTick();
-        var frame = EntityFrame.open(e.getPoseStack(), e.getEntity(), partial);
+        var frame = EntityFrame.open(e.getPoseStack(), e.getEntity(), partial, moved(e.getRenderer(), e.getEntity(), partial));
         double[] at = frame.at();
         RenderContext.beginWorld(frame.pose(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
         try (frame) {
             var renderer = livingRenderer(e.getEntity(), living);
-            if (specials) post(new RenderLivingEvent.Specials.Post<>(living, renderer, at[0], at[1], at[2]), "living specials");
-            post(new RenderLivingEvent.Post<>(living, renderer, partial, at[0], at[1], at[2]), "living render");
+            if (specials) post(new RenderLivingEvent.Specials.Post<>(living, renderer, at[0], frame.livingY(), at[2]), "living specials");
+            post(new RenderLivingEvent.Post<>(living, renderer, partial, at[0], frame.livingY(), at[2]), "living render");
         } finally {
             RenderContext.end();
         }
@@ -882,7 +889,7 @@ public final class ClientEvents1122 {
         float partial = e.getPartialTick();
         var renderer = playerRenderer(e.getEntity());
         if (renderer != null) org.kylebeep.legacyconnector.core.client.LegacyShadows.remember(renderer, renderer.mcc$shadowSize());
-        var frame = EntityFrame.open(e.getPoseStack(), e.getEntity(), partial);
+        var frame = EntityFrame.open(e.getPoseStack(), e.getEntity(), partial, moved(e.getRenderer(), e.getEntity(), partial));
         double[] at = frame.at();
         RenderContext.beginWorld(frame.pose(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
         try (frame) {
@@ -924,7 +931,7 @@ public final class ClientEvents1122 {
         if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player)) return;
         float partial = e.getPartialTick();
         var renderer = playerRenderer(e.getEntity());
-        var frame = EntityFrame.open(e.getPoseStack(), e.getEntity(), partial);
+        var frame = EntityFrame.open(e.getPoseStack(), e.getEntity(), partial, moved(e.getRenderer(), e.getEntity(), partial));
         double[] at = frame.at();
         RenderContext.beginWorld(frame.pose(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
         try (frame) {

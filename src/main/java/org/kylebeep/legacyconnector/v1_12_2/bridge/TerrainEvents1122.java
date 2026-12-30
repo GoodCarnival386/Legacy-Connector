@@ -158,7 +158,8 @@ public final class TerrainEvents1122 {
         @Override
         public boolean denies(WorldGenLevel level, int chunkX, int chunkZ, Object event) {
             boolean[] denied = new boolean[1];
-            World world = WorldBridge1122.wrap(level);
+            var step = WorldBridge1122.generation(level);
+            World world = step.world();
             try {
                 WorldEvents1122.earlyLoad(level, chunkX, chunkZ); // handlers saw a loaded chunk (once per chunk, whoever comes first)
             } catch (RuntimeException | LinkageError e) { // the kind still goes out, as in the population pass
@@ -175,7 +176,7 @@ public final class TerrainEvents1122 {
                         : !TerrainGen.decorate(world, rand, new ChunkPos(chunkX, chunkZ), (DecorateBiomeEvent.Decorate.EventType) event));
             } finally {
                 legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$endPopulating();
-                WorldBridge1122.mcc$releaseRegion();
+                step.close();
             }
             return denied[0];
         }
@@ -322,14 +323,12 @@ public final class TerrainEvents1122 {
                 && !MinecraftForge.EVENT_BUS.mcc$hasListeners(ChunkGeneratorEvent.class)) return false;
         int cx = chunk.getPos().x, cz = chunk.getPos().z;
         boolean[] denied = new boolean[1];
-        try {
-            World world = WorldBridge1122.wrap(region);
+        try (var step = WorldBridge1122.generation(region)) {
+            World world = step.world();
             exclusive(() -> denied[0] = postSurface(world, chunk, cx, cz, GeneratorProviders1122.forWorld(world, null)));
         } catch (RuntimeException | LinkageError e) {
             org.kylebeep.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "1.12.2 surface event handler", null,
                     dimension.location() + " chunk " + cx + "," + cz, e);
-        } finally {
-            WorldBridge1122.mcc$releaseRegion();
         }
         return denied[0];
     }

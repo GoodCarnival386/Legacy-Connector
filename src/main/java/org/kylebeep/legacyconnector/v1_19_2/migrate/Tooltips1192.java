@@ -22,7 +22,7 @@ import net.neoforged.neoforge.common.NeoForge;
  * Forge 43's tooltip hooks and events (1.19.2 jars, forward stage C). 1.19.2 drew tooltips on a {@code PoseStack} and passed a fallback font
  * beside the tooltip's own; 1.21.1 draws on a {@code GuiGraphics}, has one font, and positions the tooltip through a positioner (vanilla's default,
  * which 1.19.2's placement was). Forge 43 took the caller's font first, then the item's tooltip font, then the fallback; 1.21.1 takes the item's font,
- * then the one given. So a caller's own font is handed over as is ({@link #fontFor}), and only the fallback goes through 1.21.1's choice.
+ * then the one given. So a caller's own font is handed over as is ({@link #getTooltipFont}), and only the fallback goes through 1.21.1's choice.
  */
 public final class Tooltips1192 {
     private Tooltips1192() {}
@@ -70,15 +70,15 @@ public final class Tooltips1192 {
                 : Language.getInstance().getVisualOrder(text)), ClientTooltipComponent::create)).toList();
     }
 
-    /** Forge 43's choice of font (the caller's, else the item's tooltip font, else the fallback). */
-    static Font fontFor(ItemStack stack, Font font, Font fallbackFont) {
+    /** {@code ForgeHooksClient.getTooltipFont(font, stack, fallbackFont)}, Forge 40 and 43: the caller's font, else the item's tooltip font, else the fallback. */
+    public static Font getTooltipFont(Font font, ItemStack stack, Font fallbackFont) {
         return font != null ? font : ClientHooks.getTooltipFont(stack, fallbackFont);
     }
 
     /** {@code ForgeHooksClient.onRenderTooltipPre(stack, poseStack, x, y, screenWidth, screenHeight, components, font, fallbackFont)}. */
     public static RenderTooltipEvent.Pre onRenderTooltipPre(ItemStack stack, PoseStack poseStack, int x, int y, int screenWidth, int screenHeight,
             List<ClientTooltipComponent> components, Font font, Font fallbackFont) {
-        RenderTooltipEvent.Pre pre = new RenderTooltipEvent.Pre(stack, Gui1192.graphics(poseStack), x, y, screenWidth, screenHeight, fontFor(stack, font, fallbackFont),
+        RenderTooltipEvent.Pre pre = new RenderTooltipEvent.Pre(stack, Gui1192.graphics(poseStack), x, y, screenWidth, screenHeight, getTooltipFont(font, stack, fallbackFont),
                 components, DefaultTooltipPositioner.INSTANCE);
         NeoForge.EVENT_BUS.post(pre);
         return pre;

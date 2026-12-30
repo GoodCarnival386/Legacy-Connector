@@ -80,7 +80,10 @@ public class ChestGenHooks {
     }
 
     public static synchronized ChestGenHooks getInfo(String category) {
-        return CHEST_INFO.computeIfAbsent(category, ChestGenHooks::new);
+        return CHEST_INFO.computeIfAbsent(category, c -> {
+            var draws = org.kylebeep.legacyconnector.core.worldgen.OldChestDraws.of189(c);
+            return new ChestGenHooks(c, new WeightedRandomChestContent[0], draws.min(), draws.max());
+        });
     }
 
     public static ArrayList<WeightedRandomChestContent> getItems(String category, Random rnd) {

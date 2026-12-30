@@ -681,7 +681,16 @@ class DataConverter1201Test {
     @Test
     void tagsAndRenamedIds() {
         JsonElement r = one("data/forge/tags/blocks/glass.json", "{\"replace\":false,\"values\":[\"minecraft:glass\",\"#forge:glass/colorless\",\"minecraft:grass\"]}", "data/c/tags/block/glass_blocks.json");
-        same("{\"replace\":false,\"values\":[\"minecraft:glass\",\"#c:glass_blocks/colorless\",\"minecraft:short_grass\"]}", r);
+        // a tag other mods and NeoForge fill too: an entry of this mod that names nothing must not take theirs with it
+        same("{\"replace\":false,\"values\":[{\"id\":\"minecraft:glass\",\"required\":false},{\"id\":\"#c:glass_blocks/colorless\",\"required\":false},"
+                + "{\"id\":\"minecraft:short_grass\",\"required\":false}]}", r);
+    }
+
+    @Test
+    void additionsToNeoForgesOwnTagsAreOptional() {
+        JsonElement r = one("data/neoforge/tags/blocks/needs_gold_tool.json", "{\"replace\":false,\"values\":[\"minecraft:glass\",\"gone:block\"]}",
+                "data/neoforge/tags/block/needs_gold_tool.json");
+        same("{\"replace\":false,\"values\":[{\"id\":\"minecraft:glass\",\"required\":false},{\"id\":\"gone:block\",\"required\":false}]}", r);
     }
 
     @Test

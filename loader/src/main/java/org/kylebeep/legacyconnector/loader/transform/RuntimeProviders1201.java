@@ -22,6 +22,11 @@ import java.util.function.Supplier;
 public final class RuntimeProviders1201 {
     private RuntimeProviders1201() {}
 
+    /** A method descriptor that names a data generation type: what data generation code looks like by its signature ({@link Datagen1201}). For the offline survey. */
+    public static boolean dataGenerationSignature(String desc) {
+        return Datagen1201.descriptorDatagenType(desc) != null;
+    }
+
     /** The mod set's answer: the kept classes, and every data generation class of the set (an {@code S} fact). */
     public record Index(Set<String> kept, Set<String> candidates) {}
 

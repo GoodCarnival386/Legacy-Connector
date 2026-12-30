@@ -110,7 +110,15 @@ public final class ArmorCompat {
         return MiscCompat.defaultDurability(props, material.getDurabilityForType(type));
     }
 
-    /** {@code ArmorItem.getMaterial()}. */
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> OWN_MATERIAL = OwnMethods1201.own("getMaterial", LegacyArmorMaterial.class);
+
+    /** {@code item.getMaterial()} of a caller that is not the item's own super call: a mod's piece may name another material than it was made with. */
+    public static LegacyArmorMaterial askMaterial(ArmorItem item) {
+        var own = OWN_MATERIAL.get(item.getClass());
+        return own.isPresent() ? (LegacyArmorMaterial) OwnMethods1201.invoke(own.get(), item) : getMaterial(item);
+    }
+
+    /** {@code super.getMaterial()}, and what an item without a method of its own answers. */
     public static LegacyArmorMaterial getMaterial(ArmorItem item) {
         return material(item.getMaterial());
     }

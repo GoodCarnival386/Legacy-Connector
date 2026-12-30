@@ -119,7 +119,7 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
         @Override
         public int func_148721_a() {
             SoundEventAccessorComposite other = getSound(event);
-            return other == null ? 0 : other.func_148721_a();
+            return other == null || other instanceof ModernEvent game && !game.exists() ? 0 : other.func_148721_a();
         }
 
         @Override
