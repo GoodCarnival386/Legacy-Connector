@@ -269,6 +269,20 @@ class DataConverter1201Test {
                 one("data/m/recipes/s.json", "{\"type\":\"minecraft:stonecutting\",\"ingredient\":{\"item\":\"a:b\"},\"result\":\"c:d\",\"count\":2}", "data/m/recipe/s.json"));
     }
 
+    /** Forge's default ingredient type written out ({@code minecraft:item}): NeoForge's ingredient codec has no type of that name. */
+    @Test
+    void theVanillaIngredientTypeIsLeftOutOfRecipesTheGameReads() {
+        String typed = "{\"type\":\"minecraft:item\",\"item\":\"a:b\"}", plain = "{\"item\":\"a:b\"}", result = "\"result\":{\"id\":\"c:d\"}";
+        for (String recipe : List.of("{\"type\":\"minecraft:smelting\",\"ingredient\":%s," + result + "}",
+                "{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[%1$s,[%1$s,{\"tag\":\"x:y\"}]]," + result + "}",
+                "{\"type\":\"minecraft:crafting_shaped\",\"pattern\":[\"a\"],\"key\":{\"a\":%s}," + result + "}")) {
+            same(recipe.formatted(plain), one("data/m/recipes/t.json", recipe.formatted(typed), "data/m/recipe/t.json"));
+        }
+        // a mod's own recipe type reads its JSON itself
+        String own = "{\"type\":\"m:press\",\"input\":" + typed + "}";
+        same(own, one("data/m/recipes/u.json", own, "data/m/recipe/u.json"));
+    }
+
     /** Forge read an array inside an ingredient as more alternatives; the list of a shapeless recipe stays a list of ingredients. */
     @Test
     void anArrayInsideAnIngredientIsMoreAlternatives() {

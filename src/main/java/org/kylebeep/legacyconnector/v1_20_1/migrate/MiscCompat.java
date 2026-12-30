@@ -671,7 +671,7 @@ public final class MiscCompat {
      * component ingredients ({@link #legacyNbtIngredient}), also inside an array.
      */
     public static Ingredient parseIngredient(JsonElement json, com.mojang.serialization.Codec<Ingredient> codec) {
-        json = oneArray(json);
+        json = withoutVanillaType(oneArray(json));
         Ingredient nbt = legacyNbtIngredient(json);
         if (nbt != null) return nbt;
         if (json != null && json.isJsonArray()) {
@@ -701,6 +701,40 @@ public final class MiscCompat {
             else out.add(e);
         }
         return out;
+    }
+
+    /**
+     * Forge's {@code CraftingHelper.getIngredient} read an ingredient's {@code type} with {@code minecraft:item} as the default and had the vanilla reader
+     * registered under that id, so {@code {"type": "minecraft:item", "item": ..}} is the plain ingredient. 1.21.1's codec takes every {@code type} for one
+     * of NeoForge's ingredient types, which has none of that name: the vanilla type is left out, also in an array and in the parts of a compound,
+     * intersection or difference. The caller's JSON stays as it is; a copy is made only when something changes.
+     */
+    static JsonElement withoutVanillaType(JsonElement json) {
+        if (json == null) return null;
+        if (json.isJsonArray()) {
+            com.google.gson.JsonArray out = new com.google.gson.JsonArray();
+            boolean changed = false;
+            for (JsonElement e : json.getAsJsonArray()) {
+                JsonElement plain = withoutVanillaType(e);
+                changed |= plain != e;
+                out.add(plain);
+            }
+            return changed ? out : json;
+        }
+        if (!json.isJsonObject()) return json;
+        com.google.gson.JsonObject object = json.getAsJsonObject(), out = null;
+        if (object.get("type") instanceof com.google.gson.JsonPrimitive type && type.isString()
+                && ResourceLocation.withDefaultNamespace("item").equals(ResourceLocation.tryParse(type.getAsString()))) {
+            out = object.deepCopy();
+            out.remove("type");
+        }
+        for (String part : List.of("children", "base", "subtracted")) {
+            JsonElement inner = object.get(part), plain = withoutVanillaType(inner);
+            if (plain == inner) continue;
+            if (out == null) out = object.deepCopy();
+            out.add(part, plain);
+        }
+        return out == null ? json : out;
     }
 
     /** True for strict, false for partial NBT matching, null when the JSON is no Forge NBT ingredient. */

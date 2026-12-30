@@ -689,6 +689,16 @@ public final class LinkGaps1192 {
         com.mojang.blaze3d.systems.RenderSystem.glBindBuffer(target, buffer.getAsInt());
     }
 
+    /** To 1.20.1 {@code RenderSystem.glBindVertexArray(id)} took the id from a supplier. */
+    public static void glBindVertexArray(java.util.function.Supplier<Integer> array) {
+        com.mojang.blaze3d.systems.RenderSystem.glBindVertexArray(array.get());
+    }
+
+    /** To 1.20.1 {@code clientChunkCache.drop(x, z)}: 1.21.1 takes the position as one object. */
+    public static void dropChunk(net.minecraft.client.multiplayer.ClientChunkCache chunks, int x, int z) {
+        chunks.drop(new net.minecraft.world.level.ChunkPos(x, z));
+    }
+
     /** 1.19.2 {@code combatTracker.getMob()}: the entity the tracker belongs to. */
     public static net.minecraft.world.entity.LivingEntity combatTrackerMob(net.minecraft.world.damagesource.CombatTracker tracker) {
         return tracker.mob;

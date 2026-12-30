@@ -2446,6 +2446,9 @@ net/minecraft/util/Mth	clamp	(BBB)B	org/kylebeep/legacyconnector/v1_19_2/migrate
 net/minecraft/world/entity/ItemBasedSteering	$get$boostTimeTotal	()I	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192	boostTimeTotal	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasSoulSpeed	(Lnet/minecraft/world/entity/LivingEntity;)Z	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192	hasSoulSpeed	-
 com/mojang/blaze3d/systems/RenderSystem	glBindBuffer	(ILjava/util/function/IntSupplier;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192	glBindBuffer	-
+com/mojang/blaze3d/systems/RenderSystem	glBindVertexArray	(Ljava/util/function/Supplier;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192	glBindVertexArray	-
+net/minecraft/client/multiplayer/ClientChunkCache	drop	(II)V	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192	dropChunk	-
+net/minecraft/network/syncher/SynchedEntityData	$get$entity	()Lnet/minecraft/world/entity/Entity;	org/kylebeep/legacyconnector/v1_20_1/migrate/ShadowFields1201	syncedEntity	-
 net/minecraft/world/damagesource/CombatTracker	getMob	()Lnet/minecraft/world/entity/LivingEntity;	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192	combatTrackerMob	-
 net/minecraft/world/level/block/Fallable	getHurtsEntitySelector	()Ljava/util/function/Predicate;	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192	fallableHurtsEntitySelector	(Ljava/lang/Object;)Ljava/util/function/Predicate;
 # FrameTimer1201: Minecraft.getFrameTimer and MinecraftServer.getFrameTimer give the client's and the server's timer; DebugScreenOverlay.drawChart draws the 1.21.1 chart
