@@ -4,7 +4,6 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import java.util.List;
-import mezz.jei.api.gui.IRecipeLayoutDrawable;
 import net.minecraft.client.gui.GuiGraphics;
 import org.kylebeep.legacyconnector.compat.jei.JeiSpill;
 import org.spongepowered.asm.mixin.Final;
@@ -23,9 +22,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "mezz.jei.gui.recipes.RecipeGuiLayouts", remap = false)
 public abstract class JeiRecipeSpillMixin {
     @Shadow(remap = false)
-    public abstract List<IRecipeLayoutDrawable<?>> getVisibleRecipeLayouts();
-
-    @Shadow(remap = false)
     @Final
     private List<?> recipeLayoutsWithButtons;
 
@@ -33,12 +29,12 @@ public abstract class JeiRecipeSpillMixin {
     private void legacyconnector$atTheEdge(CallbackInfoReturnable<?> cir) {
         JeiSpill.place(recipeLayoutsWithButtons);
         // only a list JEI scrolls is cut to its frame, which asks again below
-        JeiSpill.clip(getVisibleRecipeLayouts(), 0, Integer.MIN_VALUE, 0, Integer.MAX_VALUE);
+        JeiSpill.clip(JeiSpill.layouts(recipeLayoutsWithButtons), 0, Integer.MIN_VALUE, 0, Integer.MAX_VALUE);
     }
 
     @WrapOperation(method = "draw", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;enableScissor(IIII)V"), remap = false, require = 0)
     private void legacyconnector$wholePages(GuiGraphics graphics, int left, int top, int right, int bottom, Operation<Void> original) {
-        int[] area = JeiSpill.clip(getVisibleRecipeLayouts(), left, top, right, bottom);
+        int[] area = JeiSpill.clip(JeiSpill.layouts(recipeLayoutsWithButtons), left, top, right, bottom);
         original.call(graphics, area[0], area[1], area[2], area[3]);
     }
 

@@ -254,10 +254,10 @@ public final class NeiBridge {
             String asked = null; // the recipe as the handler's own lookups show it
             for (Slot s : inputs) {
                 boolean product = s.x() >= result.relx;
-                if (product && !s.stacks().isEmpty()) {
+                if (product) {
                     // unless the handler itself says it is used up: a machine may draw its result between its two inputs (Gany's centrifuge)
                     if (asked == null) asked = signature(new Recipe(inputs, slots(List.of(result)), List.of(), h, i));
-                    product = !finds(h, s.stacks().get(0), true, asked) || finds(h, s.stacks().get(0), false, asked);
+                    product = !finds(h, i, s, true, asked) || finds(h, i, s, false, asked);
                 }
                 (product ? extra : kept).add(s);
             }
@@ -981,15 +981,19 @@ public final class NeiBridge {
     private static final Map<String, java.util.Set<String>> RAW_LOOKUPS = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static java.util.Set<String> rawLookup(TemplateRecipeHandler handler, net.minecraft.world.item.ItemStack stack, boolean usage) {
-        String key = handler.getClass().getName() + (usage ? "|use|" : "|make|") + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem())
-                + "|" + stack.getOrDefault(org.kylebeep.legacyconnector.core.data.CompatComponents.legacyMeta(), 0);
+        return rawLookup(handler, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem())
+                + "|" + stack.getOrDefault(org.kylebeep.legacyconnector.core.data.CompatComponents.legacyMeta(), 0), () -> ItemStack.mcc$wrap(stack), usage);
+    }
+
+    private static java.util.Set<String> rawLookup(TemplateRecipeHandler handler, String of, java.util.function.Supplier<ItemStack> stack, boolean usage) {
+        String key = handler.getClass().getName() + (usage ? "|use|" : "|make|") + of;
         java.util.Set<String> cached = RAW_LOOKUPS.get(key);
         if (cached != null) return cached;
         java.util.Set<String> out = new java.util.HashSet<>();
         try {
             TemplateRecipeHandler h = handler.newInstance();
-            if (usage) h.loadUsageRecipes("item", ItemStack.mcc$wrap(stack));
-            else h.loadCraftingRecipes("item", ItemStack.mcc$wrap(stack));
+            if (usage) h.loadUsageRecipes("item", stack.get());
+            else h.loadCraftingRecipes("item", stack.get());
             for (int i = 0; i < h.numRecipes(); i++) {
                 try {
                     PositionedStack result = h.getResultStack(i);
@@ -1068,7 +1072,8 @@ public final class NeiBridge {
         List<Slot> outputs = new ArrayList<>(r.outputs());
         List<Slot> others = new ArrayList<>();
         for (Slot s : r.others()) {
-            switch (s.stacks().isEmpty() ? Role.OTHER : role(handler, s, signature)) {
+            // the handler that holds the page: the registered one may have none loaded
+            switch (role(r.handler() == null ? handler : r.handler(), r.index(), s, signature)) {
                 case INPUT -> inputs.add(s);
                 case OUTPUT -> outputs.add(s);
                 default -> others.add(s);
@@ -1100,26 +1105,47 @@ public final class NeiBridge {
      * What a slot is, by the handler's own lookups. Most answer from an index; one that searches all its groups for each item (thousands of items, each
      * asked twice) took minutes, though its page has the same kind of stack in the same place every time.
      */
-    private static Role role(TemplateRecipeHandler handler, Slot s, String signature) {
+    private static Role role(TemplateRecipeHandler handler, int recipe, Slot s, String signature) {
         Asked asked = ASKED.computeIfAbsent(handler.getClass(), c -> new Asked());
         synchronized (asked) {
             Place place = asked.places.computeIfAbsent((long) s.x() << 32 | s.y() & 0xFFFFFFFFL, k -> new Place());
             if (asked.slots >= ASKED_SLOTS && place.agreed >= AGREED) return place.role;
             asked.slots++;
-            Role role = finds(handler, s.stacks().get(0), true, signature) ? Role.INPUT : finds(handler, s.stacks().get(0), false, signature) ? Role.OUTPUT : Role.OTHER;
+            Role role = finds(handler, recipe, s, true, signature) ? Role.INPUT : finds(handler, recipe, s, false, signature) ? Role.OUTPUT : Role.OTHER;
             place.agreed = role == place.role ? place.agreed + 1 : 1;
             place.role = role;
             return role;
         }
     }
 
-    private static boolean finds(TemplateRecipeHandler handler, net.minecraft.world.item.ItemStack stack, boolean usage, String signature) {
+    private static boolean finds(TemplateRecipeHandler handler, int recipe, Slot slot, boolean usage, String signature) {
         try {
-            return rawLookup(handler, stack, usage).contains(signature);
+            if (!slot.stacks().isEmpty()) return rawLookup(handler, slot.stacks().get(0), usage).contains(signature);
+            // NEI looked a fluid up with the item that stood for it
+            ItemStack shown = shownFluid(handler, recipe, slot);
+            return shown != null && rawLookup(handler, slotFluid(slot), () -> shown.copy(), usage).contains(signature);
         } catch (RuntimeException | LinkageError e) {
             // not decidable: it stays what it was
         }
         return false;
+    }
+
+    private static String slotFluid(Slot slot) {
+        return "fluid " + net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(slot.fluids().get(0).getFluid());
+    }
+
+    /** The handler's own stack in a slot that became a fluid; null for a slot the layer added. */
+    private static ItemStack shownFluid(TemplateRecipeHandler handler, int recipe, Slot slot) {
+        if (slot.from() < 0 || slot.fluids().isEmpty()) return null;
+        List<PositionedStack> list = switch (slot.from() % 3) {
+            case SlotExtras.INGREDIENT -> handler.getIngredientStacks(recipe);
+            case SlotExtras.OTHER -> handler.getOtherStacks(recipe);
+            default -> List.of();
+        };
+        int at = slot.from() / 3;
+        PositionedStack of = list != null && at < list.size() ? list.get(at) : null;
+        if (of != null) for (ItemStack s : of.items) if (s != null && legacyconnector.v1_7_10.codechicken.nei.recipe.StackInfo.isFluidDisplayItem(s)) return s;
+        return null;
     }
 
     private static final Map<String, List<Recipe>> LOOKUPS =new java.util.concurrent.ConcurrentHashMap<>();

@@ -236,7 +236,7 @@ public class Recipe {
                 active = i;
                 break;
             }
-            return of(stack.relx, stack.rely, 16, 16, shown, 10000, active);
+            return of(stack.relx, stack.rely, stack.width, stack.height, shown, stack.getChance(), active);
         }
 
         public static RecipeIngredient of(int relx, int rely, int width, int height, List<ItemStack> items, int chance, int activeIndex) {

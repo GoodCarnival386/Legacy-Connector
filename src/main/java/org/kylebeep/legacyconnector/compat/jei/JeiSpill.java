@@ -24,6 +24,13 @@ public final class JeiSpill {
         void legacyconnector$place(int x, int y);
     }
 
+    /** The recipes themselves (JEI 19.70 has no list of them). */
+    public static List<IRecipeLayoutDrawable<?>> layouts(List<?> recipes) {
+        List<IRecipeLayoutDrawable<?>> out = new ArrayList<>(recipes.size());
+        for (Object o : recipes) if (o instanceof Placed p) out.add(p.legacyconnector$layout());
+        return out;
+    }
+
     /** JEI is about to draw these: a page drawn to break out of NEI's window stands at the side of JEI's, which is wider. */
     public static void place(List<?> recipes) {
         int edge = 0;

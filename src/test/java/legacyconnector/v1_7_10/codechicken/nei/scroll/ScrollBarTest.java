@@ -27,6 +27,14 @@ class ScrollBarTest {
     }
 
     @Test
+    void aLongListWithoutABarStaysAtItsTop() {
+        Area area = new Area(6);
+        area.setVerticalScroll(null);
+        assertFalse(area.setVerticalScrollOffset(30));
+        assertEquals(0, area.getVerticalScrollOffset());
+    }
+
+    @Test
     void theThumbShowsHowMuchIsVisibleAndWhere() {
         Area area = new Area(6);
         ScrollBar bar = area.getVerticalScroll();
