@@ -40,6 +40,7 @@ public final class LegacyLogFilter extends AbstractFilter {
         try {
             if (!(LogManager.getContext(false) instanceof LoggerContext ctx)) return;
             ctx.getConfiguration().getRootLogger().addFilter(new LegacyLogFilter());
+            ConsoleLines.install(ctx, LegacyConfig.consoleLines(), net.neoforged.fml.loading.FMLEnvironment.production);
             ctx.updateLoggers();
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector").debug("Log filter not installed", e);

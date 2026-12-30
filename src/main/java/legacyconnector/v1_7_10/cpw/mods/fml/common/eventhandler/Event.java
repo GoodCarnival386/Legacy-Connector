@@ -64,6 +64,7 @@ public class Event {
         return phase;
     }
 
+    /** FML refused to go back to an earlier phase, so an event could be posted once; here one event may be handed out again for a second modern event. */
     public void setPhase(EventPriority value) {
         phase = value;
     }

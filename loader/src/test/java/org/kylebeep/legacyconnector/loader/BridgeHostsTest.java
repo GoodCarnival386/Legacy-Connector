@@ -54,6 +54,27 @@ class BridgeHostsTest {
         return jar;
     }
 
+    private Path modsWith(String id) throws IOException {
+        Path mods = Files.createDirectories(dir.resolve("mods-" + id));
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(mods.resolve(id + ".jar")))) {
+            zip.putNextEntry(new ZipEntry("META-INF/neoforge.mods.toml"));
+            zip.write(("modLoader=\"javafml\"\n[[mods]]\nmodId = \"" + id + "\"\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        return mods;
+    }
+
+    /** EMI alone shows the recipes of old mods too: without the bridge their plugins kept the calls to an API that is not there. */
+    @Test
+    void aRecipeViewerIsJeiOrEmi() throws IOException {
+        for (String key : List.of("jei1122", "nei")) {
+            assertTrue(LibraryBridges.active(modsWith("jei")).stream().anyMatch(b -> key.equals(b.configKey()) && b.legacyModId() != null), key + " with JEI");
+            assertTrue(LibraryBridges.active(modsWith("emi")).stream().anyMatch(b -> key.equals(b.configKey()) && b.legacyModId() != null), key + " with EMI");
+            assertFalse(LibraryBridges.active(modsWith("other")).stream().anyMatch(b -> key.equals(b.configKey()) && b.legacyModId() != null), key + " without either");
+        }
+        assertFalse(LibraryBridges.standsIn("curios", Set.of("emi")));
+    }
+
     private static LibraryBridges.Bridge bridgeOf(LegacyJar jar) {
         return LibraryBridges.bridgedBy(jar, LibraryBridges.KNOWN);
     }

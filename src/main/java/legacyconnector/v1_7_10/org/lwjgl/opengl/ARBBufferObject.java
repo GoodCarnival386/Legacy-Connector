@@ -124,6 +124,20 @@ public class ARBBufferObject {
         return GL15.glGetBufferParameteri(target, pname);
     }
 
+    public static int glGetBufferParameterARB(int target, int pname) {
+        return GL15.glGetBufferParameteri(target, pname);
+    }
+
+    public static void glGetBufferParameterARB(int target, int pname, IntBuffer params) {
+        params.put(params.position(), GL15.glGetBufferParameteri(target, pname));
+    }
+
+    /** The mapped memory of the bound buffer, null when it is not mapped. */
+    public static ByteBuffer glGetBufferPointerARB(int target, int pname) {
+        long at = org.lwjgl.opengl.GL15.glGetBufferPointer(target, pname);
+        return at == 0 ? null : org.lwjgl.system.MemoryUtil.memByteBuffer(at, GL15.glGetBufferParameteri(target, org.lwjgl.opengl.GL15.GL_BUFFER_SIZE));
+    }
+
     public static boolean glIsBufferARB(int buffer) {
         return GL15.glIsBuffer(buffer);
     }

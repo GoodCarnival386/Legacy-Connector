@@ -86,7 +86,8 @@ public final class TranslatedJars {
         return fileSystem(original).getPath(source);
     }
 
-    private static FileSystem fileSystem(Path jar) throws IOException {
+    /** {@code jar} alone as a filesystem, opened once and kept: not to be closed by the caller. */
+    public static FileSystem fileSystem(Path jar) throws IOException {
         Path key = jar.toAbsolutePath().normalize();
         FileSystem fs = FILESYSTEMS.get(key);
         if (fs != null && fs.isOpen()) return fs;

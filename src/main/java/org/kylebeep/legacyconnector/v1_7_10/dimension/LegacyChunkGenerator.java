@@ -469,7 +469,7 @@ public class LegacyChunkGenerator extends ChunkGenerator
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                Class<?> declaring = Declared.publicMethod(type, "findClosestStructure", World.class, String.class, int.class, int.class, int.class).getDeclaringClass();
+                Class<?> declaring = Declared.publicOwner(type, "findClosestStructure", World.class, String.class, int.class, int.class, int.class);
                 return !declaring.getName().startsWith("legacyconnector.") && !declaring.getName().startsWith("org.kylebeep.");
             } catch (ReflectiveOperationException | LinkageError e) {
                 return false;
@@ -492,7 +492,7 @@ public class LegacyChunkGenerator extends ChunkGenerator
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                Class<?> declaring = Declared.publicMethod(type, "getSeed").getDeclaringClass();
+                Class<?> declaring = Declared.publicOwner(type, "getSeed");
                 return !declaring.getName().startsWith("legacyconnector.") && !declaring.getName().startsWith("org.kylebeep.");
             } catch (ReflectiveOperationException | LinkageError e) {
                 return false;
@@ -547,7 +547,7 @@ public class LegacyChunkGenerator extends ChunkGenerator
     /** Whether a provider lays its structures out again for a chunk read from disk: a mod's own, and the old overworld, Nether and superflat generators (and what extends them). */
     static boolean rebuildsStructures(Class<?> provider) {
         try {
-            Class<?> declaring = Declared.publicMethod(provider, "recreateStructures", int.class, int.class).getDeclaringClass();
+            Class<?> declaring = Declared.publicOwner(provider, "recreateStructures", int.class, int.class);
             return declaring == legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderGenerate.class
                     || declaring == legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderHell.class
                     || declaring == legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderFlat.class

@@ -112,4 +112,25 @@ class ShimGaps1122Test {
             assertEquals(11, other.getBorderWarningTime());
         }
     }
+
+    @Test
+    void aCopiedWorldInfoIsItsOwn() {
+        WorldInfo info = new WorldInfo(new NBTTagCompound());
+        info.setMapFeaturesEnabled(false);
+        info.setAllowCommands(true);
+        info.setServerInitialized(true);
+        info.setSaveVersion(7);
+        info.setCleanWeatherTime(40);
+        info.setDifficultyLocked(true);
+        WorldInfo copy = new WorldInfo(info);
+        assertFalse(copy.isMapFeaturesEnabled());
+        assertTrue(copy.areCommandsAllowed());
+        assertTrue(copy.isInitialized());
+        assertEquals(7, copy.getSaveVersion());
+        assertEquals(0, copy.getCleanWeatherTime(), "1.12.2's copy constructor leaves it out");
+        assertTrue(copy.isDifficultyLocked());
+        assertSame(info.getGameRulesInstance(), copy.getGameRulesInstance());
+        copy.setWorldTime(500L);
+        assertEquals(0L, info.getWorldTime());
+    }
 }

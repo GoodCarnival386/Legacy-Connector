@@ -10,8 +10,8 @@ import legacyconnector.v1_7_10.net.minecraft.util.WeightedRandom;
 import legacyconnector.v1_7_10.net.minecraft.util.WeightedRandomChestContent;
 
 /**
- * Forge 1.7.10 structure-chest loot categories. Mod additions are recorded and served to legacy code; they are not
- * injected into modern loot tables yet.
+ * Forge 1.7.10 structure-chest loot categories. Mod additions are recorded, served to legacy code and become an extra pool of the
+ * modern loot table of the same structure ({@code ChestLootBridge1710}); the game's own items are not in the lists.
  */
 public class ChestGenHooks {
     public static final String MINESHAFT_CORRIDOR = "mineshaftCorridor";
@@ -44,7 +44,10 @@ public class ChestGenHooks {
     }
 
     public static synchronized ChestGenHooks getInfo(String category) {
-        return chestInfo.computeIfAbsent(category, c -> new ChestGenHooks(c, new WeightedRandomChestContent[0], 3, 8));
+        return chestInfo.computeIfAbsent(category, c -> {
+            var draws = org.kylebeep.legacyconnector.core.worldgen.OldChestDraws.of1710(c);
+            return new ChestGenHooks(c, new WeightedRandomChestContent[0], draws.min(), draws.max());
+        });
     }
 
     public static ItemStack[] generateStacks(Random rand, ItemStack source, int min, int max) {

@@ -51,7 +51,7 @@ Say plainly in commits and replies what was not tested in a game client. Pushing
 
 ## Build and test
 
-- Use JDK 21 (`export JAVA_HOME=$(/usr/libexec/java_home -v 21)` on macOS); the default JDK 26 fails with
+- Use JDK 21 or 25 (`export JAVA_HOME=$(/usr/libexec/java_home -v 21)` on macOS); the default JDK 26 fails with
   "Unsupported class file major version 70".
 - `./gradlew compileJava` (incremental: javac's output stays unwidened; `widenShimClasses` widens a copy in `build/classes/java/widened`, which
   is the main source set's classes; `--rerun` only forces a full recompile), then

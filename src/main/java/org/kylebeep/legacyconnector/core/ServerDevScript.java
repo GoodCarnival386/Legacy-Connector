@@ -18,6 +18,7 @@ public final class ServerDevScript {
     public static void register() {
         String dir = Flags.SERVER_DEV_SCRIPT.get();
         if (dir == null || dir.isEmpty()) return;
+        ServerPlayerScript.register();
         Path root = Path.of(dir);
         int[] tick = {0};
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {

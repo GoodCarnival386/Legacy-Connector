@@ -129,22 +129,33 @@ public class ExtendedBlockStorage {
         return modern.getSection(modern.getSectionIndex(yBase)).isRandomlyTickingBlocks();
     }
 
-    /** The stored sky light of a block of a world's section; a section a mod made itself has full light. */
+    /** Light a mod gave a section it made itself; null until then. */
+    private legacyconnector.v1_7_10.net.minecraft.world.chunk.NibbleArray mcc$ownSky, mcc$ownLight;
+
+    /** The stored sky light of a block of a world's section; a section a mod made itself has full light until the mod sets some. */
     public int getExtSkylightValue(int x, int y, int z) {
+        if (mcc$ownSky != null) return mcc$ownSky.get(x & 15, y & 15, z & 15);
         if (ownBlocks != null || chunk == null || chunk.worldObj == null) return 15;
         return chunk.getSavedLightValue(legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.Sky, x, yBase + y, z);
     }
 
     public void setExtSkylightValue(int x, int y, int z, int value) {
+        if (ownBlocks == null) return; // the world's light engine keeps it
+        if (mcc$ownSky == null) mcc$ownSky = getSkylightArray();
+        mcc$ownSky.set(x & 15, y & 15, z & 15, value);
     }
 
-    /** The stored block light of a block of a world's section; a section a mod made itself is dark. */
+    /** The stored block light of a block of a world's section; a section a mod made itself is dark until the mod sets some. */
     public int getExtBlocklightValue(int x, int y, int z) {
+        if (mcc$ownLight != null) return mcc$ownLight.get(x & 15, y & 15, z & 15);
         if (ownBlocks != null || chunk == null || chunk.worldObj == null) return 0;
         return chunk.getSavedLightValue(legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock.Block, x, yBase + y, z);
     }
 
     public void setExtBlocklightValue(int x, int y, int z, int value) {
+        if (ownBlocks == null) return;
+        if (mcc$ownLight == null) mcc$ownLight = getBlocklightArray();
+        mcc$ownLight.set(x & 15, y & 15, z & 15, value);
     }
 
     public void removeInvalidBlocks() {
@@ -155,12 +166,12 @@ public class ExtendedBlockStorage {
      * full light where the engine holds none (a section a mod built itself, or one above all terrain). Writes to it change nothing.
      */
     public legacyconnector.v1_7_10.net.minecraft.world.chunk.NibbleArray getSkylightArray() {
-        return mcc$light(net.minecraft.world.level.LightLayer.SKY, 15);
+        return mcc$ownSky != null ? mcc$ownSky : mcc$light(net.minecraft.world.level.LightLayer.SKY, 15);
     }
 
     /** A copy of the section's block light (see {@link #getSkylightArray}); dark where the engine holds none. */
     public legacyconnector.v1_7_10.net.minecraft.world.chunk.NibbleArray getBlocklightArray() {
-        return mcc$light(net.minecraft.world.level.LightLayer.BLOCK, 0);
+        return mcc$ownLight != null ? mcc$ownLight : mcc$light(net.minecraft.world.level.LightLayer.BLOCK, 0);
     }
 
     private legacyconnector.v1_7_10.net.minecraft.world.chunk.NibbleArray mcc$light(net.minecraft.world.level.LightLayer layer, int fallback) {
@@ -303,11 +314,25 @@ public class ExtendedBlockStorage {
         }
     }
 
-    /** Light arrays of a section are owned by the light engine; a mod's copy is accepted and ignored. */
+    /** Gives the section this block light: kept by a section a mod made itself, handed to the light engine for one of a world. */
     public void setBlocklightArray(legacyconnector.v1_7_10.net.minecraft.world.chunk.NibbleArray light) {
+        if (ownBlocks != null) mcc$ownLight = light;
+        else mcc$give(net.minecraft.world.level.LightLayer.BLOCK, light);
     }
 
+    /** Gives the section this sky light (see {@link #setBlocklightArray}). */
     public void setSkylightArray(legacyconnector.v1_7_10.net.minecraft.world.chunk.NibbleArray light) {
+        if (ownBlocks != null) mcc$ownSky = light;
+        else mcc$give(net.minecraft.world.level.LightLayer.SKY, light);
+    }
+
+    /** Stores a mod's light of a world's section, as the light a server sends is stored; the engine goes on from there when blocks change. */
+    private void mcc$give(net.minecraft.world.level.LightLayer layer, legacyconnector.v1_7_10.net.minecraft.world.chunk.NibbleArray light) {
+        if (light == null || light.data == null || light.data.length != 2048 || chunk == null || chunk.worldObj == null || chunk.mcc$modern() == null) return;
+        var level = chunk.worldObj.mcc$level();
+        if (!(level instanceof net.minecraft.world.level.Level) || java.util.Arrays.equals(light.data, mcc$light(layer, 0).data)) return;
+        var at = net.minecraft.core.SectionPos.of(chunk.xPosition, yBase >> 4, chunk.zPosition);
+        level.getLightEngine().queueSectionData(layer, at, new net.minecraft.world.level.chunk.DataLayer(light.data.clone()));
     }
 
     public void setExtBlockID(int x, int y, int z, Block block) {

@@ -144,6 +144,148 @@ class EnumExtensions1201Test implements Opcodes {
         assertEquals(original, classes.get("mod/Grass.class"), "the wrapper's code is left as it is");
     }
 
+    private static byte[] written(ClassNode n) {
+        ClassWriter w = new ClassWriter(0);
+        n.accept(w);
+        return w.toByteArray();
+    }
+
+    private static ClassNode empty(String name, String superName) {
+        ClassNode n = new ClassNode();
+        n.version = V17;
+        n.access = ACC_PUBLIC;
+        n.name = name;
+        n.superName = superName;
+        return n;
+    }
+
+    /** {@code create(String constant, String key, int max)} hands its first text on as the constant's name and its second as the serialized one. */
+    @Test
+    void aWrapperWithSeveralTextsNamesTheConstantByTheOneItPassesOn() {
+        String mob = "net/minecraft/world/entity/MobCategory", desc = "(Ljava/lang/String;Ljava/lang/String;I)L" + mob + ";";
+        ClassNode n = empty("mod/Categories", "java/lang/Object");
+        MethodNode create = new MethodNode(ACC_STATIC, "create", desc, null, null);
+        create.visitVarInsn(ALOAD, 0);
+        create.visitVarInsn(ALOAD, 1);
+        create.visitVarInsn(ILOAD, 2);
+        create.visitInsn(ICONST_0);
+        create.visitInsn(ICONST_0);
+        create.visitIntInsn(BIPUSH, 64);
+        create.visitMethodInsn(INVOKESTATIC, ROUND, "createMobCategory", "(Ljava/lang/String;Ljava/lang/String;IZZI)L" + mob + ";", false);
+        create.visitInsn(ARETURN);
+        create.visitMaxs(6, 3);
+        n.methods.add(create);
+        MethodNode clinit = new MethodNode(ACC_STATIC, "<clinit>", "()V", null, null);
+        clinit.visitLdcInsn("MYMOD_SMALL");
+        clinit.visitLdcInsn("small");
+        clinit.visitInsn(ICONST_5);
+        clinit.visitMethodInsn(INVOKESTATIC, "mod/Categories", "create", desc, false);
+        clinit.visitInsn(POP);
+        clinit.visitInsn(RETURN);
+        clinit.visitMaxs(3, 0);
+        n.methods.add(clinit);
+
+        EnumExtensions1201.Result r = EnumExtensions1201.apply(new LinkedHashMap<>(Map.of("mod/Categories.class", written(n))), "mymod");
+        assertTrue(r.unresolved.isEmpty(), r.unresolved.toString());
+        assertEquals(List.of("MYMOD_SMALL"), r.entries.stream().map(EnumExtensions1201.Entry::field).toList());
+    }
+
+    /** An item's constructor makes a rarity of its own text; a subclass passes the text through super(...), another gives it itself. */
+    @Test
+    void aConstructorThatMakesTheConstantIsAWrapperAndSoIsASubclassPassingItsParameterOn() {
+        String rarity = "net/minecraft/world/item/Rarity", desc = "(ILjava/lang/String;)V";
+        ClassNode base = empty("mod/Base", "java/lang/Object");
+        MethodNode init = new MethodNode(ACC_PUBLIC, "<init>", desc, null, null);
+        init.visitVarInsn(ALOAD, 0);
+        init.visitMethodInsn(INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        init.visitVarInsn(ALOAD, 2);
+        init.visitInsn(ACONST_NULL);
+        init.visitMethodInsn(INVOKESTATIC, ROUND, "createRarityStyled", "(Ljava/lang/String;Ljava/util/function/UnaryOperator;)L" + rarity + ";", false);
+        init.visitInsn(POP);
+        init.visitInsn(RETURN);
+        init.visitMaxs(2, 3);
+        base.methods.add(init);
+        ClassNode middle = empty("mod/Middle", "mod/Base");
+        MethodNode pass = new MethodNode(ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null);
+        pass.visitVarInsn(ALOAD, 0);
+        pass.visitInsn(ICONST_1);
+        pass.visitVarInsn(ALOAD, 1);
+        pass.visitMethodInsn(INVOKESPECIAL, "mod/Base", "<init>", desc, false);
+        pass.visitInsn(RETURN);
+        pass.visitMaxs(3, 2);
+        middle.methods.add(pass);
+        ClassNode items = empty("mod/Items", "java/lang/Object");
+        MethodNode clinit = new MethodNode(ACC_STATIC, "<clinit>", "()V", null, null);
+        clinit.visitTypeInsn(NEW, "mod/Middle");
+        clinit.visitInsn(DUP);
+        clinit.visitLdcInsn("novel");
+        clinit.visitMethodInsn(INVOKESPECIAL, "mod/Middle", "<init>", "(Ljava/lang/String;)V", false);
+        clinit.visitInsn(POP);
+        clinit.visitTypeInsn(NEW, "mod/Base");
+        clinit.visitInsn(DUP);
+        clinit.visitInsn(ICONST_2);
+        clinit.visitLdcInsn("paradox");
+        clinit.visitMethodInsn(INVOKESPECIAL, "mod/Base", "<init>", desc, false);
+        clinit.visitInsn(POP);
+        clinit.visitInsn(RETURN);
+        clinit.visitMaxs(4, 0);
+        items.methods.add(clinit);
+        Map<String, byte[]> classes = new LinkedHashMap<>();
+        for (ClassNode c : List.of(items, middle, base)) classes.put(c.name + ".class", written(c));
+
+        EnumExtensions1201.Result r = EnumExtensions1201.apply(classes, "mymod");
+        assertTrue(r.unresolved.isEmpty(), r.unresolved.toString());
+        assertEquals(java.util.Set.of("MYMOD_novel", "MYMOD_paradox"),
+                r.entries.stream().map(EnumExtensions1201.Entry::field).collect(java.util.stream.Collectors.toSet()));
+        // the mod's constructor hands the plain name to the helper: the names list leads from it to the declared constant
+        assertEquals(Map.of("net/minecraft/world/item/Rarity\tMYMOD_novel", "novel", "net/minecraft/world/item/Rarity\tMYMOD_paradox", "paradox"), r.renamed);
+    }
+
+    /** {@code register("muteki", (name, count) -> new Base(count, name))}: the name reaches the constructor through the lambda. */
+    @Test
+    void aNameHandedToALambdaIsTheOneInTheCallThatTakesTheLambda() {
+        String desc = "(ILjava/lang/String;)V", body = "(Ljava/lang/String;Ljava/lang/Integer;)Ljava/lang/Object;";
+        ClassNode base = empty("mod/Base", "java/lang/Object");
+        MethodNode init = new MethodNode(ACC_PUBLIC, "<init>", desc, null, null);
+        init.visitVarInsn(ALOAD, 0);
+        init.visitMethodInsn(INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        init.visitVarInsn(ALOAD, 2);
+        init.visitInsn(ACONST_NULL);
+        init.visitMethodInsn(INVOKESTATIC, ROUND, "createRarityStyled", "(Ljava/lang/String;Ljava/util/function/UnaryOperator;)Lnet/minecraft/world/item/Rarity;", false);
+        init.visitInsn(POP);
+        init.visitInsn(RETURN);
+        init.visitMaxs(2, 3);
+        base.methods.add(init);
+        ClassNode items = empty("mod/Items", "java/lang/Object");
+        MethodNode lambda = new MethodNode(ACC_STATIC | org.objectweb.asm.Opcodes.ACC_SYNTHETIC, "lambda$static$0", body, null, null);
+        lambda.visitTypeInsn(NEW, "mod/Base");
+        lambda.visitInsn(DUP);
+        lambda.visitInsn(ICONST_1);
+        lambda.visitVarInsn(ALOAD, 0);
+        lambda.visitMethodInsn(INVOKESPECIAL, "mod/Base", "<init>", desc, false);
+        lambda.visitInsn(org.objectweb.asm.Opcodes.ARETURN);
+        lambda.visitMaxs(4, 2);
+        items.methods.add(lambda);
+        MethodNode clinit = new MethodNode(ACC_STATIC, "<clinit>", "()V", null, null);
+        clinit.visitLdcInsn("muteki");
+        org.objectweb.asm.Type sam = org.objectweb.asm.Type.getMethodType("(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;");
+        clinit.visitInvokeDynamicInsn("apply", "()Ljava/util/function/BiFunction;", new org.objectweb.asm.Handle(org.objectweb.asm.Opcodes.H_INVOKESTATIC,
+                "java/lang/invoke/LambdaMetafactory", "metafactory", "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;"
+                + "Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false), sam,
+                new org.objectweb.asm.Handle(org.objectweb.asm.Opcodes.H_INVOKESTATIC, "mod/Items", "lambda$static$0", body, false), org.objectweb.asm.Type.getMethodType(body));
+        clinit.visitMethodInsn(INVOKESTATIC, "mod/Registry", "register", "(Ljava/lang/String;Ljava/util/function/BiFunction;)V", false);
+        clinit.visitInsn(RETURN);
+        clinit.visitMaxs(2, 0);
+        items.methods.add(clinit);
+        Map<String, byte[]> classes = new LinkedHashMap<>();
+        for (ClassNode c : List.of(items, base)) classes.put(c.name + ".class", written(c));
+
+        EnumExtensions1201.Result r = EnumExtensions1201.apply(classes, "mymod");
+        assertTrue(r.unresolved.isEmpty(), r.unresolved.toString());
+        assertEquals(List.of("MYMOD_muteki"), r.entries.stream().map(EnumExtensions1201.Entry::field).toList());
+        assertEquals(Map.of("net/minecraft/world/item/Rarity\tMYMOD_muteki", "muteki"), r.renamed);
+    }
+
     @Test
     void armPoseUsesFmlParameterProviderInsteadOfANullTransformer() {
         EnumExtensions1201.Spec spec = EnumExtensions1201.SPECS.stream()

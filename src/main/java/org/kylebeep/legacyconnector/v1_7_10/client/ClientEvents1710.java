@@ -291,8 +291,10 @@ public final class ClientEvents1710 {
         RenderContext.push();
         try {
             if (handPose != null) startAgain(RenderContext.pose(), handPose);
+            renderer.enableLightmap(partialTicks);
             renderer.itemRenderer.renderItemInFirstPerson(partialTicks);
         } finally {
+            renderer.disableLightmap(partialTicks);
             RenderContext.pop();
         }
     }

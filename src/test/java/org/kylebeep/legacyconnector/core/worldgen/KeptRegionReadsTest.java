@@ -1,0 +1,87 @@
+package org.kylebeep.legacyconnector.core.worldgen;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.BlocksLevel;
+import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.GenRegionForTests;
+
+/**
+ * A mod keeps the world its generator was handed and reads it later on a thread of its own. The region has nothing left by then; the live world answers, as in
+ * the old games, and no read is refused with a crash report (a save that waited for Mystcraft's profiler thread never ended).
+ */
+class KeptRegionReadsTest {
+    private static final BlockPos AT = new BlockPos(3, 40, 5);
+
+    @BeforeAll
+    static void boot() throws Exception {
+        GameForTests.boot();
+    }
+
+    private static <T> T onItsOwnThread(Callable<T> read) throws Exception {
+        try (var thread = Executors.newSingleThreadExecutor()) {
+            return thread.submit(read).get();
+        }
+    }
+
+    private static GenRegionForTests region() throws ReflectiveOperationException {
+        var region = GenRegionForTests.readable();
+        region.blocks.put(AT, Blocks.STONE.defaultBlockState());
+        return region;
+    }
+
+    private static BlocksLevel live() throws ReflectiveOperationException {
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        blocks.put(AT, Blocks.GOLD_BLOCK.defaultBlockState());
+        return BlocksLevel.of(blocks).withServer();
+    }
+
+    @Test
+    void aFinishedRegionAnswersFromTheLiveWorldIn1710() throws Exception {
+        var region = region();
+        var kept = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(region);
+        region.over(live());
+        assertSame(Blocks.GOLD_BLOCK.defaultBlockState(), onItsOwnThread(() -> kept.mcc$modernState(3, 40, 5)));
+        assertSame(legacyconnector.v1_7_10.net.minecraft.init.Blocks.gold_block, onItsOwnThread(() -> kept.getBlock(3, 40, 5)));
+        assertFalse(onItsOwnThread(() -> kept.isAirBlock(3, 40, 5)));
+        assertEquals(false, onItsOwnThread(() -> kept.isBlockNormalCubeDefault(3, 40, 5, false)), "the region itself has nothing to look at: the caller's default");
+    }
+
+    @Test
+    void aFinishedRegionAnswersFromTheLiveWorldIn1122() throws Exception {
+        var region = region();
+        var kept = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(region);
+        region.over(live());
+        assertSame(Blocks.GOLD_BLOCK.defaultBlockState(), onItsOwnThread(() -> kept.mcc$state(AT)));
+    }
+
+    @Test
+    void aRunningRegionAnswersForItself() throws Exception {
+        var region = region();
+        assertNull(RegionChunks.letGo(region, 0, 0));
+        assertSame(Blocks.STONE.defaultBlockState(), onItsOwnThread(() -> legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(region).mcc$modernState(3, 40, 5)));
+    }
+
+    /** Past the chunks a step may ask for nothing was let go: what a generator reads there must not depend on what happens to be loaded. */
+    @Test
+    void whatAStepNeverHadIsNotTakenFromTheLevel() throws Exception {
+        var region = region().over(live());
+        assertNotNull(RegionChunks.letGo(region, 1, 1));
+        assertNull(RegionChunks.letGo(region, 40, 0));
+        assertTrue(RegionChunks.letGo(live(), 0, 0) == null, "a level is no region");
+    }
+}

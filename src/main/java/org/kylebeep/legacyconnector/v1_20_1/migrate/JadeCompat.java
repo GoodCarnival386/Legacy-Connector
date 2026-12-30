@@ -517,4 +517,9 @@ public final class JadeCompat {
         }
         return b.append("%s").toString();
     }
+
+    /** Jade 11's {@code JadeFluidObject.of(fluid, amount, tag)}: the tag becomes the custom data component. */
+    public static snownee.jade.api.fluid.JadeFluidObject fluidWithTag(net.minecraft.world.level.material.Fluid fluid, long amount, net.minecraft.nbt.CompoundTag tag) {
+        return snownee.jade.api.fluid.JadeFluidObject.of(fluid, amount, ApiCompat.customDataPatch(tag));
+    }
 }

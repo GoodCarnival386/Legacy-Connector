@@ -45,6 +45,8 @@ class StartupClassesLinkWithoutModsTest {
     private static final Set<String> GUARDED = Set.of(
             // NativeMods.startOptional("sable", ...)
             "LegacyConnector -> compat/sable/SableCompat",
+            // the listener is only there behind ModList.isLoaded("emi")
+            "v1_12_2/client/Client1122 -> compat/emi/Emi1122Plugin",
             // each behind NativeMods.isLoaded("curios")
             "LegacyConnector -> compat/curios/CuriosBaubles",
             "v1_7_10/Data1710 -> compat/curios/CuriosBaubles",
