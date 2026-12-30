@@ -1843,6 +1843,12 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     }
 
     @Override
+    public boolean isAlliedTo(net.minecraft.world.entity.Entity other) {
+        Boolean own = HostForwards1122.allied(legacy, other);
+        return own != null ? own : super.isAlliedTo(other);
+    }
+
+    @Override
     public boolean is(net.minecraft.world.entity.Entity other) {
         return super.is(other) || HostForwards1122.sameEntity(legacy, other);
     }

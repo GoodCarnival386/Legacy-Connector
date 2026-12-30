@@ -63,9 +63,21 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
         }
     }
 
+    /** Whether the screen's class has a say in an item's tooltip: its lines or how they are drawn. */
+    protected final boolean mcc$ownTooltip() {
+        return org.kylebeep.legacyconnector.v1_12_2.gui.LegacyMenu1122.overrides(this, "getItemToolTip", ItemStack.class)
+                || org.kylebeep.legacyconnector.v1_12_2.gui.LegacyMenu1122.overrides(this, "drawHoveringText", List.class, int.class, int.class, FontRenderer.class);
+    }
+
     protected void renderToolTip(ItemStack stack, int x, int y) {
         var gui = RenderContext.gui();
         if (gui == null || stack == null || stack.isEmpty()) return;
+        if (mcc$ownTooltip()) {
+            // 1.12: the screen's lines, drawn by the screen's method, in the item's font when it has one
+            FontRenderer own = stack.getItem().getFontRenderer(stack);
+            drawHoveringText(getItemToolTip(stack), x, y, own == null ? fontRenderer : own);
+            return;
+        }
         gui.renderTooltip(net.minecraft.client.Minecraft.getInstance().font, org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack), x, y);
     }
 

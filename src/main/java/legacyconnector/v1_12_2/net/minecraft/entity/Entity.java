@@ -2827,7 +2827,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public boolean isOnSameTeam(Entity other) {
         if (other == null) return false;
         if (isOnScoreboardTeam(other.getTeam())) return true;
-        return mcc$entity != null && other.mcc$entity != null && mcc$entity.isAlliedTo(other.mcc$entity);
+        return mcc$entity != null && other.mcc$entity != null && org.kylebeep.legacyconnector.v1_12_2.entity.HostForwards1122.alliedByTheGame(this, other.mcc$entity);
     }
 
     // ------------------------------------------------------------------ riding

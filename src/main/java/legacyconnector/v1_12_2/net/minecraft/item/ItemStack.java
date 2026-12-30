@@ -501,7 +501,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             if (shown >= 0) return shown;
         }
         var b = mcc$backing;
-        if (b != null && (mcc$worn(b) || mcc$stackDurability())) itemDamage = b.getDamageValue();
+        if (b != null && (mcc$worn(b) || mcc$stackDurability())) itemDamage = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.storedDamage(b);
         return itemDamage;
     }
 
@@ -524,7 +524,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         this.itemDamage = damage;
         mcc$changed();
         var b = mcc$backing;
-        if (b != null && (mcc$worn(b) || mcc$stackDurability())) b.setDamageValue(Math.max(0, damage));
+        if (b != null && (mcc$worn(b) || mcc$stackDurability())) org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.storeDamage(b, Math.max(0, damage));
         else if (b != null && !b.isEmpty() && item != null) org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.followSubtype(this, b, damage);
     }
 
@@ -819,13 +819,13 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             net.minecraft.world.entity.EquipmentSlot slot = l.getMainHandItem() == b ? net.minecraft.world.entity.EquipmentSlot.MAINHAND
                     : l.getOffhandItem() == b ? net.minecraft.world.entity.EquipmentSlot.OFFHAND : null;
             if (slot != null) {
-                b.hurtAndBreak(mcc$cappedDamage(amount), l, slot);
+                b.hurtAndBreak(org.kylebeep.legacyconnector.v1_12_2.adapter.OwnWear1122.hit(b, amount), l, slot);
                 return;
             }
         }
         if (attemptDamageItem(amount, new java.util.Random(), null)) {
             shrink(1);
-            setItemDamage(0);
+            mcc$setRawDamage(0); // the field itself: an item that keeps its damage elsewhere was not asked
         }
     }
 
@@ -835,22 +835,19 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         if (amount > 0) {
             int unbreaking = legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(
                     legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.getEnchantmentByLocation("unbreaking"), this);
-            // never more points than can still matter: a huge hit (an instant-kill source through ISpecialArmor) looped billions of times
-            amount = (int) Math.min(amount, ((long) getMaxDamage() - getItemDamage() + 1) * (unbreaking + 1));
-            int saved = 0;
-            for (int i = 0; unbreaking > 0 && i < amount; i++) {
-                if (random.nextInt(unbreaking + 1) > 0) saved++;
-            }
-            amount -= saved;
+            // a huge hit (an instant-kill source through ISpecialArmor) would roll billions of times
+            if (unbreaking > 0) amount = org.kylebeep.legacyconnector.v1_12_2.adapter.OwnWear1122.left(amount, points -> {
+                int left = points;
+                for (int i = 0; i < points; i++) {
+                    if (legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentDurability.negateDamage(this, unbreaking, random)) left--;
+                }
+                return left;
+            });
             if (amount <= 0) return false;
         }
-        setItemDamage((int) Math.min((long) getItemDamage() + amount, (long) getMaxDamage() + 1));
+        // all of it, as an item that pays with energy has to pay; as a long, for a huge amount wrapped negative and repaired the item
+        setItemDamage(Math.clamp((long) getItemDamage() + amount, Integer.MIN_VALUE, Integer.MAX_VALUE));
         return getItemDamage() > getMaxDamage();
-    }
-
-    /** A damage amount cut to what can still matter for this stack (modern per-point loops stay short). */
-    private int mcc$cappedDamage(int amount) {
-        return (int) Math.max(0, Math.min(amount, ((long) getMaxDamage() - getItemDamage() + 1) * 4));
     }
 
     public boolean hasCapability(legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<?> capability,

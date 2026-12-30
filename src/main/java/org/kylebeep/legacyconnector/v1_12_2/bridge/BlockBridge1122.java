@@ -162,8 +162,6 @@ public final class BlockBridge1122 {
             p.offsetFunction = (state, getter, pos) -> ownOffset(block, state, getter, pos);
             p.dynamicShape();
         }
-        var spawn = creatureSpawnHook(block);
-        if (spawn != null) p.isValidSpawn((state, level, pos, type) -> canCreatureSpawn(block, spawn, state, level, pos, type));
         boolean entity = hasTileEntity(block);
         // a fluid block (Forge's BlockFluidBase or a mod's BlockLiquid): a liquid the modern fluid of its Forge fluid is bound to later (FluidBridge1122)
         boolean fluid = !entity && (block instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.BlockFluidBase
@@ -172,6 +170,11 @@ public final class BlockBridge1122 {
         // mod's water block): a solid block holding the fluid, as kelp and seagrass hold water (FluidBridge1122 binds the fluid state);
         // only the fluid's own block is the collisionless, replaceable liquid
         boolean holder = fluid && fluidHolder(block);
+        var spawn = creatureSpawnHook(block);
+        if (spawn != null) p.isValidSpawn((state, level, pos, type) -> canCreatureSpawn(block, spawn, state, level, pos, type));
+        else if (!fluid) p.isValidSpawn((state, level, pos, type) -> solidTop(block, state, level, pos));
+        // Block.isNormalCube: opaque material, full cube, no power source. The modern game takes every full collision box, glass too, for a conductor
+        if (!fluid) p.isRedstoneConductor((state, level, pos) -> normalCube(block, state, level, pos));
         if (fluid && !holder) p.liquid().noCollission().replaceable().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
         // a mod's track (a legacy BlockRailBase) is a modern rail (Legacy1122RailBlock): minecarts ride it, other mods see a rail
         boolean track = !fluid && block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockRailBase;
@@ -338,7 +341,33 @@ public final class BlockBridge1122 {
         return null;
     }
 
-    private static int spawnFailures;
+    private static int spawnFailures, cubeFailures;
+
+    /** Forge's default {@code canCreatureSpawn}: the block's own solid top. The modern rule wants a full top face, which glass and leaves have as well. */
+    private static boolean solidTop(Block block, net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level,
+            net.minecraft.core.BlockPos pos) {
+        try {
+            return block.isSideSolid(StatesBridge1122.toLegacy(state), WorldBridge1122.access(level), legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos),
+                    legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP);
+        } catch (RuntimeException | LinkageError e) {
+            if (spawnFailures++ < 3) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Blocks").warn("isSideSolid of {} failed; the modern spawn rule applies", block.getClass().getName(), e);
+            }
+            return state.isFaceSturdy(level, pos, net.minecraft.core.Direction.UP) && state.getLightEmission(level, pos) < 14;
+        }
+    }
+
+    private static boolean normalCube(Block block, net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level,
+            net.minecraft.core.BlockPos pos) {
+        try {
+            return block.isNormalCube(StatesBridge1122.toLegacy(state));
+        } catch (RuntimeException | LinkageError e) {
+            if (cubeFailures++ < 3) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Blocks").warn("isNormalCube of {} failed; the modern rule applies", block.getClass().getName(), e);
+            }
+            return state.isCollisionShapeFullBlock(level, pos);
+        }
+    }
 
     /** Asks the legacy block whether a mob of this type may spawn on it, with the 1.12 placement type of the entity type. */
     private static boolean canCreatureSpawn(Block block, java.lang.invoke.MethodHandle hook, net.minecraft.world.level.block.state.BlockState state,

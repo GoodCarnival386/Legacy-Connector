@@ -664,6 +664,11 @@ public class Block {
     }
 
     public boolean hasTileEntity() {
+        return hasTileEntity(0);
+    }
+
+    /** Forge asks by metadata; the form without it asks this one, so a block that answers only this one has its tile entity either way. */
+    public boolean hasTileEntity(int metadata) {
         // Forge: isTileProvider, set from "this instanceof ITileEntityProvider"; BlockContainer also sets isBlockContainer.
         // a plain wrapper of a modern block that has a block entity (another mod's machine, the enchanting table) is a tile provider too:
         // legacy code that pushes energy or items into its neighbours asks the block before it asks the world for the tile entity
@@ -683,10 +688,6 @@ public class Block {
             mcc$entityBlock = modern instanceof net.minecraft.world.level.block.EntityBlock && !(modern instanceof net.minecraft.world.level.block.BedBlock);
         }
         return mcc$entityBlock;
-    }
-
-    public boolean hasTileEntity(int metadata) {
-        return hasTileEntity();
     }
 
     public TileEntity createTileEntity(World world, int metadata) {

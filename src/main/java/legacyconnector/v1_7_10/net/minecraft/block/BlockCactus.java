@@ -117,7 +117,7 @@ public class BlockCactus extends Block implements legacyconnector.v1_7_10.net.mi
         if (world.getBlock(x, y, z - 1).getMaterial().isSolid()) return false;
         if (world.getBlock(x, y, z + 1).getMaterial().isSolid()) return false;
         Block below = world.getBlock(x, y - 1, z);
-        return below == Blocks.cactus || below == Blocks.sand;
+        return below.canSustainPlant(world, x, y - 1, z, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.UP, this);
     }
 
     @Override

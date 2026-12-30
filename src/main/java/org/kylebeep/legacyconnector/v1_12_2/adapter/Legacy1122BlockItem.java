@@ -5,7 +5,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 /** The modern item of a 1.12.2 ItemBlock: places its modern block. */
-public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem implements org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted, org.kylebeep.legacyconnector.core.CodeNames.Named {
+public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem implements OwnWear1122, org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted, org.kylebeep.legacyconnector.core.CodeNames.Named {
     /** Volatile: a registry override rebinds it ({@link #mcc$rebind}). */
     private volatile Item legacy;
     private final int meta;
@@ -129,8 +129,8 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
                     legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.mcc$of(context.getClickedFace()), (float) (hit.x - pos.getX()), (float) (hit.y - pos.getY()),
                     (float) (hit.z - pos.getZ()), meta, placer, ItemCallbacks1122.hand(context.getHand()));
             var out = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state);
-            if ((out.getBlock() == modern.getBlock() || out.getBlock() instanceof Legacy1122Block a && modern.getBlock() instanceof Legacy1122Block m
-                    && a.legacy() == m.legacy()) && canPlace(context, out)) {
+            // the state of another block as well: ItemBlock sets what it is told, so a torch's item places the wall torch
+            if (out != null && !out.isAir() && canPlace(context, out)) {
                 LEGACY_STATE.set(state);
                 return out;
             }
@@ -294,12 +294,6 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
         return Legacy1122Item.maximumOf(legacy, stack, super.getMaxDamage(stack));
     }
 
-    /** While the maximum is read the damage is not cut at it. */
-    @Override
-    public int getDamage(ItemStack stack) {
-        return Legacy1122Item.readingMaximum() ? Math.max(0, stack.getOrDefault(net.minecraft.core.component.DataComponents.DAMAGE, 0)) : super.getDamage(stack);
-    }
-
     @Override
     public <T extends net.minecraft.world.entity.LivingEntity> int damageItem(ItemStack stack, int amount, @org.jetbrains.annotations.Nullable T entity,
             java.util.function.Consumer<net.minecraft.world.item.Item> onBroken) {
@@ -410,5 +404,42 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
             if (r != null) return r;
         }
         return super.isPrimaryItemFor(stack, enchantment);
+    }
+
+    @Override
+    public int getMaxStackSize(ItemStack stack) {
+        int modern = super.getMaxStackSize(stack);
+        return cb().stackLimit ? cb().stackLimit(stack, modern) : modern;
+    }
+
+    @Override
+    public int getEntityLifespan(ItemStack stack, net.minecraft.world.level.Level level) {
+        int modern = super.getEntityLifespan(stack, level);
+        return cb().lifespan ? cb().lifespan(stack, level, modern) : modern;
+    }
+
+    @Override
+    public boolean mcc$damageable(ItemStack stack) {
+        return Legacy1122Item.damageable(legacy, stack);
+    }
+
+    @Override
+    public Boolean mcc$wornOut(ItemStack stack) {
+        return Legacy1122Item.wornOut(legacy, cb(), stack);
+    }
+
+    @Override
+    public int getDamage(ItemStack stack) {
+        // while the maximum is read the damage is not cut at it
+        if (Legacy1122Item.readingMaximum()) return Legacy1122Item.storedDamage(stack);
+        Integer own = cb().readDamage && Legacy1122Item.wears(legacy, stack) ? cb().damage(stack) : null;
+        return own != null ? own : org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.stackDurability(legacy) ? Legacy1122Item.storedDamage(stack) : super.getDamage(stack);
+    }
+
+    @Override
+    public void setDamage(ItemStack stack, int damage) {
+        if (cb().writeDamage && Legacy1122Item.wears(legacy, stack) && cb().setDamage(stack, damage)) return;
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.stackDurability(legacy)) Legacy1122Item.storeDamage(stack, damage);
+        else super.setDamage(stack, damage);
     }
 }
