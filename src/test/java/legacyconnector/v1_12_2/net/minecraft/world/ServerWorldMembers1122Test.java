@@ -120,6 +120,39 @@ class ServerWorldMembers1122Test {
         assertEquals(List.of("Saving level", "Saving chunks"), said);
     }
 
+    /** 1.12.2 asks {@code ChunkProviderServer.canSave()} first, which is false while saving is switched off: nothing is saved, said or posted. */
+    @Test
+    void nothingIsSavedWhileSavingIsOff() throws Exception {
+        var said = new ArrayList<String>();
+        var progress = new IProgressUpdate() {
+            @Override
+            public void displaySavingString(String message) {
+                said.add(message);
+            }
+
+            @Override
+            public void resetProgressAndMessage(String message) {
+            }
+
+            @Override
+            public void displayLoadingString(String message) {
+                said.add(message);
+            }
+
+            @Override
+            public void setLoadingProgress(int value) {
+            }
+
+            @Override
+            public void setDoneWorking() {
+            }
+        };
+        var level = BlocksLevel.of(Map.of());
+        level.noSave = true;
+        loaded(level).saveAllChunks(true, progress); // would fail in this test's level if it saved
+        assertEquals(List.of(), said);
+    }
+
     /** 1.12 keeps one scoreboard per world: the field and the getter are the same object. */
     @Test
     void theWorldScoreboardIsOneObject() throws Exception {
