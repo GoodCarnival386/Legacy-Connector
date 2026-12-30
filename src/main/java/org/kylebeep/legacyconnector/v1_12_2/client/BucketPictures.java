@@ -101,8 +101,8 @@ public final class BucketPictures {
         if (png == null) return null;
         try {
             return ImageIO.read(new ByteArrayInputStream(png));
-        } catch (IOException e) {
-            return null; // a damaged file of a pack
+        } catch (IOException | RuntimeException e) {
+            return null; // a damaged file of a pack, whatever its reader throws
         }
     }
 

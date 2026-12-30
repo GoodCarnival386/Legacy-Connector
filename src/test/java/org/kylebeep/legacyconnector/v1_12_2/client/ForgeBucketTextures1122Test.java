@@ -127,6 +127,14 @@ class ForgeBucketTextures1122Test {
         ImageIO.write(red, "png", out);
         assertEquals(own, shape(image(withPack(Map.of("textures/item/water_bucket.png", out.toByteArray())), OPENING)), "other colours");
         assertEquals(own, shape(image(withPack(Map.of("textures/item/water_bucket.png", new byte[] {1, 2})), OPENING)), "a damaged file");
+        assertEquals(own, shape(image(withPack(Map.of("textures/item/water_bucket.png", tooLarge())), OPENING)), "a damaged size");
+    }
+
+    /** A PNG that says it is far larger than a picture can be. */
+    private static byte[] tooLarge() throws IOException {
+        byte[] png = bucket(16, 0xFF0000FF, 2, 5);
+        java.nio.ByteBuffer.wrap(png).putInt(16, 100_000).putInt(20, 100_000); // width and height
+        return png;
     }
 
     /** Forge used its cover mask only when the bucket and the mask came from one pack; the game's bucket never does, so its cover was an empty picture. */
