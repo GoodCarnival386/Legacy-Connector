@@ -110,11 +110,20 @@ class ItemlessBlocks1710Test {
         return stacks.stream().anyMatch(s -> s.getItem() == modern(block).asItem());
     }
 
+    private static CreativeTabs tab(String label) {
+        return new CreativeTabs(label) {
+            @Override
+            public legacyconnector.v1_7_10.net.minecraft.item.Item getTabIconItem() {
+                return null;
+            }
+        };
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"1.4.7", "1.5.2", "1.6.4"})
     void aBlockThatWasOnlyConstructedIsInNoList(String version) throws Exception {
         mod(version, "itemless" + version.replace(".", ""));
-        CreativeTabs tab = new CreativeTabs("itemless" + version);
+        CreativeTabs tab = tab("itemless" + version);
         Block crop = new Rock().setCreativeTab(tab), part = new Rock().setBlockName("namedPart").setCreativeTab(tab), sold = new Rock().setBlockName("sold").setCreativeTab(tab);
         Ids.claimBlock(crop, 950);
         Ids.claimBlock(part, 951);
@@ -141,7 +150,7 @@ class ItemlessBlocks1710Test {
     @ValueSource(strings = {"1.4.7", "1.5.2", "1.6.4"})
     void whatAModRegisteredOrGaveAnItemStaysListed(String version) throws Exception {
         mod(version, "itemhad" + version.replace(".", ""));
-        CreativeTabs tab = new CreativeTabs("itemhad" + version);
+        CreativeTabs tab = tab("itemhad" + version);
         Block frame = new Rock().setBlockName("rpframe").setCreativeTab(tab), machine = new Rock().setCreativeTab(tab), written = new Rock().setBlockName("written").setCreativeTab(tab);
         Ids.claimBlock(frame, 953);
         Ids.claimBlock(machine, 954);
