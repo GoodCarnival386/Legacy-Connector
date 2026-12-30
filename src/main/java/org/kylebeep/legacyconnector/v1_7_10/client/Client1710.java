@@ -318,6 +318,15 @@ public final class Client1710 {
         IClientItemExtensions custom = new IClientItemExtensions() {
             private BlockEntityWithoutLevelRenderer renderer;
 
+            // 1.7.10 turned a sword across the view while it blocked; the game has no such pose
+            @Override
+            public boolean applyForgeHandTransform(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.player.LocalPlayer player,
+                    net.minecraft.world.entity.HumanoidArm arm, net.minecraft.world.item.ItemStack stack, float partialTick, float equip, float swing) {
+                if (!SwordBlock1710.blocking(player, arm, stack)) return false;
+                SwordBlock1710.firstPerson(pose, arm == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1, equip);
+                return true;
+            }
+
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
                 if (renderer == null) renderer = new LegacyItemRenderer();

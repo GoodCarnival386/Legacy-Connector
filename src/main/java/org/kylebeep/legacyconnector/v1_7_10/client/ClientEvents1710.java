@@ -236,25 +236,7 @@ public final class ClientEvents1710 {
             var er = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().entityRenderer;
             var ir = er == null ? null : er.itemRenderer;
             boolean overridden = ir != null && ir.mcc$isItemToRenderOverridden();
-            if (overridden) {
-                var stack = ir.itemToRender;
-                if (stack != null) {
-                    var custom = legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.getItemRenderer(
-                            stack, legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED_FIRST_PERSON);
-                    if (custom != null) {
-                        RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
-                        try {
-                            custom.renderItem(legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED_FIRST_PERSON, stack);
-                        } catch (RuntimeException | LinkageError ex) {
-                            failed("hand-override", ex);
-                        } finally {
-                            RenderContext.end();
-                        }
-                        handCanceled = true;
-                    }
-                }
-            }
-            if (!handCanceled && wants(RenderHandEvent.class)) {
+            if (wants(RenderHandEvent.class)) {
                 // 1.7.10 replaced ItemRenderer.itemToRender with the held item every tick before the hand was drawn; handlers decide by it (#236)
                 if (!overridden) syncEquipped();
                 RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
