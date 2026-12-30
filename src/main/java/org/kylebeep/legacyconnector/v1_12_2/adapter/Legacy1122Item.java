@@ -476,9 +476,31 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
         }
     }
 
+    @Override
+    public int getMaxStackSize(ItemStack stack) {
+        int modern = super.getMaxStackSize(stack);
+        return cb().stackLimit ? cb().stackLimit(stack, modern) : modern;
+    }
+
+    @Override
+    public int getEntityLifespan(ItemStack stack, net.minecraft.world.level.Level level) {
+        int modern = super.getEntityLifespan(stack, level);
+        return cb().lifespan ? cb().lifespan(stack, level, modern) : modern;
+    }
+
+    /** Whether the damage asked for is wear, not the value the legacy item's own answer is made from. */
+    private boolean wears(ItemStack stack) {
+        return !org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.storedDamageAsked()
+                && (stack.has(net.minecraft.core.component.DataComponents.MAX_DAMAGE) || stackDurability());
+    }
+
     /** With a stack-dependent maximum the damage is kept as the legacy item set it: 1.12 stored it as it was, the legacy item clamps it itself. */
     @Override
     public int getDamage(ItemStack stack) {
+        if (cb().readDamage && READING_MAX.get() == null && wears(stack)) {
+            Integer own = cb().damage(stack);
+            if (own != null) return own;
+        }
         // while the maximum is read the damage is not cut at it
         if (!stackDurability() && READING_MAX.get() == null) return super.getDamage(stack);
         return Math.max(0, stack.getOrDefault(net.minecraft.core.component.DataComponents.DAMAGE, 0));
@@ -486,6 +508,7 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
 
     @Override
     public void setDamage(ItemStack stack, int damage) {
+        if (cb().writeDamage && wears(stack) && cb().setDamage(stack, damage)) return;
         if (!stackDurability()) {
             super.setDamage(stack, damage);
             return;

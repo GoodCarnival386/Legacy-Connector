@@ -251,7 +251,11 @@ public final class Legacy1122BlockCore {
         this.fireSpread = overrides(legacy, "getFireSpreadSpeed", A, P, EnumFacing.class);
         this.flammable = overrides(legacy, "isFlammable", A, P, EnumFacing.class);
         this.sustainsPlants = overrides(legacy, "canSustainPlant", S, A, P, EnumFacing.class, legacyconnector.v1_12_2.net.minecraftforge.common.IPlantable.class);
-        this.customExplosion = overrides(legacy, "onBlockExploded", W, P, legacyconnector.v1_12_2.net.minecraft.world.Explosion.class);
+        // Forge's onBlockExploded tells the block (onExplosionDestroy, onBlockDestroyedByExplosion): TNT that lights, a bomb that goes off with it
+        Class<?> X = legacyconnector.v1_12_2.net.minecraft.world.Explosion.class;
+        java.util.Set<Class<?>> base = java.util.Set.of(Block.class);
+        this.customExplosion = overrides(legacy, "onBlockExploded", W, P, X) || LegacyOverrideLookup1122.declaredBelow(legacy.getClass(), base, "onExplosionDestroy", W, P, X)
+                || LegacyOverrideLookup1122.declaredBelow(legacy.getClass(), base, "onBlockDestroyedByExplosion", W, P, X);
         this.redstoneConnect = overrides(legacy, "canConnectRedstone", S, A, P, EnumFacing.class);
         this.weakPowerCheck = overrides(legacy, "shouldCheckWeakPower", S, A, P, EnumFacing.class);
         this.explosionDrops = overrides(legacy, "canDropFromExplosion", legacyconnector.v1_12_2.net.minecraft.world.Explosion.class);
@@ -1680,9 +1684,9 @@ public final class Legacy1122BlockCore {
         }
         try {
             World world = world(level);
-            var center = explosion.center();
-            legacy.onBlockExploded(world, pos(pos), new legacyconnector.v1_12_2.net.minecraft.world.Explosion(world, null, center.x, center.y, center.z,
-                    explosion.radius(), false, true));
+            var source = explosion.getDirectSourceEntity();
+            legacy.onBlockExploded(world, pos(pos),
+                    legacyconnector.v1_12_2.net.minecraft.world.Explosion.mcc$of(world, source == null ? null : entity(source), explosion));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("onBlockExploded", legacy, e, null);
             host.mcc$super$onBlockExploded(state, level, pos, explosion);

@@ -501,7 +501,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             if (shown >= 0) return shown;
         }
         var b = mcc$backing;
-        if (b != null && (mcc$worn(b) || mcc$stackDurability())) itemDamage = b.getDamageValue();
+        if (b != null && (mcc$worn(b) || mcc$stackDurability())) itemDamage = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.storedDamage(b);
         return itemDamage;
     }
 
@@ -524,7 +524,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         this.itemDamage = damage;
         mcc$changed();
         var b = mcc$backing;
-        if (b != null && (mcc$worn(b) || mcc$stackDurability())) b.setDamageValue(Math.max(0, damage));
+        if (b != null && (mcc$worn(b) || mcc$stackDurability())) org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.storeDamage(b, Math.max(0, damage));
         else if (b != null && !b.isEmpty() && item != null) org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.followSubtype(this, b, damage);
     }
 

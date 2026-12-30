@@ -160,7 +160,7 @@ public abstract class GuiContainer extends GuiScreen implements org.kylebeep.leg
         if (mcc$host == null) return;
         // 1.12 drew it through renderToolTip: a GUI that overrides that shows its own lines for the slot
         if (org.kylebeep.legacyconnector.v1_12_2.gui.LegacyMenu1122.overrides(this, "renderToolTip",
-                legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class, int.class, int.class)) {
+                legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class, int.class, int.class) || mcc$ownTooltip()) {
             Slot hovered = mcc$host.mcc$hoveredSlot();
             var player = net.minecraft.client.Minecraft.getInstance().player;
             if (hovered != null && hovered.getHasStack() && player != null && player.containerMenu.getCarried().isEmpty()) {
@@ -213,6 +213,10 @@ public abstract class GuiContainer extends GuiScreen implements org.kylebeep.leg
     /** The screen's own answer for a click, asked by the hosting screen as mouseClicked and mouseReleased did. */
     public boolean mcc$clickedOutside(int mouseX, int mouseY) {
         return hasClickedOutside(mouseX, mouseY, guiLeft, guiTop);
+    }
+
+    public final void mcc$handleMouseClick(Slot slotIn, int slotId, int mouseButton, ClickType type) {
+        handleMouseClick(slotIn, slotId, mouseButton, type);
     }
 
     /** Clicks a slot as the player would (the server runs the container's slotClick). */

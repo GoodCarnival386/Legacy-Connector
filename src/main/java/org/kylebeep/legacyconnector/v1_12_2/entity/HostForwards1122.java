@@ -93,6 +93,23 @@ public final class HostForwards1122 {
         return (Boolean) run(legacy, "canBeRidden", () -> legacy.mcc$canBeRidden(mount));
     }
 
+    /** The entity being asked, whose own {@code super.isOnSameTeam} wants the modern answer. */
+    private static final ThreadLocal<Entity> ASKING_ALLY = new ThreadLocal<>();
+
+    /** {@code Entity.isOnSameTeam(other)} of a mod's class; null for the modern answer, which the old default asks for itself. */
+    public static Boolean allied(Entity legacy, net.minecraft.world.entity.Entity other) {
+        if (legacy == null || other == null || ASKING_ALLY.get() == legacy || !Hosts1122.answers(legacy.getClass(), "isOnSameTeam", Entity.class)) return null;
+        Entity before = ASKING_ALLY.get();
+        ASKING_ALLY.set(legacy);
+        try {
+            Entity wrapped = EntityBridge1122.wrap(other);
+            return wrapped == null ? null : (Boolean) run(legacy, "isOnSameTeam", () -> legacy.isOnSameTeam(wrapped));
+        } finally {
+            if (before == null) ASKING_ALLY.remove();
+            else ASKING_ALLY.set(before);
+        }
+    }
+
     /**
      * {@code EntityLiving.canBeLeashedTo(player)}, asked when a player uses a lead on the entity; null when neither the class nor the mob it extends overrides it
      * (the modern check then stands).

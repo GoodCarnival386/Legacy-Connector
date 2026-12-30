@@ -129,8 +129,8 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
                     legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.mcc$of(context.getClickedFace()), (float) (hit.x - pos.getX()), (float) (hit.y - pos.getY()),
                     (float) (hit.z - pos.getZ()), meta, placer, ItemCallbacks1122.hand(context.getHand()));
             var out = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state);
-            if ((out.getBlock() == modern.getBlock() || out.getBlock() instanceof Legacy1122Block a && modern.getBlock() instanceof Legacy1122Block m
-                    && a.legacy() == m.legacy()) && canPlace(context, out)) {
+            // the state of another block as well: ItemBlock sets what it is told, so a torch's item places the wall torch
+            if (out != null && !out.isAir() && canPlace(context, out)) {
                 LEGACY_STATE.set(state);
                 return out;
             }
@@ -392,5 +392,33 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
             if (r != null) return r;
         }
         return super.isPrimaryItemFor(stack, enchantment);
+    }
+
+    @Override
+    public int getMaxStackSize(ItemStack stack) {
+        int modern = super.getMaxStackSize(stack);
+        return cb().stackLimit ? cb().stackLimit(stack, modern) : modern;
+    }
+
+    @Override
+    public int getEntityLifespan(ItemStack stack, net.minecraft.world.level.Level level) {
+        int modern = super.getEntityLifespan(stack, level);
+        return cb().lifespan ? cb().lifespan(stack, level, modern) : modern;
+    }
+
+    private static boolean wears(ItemStack stack) {
+        return !org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.storedDamageAsked()
+                && stack.has(net.minecraft.core.component.DataComponents.MAX_DAMAGE);
+    }
+
+    @Override
+    public int getDamage(ItemStack stack) {
+        Integer own = cb().readDamage && wears(stack) ? cb().damage(stack) : null;
+        return own != null ? own : super.getDamage(stack);
+    }
+
+    @Override
+    public void setDamage(ItemStack stack, int damage) {
+        if (!cb().writeDamage || !wears(stack) || !cb().setDamage(stack, damage)) super.setDamage(stack, damage);
     }
 }

@@ -26,6 +26,8 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
     /** The GUI overrides drawSlot: slots are drawn through it, as 1.12's drawScreen drew them. */
     private final boolean customSlotDraw;
     private boolean slotDrawFailed;
+    /** The GUI overrides handleMouseClick: 1.12 sent every slot click through it, so it may send a packet of its own or change the click. */
+    private final boolean customSlotClick;
     private GuiGraphics slotGraphics;
     private net.minecraft.world.inventory.Slot drawingSlot;
 
@@ -34,6 +36,8 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
         this.legacy = menu.clientGui() instanceof GuiContainer gc ? gc : null;
         this.customKeys = legacy != null && readsKeys(legacy.getClass());
         this.customSlotDraw = legacy != null && LegacyMenu1122.overrides(legacy, "drawSlot", legacyconnector.v1_12_2.net.minecraft.inventory.Slot.class);
+        this.customSlotClick = legacy != null && LegacyMenu1122.overrides(legacy, "handleMouseClick", legacyconnector.v1_12_2.net.minecraft.inventory.Slot.class,
+                int.class, int.class, legacyconnector.v1_12_2.net.minecraft.inventory.ClickType.class);
         if (legacy != null) legacy.mcc$attach(this);
     }
 
@@ -300,6 +304,16 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
             }
         }
         return super.mouseReleased(x, y, button);
+    }
+
+    @Override
+    protected void slotClicked(net.minecraft.world.inventory.Slot slot, int slotId, int button, net.minecraft.world.inventory.ClickType type) {
+        if (customSlotClick && !failed) {
+            var legacySlot = slot instanceof org.kylebeep.legacyconnector.v1_12_2.gui.LegacySlot1122 s ? s.legacy() : null;
+            guard(() -> legacy.mcc$handleMouseClick(legacySlot, slotId, button, legacyconnector.v1_12_2.net.minecraft.inventory.ClickType.mcc$of(type)));
+            if (!failed) return;
+        }
+        super.slotClicked(slot, slotId, button, type);
     }
 
     /** 1.12.2's GuiContainer asked itself: a screen with side panels says a click on them is not outside, so the carried stack is not thrown. */
