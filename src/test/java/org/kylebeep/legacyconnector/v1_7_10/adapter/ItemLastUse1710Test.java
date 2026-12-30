@@ -112,5 +112,10 @@ class ItemLastUse1710Test {
             assertEquals(1, stack.getCount());
             assertEquals(0, stack.getDamageValue());
         }
+        for (var pair : java.util.List.of(org.kylebeep.legacyconnector.core.RepairedPair.inTheGrid(stack.copy(), stack.copy()),
+                org.kylebeep.legacyconnector.core.RepairedPair.inTheGrindstone(stack.copy(), stack.copy()))) {
+            org.junit.jupiter.api.Assertions.assertFalse(pair.isEmpty());
+            assertEquals(0, pair.get(DataComponents.DAMAGE), "two whole ones make a whole one");
+        }
     }
 }

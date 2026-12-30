@@ -194,7 +194,7 @@ public final class ItemCallbacks {
             ItemStack view = ItemStack.mcc$wrap(stack);
             if (view == null) return fallback;
             int own = legacy.getMaxDamage(view);
-            return own > 0 ? org.kylebeep.legacyconnector.core.LegacyDurability.modern(own) : Integer.MAX_VALUE;
+            return own > 0 ? org.kylebeep.legacyconnector.core.LegacyDurability.modern(own) : org.kylebeep.legacyconnector.core.LegacyDurability.UNBREAKING;
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getMaxDamage", legacy, e, null);
             return fallback;
@@ -205,7 +205,7 @@ public final class ItemCallbacks {
 
     /** The damage a use does: none to a stack the legacy item gives no maximum. */
     static int wear(net.minecraft.world.item.ItemStack stack, int amount) {
-        return stack.isDamageableItem() && stack.getMaxDamage() == Integer.MAX_VALUE ? 0 : amount;
+        return org.kylebeep.legacyconnector.core.LegacyDurability.wear(stack.getMaxDamage(), amount);
     }
 
     static int barWidth(Item legacy, net.minecraft.world.item.ItemStack stack) {

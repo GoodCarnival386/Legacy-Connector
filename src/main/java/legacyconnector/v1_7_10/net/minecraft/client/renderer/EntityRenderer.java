@@ -66,9 +66,10 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
 
     /**
      * 1.7.10 loaded the world projection and camera matrices here before drawing world overlays. The modern game renderer owns
-     * both; this keeps the billboard rotations legacy code reads afterwards up to date.
+     * both; this keeps the fields legacy code reads afterwards (far plane, billboard rotations) up to date.
      */
     public void setupCameraTransform(float partialTicks, int pass) {
+        mcc$farPlaneDistance = legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$renderDistanceChunks(null) * 16;
         var mc = net.minecraft.client.Minecraft.getInstance();
         var camera = mc.gameRenderer == null ? null : mc.gameRenderer.getMainCamera();
         if (camera != null && camera.isInitialized()) ActiveRenderInfo.mcc$update(camera.getYRot(), camera.getXRot());

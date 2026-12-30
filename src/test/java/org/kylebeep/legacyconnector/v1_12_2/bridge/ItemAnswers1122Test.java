@@ -35,6 +35,29 @@ class ItemAnswers1122Test {
         }
     }
 
+    /** An ItemBlock's stack is asked for its maximum too. */
+    @Test
+    void anItemBlocksStackWearsOutAtItsOwnMaximum() throws Exception {
+        for (Item legacy : List.of(new Upgraded(), new Endless(10))) {
+            var registry = org.kylebeep.legacyconnector.util.OpenItemRegistry.open();
+            org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockItem modern;
+            try {
+                modern = new org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockItem(legacy, net.minecraft.world.level.block.Blocks.STONE,
+                        new net.minecraft.world.item.Item.Properties().durability(11));
+            } finally {
+                registry.restore();
+            }
+            var stack = new net.minecraft.world.item.ItemStack(net.minecraft.core.Holder.direct(modern));
+            boolean endless = legacy instanceof Endless;
+            assertEquals(endless ? org.kylebeep.legacyconnector.core.LegacyDurability.UNBREAKING : 101, stack.getMaxDamage());
+            stack.setDamageValue(50);
+            assertEquals(50, stack.getDamageValue());
+            if (!endless) continue; // wearing it out asks the enchantments of a running game
+            stack.hurtAndBreak(60, (net.minecraft.server.level.ServerLevel) null, (net.minecraft.world.entity.LivingEntity) null, i -> org.junit.jupiter.api.Assertions.fail("broke"));
+            assertEquals(50, stack.getDamageValue());
+        }
+    }
+
     private static Legacy1122Item host(Item item, net.minecraft.world.item.Item.Properties properties) throws Exception {
         var registry = org.kylebeep.legacyconnector.util.OpenItemRegistry.open();
         try {
@@ -93,6 +116,11 @@ class ItemAnswers1122Test {
                 assertFalse(broke[0], fixed + ", hit for " + amount);
                 assertEquals(1, stack.getCount());
                 assertEquals(0, stack.getDamageValue());
+            }
+            for (var pair : fixed == 0 ? List.<net.minecraft.world.item.ItemStack>of() : List.of(org.kylebeep.legacyconnector.core.RepairedPair.inTheGrid(stack.copy(), stack.copy()),
+                    org.kylebeep.legacyconnector.core.RepairedPair.inTheGrindstone(stack.copy(), stack.copy()))) {
+                assertFalse(pair.isEmpty());
+                assertEquals(0, pair.get(DataComponents.DAMAGE), "two whole ones make a whole one");
             }
             stack.set(DataComponents.DAMAGE, 5);
             assertFalse(modern.isBarVisible(stack), "no bar for a stack that cannot be damaged");
