@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import legacyconnector.v1_6_4.net.minecraft.util.Ids;
 import legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemArmor;
 import org.kylebeep.legacyconnector.core.LegacyModRecord;
@@ -22,7 +23,14 @@ public final class OwnArmorNames {
 
     /** The name of the mod's own list, or null: the game's sets, and those registered with the loader. */
     public static String own(ItemArmor armor) {
-        return armor == null || armor.renderIndex < 5 ? null : own(list(LegacyHosts.ownerOf(armor.getClass())), armor.renderIndex);
+        return armor == null || armor.renderIndex < 5 ? null : own(list(owner(armor)), armor.renderIndex);
+    }
+
+    /** The mod of an armor item. Mods without an item class of their own make the game's: then it is the mod that ran when the item was made. */
+    static LegacyModRecord owner(ItemArmor armor) {
+        LegacyModRecord mod = LegacyHosts.ownerOf(armor.getClass());
+        if (mod == null) mod = Ids.constructedBy(armor);
+        return mod != null ? mod : Ids.constructedIn(armor);
     }
 
     static String own(List<String> list, int index) {
