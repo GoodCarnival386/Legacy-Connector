@@ -1,10 +1,8 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
-import com.mojang.blaze3d.platform.NativeImage;
-import java.io.InputStream;
-import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import org.kylebeep.legacyconnector.core.client.ComposedSheets;
+import org.kylebeep.legacyconnector.core.client.SheetArt;
 
 /**
  * The legacy {@code textures/gui/container/creative_inventory/tabs.png}: the tab shapes of the creative screen, 28x32 each, columns 0-6 at
@@ -19,28 +17,19 @@ public final class LegacyCreativeTabs {
 
     /** Registers the sheet the first time anything binds it (render thread). */
     public static void ensure() {
-        ComposedSheets.ensure(LOCATION, () -> {
-            NativeImage sheet = new NativeImage(NativeImage.Format.RGBA, 256, 256, true);
+        ComposedSheets.ensure(LOCATION, () -> SheetArt.compose(256, 256, 0, sheet -> {
             String[] rows = {"tab_top_unselected_", "tab_top_selected_", "tab_bottom_unselected_", "tab_bottom_selected_"};
             for (int row = 0; row < rows.length; row++) {
+                // the modern tabs are 26 wide, the legacy cells 28: the sprite sits at the cell's left edge, as the modern screen draws it
                 for (int column = 0; column < 7; column++) put(sheet, "container/creative_inventory/" + rows[row] + (column + 1), column * 28, row * 32);
             }
             // the scroll bar handle, enabled and disabled (12x15): mods' own scroll bars draw from here too (a storage terminal's grid)
             put(sheet, "container/creative_inventory/scroller", 232, 0);
             put(sheet, "container/creative_inventory/scroller_disabled", 244, 0);
-            return sheet;
-        });
+        }));
     }
 
-    private static void put(NativeImage sheet, String sprite, int x, int y) {
-        ResourceLocation file = ResourceLocation.withDefaultNamespace("textures/gui/sprites/" + sprite + ".png");
-        var resource = Minecraft.getInstance().getResourceManager().getResource(file);
-        if (resource.isEmpty()) return;
-        try (InputStream in = resource.get().open(); NativeImage image = NativeImage.read(in)) {
-            // the modern tabs are 26 wide, the legacy cells 28: the sprite sits at the cell's left edge, as the modern screen draws it
-            image.copyRect(sheet, 0, 0, x, y, Math.min(image.getWidth(), Math.min(28, 256 - x)), Math.min(image.getHeight(), Math.min(32, 256 - y)), false, false);
-        } catch (java.io.IOException | RuntimeException e) {
-            // a sprite this version of the game does not have leaves its place empty
-        }
+    private static void put(SheetArt sheet, String sprite, int x, int y) {
+        sheet.put(sprite, x, y, 28, 32);
     }
 }

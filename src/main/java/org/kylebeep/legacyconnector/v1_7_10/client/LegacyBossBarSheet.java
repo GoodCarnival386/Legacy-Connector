@@ -1,11 +1,11 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import org.kylebeep.legacyconnector.core.client.ComposedSheets;
+import org.kylebeep.legacyconnector.core.client.SheetArt;
 
 /**
  * {@code textures/gui/bars.png} of 1.9 to 1.20.1: the boss bars, 182x5 each. Per colour a background and, 5 below, a progress row, 10 apart; from y 80 the
@@ -31,10 +31,6 @@ public final class LegacyBossBarSheet {
 
     /** Registers the sheet the first time anything binds it (render thread). */
     public static void ensure() {
-        ComposedSheets.ensure(LOCATION, () -> {
-            NativeImage sheet = new NativeImage(NativeImage.Format.RGBA, 256, 256, true);
-            layout().forEach((sprite, y) -> LegacyToastSheet.put(sheet, sprite, 0, y));
-            return sheet;
-        });
+        ComposedSheets.ensure(LOCATION, () -> SheetArt.compose(256, 256, 0, sheet -> layout().forEach((sprite, y) -> sheet.put(sprite, 0, y))));
     }
 }
