@@ -126,7 +126,7 @@ public final class PlayerApiB173 {
             var result=new java.util.HashSet<String>();
             for(String name:java.util.List.of("heal","isInWater","getCurrentPlayerStrVsBlock","getDistanceSq"))try{
                 Class<?>[] parameters=switch(name){case "heal"->new Class<?>[]{int.class};case "isInWater"->new Class<?>[]{boolean.class};case "getDistanceSq"->new Class<?>[]{double.class,double.class,double.class,double.class};default->new Class<?>[]{legacyconnector.vb1_7_3.net.minecraft.block.Block.class,float.class};};
-                if(type.getMethod(name,parameters).getDeclaringClass()!=PlayerBase.class)result.add(name);
+                if(org.kylebeep.legacyconnector.util.Declared.publicOwner(type, name,parameters)!=PlayerBase.class)result.add(name);
             }catch(NoSuchMethodException ignored){}
             return java.util.Set.copyOf(result);
         }

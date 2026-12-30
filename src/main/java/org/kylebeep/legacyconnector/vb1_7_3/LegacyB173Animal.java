@@ -258,8 +258,8 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
     private boolean[] fluidOverrides(){
         return FLUID_OVERRIDES.computeIfAbsent(legacy.getClass(),c->{
             boolean lava=false,water=false;
-            try{lava=Declared.publicMethod(c, "isTouchingLava").getDeclaringClass()!=legacyconnector.vb1_7_3.net.minecraft.entity.Entity.class;}catch(ReflectiveOperationException e){}
-            try{water=Declared.publicMethod(c, "isSubmergedInWater").getDeclaringClass()!=legacyconnector.vb1_7_3.net.minecraft.entity.Entity.class;}catch(ReflectiveOperationException e){}
+            try{lava=Declared.publicOwner(c, "isTouchingLava")!=legacyconnector.vb1_7_3.net.minecraft.entity.Entity.class;}catch(ReflectiveOperationException e){}
+            try{water=Declared.publicOwner(c, "isSubmergedInWater")!=legacyconnector.vb1_7_3.net.minecraft.entity.Entity.class;}catch(ReflectiveOperationException e){}
             return new boolean[]{lava,water};
         });
     }

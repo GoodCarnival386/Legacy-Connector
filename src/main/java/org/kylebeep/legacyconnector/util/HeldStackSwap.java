@@ -21,7 +21,7 @@ public final class HeldStackSwap {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                Class<?> owner = Declared.publicMethod(type, "shouldCauseReequipAnimation", ItemStack.class, ItemStack.class, boolean.class).getDeclaringClass();
+                Class<?> owner = Declared.publicOwner(type, "shouldCauseReequipAnimation", ItemStack.class, ItemStack.class, boolean.class);
                 return hookSawEverySwap(LegacyCallers.sourceVersion(owner));
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;

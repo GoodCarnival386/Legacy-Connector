@@ -13,7 +13,7 @@ Legacy Connector runs unmodified old Forge/ModLoader mods on NeoForge 1.21.1 by 
 
 ### First hour
 
-1. Install JDK 21 and the `gh` CLI (`gh auth login`). On macOS run `export JAVA_HOME=$(/usr/libexec/java_home -v 21)`.
+1. Install JDK 21 or 25 and the `gh` CLI (`gh auth login`). On macOS run `export JAVA_HOME=$(/usr/libexec/java_home -v 21)`.
 2. Run `bash tools/dev/gate.sh`. Its last line must be `gate: ok`.
 3. Read `CLAUDE.md`, then `tools/dev/agent-tasks/BRIEF.md` (where everything lives; read it instead of exploring).
 4. Read `docs/agent-notes/README.md`: what earlier sessions learned and left open. Start with the newest `unfinished-*` note. These are dated snapshots; the code and the issues win.

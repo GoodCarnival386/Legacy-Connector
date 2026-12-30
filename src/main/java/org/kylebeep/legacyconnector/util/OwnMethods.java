@@ -152,6 +152,33 @@ public final class OwnMethods {
         }
     }
 
+    /** Who has the public method {@code name} of {@code type}, its own or inherited, super classes before interfaces; null when nobody has. */
+    static Class<?> publicOwner(Class<?> type, String name, Class<?>... params) {
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) if (declaresPublic(c, name, params)) return c;
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+            Class<?> in = publicInterface(c, name, params);
+            if (in != null) return in;
+        }
+        return null;
+    }
+
+    private static Class<?> publicInterface(Class<?> c, String name, Class<?>... params) {
+        for (Class<?> i : c.getInterfaces()) {
+            if (declaresPublic(i, name, params)) return i;
+            Class<?> above = publicInterface(i, name, params);
+            if (above != null) return above;
+        }
+        return null;
+    }
+
+    private static boolean declaresPublic(Class<?> owner, String name, Class<?>... params) {
+        return declaresAny(owner, s -> {
+            if (!Modifier.isPublic(s.access) || !s.name.equals(name) || s.count() != params.length) return false;
+            for (int i = 0; i < params.length; i++) if (!s.takes(i, params[i])) return false;
+            return true;
+        });
+    }
+
     /** Whether {@code owner} itself declares a method {@code wanted} accepts. */
     public static boolean declaresAny(Class<?> owner, Predicate<Sig> wanted) {
         for (Sig s : of(owner)) if (wanted.test(s)) return true;

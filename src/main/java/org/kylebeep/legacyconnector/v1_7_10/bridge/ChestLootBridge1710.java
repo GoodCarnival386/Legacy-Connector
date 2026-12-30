@@ -100,19 +100,21 @@ public final class ChestLootBridge1710 {
         if (items.length == 0) return null;
         List<LootPoolEntryContainer.Builder<?>> entries = new ArrayList<>();
         int weight = 0;
-        int added = 0;
+        int rolled = 0;
         for (WeightedRandomChestContent c : items) {
-            if (c == null || c.theItemId == null || c.itemWeight <= 0) continue; // a weight of 0 was never drawn
-            if (c.theItemId.getItem() != null && c.theItemId.getItem().getClass() == ItemEnchantedBook.class) {
-                entries.add(book(c, registries));
-                weight += c.itemWeight;
-                added++;
+            if (c == null || c.theItemId == null) continue;
+            var legacyItem = c.theItemId.getItem();
+            // Forge asks the item before the draw: its answer can give a weight even to an entry registered with zero weight.
+            if (legacyItem != null && legacyItem.getClass() != ItemEnchantedBook.class && RolledChestEntry1710.rolls(legacyItem)) {
+                entries.add(RolledChestEntry1710.builder(info, c));
+                weight += Math.max(0, c.itemWeight);
+                rolled++;
                 continue;
             }
-            if (c.theItemId.getItem() != null && RolledChestEntry1710.rolls(c.theItemId.getItem())) {
-                entries.add(RolledChestEntry1710.builder(info, c));
+            if (c.itemWeight <= 0) continue; // a static entry with no weight is never drawn
+            if (legacyItem instanceof ItemEnchantedBook) {
+                entries.add(book(c, registries));
                 weight += c.itemWeight;
-                added++;
                 continue;
             }
             var stack = c.theItemId.mcc$modern();
@@ -126,11 +128,11 @@ public final class ChestLootBridge1710 {
             }
             entries.add(item);
             weight += c.itemWeight;
-            added++;
         }
-        if (added == 0) return null;
+        if (entries.isEmpty()) return null;
         OldChestDraws draws = OldChestDraws.of1710(category).drawn(info.getMin(), info.getMax());
-        LOG.info("Legacy loot for {}: {} entries, about {} stacks a chest", category, added, (float) draws.perChest(weight));
+        if (rolled == 0) LOG.info("Legacy loot for {}: {} entries, about {} stacks a chest", category, entries.size(), (float) draws.perChest(weight));
+        else LOG.info("Legacy loot for {}: {} entries, {} rolled per chest", category, entries.size(), rolled);
         // named, so other mods' table edits can tell it apart (an unnamed pool took the generated name of the table's first pool)
         return draws.pool("legacyconnector:legacy_chest_loot", entries, weight);
     }
