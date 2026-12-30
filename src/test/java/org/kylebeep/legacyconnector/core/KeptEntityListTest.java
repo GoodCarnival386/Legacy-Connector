@@ -29,9 +29,28 @@ class KeptEntityListTest {
         GameForTests.entities();
     }
 
+    /** With the field the entity mixin adds, which the 1.7.10 layer keeps its view in. */
+    private static final class Ball extends Snowball implements org.kylebeep.legacyconnector.core.perf.LegacySlot {
+        private Object view;
+
+        Ball(BlocksLevel level) {
+            super(EntityType.SNOWBALL, level);
+        }
+
+        @Override
+        public Object legacyconnector$slot1710() {
+            return view;
+        }
+
+        @Override
+        public void legacyconnector$setSlot1710(Object value) {
+            view = value;
+        }
+    }
+
     private static BlocksLevel level() throws Exception {
         var level = BlocksLevel.of(Map.of()).withWorldData().withServer();
-        for (int i = 0; i < 4; i++) level.entities.add(new Snowball(EntityType.SNOWBALL, level));
+        for (int i = 0; i < 4; i++) level.entities.add(new Ball(level));
         return level;
     }
 
@@ -82,7 +101,7 @@ class KeptEntityListTest {
         var kept = legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$loadedEntityList(world);
         var before = new ArrayList<>(kept);
         world.removeEntity(kept.get(0));
-        level.entities.add(new Snowball(EntityType.SNOWBALL, level));
+        level.entities.add(new Ball(level));
         world.mcc$invalidateLists(); // as a spawn does
         assertEquals(5, kept.size());
         for (int i = 0; i < 4; i++) assertSame(before.get(i), kept.get(i));

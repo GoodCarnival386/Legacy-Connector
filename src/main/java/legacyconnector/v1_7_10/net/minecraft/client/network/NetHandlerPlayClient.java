@@ -77,8 +77,13 @@ public class NetHandlerPlayClient implements legacyconnector.v1_7_10.net.minecra
     }
 
     private static final org.kylebeep.legacyconnector.core.GameList<legacyconnector.v1_7_10.net.minecraft.client.gui.GuiPlayerInfo> PLAYER_LIST =
-            new org.kylebeep.legacyconnector.core.GameList<>(() -> mcc$players().list,
-                    () -> org.kylebeep.legacyconnector.core.LevelMoves.tick(net.minecraft.client.Minecraft.getInstance().level));
+            new org.kylebeep.legacyconnector.core.GameList<>(() -> mcc$players().list, NetHandlerPlayClient::mcc$tick);
+
+    /** Asked of the client's level itself: handed on as a {@code Level} it would be loaded with this class, which a dedicated server refuses. */
+    private static long mcc$tick() {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        return level == null ? 0L : level.getGameTime();
+    }
 
     /** The same entries by player name (redirected from {@link #playerInfoMap}). */
     public static java.util.Map mcc$get$playerInfoMap(NetHandlerPlayClient handler) {
