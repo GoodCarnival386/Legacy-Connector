@@ -265,17 +265,24 @@ class WaitingWriteMarksTest {
             DeferredGenWrites.putBack(levels.get(0), net.minecraft.world.level.ChunkPos.asLong(4, 5), 1, 64, 2, Block.getId(bricks), 1);
             DeferredGenWrites.save(levels.get(0));
             var file = saves.resolve("world").resolve("data").resolve("legacyconnector_deferred.nbt");
-            var ticks = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap()).getList("ticks", 10);
+            var saved = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            var ticks = saved.getList("ticks", 10);
             assertEquals(2, ticks.size());
 
-            var restore = DeferredGenWrites.class.getDeclaredMethod("restoreTicks", net.minecraft.server.level.ServerLevel.class, net.minecraft.nbt.ListTag.class);
-            restore.setAccessible(true);
+            // the next start reads the file; a block that is gone by then has no tick
             var gone = new net.minecraft.nbt.CompoundTag();
             gone.putLong("pos", pos.asLong());
             gone.putString("block", "a_removed_mod:block");
             ticks.add(gone);
-            assertEquals(2, restore.invoke(null, levels.get(1), ticks), "a block that is gone has no tick");
-            DeferredGenWrites.putBack(levels.get(1), net.minecraft.world.level.ChunkPos.asLong(4, 5), 1, 64, 2, Block.getId(bricks), 1);
+            net.minecraft.nbt.NbtIo.writeCompressed(saved, file);
+            set(net.minecraft.world.level.Level.class, "registryAccess", levels.get(1),
+                    net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY));
+            var flags = java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {net.minecraft.world.level.storage.WorldData.class},
+                    (proxy, method, args) -> method.getName().equals("enabledFeatures") ? net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS : null);
+            set(net.minecraft.server.MinecraftServer.class, "worldData", levels.get(1).getServer(), flags);
+            var restore = DeferredGenWrites.class.getDeclaredMethod("restore", net.minecraft.server.level.ServerLevel.class);
+            restore.setAccessible(true);
+            restore.invoke(null, levels.get(1));
 
             var seen = new java.util.ArrayList<String>();
             var region = (net.minecraft.world.level.WorldGenLevel) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
