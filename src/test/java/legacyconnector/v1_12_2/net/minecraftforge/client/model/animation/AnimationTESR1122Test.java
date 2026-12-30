@@ -60,7 +60,7 @@ class AnimationTESR1122Test {
         }
 
         @Override
-        protected BlockStateContainer createBlockState() {
+        public BlockStateContainer createBlockState() {
             return new ExtendedBlockState(this, new IProperty<?>[] {Properties.StaticProperty}, new IUnlistedProperty<?>[] {Properties.AnimationProperty});
         }
     }
@@ -132,7 +132,7 @@ class AnimationTESR1122Test {
             }
         };
         return new AnimationTESR<>() {
-            @Override protected World getWorld() { return world; }
+            @Override public World getWorld() { return world; }
             @Override public void handleEvents(Tile te, float time, Iterable<Event> events) {
                 for (Event e : events) order.add(e.event());
             }

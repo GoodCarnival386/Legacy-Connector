@@ -38,7 +38,7 @@ class AnimatedVariants1122Test {
         }
 
         @Override
-        protected BlockStateContainer createBlockState() {
+        public BlockStateContainer createBlockState() {
             return new ExtendedBlockState(this, new IProperty<?>[] {Properties.StaticProperty}, new IUnlistedProperty<?>[] {Properties.AnimationProperty});
         }
     }

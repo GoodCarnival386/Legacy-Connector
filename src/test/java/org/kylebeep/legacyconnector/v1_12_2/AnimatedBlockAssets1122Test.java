@@ -35,7 +35,7 @@ class AnimatedBlockAssets1122Test {
         }
 
         @Override
-        protected BlockStateContainer createBlockState() {
+        public BlockStateContainer createBlockState() {
             return new BlockStateContainer(this, Properties.StaticProperty);
         }
 
@@ -47,7 +47,7 @@ class AnimatedBlockAssets1122Test {
 
     private static class Animated extends Still {
         @Override
-        protected BlockStateContainer createBlockState() {
+        public BlockStateContainer createBlockState() {
             return new ExtendedBlockState(this, new IProperty<?>[] {Properties.StaticProperty}, new IUnlistedProperty<?>[] {Properties.AnimationProperty});
         }
     }
