@@ -34,6 +34,18 @@ public final class LegacyRegistrar {
     }
 
     /**
+     * Registers one more kind (subtype) of a block's item after the first ones. NeoForge gives a block the item registered last ({@code Item.byBlock},
+     * {@code Block.asItem}), so a kind that comes late would become the block's own item: the block keeps the one it has.
+     */
+    public static net.minecraft.world.item.Item registerLateKind(ResourceLocation id, net.minecraft.world.item.BlockItem kind) {
+        var block = kind.getBlock();
+        var own = net.minecraft.world.item.Item.BY_BLOCK.get(block);
+        net.minecraft.world.item.Item kept = register(net.minecraft.core.registries.BuiltInRegistries.ITEM, id, kind);
+        if (own != null) net.minecraft.world.item.Item.BY_BLOCK.put(block, own);
+        return kept;
+    }
+
+    /**
      * Blocks/items a legacy mod constructed but never got registered (the mod failed half-way, or registered a
      * duplicate name) still own an "intrusive holder", and 1.21 refuses to freeze a registry with orphans. Drop the
      * orphans that belong to legacy content once legacy loading is over.

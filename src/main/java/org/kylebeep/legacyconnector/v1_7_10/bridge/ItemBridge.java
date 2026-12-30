@@ -1121,7 +1121,7 @@ public final class ItemBridge {
             for (int meta : discoverMetas(item)) {
                 if (item.mcc$variants.containsKey(meta)) continue;
                 LegacyBlockItemAdapter modern = new LegacyBlockItemAdapter(adapter, item, meta, properties(item));
-                item.mcc$variants.put(meta, LegacyRegistrar.register(BuiltInRegistries.ITEM, variantId(item, id, meta), modern));
+                item.mcc$variants.put(meta, LegacyRegistrar.registerLateKind(variantId(item, id, meta), modern));
                 BlockBridge.aliasRenamed(BuiltInRegistries.ITEM, derivedVariant(org.kylebeep.legacyconnector.core.NameMappings.derived(
                         org.kylebeep.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM, id), meta), variantId(item, id, meta));
             }

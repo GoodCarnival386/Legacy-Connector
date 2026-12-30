@@ -452,18 +452,16 @@ public final class ItemBridge1122 {
         for (int meta : listed) {
             if (variants.containsKey(meta)) continue;
             net.minecraft.world.item.Item modern;
-            ResourceLocation id;
             if (item instanceof ItemBlock) {
                 var first = variants.values().iterator().next();
                 if (!(first instanceof Legacy1122BlockItem firstItem)) continue;
                 ResourceLocation firstId = BuiltInRegistries.ITEM.getKey(first);
-                modern = new Legacy1122BlockItem(item, meta, firstItem.getBlock(), properties(item));
-                id = subtypeId(item, firstId, meta);
+                var kind = new Legacy1122BlockItem(item, meta, firstItem.getBlock(), properties(item));
+                modern = LegacyRegistrar.registerLateKind(subtypeId(item, firstId, meta), kind);
             } else {
-                modern = new Legacy1122Item(item, meta, properties(item));
-                id = meta == 0 ? base : subtypeId(item, base, meta);
+                modern = registerVariant(meta == 0 ? base : subtypeId(item, base, meta), new Legacy1122Item(item, meta, properties(item)));
             }
-            variants.put(meta, registerVariant(id, modern));
+            variants.put(meta, modern);
             subtypesAdded++;
         }
     }

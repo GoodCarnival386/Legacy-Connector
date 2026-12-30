@@ -1,5 +1,6 @@
 package testmod1710;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeMap;
 import legacyconnector.v1_7_10.net.minecraft.block.Block;
@@ -35,6 +36,29 @@ public final class LateNames1710 {
         @Override
         @SuppressWarnings({"rawtypes", "unchecked"})
         public void getSubItems(Item item, CreativeTabs tab, List list) {
+            for (int meta : names.keySet()) list.add(new ItemStack(this, 1, meta));
+        }
+    }
+
+    /** The same with the hook of Minecraft 1.2.5's Forge, where the item listed itself and its class added the other kinds. */
+    public static class MachineItem125 extends ItemBlock {
+        public final TreeMap<Integer, String> names = new TreeMap<>();
+
+        public MachineItem125(Block block) {
+            super(block);
+            setMaxDamage(0);
+            setHasSubtypes(true);
+        }
+
+        @Override
+        public String getUnlocalizedName(ItemStack stack) {
+            return names.get(stack.getItemDamage());
+        }
+
+        @Override
+        @SuppressWarnings({"rawtypes", "unchecked"})
+        public void addCreativeItems(ArrayList list) {
+            super.addCreativeItems(list);
             for (int meta : names.keySet()) list.add(new ItemStack(this, 1, meta));
         }
     }
