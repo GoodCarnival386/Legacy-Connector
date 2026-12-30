@@ -544,6 +544,7 @@
     "FurnaceResultHookMixin",
     "LoomLayersHookMixin",
     "BeaconEffectsHookMixin",
+    "MappedRegistryOneObject1201Mixin",
     "BannerTooltipLayersHookMixin",
     "ItemStackComponentHookMixin",
     "SlimeChunkHookMixin",
