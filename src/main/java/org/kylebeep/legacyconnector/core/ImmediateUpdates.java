@@ -6,7 +6,6 @@ import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
-import org.kylebeep.legacyconnector.core.worldgen.RegionChunks;
 
 /**
  * The old worlds' {@code scheduledUpdatesAreImmediate}: while a generator has it on, a scheduled update runs at once, so that a liquid flows to its end
@@ -16,12 +15,13 @@ public final class ImmediateUpdates {
     private ImmediateUpdates() {}
 
     /**
-     * Whether a generation step can reach everything within {@code range} blocks. The old worlds asked whether those chunks are loaded; here it is the chunks
-     * the step may write, whichever others are there: the same seed must give the same land.
+     * Whether a generation step can reach everything within {@code range} blocks. The old worlds asked whether those chunks are loaded; here it is the chunk
+     * that is populated and those beside it, whichever others are there: the same seed must give the same land. So it is also not asked which of them the
+     * running step holds. That depends on the chunk that was done last when a population runs in another one's step; a block for one it does not hold waits.
      */
     public static boolean reaches(WorldGenRegion region, int x, int z, int range) {
         for (int cx = x - range >> 4; cx <= x + range >> 4; cx++) {
-            for (int cz = z - range >> 4; cz <= z + range >> 4; cz++) if (!RegionChunks.writable(region, cx, cz)) return false;
+            for (int cz = z - range >> 4; cz <= z + range >> 4; cz++) if (region.getCenter().getChessboardDistance(cx, cz) > 1) return false;
         }
         return true;
     }

@@ -46,6 +46,58 @@ class LateRegionTest {
         assertNull(DeferredGenWrites.pendingState(held.getLevel(), beyond));
     }
 
+    /** Immediate updates run at the same places whichever of the four chunks was done last: it is decided by the clock, and the land comes from the seed. */
+    @Test
+    void whatALiquidReachesDoesNotDependOnTheChunkDoneLast() throws Exception {
+        var held = GenRegionForTests.empty(); // chunk 0, 0 was the last one
+        for (int[] centre : new int[][] {{0, 0}, {-1, 0}, {0, -1}, {-1, -1}}) {
+            var region = Allocated.of(LateRegion.class);
+            Allocated.set(region, LateRegion.class, "held", held);
+            Allocated.set(region, WorldGenRegion.class, "center", held.getChunk(centre[0], centre[1]));
+            for (int x = -24; x < 40; x++) {
+                for (int z = -24; z < 40; z++) {
+                    boolean beside = x >= -8 && x < 24 && z >= -8 && z < 24;
+                    org.junit.jupiter.api.Assertions.assertEquals(beside, org.kylebeep.legacyconnector.core.ImmediateUpdates.reaches(region,
+                            centre[0] * 16 + x, centre[1] * 16 + z, 8), x + ", " + z + " of chunk " + centre[0] + ", " + centre[1]);
+                }
+            }
+        }
+    }
+
+    /** A mod's liquid goes on into a chunk the running step does not hold; what it sets there waits, and is read back meanwhile. */
+    @Test
+    void aLiquidFlowsIntoAChunkTheStepDoesNotHold() throws Exception {
+        if (net.minecraft.core.registries.BuiltInRegistries.BLOCK instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
+        var held = GenRegionForTests.empty(); // the step of chunk 0, 0
+        var region = Allocated.of(LateRegion.class);
+        Allocated.set(region, LateRegion.class, "held", held);
+        Allocated.set(region, WorldGenRegion.class, "cache", held.cache);
+        Allocated.set(region, WorldGenRegion.class, "generatingStep", held.generatingStep);
+        Allocated.set(region, WorldGenRegion.class, "center", held.getChunk(-1, 0));
+        Allocated.set(region, WorldGenRegion.class, "level", held.getLevel());
+        var ran = new java.util.ArrayList<Integer>();
+        var west = new legacyconnector.v1_7_10.net.minecraft.block.Block(legacyconnector.v1_7_10.net.minecraft.block.material.Material.rock) {
+            @Override
+            public void updateTick(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, java.util.Random random) {
+                ran.add(x);
+                world.setBlock(x - 1, y, z, this, 0, 2);
+                world.scheduleBlockUpdate(x - 1, y, z, this, 5);
+            }
+        };
+        west.mcc$modern = org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.create(west).block();
+        var state = ((Block) west.mcc$modern).defaultBlockState();
+        if (Block.BLOCK_STATE_REGISTRY.getId(state) < 0) Block.BLOCK_STATE_REGISTRY.add(state);
+        DeferredGenWrites.dropped(() -> {
+            var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(region);
+            legacyconnector.v1_7_10.net.minecraft.world.World.mcc$set$scheduledUpdatesAreImmediate(world, true);
+            world.setBlock(-14, 70, 5, west, 0, 2);
+            world.scheduleBlockUpdate(-14, 70, 5, west, 5);
+            org.junit.jupiter.api.Assertions.assertEquals(java.util.stream.IntStream.rangeClosed(14, 24).mapToObj(x -> -x).toList(), ran);
+            assertSame(west.mcc$modern, DeferredGenWrites.pendingState(held.getLevel(), new BlockPos(-20, 70, 5)).getBlock());
+            assertTrue(held.getChunk(-2, 0).getBlockState(new BlockPos(-20, 70, 5)).isAir(), "nothing is written into the chunk itself");
+        });
+    }
+
     /** A chunk that was finished before the populated one takes no block of it, as when the generators ran in their own chunk's step; one finished since does. */
     @Test
     void aBlockForLandThatStoodBeforeIsDropped() throws Exception {

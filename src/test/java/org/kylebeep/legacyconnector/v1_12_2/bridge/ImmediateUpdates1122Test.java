@@ -156,4 +156,23 @@ class ImmediateUpdates1122Test {
         assertEquals(List.of(), unneeded.ran);
         assertEquals(List.of(1L), ticks.getAll().map(net.minecraft.world.ticks.ScheduledTick::triggerTick).toList());
     }
+
+    /** {@code immediateBlockTick}: the update runs at once with the updates it schedules, also while the land is made. */
+    @Test
+    void aTickAskedForAtOnce() throws Exception {
+        var region = GenRegionForTests.empty();
+        var flow = hosted(true, "atonce");
+        flow.last = 6;
+        try (var step = WorldBridge1122.generation(region)) {
+            World world = step.world();
+            world.setBlockState(new BlockPos(3, 70, 5), flow.getDefaultState(), 2);
+            world.immediateBlockTick(new BlockPos(3, 70, 5), flow.getDefaultState(), world.rand);
+            assertEquals(List.of("3", "4", "5", "6"), flow.ran);
+            org.junit.jupiter.api.Assertions.assertFalse(World.mcc$get$scheduledUpdatesAreImmediate(world));
+            assertEquals(List.of(), region.ticks);
+            region.setBlock(new net.minecraft.core.BlockPos(9, 70, 5), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+            world.immediateBlockTick(new BlockPos(9, 70, 5), Blocks.FLOWING_WATER.getDefaultState(), world.rand);
+        }
+        assertEquals(List.of("9 70 5 water 0"), region.ticks);
+    }
 }

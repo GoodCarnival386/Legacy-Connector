@@ -425,15 +425,19 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /**
      * Runs a generator's own code. Many set {@link #scheduledUpdatesAreImmediate} while they let a liquid flow and clear it afterwards, which one that is
      * stopped ({@link org.kylebeep.legacyconnector.core.worldgen.StoppedRun}) or fails does not come to: this view goes on to the next generator of the chunk.
+     * So it is with {@link #restoringBlockSnapshots}, which keeps the drops back.
      */
     public boolean mcc$untilStopped(java.util.function.BooleanSupplier generate) {
-        boolean immediate = mcc$get$scheduledUpdatesAreImmediate(this), ended = false;
+        boolean immediate = mcc$get$scheduledUpdatesAreImmediate(this), restoring = mcc$get$restoringBlockSnapshots(this), ended = false;
         try {
             boolean result = generate.getAsBoolean();
             ended = true;
             return result;
         } finally {
-            if (!ended) mcc$set$scheduledUpdatesAreImmediate(this, immediate);
+            if (!ended) {
+                mcc$set$scheduledUpdatesAreImmediate(this, immediate);
+                mcc$set$restoringBlockSnapshots(this, restoring);
+            }
         }
     }
 
@@ -2425,10 +2429,27 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return acc() != null && acc().getBlockTicks().willTickThisTick(modern(pos), modernBlock(blockType));
     }
 
-    /** Runs the block's tick now (a mod's own call): the modern block's scheduled tick. */
+    /**
+     * Runs the block's tick now (a mod's own call), and at once too what a mod's block schedules meanwhile: a generator lets its liquid flow this way. A block
+     * of the game gets its modern scheduled tick, in a generation step as soon as the chunk is there.
+     */
     public void immediateBlockTick(BlockPos pos, IBlockState state, Random random) {
-        if (!(acc() instanceof ServerLevel sl)) return;
+        if (state == null || !(acc() instanceof net.minecraft.world.level.WorldGenLevel)) return;
         var p = modern(pos);
+        if (state.getBlock().mcc$ownCode()) {
+            mcc$set$scheduledUpdatesAreImmediate(this, true);
+            try {
+                state.getBlock().updateTick(this, pos, state, random);
+            } finally {
+                mcc$set$scheduledUpdatesAreImmediate(this, false); // the original left it on when the update failed
+            }
+            return;
+        }
+        if (!(acc() instanceof ServerLevel sl)) {
+            org.kylebeep.legacyconnector.core.ImmediateUpdates.whenThere(acc(), p, modernBlock(state.getBlock()));
+            return;
+        }
+        if (org.kylebeep.legacyconnector.core.ImmediateUpdates.flow(sl, p)) return;
         BlockState s = StatesBridge1122.toModern(state);
         // 1.12's updateTick of a crop or sapling is the modern random tick (ScheduledTicks1122)
         if (org.kylebeep.legacyconnector.v1_12_2.bridge.ScheduledTicks1122.runsAsRandomTick(s)) s.randomTick(sl, p, sl.getRandom());
