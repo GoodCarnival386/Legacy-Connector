@@ -367,7 +367,7 @@ public final class Vanilla1122 {
                 case LEGGINGS -> legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.LEGS;
                 default -> legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.FEET;
             };
-            return new VanillaArmor(m, slot);
+            return new VanillaArmor(m, slot, armor);
         }
         // bows cast their ammunition to ItemArrow, falling back to Items.ARROW (Cavern's bow: "ammo instanceof ItemArrow ? ammo : Items.ARROW");
         // the plain one is ItemArrow itself (Forge's isInfinite tests the exact class), the tipped and the spectral one are subclasses
@@ -1705,8 +1705,19 @@ public final class Vanilla1122 {
     }
 
     public static final class VanillaArmor extends legacyconnector.v1_12_2.net.minecraft.item.ItemArmor {
-        VanillaArmor(legacyconnector.v1_12_2.net.minecraft.item.ItemArmor.ArmorMaterial m, legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot slot) {
+        private final net.minecraft.world.item.ArmorItem worn;
+
+        VanillaArmor(legacyconnector.v1_12_2.net.minecraft.item.ItemArmor.ArmorMaterial m, legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot slot,
+                net.minecraft.world.item.ArmorItem worn) {
             super(m, m == legacyconnector.v1_12_2.net.minecraft.item.ItemArmor.ArmorMaterial.LEATHER ? 0 : 1, slot);
+            this.worn = worn;
+        }
+
+        /** The modern item's own armour texture, or null when its material has none. */
+        public String mcc$texture(boolean legs, boolean overlay) {
+            var layers = worn.getMaterial().value().layers();
+            int layer = overlay ? 1 : 0;
+            return layer < layers.size() ? layers.get(layer).texture(legs).toString() : null;
         }
     }
 

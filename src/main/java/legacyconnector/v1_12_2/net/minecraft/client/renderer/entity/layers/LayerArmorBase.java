@@ -33,6 +33,9 @@ public abstract class LayerArmorBase<T extends ModelBase> implements LayerRender
     private static final Map<Class<?>, Method> TEXTURE_HOOKS = new ConcurrentHashMap<>();
     private static final Method NONE = noneMethod();
 
+    /** The wearer whose vanilla armour the game's renderer draws while legacy layers run over it, else null (render thread). */
+    public static EntityLivingBase mcc$armoredByTheGame;
+
     public LayerArmorBase(RenderLivingBase<?> rendererIn) {
         this.renderer = rendererIn;
         initArmor();
@@ -57,8 +60,8 @@ public abstract class LayerArmorBase<T extends ModelBase> implements LayerRender
         if (pieceSite.listed() && pieceSite.active()) pieceSite.fire(entity, slotIn);
         ItemStack stack = entity.getItemStackFromSlot(slotIn);
         if (!(stack.getItem() instanceof ItemArmor armor) || armor.getEquipmentSlot() != slotIn) return;
-        // vanilla armour is drawn by the modern renderer's own armour layer
-        if (armor instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaArmor) return;
+        // over a modern renderer its armour layer has drawn the game's own pieces; a wearer drawn by a legacy renderer has no other layer
+        if (entity == mcc$armoredByTheGame && armor.mcc$vanillaModern instanceof net.minecraft.world.item.ArmorItem) return;
         T model = getModelFromSlot(slotIn);
         model = getArmorModelHook(entity, stack, slotIn, model);
         if (model == null) return;
@@ -185,7 +188,9 @@ public abstract class LayerArmorBase<T extends ModelBase> implements LayerRender
             texture = texture.substring(idx + 1);
         }
         // for every piece of every wearer in every frame: no String.format
-        String custom = mcc$itemTexture(item, stack, entity, slot, type);
+        // the game's later armour (netherite, turtle, a modern mod's) has a 1.12 material only for its numbers
+        String custom = item instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaArmor later
+                ? later.mcc$texture(isLegSlot(slot), type != null) : mcc$itemTexture(item, stack, entity, slot, type);
         String path = custom != null ? custom
                 : domain + ":textures/models/armor/" + texture + (isLegSlot(slot) ? "_layer_2" : "_layer_1") + (type == null ? "" : "_" + type) + ".png";
         ResourceLocation location = ARMOR_TEXTURE_RES_MAP.get(path);
