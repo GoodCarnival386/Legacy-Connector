@@ -197,7 +197,8 @@ public class NEIClientUtils {
 
     /** Runs drawing that is flat: no light, no depth. */
     public static void gl2DRenderContext(Runnable drawing) {
-        boolean lighting = legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glGetBoolean(2896), depth = legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glGetBoolean(2929);
+        boolean lighting = legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glGetBoolean(2896), depth = legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glGetBoolean(2929),
+                alpha = legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glGetBoolean(3008);
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(2896);
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(3008);
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(2929);
@@ -206,6 +207,7 @@ public class NEIClientUtils {
         } finally {
             if (lighting) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(2896);
             if (depth) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(2929);
+            if (!alpha) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(3008);
         }
     }
 

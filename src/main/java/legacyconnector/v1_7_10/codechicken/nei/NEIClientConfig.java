@@ -22,10 +22,24 @@ public class NEIClientConfig {
         keyBindings.put("gui.usage", 22);
         keyBindings.put("gui.search", 33); // F
         keyBindings.put("gui.next_tooltip", 44); // Z
+        // the rest of the later NEI's list, for a mod that asks whether such a key is held
+        keyBindings.putAll(Map.ofEntries(Map.entry("recipe.back", 14), Map.entry("gui.overlay", 31), Map.entry("gui.hide", 24), Map.entry("gui.prev", 201),
+                Map.entry("gui.next", 209), Map.entry("gui.getprevioussearch", 200), Map.entry("gui.getnextsearch", 208), Map.entry("gui.enchant", 45),
+                Map.entry("gui.potion", 25), Map.entry("gui.craft_items", 46), Map.entry("recipe.prev_machine", 200), Map.entry("recipe.next_machine", 208),
+                Map.entry("recipe.prev_recipe", 203), Map.entry("recipe.next_recipe", 205), Map.entry("bookmark.add", 30), Map.entry("bookmark.favorite", 33),
+                Map.entry("bookmark.favorite_item", 33), Map.entry("bookmark.remove_recipe", 30), Map.entry("bookmark.pull_items", 47),
+                Map.entry("bookmark.chat_link", 38), Map.entry("bookmark.open_crafting_tree", 20), Map.entry("bookmark.hide", 48),
+                Map.entry("itemzoom.toggle", 44), Map.entry("copy.name", 46), Map.entry("copy.oredict", 32), Map.entry("copy.identifier", 45)));
     }
 
+    /** The names the later NEI gave three keys; it knows them under both. */
+    private static final Map<String, String> OTHER_NAME = Map.of("gui.recipe", "recipe.recipe", "recipe.recipe", "gui.recipe", "gui.usage", "recipe.usage",
+            "recipe.usage", "gui.usage", "gui.hide_bookmarks", "bookmark.hide");
+
     public static int getKeyBinding(String name) {
-        return keyBindings.getOrDefault(name, 0);
+        Integer key = keyBindings.get(name);
+        if (key == null && name != null && OTHER_NAME.containsKey(name)) key = keyBindings.get(OTHER_NAME.get(name));
+        return key == null ? 0 : key;
     }
 
     /** Whether the key of that name is held with exactly the control, shift and alt keys its number asks for (the later NEI adds them to it as bits). */
