@@ -240,15 +240,8 @@ public class ModelLoaderRegistry {
         @Override
         public java.util.Optional<legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelBlock> asVanillaModel() {
             if (location == null || location.getPath().startsWith("builtin/")) return java.util.Optional.empty();
-            ResourceLocation json;
-            if (location instanceof ModelResourceLocation variant) {
-                if (!"inventory".equals(variant.getVariant()) || exists(new ResourceLocation(variant.getNamespace(), "blockstates/" + variant.getPath() + ".json"))) {
-                    return java.util.Optional.empty();
-                }
-                json = new ResourceLocation(variant.getNamespace(), "item/" + variant.getPath());
-            } else {
-                json = location;
-            }
+            ResourceLocation json = location instanceof ModelResourceLocation ? itemFile() : location;
+            if (json == null) return java.util.Optional.empty();
             var model = readJson(json);
             if (model == null) return java.util.Optional.empty();
             var cur = model;
@@ -260,6 +253,44 @@ public class ModelLoaderRegistry {
                 cur = parent;
             }
             return java.util.Optional.of(textures == null ? model : model.mcc$retextured(textures));
+        }
+
+        /** This json model with the joints of its armature file, once asked for; {@link #NO_JOINTS} when it has none. */
+        private volatile Object jointed;
+        private static final Object NO_JOINTS = new Object();
+
+        private ModelLoader.VanillaModelWrapper jointed() {
+            Object known = jointed;
+            if (known == null) {
+                if (legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft() == null) return null;
+                known = NO_JOINTS;
+                ResourceLocation json = json() ? location : itemFile();
+                if (json != null && !json.getPath().startsWith("builtin/")) {
+                    String path = json.getPath().startsWith("models/") ? json.getPath().substring("models/".length()) : json.getPath();
+                    var animation = legacyconnector.v1_12_2.net.minecraftforge.client.model.animation.ModelBlockAnimation.loadVanillaAnimation(
+                            legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getResourceManager(),
+                            new ResourceLocation(json.getNamespace(), "armatures/" + path + ".json"));
+                    if (!animation.mcc$joints().isEmpty() || !animation.getClips().isEmpty()) {
+                        var model = asVanillaModel().orElse(null);
+                        if (model != null) known = ModelLoader.VanillaLoader.INSTANCE.getLoader().new VanillaModelWrapper(json, model, uvlock, animation);
+                    }
+                }
+                jointed = known;
+            }
+            return known instanceof ModelLoader.VanillaModelWrapper w ? w : null;
+        }
+
+        @Override
+        public java.util.Optional<? extends legacyconnector.v1_12_2.net.minecraftforge.common.model.animation.IClip> getClip(String name) {
+            var joints = jointed();
+            return joints == null ? java.util.Optional.empty() : joints.getClip(name);
+        }
+
+        /** The model file of an item's {@code inventory} variant that no blockstate file names; null for another location. */
+        private ResourceLocation itemFile() {
+            if (!(location instanceof ModelResourceLocation variant) || !"inventory".equals(variant.getVariant())
+                    || exists(new ResourceLocation(variant.getNamespace(), "blockstates/" + variant.getPath() + ".json"))) return null;
+            return new ResourceLocation(variant.getNamespace(), "item/" + variant.getPath());
         }
 
         private static boolean exists(ResourceLocation file) {
@@ -411,6 +442,15 @@ public class ModelLoaderRegistry {
         public IBakedModel bake(IModelState state, VertexFormat format, Function<ResourceLocation, TextureAtlasSprite> bakedTextureGetter) {
             // a mod asking for a model in init (Dawn of Time bakes its custom models there): the game's model manager does not exist yet
             var mc = net.minecraft.client.Minecraft.getInstance();
+            // a state that moves the model's joints (made from its clips): baked element by element, as Forge did. The game's own turns move none.
+            if (state != null && !(state instanceof legacyconnector.v1_12_2.net.minecraftforge.common.model.ITransformation)) {
+                var joints = jointed();
+                if (joints != null && joints.mcc$movedBy(state)) {
+                    var getter = bakedTextureGetter != null ? bakedTextureGetter : ModelLoader.defaultTextureGetter();
+                    if (mc == null || mc.getModelManager() == null) return new LazyBaked(() -> joints.bake(state, format, getter));
+                    return joints.bake(state, format, getter);
+                }
+            }
             // a rotation (a blockstate variant's x/y as the model state) or retextured variables: the json baked again with them
             net.minecraft.client.resources.model.ModelState turn = org.kylebeep.legacyconnector.v1_12_2.client.JsonBake1122.turnOf(state);
             boolean rotated = turn != net.minecraft.client.resources.model.BlockModelRotation.X0_Y0;

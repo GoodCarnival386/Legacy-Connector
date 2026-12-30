@@ -549,8 +549,21 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
             return java.util.Optional.ofNullable(model);
         }
 
+        @Override
+        public java.util.Optional<? extends legacyconnector.v1_12_2.net.minecraftforge.common.model.animation.IClip> getClip(String name) {
+            return animation == null ? java.util.Optional.empty() : java.util.Optional.ofNullable(animation.getClips().get(name));
+        }
+
+        /** Whether the state moves an element of the model through its joints. */
+        boolean mcc$movedBy(legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelState state) {
+            var elements = model.getElements();
+            for (int i = 0; i < elements.size(); i++) if (animation.getPartTransform(state, elements.get(i), i) != null) return true;
+            return false;
+        }
+
         /** Reads the parents of the model (up the chain) from the resources and links them; a parent that cannot be read ends the chain. */
         private void resolveParents() {
+            if (model == null || model.isResolved()) return;
             var cur = model;
             for (int depth = 0; cur != null && cur.getParentLocation() != null && depth < 24; depth++) {
                 ResourceLocation parentLocation = cur.getParentLocation();
@@ -624,19 +637,30 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
                 // a generated item model: the layers' textures
                 return new ItemLayerModel(model).bake(state, format, getter);
             }
-            var transformation = state.apply(java.util.Optional.empty()).orElse(
+            var whole = state.apply(java.util.Optional.empty()).orElse(
                     legacyconnector.v1_12_2.net.minecraftforge.common.model.TRSRTransformation.identity());
-            boolean integer = legacyconnector.v1_12_2.net.minecraftforge.common.model.TRSRTransformation.isInteger(transformation.getMatrix());
             var particle = getter.apply(new ResourceLocation(model.resolveTextureName("particle")));
             var builder = new legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.SimpleBakedModel.Builder(model, model.createOverrides())
                     .setTexture(particle);
+            int index = -1;
             for (var part : model.getElements()) {
+                index++;
+                if (state.apply(java.util.Optional.of(legacyconnector.v1_12_2.net.minecraftforge.common.model.Models.getHiddenModelPart(
+                        com.google.common.collect.ImmutableList.of(Integer.toString(index))))).isPresent()) continue;
+                var joint = animation == null ? null : animation.getPartTransform(state, part, index);
+                var transformation = joint == null ? whole : whole.compose(joint);
+                boolean integer = legacyconnector.v1_12_2.net.minecraftforge.common.model.TRSRTransformation.isInteger(transformation.getMatrix());
+                var rotation = part.partRotation;
+                if (joint != null && rotation == null) { // Forge's: a face of an element with a rotation is not turned back onto the grid
+                    rotation = new legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.BlockPartRotation(
+                            new legacyconnector.v1_12_2.org.lwjgl.util.vector.Vector3f(), legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.Axis.Y, 0.0F, false);
+                }
                 for (var face : part.mapFaces.entrySet()) {
                     var sprite = getter.apply(new ResourceLocation(model.resolveTextureName(face.getValue().texture)));
                     var quad = faceBakery.makeBakedQuad(part.positionFrom, part.positionTo, face.getValue(), sprite, face.getKey(), transformation,
-                            part.partRotation, uvlock, part.shade);
+                            rotation, uvlock, part.shade);
                     if (face.getValue().cullFace == null || !integer) builder.addGeneralQuad(quad);
-                    else builder.addFaceQuad(transformation.rotate(face.getValue().cullFace), quad);
+                    else builder.addFaceQuad(whole.rotate(face.getValue().cullFace), quad);
                 }
             }
             java.util.Map<legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType,
