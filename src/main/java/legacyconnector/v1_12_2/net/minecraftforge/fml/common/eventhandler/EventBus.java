@@ -75,7 +75,7 @@ public class EventBus implements IEventExceptionHandler {
     }
 
     void mcc$clear() {
-        listeners.clear();
+        ((org.kylebeep.legacyconnector.core.event.ForgeListenersMap<IEventListener>) listeners).reset();
         delegate.clear(null);
     }
 
@@ -93,7 +93,7 @@ public class EventBus implements IEventExceptionHandler {
     /** A handler's entry in {@link #listeners}. */
     private IEventListener mcc$entry(ReflectiveEventBus.Handled handled) {
         var view = handled.view();
-        return ASMEventHandler.mcc$of(view.owner(), view.name(), handled.eventType(), mcc$owner(view.owner()), view.invoker()::accept,
+        return ASMEventHandler.mcc$of(view.owner(), view.name(), handled.eventType(), mcc$owner(view.owner()), view.invoker(),
                 EventPriority.values()[Math.max(0, Math.min(4, 4 - view.priority()))]);
     }
 

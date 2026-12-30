@@ -48,12 +48,16 @@ public class ListenerList {
 
     public void unregister(int id, IEventListener listener) {
         var bus = EventBus.mcc$byId(id);
-        if (bus != null) bus.delegate.unregisterDirect(listener, eventType);
+        if (bus == null) return;
+        if (listener instanceof ASMEventHandler entry) bus.delegate.unregisterHandler(entry.mcc$handler, eventType);
+        bus.delegate.unregisterDirect(listener, eventType);
     }
 
     public static void unregisterAll(int id, IEventListener listener) {
         var bus = EventBus.mcc$byId(id);
-        if (bus != null) bus.unregister(listener);
+        if (bus == null) return;
+        if (listener instanceof ASMEventHandler entry) bus.delegate.unregisterHandler(entry.mcc$handler, null);
+        bus.unregister(listener);
     }
 
     public void unregisterAll(int id) {
@@ -73,7 +77,7 @@ public class ListenerList {
             if (view.owner() instanceof IEventListener && view.name().equals(view.owner().getClass().getName())) return view;
             EventPriority priority = EventPriority.values()[Math.max(0, Math.min(4, 4 - view.priority()))];
             ASMEventHandler handler = ASMEventHandler.mcc$of(view.owner(), view.name(), eventType, bus.mcc$owner(view.owner()),
-                    view.invoker()::accept, priority);
+                    view.invoker(), priority);
             return new org.kylebeep.legacyconnector.core.event.ReflectiveEventBus.ListenerView(view.name(), view.priority(), handler, view.invoker());
         }).toList();
     }

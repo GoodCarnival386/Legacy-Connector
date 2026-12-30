@@ -23,8 +23,8 @@ public final class ForgeListenersMap<T> extends ConcurrentHashMap<Object, ArrayL
     private final transient Function<ReflectiveEventBus.Handled, T> entry;
     /** The registrations entered so far: object to the bus's mark for that registration. */
     private final transient Map<Object, Object> entered = new IdentityHashMap<>();
-    /** The objects a mod took out itself: Forge's {@code unregister} finds no handlers to take off for them, so they go on hearing. */
-    private final transient Set<Object> takenOut = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+    /** The objects {@link #fill} gave an entry. One without an entry now was taken out by a mod, in whichever way (also through an iterator). */
+    private final transient Set<Object> filled = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
     private transient volatile long seen = -1;
 
     public ForgeListenersMap(ReflectiveEventBus bus, Function<ReflectiveEventBus.Handled, T> entry) {
@@ -40,15 +40,17 @@ public final class ForgeListenersMap<T> extends ConcurrentHashMap<Object, ArrayL
             entered.keySet().removeIf(owner -> {
                 if (live.containsKey(owner)) return false;
                 ForgeListenersMap.super.remove(owner);
-                takenOut.remove(owner);
+                filled.remove(owner);
                 return true;
             });
             live.forEach((owner, mark) -> {
                 if (entered.put(owner, mark) == mark) return;
-                takenOut.remove(owner);
+                filled.remove(owner);
                 ArrayList<T> handlers = new ArrayList<>();
                 for (var handled : bus.annotatedHandlers(owner)) handlers.add(entry.apply(handled));
-                if (!handlers.isEmpty()) ForgeListenersMap.super.put(owner, handlers);
+                if (handlers.isEmpty()) return;
+                ForgeListenersMap.super.put(owner, handlers);
+                filled.add(owner);
             });
             seen = now;
         }
@@ -58,14 +60,25 @@ public final class ForgeListenersMap<T> extends ConcurrentHashMap<Object, ArrayL
     public ArrayList<T> take(Object owner) {
         synchronized (entered) {
             entered.remove(owner);
+            filled.remove(owner);
         }
         return super.remove(owner);
     }
 
-    /** Whether a mod removed the object's entry, so that unregistering it does nothing. */
+    /** The bus is emptied, and this map with it. */
+    public void reset() {
+        synchronized (entered) {
+            entered.clear();
+            filled.clear();
+            seen = -1;
+        }
+        super.clear();
+    }
+
+    /** Whether a mod removed the object's entry: Forge's {@code unregister} then finds no handlers to take off, so the object goes on hearing. */
     public boolean isTakenOut(Object owner) {
         synchronized (entered) {
-            return takenOut.contains(owner) && !super.containsKey(owner);
+            return filled.contains(owner) && !super.containsKey(owner);
         }
     }
 
@@ -168,13 +181,14 @@ public final class ForgeListenersMap<T> extends ConcurrentHashMap<Object, ArrayL
     @Override
     public ArrayList<T> remove(Object key) {
         fill();
-        ArrayList<T> removed = super.remove(key);
-        if (removed != null) {
-            synchronized (entered) {
-                if (entered.containsKey(key)) takenOut.add(key);
-            }
-        }
-        return removed;
+        return super.remove(key);
+    }
+
+    /** A mod's; the bus has {@link #reset}. */
+    @Override
+    public void clear() {
+        fill();
+        super.clear();
     }
 
     @Override

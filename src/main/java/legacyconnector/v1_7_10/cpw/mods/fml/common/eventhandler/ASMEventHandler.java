@@ -13,12 +13,15 @@ public class ASMEventHandler implements IEventListener {
     private ModContainer owner;
     private String readable;
     private final Object target;
+    /** The bus's own handler behind this entry. */
+    final java.util.function.Consumer<Object> mcc$handler;
     private final EventPriority priority;
     /** The entries' texts, made once per object and handler: the lists are read anew at each call. */
     private static final java.util.Map<Object, java.util.Map<Object, String>> TEXTS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     ASMEventHandler(ReflectiveEventBus.ListenerView view, EventPriority priority, ModContainer owner) {
         this.handler = event -> view.invoker().accept(event);
+        this.mcc$handler = view.invoker();
         this.subInfo = view.method() == null ? null : view.method().getAnnotation(SubscribeEvent.class);
         this.owner = owner;
         this.readable = view.owner() == null ? readable(view)

@@ -157,4 +157,9 @@ public class EventBus implements IEventExceptionHandler {
     void mcc$unregisterDirect(Object owner, Class<?> eventType) {
         delegate.unregisterDirect(owner, eventType);
     }
+
+    /** Takes off the one handler {@code entry} stands for, from the list of {@code eventType} or, for null, from all. */
+    void mcc$unregisterHandler(ASMEventHandler entry, Class<?> eventType) {
+        delegate.unregisterHandler(entry.mcc$handler, eventType);
+    }
 }

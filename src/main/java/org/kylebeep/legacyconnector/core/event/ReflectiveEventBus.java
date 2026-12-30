@@ -709,15 +709,37 @@ public final class ReflectiveEventBus {
     public record Handled(ListenerView view, Class<?> eventType) {}
 
     private static ListenerView view(Listener l) {
-        return new ListenerView(l.name, l.priority, l.owner, event -> {
+        return new ListenerView(l.name, l.priority, l.owner, new Invoker(l), l.method);
+    }
+
+    /** Runs one listener, and names it: the entries legacy code gets are made anew at each reading and lead back to the listener by this. */
+    private record Invoker(Listener listener) implements java.util.function.Consumer<Object> {
+        @Override
+        public void accept(Object event) {
             try {
-                l.handle.invoke(event);
+                listener.handle.invoke(event);
             } catch (RuntimeException | Error e) {
                 throw e;
             } catch (Throwable t) {
                 throw new RuntimeException(t);
             }
-        }, l.method);
+        }
+    }
+
+    /**
+     * Takes one handler off, as Forge's listener lists did with an entry of theirs: the object's other handlers go on hearing, and the object stays
+     * registered.
+     *
+     * @param invoker the {@link ListenerView#invoker} of the entry
+     * @param eventType the event whose list it is taken from; null for every list
+     */
+    public synchronized void unregisterHandler(java.util.function.Consumer<Object> invoker, Class<?> eventType) {
+        if (!(invoker instanceof Invoker(Listener listener)) || eventType != null && listener.eventType != eventType || !listeners.remove(listener)) return;
+        List<Listener> own = byOwner.get(listener.owner);
+        if (own != null) own.remove(listener);
+        changes++;
+        dispatchCache.clear();
+        interest.clear();
     }
 
     /** The listeners an event of {@code eventType} reaches, in dispatch order. */
@@ -732,12 +754,13 @@ public final class ReflectiveEventBus {
     }
 
     /**
-     * The objects registered with annotated handlers (a {@link Class} for static ones), each with a mark that is another one after the object has
-     * been unregistered and registered again.
+     * The objects registered with annotated handlers (a {@link Class} for static ones), also those whose handlers were all taken off one by one, each
+     * with a mark that is another one after the object has been unregistered and registered again.
      */
     public synchronized Map<Object, Object> registrations() {
         Map<Object, Object> out = new IdentityHashMap<>();
         byOwner.forEach((owner, own) -> {
+            if (own.isEmpty()) out.put(owner, own);
             for (Listener l : own) {
                 if (l.method == null) continue;
                 out.put(owner, own);

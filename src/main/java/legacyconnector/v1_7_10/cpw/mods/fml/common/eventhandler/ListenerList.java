@@ -60,11 +60,15 @@ public class ListenerList {
 
     public void unregister(int id, IEventListener listener) {
         EventBus bus = EventBus.mcc$byId(id);
-        if (bus != null) bus.mcc$unregisterDirect(listener, eventType);
+        if (bus == null) return;
+        if (listener instanceof ASMEventHandler entry) bus.mcc$unregisterHandler(entry, eventType);
+        bus.mcc$unregisterDirect(listener, eventType);
     }
 
     public static void unregisterAll(int id, IEventListener listener) {
         EventBus bus = EventBus.mcc$byId(id);
-        if (bus != null) bus.unregister(listener);
+        if (bus == null) return;
+        if (listener instanceof ASMEventHandler entry) bus.mcc$unregisterHandler(entry, null);
+        bus.unregister(listener);
     }
 }

@@ -80,4 +80,96 @@ class ListenersMap1710Test {
         bus.post(new Poked());
         assertEquals(List.of(), other.got);
     }
+
+    public static class Prodded extends Event {}
+
+    /** An object with two handlers. */
+    public static final class Both {
+        final List<String> got = new ArrayList<>();
+
+        @SubscribeEvent public void poke(Poked event) {
+            got.add("poke");
+        }
+
+        @SubscribeEvent public void prod(Prodded event) {
+            got.add("prod");
+        }
+    }
+
+    private static IEventListener named(List<IEventListener> handlers, String method) {
+        return handlers.stream().filter(h -> h.toString().contains(" " + method + "(")).findFirst().orElseThrow();
+    }
+
+    /** Forge's lists held the very entries of the map: unregisterAll takes out the one it is given, and only that one. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aHandlerOfTheMapIsTakenOffAlone() throws Exception {
+        EventBus bus = new EventBus("listeners-map-one");
+        int id = bus.mcc$busId();
+        Both both = new Both();
+        bus.register(both);
+        Map<Object, ArrayList<IEventListener>> map = (Map<Object, ArrayList<IEventListener>>) (Object) EventBus.mcc$get$listeners(bus);
+        IEventListener poke = named(map.get(both), "poke");
+        ListenerList.unregisterAll(id, poke);
+        bus.post(new Poked());
+        assertEquals(List.of(), both.got);
+        bus.post(new Prodded());
+        assertEquals(List.of("prod"), both.got);
+        assertEquals(2, map.get(both).size(), "the map keeps its entry");
+
+        // the same entry put into a list again is heard again
+        new Poked().getListenerList().register(id, EventPriority.LOWEST, poke);
+        bus.post(new Poked());
+        assertEquals(List.of("prod", "poke"), both.got);
+        ListenerList.unregisterAll(id, poke);
+        bus.post(new Poked());
+        assertEquals(List.of("prod", "poke"), both.got);
+
+        bus.unregister(both);
+        bus.post(new Prodded());
+        assertEquals(List.of("prod", "poke"), both.got);
+    }
+
+    @Test
+    void aHandlerOfAnEventsListIsTakenOffThatList() throws Exception {
+        EventBus bus = new EventBus("listeners-map-one");
+        int id = bus.mcc$busId();
+        Both both = new Both();
+        bus.register(both);
+        IEventListener prod = named(List.of(new Prodded().getListenerList().getListeners(id)), "prod");
+        new Poked().getListenerList().unregister(id, prod); // not in this one
+        bus.post(new Prodded());
+        assertEquals(List.of("prod"), both.got);
+        new Prodded().getListenerList().unregister(id, prod);
+        bus.post(new Prodded());
+        bus.post(new Poked());
+        assertEquals(List.of("prod", "poke"), both.got);
+        assertFalse(bus.mcc$hasListeners(Prodded.class));
+    }
+
+    /** Every way of taking an object out of the map leaves unregister nothing to do, as in Forge. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void anObjectTakenOutInAnyWayGoesOnHearing() throws Exception {
+        List<java.util.function.BiConsumer<Map<Object, ArrayList<IEventListener>>, Object>> ways = List.of(
+                (map, o) -> map.remove(o, map.get(o)),
+                (map, o) -> map.keySet().removeIf(k -> k == o),
+                (map, o) -> map.entrySet().removeIf(e -> e.getKey() == o),
+                (map, o) -> {
+                    for (var it = map.values().iterator(); it.hasNext();) {
+                        it.next();
+                        it.remove();
+                    }
+                },
+                (map, o) -> map.clear());
+        for (int i = 0; i < ways.size(); i++) {
+            EventBus bus = new EventBus("listeners-map-one");
+            Receiver receiver = new Receiver();
+            bus.register(receiver);
+            ways.get(i).accept((Map<Object, ArrayList<IEventListener>>) (Object) EventBus.mcc$get$listeners(bus), receiver);
+            bus.unregister(receiver);
+            bus.post(new Poked());
+            assertEquals(1, receiver.got.size(), "way " + i);
+        }
+    }
 }
