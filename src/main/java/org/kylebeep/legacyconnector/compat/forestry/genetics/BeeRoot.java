@@ -8,7 +8,6 @@ import forestry.api.core.genetics.capability.IIndividualHandlerItem;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +47,7 @@ public final class BeeRoot extends IBeeRootBase {
     private final Map<String, IAllele[]> templates = new LinkedHashMap<>();
     private final List<IMutation> mutations = new ArrayList<>();
     private final Map<ItemStack, Float> catalysts = new LinkedHashMap<>();
-    private final Map<GameProfile, IApiaristTracker> trackers = new HashMap<>();
+    private final BeeTrackers trackers = new BeeTrackers(this::resetBeekeepingMode);
     private final List<IBeekeepingMode> modes = new ArrayList<>();
     private IBeekeepingMode mode;
     private IAllele[] defaultTemplate;
@@ -304,7 +303,7 @@ public final class BeeRoot extends IBeeRootBase {
 
     @Override
     public synchronized IApiaristTracker getBreedingTracker(World world, GameProfile player) {
-        return trackers.computeIfAbsent(player == null ? Mutations.Tracker.COMMON : player, p -> new Mutations.Tracker());
+        return trackers.of(player);
     }
 
     @Override public void syncBreedingTrackerToPlayer(EntityPlayer player) { }
