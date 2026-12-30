@@ -35,6 +35,20 @@ class BusFailures1710Test {
         }
     }
 
+    public static class Changing {
+        private final EventBus bus;
+
+        Changing(EventBus bus) {
+            this.bus = bus;
+        }
+
+        @SubscribeEvent
+        public void fail(Ping event) {
+            bus.register(new Failing());
+            throw new IllegalStateException("broken");
+        }
+    }
+
     public static class Telling extends EventBus {
         final List<String> told = new ArrayList<>();
 
@@ -63,6 +77,19 @@ class BusFailures1710Test {
         // ListenerListInst.buildCache puts each priority before its listeners: HIGH, before, NORMAL, fail, LOW, after
         assertEquals(List.of("Ping 6 3 broken"), told);
         assertEquals(1, mod.calls);
+    }
+
+    /** EventBus.post hands the array it walks to the handler: what a listener changed on the bus meanwhile is not in it. */
+    @Test
+    void theListenersAreThoseOfThePost() {
+        List<String> told = new ArrayList<>();
+        EventBus bus = new EventBus((b, event, listeners, index, failure) -> {
+            assertInstanceOf(ASMEventHandler.class, listeners[index]);
+            told.add(listeners.length + " " + index);
+        });
+        bus.register(new Changing(bus));
+        assertThrows(IllegalStateException.class, () -> bus.post(new Ping()));
+        assertEquals(List.of("2 1"), told);
     }
 
     @Test
