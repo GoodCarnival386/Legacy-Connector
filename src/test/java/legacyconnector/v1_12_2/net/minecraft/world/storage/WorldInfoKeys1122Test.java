@@ -296,8 +296,16 @@ class WorldInfoKeys1122Test {
             Allocated.set(level, Level.class, "dimension", dimension);
             var world = Allocated.of(legacyconnector.v1_12_2.net.minecraft.world.WorldServer.class);
             Allocated.set(world, legacyconnector.v1_12_2.net.minecraft.world.World.class, "level", level);
-            Allocated.set(world, legacyconnector.v1_12_2.net.minecraft.world.World.class, "mcc$askingSpawn", true); // as a provider without a spawn of its own calls it
-            world.setSpawnPoint(new BlockPos(1, 2, 3));
+            var field = legacyconnector.v1_12_2.net.minecraft.world.World.class.getDeclaredField("ASKING_SPAWN");
+            field.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            var asking = (ThreadLocal<legacyconnector.v1_12_2.net.minecraft.world.World>) field.get(null);
+            asking.set(world); // as a provider without a spawn of its own calls it
+            try {
+                world.setSpawnPoint(new BlockPos(1, 2, 3));
+            } finally {
+                asking.remove();
+            }
             assertEquals(dimension == Level.OVERWORLD ? new net.minecraft.core.BlockPos(1, 2, 3) : null, level.spawn, dimension.toString());
         }
     }
