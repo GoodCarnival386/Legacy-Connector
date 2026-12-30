@@ -307,7 +307,7 @@ public final class LegacyModLocks {
                     closing = self;
                     lender = null;
                 }
-                if (!anyLentBy(self)) return true;
+                if (!anyLentBy(self) && !RingLock.lentOut()) return true;
                 if (System.nanoTime() - until[0] < 0) return false;
                 for (OwnedLock lock : ALL) if (lock.isHeldByCurrentThread() && lock.lent.isLocked()) lock.spent = lock.lent.holder();
                 return true;
@@ -521,16 +521,28 @@ public final class LegacyModLocks {
 
     /** Whether somebody who has {@code generator} stands, directly or behind others, at a monitor or lock of {@code self}. One that wants a mod's turn sees a ring itself. */
     static boolean behindMonitorOf(GeneratorLock generator, Thread self) {
+        return behind(generator.holders(), self, false);
+    }
+
+    /** Whether one of {@code from} waits, directly or behind others, for anything {@code self} has. */
+    static boolean standsBehind(List<Thread> from, Thread self) {
+        return behind(from, self, true);
+    }
+
+    /** @param turns whether a mod's turn or a generator that {@code self} has counts too */
+    private static boolean behind(List<Thread> from, Thread self, boolean turns) {
         var threads = java.lang.management.ManagementFactory.getThreadMXBean();
         var seen = new java.util.HashSet<Thread>();
-        var todo = new java.util.ArrayDeque<>(generator.holders());
+        var todo = new java.util.ArrayDeque<>(from);
         while (!todo.isEmpty()) {
             Thread thread = todo.pop();
             if (thread == self || !seen.add(thread)) continue;
             GeneratorLock made = GeneratorLock.WAITS.get(thread);
             OwnedLock turn = WAITS.get(thread);
             if (made != null || turn != null) {
-                todo.addAll(made != null ? made.holders() : turnHolders(turn));
+                List<Thread> next = made != null ? made.holders() : turnHolders(turn);
+                if (turns && next.contains(self)) return true;
+                todo.addAll(next);
                 continue;
             }
             long id = thread.threadId();
@@ -540,9 +552,41 @@ public final class LegacyModLocks {
                 if (owner == -1) break;
                 if (owner == self.threadId()) return true;
                 id = owner;
+                Thread waits = waiting(owner);
+                if (waits != null) {
+                    todo.add(waits);
+                    break;
+                }
             }
         }
         return false;
+    }
+
+    /** The thread with this id when it stands in line for a mod's turn or a generator. */
+    private static Thread waiting(long id) {
+        for (Thread thread : GeneratorLock.WAITS.keySet()) if (thread.threadId() == id) return thread;
+        for (Thread thread : WAITS.keySet()) if (thread.threadId() == id) return thread;
+        return null;
+    }
+
+    /** Whether {@code holder} waits for a chunk and what it has may go to this thread meanwhile ({@link RingLock}). */
+    static boolean lendsTo(Thread holder) {
+        return holder == lender || org.kylebeep.legacyconnector.core.worldgen.GenerationChunkWait.waits(holder)
+                || (holder == closing || holder == pausing) && inLentTurn();
+    }
+
+    static boolean onServerThread() {
+        return isServerThread(Thread.currentThread());
+    }
+
+    /** {@code future.join()} for work that other workers do: what this thread has is lent to them, as while it waits for a chunk. */
+    public static <T> T join(java.util.concurrent.CompletableFuture<T> future) {
+        if (future.isDone()) return future.join();
+        if (!onServerThread()) return org.kylebeep.legacyconnector.core.worldgen.GenerationChunkWait.join(future);
+        lending(future::isDone, through -> {
+            while (!through.getAsBoolean()) LockSupport.parkNanos(100_000L);
+        });
+        return future.join();
     }
 
     static boolean holderWaitsForWorkers(GeneratorLock generator) {
