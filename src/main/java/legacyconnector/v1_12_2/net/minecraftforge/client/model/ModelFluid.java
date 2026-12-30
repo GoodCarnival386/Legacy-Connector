@@ -19,7 +19,8 @@ import legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidRegistry;
 
 /**
  * Forge's fluid block model ({@code forge:fluid}). The fluid's surface, flow and level are drawn by the modern fluid renderer from the
- * bridged fluid's textures, so the baked model carries no quads: only the still texture as its particle (breaking and landing particles).
+ * bridged fluid's textures, so the model of a block state carries no quads: only the still texture as its particle (breaking and landing
+ * particles). Without a state it is Forge's item form: one flat quad of the still texture in the fluid's colour, on the south side.
  */
 public final class ModelFluid implements IModel {
     public static final ModelFluid WATER = new ModelFluid(FluidRegistry.WATER);
@@ -45,7 +46,43 @@ public final class ModelFluid implements IModel {
         TextureAtlasSprite still = fluid != null && fluid.getStill() != null ? bakedTextureGetter.apply(fluid.getStill()) : null;
         if (still == null) still = bakedTextureGetter.apply(new ResourceLocation("missingno"));
         java.util.Map<EnumFacing, java.util.List<legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.BakedQuad>> faces = new java.util.EnumMap<>(EnumFacing.class);
-        return new SimpleBakedModel(ImmutableList.of(), faces, true, false, still, ItemCameraTransforms.DEFAULT, ItemOverrideList.NONE);
+        var item = ImmutableList.of(itemQuad(format, state == null ? java.util.Optional.empty() : state.apply(java.util.Optional.empty()), still));
+        return new SimpleBakedModel(ImmutableList.of(), faces, true, false, still, ItemCameraTransforms.DEFAULT, ItemOverrideList.NONE) {
+            @Override
+            public java.util.List<legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.BakedQuad> getQuads(
+                    legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState block, EnumFacing side, long rand) {
+                return block == null && side == EnumFacing.SOUTH ? item : ImmutableList.of();
+            }
+        };
+    }
+
+    /** BakedFluid.buildQuads without a state: x and u from {0, 1, 1, 0}, y and v from {0, 0, 1, 1}, z 0, turned up. */
+    private legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.BakedQuad itemQuad(VertexFormat format, java.util.Optional<TRSRTransformation> transform,
+            TextureAtlasSprite still) {
+        int color = fluid == null ? 0xFFFFFFFF : fluid.getColor();
+        var builder = new legacyconnector.v1_12_2.net.minecraftforge.client.model.pipeline.UnpackedBakedQuad.Builder(format);
+        builder.setQuadOrientation(EnumFacing.UP);
+        builder.setTexture(still);
+        builder.setQuadTint(0);
+        for (int i = 0; i < 4; i++) {
+            float x = i == 1 || i == 2 ? 1 : 0, y = i > 1 ? 1 : 0;
+            var pos = new javax.vecmath.Vector4f(x, y, 0, 1);
+            if (transform.isPresent() && !transform.get().isIdentity()) transform.get().transformPosition(pos);
+            var elements = format.getElements();
+            for (int e = 0; e < elements.size(); e++) {
+                switch (elements.get(e).getUsage()) {
+                    case POSITION -> builder.put(e, pos.x, pos.y, pos.z, 1);
+                    case COLOR -> builder.put(e, (color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, (color >>> 24) / 255F);
+                    case UV -> {
+                        if (elements.get(e).getIndex() == 0) builder.put(e, still.getInterpolatedU(x * 16), still.getInterpolatedV(y * 16), 0, 1);
+                        else builder.put(e);
+                    }
+                    case NORMAL -> builder.put(e, 0, 1, 0, 0);
+                    default -> builder.put(e);
+                }
+            }
+        }
+        return builder.build();
     }
 
     @Override

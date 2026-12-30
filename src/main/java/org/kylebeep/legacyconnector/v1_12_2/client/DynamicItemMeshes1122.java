@@ -75,6 +75,15 @@ final class DynamicItemMeshes1122 {
         return out;
     }
 
+    /** The item form of a fluid's model: one flat quad of the still texture in the fluid's colour. */
+    static java.util.Optional<BakedModel> fluidItem(String name) {
+        var fluid = legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidRegistry.getFluid(name);
+        if (fluid == null) return java.util.Optional.empty();
+        var model = new legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelFluid(fluid);
+        return java.util.Optional.of(Models1122.modern(model.bake(model.getDefaultState(),
+                legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.DefaultVertexFormats.ITEM, ModelLoader.defaultTextureGetter())));
+    }
+
     private static final class View extends BakedModelWrapper<BakedModel> {
         private final legacyconnector.v1_12_2.net.minecraft.client.renderer.ItemMeshDefinition mesh;
         private final ItemOverrides overrides = new ItemOverrides() {
@@ -84,8 +93,15 @@ final class DynamicItemMeshes1122 {
                 // A legacy mesh (or another model's override) can route back to this model.
                 if (!resolving.add(View.this)) return originalModel;
                 try {
-                    var location = mesh.getModelLocation(Stacks1122.fromModern(stack));
-                    if (location != null) {
+                    var legacy = Stacks1122.fromModern(stack);
+                    var location = mesh.getModelLocation(legacy);
+                    String fluid = location == null || named.containsKey(location.toString()) ? null : fluidOf(location);
+                    if (fluid != null) {
+                        // a fluid's block state (Thermal Foundation's fluid#cryotheum) is drawn by the fluid renderer, its model has no faces
+                        if (location.equals(ModelLoader.mcc$model(legacy.getItem(), legacy.getMetadata()))) return originalModel;
+                        var other = fluids.computeIfAbsent(fluid, DynamicItemMeshes1122::fluidItem);
+                        if (other.isPresent()) return other.get();
+                    } else if (location != null) {
                         var manager = Minecraft.getInstance().getModelManager();
                         var selected = select(location);
                         if (selected != null && selected != manager.getMissingModel() && selected != View.this && selected != originalModel) {
@@ -104,6 +120,9 @@ final class DynamicItemMeshes1122 {
         };
 
         private final Map<String, BakedModel> named;
+        /** The fluid of each location the mesh returned, "" for none: read from the blockstate file once. */
+        private final Map<String, String> fluidNames = new java.util.concurrent.ConcurrentHashMap<>();
+        private final Map<String, java.util.Optional<BakedModel>> fluids = new java.util.concurrent.ConcurrentHashMap<>();
         /** Null: any location. Else the only locations this view selects (put in the event, no registered variant); the generated model does the rest. */
         private final java.util.Set<String> only;
 
@@ -131,6 +150,14 @@ final class DynamicItemMeshes1122 {
                 if (model != null && model != manager.getMissingModel()) return model;
             }
             return null;
+        }
+
+        private String fluidOf(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation location) {
+            String name = fluidNames.computeIfAbsent(location.toString(), k -> {
+                String fluid = org.kylebeep.legacyconnector.v1_12_2.Assets1122.fluidOfItemLocation(location);
+                return fluid == null ? "" : fluid;
+            });
+            return name.isEmpty() ? null : name;
         }
 
         @Override
