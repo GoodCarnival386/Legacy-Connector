@@ -86,8 +86,10 @@ public final class ChosenPacks {
     }
 
     static Optional<byte[]> current(ResourceManager game, ResourceLocation id, boolean building) throws IOException {
-        Resource answer = game.getResource(id).orElse(null);
-        if (building) {
+        Resource answer = null;
+        if (!building) {
+            answer = game.getResource(id).orElse(null);
+        } else {
             Found found = find(id);
             if (found != null) return Optional.of(found.bytes());
             List<Resource> stack = game.getResourceStack(id); // lowest pack first

@@ -69,6 +69,59 @@ class CurrentPacksTest {
         assertEquals("vanilla", new String(ChosenPacks.current(before, FILE, true).orElseThrow(), StandardCharsets.UTF_8));
     }
 
+    /** A file no other pack has goes with its pack. */
+    @Test
+    void whatOnlyARemovedPackHasIsGoneWhileThePacksAreOpened() throws Exception {
+        var before = new MultiPackResourceManager(PackType.CLIENT_RESOURCES, List.of(pack("file/old")));
+        ChosenPacks.replace(List.of());
+        assertEquals("file/old", text(before.getResource(FILE).orElseThrow().open()));
+        assertEquals(Optional.empty(), ChosenPacks.current(before, FILE, true));
+        assertEquals("file/old", new String(ChosenPacks.current(before, FILE, false).orElseThrow(), StandardCharsets.UTF_8));
+    }
+
+    /** 1.12.2's resource manager: the animation beside a picture that stays belonged to the pack that was taken out. */
+    @Test
+    void theAnimationOfARemovedPackIsGoneToo() throws Exception {
+        pack("file/old");
+        Files.move(dir.resolve("file_old/assets/somemod/textures/a.png"), dir.resolve("file_old/assets/somemod/textures/a.png.mcmeta"));
+        Files.writeString(dir.resolve("file_old/assets/somemod/textures/a.png.mcmeta"), "{\"animation\":{\"frametime\":7}}");
+        var old = new PathPackResources(new PackLocationInfo("file/old", Component.literal("old"), PackSource.DEFAULT, Optional.empty()), dir.resolve("file_old"));
+        var before = new MultiPackResourceManager(PackType.CLIENT_RESOURCES, List.of(pack("vanilla"), old));
+        var instance = net.neoforged.fml.ModList.class.getDeclaredField("INSTANCE");
+        instance.setAccessible(true);
+        Object mods = instance.get(null);
+        try (var game = new RunningGame()) {
+            Allocated.set(game.minecraft, Minecraft.class, "resourceManager", new ReloadableResourceManager(PackType.CLIENT_RESOURCES) {
+                @Override
+                public Optional<Resource> getResource(ResourceLocation id) {
+                    return before.getResource(id);
+                }
+
+                @Override
+                public List<Resource> getResourceStack(ResourceLocation id) {
+                    return before.getResourceStack(id);
+                }
+            });
+            instance.set(null, null);
+            net.neoforged.fml.ModList.of(List.of(), List.of());
+            var meta = new boolean[1];
+            Runnable ask = () -> {
+                try (var read = new legacyconnector.v1_12_2.net.minecraft.client.resources.SimpleReloadableResourceManager(null)
+                        .getResource(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("somemod", "textures/a.png"))) {
+                    meta[0] = read.hasMetadata();
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            };
+            ask.run();
+            assertEquals(true, meta[0], "the running game still has the pack");
+            GeneratedPack.whileBuilding(ask);
+            assertEquals(false, meta[0]);
+        } finally {
+            instance.set(null, mods);
+        }
+    }
+
     /** In the running game its own manager is right, also about a pack that is in no list of packs. */
     @Test
     void outsideABuildTheGamesManagerAnswers() throws Exception {

@@ -126,4 +126,84 @@ class SheetArtTest {
         plain.values().forEach(NativeImage::close);
         made.values().forEach(NativeImage::close);
     }
+
+    /** The enchanting table's sheet and those of Beta. */
+    @Test
+    void theOtherOldSheetsGrowToo() throws Exception {
+        Set<String> larger = Set.of("container/enchanting_table/level_1", "container/furnace/lit_progress", "widget/button", "hud/heart/full");
+        var plain = new java.util.HashMap<String, NativeImage>();
+        with(1, Set.of(), () -> {
+            for (String name : SHEETS) plain.put(name, sheet(name));
+        });
+        for (String name : SHEETS) assertEquals(256, plain.get(name).getWidth(), name);
+        try (NativeImage own = own(ResourceLocation.withDefaultNamespace("textures/gui/sprites/container/enchanting_table/level_2.png"))) {
+            for (int y = 0; y < own.getHeight(); y++) for (int x = 0; x < own.getWidth(); x++) assertEquals(own.getPixelRGBA(x, y), plain.get("enchanting").getPixelRGBA(16 + x, 223 + y));
+        }
+        with(2, larger, () -> {
+            for (String name : SHEETS) try (NativeImage sheet = sheet(name)) {
+                same(plain.get(name), sheet, 2, name);
+            }
+        });
+        plain.values().forEach(NativeImage::close);
+    }
+
+    private static final String[] SHEETS = {"enchanting", "/gui/furnace.png", "/gui/gui.png", "/gui/icons.png"};
+
+    private static NativeImage sheet(String name) throws Exception {
+        if (name.equals("enchanting")) {
+            var made = new NativeImage[1];
+            try (AutoCloseable sheets = ComposedSheets.forTests((at, image) -> made[0] = image)) {
+                org.kylebeep.legacyconnector.v1_7_10.client.LegacyEnchantingSheet.location();
+            }
+            return made[0];
+        }
+        var out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(org.kylebeep.legacyconnector.vb1_7_3.client.ClientGuiB173.guiSheet(name), "png", out);
+        return NativeImage.read(new ByteArrayInputStream(out.toByteArray()));
+    }
+
+    /** A game whose packs hold one picture with its .mcmeta for one sprite, and nothing else. */
+    private static NativeImage button(NativeImage image, String meta) throws Exception {
+        var sheet = new NativeImage[1];
+        byte[] png = image.asByteArray();
+        try (RunningGame game = new RunningGame()) {
+            Allocated.set(game.minecraft, Minecraft.class, "vanillaPackResources", vanilla);
+            Allocated.set(game.minecraft, Minecraft.class, "resourceManager", new ReloadableResourceManager(PackType.CLIENT_RESOURCES) {
+                @Override
+                public Optional<Resource> getResource(ResourceLocation file) {
+                    return Optional.of(new Resource(vanilla, () -> new ByteArrayInputStream(png),
+                            () -> net.minecraft.server.packs.resources.ResourceMetadata.fromJsonStream(new ByteArrayInputStream(meta.getBytes(java.nio.charset.StandardCharsets.UTF_8)))));
+                }
+            });
+            sheet[0] = SheetArt.compose(256, 256, 1, art -> art.put("widget/button", 0, 66));
+        }
+        return sheet[0];
+    }
+
+    /** A pack may draw a button as a small picture whose edges stay and whose middle repeats. */
+    @Test
+    void aSmallButtonIsSpreadAsTheGameSpreadsIt() throws Exception {
+        try (NativeImage small = new NativeImage(20, 20, false)) {
+            for (int y = 0; y < 20; y++) for (int x = 0; x < 20; x++) small.setPixelRGBA(x, y, 0xFF000000 | x << 8 | y);
+            try (NativeImage sheet = button(small, "{\"gui\":{\"scaling\":{\"type\":\"nine_slice\",\"width\":20,\"height\":20,\"border\":3}}}")) {
+                assertEquals(256, sheet.getWidth());
+                for (int y = 0; y < 20; y++) for (int x = 0; x < 200; x++) {
+                    int from = x < 3 ? x : x >= 197 ? x - 180 : 3 + (x - 3) % 14;
+                    assertEquals(0xFF000000 | from << 8 | y, sheet.getPixelRGBA(x, 66 + y), x + "," + y);
+                }
+            }
+        }
+    }
+
+    /** Only an animation is a strip of frames; the rest of a tall picture belongs to it. */
+    @Test
+    void onlyAnAnimationIsCutToItsFirstFrame() throws Exception {
+        try (NativeImage tall = new NativeImage(200, 40, false)) {
+            for (int y = 0; y < 40; y++) for (int x = 0; x < 200; x++) tall.setPixelRGBA(x, y, 0xFF000000 | y);
+            try (NativeImage whole = button(tall, "{}"); NativeImage first = button(tall, "{\"animation\":{\"height\":20}}")) {
+                assertEquals(0xFF000000 | 38, whole.getPixelRGBA(0, 66 + 19));
+                assertEquals(0xFF000000 | 19, first.getPixelRGBA(0, 66 + 19));
+            }
+        }
+    }
 }

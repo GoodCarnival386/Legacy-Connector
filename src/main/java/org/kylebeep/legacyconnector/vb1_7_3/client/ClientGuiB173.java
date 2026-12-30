@@ -401,33 +401,28 @@ public final class ClientGuiB173 implements GuiDrawB173.Sink {
 
     private static BufferedImage vanillaSheet(String path) {
         return switch (path) {
-            case "/gui/furnace.png" -> {
-                BufferedImage sheet = sheet(vanilla("textures/gui/container/furnace.png"));
-                paste(sheet, vanilla("textures/gui/sprites/container/furnace/lit_progress.png"), 176, 0);
-                paste(sheet, vanilla("textures/gui/sprites/container/furnace/burn_progress.png"), 176, 14);
-                yield sheet;
-            }
-            case "/gui/gui.png" -> {
-                BufferedImage sheet = sheet(null);
-                paste(sheet, vanilla("textures/gui/sprites/widget/button_disabled.png"), 0, 46);
-                paste(sheet, vanilla("textures/gui/sprites/widget/button.png"), 0, 66);
-                paste(sheet, vanilla("textures/gui/sprites/widget/button_highlighted.png"), 0, 86);
-                yield sheet;
-            }
-            case "/gui/icons.png" -> {
-                // Beta's HUD sheet, cut from the modern HUD sprites at the cells original code reads
-                BufferedImage sheet = sheet(null);
-                paste(sheet, vanilla("textures/gui/sprites/hud/crosshair.png"), 0, 0);
-                paste(sheet, vanilla("textures/gui/sprites/hud/heart/container.png"), 16, 0);
-                paste(sheet, vanilla("textures/gui/sprites/hud/heart/full.png"), 52, 0);
-                paste(sheet, vanilla("textures/gui/sprites/hud/heart/half.png"), 61, 0);
-                paste(sheet, vanilla("textures/gui/sprites/hud/armor_empty.png"), 16, 9);
-                paste(sheet, vanilla("textures/gui/sprites/hud/armor_half.png"), 25, 9);
-                paste(sheet, vanilla("textures/gui/sprites/hud/armor_full.png"), 34, 9);
-                paste(sheet, vanilla("textures/gui/sprites/hud/air.png"), 16, 18);
-                paste(sheet, vanilla("textures/gui/sprites/hud/air_bursting.png"), 25, 18);
-                yield sheet;
-            }
+            case "/gui/furnace.png" -> sheet(art -> {
+                art.putTexture("textures/gui/container/furnace.png", 0, 0);
+                art.put("container/furnace/lit_progress", 176, 0);
+                art.put("container/furnace/burn_progress", 176, 14);
+            });
+            case "/gui/gui.png" -> sheet(art -> {
+                art.put("widget/button_disabled", 0, 46);
+                art.put("widget/button", 0, 66);
+                art.put("widget/button_highlighted", 0, 86);
+            });
+            // Beta's HUD sheet, cut from the modern HUD sprites at the cells original code reads
+            case "/gui/icons.png" -> sheet(art -> {
+                art.put("hud/crosshair", 0, 0);
+                art.put("hud/heart/container", 16, 0);
+                art.put("hud/heart/full", 52, 0);
+                art.put("hud/heart/half", 61, 0);
+                art.put("hud/armor_empty", 16, 9);
+                art.put("hud/armor_half", 25, 9);
+                art.put("hud/armor_full", 34, 9);
+                art.put("hud/air", 16, 18);
+                art.put("hud/air_bursting", 25, 18);
+            });
             case "/gui/container.png" -> vanilla("textures/gui/container/generic_54.png");
             case "/gui/crafting.png" -> vanilla("textures/gui/container/crafting_table.png");
             case "/gui/trap.png" -> vanilla("textures/gui/container/dispenser.png");
@@ -462,20 +457,15 @@ public final class ClientGuiB173 implements GuiDrawB173.Sink {
         }
     }
 
-    /** A 256x256 sheet holding {@code base} at its top left corner. */
-    private static BufferedImage sheet(BufferedImage base) {
-        BufferedImage sheet = new BufferedImage(256, 256, BufferedImage.TYPE_INT_ARGB);
-        paste(sheet, base, 0, 0);
-        return sheet;
-    }
-
-    private static void paste(BufferedImage sheet, BufferedImage part, int x, int y) {
-        if (part == null) return;
-        var g = sheet.createGraphics();
-        try {
-            g.drawImage(part, x, y, null);
-        } finally {
-            g.dispose();
+    /** A sheet of 256x256, or as many times that as the chosen packs draw larger. */
+    private static BufferedImage sheet(java.util.function.Consumer<org.kylebeep.legacyconnector.core.client.SheetArt> places) {
+        try (NativeImage sheet = org.kylebeep.legacyconnector.core.client.SheetArt.composeEarly(256, 256, places)) {
+            BufferedImage out = new BufferedImage(sheet.getWidth(), sheet.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            for (int y = 0; y < sheet.getHeight(); y++) for (int x = 0; x < sheet.getWidth(); x++) {
+                int abgr = sheet.getPixelRGBA(x, y);
+                out.setRGB(x, y, (abgr & 0xFF00FF00) | ((abgr >> 16) & 0xFF) | ((abgr & 0xFF) << 16));
+            }
+            return out;
         }
     }
 }
