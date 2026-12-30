@@ -537,7 +537,7 @@
     "TargetingHiddenHookMixin",
     "ServerLevelLegacySleepFlagMixin",
     "LivingEntityHostedBedMixin",
-    "LivingEntityBodyYawMixin",
+    "LivingEntityBodyYawMixin", "LivingEntityHurtBy1710Mixin", "AbstractMinecartTouchedMixin",
     "EntityGetterSolidBoxesMixin",
     "ServerLevelSleepHookMixin",
     "ServerLevelSleepStatusAccess",

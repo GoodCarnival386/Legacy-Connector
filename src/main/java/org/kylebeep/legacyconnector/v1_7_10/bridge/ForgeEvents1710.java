@@ -75,13 +75,11 @@ public final class ForgeEvents1710 {
 
         game.addListener(EventPriority.LOW, (net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent e) -> {
             if (!wants(legacyconnector.v1_7_10.net.minecraftforge.event.FuelBurnTimeEvent.class) || e.getItemStack().isEmpty()) return;
-            var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.FuelBurnTimeEvent(ItemStack.mcc$wrap(e.getItemStack()));
-            legacy.burnTime = e.getBurnTime();
-            forge().post(legacy);
-            if (legacy.getResult() == Event.Result.ALLOW) e.setBurnTime(Math.max(0, legacy.burnTime));
-            else if (legacy.getResult() == Event.Result.DENY) e.setBurnTime(0);
+            int burns = legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.getFuelBurnTime(ItemStack.mcc$wrap(e.getItemStack()));
+            if (burns >= 0) e.setBurnTime(burns); // below zero the game's own time counts
         });
 
+        GameAsks1710.register(game);
         game.addListener(BrewEvents1710::before);
         game.addListener(BrewEvents1710::after);
 
@@ -237,8 +235,8 @@ public final class ForgeEvents1710 {
             if (e.isCanceled() || !wants(legacyconnector.v1_7_10.net.minecraftforge.event.entity.living.LivingSetAttackTargetEvent.class)) return;
             if (!(EntityBridge.wrap(e.getEntity()) instanceof EntityLivingBase living)) return;
             var target = e.getNewAboutToBeSetTarget() == null ? null : EntityBridge.wrap(e.getNewAboutToBeSetTarget());
-            forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.entity.living.LivingSetAttackTargetEvent(living,
-                    target instanceof EntityLivingBase t ? t : null));
+            org.kylebeep.legacyconnector.core.AttackTargets.tell(e, () -> forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.entity.living.LivingSetAttackTargetEvent(living,
+                    target instanceof EntityLivingBase t ? t : null)));
         });
 
         game.addListener((net.neoforged.neoforge.event.entity.living.MobDespawnEvent e) -> {
