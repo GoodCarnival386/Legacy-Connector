@@ -132,7 +132,7 @@ public final class ConfigManager {
         try {
             if (instance == null) sync(cfg, cls, cat);
             else syncInstance(cfg, instance, cat);
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (ReflectiveOperationException | RuntimeException | NoClassDefFoundError e) {
             LOG.warn("Could not sync the config of {}: {}", cls.getName(), e.toString());
         }
         if (cfg.hasChanged()) cfg.save();
@@ -193,7 +193,7 @@ public final class ConfigManager {
                     if (holder != null) syncInstance(cfg, holder, childCategory(category, key));
                 }
                 if (!categoryObject) remember(cls, f, null);
-            } catch (ReflectiveOperationException | RuntimeException e) {
+            } catch (ReflectiveOperationException | RuntimeException | NoClassDefFoundError e) {
                 LOG.warn("Could not sync the config field {}: {}", f, e.toString());
             }
         }
