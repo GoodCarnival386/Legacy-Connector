@@ -26,7 +26,8 @@ cmd /difficulty normal
 cmd /time set midnight
 cmd /gamemode survival
 cmd /clear @s
-cmd /kill @e[type=whisperwoods:wisp]
+# slimes and other monsters that came before the rule would hit the player too
+cmd /kill @e[type=!minecraft:player]
 cmd /effect give @s minecraft:night_vision 600 0 true
 cmd /tp @s 0.5 -60 0.5 0 15
 wait 60
@@ -83,7 +84,8 @@ serverexpect ^SLOT3 empty=true$ :: 'SLOT3 empty='+server.getPlayerList().getPlay
 wait 40
 js (function(){WW.seen.clear();WW.ambient=0;WW.attack=0;WW.burst=0;WW.live=0;return 'RESET';})()
 wait 10
-expect ^ambient=[0-9]+ attack=0 burst=0 err=$ :: 'ambient='+WW.ambient+' attack='+WW.attack+' burst='+WW.burst+' err='+WW.err
+# the ghost light and the lit block make small wisps of their own at every frame (4 and 1, in their renderers); no ring yet
+expect ^ambient=[0-9]+ attack=[1-9][0-9]* burst=0 err=$ :: 'ambient='+WW.ambient+' attack='+WW.attack+' burst='+WW.burst+' err='+WW.err
 slot 4
 # a real right click on the block in the crosshair, so that the picture follows within a few ticks (useat waits 15): the ring grows half a block a tick
 button 1 2
