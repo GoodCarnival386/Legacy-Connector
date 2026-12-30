@@ -44,15 +44,28 @@ public final class DeferredGenWrites {
      * A write that is not a plain block: a block entity to fill, a redstone update, a Beta interception write (which has a saved record of its own), or
      * a block over such a one. Plain blocks and metadata changes are packed in {@link Waiting#blocks}.
      */
-    private record Write(BlockPos pos, BlockState state, int meta, Consumer<BlockEntity> attach, boolean intercepted, long durable, Tick tick) {
+    private record Write(BlockPos pos, BlockState state, int meta, Consumer<BlockEntity> attach, boolean intercepted, long durable, Tick tick, Spawn spawn) {
+        Write(BlockPos pos, BlockState state, int meta, Consumer<BlockEntity> attach, boolean intercepted, long durable, Tick tick) {
+            this(pos, state, meta, attach, intercepted, durable, tick, null);
+        }
+
         Write(BlockPos pos, BlockState state, int meta, Consumer<BlockEntity> attach, boolean intercepted, long durable) {
-            this(pos, state, meta, attach, intercepted, durable, null);
+            this(pos, state, meta, attach, intercepted, durable, null, null);
         }
 
         Write(BlockPos pos, BlockState state, int meta) {
-            this(pos, state, meta, null, false, 0);
+            this(pos, state, meta, null, false, 0, null, null);
         }
     }
+
+    /** An entity a generator spawned, as the chunk saves it; {@code bytes} is what it takes of the queue. */
+    private record Spawn(net.minecraft.nbt.CompoundTag tag, int bytes) {}
+
+    /** {@link Write#meta} of a waiting entity: it places nothing. */
+    private static final int SPAWNED_ENTITY = -5;
+    private static final int MAX_ENTITY_BYTES = 256 << 10;
+    /** Chunks that are loaded while their entities are not yet: looked at once a tick, never by a task that queues itself again. */
+    private static final Map<ServerLevel, java.util.Set<Long>> ENTITIES_LATE = new ConcurrentHashMap<>();
 
     /** A tick a generator asked for, of a block or a fluid. */
     private record Tick(Object type, int delay, TickPriority priority) {
@@ -107,7 +120,9 @@ public final class DeferredGenWrites {
         }
 
         int bytes() {
-            return 160 + blocks.bytes() + others.size() * 72 + (told == null ? 0 : 64 + told.size() * 40);
+            int entities = 0;
+            for (Write o : others) if (o.spawn != null) entities += o.spawn.bytes();
+            return 160 + blocks.bytes() + others.size() * 72 + entities + (told == null ? 0 : 64 + told.size() * 40);
         }
 
         boolean isEmpty() {
@@ -538,7 +553,7 @@ public final class DeferredGenWrites {
                     BLOCKS.decrementAndGet();
                     OWN.decrementAndGet(source);
                 }
-                gone[0] |= w.others.removeIf(o -> o.durable == 0 && !o.intercepted && o.pos.equals(pos) && others.add(o));
+                gone[0] |= w.others.removeIf(o -> o.spawn == null && o.durable == 0 && !o.intercepted && o.pos.equals(pos) && others.add(o));
                 if (gone[0]) charge(w, w.isEmpty());
                 return w.isEmpty() ? null : w;
             }
@@ -642,6 +657,79 @@ public final class DeferredGenWrites {
         add(level, new Write(pos.immutable(), null, SCHEDULED_TICK, null, false, 0, new Tick(blockOrFluid, delay, priority)));
     }
 
+    /** Whether an entity spawned here must wait: the region may not write its chunk, which may be finished and then drops it. */
+    public static boolean beyond(net.minecraft.world.level.LevelAccessor target, net.minecraft.world.entity.Entity entity) {
+        return target instanceof net.minecraft.server.level.WorldGenRegion region && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.preview(region)
+                && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.writable(region, entity.getBlockX() >> 4, entity.getBlockZ() >> 4);
+    }
+
+    /** Takes over an entity {@link #beyond} the region; answers as the region's {@code addFreshEntity}. */
+    public static boolean entity(net.minecraft.server.level.WorldGenRegion region, net.minecraft.world.entity.Entity entity) {
+        if (entity instanceof net.minecraft.world.entity.Mob mob && mob.isSpawnCancelled()) return false;
+        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.oldLand(region, entity.blockPosition())) return true; // goes with its blocks
+        Run run = RUN.get();
+        if (run != null) run.top().spawns.add(new Spawning(region.getLevel(), entity));
+        else snapshot(region.getLevel(), entity);
+        return true;
+    }
+
+    private record Spawning(ServerLevel level, net.minecraft.world.entity.Entity entity) {}
+
+    private static void snapshot(ServerLevel level, net.minecraft.world.entity.Entity entity) {
+        try {
+            if (entity.isRemoved() || entity.isPassenger()) return; // a rider is saved inside its vehicle
+            var tag = new net.minecraft.nbt.CompoundTag();
+            if (!entity.save(tag) || !entity(level, tag)) LOG.warn("A generated entity past its chunks could not be kept: {}", entity);
+        } catch (RuntimeException e) {
+            LOG.warn("A generated entity past its chunks could not be saved: {}", entity.getClass().getName(), e);
+        }
+    }
+
+    static boolean entity(ServerLevel level, net.minecraft.nbt.CompoundTag tag) {
+        var at = tag.getList("Pos", 6);
+        if (at.size() != 3) return false;
+        int bytes = tag.sizeInBytes();
+        if (bytes > MAX_ENTITY_BYTES || BYTES.get() + bytes > MAX_BYTES) return false;
+        add(level, new Write(BlockPos.containing(at.getDouble(0), at.getDouble(1), at.getDouble(2)), null, SPAWNED_ENTITY, null, false, 0, null, new Spawn(tag, bytes)));
+        return true;
+    }
+
+    /** Whether an entity waits for the position (tests). */
+    public static boolean entityWaits(ServerLevel level, BlockPos pos) {
+        Run run = RUN.get();
+        var all = new java.util.ArrayList<Waiting>();
+        if (run != null) for (Layer layer : run.layers) {
+            for (Spawning s : layer.spawns) if (s.level() == level && s.entity().blockPosition().equals(pos)) return true;
+            all.add(layer.get(level, key(pos)));
+        }
+        Map<Long, Waiting> byChunk = PENDING.get(level);
+        if (byChunk != null) all.add(byChunk.get(key(pos)));
+        for (Waiting w : all) {
+            if (w == null) continue;
+            synchronized (w) {
+                for (Write o : w.others) if (o.spawn != null && o.pos.equals(pos)) return true;
+            }
+        }
+        return false;
+    }
+
+    static net.minecraft.nbt.ListTag entityList(ServerLevel level) {
+        var out = new net.minecraft.nbt.ListTag();
+        Map<Long, Waiting> byChunk = PENDING.get(level);
+        if (byChunk != null) byChunk.forEach((key, w) -> {
+            synchronized (w) {
+                for (Write o : w.others) if (o.spawn != null) out.add(o.spawn.tag().copy());
+            }
+        });
+        return out;
+    }
+
+    static int restoreEntities(ServerLevel level, net.minecraft.nbt.ListTag list) {
+        int n = 0;
+        for (int i = 0; i < list.size(); i++) if (entity(level, list.getCompound(i))) n++;
+        return n;
+    }
+
     /** Whether a tick waits for the position (tests). */
     public static boolean tickWaits(ServerLevel level, BlockPos pos) {
         var all = new java.util.ArrayList<Waiting>();
@@ -735,6 +823,7 @@ public final class DeferredGenWrites {
     private static final class Layer {
         final Map<ServerLevel, Map<Long, Waiting>> chunks = new java.util.LinkedHashMap<>();
         final java.util.ArrayList<Cleared> cleared = new java.util.ArrayList<>(0);
+        final java.util.ArrayList<Spawning> spawns = new java.util.ArrayList<>(0);
 
         Waiting get(ServerLevel level, long key) {
             Map<Long, Waiting> byChunk = chunks.get(level);
@@ -764,6 +853,7 @@ public final class DeferredGenWrites {
         if (!run.layers.isEmpty()) {
             Layer outer = run.top();
             outer.cleared.addAll(done.cleared);
+            outer.spawns.addAll(done.spawns);
             done.chunks.forEach((level, byChunk) -> byChunk.forEach((key, w) -> {
                 Waiting into = outer.get(level, key);
                 if (into == null) {
@@ -785,6 +875,7 @@ public final class DeferredGenWrites {
                 return true;
             });
         }));
+        done.spawns.forEach(s -> snapshot(s.level(), s.entity())); // as they are now that the generator is done with them
         dropped(run.name, run.dropped);
         resaveEntities(run);
     }
@@ -861,6 +952,7 @@ public final class DeferredGenWrites {
                 }
             }));
             layer.chunks.clear();
+            layer.spawns.clear();
         }
         for (int i = run.layers.size() - 1; i >= Math.max(mark, 0); i--) {
             var cleared = run.layers.get(i).cleared;
@@ -1031,7 +1123,8 @@ public final class DeferredGenWrites {
             var tiles = tileContents(level);
             var redstone = redstoneUpdates(level);
             var ticks = tickList(level);
-            if (data.isEmpty() && told.isEmpty() && tiles.isEmpty() && redstone.length == 0 && ticks.isEmpty()) {
+            var entities = entityList(level);
+            if (data.isEmpty() && told.isEmpty() && tiles.isEmpty() && redstone.length == 0 && ticks.isEmpty() && entities.isEmpty()) {
                 // a level nothing was restored or saved for (one that is unloaded already) knows nothing about the file: it stays
                 if (last != null || RESTORED.contains(level)) java.nio.file.Files.deleteIfExists(f);
                 SAVED.put(level, version);
@@ -1047,6 +1140,7 @@ public final class DeferredGenWrites {
             if (!tiles.isEmpty()) tag.put("tiles", tiles);
             if (redstone.length > 0) tag.putLongArray("redstone", redstone);
             if (!ticks.isEmpty()) tag.put("ticks", ticks);
+            if (!entities.isEmpty()) tag.put("entities", entities);
             if (!told.isEmpty()) tag.putIntArray("told", told.toIntArray());
             java.nio.file.Files.createDirectories(f.getParent());
             net.minecraft.nbt.NbtIo.writeCompressed(tag, f);
@@ -1086,6 +1180,7 @@ public final class DeferredGenWrites {
                 n++;
             }
             n += restoreTicks(level, tag.getList("ticks", 10));
+            n += restoreEntities(level, tag.getList("entities", 10));
             n += eachTold(tag.getIntArray("told"), palette, (pos, from) -> updateWhenLoaded(level, pos, from));
             SAVED.put(level, VERSION.get());
             LOG.info("Restored {} pending legacy generation writes of {}", n, level.dimension().location());
@@ -1182,6 +1277,18 @@ public final class DeferredGenWrites {
         });
     }
 
+    private static void lateEntities(ServerLevel level) {
+        var keys = ENTITIES_LATE.get(level);
+        if (keys == null || keys.isEmpty()) return;
+        for (long key : java.util.List.copyOf(keys)) {
+            if (level.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key)) == null) keys.remove(key); // its load brings it back
+            else if (level.areEntitiesLoaded(key)) {
+                keys.remove(key);
+                apply(level, key);
+            }
+        }
+    }
+
     private static synchronized void listen() {
         if (listening) return;
         listening = true;
@@ -1191,6 +1298,9 @@ public final class DeferredGenWrites {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> {
             if (!(e.getLevel() instanceof ServerLevel level) || !(e.getChunk() instanceof LevelChunk chunk)) return;
             arrived(level, chunk.getPos().toLong());
+        });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
+            if (e.getLevel() instanceof ServerLevel level) lateEntities(level);
         });
         // a chunk that went out of reach and came back before it was unloaded is loaded without a load event: the game keeps it finished
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkTicketLevelUpdatedEvent e) -> {
@@ -1202,6 +1312,7 @@ public final class DeferredGenWrites {
                 TILES.remove(level);
                 ATTACHES.remove(level);
                 NEIGHBOURS.remove(level);
+                ENTITIES_LATE.remove(level);
                 Map<Long, Waiting> dropped = PENDING.remove(level);
                 if (dropped == null) return;
                 if (!dropped.isEmpty()) LOG.info("Generated writes of {} that still wait for their chunk: inChunks={}{} (held: their chunk was loaded, land beside it was not)",
@@ -1263,6 +1374,12 @@ public final class DeferredGenWrites {
             }
             if (w.tick != null) {
                 w.tick.schedule(region, w.pos);
+                continue;
+            }
+            if (w.spawn != null) {
+                if (region.getChunk(chunkX, chunkZ) instanceof net.minecraft.world.level.chunk.ProtoChunk proto
+                        && !(proto instanceof net.minecraft.world.level.chunk.ImposterProtoChunk)) proto.addEntity(w.spawn.tag().copy());
+                else queue(level, w, key);
                 continue;
             }
             if(w.durable!=0){if(!applyIntercepted(level,region,w))retain(level,w,key);continue;}
@@ -1509,9 +1626,21 @@ public final class DeferredGenWrites {
                 // an update reads around the block that stands there, and nothing else depends on it
                 int reach = w.state != null ? WaitingBlockReach.of(w.state.getBlock())
                         : update ? WaitingBlockReach.of(level.getBlockState(w.pos).getBlock()) : WaitingBlockReach.LEAST;
-                if (waits.contains(w.pos) || packedWaits(level, key, w.pos) || waitsForNeighbour(level, w.pos, key, reach)) {
+                if (waits.contains(w.pos) || packedWaits(level, key, w.pos) || w.spawn != null && packedWaits(level, key, w.pos.below())
+                        || waitsForNeighbour(level, w.pos, key, reach)) {
                     again.add(w);
-                    if (!update && w.tick == null) waits.add(w.pos);
+                    if (!update && w.tick == null && w.spawn == null) waits.add(w.pos);
+                    continue;
+                }
+                if (w.spawn != null) {
+                    if (!level.areEntitiesLoaded(key)) {
+                        again.add(w);
+                        ENTITIES_LATE.computeIfAbsent(level, l -> ConcurrentHashMap.newKeySet()).add(key);
+                        continue;
+                    }
+                    var made = net.minecraft.world.entity.EntityType.loadEntityRecursive(w.spawn.tag(), level, Function.identity());
+                    if (made != null) level.tryAddFreshEntityWithPassengers(made);
+                    else LOG.warn("A generated entity at {} could not be made again", w.pos);
                     continue;
                 }
                 if (w.tick != null) {

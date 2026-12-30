@@ -89,6 +89,11 @@ final class LateRegion extends WorldGenRegion {
         if (!waits(pos, fluid, delay, priority)) super.scheduleTick(pos, fluid, delay, priority);
     }
 
+    @Override
+    public boolean addFreshEntity(net.minecraft.world.entity.Entity entity) {
+        return DeferredGenWrites.beyond(this, entity) ? DeferredGenWrites.entity(this, entity) : super.addFreshEntity(entity);
+    }
+
     /** A chunk beside the centre that the running step does not hold can be at any stage: it is handed out as it is, where the region would throw. */
     @Override
     public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean load) {

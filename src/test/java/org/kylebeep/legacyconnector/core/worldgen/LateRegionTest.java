@@ -27,6 +27,36 @@ class LateRegionTest {
         if (Block.BLOCK_STATE_REGISTRY.getId(state) < 0) Block.BLOCK_STATE_REGISTRY.add(state);
     }
 
+    /** A finished chunk hands generation a stand-in that takes no entity: one spawned there was lost. */
+    @Test
+    void anEntityForAChunkTheStepDoesNotHoldWaits() throws Exception {
+        var held = GenRegionForTests.empty();
+        var region = Allocated.of(LateRegion.class);
+        Allocated.set(region, LateRegion.class, "held", held);
+        Allocated.set(region, WorldGenRegion.class, "cache", held.cache);
+        Allocated.set(region, WorldGenRegion.class, "generatingStep", held.generatingStep);
+        Allocated.set(region, WorldGenRegion.class, "center", held.getChunk(-1, 0));
+        Allocated.set(region, WorldGenRegion.class, "level", held.getLevel());
+        BlockPos at = new BlockPos(-20, 70, 5);
+        var near = Allocated.standingFor(new Object(), new BlockPos(-3, 70, 5));
+        var beyond = Allocated.standingFor(new Object(), at);
+        assertFalse(DeferredGenWrites.beyond(region, near), "a chunk the step holds takes it at once");
+        DeferredGenWrites.dropped(() -> {
+            assertTrue(region.addFreshEntity(beyond));
+            assertTrue(((net.minecraft.world.level.chunk.ProtoChunk) held.getChunk(-2, 0)).getEntities().isEmpty(), "nothing goes into the chunk itself");
+            assertTrue(DeferredGenWrites.entityWaits(held.getLevel(), at));
+        });
+        assertFalse(DeferredGenWrites.entityWaits(held.getLevel(), at), "it goes with the step that is undone");
+    }
+
+    /** A plain region, its own chunk's step: two chunks off the chunk may be finished. */
+    @Test
+    void anEntityTwoChunksOffWaits() throws Exception {
+        var held = GenRegionForTests.readable(); // a step that reaches eight chunks, as the features step
+        assertFalse(DeferredGenWrites.beyond(held, Allocated.standingFor(new Object(), new BlockPos(20, 70, 5))));
+        assertTrue(DeferredGenWrites.beyond(held, Allocated.standingFor(new Object(), new BlockPos(40, 70, 5))));
+    }
+
     /** A finished chunk hands generation tick lists that take nothing: a tick asked for there was lost. */
     @Test
     void aTickForAChunkTheStepDoesNotHoldWaits() throws Exception {
