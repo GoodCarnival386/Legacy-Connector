@@ -2036,7 +2036,14 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // 1.7.10 had a chunk with its terrain or none. A generation region also names chunks up to eight away that hold nothing yet: a generator that spreads
         // block by block until the next chunk is missing (a sheet of stone along the rock faces) went on there over the predicted terrain, which has no
         // surface, caves or reshaping of a mod, and its blocks stood in the air and the water once the real terrain was made.
-        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.madeForPopulation(region, x >> 4, z >> 4);
+        GenerationReads reads = mcc$reads;
+        if (reads != null && !reads.mine()) reads = null;
+        if (reads != null && reads.exists(x, z)) return true;
+        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
+            boolean made = org.kylebeep.legacyconnector.core.worldgen.RegionChunks.madeForPopulation(region, x >> 4, z >> 4);
+            if (made && reads != null) reads.rememberExists(x, z);
+            return made;
+        }
         return mcc$hasChunkAt(pos(x, y, z));
     }
 
@@ -2394,6 +2401,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      */
     public int getActualHeight() {
         int provided = mcc$get$provider(this).getActualHeight();
+        GenerationReads reads = mcc$reads;
+        if (reads != null && reads.mine()) return provided; // on a generation region, which has the old range; generators ask in their innermost loop
         if (mcc$legacyRange(lvl())) return provided;
         return provided >= 256 && !mcc$get$provider(this).hasNoSky ? getHeight() : provided;
     }
