@@ -133,6 +133,38 @@ class ItemlessBlocks1710Test {
         assertFalse(hasItem(hidden, sold));
     }
 
+    /**
+     * The other side of the rule. RedPower 2 passes its frame to {@code ModLoader.registerBlock(block)} and its machines to
+     * {@code registerBlock(block, itemClass)}, the machines without a name of their own; other mods wrote their item into {@code Item.itemsList}.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"1.4.7", "1.5.2", "1.6.4"})
+    void whatAModRegisteredOrGaveAnItemStaysListed(String version) throws Exception {
+        mod(version, "itemhad" + version.replace(".", ""));
+        CreativeTabs tab = new CreativeTabs("itemhad" + version);
+        Block frame = new Rock().setBlockName("rpframe").setCreativeTab(tab), machine = new Rock().setCreativeTab(tab), written = new Rock().setBlockName("written").setCreativeTab(tab);
+        Ids.claimBlock(frame, 953);
+        Ids.claimBlock(machine, 954);
+        Ids.claimBlock(written, 955);
+        legacyconnector.v1_6_4.net.minecraft.src.ModLoader.registerBlock(frame);
+        legacyconnector.v1_6_4.net.minecraft.src.ModLoader.registerBlock(machine, NamesItsKinds.class);
+        Item own = new ItemBlock(written);
+        Ids.itemsList()[955] = own;
+        LoadController.mcc$setActive(null);
+        BlockBridge.registerImplicit();
+
+        var listed = CreativeTabBridge.contents(tab);
+        var hidden = TechnicalItems.unnamed();
+        for (Block block : List.of(frame, machine, written)) {
+            Item item = Item.getItemFromBlock(block);
+            assertNotNull(item, block.getUnlocalizedName());
+            assertFalse(BlockBridge.hadNoItem(item), block.getUnlocalizedName());
+            assertTrue(hasItem(listed, block), block.getUnlocalizedName());
+            assertFalse(hasItem(hidden, block), block.getUnlocalizedName());
+        }
+        assertSame(own, Item.getItemFromBlock(written), "the item the mod wrote is the block's item");
+    }
+
     private static Language language(Map<String, String> keys) {
         return new Language() {
             @Override public String getOrDefault(String key, String fallback) { return keys.getOrDefault(key, fallback); }
