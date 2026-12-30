@@ -106,6 +106,11 @@ public final class Leftovers1144 {
     private static final java.util.Map<net.minecraft.server.level.ServerLevel, java.util.List<Object>> TELEPORTERS =
             new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
+    static {
+        // weak keys alone keep the entry: a teleporter holds the world it was made for
+        org.kylebeep.legacyconnector.core.LevelReleases.onLevelUnload(level -> TELEPORTERS.remove(level));
+    }
+
     /**
      * {@code world.customTeleporters} of 1.14.4: the teleporters a world ticked to drop old portal positions. A mod's teleporter (MCreator's portals)
      * adds itself there in its constructor; 1.21.1 keeps portal positions in the points of interest, so the list is only kept.
