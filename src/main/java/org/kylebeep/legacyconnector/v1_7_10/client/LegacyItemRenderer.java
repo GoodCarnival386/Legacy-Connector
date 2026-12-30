@@ -534,7 +534,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
      * The mod sprite sheet a pre-1.6 stack names (its item's texture file, or its block's for a block item): Forge bound it before the item renderer ran,
      * and 1.4.7 face renderers take tile indices of it. Null for 1.6.4/1.7.10 items and the vanilla sheets (no sheet is bound then, and a stale one must not stay).
      */
-    private static String ownSheet(ItemStack view) {
+    static String ownSheet(ItemStack view) {
         var item = view.getItem();
         String sheet = item.getTextureFile();
         if (isModSheet(sheet)) return sheet;

@@ -150,6 +150,47 @@ class DroppedItemLook1710Test {
         assertFalse(LegacyItemRenderer.drawDropped(dropped(), 0, new PoseStack(), null, 0));
     }
 
+    /** A 1.4.7 renderer draws tile numbers of the item's own sheet: binding the item atlas first must not lose it. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aRendererOfTileNumbersHasItsSheet() throws ReflectiveOperationException {
+        var cut = org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.class.getDeclaredField("CUT");
+        cut.setAccessible(true);
+        var known = (java.util.Map<String, Boolean>) cut.get(null);
+        String sheet = "/somemod/items.png";
+        Item numbered = new Item() {
+            @Override public String getTextureFile() { return sheet; }
+        };
+        List<String> sheets = new ArrayList<>();
+        MinecraftForgeClient.registerItemRenderer(numbered, new IItemRenderer() {
+            @Override public boolean handleRenderType(ItemStack stack, ItemRenderType type) { return true; }
+            @Override public boolean shouldUseRenderHelper(ItemRenderType type, ItemStack stack, ItemRendererHelper helper) { return false; }
+            @Override public void renderItem(ItemRenderType type, ItemStack stack, Object... d) { sheets.add(RenderContext.sheet()); }
+        });
+        known.put(sheet, true);
+        try {
+            var textures = org.kylebeep.legacyconnector.Allocated.of(Textures.class);
+            assertTrue(ForgeHooksClient.renderEntityItem(null, new ItemStack(numbered, 1, 0), 0, 0, new Random(), textures, null, 1));
+        } finally {
+            known.remove(sheet);
+            MinecraftForgeClient.registerItemRenderer(numbered, null);
+        }
+        assertEquals(List.of(sheet), sheets);
+        assertNull(RenderContext.sheet());
+    }
+
+    /** Binds as the texture manager does, without the game's. */
+    private static class Textures extends legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager {
+        Textures() {
+            super();
+        }
+
+        @Override
+        public void bindTexture(legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation location) {
+            RenderContext.setSheet(null);
+        }
+    }
+
     @Test
     void filtersComeBack() {
         assertArrayEquals(new int[] {9987, 9729}, filters(true, true));
