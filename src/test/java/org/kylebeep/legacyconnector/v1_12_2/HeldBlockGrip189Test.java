@@ -33,9 +33,9 @@ import org.kylebeep.legacyconnector.v1_8_9.bridge.HeldBlockGrip189;
  * A 1.8 block drawn by its tile entity renderer lies in the hand where 1.8 held it: every corner, from the arm on, against the steps of Minecraft 1.8.9's
  * LayerHeldItem, ItemRenderer.renderItem and RenderItem.renderItem.
  */
-class HeldBlockGrip189Test {
+public class HeldBlockGrip189Test {
     @BeforeAll
-    static void boot() throws Exception {
+    public static void boot() throws Exception {
         GameForTests.boot();
         TestComponents.bindLegacyMeta();
         TestComponents.bindForgeCaps1122();
@@ -144,9 +144,17 @@ class HeldBlockGrip189Test {
         }
     }
 
+    public interface Held {
+        void run(ItemStack stack) throws Exception;
+    }
+
+    /** Runs {@code test} with such a block's item of a 1.8 mod; this class's boot() comes first. */
+    public static void withOldBlock(Held test) throws Exception {
+        withMods(() -> test.run(stack("oldgrip:drawn", EnumBlockRenderType.ENTITYBLOCK_ANIMATED)));
+    }
+
     @SuppressWarnings("unchecked")
-    @Test
-    void onlyA18ModsBlockOfThatKindIsGripped() throws Exception {
+    private static void withMods(org.junit.jupiter.api.function.Executable test) throws Exception {
         Field list = LegacyMods.class.getDeclaredField("MODS");
         list.setAccessible(true);
         List<LegacyModRecord> mods = (List<LegacyModRecord>) list.get(null);
@@ -156,6 +164,21 @@ class HeldBlockGrip189Test {
             mods.clear();
             mods.add(mod("oldgrip", "1.8.9"));
             mods.add(mod("newgrip", null));
+            test.execute();
+        } catch (Exception | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new AssertionError(e);
+        } finally {
+            items.restore();
+            mods.clear();
+            mods.addAll(before);
+        }
+    }
+
+    @Test
+    void onlyA18ModsBlockOfThatKindIsGripped() throws Exception {
+        withMods(() -> {
             assertNotNull(HeldBlockGrip189.of(stack("oldgrip:machine", EnumBlockRenderType.ENTITYBLOCK_ANIMATED), HumanoidArm.RIGHT));
             theLayersStepsPutItAtTheSamePlace();
             assertNull(HeldBlockGrip189.of(stack("oldgrip:stone", EnumBlockRenderType.MODEL), HumanoidArm.RIGHT));
@@ -172,10 +195,6 @@ class HeldBlockGrip189Test {
             assertNull(HeldBlockGrip189.of(new ItemStack(new Legacy1122Item(brokenItem, 0, new net.minecraft.world.item.Item.Properties())), HumanoidArm.RIGHT));
             assertNull(HeldBlockGrip189.of(stack("newgrip:machine", EnumBlockRenderType.ENTITYBLOCK_ANIMATED), HumanoidArm.RIGHT));
             assertNull(HeldBlockGrip189.of(new ItemStack(net.minecraft.world.item.Items.CHEST), HumanoidArm.RIGHT));
-        } finally {
-            items.restore();
-            mods.clear();
-            mods.addAll(before);
-        }
+        });
     }
 }
