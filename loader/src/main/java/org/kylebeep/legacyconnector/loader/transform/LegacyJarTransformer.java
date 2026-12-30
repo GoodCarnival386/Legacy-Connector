@@ -819,9 +819,9 @@ public final class LegacyJarTransformer {
 
     /**
      * Copies of obfuscated vanilla classes a mod jar carries in its default package (Crafting Dead ships the reobfuscated ModelBiped,
-     * RenderPlayer and ThreadDownloadImageData$1 of its build): Forge's class loader read the game's own jar first, so the copy was never
-     * used. Dropping it lets the mod's references resolve to the vanilla class they name, as they did. Recognised by a notch name of the
-     * version whose SourceFile is the vanilla class's simple name.
+     * RenderPlayer and ThreadDownloadImageData$1 of its build). Its coremod put them in the place of the game's; here the game's renderer draws, so
+     * the copies are left out and the mod's references resolve to the vanilla class they name. What the copies did besides runs from
+     * {@code v1_6_4.compat.craftingdead.CraftingDeadPlayers}. Recognised by a notch name of the version whose SourceFile is the vanilla class's simple name.
      */
     static int dropBundledVanilla(Map<String, byte[]> classes, LegacyVersion version) {
         if (!version.numericIds()) return 0; // 1.7.10 has a notch table too (CoremodHookScan), but its mods are in SRG names

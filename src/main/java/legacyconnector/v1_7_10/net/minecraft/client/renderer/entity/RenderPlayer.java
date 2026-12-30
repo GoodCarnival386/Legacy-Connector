@@ -179,7 +179,7 @@ public class RenderPlayer extends RendererLivingEntity {
         for (ModelBiped m : models) {
             if (m == null) continue;
             m.heldItemRight = heldPose;
-            m.aimedBow = bow;
+            if (bow) m.aimedBow = true; // never taken back here: a RenderPlayerEvent.Pre handler may have set it
             m.isSneak = sneak;
         }
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.color3(org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.PLAYER_COLOR, 1.0F, 1.0F, 1.0F);
@@ -264,8 +264,13 @@ public class RenderPlayer extends RendererLivingEntity {
     private void mcc$renderCape(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer player, float partialTicks) {
         if (modelBipedMain == null || org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.pose() == null) return;
         if (!player.hasCape() || player.isInvisible() || player.getHideCape()) return;
-        if (!(player.mcc$entity instanceof net.minecraft.world.entity.player.Player p)) return;
         bindTexture(player.getLocationCape());
+        mcc$drawCape(player, partialTicks);
+    }
+
+    /** The cape alone, with the texture that is bound. */
+    public void mcc$drawCape(EntityPlayer player, float partialTicks) {
+        if (modelBipedMain == null || !(player.mcc$entity instanceof net.minecraft.world.entity.player.Player p)) return;
         org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.push();
         try {
             float pt = partialTicks;
