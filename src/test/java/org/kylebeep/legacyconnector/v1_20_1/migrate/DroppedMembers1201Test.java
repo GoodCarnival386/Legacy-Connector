@@ -231,6 +231,7 @@ class DroppedMembers1201Test {
         assertTrue(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(new AskedToo()));
         assertFalse(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(new Told()));
         assertTrue(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(Allocated.of(org.kylebeep.legacyconnector.v1_16_5.migrate.UseHoeEvent1165.class)));
+        assertTrue(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(new org.kylebeep.legacyconnector.v1_14_4.migrate.ConfigChangedEvent1144.OnConfigChangedEvent("a", null, false, false)));
         assertFalse(legacyconnector.v1_20_1.ForgeApi1201.eventHasResult(Allocated.of(org.kylebeep.legacyconnector.v1_16_5.migrate.PlayerVisibility1165.class)));
     }
 
