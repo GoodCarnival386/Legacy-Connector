@@ -101,10 +101,18 @@ public final class DeferredGenWrites {
         boolean handedOver;
         /** The one that has it, as found at the last load of the chunk. */
         java.lang.ref.WeakReference<BlockEntity> old;
+        /** The block that is to be swapped: the swap is off once another one stands there. Null when that is not known. */
+        final BlockState from;
 
-        Carried(net.minecraft.nbt.CompoundTag contents, boolean handedOver) {
+        Carried(BlockState from, net.minecraft.nbt.CompoundTag contents, boolean handedOver) {
+            this.from = from;
             this.contents = contents;
             this.handedOver = handedOver;
+        }
+
+        /** A mod may have put another machine or a chest there since: that one keeps its place and what it holds. */
+        boolean isFor(BlockState now) {
+            return from != null && sameBlock(from, now);
         }
     }
 
@@ -310,9 +318,12 @@ public final class DeferredGenWrites {
         return pendingState(level, pos) != null;
     }
 
-    /** What the tile entity on a block of {@link #whenLoadedAgain} holds: the block gets it when it is placed, and the one it replaces does not drop it. */
-    public static void tileWhenLoadedAgain(ServerLevel level, BlockPos pos, net.minecraft.nbt.CompoundTag contents) {
-        fill(level, pos.immutable(), contents, level.registryAccess(), new Carried(contents, false));
+    /**
+     * What the tile entity on a block of {@link #whenLoadedAgain} holds: the block gets it when it is placed, and the one it replaces, {@code from}, does not
+     * drop it.
+     */
+    public static void tileWhenLoadedAgain(ServerLevel level, BlockPos pos, BlockState from, net.minecraft.nbt.CompoundTag contents) {
+        fill(level, pos.immutable(), contents, level.registryAccess(), new Carried(from, contents, false));
     }
 
     private static void fill(ServerLevel level, BlockPos pos, net.minecraft.nbt.CompoundTag contents, net.minecraft.core.HolderLookup.Provider registries, Carried carried) {
@@ -341,6 +352,10 @@ public final class DeferredGenWrites {
         for (Write o : swapped) {
             Carried carried = ((Fill) o.attach).carried;
             try {
+                if (!carried.isFor(chunk.getBlockState(o.pos))) {
+                    drop(level, o.pos, false);
+                    continue;
+                }
                 BlockEntity old = chunk.getBlockEntity(o.pos);
                 carried.old = old == null ? null : new java.lang.ref.WeakReference<>(old);
                 if (old == null || carried.handedOver) continue;
@@ -358,8 +373,9 @@ public final class DeferredGenWrites {
     private static boolean takeOver(ServerLevel level, BlockPos pos) {
         Map<BlockPos, Consumer<BlockEntity>> attaches = ATTACHES.get(level);
         Carried carried = ((Fill) attaches.get(pos)).carried;
-        if (!carried.handedOver) return true;
-        BlockEntity old = level.getBlockEntity(pos);
+        boolean stands = carried.isFor(level.getBlockState(pos));
+        if (stands && !carried.handedOver) return true;
+        BlockEntity old = stands ? level.getBlockEntity(pos) : null;
         if (old == null || carried.old == null || carried.old.get() != old) {
             attaches.remove(pos); // the attach write that still waits finds itself replaced
             return false;
@@ -583,6 +599,11 @@ public final class DeferredGenWrites {
 
     /** A generator writes a block straight into a chunk: an older one that still waits for this position must not be placed over it later. */
     public static void overwritten(ServerLevel level, BlockPos pos) {
+        drop(level, pos, true);
+    }
+
+    /** Takes out what waits for the position; {@code undone}: a generator run that is given up brings it back. */
+    private static void drop(ServerLevel level, BlockPos pos, boolean undone) {
         Map<Long, Waiting> byChunk = PENDING.get(level);
         if (byChunk == null || byChunk.isEmpty()) return;
         long key = key(pos);
@@ -612,7 +633,7 @@ public final class DeferredGenWrites {
         Map<BlockPos, Consumer<BlockEntity>> attaches = ATTACHES.get(level);
         Consumer<BlockEntity> attach = attaches == null ? null : attaches.remove(pos);
         Run run = RUN.get();
-        if (run != null) run.top().cleared.add(new Cleared(level, pos.immutable(), was[0], was[1], others, tile, attach));
+        if (undone && run != null) run.top().cleared.add(new Cleared(level, pos.immutable(), was[0], was[1], others, tile, attach));
     }
 
     /**
@@ -1144,6 +1165,7 @@ public final class DeferredGenWrites {
             if (carried != null) {
                 entry.putBoolean("swap", true);
                 if (carried.handedOver) entry.putBoolean("handedOver", true);
+                if (carried.from != null) entry.put("from", net.minecraft.nbt.NbtUtils.writeBlockState(carried.from));
             }
             out.add(entry);
         });
@@ -1156,7 +1178,8 @@ public final class DeferredGenWrites {
             var pos = BlockPos.of(tiles.getCompound(i).getLong("pos"));
             var entry = tiles.getCompound(i);
             var contents = entry.getCompound("contents");
-            fill(level, pos, contents, registries, entry.getBoolean("swap") ? new Carried(contents, entry.getBoolean("handedOver")) : null);
+            BlockState from = entry.contains("from") ? net.minecraft.nbt.NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(), entry.getCompound("from")) : null;
+            fill(level, pos, contents, registries, entry.getBoolean("swap") ? new Carried(from, contents, entry.getBoolean("handedOver")) : null);
         }
         return tiles.size();
     }

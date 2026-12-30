@@ -120,6 +120,8 @@ public final class UnloadingChunk {
 
     /** Where the running callback put a tile entity on a block that is kept; null without any. */
     private static java.util.List<BlockPos> tilesSet;
+    /** The blocks the going chunk was saved with, where its tile entities set others ({@link #keeps}); null without any. */
+    private static java.util.Map<BlockPos, BlockState> replaced;
 
     /**
      * After a legacy mod put a tile entity into the world: one on a block of this chunk that waits for the next load ({@link #keeps}) waits with it. The mod
@@ -138,7 +140,8 @@ public final class UnloadingChunk {
         if (set == null || !(level instanceof ServerLevel server) || !(chunk instanceof LevelChunk going)) return;
         for (BlockPos at : set) {
             var tile = going.getBlockEntity(at);
-            if (tile != null) DeferredGenWrites.tileWhenLoadedAgain(server, at, tile.saveCustomOnly(server.registryAccess()));
+            BlockState from = replaced == null ? null : replaced.get(at);
+            if (tile != null && from != null) DeferredGenWrites.tileWhenLoadedAgain(server, at, from, tile.saveCustomOnly(server.registryAccess()));
         }
     }
 
@@ -180,6 +183,8 @@ public final class UnloadingChunk {
         long oldPos = pos;
         boolean oldAsking = asking, oldAnswered = answered;
         int oldEvent = event;
+        var oldReplaced = replaced;
+        replaced = null;
         level = ofLevel;
         pos = at;
         chunk = unloading;
@@ -195,6 +200,7 @@ public final class UnloadingChunk {
             asking = oldAsking;
             answered = oldAnswered;
             event = oldEvent;
+            replaced = oldReplaced;
             writer = oldWriter;
         }
     }
@@ -218,6 +224,8 @@ public final class UnloadingChunk {
     public static boolean keeps(LevelAccessor ofLevel, BlockPos at, BlockState state, int flags) {
         if (!leavingTile() || level != ofLevel || pos != ChunkPos.asLong(at) || !(ofLevel instanceof ServerLevel server) || !(chunk instanceof LevelChunk going)
                 || server.isOutsideBuildHeight(at) || going.getBlockState(at) == state) return false;
+        if (replaced == null) replaced = new java.util.HashMap<>(2);
+        replaced.putIfAbsent(at.immutable(), going.getBlockState(at));
         going.getSection(going.getSectionIndex(at.getY())).setBlockState(at.getX() & 15, at.getY() & 15, at.getZ() & 15, state);
         DeferredGenWrites.whenLoadedAgain(server, at, state);
         if ((flags & Block.UPDATE_NEIGHBORS) != 0) tellLater(server, at, state);

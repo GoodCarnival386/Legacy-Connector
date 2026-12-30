@@ -235,9 +235,14 @@ class TilesSwappedAtUnloadTest {
 
     /** The chunk comes back from its file: the old block and a new tile entity with what was saved before the unload. */
     private ChestBlockEntity comesBack(BlocksLevel in, String onDisk) throws ReflectiveOperationException {
-        var again = new ChestBlockEntity(IN, LIT);
+        return (ChestBlockEntity) comesBack(in, onDisk, LIT);
+    }
+
+    private net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity comesBack(BlocksLevel in, String onDisk, BlockState with) throws ReflectiveOperationException {
+        var again = with == LIT ? new ChestBlockEntity(IN, with) : new net.minecraft.world.level.block.entity.BarrelBlockEntity(IN, with);
         again.setLootTable(table(onDisk));
-        going.getSection(going.getSectionIndex(70)).setBlockState(3, 70 & 15, 5, LIT);
+        going.getSection(going.getSectionIndex(70)).setBlockState(3, 70 & 15, 5, with);
+        in.put(IN, with);
         Allocated.set(going, ChunkAccess.class, "blockEntities", new HashMap<>(Map.of(IN, again)));
         Allocated.set(going, LevelChunk.class, "level", in);
         in.madeTiles.put(IN, again);
@@ -295,5 +300,47 @@ class TilesSwappedAtUnloadTest {
         assertEquals(table("used"), back.getLootTable());
         load(next);
         holds(next, "used");
+    }
+
+    /** Another block with a block entity of its own. */
+    private static BlockState otherChest() {
+        return Blocks.BARREL.defaultBlockState();
+    }
+
+    private void staysAsItIs(BlocksLevel in, BlockEntity chest, String holds) throws Exception {
+        assertEquals(table(holds), ((net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) chest).getLootTable(), "nothing is handed to it");
+        load(in);
+        assertSame(otherChest(), in.getBlockState(IN));
+        assertSame(chest, in.getBlockEntity(IN));
+        assertEquals(List.of(), quiet, "it is not replaced");
+        assertEquals(false, DeferredGenWrites.waits(in, IN));
+        assertEquals(0, saved(in).size());
+    }
+
+    @Test
+    void anotherChestPutThereSinceStaysWhenTheChunkLoadsAgain() throws Exception {
+        swapsHolding("held");
+        comesBack(level, "on_disk");
+        staysAsItIs(level, comesBack(level, "others", otherChest()), "others");
+    }
+
+    @Test
+    void anotherChestPutThereSinceStaysAfterARestart() throws Exception {
+        swapsHolding("held");
+        comesBack(level, "on_disk");
+        var saved = saved(level);
+        var next = newLevel();
+        DeferredGenWrites.whenLoadedAgain(next, IN, OUT);
+        var restore = DeferredGenWrites.class.getDeclaredMethod("restoreTiles", ServerLevel.class, ListTag.class, HolderLookup.Provider.class);
+        restore.setAccessible(true);
+        restore.invoke(null, next, saved, next.registryAccess());
+        staysAsItIs(next, comesBack(next, "others", otherChest()), "others");
+    }
+
+    /** Before the contents were handed over at all. */
+    @Test
+    void anotherChestThereAtTheFirstLoadStays() throws Exception {
+        swapsHolding("held");
+        staysAsItIs(level, comesBack(level, "others", otherChest()), "others");
     }
 }
