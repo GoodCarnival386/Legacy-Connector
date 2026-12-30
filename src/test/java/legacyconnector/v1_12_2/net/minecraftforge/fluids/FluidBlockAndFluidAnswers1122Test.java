@@ -60,7 +60,12 @@ class FluidBlockAndFluidAnswers1122Test {
         var constructor = Fluid.class.getConstructor(String.class, ResourceLocation.class, ResourceLocation.class, ResourceLocation.class,
                 java.awt.Color.class);
         var colour = new java.awt.Color(0x12, 0x34, 0x56);
-        Fluid fluid = constructor.newInstance("answers_overlay_fluid", null, null, new ResourceLocation("testmod:overlay"), colour);
+        ResourceLocation still = new ResourceLocation("testmod:still"), flowing = new ResourceLocation("testmod:flowing"),
+                overlay = new ResourceLocation("testmod:overlay");
+        Fluid fluid = constructor.newInstance("answers_overlay_fluid", still, flowing, overlay, colour);
         assertEquals(colour.getRGB(), fluid.getColor());
+        assertSame(still, fluid.getStill());
+        assertSame(flowing, fluid.getFlowing());
+        assertSame(overlay, fluid.getOverlay());
     }
 }

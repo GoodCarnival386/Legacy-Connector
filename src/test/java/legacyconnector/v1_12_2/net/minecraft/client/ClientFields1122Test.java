@@ -38,6 +38,34 @@ class ClientFields1122Test {
         assertEquals(1, mc.getProfileProperties().size());
     }
 
+    /** 1.12: fillProfileProperties(session's profile, false), then putAll into the field, which is what is handed out. */
+    @Test
+    void anEmptyProfilePropertyMapIsFilledFromTheSessionService() throws Exception {
+        try (RunningGame game = new RunningGame()) {
+            var asked = new java.util.ArrayList<Object>();
+            var id = java.util.UUID.fromString("00000000-0000-0000-0000-000000000022");
+            Object service = java.lang.reflect.Proxy.newProxyInstance(com.mojang.authlib.minecraft.MinecraftSessionService.class.getClassLoader(),
+                    new Class<?>[] {com.mojang.authlib.minecraft.MinecraftSessionService.class}, (proxy, method, args) -> {
+                        if (!method.getName().equals("fetchProfile")) return null;
+                        asked.add(args[0]);
+                        asked.add(args[1]);
+                        var profile = new com.mojang.authlib.GameProfile(id, "tester");
+                        profile.getProperties().put("textures", new Property("textures", "fetched"));
+                        return new com.mojang.authlib.yggdrasil.ProfileResult(profile);
+                    });
+            Allocated.set(game.minecraft, net.minecraft.client.Minecraft.class, "minecraftSessionService", service);
+            Minecraft mc = Allocated.of(Minecraft.class);
+            PropertyMap map = new PropertyMap();
+            Allocated.set(mc, Minecraft.class, "profileProperties", map);
+            Allocated.set(mc, Minecraft.class, "session",
+                    new legacyconnector.v1_12_2.net.minecraft.util.Session("tester", id.toString(), "", "legacy"));
+
+            assertSame(map, mc.getProfileProperties());
+            assertEquals("fetched", map.get("textures").iterator().next().value());
+            assertEquals(java.util.List.of(id, false), asked);
+        }
+    }
+
     /** 1.12: a plain read of the manager made at startup. */
     @Test
     void theSearchTreeManagerIsOneObject() throws Exception {
@@ -97,14 +125,23 @@ class ClientFields1122Test {
         }
     }
 
-    /** 1.12: toastGui is a plain field, so what a mod writes there is what it reads. */
+    /**
+     * 1.12: toastGui is a plain field, so what a mod writes there is what it reads, and toasts for the game go to it. Writing null is the
+     * layer's own choice, not 1.12's: there the field then read null (and the next frame failed on it, so no mod leaves it so). The game's
+     * stack here is the modern toast manager behind {@code mcc$INSTANCE}, so null puts that one back instead.
+     */
     @Test
     void aModsToastStackIsReadBack() throws Exception {
         Minecraft mc = Allocated.of(Minecraft.class);
         GuiToast own = new GuiToast(null);
+        var toast = (legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.IToast) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(), new Class<?>[] {legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.IToast.class},
+                (proxy, method, args) -> method.getName().equals("equals") ? proxy == args[0] : null);
         try {
             Minecraft.mcc$set$toastGui(mc, own);
             assertSame(own, Minecraft.mcc$get$toastGui(mc));
+            GuiToast.mcc$INSTANCE.add(toast);
+            assertSame(toast, own.toastsQueue.peek());
         } finally {
             Minecraft.mcc$set$toastGui(mc, null);
         }

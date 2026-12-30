@@ -55,7 +55,7 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
 
     /** 1.12.2 set it from the render distance at the start of every world pass, so on the game's renderer it is always that. */
     public static float mcc$get$farPlaneDistance(EntityRenderer r) {
-        return r == instance ? net.minecraft.client.Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 : r.mcc$farPlaneDistance;
+        return r == instance ? net.minecraft.client.Minecraft.getInstance().options.renderDistance().get() * 16 : r.mcc$farPlaneDistance;
     }
 
     /** Without effect on the game's own renderer. */

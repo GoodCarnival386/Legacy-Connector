@@ -98,6 +98,22 @@ class ChunkQueue1122Test {
         }
     }
 
+    /** 1.12 without workers: a round also works off one waiting build, on the calling thread. */
+    @Test
+    void oneRoundBuildsOneWaitingChunk() throws Exception {
+        try (RunningGame game = new RunningGame()) {
+            ChunkRenderDispatcher dispatcher = new ChunkRenderDispatcher();
+            var first = new ChunkCompileTaskGenerator(ownChunk(), ChunkCompileTaskGenerator.Type.REBUILD_CHUNK, 0.0);
+            var second = new ChunkCompileTaskGenerator(ownChunk(), ChunkCompileTaskGenerator.Type.REBUILD_CHUNK, 0.0);
+            dispatcher.mcc$queue().add(first);
+            dispatcher.mcc$queue().add(second);
+            assertFalse(dispatcher.runChunkUploads(0L), "a build is no upload");
+            assertTrue(first.isFinished(), "without a view entity the worker ends the task it took");
+            assertFalse(second.isFinished());
+            assertEquals(1, dispatcher.mcc$queue().size());
+        }
+    }
+
     @Test
     void stoppingTheUpdatesFinishesTasksAndRunsUploads() throws Exception {
         try (RunningGame game = new RunningGame()) {
@@ -151,6 +167,35 @@ class ChunkQueue1122Test {
             ChunkCompileTaskGenerator made = RenderChunk.mcc$get$compileTask(chunk);
             assertEquals(ChunkCompileTaskGenerator.Status.DONE, made.getStatus());
             assertTrue(dispatcher.mcc$queue().isEmpty());
+        }
+    }
+
+    /** 1.12: with a view entity the chunk is built before updateChunkNow returns, from the entity's eyes. */
+    @Test
+    void anUpdateNowBuildsTheChunkBeforeItReturns() throws Exception {
+        try (RunningGame game = new RunningGame()) {
+            var item = Allocated.of(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem.class);
+            var viewer = Allocated.standingFor(item, net.minecraft.core.BlockPos.ZERO);
+            Allocated.set(viewer, net.minecraft.world.entity.Entity.class, "position", new net.minecraft.world.phys.Vec3(3.0, 64.0, 5.0));
+            var eyes = net.minecraft.world.entity.Entity.class.getDeclaredField("eyeHeight");
+            eyes.setAccessible(true);
+            eyes.setFloat(viewer, 1.5F);
+            item.mcc$entity = viewer;
+            legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$set$renderViewEntity(null, item);
+
+            var from = new java.util.ArrayList<Float>();
+            CompiledChunk built = new CompiledChunk();
+            RenderChunk chunk = new RenderChunk(null, null, 0) {
+                @Override
+                public void rebuildChunk(float x, float y, float z, ChunkCompileTaskGenerator generator) {
+                    java.util.Collections.addAll(from, x, y, z);
+                    generator.setCompiledChunk(built);
+                }
+            };
+            assertTrue(new ChunkRenderDispatcher().updateChunkNow(chunk));
+            assertEquals(java.util.List.of(3.0F, 65.5F, 5.0F), from);
+            assertEquals(ChunkCompileTaskGenerator.Status.DONE, RenderChunk.mcc$get$compileTask(chunk).getStatus());
+            assertSame(built, RenderChunk.mcc$get$compiledChunk(chunk));
         }
     }
 

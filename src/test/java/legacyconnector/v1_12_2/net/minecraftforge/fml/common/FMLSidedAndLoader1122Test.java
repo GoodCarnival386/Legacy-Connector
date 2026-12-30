@@ -2,7 +2,9 @@ package legacyconnector.v1_12_2.net.minecraftforge.fml.common;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
@@ -12,6 +14,7 @@ import net.neoforged.fml.loading.FMLPaths;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.GameForTests;
 
 /** FML's version lines, sided delegate and the loader's test and lookup methods. */
@@ -65,15 +68,39 @@ class FMLSidedAndLoader1122Test {
         assertEquals(lines.subList(1, lines.size()), handler.getBrandings(false));
     }
 
+    /** 1.12: the delegate on a client is FMLClientHandler's one object, which mods may cast. */
     @Test
     void theSidedDelegateIsTheClients() {
         var handler = FMLCommonHandler.instance();
         var side = handler.getSidedDelegate();
-        assertNotNull(side);
-        assertSame(side, handler.getSidedDelegate());
+        assertSame(legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.instance(), side);
         assertEquals(Side.CLIENT, side.getSide());
+        assertEquals("hello", handler.stripSpecialChars("\u00a7ahel\u0001lo"), "no colour codes, only characters of the font");
+        assertEquals(List.of(), side.getAdditionalBrandingInformation());
+        var cause = new IllegalStateException("cause");
+        var halt = assertThrows(RuntimeException.class, () -> side.haltGame("stopped by the test", cause));
+        assertEquals("stopped by the test", halt.getMessage());
+        assertSame(cause, halt.getCause());
         // without a window there is nothing to pump, and the call must still come back
         handler.processWindowMessages();
+    }
+
+    /** 1.12: the delegate's server is the running one, and there is none in the menus. */
+    @Test
+    void theSidedDelegatesServerIsTheRunningOne() throws Exception {
+        var current = net.neoforged.neoforge.server.ServerLifecycleHooks.class.getDeclaredField("currentServer");
+        current.setAccessible(true);
+        Object before = current.get(null);
+        var side = FMLCommonHandler.instance().getSidedDelegate();
+        try {
+            current.set(null, null);
+            assertNull(side.getServer());
+            current.set(null, Allocated.of(net.minecraft.server.dedicated.DedicatedServer.class));
+            assertNotNull(side.getServer());
+            assertSame(FMLCommonHandler.instance().getMinecraftServerInstance(), side.getServer());
+        } finally {
+            current.set(null, before);
+        }
     }
 
     @Test

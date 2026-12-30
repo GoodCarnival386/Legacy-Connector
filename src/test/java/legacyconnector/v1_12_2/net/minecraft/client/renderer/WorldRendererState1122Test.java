@@ -40,6 +40,26 @@ class WorldRendererState1122Test {
         assertEquals(before + 2, global.cloudTickCounter);
     }
 
+    /** 1.12: the game ticks its RenderGlobal once per client tick; mc.renderGlobal answers that count. */
+    @Test
+    void theGamesCloudCounterFollowsTheClientsTicks() throws Exception {
+        var field = RenderGlobal.class.getDeclaredField("instance");
+        field.setAccessible(true);
+        Object before = field.get(null);
+        field.set(null, renderGlobal());
+        try (RunningGame game = new RunningGame()) {
+            var level = Allocated.of(net.minecraft.client.renderer.LevelRenderer.class);
+            Allocated.set(game.minecraft, net.minecraft.client.Minecraft.class, "levelRenderer", level);
+            Minecraft client = Allocated.of(Minecraft.class);
+            Allocated.set(level, net.minecraft.client.renderer.LevelRenderer.class, "ticks", 41);
+            assertEquals(41, Minecraft.mcc$get$renderGlobal(client).cloudTickCounter);
+            Allocated.set(level, net.minecraft.client.renderer.LevelRenderer.class, "ticks", 57);
+            assertEquals(57, Minecraft.mcc$get$renderGlobal(client).cloudTickCounter);
+        } finally {
+            field.set(null, before);
+        }
+    }
+
     /** 1.12: no chunk waits here and none waits in the dispatcher. */
     @Test
     void aWaitingChunkIsAChunkUpdate() throws Exception {
@@ -72,20 +92,39 @@ class WorldRendererState1122Test {
         }
     }
 
-    /** 1.12: doPolygonOffset(-1, -10) and the offset switched on. */
+    /**
+     * 1.12: blend DST_COLOR/SRC_COLOR (alpha ONE/ZERO), white at half alpha, doPolygonOffset(-1, -10) and the offset on, alpha test
+     * "greater than 0.1", and one matrix pushed.
+     */
     @Test
-    void cracksAreDrawnWithTheOldPolygonOffset() {
+    void cracksAreDrawnInTheOldState() {
         RenderGlobal global = renderGlobal();
-        RenderContext.beginWorld(new com.mojang.blaze3d.vertex.PoseStack(), type -> null, 0, OverlayTexture.NO_OVERLAY);
+        var pose = new com.mojang.blaze3d.vertex.PoseStack();
+        RenderContext.beginWorld(pose, type -> null, 0, OverlayTexture.NO_OVERLAY);
         try {
+            GlStateManager.disableBlend();
+            GlStateManager.disableAlpha();
+            GlStateManager.color(0.0F, 0.0F, 0.0F, 1.0F);
+            assertTrue(pose.clear());
             global.preRenderDamagedBlocks();
             try {
+                assertEquals(GlStateManager.DestFactor.SRC_COLOR.factor, GlStateManager.blendState.dstFactor);
+                assertEquals(GlStateManager.SourceFactor.DST_COLOR.factor, GlStateManager.blendState.srcFactor);
+                assertEquals(GlStateManager.SourceFactor.ONE.factor, GlStateManager.blendState.srcFactorAlpha);
+                assertEquals(GlStateManager.DestFactor.ZERO.factor, GlStateManager.blendState.dstFactorAlpha);
+                assertTrue(GlStateManager.blendState.blend.currentState);
+                org.junit.jupiter.api.Assertions.assertArrayEquals(new float[] {1.0F, 1.0F, 1.0F, 0.5F}, GlStateManager.mcc$color());
                 assertEquals(-1.0F, GlStateManager.polygonOffsetState.factor);
                 assertEquals(-10.0F, GlStateManager.polygonOffsetState.units);
                 assertTrue(GlStateManager.polygonOffsetState.polygonOffsetFill.currentState);
+                assertEquals(516, GlStateManager.alphaState.func);
+                assertEquals(0.1F, GlStateManager.alphaState.ref);
+                assertTrue(GlStateManager.alphaState.alphaTest.currentState);
+                assertFalse(pose.clear(), "a matrix is pushed");
             } finally {
                 global.postRenderDamagedBlocks();
             }
+            assertTrue(pose.clear(), "exactly the one matrix is popped again");
         } finally {
             RenderContext.end();
         }

@@ -105,27 +105,22 @@ public class FMLCommonHandler {
         return legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer.mcc$instance();
     }
 
-    /** FML's per-side handler; its server is the one the shim wraps (the modern server once it runs, the game directory before). */
+    /**
+     * The side's handler, FML's client handler on a client as in 1.12 (FML gave out the object itself). Its {@code getServer()} is
+     * {@link #getMinecraftServerInstance}.
+     */
     public IFMLSidedHandler getSidedDelegate() {
-        return SIDED;
+        return FMLEnvironment.dist.isClient() ? ClientSide.handler() : SERVER_SIDE;
     }
 
-    private static final IFMLSidedHandler SIDED = new IFMLSidedHandler() {
-        @Override
-        public legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer getServer() {
-            return INSTANCE.getMinecraftServerInstance();
+    /** Apart, so a dedicated server never links the client handler. */
+    private static final class ClientSide {
+        static IFMLSidedHandler handler() {
+            return legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.instance();
         }
+    }
 
-        @Override
-        public void processWindowMessages() {
-            if (FMLEnvironment.dist.isClient()) ClientThread.pumpWindow();
-        }
-
-        @Override
-        public String stripSpecialChars(String message) {
-            return FMLEnvironment.dist.isClient() ? org.kylebeep.legacyconnector.core.FontChars.strip(message) : message;
-        }
-    };
+    private static final IFMLSidedHandler SERVER_SIDE = () -> INSTANCE.getMinecraftServerInstance();
 
     /** For a mod that waits on the client's thread: keeps the window from being taken for a hung program. */
     public void processWindowMessages() {
@@ -147,12 +142,6 @@ public class FMLCommonHandler {
     private static final class ClientThread {
         static legacyconnector.v1_12_2.net.minecraft.util.IThreadListener get() {
             return legacyconnector.v1_12_2.net.minecraft.util.IThreadListener.mcc$of(net.minecraft.client.Minecraft.getInstance());
-        }
-
-        /** As FML: on Windows only (it marks a window that does not answer as hung). GLFW allows it on the window's own thread only. */
-        static void pumpWindow() {
-            var mc = net.minecraft.client.Minecraft.getInstance();
-            if (mc != null && mc.isSameThread() && net.minecraft.Util.getPlatform() == net.minecraft.Util.OS.WINDOWS) org.lwjgl.glfw.GLFW.glfwPollEvents();
         }
     }
 

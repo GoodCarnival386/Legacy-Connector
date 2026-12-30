@@ -20,7 +20,7 @@ class CameraFields1122Test {
         legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft(); // the shim client is made before any stand-in game
     }
 
-    /** 1.12: farPlaneDistance = render distance in chunks times 16. */
+    /** 1.12: farPlaneDistance = the client's own render distance setting times 16, also on a server that sends fewer chunks. */
     @Test
     void theGamesFarPlaneIsSixteenBlocksPerChunkOfRenderDistance() throws Exception {
         var field = EntityRenderer.class.getDeclaredField("instance");
@@ -32,6 +32,8 @@ class CameraFields1122Test {
             var distance = Allocated.of(net.minecraft.client.OptionInstance.class);
             Allocated.set(distance, net.minecraft.client.OptionInstance.class, "value", 12);
             Allocated.set(game.minecraft.options, net.minecraft.client.Options.class, "renderDistance", distance);
+            assertEquals(192.0F, EntityRenderer.mcc$get$farPlaneDistance(renderer));
+            game.minecraft.options.setServerRenderDistance(4);
             assertEquals(192.0F, EntityRenderer.mcc$get$farPlaneDistance(renderer));
         } finally {
             field.set(null, before);

@@ -19,5 +19,6 @@ class RegisterEventName1122Test {
         var event = new RegistryEvent.Register<Item>(name, registry);
         assertSame(name, event.getName());
         assertSame(registry, event.getRegistry());
+        assertSame(Item.class, event.getGenericType(), "which @SubscribeEvent handlers run depends on it");
     }
 }

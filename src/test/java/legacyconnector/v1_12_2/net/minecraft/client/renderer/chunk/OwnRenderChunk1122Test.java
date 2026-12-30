@@ -48,13 +48,15 @@ class OwnRenderChunk1122Test {
         assertSame(world, new RenderChunk(world, null, 0).getWorld());
     }
 
-    /** 1.12: scaled by 1.000001 about the chunk's middle. */
+    /** 1.12: setPosition makes the chunk's matrix, scaled by 1.000001 about its middle; multModelviewMatrix multiplies by it. */
     @Test
     void theModelviewMatrixGrowsTheChunkAboutItsMiddle() {
         var pose = new com.mojang.blaze3d.vertex.PoseStack();
         RenderContext.beginWorld(pose, type -> null, 0, OverlayTexture.NO_OVERLAY);
         try {
-            new RenderChunk(null, null, 0).multModelviewMatrix();
+            RenderChunk chunk = new RenderChunk(null, null, 0);
+            chunk.setPosition(0, 0, 0);
+            chunk.multModelviewMatrix();
             var matrix = pose.last().pose();
             assertEquals(1.000001F, matrix.m00());
             assertEquals(1.000001F, matrix.m11());

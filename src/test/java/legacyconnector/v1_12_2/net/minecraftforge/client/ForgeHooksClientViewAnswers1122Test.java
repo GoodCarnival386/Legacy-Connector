@@ -141,7 +141,7 @@ public class ForgeHooksClientViewAnswers1122Test {
     }
 
     /** A block's mod model that wants smooth light only in the state it is asked about. */
-    private static final class Cracked implements IBakedModel {
+    private static class Cracked implements IBakedModel {
         final List<IBlockState> asked = new ArrayList<>();
         final TextureAtlasSprite particle;
         final IBlockState lit;
@@ -198,6 +198,55 @@ public class ForgeHooksClientViewAnswers1122Test {
         assertSame(model.particle, damaged.getParticleTexture());
         assertFalse(damaged.isGui3d());
         assertFalse(damaged.isBuiltInRenderer());
+    }
+
+    private static TextureAtlasSprite spriteAt(float minU, float maxU, float minV, float maxV) throws ReflectiveOperationException {
+        var sprite = Allocated.of(TextureAtlasSprite.class);
+        String[] names = {"minU", "maxU", "minV", "maxV"};
+        float[] values = {minU, maxU, minV, maxV};
+        for (int i = 0; i < names.length; i++) {
+            var field = TextureAtlasSprite.class.getDeclaredField(names[i]);
+            field.setAccessible(true);
+            field.setFloat(sprite, values[i]);
+        }
+        return sprite;
+    }
+
+    /** A face of the whole sprite, in the item vertex format: seven ints a vertex, u and v at the fifth and sixth. */
+    private static BakedQuad wholeSprite(TextureAtlasSprite sprite) {
+        int[] data = new int[28];
+        float[][] uv = {{sprite.getMinU(), sprite.getMinV()}, {sprite.getMinU(), sprite.getMaxV()},
+                {sprite.getMaxU(), sprite.getMaxV()}, {sprite.getMaxU(), sprite.getMinV()}};
+        for (int i = 0; i < 4; i++) {
+            data[i * 7 + 4] = Float.floatToRawIntBits(uv[i][0]);
+            data[i * 7 + 5] = Float.floatToRawIntBits(uv[i][1]);
+        }
+        return new BakedQuad(data, -1, EnumFacing.UP, sprite);
+    }
+
+    /** Every quad of the model, one of a side and one unculled, comes back drawn with the crack texture at the same spot of it. */
+    @Test
+    void theDamageModelsQuadsWearTheCrackTexture() throws Exception {
+        TextureAtlasSprite own = spriteAt(0.25F, 0.5F, 0.125F, 0.25F), cracks = spriteAt(0.5F, 0.75F, 0.5F, 0.625F);
+        BakedQuad side = wholeSprite(own), loose = wholeSprite(own);
+        IBlockState extended = Blocks.DIRT.getDefaultState();
+        var model = new Cracked(own, extended) {
+            @Override public List<BakedQuad> getQuads(IBlockState state, EnumFacing facing, long rand) {
+                return facing == EnumFacing.UP ? List.of(side) : facing == null ? List.of(loose) : List.of();
+            }
+        };
+
+        var damaged = ForgeHooksClient.getDamageModel(model, cracks, extendingTo(extended).getDefaultState(), null, BlockPos.ORIGIN);
+
+        var quads = new ArrayList<BakedQuad>(damaged.getQuads(extended, EnumFacing.UP, 0L));
+        quads.addAll(damaged.getQuads(extended, null, 0L));
+        assertEquals(2, quads.size());
+        int[] expected = wholeSprite(cracks).getVertexData();
+        for (BakedQuad quad : quads) {
+            assertSame(cracks, quad.getSprite());
+            org.junit.jupiter.api.Assertions.assertArrayEquals(expected, quad.getVertexData());
+        }
+        org.junit.jupiter.api.Assertions.assertArrayEquals(wholeSprite(own).getVertexData(), side.getVertexData(), "the model's own quad stays as it was");
     }
 
     /** Forge's builder asks {@code isAmbientOcclusion(state)} with the extended state, not the form without one. */

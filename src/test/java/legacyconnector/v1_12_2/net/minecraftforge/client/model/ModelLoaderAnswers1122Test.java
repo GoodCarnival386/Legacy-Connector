@@ -2,7 +2,6 @@ package legacyconnector.v1_12_2.net.minecraftforge.client.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,7 +55,14 @@ class ModelLoaderAnswers1122Test {
     void aModelAtAnyMetadataIsAVariantName() throws Exception {
         var item = new Item();
         ModelLoader.setCustomModelResourceLocation(item, 40, new ModelResourceLocation("testmod:gem_high", "inventory"));
-        assertTrue(Allocated.of(ModelLoader.class).getVariantNames(item).contains("testmod:gem_high#inventory"));
+        assertEquals(List.of("testmod:gem_high#inventory"), Allocated.of(ModelLoader.class).getVariantNames(item));
+    }
+
+    /** An item nothing was registered for has its registry name as its one variant. */
+    @Test
+    void anItemWithoutVariantsHasItsRegistryName() throws Exception {
+        var apple = legacyconnector.v1_12_2.net.minecraft.init.Items.APPLE;
+        assertEquals(List.of("minecraft:apple"), Allocated.of(ModelLoader.class).getVariantNames(apple));
     }
 
     @Test
