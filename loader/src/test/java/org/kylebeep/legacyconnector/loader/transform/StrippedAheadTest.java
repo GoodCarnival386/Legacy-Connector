@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.loader.transform;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
@@ -301,5 +302,25 @@ class StrippedAheadTest {
             magic.sourceVersion = version == LegacyVersion.V1_4_7 ? LegacyVersion.V1_2_5 : null;
             assertEquals(Set.of(), transformer(new ShimIndex(new HashMap<>())).strippedAhead(List.of(magic)).stripped(magic, CrossFillTable.NONE, handler), version.id());
         }
+    }
+
+    /** A class whose code cannot be read stays as it is and stops nothing: the translation reports it later. */
+    @Test
+    void aClassWithUnreadableCodeIsLeftAsItIs() throws IOException {
+        byte[] handler = cls("magic/Magic", w -> {
+            method(w, Opcodes.ACC_PUBLIC, "onPage", "(L" + GONE + ";)V", m -> {});
+            method(w, Opcodes.ACC_PUBLIC, "broken", "()V", m -> {
+                m.visitIntInsn(Opcodes.SIPUSH, 0x5A5B);
+                m.visitInsn(Opcodes.POP);
+            });
+        });
+        LegacyJar magic = jar("magic.jar", LegacyVersion.V1_12_2, "magic", "magic.Magic", Map.of("magic/Magic.class", handler));
+        StrippedAhead ahead = transformer(new ShimIndex(new HashMap<>())).strippedAhead(List.of(magic));
+        assertEquals(Set.of("onPage(L" + GONE + ";)V"), ahead.stripped(magic, CrossFillTable.NONE, handler));
+        byte[] unreadable = handler.clone();
+        int at = 0;
+        while ((unreadable[at] & 0xFF) != Opcodes.SIPUSH || unreadable[at + 1] != 0x5A || unreadable[at + 2] != 0x5B) at++;
+        unreadable[at] = (byte) 0xFD; // no instruction has this number
+        assertSame(unreadable, ahead.kept(magic, CrossFillTable.NONE, unreadable));
     }
 }

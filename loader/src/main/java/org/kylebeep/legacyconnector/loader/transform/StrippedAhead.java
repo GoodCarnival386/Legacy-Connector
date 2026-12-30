@@ -99,14 +99,18 @@ public final class StrippedAhead {
     byte[] kept(LegacyJar jar, CrossFillTable fills, byte[] bytes) {
         Set<String> stripped = stripped(jar, fills, bytes);
         if (stripped.isEmpty()) return bytes;
-        ClassWriter out = new ClassWriter(0);
-        new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9, out) {
-            @Override
-            public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
-                return stripped.contains(name + desc) ? null : super.visitMethod(access, name, desc, signature, exceptions);
-            }
-        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        return out.toByteArray();
+        try {
+            ClassWriter out = new ClassWriter(0);
+            new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9, out) {
+                @Override
+                public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
+                    return stripped.contains(name + desc) ? null : super.visitMethod(access, name, desc, signature, exceptions);
+                }
+            }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            return out.toByteArray();
+        } catch (RuntimeException e) {
+            return bytes; // code that cannot be read: all of it counts, and the translation reports the class
+        }
     }
 
     /** What was asked about classes no jar holds, one line each ({@code jar TAB class TAB answer}): a stored result holds as long as these do. */
