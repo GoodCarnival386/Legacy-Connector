@@ -62,37 +62,59 @@ public final class OverlayRegistry1182 {
         entry(element, displayName);
     }
 
-    public static synchronized IIngameOverlay1182 registerOverlayBottom(String displayName, IIngameOverlay1182 overlay) {
-        return add(BOTTOM, -1, displayName, overlay);
+    /**
+     * Has the game's own elements registered, so that they come first. Called without the lock: the thread that sets {@link ForgeIngameGui1182} up
+     * takes the lock for each of them, and one that holds the lock must never have to wait for that thread.
+     */
+    private static void vanillaFirst() {
+        ForgeIngameGui1182.layerOf(null);
     }
 
-    public static synchronized IIngameOverlay1182 registerOverlayBelow(IIngameOverlay1182 other, String displayName, IIngameOverlay1182 overlay) {
+    public static IIngameOverlay1182 registerOverlayBottom(String displayName, IIngameOverlay1182 overlay) {
+        vanillaFirst();
+        synchronized (OverlayRegistry1182.class) {
+            return add(BOTTOM, -1, displayName, overlay);
+        }
+    }
+
+    public static IIngameOverlay1182 registerOverlayBelow(IIngameOverlay1182 other, String displayName, IIngameOverlay1182 overlay) {
         return relative(other, displayName, overlay, false);
     }
 
-    public static synchronized IIngameOverlay1182 registerOverlayAbove(IIngameOverlay1182 other, String displayName, IIngameOverlay1182 overlay) {
+    public static IIngameOverlay1182 registerOverlayAbove(IIngameOverlay1182 other, String displayName, IIngameOverlay1182 overlay) {
         return relative(other, displayName, overlay, true);
     }
 
-    public static synchronized IIngameOverlay1182 registerOverlayTop(String displayName, IIngameOverlay1182 overlay) {
-        return add(TOP, -1, displayName, overlay);
+    public static IIngameOverlay1182 registerOverlayTop(String displayName, IIngameOverlay1182 overlay) {
+        vanillaFirst();
+        synchronized (OverlayRegistry1182.class) {
+            return add(TOP, -1, displayName, overlay);
+        }
     }
 
-    public static synchronized void enableOverlay(IIngameOverlay1182 overlay, boolean enable) {
-        OverlayEntry entry = entry(overlay, null);
-        entry.enabled = enable;
+    public static void enableOverlay(IIngameOverlay1182 overlay, boolean enable) {
+        vanillaFirst();
+        synchronized (OverlayRegistry1182.class) {
+            entry(overlay, null).enabled = enable;
+        }
     }
 
-    public static synchronized OverlayEntry getEntry(IIngameOverlay1182 overlay) {
-        return ENTRIES.get(overlay);
+    public static OverlayEntry getEntry(IIngameOverlay1182 overlay) {
+        vanillaFirst();
+        synchronized (OverlayRegistry1182.class) {
+            return ENTRIES.get(overlay);
+        }
     }
 
-    public static synchronized List<OverlayEntry> orderedEntries() {
-        return new ArrayList<>(ENTRIES.values());
+    public static List<OverlayEntry> orderedEntries() {
+        vanillaFirst();
+        synchronized (OverlayRegistry1182.class) {
+            return new ArrayList<>(ENTRIES.values());
+        }
     }
 
     /** True when a mod disabled the vanilla element standing for this NeoForge layer. */
-    static synchronized boolean disabled(ResourceLocation layer) {
+    static boolean disabled(ResourceLocation layer) {
         IIngameOverlay1182 element = ForgeIngameGui1182.elementOf(layer);
         return element != null && disabled(element);
     }
@@ -108,16 +130,18 @@ public final class OverlayRegistry1182 {
     }
 
     private static IIngameOverlay1182 relative(IIngameOverlay1182 other, String displayName, IIngameOverlay1182 overlay, boolean above) {
-        ResourceLocation layer = ForgeIngameGui1182.layerOf(other);
-        if (layer != null) return add((above ? "above:" : "below:") + layer, above ? -1 : 0, displayName, overlay);
-        // next to another mod's overlay: in its slot, right before or after it
-        for (Map.Entry<String, List<OverlayEntry>> slot : SLOTS.entrySet()) {
-            List<OverlayEntry> list = slot.getValue();
-            for (int i = 0; i < list.size(); i++) {
-                if (list.get(i).overlay == other) return add(slot.getKey(), above ? i + 1 : i, displayName, overlay);
+        ResourceLocation layer = ForgeIngameGui1182.layerOf(other); // before the lock, as in vanillaFirst
+        synchronized (OverlayRegistry1182.class) {
+            if (layer != null) return add((above ? "above:" : "below:") + layer, above ? -1 : 0, displayName, overlay);
+            // next to another mod's overlay: in its slot, right before or after it
+            for (Map.Entry<String, List<OverlayEntry>> slot : SLOTS.entrySet()) {
+                List<OverlayEntry> list = slot.getValue();
+                for (int i = 0; i < list.size(); i++) {
+                    if (list.get(i).overlay == other) return add(slot.getKey(), above ? i + 1 : i, displayName, overlay);
+                }
             }
+            return add(TOP, -1, displayName, overlay);
         }
-        return add(TOP, -1, displayName, overlay);
     }
 
     private static IIngameOverlay1182 add(String slot, int index, String displayName, IIngameOverlay1182 overlay) {
