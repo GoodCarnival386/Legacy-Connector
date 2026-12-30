@@ -68,10 +68,13 @@ public final class ItemCallbacks1122 {
     final boolean creatorModId;
     final boolean fontRenderer;
     final boolean placeOnSide;
+    /** An item of a 1.8 mod: there {@code InventoryPlayer.decrementAnimations} ticked the main inventory only; 1.9 brought the armour and the offhand. */
+    boolean mainSlotsOnly;
     private int failures;
 
     ItemCallbacks1122(Item legacy) {
         this.legacy = legacy;
+        mainSlotsOnly = org.kylebeep.legacyconnector.util.LegacyCallers.sourceVersion(legacy.getClass()).startsWith("1.8");
         Class<?> S = ItemStack.class, W = World.class, P = EntityPlayer.class, L = EntityLivingBase.class, H = EnumHand.class, F = EnumFacing.class,
                 B = BlockPos.class, f = float.class;
         rightClick = o("onItemRightClick", W, P, H);
@@ -486,6 +489,7 @@ public final class ItemCallbacks1122 {
     }
 
     void update(net.minecraft.world.item.ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        if (mainSlotsOnly && entity instanceof Player player && slot >= player.getInventory().items.size()) return;
         try {
             ItemStack view = tickView(stack, entity, slot);
             legacy.onUpdate(view, world(level), EntityBridge1122.wrap(entity), org.kylebeep.legacyconnector.core.CompartmentSlots.slot(stack, entity, slot),

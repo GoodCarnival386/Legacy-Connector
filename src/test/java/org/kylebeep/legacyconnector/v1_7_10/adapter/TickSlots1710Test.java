@@ -15,7 +15,7 @@ import org.kylebeep.legacyconnector.AServerPlayer;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 
-/** 1.7.10's {@code Item.onUpdate}: the main inventory by its slots, never worn armour; the offhand, which 1.7.10 had not, as slot 40. */
+/** 1.7.10's {@code Item.onUpdate}: the main inventory by its slots, never worn armour, nor the offhand, which 1.7.10 had not. */
 class TickSlots1710Test {
     @BeforeAll
     static void boot() {
@@ -24,7 +24,7 @@ class TickSlots1710Test {
     }
 
     @Test
-    void theOffhandTicksAndArmourDoesNot() throws ReflectiveOperationException {
+    void onlyTheMainInventoryTicks() throws ReflectiveOperationException {
         List<String> told = new ArrayList<>();
         var item = new Item() {
             @Override
@@ -39,6 +39,6 @@ class TickSlots1710Test {
             player.getInventory().setItem(slot, stack);
             ItemCallbacks.inventoryTick(item, stack, level, player, slot, slot == 0);
         }
-        assertEquals(List.of("0 true", "5 false", "40 false"), told);
+        assertEquals(List.of("0 true", "5 false"), told);
     }
 }

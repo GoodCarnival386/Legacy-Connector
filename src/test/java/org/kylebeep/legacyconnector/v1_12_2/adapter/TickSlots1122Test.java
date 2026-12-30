@@ -42,5 +42,11 @@ class TickSlots1122Test {
             callbacks.update(stack, level, player, slot, slot == 0);
         }
         assertEquals(List.of("0 true", "5 false", "0 true", "2 false", "3 false", "0 true"), told);
+
+        // 1.8.9 had no offhand and ticked the main inventory only (InventoryPlayer.decrementAnimations)
+        told.clear();
+        callbacks.mainSlotsOnly = true;
+        for (int slot : new int[] {0, 5, 36, 38, 39, 40}) callbacks.update(player.getInventory().getItem(slot), level, player, slot, slot == 0);
+        assertEquals(List.of("0 true", "5 false"), told);
     }
 }
