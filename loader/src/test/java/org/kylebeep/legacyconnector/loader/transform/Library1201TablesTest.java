@@ -169,6 +169,16 @@ class Library1201TablesTest implements Opcodes {
         assertEquals(org.objectweb.asm.Opcodes.CHECKCAST, helper.getNext().getOpcode());
     }
 
+    /** {@code LazyVariable} extended mclib's {@code Variable}: mapped to two unrelated classes, passing one for the other fails verification (#901). */
+    @Test
+    void bothMolangVariableClassesAreTheOneOfTheNewLibrary() {
+        Mc1201Tables t = Mc1201Tables.load();
+        String variable = t.classes.get("software/bernie/geckolib/core/molang/LazyVariable");
+        assertEquals("software/bernie/geckolib/loading/math/value/Variable", variable);
+        assertEquals(variable, t.classes.get("com/eliotlash/mclib/math/Variable"));
+        assertNotNull(t.calls.get(t.classes.get("software/bernie/geckolib/core/molang/MolangParser") + ".register(L" + variable + ";)V"), "the parser takes that class");
+    }
+
     @Test
     void nativeLibraryJarIsSkippedOnlyWhenTheModernBuildIsInstalled() {
         LegacyJar jar = new LegacyJar(Path.of("architectury-9.2.14-forge.jar"));

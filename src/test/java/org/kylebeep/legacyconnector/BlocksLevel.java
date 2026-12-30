@@ -8,7 +8,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** A server level that is nothing but the blocks put into it; made without its constructor. */
-public final class BlocksLevel extends ServerLevel implements org.kylebeep.legacyconnector.core.perf.LegacySlot {
+public final class BlocksLevel extends ServerLevel implements org.kylebeep.legacyconnector.core.perf.LegacySlot,
+        org.kylebeep.legacyconnector.v1_13_2.migrate.WorldListeners1132.OfLevel {
     /** The mixin that gives levels and entities their view slot is not applied in a unit test. */
     private Object view;
     private Map<BlockPos, BlockState> blocks;
@@ -17,6 +18,12 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     private net.minecraft.server.ServerScoreboard teams;
     /** What was put into the world, in order: the same list. */
     public java.util.List<net.minecraft.world.entity.Entity> added;
+    /** The positions the level's chunk cache was told to send to clients again. */
+    public java.util.List<BlockPos> told;
+    /** The holder the chunk cache answers for every chunk; null: none. */
+    public net.minecraft.server.level.ChunkHolder holder;
+    /** The level's 1.13.2 world listeners. */
+    private java.util.List<org.kylebeep.legacyconnector.v1_13_2.migrate.WorldListener1132> listeners;
 
     private BlocksLevel() {
         super(null, null, null, null, null, null, null, false, 0, null, false, null);
@@ -38,6 +45,9 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         Allocated.set(level, net.minecraft.world.level.Level.class, "profiler",
                 (java.util.function.Supplier<net.minecraft.util.profiling.ProfilerFiller>) () -> net.minecraft.util.profiling.InactiveProfiler.INSTANCE);
         level.added = level.entities;
+        level.told = new java.util.ArrayList<>();
+        level.listeners = new java.util.ArrayList<>();
+        Allocated.set(level, ServerLevel.class, "pathTypesByPosCache", new net.minecraft.world.level.pathfinder.PathTypeCache());
         Allocated.set(level, net.minecraft.world.level.Level.class, "dimension", net.minecraft.world.level.Level.OVERWORLD);
         return level;
     }
@@ -88,6 +98,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         var source = Allocated.of(Chunks.class);
         source.chunk = Allocated.of(OfBlocks.class);
         source.chunk.in = this;
+        Allocated.set(source, net.minecraft.server.level.ServerChunkCache.class, "level", this);
         chunks = source;
         return this;
     }
@@ -125,7 +136,12 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
         @Override
         public net.minecraft.server.level.ChunkHolder getVisibleChunkIfPresent(long pos) {
-            return null;
+            return chunk.in.holder;
+        }
+
+        @Override
+        public void blockChanged(BlockPos pos) {
+            chunk.in.told.add(pos.immutable());
         }
 
         @Override
@@ -248,6 +264,11 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     @Override
     public long getSeed() {
         return 0;
+    }
+
+    @Override
+    public java.util.List<org.kylebeep.legacyconnector.v1_13_2.migrate.WorldListener1132> legacyconnector$listeners() {
+        return listeners;
     }
 
     @Override

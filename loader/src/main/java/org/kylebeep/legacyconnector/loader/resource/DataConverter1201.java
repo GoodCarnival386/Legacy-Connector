@@ -1792,7 +1792,7 @@ public final class DataConverter1201 {
         }
         for (String k : new String[] {"ingredient", "ingredients", "template", "base", "addition"}) {
             if (!o.has(k)) continue;
-            JsonElement read = ingredient(o.get(k), c);
+            JsonElement read = withoutVanillaType(ingredient(o.get(k), c), c);
             // "ingredients" is the list of a shapeless recipe: each of its elements is one ingredient
             if (k.equals("ingredients") && read.isJsonArray()) read.getAsJsonArray().asList().replaceAll(DataConverter1201::oneArray);
             else read = oneArray(read);
@@ -1800,7 +1800,7 @@ public final class DataConverter1201 {
         }
         if (o.has("key") && o.get("key").isJsonObject()) {
             JsonObject key = o.getAsJsonObject("key");
-            for (String k : new ArrayList<>(key.keySet())) key.add(k, oneArray(ingredient(key.get(k), c)));
+            for (String k : new ArrayList<>(key.keySet())) key.add(k, oneArray(withoutVanillaType(ingredient(key.get(k), c), c)));
         }
     }
 
@@ -2033,6 +2033,24 @@ public final class DataConverter1201 {
             else out.add(x);
         }
         return out;
+    }
+
+    /**
+     * Forge read an ingredient's {@code type} with {@code minecraft:item} as the default; NeoForge has no ingredient type of that name, so an ingredient
+     * that writes it out loses it. Only for the recipes 1.21.1's own codecs read: another serializer's JSON may mean something else by the word.
+     */
+    private static JsonElement withoutVanillaType(JsonElement e, Ctx c) {
+        if (e.isJsonArray()) {
+            for (JsonElement x : e.getAsJsonArray()) withoutVanillaType(x, c);
+        } else if (e.isJsonObject()) {
+            JsonObject o = e.getAsJsonObject();
+            if (o.get("type") instanceof JsonPrimitive type && (type.getAsString().equals("minecraft:item") || type.getAsString().equals("item"))) {
+                o.remove("type");
+                c.hit("recipe_ingredient_type");
+            }
+            for (String k : new String[] {"children", "base", "subtracted"}) if (o.has(k)) withoutVanillaType(o.get(k), c);
+        }
+        return e;
     }
 
     public static JsonElement ingredient(JsonElement e, Ctx c) {
