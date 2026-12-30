@@ -307,7 +307,44 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
         for (int i = 0; i < icons.length; i++) icons[i] = map.getAtlasSprite("minecraft:blocks/destroy_stage_" + i);
     }
 
+    /**
+     * Draws the cracks of the blocks being broken where the caller is drawing, relative to {@code entityIn}. The game draws them in its own view itself; a
+     * mod calls this for a view of its own.
+     */
     public void drawBlockDamageTexture(Tessellator tessellatorIn, BufferBuilder bufferBuilderIn, Entity entityIn, float partialTicks) {
+        double lastX = Entity.mcc$get$lastTickPosX(entityIn), lastY = Entity.mcc$get$lastTickPosY(entityIn), lastZ = Entity.mcc$get$lastTickPosZ(entityIn);
+        double x = lastX + (Entity.mcc$get$posX(entityIn) - lastX) * partialTicks;
+        double y = lastY + (Entity.mcc$get$posY(entityIn) - lastY) * partialTicks;
+        double z = lastZ + (Entity.mcc$get$posZ(entityIn) - lastZ) * partialTicks;
+        if (damagedBlocks.isEmpty()) return;
+        var world = mcc$get$world(this);
+        if (world == null) return;
+        renderEngine.bindTexture(legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureMap.LOCATION_BLOCKS_TEXTURE);
+        preRenderDamagedBlocks();
+        bufferBuilderIn.begin(7, DefaultVertexFormats.BLOCK);
+        bufferBuilderIn.setTranslation(-x, -y, -z);
+        bufferBuilderIn.noColor();
+        var icons = mcc$get$destroyBlockIcons(this);
+        for (DestroyBlockProgress cracks : damagedBlocks.values()) {
+            BlockPos pos = cracks.getPosition();
+            var block = world.getBlockState(pos).getBlock();
+            var tile = world.getTileEntity(pos);
+            boolean drawnByTile = block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockChest
+                    || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockEnderChest
+                    || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockSign
+                    || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockSkull;
+            if (!drawnByTile) drawnByTile = tile != null && tile.canRenderBreaking();
+            double dx = pos.getX() - x, dy = pos.getY() - y, dz = pos.getZ() - z;
+            // 1.12 dropped an entry over 32 blocks away here; the entries are the game's, which drops its own
+            if (drawnByTile || dx * dx + dy * dy + dz * dz > 1024.0D) continue;
+            IBlockState state = world.getBlockState(pos);
+            if (state.getMaterial() != legacyconnector.v1_12_2.net.minecraft.block.material.Material.AIR) {
+                mc.getBlockRendererDispatcher().renderBlockDamage(state, pos, icons[cracks.getPartialBlockDamage()], world);
+            }
+        }
+        tessellatorIn.draw();
+        bufferBuilderIn.setTranslation(0.0D, 0.0D, 0.0D);
+        postRenderDamagedBlocks();
     }
 
     public boolean hasCloudFog(double x, double y, double z, float partialTicks) {
@@ -818,7 +855,7 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
                 GlStateManager.DestFactor.ZERO);
         GlStateManager.enableBlend();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 0.5F);
-        GlStateManager.doPolygonOffset(-3.0F, -3.0F);
+        GlStateManager.doPolygonOffset(-1.0F, -10.0F);
         GlStateManager.enablePolygonOffset();
         GlStateManager.alphaFunc(516, 0.1F);
         GlStateManager.enableAlpha();

@@ -39,6 +39,11 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 public final class LegacyBrewing {
     private LegacyBrewing() {}
 
+    @SuppressWarnings("unchecked")
+    private static <E> Holder.Reference<E> holderIn(net.minecraft.core.Registry<E> registry, Object value) {
+        return registry.getResourceKey((E) value).flatMap(registry::getHolder).orElse(null);
+    }
+
     /** Stand-in for {@code PotionBrewing.Mix}: a mix from one potion (or container item) to another through an ingredient. */
     public static final class Mix<T> {
         public final Holder.Reference<T> from;
@@ -89,8 +94,15 @@ public final class LegacyBrewing {
                     .flatMap(net.minecraft.core.registries.BuiltInRegistries.POTION::getHolder)
                     .orElseThrow(() -> new IllegalArgumentException("Legacy Connector: potion not registered: " + potion));
             if (value instanceof Item item) return item.builtInRegistryHolder();
+            // up to 1.18.2 any registry entry could be mixed: mods keep lists of this class over a registry of their own
+            if (value != null) {
+                for (net.minecraft.core.Registry<?> registry : net.minecraft.core.registries.BuiltInRegistries.REGISTRY) {
+                    Holder.Reference<?> holder = holderIn(registry, value);
+                    if (holder != null) return holder;
+                }
+            }
             throw new IllegalArgumentException("Legacy Connector: a brewing mix of " + (value == null ? "null" : value.getClass().getName())
-                    + " (a potion or an item was expected)");
+                    + " (a potion, an item or a registered entry was expected)");
         }
 
         /** 1.20.1 Forge's constructor: the registry resolves the values to their holders. */

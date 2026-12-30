@@ -1175,7 +1175,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     protected void tickDeath() {
         EntityLivingBase l = living();
-        if (l != null && Hosts1122.overrides(legacy.getClass(), "onDeathUpdate")) l.mcc$onDeathUpdate();
+        if (l != null && Hosts1122.answers(legacy.getClass(), "onDeathUpdate")) l.mcc$onDeathUpdate(); // the dragon's own death is the game class's, not a mod's
         else super.tickDeath();
     }
 
