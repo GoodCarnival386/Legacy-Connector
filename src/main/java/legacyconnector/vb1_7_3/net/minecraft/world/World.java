@@ -316,6 +316,13 @@ public class World implements BlockView {
         return BlocksB173.legacyId(state(x, y, z));
     }
 
+    /** Whether a vein of the game's ore feature may take the place of the block there: stone, but not a block that only reads as stone. */
+    public boolean mcc$takesOre(int x, int y, int z) {
+        if (getBlockId(x, y, z) != 1) return false;
+        var state = state(x, y, z);
+        return BlocksB173.legacyId(state) != 1 || BlocksB173.takesOre(state); // a world with blocks of its own answers for itself
+    }
+
     /** The legacy tile entity of a b1.7.3 block with one (made on first use, as b1.7.3's chunk did). */
     @Override
     public BlockEntity getBlockEntity(int x, int y, int z) {
