@@ -132,6 +132,12 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> implements 
         }
     }
 
+    /** The shadow the game draws under the entity is the legacy renderer's, in its size and its darkness. */
+    final void takeShadow(Render<?> renderer, legacyconnector.v1_12_2.net.minecraft.entity.Entity legacy) {
+        this.shadowRadius = renderer.mcc$shadowSize(legacy);
+        this.shadowStrength = renderer.mcc$shadowOpaque();
+    }
+
     /** Runs the legacy renderer of {@code legacy} (the view of {@code entity}); false when there is none or it failed (or is disabled). */
     protected boolean drawLegacy(legacyconnector.v1_12_2.net.minecraft.entity.Entity legacy, Entity entity, float partialTicks, PoseStack pose,
             MultiBufferSource buffers, int light) {
@@ -140,7 +146,7 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> implements 
             RenderManager manager = RenderManager.mcc$instance();
             Render<legacyconnector.v1_12_2.net.minecraft.entity.Entity> renderer = manager.getEntityRenderObject(legacy);
             if (renderer != null && FAILURES.getOrDefault(renderer.getClass(), 0) < MAX_FAILURES) {
-                this.shadowRadius = renderer.mcc$shadowSize(legacy);
+                takeShadow(renderer, legacy);
                 light = ownLight(legacy, light);
                 Vec3 origin = WorldFrame1122.origin(partialTicks); // not the camera: see WorldFrame1122
                 updateView(manager, partialTicks);
