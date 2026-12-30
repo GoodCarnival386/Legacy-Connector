@@ -264,13 +264,15 @@ public final class CreativeTabBridge1122 {
             }
         }
         for (Item item : ItemBridge1122.modItems()) {
-            CreativeTabs tab;
+            CreativeTabs tab = null;
             try {
-                tab = item.getCreativeTab();
+                for (CreativeTabs named : ItemBridge1122.tabsOf(item)) {
+                    if (named.getTabIndex() < VANILLA_TABS && event.getTabKey().equals(vanillaKey(named.getTabLabel()))) tab = named;
+                }
             } catch (RuntimeException | LinkageError e) {
                 continue;
             }
-            if (tab == null || tab.getTabIndex() >= VANILLA_TABS || !event.getTabKey().equals(vanillaKey(tab.getTabLabel()))) continue;
+            if (tab == null) continue;
             NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> list = NonNullList.create();
             try {
                 item.getSubItems(tab, list);

@@ -1966,6 +1966,12 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     }
 
     @Override
+    public boolean shouldDropExperience() {
+        Boolean answer = HostForwards1122.dropsLoot(legacy);
+        return answer != null ? answer : super.shouldDropExperience();
+    }
+
+    @Override
     public boolean isAffectedByPotions() {
         Boolean answer = HostForwards1122.hitByPotions(legacy);
         return answer != null ? answer : super.isAffectedByPotions();
