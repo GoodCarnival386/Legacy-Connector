@@ -528,8 +528,8 @@ public class ModLoader {
     }
 
     /**
-     * What a failed field access throws. ModLoader 1.0 to 1.3.2 let the plain exception of the lookup out ({@code NoSuchFieldException}, declared by the
-     * method), and mods catch it to try the field's next name; FML's helper, which FML's own ModLoader uses from 1.3 on, wraps it in one of its own.
+     * What a failed field access throws. ModLoader 1.0 to 1.2.5 let the plain exception of the lookup out ({@code NoSuchFieldException}, declared by the
+     * method), and mods catch it to try the field's next name; FML's helper, which the ModLoader of Forge 1.3.2 and later calls, wraps it in one of its own.
      */
     private static RuntimeException mcc$asModLoader(RuntimeException e) {
         String version = legacyconnector.v1_6_4.net.minecraft.util.Ids.sourceVersionOnStack();
@@ -538,7 +538,7 @@ public class ModLoader {
 
     static RuntimeException mcc$asModLoader(RuntimeException e, String version) {
         Throwable cause = e.getCause();
-        if (version == null || !java.util.Set.of("1.0", "1.1", "1.2.5", "1.3.2").contains(version) || cause == null || cause instanceof IllegalAccessException) return e;
+        if (version == null || !java.util.Set.of("1.0", "1.1", "1.2.5").contains(version) || cause == null || cause instanceof IllegalAccessException) return e;
         return ModLoader.<RuntimeException>mcc$sneak(cause);
     }
 

@@ -7,8 +7,8 @@ import legacyconnector.v1_7_10.cpw.mods.fml.relauncher.ReflectionHelper;
 import org.junit.jupiter.api.Test;
 
 /**
- * ModLoader 1.0 to 1.3.2 let NoSuchFieldException out of get/setPrivateValue (read in the bytecode of 1.0, 1.1, 1.2.5 and 1.3.2), and mods catch it to try the
- * field's next name (SDK's Mods, IndustrialCraft 2). FML's ModLoader of 1.4.7 and later has the exceptions of its helper.
+ * ModLoader 1.0 to 1.2.5 let NoSuchFieldException out of get/setPrivateValue (read in the bytecode of 1.0, 1.1 and 1.2.5), and mods catch it to try the
+ * field's next name (SDK's Mods, IndustrialCraft 2). The ModLoader of Forge 1.3.2 and later has the exceptions of FML's helper.
  */
 class ModLoaderPrivateValueTest {
     static class Holder {
@@ -22,7 +22,7 @@ class ModLoaderPrivateValueTest {
     @Test
     void anOldModHearsThatTheFieldIsNotThere() {
         RuntimeException helper = failed("nothing");
-        for (String version : List.of("1.0", "1.1", "1.2.5", "1.3.2")) assertThrows(NoSuchFieldException.class, () -> { throw ModLoader.mcc$asModLoader(helper, version); }, version);
+        for (String version : List.of("1.0", "1.1", "1.2.5")) assertThrows(NoSuchFieldException.class, () -> { throw ModLoader.mcc$asModLoader(helper, version); }, version);
     }
 
     @Test
@@ -34,7 +34,7 @@ class ModLoaderPrivateValueTest {
     @Test
     void laterModsGetTheHelpersOwn() {
         RuntimeException helper = failed("nothing");
-        for (String version : List.of("1.4.7", "1.5.2", "1.6.4")) assertSame(helper, ModLoader.mcc$asModLoader(helper, version), version);
+        for (String version : List.of("1.3.2", "1.4.7", "1.5.2", "1.6.4")) assertSame(helper, ModLoader.mcc$asModLoader(helper, version), version);
         assertSame(helper, ModLoader.mcc$asModLoader(helper, null), "no mod on the stack");
     }
 

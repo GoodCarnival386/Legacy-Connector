@@ -1174,14 +1174,19 @@ public class World implements BlockView {
         for(Object object:players)if(object instanceof legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity player&&name.equalsIgnoreCase(player.name))return player;
         return null;
     }
-    /** Beta's {@code markBlocksDirty}: the renderer draws the blocks of the range anew (their look may hang on tile data alone, which changes no block). */
+    /**
+     * Beta's {@code markBlocksDirty}: a client draws the range anew (the look of a block may hang on tile data alone, which changes no block). A server has
+     * no drawing: it sends the tile data of the range, and a client redraws the blocks whose data it gets.
+     */
     public void setBlocksDirty(int x0,int y0,int z0,int x1,int y1,int z1){
         if(mcc$level==null||GENERATION.get()!=null)return; // nothing of a chunk in the making is drawn
         y0=Math.max(y0,mcc$level.getMinBuildHeight());y1=Math.min(y1,mcc$level.getMaxBuildHeight()-1);
+        if(mcc$level.isClientSide){org.kylebeep.legacyconnector.vb1_7_3.client.RedrawClientB173.range(x0,y0,z0,x1,y1,z1);return;}
         for(int cx=x0>>4;cx<=x1>>4;cx++)for(int cz=z0>>4;cz<=z1>>4;cz++){
             if(!mcc$level.hasChunk(cx,cz))continue;
-            for(int x=Math.max(x0,cx<<4);x<=Math.min(x1,(cx<<4)+15);x++)for(int z=Math.max(z0,cz<<4);z<=Math.min(z1,(cz<<4)+15);z++)
-                for(int y=y0;y<=y1;y++)if(!state(x,y,z).isAir())blockUpdateEvent(x,y,z);
+            int fromX=Math.max(x0,cx<<4),toX=Math.min(x1,(cx<<4)+15),fromZ=Math.max(z0,cz<<4),toZ=Math.min(z1,(cz<<4)+15);
+            for(var at:List.copyOf(mcc$level.getChunk(cx,cz).getBlockEntities().keySet())) // a copy: telling about one may add another
+                if(at.getX()>=fromX&&at.getX()<=toX&&at.getY()>=y0&&at.getY()<=y1&&at.getZ()>=fromZ&&at.getZ()<=toZ)blockUpdateEvent(at.getX(),at.getY(),at.getZ());
         }
     }
     /** Beta's {@code markBlocksDirtyVertical}: a column between two heights, given in either order. */

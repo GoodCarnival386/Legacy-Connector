@@ -31,6 +31,25 @@ class OldFieldTypesTest {
         }
     }
 
+    /** A key that names no field of the shim, or one of another type, would never be asked for. */
+    @Test
+    void everyKeyNamesAFieldOfTheWiderType() throws Exception {
+        for (String key : OldFieldTypes.INTS) assertSame(float.class, shimField(key).getType(), key);
+        for (String key : OldFieldTypes.FLOATS) assertSame(double.class, shimField(key).getType(), key);
+    }
+
+    private static Field shimField(String key) throws Exception {
+        String owner = key.substring(0, key.indexOf('.')), name = key.substring(key.indexOf('.') + 1);
+        for (String place : new String[] {"entity.", "entity.ai.", "item.", "item.Item$", "pathfinding."}) {
+            try {
+                return Class.forName("legacyconnector.v1_7_10.net.minecraft." + place + owner, false, OldFieldTypes.class.getClassLoader()).getDeclaredField(name);
+            } catch (ClassNotFoundException elsewhere) {
+                // the next package
+            }
+        }
+        throw new AssertionError("no class of the shim: " + key);
+    }
+
     @Test
     void laterModsAndOtherFieldsKeepTheValue() throws Exception {
         Field damage = field(EntityLivingBase.class, "lastDamage");
