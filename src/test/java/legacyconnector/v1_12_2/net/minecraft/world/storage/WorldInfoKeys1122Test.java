@@ -287,4 +287,18 @@ class WorldInfoKeys1122Test {
         // the level has no server: a setter that asked for it would throw
         org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> info.setDifficulty(EnumDifficulty.PEACEFUL));
     }
+
+    /** World.setSpawnPoint wrote into the world's info too: the overworld's keeps it, another dimension's does not. */
+    @Test
+    void theWorldItselfSetsItsSpawnInTheOverworldOnly() throws ReflectiveOperationException {
+        for (var dimension : List.of(Level.OVERWORLD, Level.NETHER)) {
+            var level = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of());
+            Allocated.set(level, Level.class, "dimension", dimension);
+            var world = Allocated.of(legacyconnector.v1_12_2.net.minecraft.world.WorldServer.class);
+            Allocated.set(world, legacyconnector.v1_12_2.net.minecraft.world.World.class, "level", level);
+            Allocated.set(world, legacyconnector.v1_12_2.net.minecraft.world.World.class, "mcc$askingSpawn", true); // as a provider without a spawn of its own calls it
+            world.setSpawnPoint(new BlockPos(1, 2, 3));
+            assertEquals(dimension == Level.OVERWORLD ? new net.minecraft.core.BlockPos(1, 2, 3) : null, level.spawn, dimension.toString());
+        }
+    }
 }
