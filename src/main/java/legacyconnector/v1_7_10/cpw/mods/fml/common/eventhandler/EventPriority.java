@@ -4,6 +4,13 @@ package legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler;
 public enum EventPriority implements IEventListener {
     HIGHEST, HIGH, NORMAL, LOW, LOWEST;
 
+    private static final EventPriority[] ALL = values();
+
+    /** The priority the shared bus numbers from 4 (highest) to 0. */
+    static EventPriority mcc$of(int priority) {
+        return ALL[Math.max(0, Math.min(4, 4 - priority))];
+    }
+
     @Override
     public void invoke(Event event) {
         event.setPhase(this);

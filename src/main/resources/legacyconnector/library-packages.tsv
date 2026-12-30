@@ -22,3 +22,9 @@ elec332/core/	ElecCore	eleccore	-
 com/feed_the_beast/ftblib/	FTBLib	ftblib	ftblibrary
 com/enderio/core/	EnderCore	endercore	-
 com/brandon3055/brandonscore/	Brandon's Core	brandonscore	brandonscore
+api/player/client/	Player API	PlayerAPI	-
+api/player/server/	Player API	PlayerAPI	-
+api/player/forge/	Player API	PlayerAPI	-
+api/player/model/	Render Player API	RenderPlayerAPI	-
+api/player/render/	Render Player API	RenderPlayerAPI	-
+thehippomaster/AnimationAPI/	AnimationAPI	AnimationAPI	-

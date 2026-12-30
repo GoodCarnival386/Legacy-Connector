@@ -595,9 +595,14 @@ public final class Models1122 {
     /**
      * A model of a mod's loader as the model of a block's state. A loader that sets its textures on a json model answers a model of the game, which knows no
      * layer: drawn solid, an ore's overlay hid the rock behind it. It is drawn in the layers its block asks for, as a mod's own model is.
+     * The missing model stays as it is: a mod that puts its own model where that one stands has to recognise it.
+     *
+     * @param models the models being baked
      */
-    static BakedModel ofBlock(BakedModel model) {
-        return model == null || model instanceof ModernView || model instanceof InLayersOfBlock ? model : new InLayersOfBlock(model);
+    static BakedModel ofBlock(BakedModel model, Map<net.minecraft.client.resources.model.ModelResourceLocation, BakedModel> models) {
+        if (model == null || model instanceof ModernView || model instanceof InLayersOfBlock) return model;
+        BakedModel missing = missingOf(models, null);
+        return missing != null && looksMissing(model, missing) ? model : new InLayersOfBlock(model);
     }
 
     private static final class InLayersOfBlock extends net.neoforged.neoforge.client.model.BakedModelWrapper<BakedModel> {

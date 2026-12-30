@@ -5,8 +5,8 @@ import net.minecraft.world.level.LevelAccessor;
 
 /** Client world view; {@code World.mcc$wrap} returns this for client levels. */
 public class WorldClient extends World {
-    /** 1.7.10's client chunk provider field; chunks live in the modern client level, so it stays unset (reflection and access transformers of mods find it). */
-    protected legacyconnector.v1_7_10.net.minecraft.world.chunk.IChunkProvider clientChunkProvider;
+    /** The view of the client level's chunks (mods read the field by reflection or an access transformer). */
+    private ChunkProviderClient clientChunkProvider = new ChunkProviderClient(this);
 
     public WorldClient(LevelAccessor level) {
         super(level);
@@ -113,4 +113,30 @@ public class WorldClient extends World {
     public static legacyconnector.v1_7_10.net.minecraft.client.network.NetHandlerPlayClient mcc$get$sendQueue(WorldClient e) {
         return legacyconnector.v1_7_10.net.minecraft.client.network.NetHandlerPlayClient.INSTANCE;
     }
+
+    /** The chunks {@link #func_147456_g} has been to since it last had been to all of them. */
+    private final java.util.Set previousActiveChunkSet = new java.util.HashSet();
+
+    /**
+     * 1.7.10's walk over the chunks near the player, at most ten a tick: each is handed to {@link #func_147467_a}, which a mod's client world may
+     * override. The game's own light and cave sounds do not need it.
+     */
+    @Override
+    protected void func_147456_g() {
+        super.func_147456_g();
+        java.util.Set active = World.mcc$get$activeChunkSet(this);
+        previousActiveChunkSet.retainAll(active);
+        if (previousActiveChunkSet.size() == active.size()) previousActiveChunkSet.clear();
+        int done = 0;
+        for (Object o : active) {
+            var at = (legacyconnector.v1_7_10.net.minecraft.world.ChunkCoordIntPair) o;
+            if (previousActiveChunkSet.contains(at)) continue;
+            func_147467_a(at.chunkXPos * 16, at.chunkZPos * 16, getChunkFromChunkCoords(at.chunkXPos, at.chunkZPos));
+            previousActiveChunkSet.add(at);
+            if (++done >= 10) return;
+        }
+    }
+
+    /** Entities 1.7.10 could not spawn yet because their chunk had not arrived; the modern level takes them at once, so none wait here. */
+    private java.util.Set entitySpawnQueue = new java.util.HashSet();
 }

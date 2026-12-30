@@ -14,7 +14,15 @@ final class SlotNormalConsumer implements VertexConsumer {
         this(delegate, light, lit, SlotLight.OLD);
     }
 
+    /** The old light under a matrix that is not scaled alike in all directions, or null. */
+    private final GlNormals stretched;
+
     SlotNormalConsumer(VertexConsumer delegate, SlotLight light, boolean lit, SlotLight.Lights old) {
+        this(delegate, light, lit, old, null);
+    }
+
+    SlotNormalConsumer(VertexConsumer delegate, SlotLight light, boolean lit, SlotLight.Lights old, GlNormals stretched) {
+        this.stretched = stretched;
         this.old = old;
         this.delegate = delegate;
         this.light = light;
@@ -53,7 +61,8 @@ final class SlotNormalConsumer implements VertexConsumer {
 
     @Override
     public VertexConsumer setNormal(float x, float y, float z) {
-        if (lit) light.lit(delegate, old, x, y, z);
+        if (stretched != null) light.put(delegate, stretched.brightness(x, y, z));
+        else if (lit) light.lit(delegate, old, x, y, z);
         else light.unlit(delegate);
         return this;
     }

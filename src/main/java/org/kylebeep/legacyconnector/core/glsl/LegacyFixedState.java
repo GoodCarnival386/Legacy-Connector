@@ -14,7 +14,7 @@ public final class LegacyFixedState {
     public static final int GL_LIGHT0 = 0x4000, GL_AMBIENT = 0x1200, GL_DIFFUSE = 0x1201, GL_SPECULAR = 0x1202, GL_POSITION = 0x1203,
             GL_SPOT_DIRECTION = 0x1204, GL_SPOT_EXPONENT = 0x1205, GL_SPOT_CUTOFF = 0x1206, GL_CONSTANT_ATTENUATION = 0x1207,
             GL_LINEAR_ATTENUATION = 0x1208, GL_QUADRATIC_ATTENUATION = 0x1209, GL_EMISSION = 0x1600, GL_SHININESS = 0x1601,
-            GL_AMBIENT_AND_DIFFUSE = 0x1602, GL_LIGHT_MODEL_AMBIENT = 0x0B53;
+            GL_AMBIENT_AND_DIFFUSE = 0x1602, GL_LIGHT_MODEL_AMBIENT = 0x0B53, GL_BACK = 0x0405;
 
     private static final class Light {
         float[] ambient = {0, 0, 0, 1}, diffuse = {0, 0, 0, 1}, specular = {0, 0, 0, 1}, position = {0, 0, 1, 0}, spotDirection = {0, 0, -1};
@@ -26,6 +26,9 @@ public final class LegacyFixedState {
     private float shininess;
     private float[] modelAmbient = {0.2f, 0.2f, 0.2f, 1};
     private int revision;
+    /** {@code glColorMaterial}'s mode for the front face (0: only the back face follows the colour) and {@code glEnable(GL_COLOR_MATERIAL)}. */
+    private int colorMode = GL_AMBIENT_AND_DIFFUSE;
+    private volatile boolean colorMaterial; // read without the lock: glColor asks for it each time
 
     public LegacyFixedState() {
         reset();
@@ -41,7 +44,52 @@ public final class LegacyFixedState {
         mSpecular = new float[] {0, 0, 0, 1};
         shininess = 0;
         modelAmbient = new float[] {0.2f, 0.2f, 0.2f, 1};
+        colorMode = GL_AMBIENT_AND_DIFFUSE;
+        colorMaterial = false;
         revision++;
+    }
+
+    /** {@code glColorMaterial(face, mode)}: which values of the material follow the current colour while {@link #colorMaterial(boolean)} is on. */
+    public synchronized void colorMaterial(int face, int mode) {
+        colorMode = face == GL_BACK ? 0 : mode;
+    }
+
+    public synchronized int colorMaterialMode() {
+        return colorMode;
+    }
+
+    public synchronized void colorMaterial(boolean on) {
+        colorMaterial = on;
+    }
+
+    public boolean colorMaterial() {
+        return colorMaterial;
+    }
+
+    private boolean follows(int pname) {
+        return colorMaterial && (colorMode == pname || colorMode == GL_AMBIENT_AND_DIFFUSE && (pname == GL_AMBIENT || pname == GL_DIFFUSE));
+    }
+
+    /** The current colour goes into the values that follow it; they keep it when the following ends (OpenGL 2.1, 2.14.3). */
+    public synchronized void follow(float[] c) {
+        boolean changed = false;
+        if (follows(GL_AMBIENT) && !java.util.Arrays.equals(mAmbient, c)) {
+            mAmbient = c.clone();
+            changed = true;
+        }
+        if (follows(GL_DIFFUSE) && !java.util.Arrays.equals(mDiffuse, c)) {
+            mDiffuse = c.clone();
+            changed = true;
+        }
+        if (follows(GL_SPECULAR) && !java.util.Arrays.equals(mSpecular, c)) {
+            mSpecular = c.clone();
+            changed = true;
+        }
+        if (follows(GL_EMISSION) && !java.util.Arrays.equals(emission, c)) {
+            emission = c.clone();
+            changed = true;
+        }
+        if (changed) revision++;
     }
 
     /** Counts changes, so a caller can tell when something it uploaded is stale. */
@@ -114,18 +162,31 @@ public final class LegacyFixedState {
         };
     }
 
+    /** {@code glGetMaterial}: empty for a name a material does not have. */
+    public synchronized float[] material(int pname) {
+        return switch (pname) {
+            case GL_AMBIENT -> mAmbient.clone();
+            case GL_DIFFUSE -> mDiffuse.clone();
+            case GL_SPECULAR -> mSpecular.clone();
+            case GL_EMISSION -> emission.clone();
+            case GL_SHININESS -> new float[] {shininess};
+            default -> new float[0];
+        };
+    }
+
     /** {@code glMaterial(face, pname, params)}: the back face has no built-in of its own in the translation, so every face sets the front. */
     public synchronized void material(int pname, float[] p) {
         if (p == null || p.length == 0) return;
         switch (pname) {
-            case GL_AMBIENT -> mAmbient = color(p);
-            case GL_DIFFUSE -> mDiffuse = color(p);
+            case GL_AMBIENT -> mAmbient = follows(GL_AMBIENT) ? mAmbient : color(p); // a value that follows the colour takes no other
+            case GL_DIFFUSE -> mDiffuse = follows(GL_DIFFUSE) ? mDiffuse : color(p);
             case GL_AMBIENT_AND_DIFFUSE -> {
-                mAmbient = color(p);
-                mDiffuse = color(p);
+                material(GL_AMBIENT, p);
+                material(GL_DIFFUSE, p);
+                return;
             }
-            case GL_SPECULAR -> mSpecular = color(p);
-            case GL_EMISSION -> emission = color(p);
+            case GL_SPECULAR -> mSpecular = follows(GL_SPECULAR) ? mSpecular : color(p);
+            case GL_EMISSION -> emission = follows(GL_EMISSION) ? emission : color(p);
             case GL_SHININESS -> shininess = p[0];
             default -> {
                 return;
@@ -246,6 +307,36 @@ public final class LegacyFixedState {
     public static void glMaterial(int pname, float[] p) {
         LegacyPrograms.stateAboutToChange();
         CURRENT.material(pname, p);
+    }
+
+    /** {@code glColorMaterial}, and {@code glEnable}/{@code glDisable} of it: what followed the colour until now keeps it, what follows from now on takes it. */
+    public static void glColorMaterial(int face, int mode) {
+        LegacyPrograms.stateAboutToChange();
+        followCurrentColor();
+        CURRENT.colorMaterial(face, mode);
+        followCurrentColor();
+    }
+
+    public static void glColorMaterial(boolean on) {
+        if (CURRENT.colorMaterial() == on) return;
+        LegacyPrograms.stateAboutToChange();
+        followCurrentColor();
+        CURRENT.colorMaterial(on);
+        followCurrentColor();
+    }
+
+    /** Before the state is read: with {@code GL_COLOR_MATERIAL} on, the material has the current colour. */
+    public static void followCurrentColor() {
+        if (!CURRENT.colorMaterial()) return;
+        java.nio.FloatBuffer b = java.nio.FloatBuffer.allocate(4);
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.currentColor(b);
+        CURRENT.follow(b.array());
+    }
+
+    /** {@code glGetMaterial}. */
+    public static float[] glGetMaterial(int pname) {
+        followCurrentColor();
+        return CURRENT.material(pname);
     }
 
     public static void glLightModel(int pname, float[] p) {

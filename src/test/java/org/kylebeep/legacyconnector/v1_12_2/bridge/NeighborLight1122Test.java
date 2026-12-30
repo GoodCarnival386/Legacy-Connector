@@ -132,6 +132,34 @@ class NeighborLight1122Test {
         }
     }
 
+    /** A renderer that notes 0 for a solid block without asking gets the light from here: only for a solid block that asks and does not shine. */
+    @Test
+    void aSolidBlockIsLitByItsNeighboursToo() {
+        var view = lit(Map.of(AT.below(), 6, AT.north(), 13), Map.of(AT.west(), 7));
+        assertEquals(13 << 20 | 7 << 4, NeighborLight1122.whereSolid(view, solid(new Gauge(true), 0), AT));
+        assertEquals(-1, NeighborLight1122.whereSolid(view, solid(new Gauge(false), 0), AT), "does not ask");
+        assertEquals(-1, NeighborLight1122.whereSolid(view, solid(new Gauge(true), 9), AT), "shines");
+        assertEquals(-1, NeighborLight1122.whereSolid(view, Blocks.STONE.defaultBlockState(), AT), "the game's own block");
+    }
+
+    private static BlockState solid(Block legacy, int shines) {
+        var modern = new Legacy1122PlainBlock(legacy, BlockBehaviour.Properties.of().lightLevel(s -> shines)) {
+            @Override
+            protected net.minecraft.world.phys.shapes.VoxelShape getOcclusionShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+                return net.minecraft.world.phys.shapes.Shapes.block();
+            }
+
+            @Override
+            public int getLightEmission(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+                return shines;
+            }
+        };
+        legacy.mcc$modern = modern;
+        BlockState state = modern.defaultBlockState().setValue(Legacy1122Block.META, 0);
+        state.initCache();
+        return state;
+    }
+
     @Test
     void otherBlocksKeepTheGamesLight() {
         assertFalse(NeighborLight1122.asks(hosted(new Gauge(false))));

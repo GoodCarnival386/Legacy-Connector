@@ -53,6 +53,7 @@ class LinkGaps1192RowsTest {
         // 151: and the super call of a falling block's own getFallDamageSource()
         // 152: and the super call of a screen's own renderTooltipInternal
         // 154: and the reads of FolderRepositorySource.folder and ChunkGenerator.placementsForStructure
-        assertEquals(154, checked);
+        // 155: and Forge's getTooltipFont
+        assertEquals(155, checked);
     }
 }

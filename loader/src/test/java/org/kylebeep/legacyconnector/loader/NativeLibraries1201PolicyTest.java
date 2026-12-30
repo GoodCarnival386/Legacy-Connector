@@ -104,6 +104,36 @@ class NativeLibraries1201PolicyTest {
         }
     }
 
+    /** GeckoLib 4 carries mclib in a jar of its own: a mod that brings GeckoLib brings both, and both keep their own names. */
+    @Test
+    void theJarsANestedLibraryCarriesItselfKeepTheirOwnApiToo(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        byte[] mclib = jar("com/eliotlash/mclib/math/Variable.class", new byte[0]);
+        java.io.ByteArrayOutputStream gecko = new java.io.ByteArrayOutputStream();
+        try (var z = new java.util.zip.ZipOutputStream(gecko)) {
+            entry(z, "META-INF/mods.toml", "modLoader=\"javafml\"\n[[mods]]\nmodId=\"geckolib\"\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            entry(z, "software/bernie/geckolib/GeckoLib.class", new byte[0]);
+            entry(z, "META-INF/jarjar/mclib-20.jar", mclib);
+        }
+        java.nio.file.Path mod = dir.resolve("mod.jar");
+        try (var z = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(mod))) {
+            entry(z, "META-INF/mods.toml", ("modLoader=\"javafml\"\nloaderVersion=\"[47,)\"\n[[mods]]\nmodId=\"ownmod\"\nversion=\"1\"\n[[dependencies.ownmod]]\n"
+                    + "modId=\"minecraft\"\nmandatory=true\nversionRange=\"[1.20.1]\"\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            entry(z, "META-INF/jarjar/geckolib.jar", gecko.toByteArray());
+        }
+        LegacyJar jar = LegacyJarInspector.inspectNested(mod);
+        assertNotNull(jar);
+        assertEquals(Set.of("software/bernie/geckolib/", "com/eliotlash/mclib/"), NativeLibraries1201.fallbackRoots(java.util.List.of(jar), Set.of()));
+        assertEquals(Set.of(), NativeLibraries1201.fallbackRoots(java.util.List.of(jar), Set.of("geckolib")));
+    }
+
+    private static byte[] jar(String name, byte[] data) throws java.io.IOException {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try (var z = new java.util.zip.ZipOutputStream(out)) {
+            entry(z, name, data);
+        }
+        return out.toByteArray();
+    }
+
     private static void entry(java.util.zip.ZipOutputStream z, String name, byte[] data) throws java.io.IOException {
         z.putNextEntry(new java.util.zip.ZipEntry(name));
         z.write(data);
