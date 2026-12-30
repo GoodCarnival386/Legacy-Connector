@@ -101,23 +101,40 @@ final class LegacyFixedFunction {
 
     /**
      * The enabled user clip planes (glClipPlane, GL_CLIP_PLANE0..5) in eye space, as the columns of two matrices (planes 0-3, 4-5); a disabled
-     * plane is (0, 0, 0, 1), which keeps everything. GL dropped the geometry on a plane's negative side; the programs discard it per fragment.
+     * plane is (0, 0, 0, 1), which keeps everything. GL dropped the geometry on a plane's negative side; the programs discard it per fragment. With them the two
+     * other parts of the state only those programs draw: the secondary colour and the polygon stipple.
      */
     static final class Clip {
         final float[] m = new float[32];
+        /** What GL_COLOR_SUM adds after texturing, and the pattern of GL_POLYGON_STIPPLE; null while they are off. */
+        final float[] sum;
+        final int[] stipple;
+        /** Where in the fog the draw lies by glFogCoord; -1: by its distance. */
+        final float fogAt;
         private final int hash;
 
         Clip(float[][] planes, int mask) {
+            this(planes, mask, null, null, -1);
+        }
+
+        Clip(float[][] planes, int mask, float[] sum, int[] stipple) {
+            this(planes, mask, sum, stipple, -1);
+        }
+
+        Clip(float[][] planes, int mask, float[] sum, int[] stipple, float fogAt) {
+            this.fogAt = fogAt;
             for (int i = 0; i < 8; i++) {
                 boolean on = i < planes.length && (mask & (1 << i)) != 0;
                 for (int k = 0; k < 4; k++) m[i * 4 + k] = on ? planes[i][k] : (k == 3 ? 1.0F : 0.0F);
             }
-            hash = java.util.Arrays.hashCode(m);
+            this.sum = sum == null ? null : sum.clone();
+            this.stipple = stipple == null ? null : stipple.clone();
+            hash = (java.util.Arrays.hashCode(m) * 31 + java.util.Arrays.hashCode(this.sum)) * 31 + java.util.Arrays.hashCode(this.stipple) + Float.hashCode(fogAt);
         }
 
         @Override
         public boolean equals(Object o) {
-            return o instanceof Clip c && c.hash == hash && java.util.Arrays.equals(c.m, m);
+            return o instanceof Clip c && c.hash == hash && java.util.Arrays.equals(c.m, m) && java.util.Arrays.equals(c.sum, sum) && java.util.Arrays.equals(c.stipple, stipple) && c.fogAt == fogAt;
         }
 
         @Override
@@ -372,6 +389,7 @@ final class LegacyFixedFunction {
         Clip clip = ff.clip();
         if (clip != null) FixedFunctionPrograms.clip(shader, new org.joml.Matrix4f().set(clip.m, 0), new org.joml.Matrix4f().set(clip.m, 16));
         else FixedFunctionPrograms.clip(shader, null, null);
+        if (clip != null) FixedFunctionPrograms.extras(shader, clip.sum, clip.stipple);
         FixedFunctionPrograms.alpha(shader, ff.alphaFunc(), ff.alphaRef() / 1024.0F, kind.textured);
         float start = RenderSystem.getShaderFogStart(), end = RenderSystem.getShaderFogEnd(), density = 0.0F;
         float[] frame = RenderSystem.getShaderFogColor();
@@ -390,6 +408,7 @@ final class LegacyFixedFunction {
         }
         // GL 1.x fogged by the eye-plane depth (no NVIDIA radial distance in 1.7.10 / 1.12.2)
         FixedFunctionPrograms.fog(shader, ff.fogMode(), start, end, density, r, g, b, false);
+        if (clip != null && clip.fogAt >= 0) FixedFunctionPrograms.fogAt(shader, clip.fogAt);
         boolean lit = kind == Kind.LIT || kind == Kind.ARMOR; // EYES: unlit, no lightmap, no overlay, as the eyes shader
         FixedFunctionPrograms.shading(shader, lit, lit, kind == Kind.LIT);
     }

@@ -288,7 +288,9 @@ public class Minecraft {
     }
 
     public static GuiScreen mcc$get$currentScreen(Minecraft m) {
-        return ClientGui.currentLegacyScreen();
+        // code of an NEI page: NEI's recipe window was the open screen (IC2's handlers take it from here)
+        var page = org.kylebeep.legacyconnector.compat.nei.RecipeScreen.open();
+        return page != null ? page : ClientGui.currentLegacyScreen();
     }
 
     /** The entity the camera follows (the local player unless a mod/spectating changed it). */

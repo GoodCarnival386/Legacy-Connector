@@ -34,7 +34,7 @@ public final class BannerData1165 {
     /** {@code BannerPattern.create(enumName, fileName, hashName, hasPatternItem)}. */
     public static BannerPattern create(String enumName, String fileName, String hashName, boolean hasPatternItem) {
         ResourceLocation id = ResourceLocation.withDefaultNamespace(fileName);
-        BannerPattern pattern = new BannerPattern(id, "block.minecraft.banner." + fileName);
+        BannerPattern pattern = org.kylebeep.legacyconnector.v1_20_1.migrate.OneObjectPerEntry1201.of(new BannerPattern(id, "block.minecraft.banner." + fileName));
         MADE.put(id, new Made(pattern, hashName, hasPatternItem, enumName));
         if (hashName != null) BY_HASH.put(hashName, id);
         contribute();
@@ -123,7 +123,7 @@ public final class BannerData1165 {
         BannerPattern registered = registered(id);
         if (registered != null) return registered;
         Made made = MADE.get(id);
-        return made != null ? made.pattern() : new BannerPattern(id, "block.minecraft.banner." + id.toShortLanguageKey());
+        return made != null ? made.pattern() : org.kylebeep.legacyconnector.v1_20_1.migrate.OneObjectPerEntry1201.of(new BannerPattern(id, "block.minecraft.banner." + id.toShortLanguageKey()));
     }
 
     /**

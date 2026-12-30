@@ -41,13 +41,13 @@ public abstract class GuiGraphicsHudMeasureMixin {
 
     @Inject(method = "innerBlit(Lnet/minecraft/resources/ResourceLocation;IIIIIFFFF)V", at = @At("HEAD"), require = 0)
     private void legacyconnector$hudBlit(ResourceLocation atlas, int x1, int x2, int y1, int y2, int z, float u0, float u1, float v0, float v1, CallbackInfo ci) {
-        if (HudLayout.measuring) HudLayout.mark(pose.last().pose(), x1, y1, x2, y2);
+        if (HudLayout.measuring) HudLayout.markBlit(pose.last().pose(), atlas, x1, y1, x2, y2, u0, v0, u1, v1);
     }
 
     @Inject(method = "innerBlit(Lnet/minecraft/resources/ResourceLocation;IIIIIFFFFFFFF)V", at = @At("HEAD"), require = 0)
     private void legacyconnector$hudTintedBlit(ResourceLocation atlas, int x1, int x2, int y1, int y2, int z, float u0, float u1, float v0, float v1,
             float r, float g, float b, float a, CallbackInfo ci) {
-        if (HudLayout.measuring) HudLayout.mark(pose.last().pose(), x1, y1, x2, y2);
+        if (HudLayout.measuring) HudLayout.markBlit(pose.last().pose(), atlas, x1, y1, x2, y2, u0, v0, u1, v1);
     }
 
     @Inject(method = "drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;FFIZ)I", at = @At("HEAD"), require = 0)

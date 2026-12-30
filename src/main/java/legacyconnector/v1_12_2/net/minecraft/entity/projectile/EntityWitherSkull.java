@@ -26,16 +26,51 @@ public class EntityWitherSkull extends EntityFireball {
         super(modern);
     }
 
-    private boolean mcc$local_invulnerable;
+    /** A mod's skull tells its client it is a blue one here. */
+    private static final legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter<Boolean> INVULNERABLE =
+            legacyconnector.v1_12_2.net.minecraft.network.datasync.EntityDataManager.createKey(EntityWitherSkull.class,
+                    legacyconnector.v1_12_2.net.minecraft.network.datasync.DataSerializers.BOOLEAN);
+
+    @Override
+    protected void entityInit() {
+        dataManager.register(INVULNERABLE, false);
+    }
 
     /** A blue (dangerous) skull: breaks blast-resistant blocks and flies slower (the modern dangerous flag). */
     public boolean isInvulnerable() {
-        return mcc$entity instanceof net.minecraft.world.entity.projectile.WitherSkull s ? s.isDangerous() : mcc$local_invulnerable;
+        return mcc$entity instanceof net.minecraft.world.entity.projectile.WitherSkull s ? s.isDangerous() : Boolean.TRUE.equals(dataManager.get(INVULNERABLE));
     }
 
     public void setInvulnerable(boolean invulnerable) {
         if (mcc$entity instanceof net.minecraft.world.entity.projectile.WitherSkull s) s.setDangerous(invulnerable);
-        else mcc$local_invulnerable = invulnerable;
+        else dataManager.set(INVULNERABLE, invulnerable);
+    }
+
+    /** The blue skull is the slower one. */
+    @Override
+    protected float getMotionFactor() {
+        return isInvulnerable() ? 0.73F : super.getMotionFactor();
+    }
+
+    @Override
+    protected boolean isFireballFiery() {
+        return false;
+    }
+
+    @Override
+    public boolean isBurning() {
+        return false;
+    }
+
+    @Override
+    public boolean canBeCollidedWith() {
+        return false;
+    }
+
+    /** Nobody hits a skull back. */
+    @Override
+    public boolean attackEntityFrom(DamageSource source, float amount) {
+        return false;
     }
 
     private boolean mcc$server() {

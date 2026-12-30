@@ -1748,7 +1748,8 @@ public abstract class Entity implements ICommandSender {
         if (mcc$entity != null) {
             mcc$positionFromBox();
             try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.MOVE)) {
-                mcc$entity.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(dx, dy, dz));
+                org.kylebeep.legacyconnector.v1_7_10.entity.HostForwards1710.baseMove(this, () ->
+                        mcc$entity.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(dx, dy, dz)));
             }
             mcc$posYOffset = 0; // 1.7.10 took posY from the moved box here
         } else setPosition(mcc$x() + dx, mcc$y() + dy, mcc$z() + dz);

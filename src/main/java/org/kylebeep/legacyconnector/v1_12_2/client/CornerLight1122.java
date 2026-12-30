@@ -57,7 +57,7 @@ public final class CornerLight1122 {
         return Set.copyOf(ids);
     }
 
-    static boolean applies(BlockState state) {
+    public static boolean applies(BlockState state) {
         Block block = state.getBlock();
         if (block instanceof Legacy1122Block) return true;
         return !IN_PLACE.isEmpty() && KNOWN.computeIfAbsent(block, b -> IN_PLACE.contains(BuiltInRegistries.BLOCK.getKey(b).getNamespace()));
@@ -91,6 +91,27 @@ public final class CornerLight1122 {
         return List.of();
     }
 
+    /** For a renderer that lights the faces itself, one by one: the next face may belong to another block, or the places around it changed. */
+    public static void nextBlock() {
+        SMOOTH.get().reset();
+        FLAT.get().reset();
+    }
+
+    /**
+     * The same for one face, its corners in the game's block format: writes the shade and the light of the four corners when the game's way looks different, else
+     * leaves both arrays alone. The block is one that {@link #applies}; {@link #nextBlock} comes before its first face.
+     */
+    public static boolean light(int[] corners, Direction side, boolean shade, boolean smooth, BlockAndTintGetter level, BlockState state, BlockPos pos,
+            float[] brightness, int[] lightmap) {
+        if (!differs(corners, side, smooth)) return false;
+        QuadLighter lighter = (smooth ? SMOOTH : FLAT).get();
+        lighter.setup(level, pos, state);
+        lighter.computeLightingForQuad(corners, shade);
+        System.arraycopy(lighter.getComputedBrightness(), 0, brightness, 0, 4);
+        System.arraycopy(lighter.getComputedLightmap(), 0, lightmap, 0, 4);
+        return true;
+    }
+
     /** Whether a face of the list looks different the game's way. By {@code get} only: a model of several parts gives a list of NeoForge's that throws on {@code subList}. */
     static boolean needed(List<BakedQuad> quads, boolean smooth) {
         for (int i = 0; i < quads.size(); i++) {
@@ -100,29 +121,38 @@ public final class CornerLight1122 {
     }
 
     private static boolean differs(BakedQuad quad, boolean smooth) {
-        return slanted(quad) || smooth && quad.hasAmbientOcclusion() && (setBack(quad) || !cornersInOrder(quad));
+        return differs(quad.getVertices(), quad.getDirection(), smooth && quad.hasAmbientOcclusion());
+    }
+
+    private static boolean differs(int[] v, Direction side, boolean smooth) {
+        return slanted(v, side) || smooth && (setBack(v, side) || !cornersInOrder(v, side));
     }
 
     /** Whether a straight face lies inside the cube (the sides of a pipe): Forge took its light between the two places it lies between, the game takes one. */
     static boolean setBack(BakedQuad quad) {
-        int[] v = quad.getVertices();
+        return setBack(quad.getVertices(), quad.getDirection());
+    }
+
+    private static boolean setBack(int[] v, Direction side) {
         if (v.length < INTS * 4) return false;
-        Direction side = quad.getDirection();
         return Math.abs(at(v, 0, side.getAxis().ordinal()) - (side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 0)) > SAME_PLACE;
     }
 
     /** Whether the corners are those of a rectangle in the order the game bakes them in ({@link FaceInfo}); a triangle or a face of a mod's own model is not. */
     static boolean cornersInOrder(BakedQuad quad) {
-        int[] v = quad.getVertices();
+        return cornersInOrder(quad.getVertices(), quad.getDirection());
+    }
+
+    private static boolean cornersInOrder(int[] v, Direction side) {
         if (v.length < INTS * 4) return true;
-        FaceInfo order = FaceInfo.fromFacing(quad.getDirection());
+        FaceInfo order = FaceInfo.fromFacing(side);
         for (int axis = 0; axis < 3; axis++) {
             float a = at(v, 0, axis), b = at(v, 1, axis), c = at(v, 2, axis), d = at(v, 3, axis);
             float min = Math.min(Math.min(a, b), Math.min(c, d)), max = Math.max(Math.max(a, b), Math.max(c, d));
             for (int i = 0; i < 4; i++) {
                 FaceInfo.VertexInfo corner = order.getVertexInfo(i);
-                int side = axis == 0 ? corner.xFace : axis == 1 ? corner.yFace : corner.zFace;
-                boolean high = Direction.from3DDataValue(side).getAxisDirection() == Direction.AxisDirection.POSITIVE;
+                int at = axis == 0 ? corner.xFace : axis == 1 ? corner.yFace : corner.zFace;
+                boolean high = Direction.from3DDataValue(at).getAxisDirection() == Direction.AxisDirection.POSITIVE;
                 if (Math.abs(at(v, i, axis) - (high ? max : min)) > SAME_PLACE) return false;
             }
         }
@@ -131,9 +161,11 @@ public final class CornerLight1122 {
 
     /** Whether a corner's normal (the face's own where the model gives none) points anywhere but straight out of the side the face is said to be on. */
     static boolean slanted(BakedQuad quad) {
-        int[] v = quad.getVertices();
+        return slanted(quad.getVertices(), quad.getDirection());
+    }
+
+    private static boolean slanted(int[] v, Direction side) {
         if (v.length < INTS * 4) return false;
-        Direction side = quad.getDirection();
         int shift = side.getAxis().ordinal() * 8, sign = side.getAxisDirection().getStep();
         if ((v[NORMAL] & 0xFFFFFF) == 0) return slantedPlane(v, side);
         for (int i = 0; i < 4; i++) {

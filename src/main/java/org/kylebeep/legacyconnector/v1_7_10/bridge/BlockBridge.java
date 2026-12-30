@@ -102,7 +102,7 @@ public final class BlockBridge {
                 () -> {
                     org.kylebeep.legacyconnector.core.RegistryWalk.starts();
                     return all().iterator();
-                }, BlockBridge::addDirect);
+                }, BlockBridge::addDirect, "minecraft:air");
     }
 
     /**

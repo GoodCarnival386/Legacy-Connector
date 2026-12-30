@@ -1397,8 +1397,13 @@ public abstract class EntityLivingBase extends Entity {
         mcc$told(() -> onChangedPotionEffect(effect, reapply));
     }
 
-    /** The per-tick effect update: the host ticks the effects itself. */
+    /** The per-tick effect update. */
     protected void updatePotionEffects() {
+        if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost host) host.mcc$superTickEffects();
+    }
+
+    public final void mcc$updatePotionEffects() {
+        updatePotionEffects();
     }
 
     /** Damages the worn armor by the share of a hit (vanilla's hook on the base; players override it). */

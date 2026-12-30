@@ -370,3 +370,10 @@ net/minecraft/world/level/block/Block	isBed	(Lnet/minecraft/world/level/block/st
 net/minecraft/world/entity/TamableAnimal	reassessTameGoals	()V	applyTamingSideEffects	()V	-	-	-
 # a brain of a mod's own that overrides addActivity (renamed; the calls row renames the callers)
 net/minecraft/world/entity/ai/Brain	addActivity	(Lnet/minecraft/world/entity/schedule/Activity;Lcom/google/common/collect/ImmutableList;Ljava/util/Set;)V	addActivityWithConditions	(Lnet/minecraft/world/entity/schedule/Activity;Lcom/google/common/collect/ImmutableList;Ljava/util/Set;)V	-	-	-
+# ClientPacketListener.registryAccess() returns RegistryAccess$Frozen in 1.21.1: a mod override keeps running (gaps row 49)
+net/minecraft/client/multiplayer/ClientPacketListener	registryAccess	()Lnet/minecraft/core/RegistryAccess;	registryAccess	()Lnet/minecraft/core/RegistryAccess$Frozen;	-	MiddleClientCompat.frozen	-
+# 1.20.1 AbstractClientPlayer skin getters are one getSkin() in 1.21.1: the class is marked, PlayerSkinLegacy1201Mixin asks it (gaps rows 50-53)
+net/minecraft/client/player/AbstractClientPlayer	getSkinTextureLocation	()Lnet/minecraft/resources/ResourceLocation;	-	-	-	mark:LegacySkinTexture1201	-
+net/minecraft/client/player/AbstractClientPlayer	getCloakTextureLocation	()Lnet/minecraft/resources/ResourceLocation;	-	-	-	mark:LegacyCloakTexture1201	-
+net/minecraft/client/player/AbstractClientPlayer	isCapeLoaded	()Z	-	-	-	mark:LegacyCapeLoaded1201	-
+net/minecraft/client/player/AbstractClientPlayer	getModelName	()Ljava/lang/String;	-	-	-	mark:LegacyModelName1201	-
