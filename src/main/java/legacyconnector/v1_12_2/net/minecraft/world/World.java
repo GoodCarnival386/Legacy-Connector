@@ -273,6 +273,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return REGION.get() == null;
     }
 
+    /** The region this thread's access to the level's world goes to now, or null. */
+    public static LevelAccessor mcc$regionIn(Level full) {
+        var region = REGION.get();
+        return full != null && region != null && !(region instanceof Level) && region.getLevel() == full ? region : null;
+    }
+
     /** Whether this thread's access to the level's world goes to that region now ({@link #mcc$enterRegion}). */
     public static boolean mcc$inRegion(LevelAccessor region) {
         return region != null && REGIONS.get() != 0 && REGION.get() == region;
@@ -1731,8 +1737,24 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // the water just above the floor (mods test that for liquid to keep structures off the sea, Techguns among them)
         int x = pos.getX(), z = pos.getZ();
         int y = mcc$walkDown(x, z, surfaceModern(x, z, Heightmap.Types.OCEAN_FLOOR),
-                (below, p) -> org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(below) && !(below.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock));
+                this::mcc$isGround);
         return new BlockPos(x, mcc$topOrNone(y), z);
+    }
+
+    /** What getTopSolidOrLiquidBlock stops at: a block that blocks movement and calls itself neither leaves nor foliage. */
+    private boolean mcc$isGround(BlockState state, net.minecraft.core.BlockPos p) {
+        if (!org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(state) || state.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock) return false;
+        if (!(state.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)) return true;
+        IBlockState legacy = StatesBridge1122.toLegacy(state);
+        if (legacy == null) return true;
+        var block = legacy.getBlock();
+        try {
+            BlockPos at = new BlockPos(p.getX(), p.getY() - mcc$shift(), p.getZ());
+            return !block.isLeaves(legacy, this, at) && !block.isFoliage(this, at);
+        } catch (RuntimeException | LinkageError e) {
+            org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("isLeaves", block, e, null);
+            return true;
+        }
     }
 
     public BlockPos getPrecipitationHeight(BlockPos pos) {
@@ -1756,8 +1778,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // a chunk being generated has no light yet and canSeeSky reads the sky light: the heightmap answers, as 1.12's did (#326)
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion) {
             // past the region the terrain is read as it will be, as for blocks; a chunk nobody has sees no sky (1.12.2's EmptyChunk)
-            if (outsideRegion(p) && !shifted()) return p.getY() >= surface(p.getX(), p.getZ(), Heightmap.Types.MOTION_BLOCKING);
-            return !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(acc(), p.getX(), p.getZ()) && p.getY() >= acc().getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ());
+            // (the map by light, as in Chunk.canSeeSky: glass, fences and torches hide no sky, cobwebs do)
+            boolean far = outsideRegion(p) && !shifted();
+            return (far || !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(acc(), p.getX(), p.getZ())) && p.getY() >= getHeight(p.getX(), p.getZ());
         }
         return !unloaded(p) && acc().canSeeSky(p);
     }
