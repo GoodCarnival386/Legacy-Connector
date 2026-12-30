@@ -22,6 +22,19 @@ public final class ClientCompat {
         registerItemColor(event.getItemColors(), handler, items);
     }
 
+    /**
+     * 1.20.1's {@code PoseStack.mulPoseMatrix} multiplied the pose and left the normal matrix alone. 1.21.1's {@code mulPose(Matrix4f)} rebuilds it, and for a
+     * scaling one over 30 the normals of a mod that multiplies {@code pose.normal()} itself came out a thirtieth long: unlit. The new direction stays (the
+     * 1.21.1 inventory lights are mirrored to match it), only the length is the one before. Through {@code mulPose}, so the model view mirror follows.
+     */
+    public static void mulPoseMatrix(PoseStack stack, Matrix4f matrix) {
+        float before = Math.abs(stack.last().normal().determinant());
+        stack.mulPose(matrix);
+        org.joml.Matrix3f normal = stack.last().normal();
+        float scale = (float) Math.cbrt(before / Math.abs(normal.determinant()));
+        if (scale > 0.0F && Float.isFinite(scale) && Math.abs(scale - 1.0F) > 1.0E-5F) normal.scale(scale);
+    }
+
     /** The profile name of a listed player (the score holder name 1.20.1's {@code PlayerTabOverlay.renderTablistScore} took); "" when not listed. */
     public static String listedPlayerName(java.util.UUID player) {
         net.minecraft.client.multiplayer.PlayerInfo info = listedPlayer(player);
@@ -84,6 +97,17 @@ public final class ClientCompat {
         var texture = new net.minecraft.client.renderer.texture.HttpTexture(null, "a legacy mod's skin image",
                 net.minecraft.resources.ResourceLocation.withDefaultNamespace("missingno"), true, null);
         return ((org.kylebeep.legacyconnector.mixin.HttpTextureLegacySkinAccess) texture).legacyconnector$processLegacySkin(image);
+    }
+
+    /**
+     * 1.20.1's {@code PoseStack.scale} with unequal factors also multiplied the normal matrix by the cube root of their product; 1.21.1 only divides by them
+     * and normalises in its own vertex code. A mod that transforms normals with {@code pose.normal()} itself got them short by that root: dimmed.
+     */
+    public static void scale(PoseStack stack, float x, float y, float z) {
+        stack.scale(x, y, z);
+        if (Math.abs(x) == Math.abs(y) && Math.abs(y) == Math.abs(z)) return; // the case in which neither version touches the length
+        float root = (float) Math.cbrt(Math.abs(x * y * z)); // of the size: 1.20.1's figure for a negative product was garbage that clamped
+        if (root > 0.0F && Float.isFinite(root)) stack.last().normal().scale(root);
     }
 
     /** {@code Minecraft.getFrameTime()}: the partial tick of this frame. */

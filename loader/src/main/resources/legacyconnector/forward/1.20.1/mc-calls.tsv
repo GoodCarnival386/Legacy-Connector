@@ -114,6 +114,8 @@ com/mojang/blaze3d/vertex/VertexConsumer	overlayCoords	(II)Lcom/mojang/blaze3d/v
 com/mojang/blaze3d/vertex/VertexConsumer	overlayCoords	(I)Lcom/mojang/blaze3d/vertex/VertexConsumer;	VertexCompat	overlayCoords	-
 com/mojang/blaze3d/vertex/VertexConsumer	normal	(FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;	VertexCompat	normal	-
 com/mojang/blaze3d/vertex/VertexConsumer	normal	(Lorg/joml/Matrix3f;FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;	VertexCompat	normal	-
+# unequal factors: the normal matrix keeps the length 1.20.1 gave it
+com/mojang/blaze3d/vertex/PoseStack	scale	(FFF)V	ClientCompat	scale	-
 com/mojang/blaze3d/vertex/VertexConsumer	endVertex	()V	VertexCompat	endVertex	-
 com/mojang/blaze3d/vertex/Tesselator	getBuilder	()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;	CompatBufferBuilder	of	(Lcom/mojang/blaze3d/vertex/Tesselator;)Lorg/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;
 com/mojang/blaze3d/vertex/Tesselator	end	()V	CompatBufferBuilder	end	-
@@ -160,6 +162,8 @@ net/minecraft/world/level/block/WallSignBlock	<init>	(Lnet/minecraft/world/level
 net/minecraft/world/level/block/CeilingHangingSignBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/world/level/block/state/properties/WoodType;)V	=swap	<init>	(Lnet/minecraft/world/level/block/state/properties/WoodType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 net/minecraft/world/level/block/WallHangingSignBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/world/level/block/state/properties/WoodType;)V	=swap	<init>	(Lnet/minecraft/world/level/block/state/properties/WoodType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
 com/mojang/blaze3d/systems/RenderSystem	getModelViewStack	()Lcom/mojang/blaze3d/vertex/PoseStack;	ClientCompat	getModelViewStack	-
+# 1.20.1 mulPoseMatrix, renamed mulPose by mc-members: it must not rescale the normal matrix (1.20.1 had no other mulPose(Matrix4f))
+com/mojang/blaze3d/vertex/PoseStack	mulPose	(Lorg/joml/Matrix4f;)V	ClientCompat	mulPoseMatrix	-
 net/minecraft/resources/ResourceLocation	isValidResourceLocation	(Ljava/lang/String;)Z	MiscCompat	isValidResourceLocation	-
 net/minecraft/SharedConstants	isAllowedChatCharacter	(C)Z	MiscCompat	isAllowedChatCharacter	-
 net/minecraft/world/item/ItemStack	getUseDuration	()I	MiscCompat	getUseDuration	-
