@@ -85,6 +85,11 @@ public class SwitchGenerator1122 extends NoiseBasedChunkGenerator implements org
         return provider != null && OWN_TERRAIN.get(provider);
     }
 
+    /** Whether this provider class is the one that makes the overworld's land. */
+    public static boolean makesTerrain(Class<?> provider) {
+        return providerOfOverworld() == provider && replacesTerrain();
+    }
+
     /**
      * The overworld's generator as the level is built: 1.12 asked dimension 0's provider whatever world type the world had, so a provider with its
      * own terrain hosts it for any preset (the default type, a world made by an earlier build), not only for the presets that name this class.

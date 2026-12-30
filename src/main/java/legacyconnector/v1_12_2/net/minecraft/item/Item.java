@@ -834,7 +834,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     protected legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult rayTrace(legacyconnector.v1_12_2.net.minecraft.world.World worldIn,
             legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer playerIn, boolean useLiquids) {
         var player = playerIn == null ? null : playerIn.mcc$player();
-        var level = worldIn == null ? null : worldIn.mcc$level();
+        var level = worldIn == null ? null : worldIn.mcc$liveLevel(); // a chunk being generated has no level to look into
         if (player == null || level == null) return null;
         var eye = player.getEyePosition();
         var end = eye.add(player.getViewVector(1.0F).scale(player.blockInteractionRange()));
@@ -916,7 +916,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
             legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
         ItemStack held = mcc$held(player, hand);
         var p = player == null ? null : player.mcc$player();
-        var level = world == null ? null : world.mcc$level();
+        var level = world == null ? null : world.mcc$liveLevel();
         if (p == null || level == null) return new legacyconnector.v1_12_2.net.minecraft.util.ActionResult<>(legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS, held);
         var r = vanilla.use(level, p, hand == legacyconnector.v1_12_2.net.minecraft.util.EnumHand.OFF_HAND ? net.minecraft.world.InteractionHand.OFF_HAND
                 : net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -937,7 +937,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand,
             legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY, float hitZ) {
         var p = player == null ? null : player.mcc$player();
-        var level = world == null ? null : world.mcc$level();
+        var level = world == null ? null : world.mcc$liveLevel();
         if (p == null || level == null || pos == null) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
         var mp = pos.mcc$modern();
         var dir = facing == null ? net.minecraft.core.Direction.UP : facing.mcc$modern();
