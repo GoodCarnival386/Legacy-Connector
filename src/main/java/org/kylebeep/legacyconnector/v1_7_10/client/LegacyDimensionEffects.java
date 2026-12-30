@@ -304,6 +304,7 @@ public final class LegacyDimensionEffects extends DimensionSpecialEffects {
         PoseStack pose = handlerPose(handlerMatrix(what, modelView), RenderEvents1710.legacyOrigin(partialTick), camera);
         var buffers = mc.renderBuffers().bufferSource();
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, kind);
+        enterOldState(what, mc.gameRenderer.getMainCamera().getEntity().getEyeY(), false);
         IRenderHandler outer = drawing;
         drawing = handler;
         try {
@@ -317,6 +318,19 @@ public final class LegacyDimensionEffects extends DimensionSpecialEffects {
             RenderContext.end();
             buffers.endBatch();
         }
+    }
+
+    /**
+     * The state the old game called a sky, cloud or weather renderer in (renderWorld of 1.7.10, renderWorldPass of 1.12.2): culling on, GL lighting and the
+     * lightmap off; the weather without depth writes; the sky, and clouds seen from below 128, still under the alpha limit 0.5 the frame began with.
+     * {@code skyFog}: 1.12.2's setupFog switched GL_FOG on before the sky, 1.7.10's only set its values and the frame before had left it off.
+     */
+    public static void enterOldState(String what, double eyeY, boolean skyFog) {
+        RenderContext.disableLightmap(); // and GL lighting
+        RenderContext.startCulled();
+        if (what.equals("weather")) RenderContext.setDepthWrite(false);
+        else if (what.equals("sky") || eyeY < 128.0) RenderContext.setAlphaFunc(516, 0.5F);
+        if (what.equals("sky")) RenderContext.setFog(skyFog);
     }
 
     /**

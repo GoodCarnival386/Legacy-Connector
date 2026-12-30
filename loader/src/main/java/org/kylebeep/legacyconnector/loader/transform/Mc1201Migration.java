@@ -167,6 +167,7 @@ public final class Mc1201Migration {
         if ((node.access & Opcodes.ACC_INTERFACE) == 0) {
             addPackLocation(node, h, c);
             addScreenBackgroundGate(node, c);
+            addOwnBackgroundBridge(node, h, c);
             addContainerBackgroundGate(node, h, c);
             addRecipeSerializerCodecs(node, c);
             addTriggerCodec(node, c);
@@ -265,7 +266,11 @@ public final class Mc1201Migration {
         gradient.add(new VarInsnNode(Opcodes.ALOAD, 1));
         gradient.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "renderTransparentBackground", "(Lnet/minecraft/client/gui/GuiGraphics;)V", false));
         boolean gameAsked = !node.superName.equals(container) && !node.superName.equals("net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen");
-        if (gameAsked) m.instructions.add(gradient);
+        // the window's own render called renderBackground(graphics): a subclass's override of it draws the background
+        if (gameAsked) {
+            ownBackgroundElse(m.instructions, layer);
+            m.instructions.add(gradient);
+        }
         m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, compat, "backgroundDrawingNow", "()Z", false));
         m.instructions.add(new JumpInsnNode(Opcodes.IFEQ, layer));
         if (!gameAsked) m.instructions.add(gradient);
@@ -277,6 +282,60 @@ public final class Mc1201Migration {
         m.instructions.add(new VarInsnNode(Opcodes.ILOAD, 2));
         m.instructions.add(new VarInsnNode(Opcodes.ILOAD, 3));
         m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "renderBg", "(Lnet/minecraft/client/gui/GuiGraphics;FII)V", false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.maxStack = 5;
+        m.maxLocals = 5;
+        node.methods.add(m);
+        c.bridges++;
+    }
+
+    /** Jumps to {@code drawn} when the screen's own 1.20.1 {@code renderBackground(GuiGraphics)} has just run ({@code ClientCompat.ownOldBackground}). */
+    private static void ownBackgroundElse(InsnList code, LabelNode drawn) {
+        code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        code.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylebeep/legacyconnector/v1_20_1/migrate/ClientCompat", "ownOldBackground",
+                "(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/gui/GuiGraphics;)Z", false));
+        code.add(new JumpInsnNode(Opcodes.IFNE, drawn));
+    }
+
+    /**
+     * The game's screens (container windows aside) whose 1.20.1 {@code render} called {@code renderBackground(GuiGraphics)} on itself, under their
+     * 1.21.1 names; their subclasses count too. Read from the 1.20.1 client: every {@code Screen} whose render (or the options screens'
+     * {@code basicListRender}) calls it. 1.21.1's screens reach the background through {@code Screen.render}'s four-argument method only.
+     */
+    private static final List<String> SCREENS_ASKING_FOR_BACKGROUND = java.util.stream.Stream.of("AlertScreen", "BackupConfirmScreen", "ConfirmScreen",
+            "ConnectScreen", "CreateFlatWorldScreen", "CreditsAndAttributionScreen", "DatapackLoadFailureScreen", "DemoIntroScreen",
+            "DirectJoinServerScreen", "DisconnectedScreen", "EditServerScreen", "GenericWaitingScreen", "LevelLoadingScreen", "NoticeWithLinkScreen", "OutOfMemoryScreen",
+            "PauseScreen", "PresetFlatWorldScreen", "ProgressScreen", "ShareToLanScreen", "achievement/StatsScreen", "advancements/AdvancementsScreen",
+            "inventory/AbstractCommandBlockEditScreen", "inventory/AbstractSignEditScreen", "inventory/BookEditScreen", "inventory/BookViewScreen",
+            "inventory/JigsawBlockEditScreen", "inventory/StructureBlockEditScreen", "multiplayer/JoinMultiplayerScreen", "options/AccessibilityOptionsScreen",
+            "options/ChatOptionsScreen", "options/MouseSettingsScreen", "options/OnlineOptionsScreen", "options/OptionsScreen",
+            "options/SkinCustomizationScreen", "options/SoundOptionsScreen", "options/VideoSettingsScreen", "options/controls/ControlsScreen",
+            "options/controls/KeyBindsScreen", "reporting/ChatReportScreen", "reporting/ChatSelectionScreen", "reporting/ReportReasonSelectionScreen",
+            "social/SocialInteractionsScreen", "worldselection/ConfirmExperimentalFeaturesScreen", "worldselection/CreateWorldScreen",
+            "worldselection/EditWorldScreen", "worldselection/ExperimentsScreen", "worldselection/OptimizeWorldScreen")
+            .map(name -> "net/minecraft/client/gui/screens/" + name).toList();
+
+    /**
+     * A mod class right below one of {@link #SCREENS_ASKING_FOR_BACKGROUND} (or below a game subclass of one): the four-argument method runs the
+     * screen's own {@code renderBackground(GuiGraphics)} when it, or a subclass, has one, else the game's as before.
+     */
+    private static void addOwnBackgroundBridge(ClassNode node, Mc1201Hierarchy h, Counts c) {
+        String sup = node.superName;
+        if (sup == null || !sup.startsWith("net/minecraft/")) return;
+        if (SCREENS_ASKING_FOR_BACKGROUND.stream().noneMatch(screen -> sup.equals(screen) || h.isSubclassOf(sup, screen))) return;
+        String desc = "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V";
+        if (declared(node, "renderBackground", desc) != null) return;
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "renderBackground", desc, null, null);
+        LabelNode drawn = new LabelNode();
+        ownBackgroundElse(m.instructions, drawn);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        m.instructions.add(new VarInsnNode(Opcodes.ILOAD, 2));
+        m.instructions.add(new VarInsnNode(Opcodes.ILOAD, 3));
+        m.instructions.add(new VarInsnNode(Opcodes.FLOAD, 4));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, sup, "renderBackground", desc, false));
+        m.instructions.add(drawn);
         m.instructions.add(new InsnNode(Opcodes.RETURN));
         m.maxStack = 5;
         m.maxLocals = 5;
@@ -1314,6 +1373,8 @@ public final class Mc1201Migration {
                 && !hierarchy.isSubclassOf(call.owner, OBJECT_SELECTION_LIST)) {
             return false;
         }
+        // a list with a setLeftPos of its own (a grid that moves its buttons along) keeps the call; its super call has its own row
+        if (hierarchy.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
         call.name = "setX";
         return true;
     }

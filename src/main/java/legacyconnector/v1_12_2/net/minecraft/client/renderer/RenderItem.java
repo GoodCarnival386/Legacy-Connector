@@ -308,10 +308,14 @@ public class RenderItem implements legacyconnector.v1_12_2.net.minecraft.client.
             if (color == -1) a = r = g = b = 1.0F;
             for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
                 random.setSeed(42L);
-                for (var quad : modern.getQuads(null, d, random)) buffer.putBulkData(pose.last(), quad, r, g, b, a, RenderContext.vertexLight(), RenderContext.overlay());
+                var quads = modern.getQuads(null, d, random);
+                org.kylebeep.legacyconnector.v1_7_10.client.AtlasUV.markDrawn(quads);
+                for (var quad : quads) buffer.putBulkData(pose.last(), quad, r, g, b, a, RenderContext.vertexLight(), RenderContext.overlay());
             }
             random.setSeed(42L);
-            for (var quad : modern.getQuads(null, null, random)) buffer.putBulkData(pose.last(), quad, r, g, b, a, RenderContext.vertexLight(), RenderContext.overlay());
+            var rest = modern.getQuads(null, null, random);
+            org.kylebeep.legacyconnector.v1_7_10.client.AtlasUV.markDrawn(rest);
+            for (var quad : rest) buffer.putBulkData(pose.last(), quad, r, g, b, a, RenderContext.vertexLight(), RenderContext.overlay());
         } catch (RuntimeException e) {
             org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122.report("drawing an item model's quads", e);
         }

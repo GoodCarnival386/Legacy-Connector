@@ -305,6 +305,8 @@ public final class RenderContext {
         /** While a draw is emitted: the colour its corners without a colour of their own take ({@link #color(State, double[])}). */
         boolean drawColorSet;
         long drawColor;
+        /** While a kept draw is emitted: the light current at the call, for corners without their own (-1 otherwise). */
+        int drawLight = -1;
         /** The real GL state legacy code changed in this thread's outermost context, put back when it ends. */
         final LegacyGlState gl = new LegacyGlState();
         /** What may stay batched over a change of the depth mask. */
@@ -552,7 +554,7 @@ public final class RenderContext {
         if (isolated) beginMatrixScope(s, pose);
         if (s.frames.isEmpty()) s.activeUnit = 0; // 1.7.10's renderer selected the default texture unit again every frame: a mod that left the lightmap unit active must not drop later binds (DragonAPI binds its GUI art by raw id)
         s.frames.push(new Frame(null, pose, plain(buffers), light, overlay, pose.last(), locked, kind, exactDepthState, new int[1], isolated));
-        // 1.7.10 entered renderSky with the sky fog on; a sky renderer turns it off for its sun, moon and stars
+        // 1.12.2 entered renderSky with the sky fog on; a sky renderer turns it off for its sun, moon and stars (1.7.10's had it off: enterOldState)
         if (kind == KIND_SKY) {
             s.fog = true;
             LegacyFog.beginSkyPass();
@@ -1462,6 +1464,23 @@ public final class RenderContext {
         State s = st();
         s.lightmap = false;
         s.lighting = false; // RenderHelper.disableStandardItemLighting ran there too
+    }
+
+    /**
+     * The state both old games posted RenderHandEvent in: lightmap, GL lighting and fog off, face culling on. A handler that draws the hand
+     * itself switches on what it wants; {@code renderHand} and {@code renderItemInFirstPerson} do so for the game's own hand.
+     */
+    public static void startHandEvent() {
+        disableLightmap();
+        setFog(false);
+        setCull(true);
+    }
+
+    /** The state of DrawBlockHighlightEvent: as for the outline drawn after it, lightmap, GL lighting and alpha test off, face culling on. */
+    public static void startHighlightEvent() {
+        disableLightmap();
+        setAlphaTest(false);
+        setCull(true);
     }
 
     /** glIsEnabled(GL_TEXTURE_2D) for the active unit. */
@@ -2900,7 +2919,8 @@ public final class RenderContext {
         if (entity) {
             vc.setUv((float) x[3], (float) x[4]);
             vc.setOverlay(overlay);
-            vc.setLight(s.lightmap ? (int) x[6] : LightTexture.FULL_BRIGHT); // lightmap unit off: its brightness was not applied
+            int light = s.drawLight >= 0 && x.length > 8 && x[8] == 0.0D ? s.drawLight : (int) x[6];
+            vc.setLight(s.lightmap ? light : LightTexture.FULL_BRIGHT); // lightmap unit off: its brightness was not applied
             // GL lighting off in the world: no directional shading (the lit entity shader dimmed Thaumcraft's aspect icons above a node,
             // #152). A normal straight up, not turned by the pose, takes the full diffuse light; the lightmap above still applies.
             // In a slot the item lights (flat or 3D) are neither the world's nor 1.7.10's: SlotLight finds the normal that takes the old
@@ -3906,8 +3926,10 @@ public final class RenderContext {
         // with an empty PoseStack in ItemRenderer.render).
         if (p != null) {
             if (!p.clear() && p.last() != f.base && f.open[0] > 0) {
+                PoseStack.Pose popped = p.last();
                 p.popPose();
                 f.open[0]--;
+                if (popped == s.foldedPose && s.projection != null) foldBase(s, p.last());
             }
         } else if (s.strayPushes > 0) {
             s.strayPushes--;
@@ -4068,6 +4090,17 @@ public final class RenderContext {
         stack.identity();
         RenderSystem.applyModelViewMatrix();
         return true;
+    }
+
+    /**
+     * The pose that carried the modern base model-view was popped while the legacy projection is still in force (a portal or mirror that sets a camera of
+     * its own between glPushMatrix and glPopMatrix): the matrix that comes back held the camera in 1.7.10, so the base goes into it now.
+     */
+    private static void foldBase(State s, PoseStack.Pose pose) {
+        s.foldedPose = pose;
+        pose.pose().mulLocal(s.savedModelView);
+        s.foldedDepth = pose.pose().m32();
+        if (s.guiDepthShift != 0) pose.pose().translateLocal(0, 0, s.guiDepthShift);
     }
 
     private static void setProjection(State s, org.joml.Matrix4f m) {

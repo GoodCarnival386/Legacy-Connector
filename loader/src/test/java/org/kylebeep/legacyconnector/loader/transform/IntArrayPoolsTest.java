@@ -51,9 +51,10 @@ class IntArrayPoolsTest {
         Object pool = cls.getDeclaredConstructor().newInstance();
         var get = cls.getMethod("get", int.class);
         int[] first = (int[]) get.invoke(pool, 4);
-        assertEquals(256, first.length);
+        assertEquals(4 + 256, first.length, "at least the pool's minimum");
         assertNotSame(first, get.invoke(pool, 4));
-        assertEquals(1000, ((int[]) get.invoke(pool, 1000)).length);
+        assertEquals(1000 + 256, ((int[]) get.invoke(pool, 1000)).length, "room for a layer that goes past its window");
+        assertEquals(8000 + 1000, ((int[]) get.invoke(pool, 8000)).length);
         assertEquals(List.of(), cls.getField("used").get(pool));
     }
 }
