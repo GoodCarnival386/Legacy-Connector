@@ -67,6 +67,7 @@ import org.objectweb.asm.tree.VarInsnNode;
 public final class CallShape1201 {
     private static final String HELPER_PACKAGE = "org/kylebeep/legacyconnector/v1_20_1/migrate/";
     static final String WRAP_OPERATION = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
+    static final String MODIFY_RECEIVER = "Lcom/llamalad7/mixinextras/injector/ModifyReceiver;";
     static final String REDIRECT = "Lorg/spongepowered/asm/mixin/injection/Redirect;";
     static final String OPERATION = "com/llamalad7/mixinextras/injector/wrapoperation/Operation";
     static final String MODIFY_EXPRESSION = "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;";
@@ -192,6 +193,23 @@ public final class CallShape1201 {
     }
 
     /**
+     * Whether a wrapper of the row's call can answer this kind of hook at all: a void call that has a result now, with nothing in the row that makes it,
+     * can't be redirected or wrapped (only a redirect of a call that answers its receiver can). {@link #wrap} refuses the same.
+     */
+    static boolean serves(String injector, String oldDesc, Row row) {
+        if (WRAP_OPERATION.equals(injector) && row.operation() == null) return false;
+        if (!REDIRECT.equals(injector) && !WRAP_OPERATION.equals(injector) && !WRAP_WITH_CONDITION.contains(injector) || row.combine() != null) return true;
+        if (!oldDesc.startsWith("(") || !row.newDesc().startsWith("(") || !Type.getReturnType(oldDesc).equals(Type.VOID_TYPE)) return true;
+        Type now = Type.getReturnType(row.newDesc());
+        return now.equals(Type.VOID_TYPE) || REDIRECT.equals(injector) && !row.newStatic() && now.equals(Type.getObjectType(row.newOwner()));
+    }
+
+    /** The row keeps the receiver: a virtual call before and after, made on the same object and the same class ({@code @ModifyReceiver}). */
+    private static boolean keepsReceiver(String oldOwner, Row row) {
+        return !row.oldStatic() && !row.newStatic() && row.newOwner().equals(oldOwner) && !row.operands().isEmpty() && row.operands().get(0).trim().equals("0");
+    }
+
+    /**
      * Moves {@code annotation} of {@code handler} to a wrapper of the row's new call; true when done. The handler must take exactly the old operands
      * (and, for {@code @WrapOperation}, the {@code Operation} after them).
      */
@@ -204,10 +222,13 @@ public final class CallShape1201 {
         boolean wrapOp = WRAP_OPERATION.equals(annotation.desc);
         boolean condition = WRAP_WITH_CONDITION.contains(annotation.desc);
         boolean redirect = REDIRECT.equals(annotation.desc);
-        if (!redirect && !(wrapOp && row.operation() != null) && row.combine() != null || !redirect && !row.params().isEmpty()) return false;
+        // MixinExtras' @ModifyReceiver: (receiver, arguments) returning the receiver; it never sees the result, so the row's result helpers do not matter
+        boolean receiver = MODIFY_RECEIVER.equals(annotation.desc);
+        if (receiver ? !keepsReceiver(oldOwner, row) : !redirect && !(wrapOp && row.operation() != null) && row.combine() != null
+                || !redirect && !row.params().isEmpty()) return false;
         Integer ordinal = row.ordinals().isEmpty() ? row.ordinal() : row.ordinals().get(ordinalOf(annotation));
         if (!row.ordinals().isEmpty() && ordinal == null) return false;
-        if (!wrapOp && !condition && !REDIRECT.equals(annotation.desc)) return false;
+        if (!wrapOp && !condition && !redirect && !receiver) return false;
         // a field read has no operands to rebuild; "-" names one the new call has nothing for
         if (row.newDesc().startsWith(":") || row.operands().stream().anyMatch(o -> o.trim().equals("-"))) return false;
         List<Type> oldOps = new ArrayList<>();
@@ -240,8 +261,8 @@ public final class CallShape1201 {
         Type newRet = Type.getReturnType(row.newDesc());
         boolean primitive = !condition && row.combine() == null && row.ret() != null && newRet.getSort() > Type.VOID && newRet.getSort() < Type.ARRAY
                 && Type.getReturnType(oldDesc).getSort() > Type.VOID && Type.getReturnType(oldDesc).getSort() < Type.ARRAY;
-        if (!fluent && !primitive && row.combine() == null && !Type.getReturnType(oldDesc).equals(newRet)) return false;
-        if (condition ? !Type.getReturnType(handler.desc).equals(Type.BOOLEAN_TYPE) || !Type.getReturnType(oldDesc).equals(Type.VOID_TYPE)
+        if (!receiver && !fluent && !primitive && row.combine() == null && !Type.getReturnType(oldDesc).equals(newRet)) return false;
+        if (receiver ? !Type.getReturnType(handler.desc).equals(oldOps.get(0)) || !oldOps.get(0).equals(newOps.get(0)) : condition ? !Type.getReturnType(handler.desc).equals(Type.BOOLEAN_TYPE) || !Type.getReturnType(oldDesc).equals(Type.VOID_TYPE)
                 : !Type.getReturnType(handler.desc).equals(Type.getReturnType(oldDesc))) return false;
 
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
@@ -249,7 +270,7 @@ public final class CallShape1201 {
         if (wrapOp) wrapperArgs.add(Type.getObjectType(OPERATION));
         wrapperArgs.addAll(trailing);
         for (String p : row.params()) wrapperArgs.add(Type.getType(p));
-        String desc = Type.getMethodDescriptor(fluent ? newOps.get(0) : primitive || row.combine() != null ? newRet
+        String desc = Type.getMethodDescriptor(fluent || receiver ? newOps.get(0) : primitive || row.combine() != null ? newRet
                 : Type.getReturnType(handler.desc), wrapperArgs.toArray(new Type[0]));
         String name = handler.name + "$mcc1201call";
         for (MethodNode m : node.methods) if (m.name.equals(name)) return false;
@@ -260,7 +281,7 @@ public final class CallShape1201 {
             slot += wrapperArgs.get(i).getSize();
         }
         MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC | (isStatic ? Opcodes.ACC_STATIC : 0), name, desc, null, null);
-        if (row.unless() != null && !condition) {
+        if (row.unless() != null && !condition && !receiver) {
             if (!row.newStatic() || !newRet.equals(Type.getReturnType(desc)) || newRet.getSort() < Type.ARRAY) return false;
             leaveOut(w.instructions, row, newOps, slots, wrapOp);
         }
@@ -333,7 +354,9 @@ public final class CallShape1201 {
         }
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         w.instructions.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
-        if (fluent) w.instructions.add(new VarInsnNode(Opcodes.ALOAD, slots[0]));
+        if (receiver) {
+            // the handler's answer is the object the new call is made on: nothing to convert
+        } else if (fluent) w.instructions.add(new VarInsnNode(Opcodes.ALOAD, slots[0]));
         else if (row.combine() != null) {
             StringBuilder cd = new StringBuilder("(").append(Type.getReturnType(oldDesc).getDescriptor());
             for (int i = 0; i < newOps.size(); i++) {

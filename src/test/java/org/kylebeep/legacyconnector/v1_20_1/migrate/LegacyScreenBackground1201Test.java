@@ -2,6 +2,8 @@ package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +21,20 @@ class LegacyScreenBackground1201Test {
         assertFalse(LegacyScreenBackground1201.old(net.minecraft.client.gui.screens.options.OptionsScreen.class));
         assertFalse(LegacyScreenBackground1201.old(net.minecraft.client.gui.screens.TitleScreen.class));
         assertFalse(LegacyScreenBackground1201.old(Native.class), "a native mod's screen");
+    }
+
+    @Test
+    void aScreensOwnDirtBackgroundIsFound() {
+        assertNotNull(LegacyScreenBackground1201.ownDirt(OwnDirt.class));
+        assertNull(LegacyScreenBackground1201.ownDirt(Native.class));
+    }
+
+    private abstract static class OwnDirt extends net.minecraft.client.gui.screens.Screen {
+        OwnDirt() {
+            super(null);
+        }
+
+        public void renderDirtBackground(net.minecraft.client.gui.GuiGraphics graphics) {}
     }
 
     private abstract static class Native extends net.minecraft.client.gui.screens.Screen {
