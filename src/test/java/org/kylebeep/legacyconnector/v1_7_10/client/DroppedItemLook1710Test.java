@@ -144,6 +144,41 @@ class DroppedItemLook1710Test {
         assertTrue(new org.joml.Matrix4f().translate(0, 0.125F, 0).scale(0.5F).equals(drawnAt.get(0), 1.0E-5F), drawnAt.get(0).toString());
     }
 
+    /**
+     * RenderItemFrame drew the item 0.18 below the frame's middle; RenderItem raised it by the bob of a new entity (0.1), Forge took that back unless asked for.
+     * A map's renderer takes the item only while {@code renderInFrame} is set.
+     */
+    @Test
+    void anItemInAFrameIsDrawnAsOneInAFrame() {
+        for (IItemRenderer.ItemRendererHelper asks : new IItemRenderer.ItemRendererHelper[] {null, IItemRenderer.ItemRendererHelper.ENTITY_BOBBING,
+                IItemRenderer.ItemRendererHelper.BLOCK_3D}) {
+            List<org.joml.Matrix4f> drawnAt = new ArrayList<>();
+            MinecraftForgeClient.registerItemRenderer(item, new IItemRenderer() {
+                @Override public boolean handleRenderType(ItemStack stack, ItemRenderType type) { return RenderItem.renderInFrame && type == ItemRenderType.ENTITY; }
+                @Override public boolean shouldUseRenderHelper(ItemRenderType type, ItemStack stack, ItemRendererHelper helper) { return helper == asks; }
+                @Override public void renderItem(ItemRenderType type, ItemStack stack, Object... d) {
+                    drawnAt.add(new org.joml.Matrix4f(RenderContext.pose().last().pose()));
+                    throw new IllegalStateException("a renderer that fails");
+                }
+            });
+            EntityItem entity = dropped();
+            EntityItem.mcc$set$hoverStart(entity, 0);
+            PoseStack pose = new PoseStack();
+            // a frame on the north side of a block to its south, facing out to the south: ItemFrameRenderer turns by 180 - 0, RenderItemFrame turned by 180 + 180
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180));
+            pose.scale(0.5F, 0.5F, 0.5F); // the game's half size
+            assertFalse(LegacyItemRenderer.drawDropped(entity, 0, pose, null, 0), "on the ground it is the game's");
+            assertTrue(LegacyItemRenderer.drawFramed(entity, pose, null, 0));
+            assertFalse(RenderItem.renderInFrame);
+            var want = new org.joml.Matrix4f();
+            if (asks == null) want.translate(0, -0.18F, 0).scale(0.5F);
+            else if (asks == IItemRenderer.ItemRendererHelper.ENTITY_BOBBING) want.translate(0, -0.08F, 0).scale(0.5F);
+            else want.translate(0, -0.1175F, 0).rotateY((float) -Math.PI / 2).scale(0.625F);
+            assertEquals(1, drawnAt.size());
+            assertTrue(want.equals(drawnAt.get(0), 1.0E-5F), asks + ": " + drawnAt.get(0));
+        }
+    }
+
     @Test
     void aDropWithoutARendererIsTheGames() {
         MinecraftForgeClient.registerItemRenderer(item, null);
