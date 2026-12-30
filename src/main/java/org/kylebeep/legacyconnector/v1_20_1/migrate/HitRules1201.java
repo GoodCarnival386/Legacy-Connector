@@ -5,7 +5,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.animal.axolotl.Axolotl;
 import net.minecraft.world.entity.animal.camel.Camel;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
@@ -73,7 +72,6 @@ public final class HitRules1201 {
         }
         // 1.20.1: a camel holds its rider out of reach (RiderShieldingMount)
         if (camels && target.getVehicle() instanceof Camel) distance = Math.max(distance, mob.distanceToSqr(target.position().add(0.0, 0.5, 0.0)));
-        if (mob instanceof Axolotl) return distance <= 1.5 + target.getBbWidth() * 2.0;
         return distance <= org.kylebeep.legacyconnector.v1_18_2.migrate.WorldMembers1182.meleeAttackRangeSqr(mob, target);
     }
 }

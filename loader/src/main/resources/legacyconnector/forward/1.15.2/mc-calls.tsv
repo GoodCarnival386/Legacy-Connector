@@ -1407,3 +1407,6 @@ net/minecraft/world/level/levelgen/structure/pools/StructurePoolElement	toString
 net/minecraft/world/level/levelgen/structure/pools/SinglePoolElement	toString	()Ljava/lang/String;@virtual	org/kylebeep/legacyconnector/v1_15_2/migrate/PoolElementNames1152	objectName	(Ljava/lang/Object;)Ljava/lang/String;
 net/minecraft/world/level/levelgen/structure/pools/ListPoolElement	toString	()Ljava/lang/String;@virtual	org/kylebeep/legacyconnector/v1_15_2/migrate/PoolElementNames1152	objectName	(Ljava/lang/Object;)Ljava/lang/String;
 net/minecraft/world/level/levelgen/structure/pools/FeaturePoolElement	toString	()Ljava/lang/String;@virtual	org/kylebeep/legacyconnector/v1_15_2/migrate/PoolElementNames1152	objectName	(Ljava/lang/Object;)Ljava/lang/String;
+# a block's tick delay: every kind of block had its own until 1.15.2 (1.16.5 kept Block's only)
+net/minecraft/world/level/block/Block	getTickDelay	(Lnet/minecraft/world/level/LevelReader;)I	org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152	tickDelay	-
+net/minecraft/world/level/block/Block	getTickDelay	(Lnet/minecraft/world/level/LevelReader;)I@special	org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152	tickDelaySuper	-

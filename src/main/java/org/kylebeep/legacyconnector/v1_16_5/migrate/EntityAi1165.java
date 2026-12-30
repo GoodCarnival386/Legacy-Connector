@@ -165,8 +165,20 @@ public final class EntityAi1165 {
         net.minecraft.world.entity.Leashable.tickLeash(mob);
     }
 
-    /** {@code animal.usePlayerItem(player, stack)}: 1.16 used one item unless the player was in creative (1.19.4 took the hand to swap remainders). */
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> OWN_USE_ITEM =
+            org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.own("usePlayerItem", void.class, Player.class, ItemStack.class);
+
+    /** {@code animal.usePlayerItem(player, stack)} (1.17 gave it the hand): the animal's own, else the game's. */
     public static void usePlayerItem(net.minecraft.world.entity.animal.Animal animal, Player player, ItemStack stack) {
+        java.lang.invoke.MethodHandle own = OWN_USE_ITEM.get(animal.getClass()).orElse(null);
+        if (own != null) org.kylebeep.legacyconnector.util.OwnMethods.invoke(own, animal, player, stack);
+        else usePlayerItemSuper(animal, player, stack);
+    }
+
+    /** The game's own, also {@code super} in a mod's animal: one item, unless the player is in creative; a cat and a fox ate with a sound. */
+    public static void usePlayerItemSuper(net.minecraft.world.entity.animal.Animal animal, Player player, ItemStack stack) {
+        if (animal instanceof net.minecraft.world.entity.animal.Cat && animal.isFood(stack)) animal.playSound(net.minecraft.sounds.SoundEvents.CAT_EAT, 1.0F, 1.0F);
+        if (animal instanceof net.minecraft.world.entity.animal.Fox && animal.isFood(stack)) animal.playSound(animal.getEatingSound(stack), 1.0F, 1.0F);
         if (!player.getAbilities().instabuild) stack.shrink(1);
     }
 
