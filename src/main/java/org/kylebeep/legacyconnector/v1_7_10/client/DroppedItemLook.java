@@ -166,7 +166,7 @@ public final class DroppedItemLook {
     }
 
     /** Flat block shapes (crossed squares, stems, levers, torches) are drawn at half size, everything else at a quarter. */
-    private static float blockScale(Block block) {
+    static float blockScale(Block block) {
         int type = block.getRenderType();
         return type == 1 || type == 19 || type == 12 || type == 2 ? 0.5F : 0.25F;
     }

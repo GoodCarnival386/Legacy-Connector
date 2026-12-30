@@ -29,6 +29,10 @@ public class MinecraftForgeClient {
         }
     }
 
+    public static boolean mcc$anyRenderer() {
+        return !RENDERERS.isEmpty();
+    }
+
     public static boolean mcc$hasRenderer(Item item) {
         return RENDERERS.containsKey(item);
     }

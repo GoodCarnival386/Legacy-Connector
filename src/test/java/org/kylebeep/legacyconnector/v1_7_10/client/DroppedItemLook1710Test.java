@@ -68,6 +68,13 @@ class DroppedItemLook1710Test {
         return new ItemStack(item, 1, 0);
     }
 
+    /** The test's item is in no registry: an entity's own stack would come back as the stone of an empty one. */
+    private static EntityItem dropped() {
+        return new EntityItem(null, 0, 0, 0) {
+            @Override public ItemStack getEntityItem() { return stack(); }
+        };
+    }
+
     @Test
     void theHookDrawsEveryCopyApart() {
         RenderBlocks blocks = new RenderBlocks();
@@ -118,6 +125,29 @@ class DroppedItemLook1710Test {
         DroppedItemLook.draw(new RenderItem(), entity, 1, 2, 3, 0, null, null);
         assertEquals(4, drawn.at.size());
         assertTrue(new Vector3f(1, 2, 3).distance(drawn.at.get(0)) < 1.0E-5F, "the renderer did not ask for the bobbing");
+    }
+
+    @Test
+    void aDropInTheWorldTurnsAndBobsOnlyWhenTheRendererAsks() {
+        List<org.joml.Matrix4f> drawnAt = new ArrayList<>();
+        MinecraftForgeClient.registerItemRenderer(item, new IItemRenderer() {
+            @Override public boolean handleRenderType(ItemStack stack, ItemRenderType type) { return type == ItemRenderType.ENTITY; }
+            @Override public boolean shouldUseRenderHelper(ItemRenderType type, ItemStack stack, ItemRendererHelper helper) { return false; }
+            @Override public void renderItem(ItemRenderType type, ItemStack stack, Object... d) {
+                drawnAt.add(new org.joml.Matrix4f(RenderContext.pose().last().pose()));
+            }
+        });
+        EntityItem entity = dropped();
+        EntityItem.mcc$set$hoverStart(entity, 1.0F); // would turn and lift it
+        assertTrue(LegacyItemRenderer.drawDropped(entity, 0, new PoseStack(), null, 0));
+        // 1/8 up (the entity's own position), then the half size of a flat one; no turn, no bob
+        assertTrue(new org.joml.Matrix4f().translate(0, 0.125F, 0).scale(0.5F).equals(drawnAt.get(0), 1.0E-5F), drawnAt.get(0).toString());
+    }
+
+    @Test
+    void aDropWithoutARendererIsTheGames() {
+        MinecraftForgeClient.registerItemRenderer(item, null);
+        assertFalse(LegacyItemRenderer.drawDropped(dropped(), 0, new PoseStack(), null, 0));
     }
 
     @Test
