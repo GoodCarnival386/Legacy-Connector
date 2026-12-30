@@ -634,7 +634,7 @@ public class World implements BlockView {
 
     /** MCP {@code markBlockNeedsUpdate}: clients redraw it. */
     public void blockUpdateEvent(int x, int y, int z) {
-        if (mcc$level == null) return;
+        if (mcc$level == null || mcc$level.isOutsideBuildHeight(pos(x, y, z))) return;
         BlockState s = state(x, y, z);
         mcc$level.sendBlockUpdated(pos(x, y, z), s, s, 3);
     }

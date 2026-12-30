@@ -2232,6 +2232,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         Level live = mcc$liveLevel();
         if (live == null) return;
         if (live instanceof ServerLevel sl && !sl.getServer().isSameThread()) return;
+        if (live.isOutsideBuildHeight(modern(pos))) return; // 1.12.2 had nothing to send there; modern chunk holders throw
         org.kylebeep.legacyconnector.core.BlockChangeTells.told(MCC_BLOCK_CHANGES, () -> live.sendBlockUpdated(modern(pos), StatesBridge1122.toModern(oldState), StatesBridge1122.toModern(newState), flags));
         mcc$saveTileChunk(live, pos);
     }
