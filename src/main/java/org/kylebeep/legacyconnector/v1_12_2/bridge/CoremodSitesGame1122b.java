@@ -475,10 +475,8 @@ public final class CoremodSitesGame1122b {
 
     public static void dungeonSpawner(net.minecraft.world.level.WorldGenLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
         if (!DUNGEON_SPAWNER.listed() || !DUNGEON_SPAWNER.active()) return;
-        try {
-            DUNGEON_SPAWNER.fire(WorldBridge1122.wrap(level), legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos.immutable()), new Random(random.nextLong()));
-        } finally {
-            if (!(level instanceof Level)) WorldBridge1122.mcc$releaseRegion();
+        try (var step = WorldBridge1122.generation(level)) {
+            DUNGEON_SPAWNER.fire(step.world(), legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos.immutable()), new Random(random.nextLong()));
         }
     }
 
@@ -492,15 +490,13 @@ public final class CoremodSitesGame1122b {
     public static void monumentCoreRoom(net.minecraft.world.level.levelgen.structure.StructurePiece room, net.minecraft.world.level.WorldGenLevel level,
             net.minecraft.world.level.levelgen.structure.BoundingBox box) {
         if (!MONUMENT_CORE_ROOM.listed() || !MONUMENT_CORE_ROOM.active()) return;
-        try {
+        try (var step = WorldBridge1122.generation(level)) {
             var b = room.getBoundingBox();
             // seeded by the room, not drawn from the generation random (the rest of the room keeps its rolls)
             Random random = new Random(level.getSeed() ^ Mth.getSeed(b.minX(), b.minY(), b.minZ()));
-            MONUMENT_CORE_ROOM.fire(WorldBridge1122.wrap(level), random,
+            MONUMENT_CORE_ROOM.fire(step.world(), random,
                     new legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureBoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()),
                     new legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureOceanMonumentPieces.MonumentCoreRoom(room));
-        } finally {
-            if (!(level instanceof Level)) WorldBridge1122.mcc$releaseRegion();
         }
     }
 

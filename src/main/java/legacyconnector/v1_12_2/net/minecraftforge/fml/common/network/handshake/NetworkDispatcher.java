@@ -12,6 +12,9 @@ import legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.Side;
 public class NetworkDispatcher {
     public static final io.netty.util.AttributeKey<NetworkDispatcher> FML_DISPATCHER = io.netty.util.AttributeKey.valueOf("fml:dispatcher");
 
+    /** Whether the connection stays inside this game (singleplayer); set with {@link #FML_DISPATCHER}. */
+    public static final io.netty.util.AttributeKey<Boolean> IS_LOCAL = io.netty.util.AttributeKey.valueOf("fml:isLocal");
+
     /** The connection it was made for, null for one the layer made for a handler. */
     public final legacyconnector.v1_12_2.net.minecraft.network.NetworkManager manager;
     private final INetHandler netHandler;
@@ -54,6 +57,7 @@ public class NetworkDispatcher {
         NetworkDispatcher made = new NetworkDispatcher(manager, handler,
                 manager.getDirection() == legacyconnector.v1_12_2.net.minecraft.network.EnumPacketDirection.SERVERBOUND ? Side.SERVER : Side.CLIENT);
         attribute.set(made);
+        channel.attr(IS_LOCAL).set(manager.isLocalChannel());
         return made;
     }
 

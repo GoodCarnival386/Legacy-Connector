@@ -26,7 +26,8 @@ class VanillaBlockPlacers1122Test {
         assertSame(item, Vanilla1122.itemForModern(modern));
         assertSame(modern, Stacks1122.toModern(new ItemStack(item)).getItem());
         assertSame(item, Stacks1122.fromModern(new net.minecraft.world.item.ItemStack(modern)).getItem());
-        assertSame(item, Item.getItemFromBlock(block));
+        // Item.registerItems put only block items into BLOCK_TO_ITEM: the block of one of these has none
+        assertSame(Items.AIR, Item.getItemFromBlock(block));
     }
 
     @Test

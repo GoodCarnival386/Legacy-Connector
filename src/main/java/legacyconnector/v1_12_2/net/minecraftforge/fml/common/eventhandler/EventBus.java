@@ -31,6 +31,11 @@ public class EventBus implements IEventExceptionHandler {
         }
 
         @Override
+        public void phase(Object event, int priority) {
+            ((Event) event).setPhase(EventPriority.mcc$of(priority));
+        }
+
+        @Override
         public Object currentOwnerToken() {
             return org.kylebeep.legacyconnector.v1_12_2.LegacyModContainer1122.active();
         }
@@ -111,7 +116,7 @@ public class EventBus implements IEventExceptionHandler {
     private void mcc$failed(Object event, java.util.List<ReflectiveEventBus.ListenerView> reached, int index, Throwable failure) {
         IEventExceptionHandler handler = exceptionHandler;
         if (handler == null || handler == this && !mcc$handlesFailures()) return;
-        handler.handleException(this, (Event) event, ListenerList.mcc$listeners(reached), index, failure);
+        handler.handleException(this, (Event) event, ListenerList.mcc$listeners(reached), ListenerList.mcc$indexIn(reached, index), failure);
         com.google.common.base.Throwables.throwIfUnchecked(failure);
         throw new RuntimeException(failure);
     }

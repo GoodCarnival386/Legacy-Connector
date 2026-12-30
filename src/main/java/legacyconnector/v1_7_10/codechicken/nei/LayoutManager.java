@@ -15,10 +15,12 @@ public class LayoutManager {
     private static Widget inputFocused;
 
     public static ItemPanel itemPanel = new ItemPanel();
+    public static BookmarkPanel bookmarkPanel = new BookmarkPanel();
     static {
         org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
             var panel = itemPanel;
             if (panel != null) panel.draggedStack = null;
+            if (bookmarkPanel != null) bookmarkPanel.draggedStack = null;
         });
     }
     /** NEI 1.0.5 declares it as {@link TextField}, later builds as the class it is. */
@@ -79,6 +81,18 @@ public class LayoutManager {
 
     public static LayoutStyle getLayoutStyle() {
         return getLayoutStyle(NEIClientConfig.getLayoutStyle());
+    }
+
+    /** An icon of a texture, or a part of NEI's own icon sheet. */
+    public static void drawIcon(int x, int y, Image image) {
+        var icon = image instanceof legacyconnector.v1_7_10.codechicken.nei.drawable.DrawableResource resource ? resource : null;
+        if (icon == null) legacyconnector.v1_7_10.codechicken.lib.gui.GuiDraw.changeTexture("nei:textures/nei_sprites.png");
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(1, 1, 1, 1);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(3042);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glBlendFunc(770, 771);
+        if (icon == null) legacyconnector.v1_7_10.codechicken.lib.gui.GuiDraw.drawTexturedModalRect(x, y, image.x, image.y, image.width, image.height);
+        else icon.draw(x, y);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(3042);
     }
 
     /** The control that has the keyboard: one a mod focused, or the search field while the player types in the recipe viewer's. */

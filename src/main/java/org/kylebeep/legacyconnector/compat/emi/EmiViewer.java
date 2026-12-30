@@ -24,11 +24,15 @@ final class EmiViewer implements NeiViewer {
 
     /** {@link NeiBridge#lookupOpener}: the recipes or uses of an item or fluid stack. */
     static boolean show(boolean usage, Object ingredient) {
-        EmiStack stack = ingredient instanceof ItemStack s ? EmiStack.of(s) : ingredient instanceof FluidStack f ? NeoForgeEmiStack.of(f) : EmiStack.EMPTY;
+        EmiStack stack = stack(ingredient);
         if (stack.isEmpty()) return false;
         if (usage) EmiApi.displayUses(stack);
         else EmiApi.displayRecipes(stack);
         return true;
+    }
+
+    static EmiStack stack(Object ingredient) {
+        return ingredient instanceof ItemStack s ? EmiStack.of(s) : ingredient instanceof FluidStack f ? NeoForgeEmiStack.of(f) : EmiStack.EMPTY;
     }
 
     @Override
@@ -72,8 +76,8 @@ final class EmiViewer implements NeiViewer {
         return true;
     }
 
-    /** EMI builds its list when it loads and has no way to change it afterwards: what is hidden while playing goes with its next reload. */
     @Override
     public void refreshHidden() {
+        EmiList.refresh();
     }
 }

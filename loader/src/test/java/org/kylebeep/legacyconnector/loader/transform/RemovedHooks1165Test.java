@@ -95,14 +95,23 @@ class RemovedHooks1165Test implements Opcodes {
     @Test
     void theFluidPushOfOneTagIsTheOneOfEveryFluidType() {
         String flow = "Lnet/minecraft/world/level/material/FluidState;getFlow(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;";
-        for (String tag : List.of("Lorg/kylebeep/legacyconnector/v1_17_1/migrate/Tag1171;", "Lnet/minecraft/tags/TagKey;")) {
-            ClassNode n = mixin("net/minecraft/world/entity/Entity");
-            MethodNode m = hook(n, "(Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;",
-                    "Lorg/spongepowered/asm/mixin/injection/Redirect;", "updateFluidHeightAndDoFluidPushing(" + tag + "D)Z", "INVOKE", flow);
-            run(n);
-            AnnotationNode a = m.visibleAnnotations.get(0);
-            assertEquals(List.of("updateFluidHeightAndDoFluidPushing()V"), value(a, "method"));
-            assertEquals(flow, value((AnnotationNode) value(a, "at"), "target"));
+        String method = "updateFluidHeightAndDoFluidPushing";
+        // Ripples of the Past 1.16.5 names the method alone, its refmap the class of the time; Roundabout 1.20.1 names it in full
+        for (boolean old : new boolean[] {true, false}) {
+            String desc = old ? "(Lnet/minecraft/tags/Tag;D)Z" : "(Lnet/minecraft/tags/TagKey;D)Z", source = old ? "1.16.5" : "1.20.1";
+            for (String selector : old ? List.of(method, method + desc) : List.of(method + desc)) {
+                ClassNode n = mixin("net/minecraft/world/entity/Entity");
+                MethodNode m = hook(n, "(Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;",
+                        "Lorg/spongepowered/asm/mixin/injection/Redirect;", selector, "INVOKE", flow);
+                Mixin1201.Stats st = new Mixin1201.Stats();
+                st.source = st.repair.source = source;
+                st.refmaps = Map.of(n.name, Map.of(method, desc));
+                Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource(source), st);
+                assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+                AnnotationNode a = m.visibleAnnotations.get(0);
+                assertEquals(List.of(method + "()V"), value(a, "method"));
+                assertEquals(flow, value((AnnotationNode) value(a, "at"), "target"));
+            }
         }
     }
 

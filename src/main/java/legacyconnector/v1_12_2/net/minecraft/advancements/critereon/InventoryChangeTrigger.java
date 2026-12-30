@@ -88,14 +88,8 @@ public class InventoryChangeTrigger implements ICriterionTrigger<InventoryChange
 
     @Override
     public Instance deserializeInstance(com.google.gson.JsonObject json, com.google.gson.JsonDeserializationContext context) {
-        for (String key : json.keySet()) {
-            if (!key.equals("slots") && !key.equals("items")) throw new com.google.gson.JsonSyntaxException("Unsupported inventory condition " + key);
-        }
+        // any other key is skipped, as 1.12.2 did: it asked for these two only
         com.google.gson.JsonObject slots = json.has("slots") ? json.getAsJsonObject("slots") : new com.google.gson.JsonObject();
-        for (String key : slots.keySet()) {
-            if (!key.equals("occupied") && !key.equals("full") && !key.equals("empty"))
-                throw new com.google.gson.JsonSyntaxException("Unsupported inventory slot condition " + key);
-        }
         // the conditions as read (a hook that rebuilds the advancement writes them back as they were)
         return (Instance) new Instance(MinMaxBounds.deserialize(slots.get("occupied")), MinMaxBounds.deserialize(slots.get("full")),
                 MinMaxBounds.deserialize(slots.get("empty")), ItemPredicate.deserializeArray(json.get("items"))).mcc$with(json);

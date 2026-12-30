@@ -1,5 +1,7 @@
 package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
+import java.lang.invoke.MethodHandle;
+import java.util.Optional;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.MixinTargets1165;
@@ -17,6 +19,19 @@ public final class LegacyScreenBackground1201 {
 
     static final int GRADIENT_TOP = -1072689136, GRADIENT_BOTTOM = -804253680;
 
+    /** A screen class's own {@code renderDirtBackground(GuiGraphics)}, which 1.20.1's {@code renderBackground} called without a world. */
+    private static final ClassValue<Optional<MethodHandle>> OWN_DIRT = new ClassValue<>() {
+        @Override
+        protected Optional<MethodHandle> computeValue(Class<?> type) {
+            OwnMethods1201.Own own = OwnMethods1201.nearest(type, OwnMethods1201::belowTheGame, "renderDirtBackground", void.class, GuiGraphics.class);
+            return Optional.ofNullable(own == null ? null : own.handle());
+        }
+    };
+
+    static MethodHandle ownDirt(Class<?> screen) {
+        return OWN_DIRT.get(screen).orElse(null);
+    }
+
     /** Whether a screen of this class was drawn over the old background: the mod class right below the game's comes from an old jar of 1.14 to 1.20. */
     public static boolean old(Class<?> screen) {
         return LegacyListDirt1201.era(screen) != LegacyListDirt1201.NONE;
@@ -25,7 +40,9 @@ public final class LegacyScreenBackground1201 {
     /** The background of the screen's version. The colour of the dirt was a byte up to 1.19.2, which a mod can change, and a fraction in 1.20.1. */
     public static void draw(Screen screen, GuiGraphics graphics) {
         if (MixinTargets1165.dirtDrawn(screen)) {
-            if (LegacyListDirt1201.era(screen.getClass()) == LegacyListDirt1201.CLIPPED) MenuBackgrounds1201.drawDirt(graphics, screen.width, screen.height, 0, 0.25F);
+            MethodHandle own = ownDirt(screen.getClass());
+            if (own != null) OwnMethods1201.invoke(own, screen, graphics);
+            else if (LegacyListDirt1201.era(screen.getClass()) == LegacyListDirt1201.CLIPPED) MenuBackgrounds1201.drawDirt(graphics, screen.width, screen.height, 0, 0.25F);
             else MenuBackgrounds1201.drawDirt(graphics, screen.width, screen.height, 0, MenuDirt1192.of(screen));
         } else {
             graphics.fillGradient(0, 0, screen.width, screen.height, GRADIENT_TOP, GRADIENT_BOTTOM);

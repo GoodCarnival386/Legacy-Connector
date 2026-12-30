@@ -7,6 +7,9 @@ public class NetHandlerPlayClient implements legacyconnector.v1_7_10.net.minecra
     /** Phantom: the players on the server, as tab list entries (redirected to {@link #mcc$get$playerInfoList}). */
     @Deprecated
     public java.util.List playerInfoList;
+    /** Phantom: the same entries by player name (redirected to {@link #mcc$get$playerInfoMap}). */
+    @Deprecated
+    public java.util.Map playerInfoMap;
 
     /** Phantom: the connection's client-side saved data (redirected to {@link #mcc$get$mapStorageOrigin}); Mystcraft keeps its client ages there. */
     @Deprecated
@@ -68,9 +71,67 @@ public class NetHandlerPlayClient implements legacyconnector.v1_7_10.net.minecra
         if (manager != null) manager.closeChannel(packet == null ? null : packet.func_149165_c());
     }
 
-    /** The players the server lists, with their ping: one list a mod may keep and change, as the old client's. */
+    /** The players the server lists, with their ping, in the order they came: one list a mod may keep and put entries of its own in, as the old client's. */
     public static java.util.List mcc$get$playerInfoList(NetHandlerPlayClient handler) {
-        return org.kylebeep.legacyconnector.v1_7_10.client.PlayerInfoList1710.list();
+        return PLAYER_LIST;
+    }
+
+    private static final org.kylebeep.legacyconnector.core.GameList<legacyconnector.v1_7_10.net.minecraft.client.gui.GuiPlayerInfo> PLAYER_LIST =
+            new org.kylebeep.legacyconnector.core.GameList<>(() -> mcc$players().list,
+                    () -> org.kylebeep.legacyconnector.core.LevelMoves.tick(net.minecraft.client.Minecraft.getInstance().level));
+
+    /** The same entries by player name (redirected from {@link #playerInfoMap}). */
+    public static java.util.Map mcc$get$playerInfoMap(NetHandlerPlayClient handler) {
+        return mcc$players().map;
+    }
+
+    public static void mcc$set$playerInfoMap(NetHandlerPlayClient handler, java.util.Map map) {
+        // the server owns the player list
+    }
+
+    private static PlayerInfos players = new PlayerInfos();
+    private static java.lang.ref.WeakReference<Object> playersOf = new java.lang.ref.WeakReference<>(null);
+
+    private static synchronized PlayerInfos mcc$players() {
+        var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+        if (playersOf.get() != connection) {
+            players = new PlayerInfos();
+            playersOf = new java.lang.ref.WeakReference<>(connection);
+        }
+        if (connection != null) {
+            var online = new java.util.LinkedHashMap<String, Integer>();
+            for (var info : connection.getListedOnlinePlayers()) online.put(info.getProfile().getName(), info.getLatency());
+            players.update(online);
+        }
+        return players;
+    }
+
+    /** The entries of one connection. */
+    static final class PlayerInfos {
+        /** Another list when somebody joined or left: a walk over the one before goes on. */
+        java.util.List<legacyconnector.v1_7_10.net.minecraft.client.gui.GuiPlayerInfo> list = new java.util.ArrayList<>();
+        final java.util.Map<String, legacyconnector.v1_7_10.net.minecraft.client.gui.GuiPlayerInfo> map = new java.util.HashMap<>();
+        private final java.util.Set<String> known = new java.util.HashSet<>();
+
+        /** Takes in who is on the server now, by name with the ping, as 1.7.10 did from the server's packets. */
+        void update(java.util.Map<String, Integer> online) {
+            if (!known.equals(online.keySet())) list = new java.util.ArrayList<>(list);
+            known.removeIf(name -> {
+                if (online.containsKey(name)) return false;
+                var gone = map.remove(name);
+                if (gone != null) list.remove(gone);
+                return true;
+            });
+            online.forEach((name, ping) -> {
+                if (known.add(name) && !map.containsKey(name)) {
+                    var entry = new legacyconnector.v1_7_10.net.minecraft.client.gui.GuiPlayerInfo(name);
+                    map.put(name, entry);
+                    list.add(entry);
+                }
+                var entry = map.get(name);
+                if (entry != null) entry.responseTime = ping;
+            });
+        }
     }
 
     public static void mcc$set$playerInfoList(NetHandlerPlayClient handler, java.util.List list) {

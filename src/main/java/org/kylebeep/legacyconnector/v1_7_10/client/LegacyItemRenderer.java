@@ -268,6 +268,11 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
      */
     private static final ThreadLocal<Object> DRAWING = new ThreadLocal<>();
 
+    /** Whether the mod draws this stack's slot icon itself. */
+    public static boolean hasInventoryRenderer(ItemStack stack) {
+        return MinecraftForgeClient.getItemRenderer(stack, ItemRenderType.INVENTORY) != null;
+    }
+
     /**
      * Whether an {@code IItemRenderer} is drawing a slot icon of this item right now. A renderer that draws its item's plain icon first through
      * {@code RenderItem.renderItemIntoGUI(stack)} (Caveworld's tools, then a small base-tool icon and a level on top) meant the icon: in 1.7.10 that

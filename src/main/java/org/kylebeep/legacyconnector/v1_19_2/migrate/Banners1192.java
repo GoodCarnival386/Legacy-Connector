@@ -30,6 +30,6 @@ public final class Banners1192 {
         } catch (ReflectiveOperationException | ClassCastException e) {
             id = ResourceLocation.withDefaultNamespace(name.toLowerCase(Locale.ROOT));
         }
-        return new BannerPattern(id, "block.minecraft.banner." + id.toShortLanguageKey());
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.OneObjectPerEntry1201.of(new BannerPattern(id, "block.minecraft.banner." + id.toShortLanguageKey()));
     }
 }

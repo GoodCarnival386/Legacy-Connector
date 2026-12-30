@@ -20,6 +20,13 @@ public class GuiIngameForge extends GuiIngame {
     public static boolean renderHealthMount = true;
     public static boolean renderJumpBar = true;
 
+    public GuiIngameForge() {}
+
+    /** The one constructor of the original: mods extend this HUD. */
+    public GuiIngameForge(legacyconnector.v1_7_10.net.minecraft.client.Minecraft mc) {
+        super(mc);
+    }
+
     public legacyconnector.v1_7_10.net.minecraft.client.gui.ScaledResolution getResolution() {
         var window = net.minecraft.client.Minecraft.getInstance().getWindow();
         return new legacyconnector.v1_7_10.net.minecraft.client.gui.ScaledResolution(

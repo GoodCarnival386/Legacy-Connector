@@ -18,8 +18,29 @@ public class FMLControlledNamespacedRegistry<I> extends RegistryNamespaced {
     /** {@code direct} takes a mod's direct {@code addObject(id, name, object)} (true when it registered the object). */
     public FMLControlledNamespacedRegistry(Function<String, Object> byName, Function<Object, String> nameOf, IntFunction<Object> byId,
                                            ToIntFunction<Object> idOf, Supplier<Iterator<Object>> all, java.util.function.BiPredicate<String, Object> direct) {
+        this(byName, nameOf, byId, idOf, all, direct, null);
+    }
+
+    /** {@code defaultName} names the object that answers for a name or number nothing has (air among the blocks), null for none (the items). */
+    public FMLControlledNamespacedRegistry(Function<String, Object> byName, Function<Object, String> nameOf, IntFunction<Object> byId, ToIntFunction<Object> idOf,
+                                           Supplier<Iterator<Object>> all, java.util.function.BiPredicate<String, Object> direct, String defaultName) {
         super(byName, nameOf, byId, idOf, all);
         this.mcc$direct = direct;
+        this.optionalDefaultName = defaultName;
+    }
+
+    private final String optionalDefaultName;
+
+    @Override
+    public Object getObject(String name) {
+        Object held = mcc$held(name);
+        return held != null ? held : getDefaultValue();
+    }
+
+    @Override
+    public Object getObjectById(int id) {
+        Object held = mcc$held(id);
+        return held != null ? held : getDefaultValue();
     }
 
     private final java.util.function.BiPredicate<String, Object> mcc$direct;
@@ -48,11 +69,11 @@ public class FMLControlledNamespacedRegistry<I> extends RegistryNamespaced {
     }
 
     public I getRaw(int id) {
-        return get(id);
+        return (I) mcc$held(id);
     }
 
     public I getRaw(String name) {
-        return get(name);
+        return (I) mcc$held(name);
     }
 
     public int getId(Object thing) {
@@ -60,7 +81,7 @@ public class FMLControlledNamespacedRegistry<I> extends RegistryNamespaced {
     }
 
     public int getId(String name) {
-        Object o = getObject(name);
+        Object o = mcc$held(name);
         return o == null ? -1 : getIDForObject(o);
     }
 
@@ -73,7 +94,7 @@ public class FMLControlledNamespacedRegistry<I> extends RegistryNamespaced {
     }
 
     public I getDefaultValue() {
-        return null;
+        return optionalDefaultName == null ? null : (I) mcc$held(optionalDefaultName);
     }
 
     /** Writes name -> id with FML's discriminator prefix (char 1 for blocks, char 2 for items), as saved in level.dat. */

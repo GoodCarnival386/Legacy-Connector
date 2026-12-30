@@ -96,6 +96,17 @@ class ChestRolls1710Test {
         assertEquals(0, chests(200, 1_000_000, (random, original) -> star(1, 0)).stream().mapToInt(List::size).sum(), "rolled weight 0");
     }
 
+    @Test
+    void aHookCanGiveAnEntryWithNoWeightAChance() {
+        int[] asked = {0};
+        var chests = chests(100, 0, (random, original) -> {
+            asked[0]++;
+            return star(1, 20);
+        });
+        assertEquals(100, asked[0], "the entry has no weight until the item rolls it");
+        assertTrue(chests.stream().flatMap(List::stream).anyMatch(s -> s.contains("nether_star")));
+    }
+
     /** An item that gives its entry back unchanged at first is still asked in each chest. */
     @Test
     void anItemThatGaveTheEntryBackIsAskedAgain() {

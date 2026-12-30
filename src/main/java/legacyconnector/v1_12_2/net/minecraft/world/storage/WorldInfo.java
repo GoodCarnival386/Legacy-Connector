@@ -100,8 +100,14 @@ public class WorldInfo {
         if (nbt.hasKey("BorderWarningTime")) mcc$borderWarningTime = nbt.getInteger("BorderWarningTime");
     }
 
+    /** A copy goes its own way: what is set in it stays in it (a mod's info of its dimension must not set the overworld's time). */
     public WorldInfo(WorldInfo other) {
-        this.level = other.level;
+        this(other, false);
+    }
+
+    /** @param live whether this info goes on reading the level of the other one */
+    WorldInfo(WorldInfo other, boolean live) {
+        this.level = live ? other.level : null;
         copyFrom(other);
     }
 
@@ -150,6 +156,13 @@ public class WorldInfo {
         lastTimePlayed = o.getLastTimePlayed();
         sizeOnDisk = o.getSizeOnDisk();
         playerTag = o.getPlayerNBTTagCompound();
+        difficultyLocked = o.isDifficultyLocked();
+        cleanWeatherTime = o.getCleanWeatherTime();
+        mapFeaturesEnabled = o.isMapFeaturesEnabled();
+        allowCommands = o.areCommandsAllowed();
+        initialized = o.isInitialized();
+        saveVersion = o.getSaveVersion();
+        gameRules = o.getGameRulesInstance(); // the same rules, as in the original
         mcc$borderCenterX = o.mcc$borderCenterX;
         mcc$borderCenterZ = o.mcc$borderCenterZ;
         mcc$borderSize = o.mcc$borderSize;

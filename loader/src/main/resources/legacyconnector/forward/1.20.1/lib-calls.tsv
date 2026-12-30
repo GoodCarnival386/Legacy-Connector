@@ -926,3 +926,8 @@ com/mrcrayfish/framework/api/FrameworkAPI	registerLoginData	(Lnet/minecraft/reso
 # Mekanism 10.4 to 10.7: SlurryBuilder.dirty()/clean() are ChemicalBuilder.dirtySlurry()/cleanSlurry() (the owner is already renamed by lib-classes.tsv)
 mekanism/api/chemical/ChemicalBuilder	dirty	()Lmekanism/api/chemical/ChemicalBuilder;	=	dirtySlurry
 mekanism/api/chemical/ChemicalBuilder	clean	()Lmekanism/api/chemical/ChemicalBuilder;	=	cleanSlurry
+# JEI 15 as compiled by some mods: the acceptor type as the erased answer
+mezz/jei/api/gui/builder/IRecipeSlotBuilder	addFluidStack	(Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Lmezz/jei/api/gui/builder/IIngredientAcceptor;	JeiCompat	acceptFluidStack	(Lmezz/jei/api/gui/builder/IIngredientAcceptor;Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Lmezz/jei/api/gui/builder/IIngredientAcceptor;
+mezz/jei/api/gui/builder/IIngredientAcceptor	addFluidStack	(Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Lmezz/jei/api/gui/builder/IIngredientAcceptor;	JeiCompat	acceptFluidStack	(Lmezz/jei/api/gui/builder/IIngredientAcceptor;Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Lmezz/jei/api/gui/builder/IIngredientAcceptor;
+# Jade 11 to 15: a fluid with its tag takes the components
+snownee/jade/api/fluid/JadeFluidObject	of	(Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Lsnownee/jade/api/fluid/JadeFluidObject;	JadeCompat	fluidWithTag	-

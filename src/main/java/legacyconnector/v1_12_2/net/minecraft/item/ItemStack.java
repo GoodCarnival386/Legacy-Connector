@@ -82,7 +82,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     }
 
     public ItemStack(legacyconnector.v1_12_2.net.minecraft.block.Block block, int amount, int meta) {
-        this(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.itemOf(block), amount, meta);
+        this(org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.listedItemOf(block), amount, meta);
     }
 
     public ItemStack(NBTTagCompound tag) {
