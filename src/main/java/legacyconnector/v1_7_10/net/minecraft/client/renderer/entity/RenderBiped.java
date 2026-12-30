@@ -261,6 +261,7 @@ public class RenderBiped extends RenderLiving {
             if (hold != null) mcc$childsHand(hold.mainModel);
             rightArm.postRender(0.0625F);
             if (hold != null) mcc$ownHold(hold, held);
+            org.kylebeep.legacyconnector.v1_8_9.bridge.HeldBlockGrip189.inArm(modern, net.minecraft.world.entity.HumanoidArm.RIGHT); // a 1.8 mod's block
             RenderContext.rotate(-90.0F, 1.0F, 0.0F, 0.0F);
             RenderContext.rotate(180.0F, 0.0F, 1.0F, 0.0F);
             RenderContext.translate(1.0F / 16.0F, 0.125F, -0.625F);
