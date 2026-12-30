@@ -953,7 +953,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // Coremods decide what to strip while the jars are translated, before any mod is registered with the game.
             LoaderFlags.PRESENT_LEGACY_MODS.set(String.join(",", presentTagged));
             // some ask for a mod's version as well ("ComputerCraft from 1.6 on") and must hear what the mod's container says in the game
-            LoaderFlags.PRESENT_LEGACY_VERSIONS.set(presentVersions(legacy.stream().filter(j -> LibraryBridges.obsoleteReason(j) == null && !clientOnlyHere(j)).toList()));
+            LoaderFlags.PRESENT_LEGACY_VERSIONS.set(presentVersions(legacy));
             // the mod's coremod reads its settings before any mod is registered, so the runtime is told here which mods' copies of the game's content are off
             LoaderFlags.BACKPORT_COPIES.set(BackportCopies.apply(legacy.stream().filter(j -> skipReason(j) == null).toList(), (j, line) -> {
                 j.notes.add(line);
@@ -3636,6 +3636,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     static String presentVersions(List<LegacyJar> jars) {
         StringBuilder out = new StringBuilder();
         for (LegacyJar j : jars) {
+            if (skipReason(j) != null || LibraryBridges.obsoleteReason(j) != null) continue;
             for (var m : j.mods) {
                 if (m.legacyId == null || m.version == null || m.version.isBlank()) continue;
                 out.append(j.version == null ? "" : j.version.family().id()).append('\t').append(m.legacyId).append('\t').append(m.version.replaceAll("[\\t\\r\\n]", " ")).append('\n');

@@ -25,4 +25,14 @@ class PresentVersionsTest {
         newer.mods.add(mod("computers", "1.80"));
         assertEquals(LegacyVersion.V1_6_4.family().id() + "\tPipes\t0.7,4 dev\n1.12.2\tcomputers\t1.80\n", LegacyModLocator.presentVersions(List.of(old, newer)));
     }
+
+    @Test
+    void aModThatIsNotLoadedHasNone() {
+        LegacyJar loaded = new LegacyJar(Path.of("a.jar")), left = new LegacyJar(Path.of("b.jar"));
+        for (LegacyJar jar : List.of(loaded, left)) jar.version = LegacyVersion.V1_12_2;
+        loaded.mods.add(mod("computers", "1.80"));
+        left.mods.add(mod("computers", "1.75"));
+        left.otherVersionReason = "for another version";
+        assertEquals("1.12.2\tcomputers\t1.80\n", LegacyModLocator.presentVersions(List.of(loaded, left)));
+    }
 }
