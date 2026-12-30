@@ -106,6 +106,18 @@ public class BlockRedstoneWire extends Block {
     /** False while the wire asks what powers it, so that it does not read its own signal back. */
     private boolean canProvidePower = true;
 
+    /** The game's own dust gives its power in its modern block, so its flag is that block's. */
+    public static boolean mcc$get$canProvidePower(BlockRedstoneWire wire) {
+        return wire.mcc$vanilla != null ? net.minecraft.world.level.block.Blocks.REDSTONE_WIRE instanceof net.minecraft.world.level.block.RedStoneWireBlock dust
+                && dust.shouldSignal : wire.canProvidePower;
+    }
+
+    /** A mod that switches the flag off asks for the power around without that of the dust. */
+    public static void mcc$set$canProvidePower(BlockRedstoneWire wire, boolean gives) {
+        wire.canProvidePower = gives;
+        if (wire.mcc$vanilla != null && net.minecraft.world.level.block.Blocks.REDSTONE_WIRE instanceof net.minecraft.world.level.block.RedStoneWireBlock dust) dust.shouldSignal = gives;
+    }
+
     private IBlockState updateSurroundingRedstone(World worldIn, BlockPos pos, IBlockState state) {
         state = calculateCurrentChanges(worldIn, pos, pos, state);
         java.util.List<BlockPos> list = new java.util.ArrayList<>(blocksNeedingUpdate);
@@ -117,9 +129,9 @@ public class BlockRedstoneWire extends Block {
     private IBlockState calculateCurrentChanges(World worldIn, BlockPos pos1, BlockPos pos2, IBlockState state) {
         IBlockState iblockstate = state;
         int i = state.getValue(POWER);
-        canProvidePower = false;
+        mcc$set$canProvidePower(this, false);
         int j = worldIn.isBlockIndirectlyGettingPowered(pos1);
-        canProvidePower = true;
+        mcc$set$canProvidePower(this, true);
         if (j > 0 && j > i - 1) i = j;
         int k = 0;
         for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
@@ -201,12 +213,12 @@ public class BlockRedstoneWire extends Block {
 
     @Override
     public int getStrongPower(IBlockState blockState, IBlockAccess blockAccess, BlockPos pos, EnumFacing side) {
-        return !canProvidePower ? 0 : blockState.getWeakPower(blockAccess, pos, side);
+        return !mcc$get$canProvidePower(this) ? 0 : blockState.getWeakPower(blockAccess, pos, side);
     }
 
     @Override
     public int getWeakPower(IBlockState blockState, IBlockAccess blockAccess, BlockPos pos, EnumFacing side) {
-        if (!canProvidePower) return 0;
+        if (!mcc$get$canProvidePower(this)) return 0;
         int i = blockState.getValue(POWER);
         if (i == 0) return 0;
         if (side == EnumFacing.UP) return i;
@@ -231,7 +243,7 @@ public class BlockRedstoneWire extends Block {
 
     @Override
     public boolean canProvidePower(IBlockState state) {
-        return true;
+        return mcc$get$canProvidePower(this);
     }
 
     /** The colour of dust at a power level (dark red to bright red). */
