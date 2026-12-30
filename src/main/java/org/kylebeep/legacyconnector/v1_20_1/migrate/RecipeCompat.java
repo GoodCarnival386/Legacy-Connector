@@ -563,6 +563,14 @@ public final class RecipeCompat {
                 buf.writeVarInt(r.getCookingTime());
                 return true;
             }
+            // up to 1.19.2 smithing had no template slot: base, addition, result
+            if (!v1193 && serializer == net.minecraft.world.item.crafting.RecipeSerializer.SMITHING_TRANSFORM
+                    && recipe instanceof net.minecraft.world.item.crafting.SmithingTransformRecipe r && r.isTemplateIngredient(ItemStack.EMPTY)) {
+                MiscCompat.ingredientToNetwork(r.base, buf);
+                MiscCompat.ingredientToNetwork(r.addition, buf);
+                MiscCompat.writeItem(buf, r.getResultItem(registries));
+                return true;
+            }
             return false;
         }
 
@@ -604,6 +612,12 @@ public final class RecipeCompat {
                 if (serializer == net.minecraft.world.item.crafting.RecipeSerializer.SMOKING_RECIPE)
                     return new net.minecraft.world.item.crafting.SmokingRecipe(group, category, ingredient, result, xp, time);
                 return new net.minecraft.world.item.crafting.CampfireCookingRecipe(group, category, ingredient, result, xp, time);
+            }
+            if (!v1193 && serializer == net.minecraft.world.item.crafting.RecipeSerializer.SMITHING_TRANSFORM) {
+                var base = MiscCompat.ingredientFromNetwork(buf);
+                var addition = MiscCompat.ingredientFromNetwork(buf);
+                return new net.minecraft.world.item.crafting.SmithingTransformRecipe(net.minecraft.world.item.crafting.Ingredient.EMPTY, base, addition,
+                        MiscCompat.readItem(buf));
             }
             return null;
         }
