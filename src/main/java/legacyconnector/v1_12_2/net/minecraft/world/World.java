@@ -61,22 +61,30 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public static boolean mcc$get$captureBlockSnapshots(World w) {
         Level live = w.mcc$liveLevel();
-        return live != null ? live.captureBlockSnapshots : w.mcc$captureSnapshots;
+        if (live != null) return live.captureBlockSnapshots;
+        var step = org.kylebeep.legacyconnector.core.worldgen.StepRandom.switches();
+        return step != null ? step.capturingSnapshots : w.mcc$captureSnapshots;
     }
 
     public static void mcc$set$captureBlockSnapshots(World w, boolean value) {
-        w.mcc$captureSnapshots = value;
+        var step = org.kylebeep.legacyconnector.core.worldgen.StepRandom.switches();
+        if (step != null) step.capturingSnapshots = value;
+        else w.mcc$captureSnapshots = value;
         Level live = w.mcc$liveLevel();
         if (live != null) live.captureBlockSnapshots = value;
     }
 
     public static boolean mcc$get$restoringBlockSnapshots(World w) {
         Level live = w.mcc$liveLevel();
-        return live != null ? live.restoringBlockSnapshots : w.mcc$restoringSnapshots;
+        if (live != null) return live.restoringBlockSnapshots;
+        var step = org.kylebeep.legacyconnector.core.worldgen.StepRandom.switches();
+        return step != null ? step.restoringSnapshots : w.mcc$restoringSnapshots;
     }
 
     public static void mcc$set$restoringBlockSnapshots(World w, boolean value) {
-        w.mcc$restoringSnapshots = value;
+        var step = org.kylebeep.legacyconnector.core.worldgen.StepRandom.switches();
+        if (step != null) step.restoringSnapshots = value;
+        else w.mcc$restoringSnapshots = value;
         Level live = w.mcc$liveLevel();
         if (live != null) live.restoringBlockSnapshots = value;
     }
@@ -416,15 +424,16 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /**
      * Runs a generator's own code. Many set {@link #scheduledUpdatesAreImmediate} while they let a liquid flow and clear it afterwards, which one that is
-     * stopped ({@link org.kylebeep.legacyconnector.core.worldgen.StoppedRun}) does not come to: this view goes on to the next generator of the chunk.
+     * stopped ({@link org.kylebeep.legacyconnector.core.worldgen.StoppedRun}) or fails does not come to: this view goes on to the next generator of the chunk.
      */
     public boolean mcc$untilStopped(java.util.function.BooleanSupplier generate) {
-        boolean immediate = scheduledUpdatesAreImmediate;
+        boolean immediate = mcc$get$scheduledUpdatesAreImmediate(this), ended = false;
         try {
-            return generate.getAsBoolean();
-        } catch (org.kylebeep.legacyconnector.core.worldgen.StoppedRun stop) {
-            scheduledUpdatesAreImmediate = immediate;
-            throw stop;
+            boolean result = generate.getAsBoolean();
+            ended = true;
+            return result;
+        } finally {
+            if (!ended) mcc$set$scheduledUpdatesAreImmediate(this, immediate);
         }
     }
 
@@ -2363,7 +2372,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void scheduleUpdate(BlockPos pos, Block blockIn, int delay) {
         if (acc() == null) return;
-        if (scheduledUpdatesAreImmediate) {
+        if (mcc$get$scheduledUpdatesAreImmediate(this)) {
             scheduleBlockUpdate(pos, blockIn, delay, 0);
             return;
         }
@@ -2373,7 +2382,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void scheduleBlockUpdate(BlockPos pos, Block blockIn, int delay, int priority) {
         if (acc() == null) return;
-        if (scheduledUpdatesAreImmediate) {
+        if (mcc$get$scheduledUpdatesAreImmediate(this)) {
             IBlockState state = getBlockState(pos);
             if (state != null && state.getBlock() != null && state.getBlock() == blockIn && state.getMaterial() != legacyconnector.v1_12_2.net.minecraft.block.material.Material.AIR) {
                 immediateBlockTick(pos, state, new Random());
@@ -2409,11 +2418,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** 1.8: runs the block's own update at once; updates it schedules meanwhile run at once too. */
     public void forceBlockUpdateTick(Block blockType, BlockPos pos, Random random) {
-        scheduledUpdatesAreImmediate = true;
+        mcc$set$scheduledUpdatesAreImmediate(this, true);
         try {
             blockType.updateTick(this, pos, getBlockState(pos), random);
         } finally {
-            scheduledUpdatesAreImmediate = false; // the original left it on when the update failed
+            mcc$set$scheduledUpdatesAreImmediate(this, false); // the original left it on when the update failed
         }
     }
 
@@ -4122,8 +4131,21 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return out;
     }
 
-    /** Scheduled block updates run at once instead of after their delay (world generation sets it). */
+    /** Phantom: scheduled block updates run at once instead of after their delay. World generation sets it, so in a generation step it is the step's own. */
+    @Deprecated
     public boolean scheduledUpdatesAreImmediate;
+    private boolean mcc$immediateUpdates;
+
+    public static boolean mcc$get$scheduledUpdatesAreImmediate(World w) {
+        var step = org.kylebeep.legacyconnector.core.worldgen.StepRandom.switches();
+        return step != null ? step.immediateUpdates : w.mcc$immediateUpdates;
+    }
+
+    public static void mcc$set$scheduledUpdatesAreImmediate(World w, boolean value) {
+        var step = org.kylebeep.legacyconnector.core.worldgen.StepRandom.switches();
+        if (step != null) step.immediateUpdates = value;
+        else w.mcc$immediateUpdates = value;
+    }
 
     // ---- gap batch: members mods reach that only linked to a placeholder (kept together at the end)
 

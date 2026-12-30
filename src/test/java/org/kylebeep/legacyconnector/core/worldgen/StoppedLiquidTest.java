@@ -28,11 +28,11 @@ class StoppedLiquidTest {
         assertFalse(old.scheduledUpdatesAreImmediate);
         var world = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap((net.minecraft.world.level.LevelAccessor) region);
         assertThrows(StoppedRun.class, () -> world.mcc$building("a generator", () -> {
-            world.scheduledUpdatesAreImmediate = true;
+            legacyconnector.v1_12_2.net.minecraft.world.World.mcc$set$scheduledUpdatesAreImmediate(world, true);
             throw stop;
         }));
-        assertFalse(world.scheduledUpdatesAreImmediate);
-        world.mcc$building("a generator", () -> world.scheduledUpdatesAreImmediate = true);
-        assertTrue(world.scheduledUpdatesAreImmediate, "a run that ends leaves it as the mod does");
+        assertFalse(legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$scheduledUpdatesAreImmediate(world));
+        world.mcc$building("a generator", () -> legacyconnector.v1_12_2.net.minecraft.world.World.mcc$set$scheduledUpdatesAreImmediate(world, true));
+        assertTrue(legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$scheduledUpdatesAreImmediate(world), "a run that ends leaves it as the mod does");
     }
 }
