@@ -21,7 +21,7 @@ public final class ShownNames1710 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return !type.getMethod("getItemStackDisplayName", ItemStack.class).getDeclaringClass().getName().startsWith("legacyconnector.");
+                return !org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "getItemStackDisplayName", ItemStack.class).getName().startsWith("legacyconnector.");
             } catch (ReflectiveOperationException | LinkageError e) {
                 return false;
             }
