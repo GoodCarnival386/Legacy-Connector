@@ -102,7 +102,7 @@ final class DynamicItemMeshes1122 {
                 if (!resolving.add(View.this)) return originalModel;
                 try {
                     var legacy = Stacks1122.fromModern(stack);
-                    var location = mesh.getModelLocation(legacy);
+                    var location = ModelLoader.mcc$location(legacy, mesh);
                     String fluid = location == null || named.containsKey(location.toString()) ? null : fluidOf(location);
                     if (fluid != null) {
                         // a fluid's block state (Thermal Foundation's fluid#cryotheum) is drawn by the fluid renderer, its model has no faces

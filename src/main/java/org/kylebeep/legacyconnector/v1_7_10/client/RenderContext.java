@@ -2738,7 +2738,6 @@ public final class RenderContext {
         // a legacy HUD handler runs: where it draws (client HudLayout keeps such overlays apart)
         if (org.kylebeep.legacyconnector.client.hud.HudLayout.measuring && s.capture == null && gui(s) != null) {
             org.kylebeep.legacyconnector.client.hud.HudLayout.markQuad(p.last().pose(), v0, v1, v2, v3);
-            if (s.texture2d) org.kylebeep.legacyconnector.client.hud.HudLayout.markTexture(p.last().pose(), s.texture, v0, v2);
         }
         Capture capture = s.capture;
         if (capture != null) {
