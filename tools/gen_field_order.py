@@ -284,7 +284,7 @@ with zipfile.ZipFile(first(os.path.join(mcp, "client" + V[0] + ".jar"),
         # lacks with a field of that kind (LegacyFieldOrder)
         def field_name(f):
             srg = fields_srg.get((obf, f))
-            if srg is None and version == "1.2.5":
+            if srg is None and version == "1.2.5" and len(f) <= 3:  # longer: a field Forge added, never obfuscated
                 return "mcc125$%s$%s" % (deobf.rsplit("/", 1)[-1], f)  # gone by 1.4.7: a stand-in of its kind keeps the slot
             return names.get(srg or f, srg or f)
         order = ["%s:%s%s" % (field_name(f), "L" if d[0] == "[" else d[0], "s" if a & 0x0008 else "") for f, d, a in field_names(data)]

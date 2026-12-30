@@ -74,4 +74,15 @@ class NotchLettersTest {
         if (letters != null) metadata.addProperty("letters", letters);
         return new LegacyModRecord(version, "Example", "example.Main", null, null, metadata);
     }
+
+    /** {@code Field.getName()} answers the letter of the mod's release: TooManyItems walks a class's fields for "p". */
+    @Test
+    void aFieldsNameIsTheModsOwnLetter() throws Exception {
+        assertEquals("V", NotchNames.ownName(with(false, ROWS_125)[0], RENDERER, "cameraZoom"));
+        assertEquals("aa", NotchNames.ownName(with(false, ROWS_125)[0], MINECRAFT, "leftClickCounter"));
+        assertEquals("X", NotchNames.ownName(base()[0], RENDERER, "cameraZoom"));
+        assertEquals("noSuchField", NotchNames.ownName(base()[0], RENDERER, "noSuchField"), "a field without a letter keeps its name");
+        assertEquals("h", NotchNames.ownName(base()[0], RENDERER, "mcc125$Example$h"));
+        assertEquals("cameraZoom", ReflectionCompat.getName(RENDERER.getDeclaredField("cameraZoom")), "no mod on the stack");
+    }
 }

@@ -65,4 +65,22 @@ class FireOdds1710Test {
         odds(Blocks.stone, 0, 0);
         assertEquals(0, modern(net.minecraft.world.level.block.Blocks.STONE));
     }
+
+    /** Up to 1.6.4 the odds were two arrays by block id: what a mod writes into the array it got counts (IC2 1.43 sets its own blocks that way). */
+    @Test
+    void theArrayAModHoldsIsTheGames() {
+        int wool = Block.getIdFromBlock(Blocks.wool);
+        int[] odds = BlockFire.mcc$get$abilityToCatchFire(Blocks.fire);
+        try {
+            assertEquals(60, odds[wool]);
+            odds[wool] = 3;
+            odds(Blocks.wool, 30, 3);
+            assertEquals(3, modern(net.minecraft.world.level.block.Blocks.RED_WOOL));
+            assertSame(odds, BlockFire.mcc$get$abilityToCatchFire(Blocks.fire));
+            Blocks.fire.setFireInfo(Blocks.wool, 30, 4);
+            odds(Blocks.wool, 30, 4);
+        } finally {
+            Blocks.fire.setFireInfo(Blocks.wool, 30, 60);
+        }
+    }
 }

@@ -2301,8 +2301,15 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         net.minecraft.server.MinecraftServer server = level instanceof ServerLevel s ? s.getServer() : null;
         // a client world in single player (1.2.5-1.6.4 mods read Minecraft.theWorld.saveHandler to find the save folder): the integrated server's
         if (server == null && level != null && level.isClientSide() && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) server = ClientServers.integrated();
-        java.io.File dir = server != null ? server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toFile() : new java.io.File(".");
-        return new legacyconnector.v1_7_10.net.minecraft.world.storage.SaveHandler(dir, dir.getName());
+        if (server == null) return new legacyconnector.v1_7_10.net.minecraft.world.storage.SaveHandler(new java.io.File("."), ".");
+        return mcc$anvil(server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT));
+    }
+
+    /** The game's own kind of handler (mods cast to it to find a dimension's folder), for a world folder whose path ends in "/." */
+    static legacyconnector.v1_7_10.net.minecraft.world.storage.SaveHandler mcc$anvil(java.nio.file.Path root) {
+        java.nio.file.Path world = root.normalize();
+        java.io.File saves = world.getParent() == null ? new java.io.File(".") : world.getParent().toFile();
+        return new legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.AnvilSaveHandler(saves, world.getFileName() == null ? "" : world.getFileName().toString(), true);
     }
 
     /** Client-only lookup in its own class: a dedicated server must never load the client classes. */

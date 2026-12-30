@@ -244,9 +244,8 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
         mcc$applyOdds(self, odds, 1);
     }
 
-    /** {encouragement, flammability} of the block with that legacy id, or null for an empty id. */
-    private static int[] mcc$odds(BlockFire self, int id) {
-        legacyconnector.v1_7_10.net.minecraft.block.Block block = Block.getBlockById(id);
+    /** {encouragement, flammability} of the block, or null for none. */
+    private static int[] mcc$odds(BlockFire self, legacyconnector.v1_7_10.net.minecraft.block.Block block) {
         net.minecraft.world.level.block.Block modern = block == null ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(block);
         if (modern == null || modern == net.minecraft.world.level.block.Blocks.AIR) return null;
         int[] info = self.mcc$table().get(block);
@@ -257,34 +256,68 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
                 state.getFlammability(level, net.minecraft.core.BlockPos.ZERO, net.minecraft.core.Direction.UP)};
     }
 
-    private static int[] mcc$oddsArray(BlockFire self, int which) {
-        int[] out = new int[legacyconnector.v1_6_4.net.minecraft.util.Ids.blockTableSize()];
-        for (int id = 1; id < out.length; id++) {
-            int[] odds = mcc$odds(self, id);
-            if (odds != null) out[id] = odds[which];
-        }
+    /** An odds array a mod holds: it was the game's own, so what the mod writes into it later counts. */
+    private record HeldOdds(int[] array, int[] known, legacyconnector.v1_7_10.net.minecraft.block.Block[] blocks) {}
+
+    private final HeldOdds[] mcc$held = new HeldOdds[2];
+
+    private static synchronized int[] mcc$oddsArray(BlockFire self, int which) {
+        self.mcc$takeHeldOdds();
+        int size = legacyconnector.v1_6_4.net.minecraft.util.Ids.blockTableSize();
+        HeldOdds held = self.mcc$held[which];
+        int[] out = held != null && held.array.length == size ? held.array : new int[size];
+        mcc$hold(self, out, which, true);
         return out;
     }
 
-    private static void mcc$applyOdds(BlockFire self, int[] array, int which) {
-        if (array == null) return;
-        var fire = (net.minecraft.world.level.block.FireBlock) net.minecraft.world.level.block.Blocks.FIRE;
+    private static void mcc$hold(BlockFire self, int[] array, int which, boolean fill) {
+        var blocks = new legacyconnector.v1_7_10.net.minecraft.block.Block[array.length];
         for (int id = 1; id < array.length; id++) {
-            int[] odds = mcc$odds(self, id);
-            if (odds == null || odds[which] == array[id]) continue;
-            odds[which] = array[id];
-            legacyconnector.v1_7_10.net.minecraft.block.Block block = Block.getBlockById(id);
-            self.setFireInfo(block, odds[0], odds[1]);
-            fire.setFlammable(org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(block), odds[0], odds[1]);
+            blocks[id] = Block.getBlockById(id);
+            if (!fill) continue;
+            int[] odds = mcc$odds(self, blocks[id]);
+            array[id] = odds == null ? 0 : odds[which];
+        }
+        self.mcc$held[which] = new HeldOdds(array, array.clone(), blocks);
+    }
+
+    /** Takes over what mods wrote into the arrays they hold; at the end of loading and before the odds are read. */
+    public void mcc$takeHeldOdds() {
+        for (int which = 0; which < 2; which++) {
+            HeldOdds held = mcc$held[which];
+            if (held == null || java.util.Arrays.equals(held.array, held.known)) continue;
+            for (int id = 1; id < held.array.length; id++) {
+                if (held.array[id] == held.known[id]) continue;
+                held.known[id] = held.array[id];
+                mcc$applyOdds(this, held.blocks[id], held.array[id], which);
+            }
         }
     }
 
+    private static synchronized void mcc$applyOdds(BlockFire self, int[] array, int which) {
+        if (array == null) return;
+        self.mcc$takeHeldOdds();
+        for (int id = 1; id < array.length; id++) mcc$applyOdds(self, Block.getBlockById(id), array[id], which);
+        mcc$hold(self, array, which, false);
+    }
+
+    private static void mcc$applyOdds(BlockFire self, legacyconnector.v1_7_10.net.minecraft.block.Block block, int value, int which) {
+        var fire = (net.minecraft.world.level.block.FireBlock) net.minecraft.world.level.block.Blocks.FIRE;
+        int[] odds = mcc$odds(self, block);
+        if (odds == null || odds[which] == value) return;
+        odds[which] = value;
+        self.setFireInfo(block, odds[0], odds[1]);
+        fire.setFlammable(org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(block), odds[0], odds[1]);
+    }
+
     public int getEncouragement(legacyconnector.v1_7_10.net.minecraft.block.Block block) {
+        mcc$takeHeldOdds();
         int[] info = block == null ? null : mcc$table().get(block);
         return info == null ? 0 : info[0];
     }
 
     public int getFlammability(legacyconnector.v1_7_10.net.minecraft.block.Block block) {
+        mcc$takeHeldOdds();
         int[] info = block == null ? null : mcc$table().get(block);
         return info == null ? 0 : info[1];
     }

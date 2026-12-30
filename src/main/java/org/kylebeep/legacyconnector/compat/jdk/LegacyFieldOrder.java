@@ -176,6 +176,15 @@ public final class LegacyFieldOrder {
         return null;
     }
 
+    /** Whether the field, which the shim has per object, was static in the game of {@code version}. */
+    static boolean wasStatic(Class<?> type, String name, String version) {
+        String[] legacy = legacyName(type);
+        Entry entry = legacy != null && legacy[0].equals("1.7.10") ? load(version).entries().get(legacy[1]) : null;
+        if (entry == null) return false;
+        int at = java.util.Arrays.asList(entry.names()).indexOf(name);
+        return at >= 0 && entry.statics()[at];
+    }
+
     private static Field[] view(Class<?> type, String version) {
         return switch (version) {
             case "1.5.2" -> ORDERED_1_5_2.get(type);

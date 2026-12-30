@@ -10,7 +10,7 @@ public class SaveHandler implements ISaveHandler, IPlayerFileData {
     private final File worldDirectory;
     private final File mapDataDir;
     private final String saveDirectoryName;
-    private final net.minecraft.world.level.Level level;
+    private net.minecraft.world.level.Level level;
 
     public SaveHandler(File savesDirectory, String directoryName, boolean playersDirectoryIn, legacyconnector.v1_12_2.net.minecraft.util.datafix.DataFixer dataFixer) {
         this(new File(savesDirectory, directoryName), null);
@@ -32,7 +32,11 @@ public class SaveHandler implements ISaveHandler, IPlayerFileData {
         } catch (java.io.IOException e) {
             dir = dir.getAbsoluteFile();
         }
-        return new SaveHandler(dir, level);
+        if (!(level instanceof net.minecraft.server.level.ServerLevel) || dir.getParentFile() == null) return new SaveHandler(dir, level);
+        // the game's own kind of handler: mods cast to it to find a dimension's folder
+        SaveHandler handler = new legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.AnvilSaveHandler(dir.getParentFile(), dir.getName(), true, null);
+        handler.level = level;
+        return handler;
     }
 
     @Override

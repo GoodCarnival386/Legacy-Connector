@@ -405,6 +405,24 @@ public final class CoremodFields {
         return constant ? spec.access() : field.getModifiers();
     }
 
+    /** The name of the field a stand-in stands for. */
+    public static String nameOf(Field field) {
+        Spec spec = PLACEHOLDERS.get(field);
+        return spec == null ? field.getName() : spec.name();
+    }
+
+    /** The game class (internal name) a stand-in's field belongs to, or null. */
+    public static String ownerOf(Field field) {
+        Spec spec = PLACEHOLDERS.get(field);
+        return spec == null ? null : spec.owner();
+    }
+
+    /** The type of the value a stand-in reads, as far as it is known. */
+    public static Class<?> typeOf(Field field) {
+        Live live = LIVE.get(field);
+        return live != null && live.getter() != null ? live.getter().getReturnType() : field.getType();
+    }
+
     /** The class a stand-in's field belongs to and whether it is static, for method handles: the parameters of its getter. */
     public static Class<?>[] holderTypes(Field field) {
         Live live = LIVE.get(field);

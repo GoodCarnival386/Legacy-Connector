@@ -481,6 +481,17 @@ Defect classes fixed in the loader (transformer 200):
 Shim (1.7.10 classes the forward layers share): the minecart class has the 1.2.x single-class shape (the kind constructor, `minecartType`, `fuel`, `pushX/Z`, `cargoItems`, `isStorageCart`, `getDrag` that the rolling drag now asks, `setMaxSpeedRail`, `getItemsDropped`, `setInventorySlotContents`; `getMinecartType` is not abstract any more, so a mod's cart class that never heard of it can be created); `Block.blockStrength`, the int-side `getFlammability` (the ForgeDirection shape asks it), `Options.SOUND/MUSIC`, `RenderGlobal.updateClouds`, the F3 lines of `Minecraft`, `TextureManager.createTextureFromBytes`, `WorldChunkManager.getTemperatures`, `EntityLivingBase.lastDamage` over the modern `lastHurt`, and a dozen server-side members (`getPlayerEntity`, `sendPacket(name, packet)`, the FML root directory, ...). Retyped fields and results go through G/S/R rows of `forward/1.4.7/member-manual.tsv` (`lastDamage`, `MapData.dimension` byte, `MapGenStructure.structureMap` HashMap, `DimensionManager.getWorlds` as `World[]`, `EntityMinecart.getDamage` int).
 Findings that need no change: More Pistons' blocks name `/morePistons/blocks/block_textures.png`, which the zip does not contain (the 14 tile PNGs it has are all `addOverride` tiles, present), so the original draws missing textures as well; CustomRecipes calls `ModLoader.addRecipe(Laan;...)` with a class that is not 1.2.5's ItemStack, so it is built against another obfuscation and cannot link (13 junk members).
 
+## Fields found by name or type (2026-12-30)
+
+Mods of the obfuscated versions (1.0 to 1.4.7) walk `getDeclaredFields()` and compare `Field.getName()` with a letter (TooManyItems), or look for the one field of an exact type
+(IC2's `SoundSystem`). `Field.getName()` answers the letter of the mod's own release (`NotchNames.ownName`), `Field.getType()` the type of its own game (`OldFieldTypes.typeAsked`),
+and a field that was static there and is not in the shim (`SoundManager.sndSystem`) is read from the one object there is. `WorldInfo.theGameType` is the mode's number for mods up to
+1.2.5. Forge's tool tables (`ForgeHooks.toolClasses`, `toolHarvestLevels`, `toolEffectiveness`; IC2's Miner, Railcraft's Tunnel Bore) hold the game's own tools and blocks too, by
+number up to 1.2.5 and by object from 1.3.2 (`OldToolTables`). LWJGL's private `Mouse.x`, `y`, `dwheel` and `event_dwheel` can be written. `BlockFire`'s two arrays stay live after a
+mod got them; what it writes while a world runs reaches the modern fire block when the odds are next read. `removeBlockEffectiveness` leaves the harvest level.
+Unit-tested; not run in a client. Limits: the tables of 1.0 and 1.1 follow Forge 1.2.5's list (no Forge of those versions at hand); `SoundManager.latestSoundID` and `ticksBeforeMusic`
+are stand-ins that only keep what is written.
+
 ## Fields read by position (2026-12-21)
 
 1.2.5 mods read game fields by index (`ModLoader.getPrivateValue(Class, Object, int)`, `getDeclaredFields()[n]`). 1.3 to 1.4.7 declared

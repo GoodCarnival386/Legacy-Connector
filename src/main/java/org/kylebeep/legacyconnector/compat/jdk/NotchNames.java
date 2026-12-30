@@ -153,6 +153,46 @@ public final class NotchNames {
     }
 
     /**
+     * The name {@code Field.getName()} gave in the game of the mod that asks: for a mod up to 1.4.7, which ran in the obfuscated game, the letter of its own release;
+     * else {@code name}. A field Forge added kept its readable name.
+     */
+    static String ownName(Class<?> owner, String name) {
+        if (rel(owner) == null || !active()) return name;
+        org.kylebeep.legacyconnector.core.LegacyModRecord mod = ReflectionCompat.callerRecord();
+        return mod == null || !"1.4.7".equals(mod.version) ? name : ownName(tablesOf(mod, tables())[0], owner, name);
+    }
+
+    static String ownName(NotchNames table, Class<?> owner, String name) {
+        // a field 1.4.7 no longer has is listed as mcc125$<class>$<letter>
+        if (name.startsWith("mcc125$")) return name.substring(name.lastIndexOf('$') + 1);
+        return table.letters.computeIfAbsent(owner, table::lettersOf).getOrDefault(name, name);
+    }
+
+    /** Shim class to the letters of its fields, by every name the field has in the shim or in this version. */
+    private final Map<Class<?>, Map<String, String>> letters = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private Map<String, String> lettersOf(Class<?> owner) {
+        String prefix = notchOf(owner) + ".";
+        Map<String, String> now = new HashMap<>(), other = new HashMap<>();
+        for (var e : new java.util.TreeMap<>(fields).entrySet()) {
+            if (!e.getKey().startsWith(prefix)) continue;
+            String letter = e.getKey().substring(prefix.length()), srg = e.getValue(), mcp = srgFields.get(srg);
+            List<String> names = new ArrayList<>(4);
+            for (String legacy : legacyNamesOf(rel(owner))) {
+                for (String old : new String[] {srg, mcp}) {
+                    String hit = old == null ? null : forwardFields.get(legacy + "." + old);
+                    if (hit != null) names.add(hit);
+                }
+            }
+            for (String more : new String[] {SrgNames.field(owner, srg), mcp, srg}) if (more != null) names.add(more);
+            now.putIfAbsent(names.get(0), letter);
+            for (String name : names) other.putIfAbsent(name, letter);
+        }
+        other.putAll(now);
+        return other;
+    }
+
+    /**
      * The 1.7.10 name of the field a legacy mod names {@code name} (its own version's MCP name, SRG id or notch name) on {@code owner} or a
      * superclass, through the same forward tables the loader renames the mod's bytecode with: a 1.6.4 mod asking
      * {@code NetServerHandler.ticksForFloatKick} by reflection gets 1.7.10's {@code NetHandlerPlayServer.floatingTickCount}. Null when no table
