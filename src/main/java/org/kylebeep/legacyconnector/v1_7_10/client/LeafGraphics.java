@@ -41,20 +41,20 @@ public final class LeafGraphics {
     }
 
     /**
-     * Notes the flags and numbers of these leaves; run the result to put them back. Telling the old level again would not do: leaves that nobody told
+     * Notes the fields of these leaves; run the result to put them back. Telling the old level again would not do: leaves that nobody told
      * stand on neither level (cut out, not opaque), and a mod's own {@code setGraphicsLevel} may keep a flag of its own.
      */
     static Runnable flags(BlockLeavesBase leaves) {
         List<Runnable> back = new ArrayList<>();
         for (Class<?> c = leaves.getClass(); c != Block.class && c != null; c = c.getSuperclass()) {
             for (Field field : c.getDeclaredFields()) {
-                if (!field.getType().isPrimitive() || Modifier.isFinal(field.getModifiers())) continue;
+                if (Modifier.isFinal(field.getModifiers())) continue;
                 try {
                     field.setAccessible(true);
                     Object was = field.get(leaves);
                     back.add(() -> {
                         try {
-                            if (!was.equals(field.get(leaves))) field.set(leaves, was);
+                            field.set(leaves, was);
                         } catch (IllegalAccessException e) {
                             throw new IllegalStateException(e); // it was readable a moment ago
                         }
@@ -96,6 +96,6 @@ public final class LeafGraphics {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Leaves").warn("The graphics level could not be given to {}: {}", block, e.toString());
             }
         }
-        return () -> back.forEach(Runnable::run);
+        return () -> back.reversed().forEach(Runnable::run); // two blocks may share a static flag: the first note of it is the right one
     }
 }

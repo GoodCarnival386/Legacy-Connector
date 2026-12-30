@@ -40,9 +40,11 @@ class LeafGraphicsTest {
         assertFalse(leaves.isOpaqueCube(), "holes drawn solid, the neighbours' faces gone");
         assertEquals("not told", leaves.level());
 
-        Runnable back = LeafGraphics.asDrawn(java.util.List.of(leaves));
+        var second = new OwnFlagLeaves1710(); // shares a static flag with the first
+        Runnable back = LeafGraphics.asDrawn(java.util.List.of(leaves, second));
         assertNotEquals("not told", leaves.level());
         back.run();
+        assertEquals("not told", second.level());
         assertFalse(leaves.isOpaqueCube());
         assertEquals("not told", leaves.level());
     }

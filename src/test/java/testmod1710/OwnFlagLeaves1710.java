@@ -7,6 +7,9 @@ import legacyconnector.v1_7_10.net.minecraft.util.IIcon;
 public class OwnFlagLeaves1710 extends BlockLeaves {
     private static final IIcon CUT_OUT = icon(), SOLID = icon();
     private int told = -1;
+    /** The level by name, in an object, and one flag for all leaves of the mod. */
+    private String name = "none";
+    private static boolean anyTold;
 
     private static IIcon icon() {
         return (IIcon) java.lang.reflect.Proxy.newProxyInstance(IIcon.class.getClassLoader(), new Class<?>[] {IIcon.class}, (proxy, method, args) ->
@@ -17,10 +20,12 @@ public class OwnFlagLeaves1710 extends BlockLeaves {
     public void setGraphicsLevel(boolean fancy) {
         super.setGraphicsLevel(fancy);
         told = fancy ? 1 : 0;
+        name = fancy ? "fancy" : "fast";
+        anyTold = true;
     }
 
     public String level() {
-        return told < 0 ? "not told" : told == 1 ? "fancy" : "fast";
+        return told < 0 && name.equals("none") && !anyTold ? "not told" : name;
     }
 
     @Override
