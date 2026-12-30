@@ -537,7 +537,8 @@ public final class DataConverter1201 {
             generic(root, c, false);
             // a mod's additions to a vanilla tag: one entry that names a missing object (an optional block of another mod, a
             // block the layer does not register) fails the tag's WHOLE merged list in 1.21.1, which takes the vanilla entries with it
-            if (root.isJsonObject() && np.startsWith("data/minecraft/tags/")) optionalTagEntries(root.getAsJsonObject(), c);
+            // (the same for the common tags every mod shares: Forge's "forge:" tags are "c:" now, with NeoForge's own entries in them)
+            if (root.isJsonObject() && (np.startsWith("data/minecraft/tags/") || np.startsWith("data/c/tags/"))) optionalTagEntries(root.getAsJsonObject(), c);
             outs.add(new Out(np, bytes(root)));
         }
         c.flush(stats);
