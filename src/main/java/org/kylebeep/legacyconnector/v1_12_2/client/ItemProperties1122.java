@@ -147,7 +147,7 @@ final class ItemProperties1122 {
                 @Override
                 public float unclampedCall(net.minecraft.world.item.ItemStack stack, ClientLevel level, LivingEntity entity, int seed) {
                     try {
-                        var location = mesh.getModelLocation(Stacks1122.fromModern(stack));
+                        var location = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$location(Stacks1122.fromModern(stack), mesh);
                         if (location == null) return 0.0F;
                         Integer position = index.get(meshKey(location));
                         return position == null ? 0.0F : position;
