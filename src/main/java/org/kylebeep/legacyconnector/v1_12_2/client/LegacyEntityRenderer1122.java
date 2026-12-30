@@ -109,6 +109,29 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> implements 
         return own == null ? light : own;
     }
 
+    /**
+     * 1.12 drew entities in two passes, the solid one (0) and, for those whose shouldRenderInPass(1) asked for it, the translucent one, and renderers ask
+     * MinecraftForgeClient.getRenderPass() which one it is: one draws its body in pass 0 and its glow in pass 1, a boat its water mask in pass 0 of
+     * renderMultipass, which RenderGlobal.renderEntities ran inside the same passes.
+     */
+    static void inEachPass(legacyconnector.v1_12_2.net.minecraft.entity.Entity legacy, java.util.function.IntConsumer draw) {
+        try {
+            for (int pass = 0; pass < 2; pass++) {
+                boolean inPass;
+                try {
+                    inPass = legacy.shouldRenderInPass(pass);
+                } catch (RuntimeException | LinkageError e) {
+                    inPass = pass == 0;
+                }
+                if (!inPass) continue;
+                legacyconnector.v1_12_2.net.minecraftforge.client.ForgeHooksClient.setRenderPass(pass);
+                draw.accept(pass);
+            }
+        } finally {
+            legacyconnector.v1_12_2.net.minecraftforge.client.ForgeHooksClient.setRenderPass(-1);
+        }
+    }
+
     /** Runs the legacy renderer of {@code legacy} (the view of {@code entity}); false when there is none or it failed (or is disabled). */
     protected boolean drawLegacy(legacyconnector.v1_12_2.net.minecraft.entity.Entity legacy, Entity entity, float partialTicks, PoseStack pose,
             MultiBufferSource buffers, int light) {
@@ -134,21 +157,10 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> implements 
                     pose.translate(-x, -y, -z);
                     renderer.setRenderOutlines(false);
                     float entityYaw = Mth.lerp(partialTicks, entity.yRotO, entity.getYRot());
-                    // 1.12 drew entities in two passes, the solid one (0) and, for those whose shouldRenderInPass(1) asked for it, the
-                    // translucent one, and renderers ask MinecraftForgeClient.getRenderPass() which one it is (a renderer that draws its
-                    // body in pass 0 and its glow in pass 1 drew only the glow with no pass set)
-                    for (int pass = 0; pass < 2; pass++) {
-                        boolean inPass;
-                        try {
-                            inPass = legacy.shouldRenderInPass(pass);
-                        } catch (RuntimeException | LinkageError e) {
-                            inPass = pass == 0;
-                        }
-                        if (!inPass) continue;
-                        legacyconnector.v1_12_2.net.minecraftforge.client.ForgeHooksClient.setRenderPass(pass);
+                    inEachPass(legacy, pass -> {
                         if (pass > 0) legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.mcc$reset();
                         renderer.doRender(legacy, x, y, z, entityYaw, partialTicks);
-                    }
+                    });
                     FAILURES.remove(renderer.getClass());
                     drawn = true;
                 } catch (RuntimeException | LinkageError e) {
@@ -156,7 +168,6 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> implements 
                     RenderErrors1122.report("running the entity renderer " + renderer.getClass().getName(), e);
                     if (n == MAX_FAILURES) LoggerFactory.getLogger("LegacyConnector/Render1122").error("Legacy entity renderer {} keeps failing and is disabled", renderer.getClass().getName());
                 } finally {
-                    legacyconnector.v1_12_2.net.minecraftforge.client.ForgeHooksClient.setRenderPass(-1);
                     legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.mcc$reset();
                     pose.popPose();
                     RenderContext.end();
@@ -212,7 +223,10 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> implements 
         try {
             legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.mcc$reset();
             pose.translate(-x, -y, -z);
-            renderer.renderMultipass(legacy, x, y, z, Mth.lerp(partialTicks, entity.yRotO, entity.getYRot()), partialTicks);
+            inEachPass(legacy, pass -> {
+                if (pass > 0) legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.mcc$reset();
+                renderer.renderMultipass(legacy, x, y, z, Mth.lerp(partialTicks, entity.yRotO, entity.getYRot()), partialTicks);
+            });
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report("running the second pass of the entity renderer " + renderer.getClass().getName(), e);
         } finally {
