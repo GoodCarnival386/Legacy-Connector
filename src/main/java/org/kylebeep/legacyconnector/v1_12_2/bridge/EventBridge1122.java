@@ -201,9 +201,10 @@ public final class EventBridge1122 {
             }
         });
         bus.addListener((net.neoforged.neoforge.event.AnvilUpdateEvent e) -> {
-            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.AnvilUpdateEvent.class)) return;
+            // Forge asked with both places filled, and gave the cost of the earlier repairs of both to start from
+            if (e.getLeft().isEmpty() || e.getRight().isEmpty() || !wants(legacyconnector.v1_12_2.net.minecraftforge.event.AnvilUpdateEvent.class)) return;
             var legacy = new legacyconnector.v1_12_2.net.minecraftforge.event.AnvilUpdateEvent(Stacks1122.fromModern(e.getLeft()),
-                    Stacks1122.fromModern(e.getRight()), e.getName(), (int) e.getCost());
+                    Stacks1122.fromModern(e.getRight()), e.getName(), org.kylebeep.legacyconnector.core.AnvilCosts.before(e));
             post(legacy);
             if (legacy.isCanceled()) {
                 e.setCanceled(true);

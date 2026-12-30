@@ -20,7 +20,11 @@ public class ForgeHooks {
     /** A player throws a stack out of their inventory: the dropped entity, or null when a listener of the toss event cancelled it. */
     public static legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem onPlayerTossEvent(
             legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, ItemStack item, boolean includeName) {
-        return player.func_146097_a(item, false, includeName);
+        var modern = item == null ? net.minecraft.world.item.ItemStack.EMPTY : item.mcc$modern();
+        if (player == null || modern.isEmpty()) return null;
+        var dropped = net.neoforged.neoforge.common.CommonHooks.onPlayerTossEvent(player.mcc$player(), modern, includeName);
+        return dropped != null && org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(dropped)
+                instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem entity ? entity : null;
     }
 
     public static int getTotalArmorValue(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {

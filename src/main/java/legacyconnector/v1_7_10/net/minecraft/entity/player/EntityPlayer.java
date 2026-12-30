@@ -603,13 +603,15 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public EntityItem dropPlayerItemWithRandomChoice(ItemStack stack, boolean randomly) {
-        var dropped = mcc$player().drop(ItemStack.mcc$toModern(stack), randomly, false);
-        return dropped == null ? null : (EntityItem) org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(dropped);
+        return legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.onPlayerTossEvent(this, stack, false); // Forge's body: thrown, the listeners are asked
     }
 
     /** Throws one item of the held stack, or all of it, and returns the item entity (null with an empty hand or when a mod cancels it). */
     public EntityItem dropOneItem(boolean wholeStack) {
-        var dropped = mcc$player().drop(mcc$player().getInventory().removeFromSelected(wholeStack), false, true);
+        var player = mcc$player();
+        var held = player.getInventory().getSelected();
+        if (held.isEmpty() || !held.onDroppedByPlayer(player)) return null; // the item may refuse to be dropped
+        var dropped = player.drop(player.getInventory().removeFromSelected(wholeStack), true); // asks the toss listeners
         return dropped != null && org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(dropped) instanceof EntityItem item ? item : null;
     }
 
