@@ -15,7 +15,7 @@ class EntityCreate1192RowsTest {
     private static final String TYPE = "net/minecraft/world/entity/EntityType";
     private static final String DESC = "(Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/entity/Entity;";
 
-    private static MethodInsnNode migrated(String version) {
+    private static MethodInsnNode migrated(String version, int opcode) {
         ClassNode node = new ClassNode();
         node.version = Opcodes.V1_8;
         node.access = Opcodes.ACC_PUBLIC;
@@ -24,7 +24,7 @@ class EntityCreate1192RowsTest {
         MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "make", "(L" + TYPE + ";Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/entity/Entity;", null, null);
         m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
         m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
-        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, TYPE, "create", DESC, false));
+        m.instructions.add(new MethodInsnNode(opcode, TYPE, "create", DESC, false));
         m.instructions.add(new InsnNode(Opcodes.ARETURN));
         m.maxStack = 2;
         m.maxLocals = 2;
@@ -39,10 +39,18 @@ class EntityCreate1192RowsTest {
     @Test
     void theOldVersionsAskOnlyTheTypesFactory() {
         for (String version : new String[] {"1.15.2", "1.16.5", "1.18.2", "1.19.2"}) {
-            MethodInsnNode call = migrated(version);
+            MethodInsnNode call = migrated(version, Opcodes.INVOKEVIRTUAL);
             assertEquals("org/kylebeep/legacyconnector/v1_19_2/migrate/Entities1192.create", call.owner + "." + call.name, version);
             assertEquals(Opcodes.INVOKESTATIC, call.getOpcode(), version);
         }
-        assertEquals(TYPE, migrated("1.20.1").owner);
+        assertEquals(TYPE, migrated("1.20.1", Opcodes.INVOKEVIRTUAL).owner);
+    }
+
+    /** {@code super.create(level)} in a mod's own type: through the helper it would ask that type again, without end. */
+    @Test
+    void aSuperCallStays() {
+        MethodInsnNode call = migrated("1.16.5", Opcodes.INVOKESPECIAL);
+        assertEquals(TYPE, call.owner);
+        assertEquals(Opcodes.INVOKESPECIAL, call.getOpcode());
     }
 }
