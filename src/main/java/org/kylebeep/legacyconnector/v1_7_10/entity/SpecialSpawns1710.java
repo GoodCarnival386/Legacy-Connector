@@ -6,6 +6,7 @@ import legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge;
 import legacyconnector.v1_7_10.net.minecraftforge.event.entity.living.LivingSpawnEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import org.kylebeep.legacyconnector.core.SpawnAsk;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
 
 /**
  * Forge's {@code LivingSpawnEvent.SpecialSpawn}: the natural spawner has made a mob and is about to set it up; mods give it gear or a rider here, or cancel to
