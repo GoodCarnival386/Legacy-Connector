@@ -1713,6 +1713,10 @@ public final class Vanilla1122 {
             this.worn = worn;
         }
 
+        public net.minecraft.world.item.ArmorItem mcc$worn() {
+            return worn;
+        }
+
         /** The modern item's own armour texture, or null when its material has none. */
         public String mcc$texture(boolean legs, boolean overlay) {
             var layers = worn.getMaterial().value().layers();

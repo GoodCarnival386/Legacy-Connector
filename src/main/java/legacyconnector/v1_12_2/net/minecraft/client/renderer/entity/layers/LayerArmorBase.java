@@ -62,6 +62,8 @@ public abstract class LayerArmorBase<T extends ModelBase> implements LayerRender
         if (!(stack.getItem() instanceof ItemArmor armor) || armor.getEquipmentSlot() != slotIn) return;
         // over a modern renderer its armour layer has drawn the game's own pieces; a wearer drawn by a legacy renderer has no other layer
         if (entity == mcc$armoredByTheGame && armor.mcc$vanillaModern instanceof net.minecraft.world.item.ArmorItem) return;
+        // a modern mod's armour whose material has no layers is drawn by its own renderer or not at all
+        if (armor instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaArmor later && later.mcc$texture(isLegSlot(slotIn), false) == null) return;
         T model = getModelFromSlot(slotIn);
         model = getArmorModelHook(entity, stack, slotIn, model);
         if (model == null) return;

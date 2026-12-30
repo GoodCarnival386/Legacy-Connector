@@ -98,6 +98,47 @@ class LegacyMobArmour1122Test {
         assertEquals(List.of(), drawn(mob), "the modern armour layer drew it");
     }
 
+    /** A modern mod's piece without layers was drawn as the 1.12 material that stands in for its numbers: diamond. */
+    @Test
+    void armourWithoutLayersIsLeftOut() throws ReflectiveOperationException {
+        var iron = net.minecraft.world.item.ArmorMaterials.IRON.value();
+        var bare = new net.minecraft.world.item.ArmorMaterial(iron.defense(), iron.enchantmentValue(), iron.equipSound(), iron.repairIngredient(), List.of(), 0, 0);
+        var worn = Allocated.of(net.minecraft.world.item.ArmorItem.class);
+        Allocated.set(worn, net.minecraft.world.item.ArmorItem.class, "material", net.minecraft.core.Holder.direct(bare));
+        ItemStack stack = netherite();
+        Mob mob = Allocated.of(Body.class);
+        mob.chest = stack;
+        var piece = (org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaArmor) stack.getItem();
+        Object before = piece.mcc$worn();
+        Allocated.set(piece, org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaArmor.class, "worn", worn);
+        try {
+            assertEquals(List.of(), drawn(mob));
+        } finally {
+            Allocated.set(piece, org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaArmor.class, "worn", before);
+        }
+        assertEquals(List.of(EntityEquipmentSlot.CHEST), drawn(mob));
+    }
+
+    /** Both layers that run over a modern renderer say whose armour is drawn already, before the first layer, and take it back. */
+    @Test
+    void theLayersOverAModernRendererSaySo() throws java.io.IOException {
+        for (Class<?> layer : List.of(LegacyMobLayer1122.class, LegacyPlayerLayer1122.class)) {
+            var order = new ArrayList<String>();
+            var node = new org.objectweb.asm.tree.ClassNode();
+            try (var in = layer.getResourceAsStream(layer.getSimpleName() + ".class")) {
+                new org.objectweb.asm.ClassReader(in).accept(node, 0);
+            }
+            for (var method : node.methods) {
+                if (!method.name.equals("render")) continue;
+                for (var insn : method.instructions) {
+                    if (insn instanceof org.objectweb.asm.tree.FieldInsnNode f && f.getOpcode() == org.objectweb.asm.Opcodes.PUTSTATIC && f.name.equals("mcc$armoredByTheGame")) order.add("mark");
+                    if (insn instanceof org.objectweb.asm.tree.MethodInsnNode m && m.name.equals("doRenderLayer")) order.add("draw");
+                }
+            }
+            assertEquals(List.of("mark", "draw", "mark"), order.stream().limit(3).toList(), layer.getSimpleName());
+        }
+    }
+
     @Test
     void laterArmourKeepsItsOwnTexture() {
         ItemStack stack = netherite();

@@ -13,7 +13,9 @@ import legacyconnector.v1_12_2.net.minecraft.init.Items;
 import legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemArmor;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
+import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTUtil;
+import legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySkull;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
 import net.minecraft.core.UUIDUtil;
 
@@ -32,7 +34,8 @@ public class LayerCustomHead implements LayerRenderer<EntityLivingBase> {
         if (stack.getItem() instanceof ItemArmor armor && armor.getEquipmentSlot() == EntityEquipmentSlot.HEAD) return;
         GlStateManager.pushMatrix();
         if (entitylivingbaseIn.isSneaking()) GlStateManager.translate(0.0F, 0.2F, 0.0F);
-        if (entitylivingbaseIn.isChild()) {
+        boolean villager = entitylivingbaseIn instanceof EntityVillager || entitylivingbaseIn instanceof EntityZombieVillager;
+        if (entitylivingbaseIn.isChild() && !(entitylivingbaseIn instanceof EntityVillager)) {
             GlStateManager.translate(0.0F, 0.5F * scale, 0.0F);
             GlStateManager.scale(0.7F, 0.7F, 0.7F);
             GlStateManager.translate(0.0F, 16.0F * scale, 0.0F);
@@ -42,24 +45,37 @@ public class LayerCustomHead implements LayerRenderer<EntityLivingBase> {
         // a head is drawn as the block's model around the wearer's head: its item model, 0.625 small, sits inside that head
         if (stack.getItem() == Items.SKULL) {
             GlStateManager.scale(1.1875F, -1.1875F, -1.1875F);
-            if (entitylivingbaseIn instanceof EntityVillager || entitylivingbaseIn instanceof EntityZombieVillager) GlStateManager.translate(0.0F, 0.0625F, 0.0F);
+            if (villager) GlStateManager.translate(0.0F, 0.0625F, 0.0F);
             TileEntitySkullRenderer.instance.renderSkull(-0.5F, 0.0F, -0.5F, EnumFacing.UP, 180.0F, stack.getMetadata(), mcc$owner(stack), -1, limbSwing);
             GlStateManager.popMatrix();
             return;
         }
-        GlStateManager.translate(0.0F, -0.25F, 0.0F);
-        GlStateManager.rotate(180.0F, 0.0F, 1.0F, 0.0F);
-        GlStateManager.scale(0.625F, -0.625F, -0.625F);
+        mcc$placeItem(villager);
         RenderItem.mcc$instance().renderItem(stack, entitylivingbaseIn, ItemCameraTransforms.TransformType.HEAD, false);
         GlStateManager.popMatrix();
     }
 
-    private static GameProfile mcc$owner(ItemStack stack) {
+    /** Any other item on the head; a villager's head is higher. */
+    public static void mcc$placeItem(boolean villager) {
+        GlStateManager.translate(0.0F, -0.25F, 0.0F);
+        GlStateManager.rotate(180.0F, 0.0F, 1.0F, 0.0F);
+        GlStateManager.scale(0.625F, -0.625F, -0.625F);
+        if (villager) GlStateManager.translate(0.0F, 0.1875F, 0.0F);
+    }
+
+    /** The owners asked for by name alone: the answer is added to the profile when it arrives. */
+    private static final java.util.Map<String, GameProfile> ASKED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static GameProfile mcc$owner(ItemStack stack) {
         var tag = stack.getTagCompound();
         if (tag == null) return null;
         if (tag.hasKey("SkullOwner", 10)) return NBTUtil.readGameProfileFromNBT(tag.getCompoundTag("SkullOwner"));
         String name = tag.hasKey("SkullOwner", 8) ? tag.getString("SkullOwner") : "";
-        return name.isBlank() ? null : new GameProfile(UUIDUtil.createOfflinePlayerUUID(name), name);
+        if (name.isBlank()) return null;
+        GameProfile owner = ASKED.computeIfAbsent(name, n -> TileEntitySkull.updateGameProfile(new GameProfile(UUIDUtil.createOfflinePlayerUUID(n), n)));
+        // 1.12.2 waited for the answer and kept it in the stack: kept once it is there
+        if (owner.getProperties().containsKey("textures")) tag.setTag("SkullOwner", NBTUtil.writeGameProfile(new NBTTagCompound(), owner));
+        return owner;
     }
 
     @Override
