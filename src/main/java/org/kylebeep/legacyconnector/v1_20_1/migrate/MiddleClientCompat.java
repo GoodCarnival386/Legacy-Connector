@@ -80,8 +80,9 @@ public final class MiddleClientCompat {
         return player.getSkin().capeTexture();
     }
 
+    /** To 1.20.1 whether the player has a list entry, not whether there is a cape; a mod's own player class may answer itself. */
     public static boolean isCapeLoaded(AbstractClientPlayer player) {
-        return player.getSkin().capeTexture() != null;
+        return player instanceof LegacyCapeLoaded1201 own ? own.isCapeLoaded() : LegacyPlayerSkin1201.gameCapeLoaded(player);
     }
 
     public static ResourceLocation getElytraTextureLocation(AbstractClientPlayer player) {
@@ -89,7 +90,7 @@ public final class MiddleClientCompat {
     }
 
     public static boolean isElytraLoaded(AbstractClientPlayer player) {
-        return player.getSkin().elytraTexture() != null;
+        return LegacyPlayerSkin1201.gameCapeLoaded(player); // the list entry here too
     }
 
     // ------------------------------------------------------------------ nine-slice blits (1.21.1 draws GUI sprites instead)

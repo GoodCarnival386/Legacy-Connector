@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.DataResult;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Recipe;
 import net.neoforged.neoforge.common.conditions.ICondition;
@@ -12,7 +13,8 @@ import net.neoforged.neoforge.common.conditions.WithConditions;
 /**
  * Stand-in of 1.20.1's {@code RecipeManager.fromJson} (1.21.1 reads recipes with a codec). A legacy mixin of that method moves here (C row of
  * mixin-targets.tsv); the layer then asks it for every recipe file read, with the recipe already decoded. Hooks that change what comes back or the
- * recipe itself work; a hook that changes the JSON before it is read has no effect.
+ * recipe itself work; a hook that changes the JSON before it is read has no effect. Forge's method with three parameters is the one that read the files;
+ * the game's own with two only called it, and is not here.
  */
 public final class RecipeJson1201 {
     private static final ThreadLocal<Recipe<?>> READ = new ThreadLocal<>();
@@ -24,17 +26,25 @@ public final class RecipeJson1201 {
     }
 
     /** Wraps the result of {@code Recipe.CONDITIONAL_CODEC.parse} in {@code RecipeManager.apply}. */
-    @SuppressWarnings("unchecked")
     public static DataResult<?> hooked(ResourceLocation id, Object json, DataResult<?> result) {
         if (!MixedIn1201.any(RecipeJson1201.class) || !(json instanceof JsonElement element) || !element.isJsonObject()) return result;
-        return result.map(o -> !(o instanceof Optional<?> found) ? o : found.map(w -> {
-            WithConditions<Object> with = (WithConditions<Object>) w;
-            READ.set((Recipe<?>) with.carrier());
+        return answered(result, recipe -> {
+            READ.set(recipe);
             try {
-                return new WithConditions<>(with.conditions(), (Object) fromJson(id, element.getAsJsonObject(), ICondition.IContext.EMPTY));
+                return fromJson(id, element.getAsJsonObject(), ICondition.IContext.EMPTY);
             } finally {
                 READ.remove();
             }
+        });
+    }
+
+    /** The result with what the hook answers for its recipe. Null drops the recipe, as in 1.20.1; the game takes an empty result for one left out. */
+    @SuppressWarnings("unchecked")
+    static DataResult<?> answered(DataResult<?> result, UnaryOperator<Recipe<?>> hook) {
+        return result.map(o -> !(o instanceof Optional<?> found) ? o : found.flatMap(w -> {
+            WithConditions<Object> with = (WithConditions<Object>) w;
+            Recipe<?> recipe = hook.apply((Recipe<?>) with.carrier());
+            return recipe == null ? Optional.empty() : Optional.of(new WithConditions<>(with.conditions(), (Object) recipe));
         }));
     }
 }

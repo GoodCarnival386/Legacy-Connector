@@ -8,10 +8,12 @@ import java.io.InputStream;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.FileUtil;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceProvider;
+import org.kylebeep.legacyconnector.core.glsl.ExpFogSource;
 import org.lwjgl.opengl.GL20C;
 
 /** A stage of one of the game's own core shaders compiled from its file as it is, past everything mods change on the way ({@code Program}). */
@@ -27,17 +29,28 @@ public final class GameShaderSource {
             source = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
         int shader = GlStateManager.glCreateShader(type == Program.Type.VERTEX ? GL20C.GL_VERTEX_SHADER : GL20C.GL_FRAGMENT_SHADER);
-        GlStateManager.glShaderSource(shader, new Includes(provider, FileUtil.getFullResourcePath(path)).process(source));
+        GlStateManager.glShaderSource(shader, text(provider, path, source));
         GlStateManager.glCompileShader(shader);
         if (GlStateManager.glGetShaderi(shader, GL20C.GL_COMPILE_STATUS) == 0) {
             String why = GlStateManager.glGetShaderInfoLog(shader, 32768);
             GlStateManager.glDeleteShader(shader);
             throw new IOException("Couldn't compile " + type.getName() + " program " + name + ": " + why);
         }
-        Program program = new Program(type, shader, name) {
-        };
+        Program program = new Own(type, shader, name);
         type.getPrograms().put(name, program);
         return program;
+    }
+
+    /** What the driver gets: the includes resolved, and an old mod's exponential fog as in every shader of the game ({@code ProgramExpFogMixin}). */
+    static List<String> text(ResourceProvider provider, String path, String source) {
+        return List.of(ExpFogSource.transform(String.join("", new Includes(provider, FileUtil.getFullResourcePath(path)).process(source)), ExpFogSource.GAME));
+    }
+
+    /** A stage compiled here. The game keeps it under its name and hands it to every shader of the same file. */
+    public static final class Own extends Program {
+        Own(Type type, int id, String name) {
+            super(type, id, name);
+        }
     }
 
     /** The game's include files ({@code #moj_import}), each once, as {@code ShaderInstance} finds them. */
