@@ -123,7 +123,10 @@ public class TileEntityRendererDispatcher {
         TileEntitySpecialRenderer renderer = getRenderer(tileEntityIn);
         if (renderer == null) return;
         try {
-            if (renderer.hasFastRenderer()) {
+            if (renderer instanceof legacyconnector.v1_12_2.net.minecraftforge.client.model.animation.FastTESR) {
+                // draws its own batch, without lighting, as Forge drew a single one and the batch of all
+                renderer.render(tileEntityIn, x, y, z, partialTicks, destroyStage, alpha);
+            } else if (renderer.hasFastRenderer()) {
                 var tess = legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.getInstance();
                 var buffer = tess.getBuffer();
                 if (renderEngine != null) renderEngine.bindTexture(legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureMap.LOCATION_BLOCKS_TEXTURE);
