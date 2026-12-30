@@ -58,12 +58,35 @@ class RegistrationWalk1201Test {
         var values = ForgeRegistries.BLOCKS.getValues();
         assertEquals(seen.size(), values.size());
         assertEquals(seen.size(), values.stream().toArray().length);
-        assertFalse(ForgeRegistries.BLOCKS.getKeys().contains(TUFF_BRICKS));
+        var names = ForgeRegistries.BLOCKS.getKeys();
+        assertEquals(seen.size(), names.size());
+        assertFalse(names.stream().anyMatch(TUFF_BRICKS::equals));
+        assertTrue(names.contains(TUFF_BRICKS), "a lookup, as containsKey");
         assertFalse(ForgeRegistries.BLOCKS.getEntries().stream().anyMatch(e -> e.getValue() == Blocks.TUFF_BRICKS));
         assertFalse(ForgeRegistries.ITEMS.getValues().stream().anyMatch(i -> i == net.minecraft.world.item.Items.MACE));
         // lookups by name answer as before
         assertSame(Blocks.TUFF_BRICKS, ForgeRegistries.BLOCKS.getValue(TUFF_BRICKS));
         assertTrue(ForgeRegistries.BLOCKS.containsKey(TUFF_BRICKS));
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void aKeptSetOfNamesShowsWhatIsRegisteredLater() {
+        RegistrationWalk1201.caller = () -> "1.20.1";
+        var registry = new net.minecraft.core.MappedRegistry<Object>((net.minecraft.resources.ResourceKey) Registries.BLOCK, com.mojang.serialization.Lifecycle.stable());
+        Set<ResourceLocation> kept = legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistry.mcc$keysView(registry);
+        assertTrue(kept.isEmpty());
+        ResourceLocation own = ResourceLocation.fromNamespaceAndPath("test", "later");
+        for (ResourceLocation id : new ResourceLocation[] {own, TUFF_BRICKS}) {
+            assertFalse(kept.contains(id));
+            registry.register(net.minecraft.resources.ResourceKey.create(registry.key(), id), id.toString(), net.minecraft.core.RegistrationInfo.BUILT_IN);
+            assertTrue(kept.contains(id));
+        }
+        assertEquals(java.util.List.of(own), java.util.List.copyOf(kept), "the game's newer block is not walked yet");
+        RegistrationWalk1201.registrationOver();
+        assertEquals(Set.of(own, TUFF_BRICKS), Set.copyOf(kept));
+        assertEquals(2, kept.size());
+        org.junit.jupiter.api.Assertions.assertThrows(UnsupportedOperationException.class, () -> kept.remove(own));
     }
 
     @Test
