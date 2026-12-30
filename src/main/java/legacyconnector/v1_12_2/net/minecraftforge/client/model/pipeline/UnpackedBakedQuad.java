@@ -21,6 +21,7 @@ public class UnpackedBakedQuad extends BakedQuad {
 
     @Override
     public int[] getVertexData() {
+        mcc$drawn();
         if (!packed) {
             packed = true;
             for (int v = 0; v < 4; v++) {
@@ -32,6 +33,7 @@ public class UnpackedBakedQuad extends BakedQuad {
 
     @Override
     public void pipe(IVertexConsumer consumer) {
+        mcc$drawn();
         int[] eMap = LightUtil.mapFormats(consumer.getVertexFormat(), format);
         if (hasTintIndex()) consumer.setQuadTint(getTintIndex());
         consumer.setTexture(sprite);
