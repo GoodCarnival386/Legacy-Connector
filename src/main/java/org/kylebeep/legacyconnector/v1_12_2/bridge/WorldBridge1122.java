@@ -15,7 +15,6 @@ public final class WorldBridge1122 {
      * in {@link #WORLDS} the view keeps its level, so every contraption ever assembled stayed in memory.
      */
     private static final Map<Level, java.lang.ref.WeakReference<World>> VIRTUAL_WORLDS = new WeakHashMap<>();
-    private static final Map<net.minecraft.resources.ResourceKey<Level>, Integer> IDS = new java.util.concurrent.ConcurrentHashMap<>();
 
     private WorldBridge1122() {}
 
@@ -151,7 +150,7 @@ public final class WorldBridge1122 {
 
     /**
      * The 1.12 dimension id of a level: 0, -1 and 1 for the vanilla three, the id a mod registered for a dimension of that name,
-     * else a stable id of the level's name above 1000 (mods compare against 0 for the overworld, so a new dimension must not be 0).
+     * else the number {@code DimensionManager} gives a modern mod's level. {@code player.dimension} and the world's provider answer the same one.
      */
     public static int dimensionId(Level level) {
         return dimensionId(level.dimension());
@@ -159,22 +158,18 @@ public final class WorldBridge1122 {
 
     /** {@link #dimensionId(Level)} by the level's key, also before the server has the level (a config read at startup). */
     public static int dimensionId(net.minecraft.resources.ResourceKey<Level> key) {
-        Integer known = IDS.get(key);
-        if (known != null) return known;
-        int id;
-        if (key == Level.OVERWORLD) id = 0;
-        else if (key == Level.NETHER) id = -1;
-        else if (key == Level.END) id = 1;
-        else if (org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.idOf(key.location()) != null) {
-            id = org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.idOf(key.location());
-        } else {
-            id = 1000 + Math.floorMod(key.location().toString().hashCode(), 1_000_000);
-            for (var type : legacyconnector.v1_12_2.net.minecraft.world.DimensionType.values()) {
-                if (type.getName().equals(key.location().getPath())) id = type.getId();
-            }
+        if (key == Level.OVERWORLD) return 0;
+        if (key == Level.NETHER) return -1;
+        if (key == Level.END) return 1;
+        Integer modId = org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.idOf(key.location());
+        if (modId != null) return modId;
+        String path = key.location().getPath();
+        for (var type : legacyconnector.v1_12_2.net.minecraft.world.DimensionType.values()) {
+            if (path.equals(type.getName())) return type.getId();
         }
-        IDS.put(key, id);
-        return id;
+        // a modern mod's level: the number DimensionManager gave it, which maps back to the level (a hash did not: packets sent to an
+        // entity's dimension found no level)
+        return legacyconnector.v1_12_2.net.minecraftforge.common.DimensionManager.mcc$idOf(key);
     }
 
     /** The server level of a 1.12 dimension id, or null. */
