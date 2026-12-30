@@ -584,6 +584,7 @@
     "ItemStackLegacyNbtMixin",
     "EntityTypeLegacySpawnNbtMixin", "MobBucketItemLegacyNbtMixin",
     "ItemStackWaitingEnchantmentsMixin",
+    "ItemStackOwnWear1710Mixin",
     "BlockLootSupplierMixin",
     "BlockWithoutLootTable1132Mixin",
     "OldLadderBlocks1152Mixin", "EntityLadderSteps1144Mixin",

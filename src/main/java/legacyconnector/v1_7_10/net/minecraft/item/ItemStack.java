@@ -15,6 +15,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.component.CustomData;
+import org.kylebeep.legacyconnector.v1_7_10.adapter.OwnWear1710;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.ComponentCarrier;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.EnchantmentTags;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge;
@@ -360,7 +361,7 @@ public final class ItemStack {
 
     /** Inside this stack's own Item damage hook: a hook that reads the stack's damage gets the field (no endless recursion). */
     private boolean mcc$inDamageHook;
-    /** The last damage set on this view was past the maximum; a modern stack clamps it to the maximum, so the value itself cannot tell. */
+    /** The last damage set on this view was more than its modern stack holds: that stops at its own maximum, so the value itself cannot tell. */
     private boolean mcc$wornPast;
 
     /**
@@ -410,7 +411,39 @@ public final class ItemStack {
 
     /** 1.7.10's {@code getItemDamage() > getMaxDamage()} of a container item: true when crafting wore it out. */
     public boolean mcc$brokenByCrafting() {
-        return isItemStackDamageable() && (getItemDamage() > getMaxDamage() || mcc$wornPast && getItemDamage() >= getMaxDamage());
+        return isItemStackDamageable() && mcc$pastMaximum();
+    }
+
+    /**
+     * 1.7.10's {@code getItemDamage() > getMaxDamage()}, asked after a write. A modern stack that stops at the same maximum (the game's own tools) cannot
+     * hold more: there the write itself tells, unless the item's class answers something else than what is stored.
+     */
+    private boolean mcc$pastMaximum() {
+        int damage = getItemDamage(), max = getMaxDamage();
+        return damage > max || mcc$wornPast && damage == max && mcc$legacyDamage() == damage;
+    }
+
+    /**
+     * The end of 1.7.10's {@code attemptDamageItem}: sets the damage and reads it again, true when it is past the maximum now. An item that stops at its
+     * maximum, or pays with something else, is not.
+     */
+    public boolean mcc$wearTo(long damage) {
+        mcc$wornPast = false;
+        setItemDamage(Math.clamp(damage, Integer.MIN_VALUE, Integer.MAX_VALUE)); // a huge amount wrapped negative and repaired the item
+        return mcc$pastMaximum();
+    }
+
+    /** 1.7.10's {@code itemDamage = 0} after a break: the field, without asking the item. A stack used up is counted as 1 meanwhile, as in {@link #setItem}. */
+    public void mcc$clearDamage() {
+        int count = mcc$count();
+        boolean usedUp = count <= 0 && !mcc$pending() && mcc$stack != net.minecraft.world.item.ItemStack.EMPTY;
+        if (usedUp) mcc$stack.setCount(1);
+        try {
+            mcc$setLegacyDamage(0);
+        } finally {
+            if (usedUp && mcc$stack != net.minecraft.world.item.ItemStack.EMPTY) mcc$stack.setCount(count);
+        }
+        if (mcc$emptiedMeta >= 0) mcc$emptiedMeta = 0;
     }
 
     /** Forgets an earlier write past the maximum, before the item is asked for its container item. */
@@ -420,13 +453,14 @@ public final class ItemStack {
 
     /** Stores damage or metadata (1.7.10's itemDamage field). */
     public void mcc$setLegacyDamage(int damage) {
-        mcc$wornPast = damage > 0 && damage != Short.MAX_VALUE && mcc$item != null && isItemStackDamageable() && damage > getMaxDamage();
+        mcc$wornPast = false;
         if (mcc$pending()) {
             // a stack of a block with no item yet keeps its metadata for when it binds (Thermal Expansion's sawmill sets it per Forestry log, #382)
             mcc$deferredMeta = Math.max(0, damage);
             return;
         }
         net.minecraft.world.item.ItemStack result = ItemBridge.withLegacyDamage(mcc$item, mcc$stack, Math.max(0, damage));
+        mcc$wornPast = damage > 0 && damage != Short.MAX_VALUE && result.isDamageableItem() && result.getDamageValue() < damage;
         if (mcc$wrapped && result != mcc$stack && !mcc$stack.isEmpty() && !result.isEmpty()) {
             // another subtype of a stack a slot holds: the slot's stack becomes it (a copy would leave the slot unchanged)
             ItemBridge.adoptInPlace(mcc$stack, result);
@@ -448,9 +482,9 @@ public final class ItemStack {
     }
 
     public boolean isItemStackDamageable() {
-        // the maximum of this stack (Forge: an item may keep it in the stack's tag and set none for itself); subtypes only where metadata counts damage
-        return mcc$item != null && !mcc$stack.has(DataComponents.UNBREAKABLE) && (!mcc$item.getHasSubtypes() || mcc$item.mcc$damageCounter)
-                && mcc$item.getMaxDamage(this) > 0;
+        // the maximum of this stack (Forge: an item may keep it in the stack's tag and set none for itself). Subtypes are not asked for, as in 1.7.10:
+        // an item with both counts its wear in the same number, or its class keeps it elsewhere
+        return mcc$item != null && !mcc$stack.has(DataComponents.UNBREAKABLE) && mcc$item.getMaxDamage(this) > 0;
     }
 
     public boolean isItemDamaged() {
@@ -479,23 +513,22 @@ public final class ItemStack {
     public boolean attemptDamageItem(int amount, Random random) {
         if (!isItemStackDamageable()) return false;
         if (amount > 0) {
-            // each point on its own, as 1.7.10; no more points are asked for than it takes to break the item (a huge amount asked billions of times)
+            // each point on its own, as 1.7.10, up to a number that ends (a huge amount asked billions of times)
             int unbreaking = legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(
                     legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.unbreaking.effectId, this);
             if (unbreaking > 0) {
-                long left = (long) getMaxDamage() - getItemDamage() + 1;
-                int taken = 0;
-                for (int i = 0; i < amount && taken < left; i++) {
-                    if (!org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.sparesPoint(this, unbreaking, random)) taken++;
-                }
-                amount = taken;
+                amount = OwnWear1710.left(amount, points -> {
+                    int taken = 0;
+                    for (int i = 0; i < points; i++) {
+                        if (!org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.sparesPoint(this, unbreaking, random)) taken++;
+                    }
+                    return taken;
+                });
             }
             if (amount <= 0) return false;
         }
-        // added as a long and stopped just past breaking: a huge amount wrapped negative and repaired the item
-        int damage = (int) Math.min((long) getItemDamage() + amount, (long) getMaxDamage() + 1);
-        setItemDamage(damage);
-        return damage > getMaxDamage();
+        // all of it: an item that pays with energy pays for each point
+        return mcc$wearTo((long) getItemDamage() + amount);
     }
 
     public void damageItem(int amount, EntityLivingBase entity) {
@@ -512,7 +545,7 @@ public final class ItemStack {
                 if (mcc$count() == 0 && mcc$item instanceof ItemBow) player.mcc$destroyCurrentEquippedItem(this);
             }
             if (mcc$count() < 0) mcc$setCount(0);
-            setItemDamage(0);
+            mcc$clearDamage();
         }
     }
 
