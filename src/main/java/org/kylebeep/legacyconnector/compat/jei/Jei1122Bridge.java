@@ -130,7 +130,7 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
 
         @Override
         public synchronized void registerSubtypeInterpreter(legacyconnector.v1_12_2.net.minecraft.item.Item item, ISubtypeInterpreter interpreter) {
-            if (item != null && interpreter != null) interpreters.put(item, interpreter);
+            if (item != null && interpreter != null) interpreters.putIfAbsent(item, interpreter); // JEI 4 kept the first and logged the second
         }
 
         @Override
@@ -160,6 +160,7 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
         }
 
         synchronized void apply(mezz.jei.api.registration.ISubtypeRegistration registration) {
+            java.util.Set<net.minecraft.world.item.Item> registered = new java.util.HashSet<>(); // two legacy items may be one today
             for (var item : interpreters.keySet()) {
                 java.util.Set<net.minecraft.world.item.Item> modern = new java.util.LinkedHashSet<>();
                 try {
@@ -170,6 +171,7 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
                         if (m != null) modern.add(m);
                     }
                     for (var m : modern) {
+                        if (!registered.add(m)) continue;
                         registration.registerSubtypeInterpreter(m, (stack, context) -> getSubtypeInfo(Stacks1122.fromModern(stack)));
                     }
                 } catch (RuntimeException | LinkageError e) {

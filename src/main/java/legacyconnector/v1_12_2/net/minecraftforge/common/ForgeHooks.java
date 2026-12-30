@@ -586,8 +586,44 @@ public class ForgeHooks {
         return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.mcc$of(result);
     }
 
-    /** The unnamed pools read so far of the table being loaded, and whether it is a custom (data pack) table. */
-    private static final ThreadLocal<int[]> POOL_COUNT = new ThreadLocal<>();
+    /** The tables being loaded by this thread, the innermost first; a mod that reads a table of its own puts one there by reflection. */
+    private static ThreadLocal<java.util.Deque<LootTableContext>> lootContext = new ThreadLocal<>();
+
+    private static final class LootTableContext {
+        public final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name;
+        private final boolean vanilla;
+        public final boolean custom;
+        public int poolCount;
+        public int entryCount;
+        private final java.util.HashSet<String> entryNames = new java.util.HashSet<>();
+
+        private LootTableContext(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name, boolean custom) {
+            this.name = name;
+            this.custom = custom;
+            this.vanilla = "minecraft".equals(name.getNamespace());
+        }
+
+        private void resetPoolCtx() {
+            entryCount = 0;
+            entryNames.clear();
+        }
+
+        public String validateEntryName(String entry) {
+            if (entry != null && entryNames.add(entry)) return entry;
+            if (!vanilla) {
+                throw new com.google.gson.JsonParseException("Loot Table \"" + name + "\" Duplicate entry name \"" + entry + "\" for pool #" + (poolCount - 1)
+                        + " entry #" + (entryCount - 1));
+            }
+            int x = 0;
+            while (!entryNames.add(entry + "#" + x)) x++;
+            return entry + "#" + x;
+        }
+    }
+
+    private static LootTableContext getLootTableContext() {
+        var tables = lootContext.get();
+        return tables == null ? null : tables.peek();
+    }
 
     /**
      * Reads a loot table from json as 1.12's loader did: mods' {@code LootTableLoadEvent} handlers see the tables that are not custom
@@ -596,13 +632,14 @@ public class ForgeHooks {
     public static legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTable loadLootTable(com.google.gson.Gson gson,
             legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name, String data, boolean custom,
             legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableManager lootTableManager) {
-        int[] previous = POOL_COUNT.get();
-        POOL_COUNT.set(new int[] {0, custom ? 1 : 0, 0});
+        var tables = lootContext.get();
+        if (tables == null) lootContext.set(tables = new java.util.ArrayDeque<>());
+        tables.push(new LootTableContext(name, custom));
         legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTable ret;
         try {
             ret = gson.fromJson(data, legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTable.class);
         } finally {
-            POOL_COUNT.set(previous);
+            tables.pop();
         }
         if (!custom) {
             var event = new legacyconnector.v1_12_2.net.minecraftforge.event.LootTableLoadEvent(name, ret, lootTableManager);
@@ -612,13 +649,21 @@ public class ForgeHooks {
         return ret;
     }
 
-    /** The name of a loot entry being read: its own, else "{type}#{n}" counted within the pool (custom tables use the json hash). */
+    /** The name of a loot entry being read: its own, else what it gives; the second of a name in a pool of the game's gets a number. */
     public static String readLootEntryName(com.google.gson.JsonObject json, String type) {
-        if (json.has("entryName")) return json.get("entryName").getAsString();
-        if (json.has("name")) return json.get("name").getAsString();
-        int[] ctx = POOL_COUNT.get();
-        if (ctx == null || ctx[1] == 1 || ctx.length < 3) return "custom#" + json.hashCode();
-        return type + "#" + ctx[2]++;
+        LootTableContext ctx = getLootTableContext();
+        if (ctx != null) ctx.entryCount++;
+        if (json.has("entryName")) {
+            String own = json.get("entryName").getAsString();
+            return ctx == null ? own : ctx.validateEntryName(own);
+        }
+        if (ctx == null || ctx.custom) return "custom#" + json.hashCode(); // Forge refused one read outside a table
+        String name = switch (type) {
+            case "item", "loot_table" -> legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(json, "name");
+            case "empty" -> "empty";
+            default -> null;
+        };
+        return ctx.validateEntryName(name);
     }
 
     /**
@@ -647,12 +692,15 @@ public class ForgeHooks {
 
     /** The name of a loot pool being read: its own, else "main", "pool1", ... as 1.12 named the unnamed pools of vanilla tables. */
     public static String readPoolName(com.google.gson.JsonObject json) {
+        LootTableContext ctx = getLootTableContext();
+        if (ctx != null) ctx.resetPoolCtx();
         if (json.has("name")) return json.get("name").getAsString();
-        int[] ctx = POOL_COUNT.get();
-        if (ctx == null || ctx[1] == 1) return "custom#" + json.hashCode();
-        ctx[0]++;
-        if (ctx.length > 2) ctx[2] = 0;
-        return ctx[0] == 1 ? "main" : "pool" + (ctx[0] - 1);
+        if (ctx == null || ctx.custom) return "custom#" + json.hashCode(); // Forge refused one read outside a table
+        ctx.poolCount++;
+        if (!ctx.vanilla) {
+            throw new com.google.gson.JsonParseException("Loot Table \"" + ctx.name + "\" Missing `name` entry for pool #" + (ctx.poolCount - 1));
+        }
+        return ctx.poolCount == 1 ? "main" : "pool" + (ctx.poolCount - 1);
     }
 
     /**

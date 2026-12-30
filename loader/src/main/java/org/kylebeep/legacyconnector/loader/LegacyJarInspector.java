@@ -1901,7 +1901,7 @@ public final class LegacyJarInspector {
         return out;
     }
 
-    private static void applyMcModInfo(LegacyModDecl decl, JsonObject info) {
+    static void applyMcModInfo(LegacyModDecl decl, JsonObject info) {
         decl.name = str(info, "name", decl.name);
         if (decl.version == null || decl.version.isBlank() || decl.version.contains("${")) decl.version = str(info, "version", decl.version);
         decl.description = str(info, "description", decl.description);
@@ -1914,7 +1914,8 @@ public final class LegacyJarInspector {
         }
         if (decl.acceptedMinecraftVersions == null) decl.acceptedMinecraftVersions = str(info, "mcversion", null);
         // FML orders by the mcmod.info lists when the mod asks for it (useDependencyInformation).
-        if (info.has("useDependencyInformation") && info.get("useDependencyInformation").isJsonPrimitive()
+        // FMLModContainer.bindMetadata: they replace the annotation's then, unless that says useMetadata = false.
+        if (!decl.overridesMetadata && info.has("useDependencyInformation") && info.get("useDependencyInformation").isJsonPrimitive()
                 && info.get("useDependencyInformation").getAsBoolean()) {
             StringBuilder extra = new StringBuilder();
             for (String key : new String[] {"requiredMods", "dependencies", "dependants"}) {
@@ -1925,7 +1926,7 @@ public final class LegacyJarInspector {
                     extra.append(key.equals("dependants") ? ";before:" : key.equals("requiredMods") ? ";required-after:" : ";after:").append(id.getAsString());
                 }
             }
-            if (!extra.isEmpty()) decl.dependencies = (decl.dependencies == null ? "" : decl.dependencies) + extra;
+            decl.dependencies = extra.toString();
         }
     }
 
@@ -2034,6 +2035,7 @@ public final class LegacyJarInspector {
                             case "version" -> decl.version = s;
                             case "dependencies" -> decl.dependencies = s;
                             case "acceptedMinecraftVersions" -> decl.acceptedMinecraftVersions = s;
+                            case "useMetadata" -> decl.overridesMetadata = !Boolean.TRUE.equals(value);
                             case "clientSideOnly" -> decl.clientSideOnly = Boolean.TRUE.equals(value);
                             case "serverSideOnly" -> decl.serverSideOnly = Boolean.TRUE.equals(value);
                             default -> { }
