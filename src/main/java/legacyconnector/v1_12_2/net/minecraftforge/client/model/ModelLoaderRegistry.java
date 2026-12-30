@@ -131,22 +131,25 @@ public class ModelLoaderRegistry {
 
     /**
      * Forge's animation state machine of an {@code asms/*.json} file. The clips are not played (legacy animated blocks keep their static
-     * model, see AnimationTESR): the machine keeps its named state, starting at the file's {@code start} state and following
+     * model, see AnimationTESR): the machine keeps its named state, starting at the file's {@code start_state} and following
      * {@link IAnimationStateMachine#transition}s, and answers the identity pose with no events.
      */
     public static legacyconnector.v1_12_2.net.minecraftforge.common.model.animation.IAnimationStateMachine loadASM(ResourceLocation location,
             com.google.common.collect.ImmutableMap<String, legacyconnector.v1_12_2.net.minecraftforge.common.animation.ITimeValue> customParameters) {
-        String start = "default";
-        java.util.Set<String> states = new java.util.HashSet<>();
         try (java.io.Reader reader = new java.io.InputStreamReader(
                 legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureUtil.open(location), java.nio.charset.StandardCharsets.UTF_8)) {
-            var json = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
-            if (json.has("start")) start = json.get("start").getAsString();
-            if (json.has("states")) for (var e : json.getAsJsonArray("states")) states.add(e.getAsString());
+            return mcc$readASM(reader);
         } catch (java.io.IOException | RuntimeException e) {
             LOG.debug("Couldn't read animation state machine {}: {}", location, e.toString());
         }
-        return new StaticStateMachine(start, states);
+        return new StaticStateMachine("default", java.util.Set.of());
+    }
+
+    static legacyconnector.v1_12_2.net.minecraftforge.common.model.animation.IAnimationStateMachine mcc$readASM(java.io.Reader reader) {
+        var json = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+        java.util.Set<String> states = new java.util.HashSet<>();
+        if (json.has("states")) for (var e : json.getAsJsonArray("states")) states.add(e.getAsString());
+        return new StaticStateMachine(json.has("start_state") ? json.get("start_state").getAsString() : "default", states);
     }
 
     private static final class StaticStateMachine implements legacyconnector.v1_12_2.net.minecraftforge.common.model.animation.IAnimationStateMachine {
