@@ -1085,16 +1085,16 @@ public final class NeiBridge {
         int agreed;
     }
 
-    /** The time a handler's lookups for {@link #role} took so far, and its places by {@code x,y}. */
+    /** How many slots a handler was asked about for {@link #role} so far, and its places by {@code x,y}. */
     private static final class Asked {
-        long nanos;
+        int slots;
         final Map<Long, Place> places = new java.util.HashMap<>();
     }
 
     private static final Map<Class<?>, Asked> ASKED = new java.util.concurrent.ConcurrentHashMap<>();
-    /** A handler may take this long to be asked about every slot; after that a place that gave the same answer {@link #AGREED} times keeps it. */
-    private static final long PATIENCE = 1_000_000_000L;
-    private static final int AGREED = 8;
+    /** So many slots of a handler are all asked about; after that a place that gave the same answer {@link #AGREED} times in a row keeps it. */
+    private static final int ASKED_SLOTS = 500;
+    private static final int AGREED = 64;
 
     /**
      * What a slot is, by the handler's own lookups. Most answer from an index; one that searches all its groups for each item (thousands of items, each
@@ -1104,10 +1104,9 @@ public final class NeiBridge {
         Asked asked = ASKED.computeIfAbsent(handler.getClass(), c -> new Asked());
         synchronized (asked) {
             Place place = asked.places.computeIfAbsent((long) s.x() << 32 | s.y() & 0xFFFFFFFFL, k -> new Place());
-            if (asked.nanos > PATIENCE && place.agreed >= AGREED) return place.role;
-            long start = System.nanoTime();
+            if (asked.slots >= ASKED_SLOTS && place.agreed >= AGREED) return place.role;
+            asked.slots++;
             Role role = finds(handler, s.stacks().get(0), true, signature) ? Role.INPUT : finds(handler, s.stacks().get(0), false, signature) ? Role.OUTPUT : Role.OTHER;
-            asked.nanos += System.nanoTime() - start;
             place.agreed = role == place.role ? place.agreed + 1 : 1;
             place.role = role;
             return role;
