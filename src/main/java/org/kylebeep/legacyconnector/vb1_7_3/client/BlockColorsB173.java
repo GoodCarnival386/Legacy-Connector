@@ -12,7 +12,7 @@ import org.kylebeep.legacyconnector.vb1_7_3.LegacyB173BlockItem;
 final class BlockColorsB173 {
     private BlockColorsB173(){}
     private static boolean tintsSprite(legacyconnector.vb1_7_3.net.minecraft.item.Item item){
-        try{return item.getClass().getMethod("getColorMultiplier",int.class).getDeclaringClass()!=legacyconnector.vb1_7_3.net.minecraft.item.Item.class;}
+        try{return org.kylebeep.legacyconnector.util.Declared.publicOwner(item.getClass(), "getColorMultiplier",int.class)!=legacyconnector.vb1_7_3.net.minecraft.item.Item.class;}
         catch(ReflectiveOperationException e){return false;}
     }
     static void register(IEventBus bus) {

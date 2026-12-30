@@ -233,6 +233,26 @@ public final class RegistryOverrides1201 {
         return FIELDS.computeIfAbsent(name, n -> ObfuscationReflectionHelper.findField(MappedRegistry.class, n));
     }
 
+    /** Puts {@code value} in the place of the entry {@code key} of a registry that is not frozen: same holder, same id. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void replace(MappedRegistry registry, ResourceKey key, Object value) {
+        if (registry.frozen) throw new IllegalStateException("Registry is already frozen (trying to replace " + key + ")");
+        try {
+            Holder.Reference ref = (Holder.Reference) ((Map) field("byKey").get(registry)).get(key);
+            Object old = ref.value();
+            if (old == value) return;
+            var toId = (it.unimi.dsi.fastutil.objects.Reference2IntMap) field("toId").get(registry);
+            Map byValue = (Map) field("byValue").get(registry);
+            int numeric = toId.removeInt(old);
+            byValue.remove(old);
+            bindValue(ref, value);
+            toId.put(value, numeric);
+            byValue.put(value, ref);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not replace " + key, e);
+        }
+    }
+
     private static void bindKey(Holder.Reference<?> ref, ResourceKey<?> key) throws ReflectiveOperationException {
         if (BIND_KEY == null) {
             Method m = Holder.Reference.class.getDeclaredMethod("bindKey", ResourceKey.class);

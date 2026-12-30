@@ -475,7 +475,7 @@ public final class ResourceCompat {
     }
 
     /** The legacy mod loaded from this (translated) jar, or null for a library or a modern jar. */
-    private static org.kylebeep.legacyconnector.core.LegacyModRecord recordOf(URL file) {
+    static org.kylebeep.legacyconnector.core.LegacyModRecord recordOf(URL file) {
         Path path;
         try {
             path = Path.of(file.toURI()).normalize();
@@ -525,7 +525,7 @@ public final class ResourceCompat {
                         .forEach(name -> icons.add("spells/icons/" + name.substring(0, name.length() - 4)));
             }
         } else {
-            try (JarFile jar = new JarFile(path.toFile())) {
+            try (JarFile jar = org.kylebeep.legacyconnector.core.TranslatedJars.openJar(path, false)) { // the pictures may be in the user's jar only
                 jar.stream().map(java.util.zip.ZipEntry::getName)
                         .filter(name -> name.startsWith(directory) && name.endsWith(".png"))
                         .forEach(name -> icons.add("spells/icons/" + name.substring(directory.length(), name.length() - 4)));

@@ -359,8 +359,8 @@ public class EntityList {
      * a vanilla one as a view of a new modern entity. Null for unknown names or without a real world.
      */
     public static Entity createEntityByIDFromName(ResourceLocation name, legacyconnector.v1_12_2.net.minecraft.world.World world) {
-        if (name == null || world == null || world.mcc$level() == null) return null;
-        var level = world.mcc$level();
+        if (name == null || world == null || world.mcc$levelObject() == null) return null;
+        var level = world.mcc$levelObject();
         EntityEntry entry = ForgeRegistries.ENTITIES.getValue(name);
         if (entry != null && (!"minecraft".equals(name.getNamespace())
                 || org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.info(entry.getEntityClass()) != null)) {

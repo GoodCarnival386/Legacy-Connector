@@ -314,6 +314,29 @@ public final class LiveStacks1122 {
         }
     }
 
+    /**
+     * A stack handed out for a slot of this owner, as a live view from now on: what the game's part of an old method does to it (a hoe's wear, a block
+     * item's count) is seen at once by the mod that took the same stack before it called that method, as with 1.12.2's one object.
+     */
+    public static ItemStack live(Object owner, ItemStack stack) {
+        if (stack.isEmpty() || stack.mcc$backing() != null) return stack;
+        Side side = side(owner);
+        if (!side.enter()) return stack;
+        try {
+            Map<Object, Entry> slots = side.owners.get(owner);
+            if (slots == null) return stack;
+            for (Entry e : slots.values()) {
+                if (e.legacy != stack) continue;
+                flush(e, true);
+                keepLive(e);
+                break;
+            }
+            return stack;
+        } finally {
+            side.lock.unlock();
+        }
+    }
+
     private static Entry holding(Map<Object, Entry> slots, Entry not, net.minecraft.world.item.ItemStack modern) {
         WORK.searched++;
         for (Entry o : slots.values()) if (o != not && o.modern == modern) return o;
@@ -573,7 +596,7 @@ public final class LiveStacks1122 {
         org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> release(CLIENT));
         game.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
             endTick(e.getLevel().isClientSide() ? CLIENT : SERVER);
-            Stacks1122.flushViews();
+            Stacks1122.flushTick();
         });
         game.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> close(e.getLevel()));
     }

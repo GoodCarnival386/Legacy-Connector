@@ -114,7 +114,7 @@ public final class Animations147 {
         public void onTick(TickEvent.ClientTickEvent e) {
             if (e.phase != TickEvent.Phase.END || ENTRIES.isEmpty()) return;
             Minecraft mc = Minecraft.getInstance();
-            if (mc == null || mc.level == null || mc.isPaused()) return;
+            if (mc == null || mc.level == null || mc.isPaused() || !org.kylebeep.legacyconnector.core.WorldRuns.now(mc.level)) return;
             for (Entry entry : ENTRIES) {
                 try {
                     tick(mc, entry);

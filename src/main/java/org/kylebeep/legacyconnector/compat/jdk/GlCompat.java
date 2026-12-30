@@ -282,6 +282,27 @@ public final class GlCompat {
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL30.glBlitFramebuffer(sx0, sy0, sx1, sy1, dx0, dy0, dx1, dy1, mask, filter);
     }
 
+    /** {@code glDrawBuffers} of GL20 and its extensions: {@code glPopAttrib} brings back what was chosen before. */
+    public static void glDrawBuffers(java.nio.IntBuffer buffers) {
+        int[] chosen = new int[buffers.remaining()];
+        buffers.duplicate().get(chosen);
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$drawBuffers(chosen);
+    }
+
+    public static void glDrawBuffers(int buffer) {
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$drawBuffers(buffer);
+    }
+
+    /** {@code glBindRenderbuffer} of GL30 and its extensions, by whose number a mod may mean the game's depth buffer. */
+    public static void glBindRenderbuffer(int target, int renderbuffer) {
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL30.glBindRenderbuffer(target, renderbuffer);
+    }
+
+    /** {@code glFramebufferRenderbuffer} of GL30 and its extensions: the game's depth buffer too. */
+    public static void glFramebufferRenderbuffer(int target, int attachment, int renderbufferTarget, int renderbuffer) {
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL30.glFramebufferRenderbuffer(target, attachment, renderbufferTarget, renderbuffer);
+    }
+
     /** EXT_framebuffer_object: the status check of a framebuffer that was never created reads as complete. */
     public static int glCheckFramebufferStatusEXT(int target) {
         return 36053;

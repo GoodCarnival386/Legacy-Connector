@@ -157,6 +157,66 @@ public final class LegacyEntityTextures {
         return BAT_LEGACY;
     }
 
+    /** The composed legacy vex sheets (64x64, the layout of 1.12's ModelVex). */
+    private static final ResourceLocation[] VEX_LEGACY = {ResourceLocation.withDefaultNamespace("textures/entity/legacy/vex_64.png"),
+            ResourceLocation.withDefaultNamespace("textures/entity/legacy/vex_charging_64.png")};
+    private static final boolean[] DONE_VEX = new boolean[2];
+
+    /** The legacy sheet of the vex, or of the charging one ({@link #vexSheet}). */
+    public static ResourceLocation vex(boolean charging) {
+        int i = charging ? 1 : 0;
+        if (DONE_VEX[i] || !RenderSystem.isOnRenderThread()) return VEX_LEGACY[i];
+        DONE_VEX[i] = true;
+        var resource = Minecraft.getInstance().getResourceManager()
+                .getResource(ResourceLocation.withDefaultNamespace(charging ? "textures/entity/illager/vex_charging.png" : "textures/entity/illager/vex.png"));
+        if (resource.isEmpty()) return VEX_LEGACY[i];
+        try (InputStream in = resource.get().open(); NativeImage vex = NativeImage.read(in)) {
+            Minecraft.getInstance().getTextureManager().register(VEX_LEGACY[i], new DynamicTexture(vexSheet(vex)));
+        } catch (java.io.IOException | RuntimeException e) {
+            LoggerFactory.getLogger("LegacyConnector/Textures").warn("Could not compose the legacy vex texture: {}", e.toString());
+        }
+        return VEX_LEGACY[i];
+    }
+
+    /**
+     * 1.19.3 replaced the vex's model (a biped of 8x8x8 head, 8x12x4 body, 4x12x4 arms, one 6x10x4 tail and 20x12 wings on a 64x64 sheet, drawn 0.4 times its
+     * size) by a small one on a 32x32 sheet. Each face of an old box gets the matching face of the new box, scaled. A mod or pack may bring the old sheet
+     * under the game's name: nothing is below its wings, where the new one has them; it stays as it is.
+     */
+    static NativeImage vexSheet(NativeImage vex) {
+        if (vex.getWidth() >= 64 && emptyFrom(vex, vex.getHeight() * 46 / 64)) {
+            NativeImage same = new NativeImage(NativeImage.Format.RGBA, vex.getWidth(), vex.getHeight(), true);
+            same.copyFrom(vex);
+            return same;
+        }
+        int s = Math.max(1, vex.getWidth() / 32);
+        NativeImage sheet = new NativeImage(NativeImage.Format.RGBA, 64 * s, 64 * s, true);
+        // head: modern 5x5x5 at (0, 0), legacy 8x8x8 at (0, 0)
+        box(vex, 0, 0, 5, 5, 5, sheet, 0, 0, 8, 8, 8, s);
+        // body: modern 3x4x2 at (0, 10), without its ragged last row (the robe hides it, the old tail does not); legacy 8x12x4 at (16, 16)
+        box(vex, 0, 10, 3, 3, 2, sheet, 16, 16, 8, 12, 4, s);
+        // tail: the modern robe, 3x5x2 at (0, 16); legacy 6x10x4 at (32, 0)
+        box(vex, 0, 16, 3, 5, 2, sheet, 32, 0, 6, 10, 4, s);
+        // arms: the modern right one, 2x4x2 at (23, 0); legacy 4x12x4 at (40, 16) for both
+        box(vex, 23, 0, 2, 4, 2, sheet, 40, 16, 4, 12, 4, s);
+        // wing: modern plane 8x5 (16, 22) with its root at the right, legacy 20x12x1 at (0, 32): front (1, 33), back (22, 33) the other way round
+        scale(vex, 16, 22, 8, 5, sheet, 1, 33, 20, 12, s);
+        scale(vex, 16, 22, 8, 5, sheet, 22, 33, 20, 12, s);
+        for (int y = 33 * s; y < 45 * s; y++) {
+            for (int x = 0; x < 10 * s; x++) {
+                int left = 22 * s + x, right = 42 * s - 1 - x, kept = sheet.getPixelRGBA(left, y);
+                sheet.setPixelRGBA(left, y, sheet.getPixelRGBA(right, y));
+                sheet.setPixelRGBA(right, y, kept);
+            }
+        }
+        return sheet;
+    }
+
+    private static boolean emptyFrom(NativeImage image, int row) {
+        for (int y = row; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) if (image.getPixelRGBA(x, y) >>> 24 != 0) return false;
+        return true;
+    }
+
     /** Maps the six faces of a model box (vanilla box UV layout) of one sheet onto the faces of a box of other dimensions on another, scaled. */
     private static void box(NativeImage from, int fu, int fv, int fw, int fh, int fd, NativeImage to, int tu, int tv, int tw, int th, int td, int s) {
         scale(from, fu + fd, fv, fw, fd, to, tu + td, tv, tw, td, s);                       // top

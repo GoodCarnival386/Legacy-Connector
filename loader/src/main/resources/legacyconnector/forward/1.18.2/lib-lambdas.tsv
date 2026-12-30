@@ -1,0 +1,5 @@
+# 1.18.2 -> 1.19.2 (forward stage B): lambdas and method references of functional interfaces whose method changed. Same columns as
+# forward/1.20.1/lib-lambdas.tsv (Mc1201Migration.adaptLambda), in 1.21.1 host names.
+# a resource provider written as a lambda (a mod's shader source): it answered the resource or threw, 1.19 answers an Optional; only the result type differs,
+# so the lambda makes the layer's interface with the old method and a helper the game's from it
+net/minecraft/server/packs/resources/ResourceProvider	getResource	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/server/packs/resources/Resource;	interface:org/kylebeep/legacyconnector/v1_18_2/migrate/Resources1182$Provider1182>org/kylebeep/legacyconnector/v1_18_2/migrate/Resources1182.provider

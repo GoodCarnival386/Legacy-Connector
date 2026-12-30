@@ -120,9 +120,8 @@ public final class BiomePlacement {
                 } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
                     LOG.warn("1.16 surface builders could not join the overworld's surface rules: {}", e.toString());
                 }
-            } else {
-                OverworldSurface1165.enable();
             }
+            OverworldSurface1165.enable(!org.kylebeep.legacyconnector.core.NativeMods.isLoaded("terrablender"));
         });
     }
 

@@ -1183,15 +1183,15 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public final void mcc$onNewPotionEffect(PotionEffect effect) {
-        onNewPotionEffect(effect);
+        mcc$told(() -> onNewPotionEffect(effect));
     }
 
     public final void mcc$onChangedPotionEffect(PotionEffect effect, boolean reapply) {
-        onChangedPotionEffect(effect, reapply);
+        mcc$told(() -> onChangedPotionEffect(effect, reapply));
     }
 
     public final void mcc$onFinishedPotionEffect(PotionEffect effect) {
-        onFinishedPotionEffect(effect);
+        mcc$told(() -> onFinishedPotionEffect(effect));
     }
 
     protected void handleJumpWater() {
@@ -1954,7 +1954,28 @@ public abstract class EntityLivingBase extends Entity {
         return l != null && l.isBlocking();
     }
 
+    /** The item in use was eaten or drunk: what is left of it goes into the hand (mods' mobs add to it, fake players call it themselves). */
     protected void onItemUseFinish() {
+        if (mcc$host() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.LivingHost1122 host) {
+            host.mcc$superCompleteUsingItem();
+            return;
+        }
+        var l = mcc$living();
+        if (l == null || !l.isUsingItem() || l.getUseItem().isEmpty()) return;
+        // EntityPlayerMP told the player's own client first (status 9: it ends the use there too)
+        if (l instanceof net.minecraft.server.level.ServerPlayer p && p.connection != null) {
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundEntityEventPacket(p, (byte) 9));
+        }
+        var hand = l.getUsedItemHand();
+        var using = l.getUseItem();
+        var copy = using.copy();
+        var left = net.neoforged.neoforge.event.EventHooks.onItemUseFinish(l, copy, l.getUseItemRemainingTicks(), using.finishUsingItem(l.level(), l));
+        if (left != using) l.setItemInHand(hand, left);
+        l.stopUsingItem();
+    }
+
+    public final void mcc$onItemUseFinish() {
+        onItemUseFinish();
     }
 
     protected void updateActiveHand() {
@@ -2021,7 +2042,7 @@ public abstract class EntityLivingBase extends Entity {
         if (l != null && holder != null) l.removeEffect(holder);
     }
 
-    public java.util.Collection<PotionEffect> getActivePotionEffects() {
+    private java.util.List<PotionEffect> mcc$activeEffects() {
         java.util.List<PotionEffect> out = new java.util.ArrayList<>();
         var l = mcc$living();
         if (l != null) {
@@ -2033,9 +2054,15 @@ public abstract class EntityLivingBase extends Entity {
         return out;
     }
 
+    /** 1.12.2 handed out its own values: an effect taken out of them is taken from the mob. */
+    public java.util.Collection<PotionEffect> getActivePotionEffects() {
+        return org.kylebeep.legacyconnector.core.LiveView.of(mcc$activeEffects(), e -> removePotionEffect(e.getPotion()));
+    }
+
+    /** 1.12.2 handed out its own map: what is taken out of it or put into it changes the mob's effects. */
     public java.util.Map<Potion, PotionEffect> getActivePotionMap() {
-        java.util.Map<Potion, PotionEffect> out = new java.util.LinkedHashMap<>();
-        for (PotionEffect e : getActivePotionEffects()) out.put(e.getPotion(), e);
+        var out = new org.kylebeep.legacyconnector.core.LiveView.Mapped<Potion, PotionEffect>(this::addPotionEffect, e -> removePotionEffect(e.getPotion()));
+        for (PotionEffect e : mcc$activeEffects()) out.hold(e.getPotion(), e);
         return out;
     }
 
@@ -2067,7 +2094,27 @@ public abstract class EntityLivingBase extends Entity {
         return true;
     }
 
+    /** The game is telling of an effect whose attribute changes it has made itself. */
+    private boolean mcc$effectsDone;
+
+    private void mcc$told(Runnable callback) {
+        boolean outer = mcc$effectsDone;
+        mcc$effectsDone = true;
+        try {
+            callback.run();
+        } finally {
+            mcc$effectsDone = outer;
+        }
+    }
+
+    /** Whether one of the three callbacks below was called by a mod, on the server: then they change the attributes, as they did. */
+    private boolean mcc$ownCall(PotionEffect effect) {
+        var l = mcc$living();
+        return !mcc$effectsDone && effect != null && effect.getPotion() != null && l != null && !l.level().isClientSide();
+    }
+
     protected void onNewPotionEffect(PotionEffect effect) {
+        if (mcc$ownCall(effect)) effect.getPotion().applyAttributesModifiersToEntity(this, getAttributeMap(), effect.getAmplifier());
     }
 
     /**
@@ -2078,9 +2125,13 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     protected void onChangedPotionEffect(PotionEffect effect, boolean reapply) {
+        if (!reapply || !mcc$ownCall(effect)) return;
+        effect.getPotion().removeAttributesModifiersFromEntity(this, getAttributeMap(), effect.getAmplifier());
+        effect.getPotion().applyAttributesModifiersToEntity(this, getAttributeMap(), effect.getAmplifier());
     }
 
     protected void onFinishedPotionEffect(PotionEffect effect) {
+        if (mcc$ownCall(effect)) effect.getPotion().removeAttributesModifiersFromEntity(this, getAttributeMap(), effect.getAmplifier());
     }
 
     /** Whether every effect comes from a beacon or the like. */

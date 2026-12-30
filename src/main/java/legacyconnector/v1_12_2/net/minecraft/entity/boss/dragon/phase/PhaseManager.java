@@ -20,6 +20,7 @@ public class PhaseManager {
     public void setPhase(PhaseList<?> phase) {
         var m = mcc$modern();
         if (m != null && phase != null) m.setPhase(phase.mcc$modern());
+        else if (dragon != null && phase != null) dragon.mcc$ownPhase(phase);
     }
 
     public IPhase getCurrentPhase() {

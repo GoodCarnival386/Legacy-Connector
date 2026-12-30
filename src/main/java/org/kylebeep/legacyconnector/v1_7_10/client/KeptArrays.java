@@ -40,7 +40,7 @@ public final class KeptArrays {
         /** Contents changed since the last draw; set by whichever thread fills the buffer. */
         volatile boolean changed;
         long lastFrame;
-        private double u, v;
+        private double u, v, q = 1;
         private Runnable draw;
 
         Kept() {
@@ -48,10 +48,11 @@ public final class KeptArrays {
         }
 
         /** The texture coordinates all corners take when the call brings none: others are other contents. */
-        void at(double u, double v) {
-            if (u != this.u || v != this.v) changed = true;
+        void at(double u, double v, double q) {
+            if (u != this.u || v != this.v || q != this.q) changed = true;
             this.u = u;
             this.v = v;
+            this.q = q;
         }
     }
 
@@ -75,7 +76,7 @@ public final class KeptArrays {
         if (call == null || !RenderSystem.isOnRenderThread() || DisplayLists.recording()) return false;
         Kept kept = kept(call, KeptDraw.frame());
         if (kept == null) return false;
-        if (call.texture == null && RenderContext.unitTexture2d()) kept.at(RenderContext.immediate().currentU(), RenderContext.immediate().currentV());
+        if (call.texture == null && RenderContext.unitTexture2d()) kept.at(RenderContext.immediate().currentU(), RenderContext.immediate().currentV(), RenderContext.immediate().currentQ());
         if (kept.changed) {
             kept.changed = false;
             kept.store.change();

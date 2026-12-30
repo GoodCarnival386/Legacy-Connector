@@ -40,7 +40,7 @@ public final class RenderContext {
     }
 
     /** {@code open}: the matrices this frame's legacy code pushed and has not popped yet (what the frame may still pop at its end). */
-    private record Frame(GuiGraphics gui, PoseStack pose, MultiBufferSource buffers, int light, int overlay, PoseStack.Pose base, boolean locked,
+    record Frame(GuiGraphics gui, PoseStack pose, MultiBufferSource buffers, int light, int overlay, PoseStack.Pose base, boolean locked,
             int kind, boolean exactDepthState, int[] open, boolean isolated, DrawOrder order) {
         Frame(GuiGraphics gui, PoseStack pose, MultiBufferSource buffers, int light, int overlay, PoseStack.Pose base, boolean locked, int kind) {
             this(gui, pose, buffers, light, overlay, base, locked, kind, false, new int[1], false);
@@ -148,12 +148,16 @@ public final class RenderContext {
         int atlasUvLeft;
         /** glBegin/glEnd geometry (GL11's immediate mode). */
         final LegacyVertices immediate = new LegacyVertices();
-        /** {@code glPolygonMode(..., GL_LINE)}: filled primitives are drawn as their edges (CustomOreGen's wireframes). */
-        boolean lineMode;
+        /** {@code glPolygonMode} of the front and the back faces: filled primitives, their edges (CustomOreGen's wireframes) or their corners. */
+        int polygonFront = GL_FILL, polygonBack = GL_FILL;
         ResourceLocation texture = UNKNOWN_TEXTURE;
         float r = 1, g = 1, b = 1, a = 1;
         /** While a display list is baked: 1 until the list sets a colour itself, 2 after; 0 when none is. {@link #bakeColorDep}: it read the colour it was called with first. */
         int bakeColor;
+        /** While a list is baked: something was turned towards the camera, which is another one at the next call. */
+        boolean bakeFacing;
+        /** While a list is baked: it set something of its own that no {@link BakeState} holds (see {@link #unkept}). */
+        boolean bakeOwn;
         boolean bakeColorDep;
         /** While a display list is baked: the light directions in the list's own space, and whether a colour was made for them ({@link LitTint}). */
         org.joml.Vector3f[] bakeLights;
@@ -182,10 +186,24 @@ public final class RenderContext {
         int frontFace = 2305; // GL_CCW
         /** glShadeModel(GL_FLAT): every corner of a primitive takes its provoking vertex's colour (see quad). */
         boolean flat;
+        /**
+         * glShadeModel(GL_SMOOTH) was asked for. The original game had GL flat whenever a mod drew: RenderHelper.enableStandardItemLighting ends with
+         * GL_FLAT, and what turns smooth on (terrain, water, a gradient) turns it off again. So the light is blended over a face only for a renderer
+         * that asks. Colours are still blended unless flat is asked for ({@link #flat}).
+         */
+        boolean smooth;
         /** The corner (0-3) of the quads being emitted whose colour flat shading uses: the GL provoking vertex of the draw's primitive mode. */
         int provoking = 3;
         /** The provoking corner's colour while a quad is emitted with flat shading. */
         long flatColor;
+        /**
+         * The draw being emitted set a normal per face or vertex: GL lit each corner by its own normal and blended the light over the primitive
+         * (GL_SMOOTH), or lit all of it as its provoking corner (GL_FLAT). One normal for all corners showed every triangle of a round model
+         * as a facet of its own.
+         */
+        boolean cornerNormals;
+        /** The corner whose normal lights the whole quad being emitted (flat shading), or null when each corner has its own light. */
+        double[] litBy;
         int alphaFunc = 516; // Vanilla Minecraft enables GL_GREATER, 0.1 during client startup.
         float alphaRef = 0.1f;
         boolean blend;
@@ -196,6 +214,9 @@ public final class RenderContext {
         boolean lighting = true;
         /** GL_RESCALE_NORMAL, and a glNormal shorter than one set while it is on (x, y, z, length 0..1), else null: see {@link #currentNormal}. */
         boolean rescaleNormal;
+        /** A slot icon is being drawn in the world ({@link #guiItemInWorld}), and the lights a mod set under a flattened matrix there, or null. */
+        boolean guiItemInWorld;
+        SlotLight.Lights worldLights;
         float[] shortNormal;
         /** In a slot: the lights it is drawn with (see {@link #beginSlotItem}), else null. */
         SlotLight slotLight;
@@ -251,6 +272,11 @@ public final class RenderContext {
         /** User clip planes (glClipPlane) in eye space, and which of GL_CLIP_PLANE0..5 are on; {@link #clip} is the render types' view of both. */
         final float[][] clipPlanes = new float[6][4];
         int clipMask;
+        boolean colorSum, polygonStipple, fogCoord;
+        float fogAt;
+        final float[] secondary = new float[3];
+        /** glPolygonStipple's rows from the bottom up, the left pixel in the highest bit; every pixel to begin with. */
+        final int[] stippleRows = allOnes();
         LegacyFixedFunction.Clip clip;
         /** The projective texture coordinates of the quads being emitted, while geometryBuffer picks their type (see LegacyFixedFunction.TexProj). */
         LegacyFixedFunction.TexProj texProj;
@@ -917,6 +943,7 @@ public final class RenderContext {
     public static void mcc$clipPlane(int index, double a, double b, double c, double d) {
         if (index < 0 || index >= 6) return;
         State s = st();
+        s.bakeOwn = true;
         PoseStack p = pose();
         org.joml.Matrix4f m = p == null ? new org.joml.Matrix4f() : new org.joml.Matrix4f(p.last().pose());
         if (p != null && s.projection == null && RenderSystem.isOnRenderThread()) m.mulLocal(RenderSystem.getModelViewMatrix());
@@ -931,11 +958,17 @@ public final class RenderContext {
         if ((s.clipMask & (1 << index)) != 0) clipChanged(s);
     }
 
+    /** {@code glGetClipPlane}: the plane in eye space, as GL answers. */
+    public static float[] mcc$getClipPlane(int index) {
+        return index < 0 || index >= 6 ? new float[0] : st().clipPlanes[index].clone();
+    }
+
     /** glEnable / glDisable of GL_CLIP_PLANE0..5. */
     public static void mcc$clipEnable(int index, boolean on) {
         State s = st();
         int mask = on ? s.clipMask | (1 << index) : s.clipMask & ~(1 << index);
         if (mask == s.clipMask) return;
+        s.bakeOwn = true;
         s.clipMask = mask;
         clipChanged(s);
     }
@@ -944,8 +977,89 @@ public final class RenderContext {
         return (st().clipMask & (1 << index)) != 0;
     }
 
+    private static int[] allOnes() {
+        int[] rows = new int[32];
+        java.util.Arrays.fill(rows, -1);
+        return rows;
+    }
+
+    /** glEnable / glDisable of GL_COLOR_SUM. */
+    public static void mcc$colorSum(boolean on) {
+        State s = st();
+        if (s.colorSum == on) return;
+        s.bakeOwn = true;
+        s.colorSum = on;
+        clipChanged(s);
+    }
+
+    public static boolean mcc$colorSum() {
+        return st().colorSum;
+    }
+
+    /** {@code glSecondaryColor3}: added to what is drawn while GL_COLOR_SUM is on; one colour for a draw, the one set last. */
+    public static void mcc$secondaryColor(float r, float g, float b) {
+        State s = st();
+        s.bakeOwn = true;
+        r = Math.max(0, Math.min(1, r));
+        g = Math.max(0, Math.min(1, g));
+        b = Math.max(0, Math.min(1, b));
+        if (s.secondary[0] == r && s.secondary[1] == g && s.secondary[2] == b) return;
+        s.secondary[0] = r;
+        s.secondary[1] = g;
+        s.secondary[2] = b;
+        if (s.colorSum) clipChanged(s);
+    }
+
+    private static final int GL_FOG_COORD_SRC = 0x8450, GL_FOG_COORD = 0x8451;
+
+    /** {@code glFogi(GL_FOG_COORDINATE_SOURCE, ...)}: the fog of what is drawn goes by the coordinate the code gives, not by the distance. */
+    public static void mcc$fogSource(int source) {
+        State s = st();
+        if (s.fogCoord == (source == GL_FOG_COORD)) return;
+        s.bakeOwn = true;
+        s.fogCoord = source == GL_FOG_COORD;
+        clipChanged(s);
+    }
+
+    /** {@code glFogCoord}: one for a draw, the one set last. */
+    public static void mcc$fogCoord(float at) {
+        State s = st();
+        s.bakeOwn = true;
+        if (s.fogAt == at) return;
+        s.fogAt = at;
+        if (s.fogCoord) clipChanged(s);
+    }
+
+    /** glEnable / glDisable of GL_POLYGON_STIPPLE. */
+    public static void mcc$polygonStipple(boolean on) {
+        State s = st();
+        if (s.polygonStipple == on) return;
+        s.bakeOwn = true;
+        s.polygonStipple = on;
+        clipChanged(s);
+    }
+
+    public static boolean mcc$polygonStipple() {
+        return st().polygonStipple;
+    }
+
+    /** {@code glPolygonStipple}: 32 rows from the bottom up, the left pixel in the highest bit. */
+    public static void mcc$stipplePattern(int[] rows) {
+        State s = st();
+        s.bakeOwn = true;
+        if (java.util.Arrays.equals(s.stippleRows, rows)) return;
+        System.arraycopy(rows, 0, s.stippleRows, 0, 32);
+        if (s.polygonStipple) clipChanged(s);
+    }
+
+    public static int[] mcc$stipplePattern() {
+        return st().stippleRows.clone();
+    }
+
     private static void clipChanged(State s) {
-        s.clip = s.clipMask == 0 ? null : new LegacyFixedFunction.Clip(s.clipPlanes, s.clipMask);
+        float[] sum = s.colorSum && (s.secondary[0] != 0 || s.secondary[1] != 0 || s.secondary[2] != 0) ? s.secondary : null;
+        s.clip = s.clipMask == 0 && sum == null && !s.polygonStipple && !s.fogCoord ? null
+                : new LegacyFixedFunction.Clip(s.clipPlanes, s.clipMask, sum, s.polygonStipple ? s.stippleRows : null, s.fogCoord ? Math.max(0, s.fogAt) : -1);
         s.drawBuffer = null; // the next quads pick their type again: it carries the planes
         if (gui(s) != null) flushBatch(s, "a clip plane");
     }
@@ -1088,13 +1202,20 @@ public final class RenderContext {
         return st().immediate;
     }
 
-    /** {@code glPolygonMode(..., GL_LINE)} on this thread. */
-    public static boolean lineMode() {
-        return st().lineMode;
+    static final int GL_POINT = 0x1B00, GL_LINE = 0x1B01, GL_FILL = 0x1B02;
+    private static final int GL_FRONT = 1028, GL_BACK = 1029;
+
+    /** {@code glPolygonMode} on this thread. */
+    public static void mcc$polygonMode(int face, int mode) {
+        if (mode < GL_POINT || mode > GL_FILL) return; // GL_INVALID_ENUM: nothing changes
+        State s = st();
+        if (face != GL_BACK) s.polygonFront = mode;
+        if (face != GL_FRONT) s.polygonBack = mode;
     }
 
-    public static void setLineMode(boolean on) {
-        st().lineMode = on;
+    /** How filled primitives are drawn now: as the back faces are when the front ones are culled (outlines around a model), else as the front ones. */
+    static int polygonMode(State s) {
+        return s.cull && s.cullFace == GL_FRONT ? s.polygonBack : s.polygonFront;
     }
 
     // ------------------------------------------------------------------ texture and color
@@ -1129,6 +1250,8 @@ public final class RenderContext {
         bindNow(RawGlTextures.location(glId));
     }
 
+    private static final ResourceLocation INVENTORY = ResourceLocation.withDefaultNamespace("textures/gui/container/inventory.png");
+
     private static void bindNow(ResourceLocation rl) {
         // the vanilla sheets 1.20.2 split into sprites, composed the first time they are bound by any path (1.12's GuiUtils binds the button
         // sheet here directly: Techguns' redstone and security buttons drew the missing texture as their frame)
@@ -1136,6 +1259,7 @@ public final class RenderContext {
             if (rl.equals(LegacyWidgets.LOCATION)) LegacyWidgets.ensure();
             else if (rl.equals(LegacyCreativeTabs.LOCATION)) LegacyCreativeTabs.ensure();
             else if (rl.equals(LegacyIcons.LOCATION)) LegacyIcons.ensure();
+            else if (rl.equals(INVENTORY)) rl = org.kylebeep.legacyconnector.core.client.LegacySplitSheets.LEGACY_INVENTORY; // with the effects' icons
         }
         checkExists(rl);
         State st = st();
@@ -1430,10 +1554,40 @@ public final class RenderContext {
         return gui(s) != null && !s.depthTest;
     }
 
-    /** gui.fill, over everything already drawn when the legacy code runs without depth testing. */
+    /** gui.fill in exactly this colour, over everything already drawn when the legacy code runs without depth testing. */
     public static void mcc$fill(GuiGraphics gui, int x1, int y1, int x2, int y2, int color) {
-        if (mcc$guiDepthOff()) gui.fill(net.minecraft.client.renderer.RenderType.guiOverlay(), x1, y1, x2, y2, color);
-        else gui.fill(x1, y1, x2, y2, color);
+        mcc$unmodulated(gui, () -> {
+            if (mcc$guiDepthOff()) gui.fill(net.minecraft.client.renderer.RenderType.guiOverlay(), x1, y1, x2, y2, color);
+            else gui.fill(x1, y1, x2, y2, color);
+        });
+    }
+
+    /**
+     * 1.7.10's and 1.12.2's drawRect/drawGradientRect set their own colour, so a glColor4f left behind by earlier drawing never touched them.
+     * The modern fill is multiplied by the shader colour at flush time: a pulsing panel (glColor4f(.5,.5,.5,alpha)) turned the
+     * black name field of a book binder translucent. The fill is drawn with a white shader colour and flushed before the colour returns.
+     */
+    public static void mcc$unmodulated(GuiGraphics gui, Runnable draw) {
+        float[] before = mcc$beginText(gui);
+        try {
+            draw.run();
+        } finally {
+            mcc$endText(gui, before);
+        }
+    }
+
+    /**
+     * A textured rectangle drawn while GL_TEXTURE_2D is off is a flat one in the current colour (a translucent background behind a line of text).
+     * True when it was drawn here; false when the texture is on and the caller draws it.
+     */
+    public static boolean mcc$flat(GuiGraphics gui, float x, float y, float z, int width, int height) {
+        if (texture2dEnabled()) return false;
+        var pose = gui.pose();
+        pose.pushPose();
+        pose.translate(x, y, z);
+        mcc$fill(gui, 0, 0, width, height, argb());
+        pose.popPose();
+        return true;
     }
 
     /**
@@ -1753,7 +1907,24 @@ public final class RenderContext {
         if (buffer instanceof SlotNormalConsumer || buffer instanceof UnlitNormalConsumer || buffer instanceof TextureMatrixConsumer) return buffer;
         SlotLight slot = shaderLight(s);
         if (slot != null) return new SlotNormalConsumer(buffer, slot, s.lighting, oldLights(s));
+        if (s.guiItemInWorld && s.lighting && pose(s) != null) {
+            SlotLight world = SlotLight.inWorld();
+            GlNormals stretched = world == null ? null : GlNormals.of(pose(s).last(), s.worldLights != null ? s.worldLights : SlotLight.WORLD, s.rescaleNormal);
+            if (stretched != null) return new SlotNormalConsumer(buffer, world, true, SlotLight.WORLD, stretched);
+        }
         return s.lighting || gui(s) != null ? buffer : new UnlitNormalConsumer(buffer, unlitNormal(s));
+    }
+
+    /** Draws a slot icon with the world's renderer ({@code RenderItem.renderItemIntoGUI} outside a screen): under a flattened matrix it is lit as GL lit it. */
+    public static void guiItemInWorld(Runnable item) {
+        State s = st();
+        boolean before = s.guiItemInWorld;
+        s.guiItemInWorld = true;
+        try {
+            item.run();
+        } finally {
+            s.guiItemInWorld = before;
+        }
     }
 
     /** {@link #buffers} through {@link #legacyLit}. */
@@ -1784,8 +1955,14 @@ public final class RenderContext {
     public static void standardLights(boolean slotLights) {
         setLighting(true);
         State s = st();
-        if (gui(s) == null && s.slotLight == null) return;
+        s.smooth = false; // the original ends with glShadeModel(GL_FLAT)
         PoseStack p = pose(s);
+        if (gui(s) == null && s.slotLight == null) {
+            // under a flattened matrix a mod puts the lights where they suit the icon it draws next
+            s.worldLights = p == null || !GlNormals.stretched(p.last()) ? null
+                    : slotLights ? SlotLight.Lights.underGui(p.last().pose()) : SlotLight.Lights.under(p.last().pose());
+            return;
+        }
         if (p == null) return;
         org.joml.Matrix4f m = p.last().pose();
         s.oldLights = slotLights ? SlotLight.Lights.underGui(m) : SlotLight.Lights.under(m);
@@ -1843,6 +2020,20 @@ public final class RenderContext {
         return (float) Math.toDegrees(2.0D * Math.atan(1.0D / p.m11()));
     }
 
+    /**
+     * The old ItemRenderer.renderItemInFirstPerson switched the standard lights on itself and set a white colour, whatever was drawn before it: a hand drawn
+     * a second time in a frame (by a mod that draws something over it) is lit like the first, also after another mod's drawing left the lights off.
+     */
+    public static void beginHeldItems() {
+        standardLights(false);
+        color(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /** It switched them off at its end. */
+    public static void endHeldItems() {
+        setLighting(false);
+    }
+
     /** The legacy GL_LIGHTING state, including screen renderers that deliberately disable item shading. */
     public static boolean isLightingEnabled() {
         return st().lighting;
@@ -1890,11 +2081,19 @@ public final class RenderContext {
         switch (pname) {
             case 0x0BC1: return s.alphaFunc; // GL_ALPHA_TEST_FUNC
             case 0x0BC2: return s.alphaRef; // GL_ALPHA_TEST_REF
-            case 0x0B54: return s.flat ? 0x1D00 : 0x1D01; // GL_SHADE_MODEL
+            case 0x0B54: return s.smooth ? 0x1D01 : 0x1D00; // GL_SHADE_MODEL
             case 0x0BA0: return s.matrixMode; // GL_MATRIX_MODE
+            case 0x0B40: return s.polygonFront; // GL_POLYGON_MODE
+            case 0x0C40: return org.kylebeep.legacyconnector.core.glsl.RenderModes.mode(); // GL_RENDER_MODE
+            case 0x0D70: return org.kylebeep.legacyconnector.core.glsl.RenderModes.nameDepth(); // GL_NAME_STACK_DEPTH
+            case 0x0D37: return 64; // GL_MAX_NAME_STACK_DEPTH
+            case GL_FOG_COORD_SRC: return s.fogCoord ? GL_FOG_COORD : 0x8452; // GL_FRAGMENT_DEPTH
             case LegacyFog.GL_FOG_START, LegacyFog.GL_FOG_END, LegacyFog.GL_FOG_DENSITY, LegacyFog.GL_FOG_MODE: return LegacyFog.current(pname);
             default:
         }
+        float pixels = PixelTransfer.get(pname);
+        if (Float.isNaN(pixels)) pixels = PixelDraws.get(pname);
+        if (!Float.isNaN(pixels)) return pixels;
         if (s.frames.isEmpty()) return Float.NaN;
         return switch (pname) {
             case 0x0BE2 -> s.blend ? 1 : 0; // GL_BLEND
@@ -2239,7 +2438,9 @@ public final class RenderContext {
 
     /** glShadeModel: GL_FLAT (0x1D00) gives every corner of a primitive its provoking vertex's colour as it is emitted (see quad). */
     public static void setShadeModel(int mode) {
-        st().flat = mode == 0x1D00;
+        State s = st();
+        s.flat = mode == 0x1D00;
+        s.smooth = mode == 0x1D01;
     }
 
     /** Before a legacy stencil change: what a screen batched was drawn under the previous stencil state in 1.7.10. */
@@ -2482,10 +2683,22 @@ public final class RenderContext {
     }
 
     static void quad(State s, double[] v0, double[] v1, double[] v2, double[] v3, float nx, float ny, float nz) {
+        if (s.texture2d && s.texGenMask == 0 && ownQ(v0, v1, v2, v3)) {
+            int n = Q_GRID;
+            for (int i = 0; i < n; i++) {
+                double a = i / (double) n, b = (i + 1) / (double) n;
+                for (int j = 0; j < n; j++) {
+                    double c = j / (double) n, d = (j + 1) / (double) n;
+                    quad(s, divided(v0, v1, v2, v3, a, c), divided(v0, v1, v2, v3, b, c), divided(v0, v1, v2, v3, b, d), divided(v0, v1, v2, v3, a, d), nx, ny, nz);
+                }
+            }
+            return;
+        }
         s.quadCount++;
         if (s.box != null) grow(s, v0, v1, v2, v3);
         // glShadeModel(GL_FLAT): the primitive's provoking vertex colours all of it (taken before a texgen grid cuts the quad up)
         if (s.flat && !s.texGenSub) s.flatColor = color(s, s.provoking == 0 ? v0 : s.provoking == 1 ? v1 : s.provoking == 2 ? v2 : v3);
+        if (s.cornerNormals && !s.texGenSub) s.litBy = s.smooth ? null : s.provoking == 0 ? v0 : s.provoking == 1 ? v1 : s.provoking == 2 ? v2 : v3;
         // projective texture coordinates divided per fragment by the fixed-function programs, as GL does: the corners keep their own UVs
         boolean gpuTex = !s.texGenSub && s.capture == null && projectiveTexture(s) && !depthOnlyMask(s)
                 && LegacyFixedFunction.projectiveAvailable(gui(s) == null);
@@ -2530,6 +2743,7 @@ public final class RenderContext {
         // a legacy HUD handler runs: where it draws (client HudLayout keeps such overlays apart)
         if (org.kylebeep.legacyconnector.client.hud.HudLayout.measuring && s.capture == null && gui(s) != null) {
             org.kylebeep.legacyconnector.client.hud.HudLayout.markQuad(p.last().pose(), v0, v1, v2, v3);
+            if (s.texture2d) org.kylebeep.legacyconnector.client.hud.HudLayout.markTexture(p.last().pose(), s.texture, v0, v2);
         }
         Capture capture = s.capture;
         if (capture != null) {
@@ -2583,10 +2797,33 @@ public final class RenderContext {
         PoseStack.Pose last = p.last();
         boolean entity = entityFormat(s);
         int overlay = overlay(s, s.frames.peek());
+        if (entity && s.cornerNormals) {
+            emitOwnNormal(s, buffer, last, overlay, v0, s.litBy, nx, ny, nz);
+            emitOwnNormal(s, buffer, last, overlay, v1, s.litBy, nx, ny, nz);
+            emitOwnNormal(s, buffer, last, overlay, v2, s.litBy, nx, ny, nz);
+            emitOwnNormal(s, buffer, last, overlay, v3, s.litBy, nx, ny, nz);
+            return;
+        }
         emitCorner(s, buffer, last, entity, overlay, v0, nx, ny, nz);
         emitCorner(s, buffer, last, entity, overlay, v1, nx, ny, nz);
         emitCorner(s, buffer, last, entity, overlay, v2, nx, ny, nz);
         emitCorner(s, buffer, last, entity, overlay, v3, nx, ny, nz);
+    }
+
+    /** A corner lit by the normal of {@code lit} (null: its own), or by the quad's where that corner has none. */
+    private static void emitOwnNormal(State s, VertexConsumer buffer, PoseStack.Pose last, int overlay, double[] corner, double[] lit, float nx, float ny,
+            float nz) {
+        double[] from = lit == null ? corner : lit;
+        int p = from.length > 9 ? (int) from[9] : 0;
+        if ((p & 0x1000000) != 0) {
+            float x = (byte) p, y = (byte) (p >> 8), z = (byte) (p >> 16);
+            float length = (float) Math.sqrt(x * x + y * y + z * z);
+            if (length > 0.0F) {
+                emitCorner(s, buffer, last, true, overlay, corner, x / length, y / length, z / length);
+                return;
+            }
+        }
+        emitCorner(s, buffer, last, true, overlay, corner, nx, ny, nz);
     }
 
     private static volatile Boolean any147;
@@ -2732,6 +2969,7 @@ public final class RenderContext {
         s.shortNormal = null;
         s.guiLighting = false;
         s.oldLights = null;
+        s.worldLights = null;
         s.forcedLight = -1;
         s.activeUnit = 0;
         ClientArrays.clientUnit(0x84C0); // 1.7.10's Tessellator selected the default unit after every lit draw
@@ -2742,9 +2980,14 @@ public final class RenderContext {
         s.cullFace = 1029;
         s.frontFace = 2305;
         s.flat = false;
+        s.smooth = false;
         s.provoking = 3;
         if (RenderSystem.isOnRenderThread()) LegacyFog.resetWorld();
         s.clipMask = 0;
+        s.colorSum = false;
+        if (RenderSystem.isOnRenderThread()) org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.glColorMaterial(false);
+        s.polygonStipple = false;
+        s.fogCoord = false;
         s.clip = null;
         s.pointSize = 1.0F;
         s.attribs.clear();
@@ -2756,12 +2999,101 @@ public final class RenderContext {
 
     private record Attribs(int mask, boolean texture2d, boolean blend, int blendSrc, int blendDst, boolean legacyDepthTest,
             boolean depthTest, int depthFunc, boolean depthWrite, int colorWrite, boolean lighting, boolean alphaTest, int alphaFunc, float alphaRef, float r, float g, float b, float a,
-            int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, boolean startCulled, boolean cullSet, int cullFace, int frontFace, boolean flat,
+            int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, boolean startCulled, boolean cullSet, int cullFace, int frontFace, boolean flat, boolean smooth,
             boolean scissor, int[] scissorBox, int[] viewport, int clipMask, float[][] clipPlanes, float lineWidth,
-            boolean lineStipple, int stippleFactor, int stipplePattern, boolean logic, int logicOp) {}
+            boolean lineStipple, int stippleFactor, int stipplePattern, boolean logic, int logicOp, boolean rescaleNormal,
+            boolean colorSum, float[] secondary, boolean polygonStipple, int[] stippleRows, float[] rasterAt, float[] rasterColour,
+            boolean rasterValid, float zoomX, float zoomY, boolean fogCoord, boolean colorMaterial, int colorMaterialMode,
+            PixelTransfer.Modes pixels, Evaluators.Saved evaluators, float fogAt, boolean edge, Buffers buffers,
+            int polygonFront, int polygonBack) {}
 
-    private static final int GL_CURRENT_BIT = 0x1, GL_LINE_BIT = 0x4, GL_POLYGON_BIT = 0x8, GL_FOG_BIT = 0x80, GL_LIGHTING_BIT = 0x40, GL_DEPTH_BUFFER_BIT = 0x100, GL_ENABLE_BIT = 0x2000,
-            GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE_BIT = 0x40000, GL_SCISSOR_BIT = 0x80000, GL_VIEWPORT_BIT = 0x800, GL_TRANSFORM_BIT = 0x1000;
+    /**
+     * The buffers read from (GL_PIXEL_MODE_BIT) and drawn to (GL_COLOR_BUFFER_BIT) as they were before the code after a push chose others. They are asked for only
+     * then, so that a push costs no question to the driver, and belong to the framebuffer bound at that time.
+     */
+    static final class Buffers {
+        private int readOf = -1, drawOf = -1;
+        private int[] read, draw;
+
+        void keep(boolean drawn, int framebuffer, int... was) {
+            if (drawn && drawOf < 0) {
+                drawOf = framebuffer;
+                draw = was;
+            } else if (!drawn && readOf < 0) {
+                readOf = framebuffer;
+                read = was;
+            }
+        }
+
+        /** The buffers to choose again in this framebuffer, or null when they were not changed. */
+        int[] was(boolean drawn, int framebuffer) {
+            return drawn ? drawOf == framebuffer ? draw : null : readOf == framebuffer ? read : null;
+        }
+
+        boolean changed(boolean drawn) {
+            return (drawn ? drawOf : readOf) >= 0;
+        }
+    }
+
+    /** The innermost push that saves this choice; null without one. */
+    static Buffers mcc$savedBuffers(boolean drawn) {
+        for (Attribs a : st().attribs) if ((a.mask() & (drawn ? GL_COLOR_BUFFER_BIT : GL_PIXEL_MODE_BIT)) != 0) return a.buffers();
+        return null;
+    }
+
+    private static int bound(boolean drawn) {
+        return org.lwjgl.opengl.GL11.glGetInteger(drawn ? org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING : org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER_BINDING);
+    }
+
+    /** What {@code glDrawBuffer}, {@code glDrawBuffers} or {@code glReadBuffer} chose last; without the outputs at the end that go nowhere. */
+    private static int[] chosen(boolean drawn) {
+        if (!drawn) return new int[] {org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL11.GL_READ_BUFFER)};
+        int[] out = new int[Math.max(1, org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL20.GL_MAX_DRAW_BUFFERS))];
+        for (int i = 0; i < out.length; i++) out[i] = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL20.GL_DRAW_BUFFER0 + i);
+        return withoutUnusedEnd(out);
+    }
+
+    static int[] withoutUnusedEnd(int[] buffers) {
+        int used = buffers.length;
+        while (used > 1 && buffers[used - 1] == org.lwjgl.opengl.GL11.GL_NONE) used--;
+        return java.util.Arrays.copyOf(buffers, used);
+    }
+
+    /** {@code glDrawBuffers} of GL20 and its extensions. */
+    public static void mcc$drawBuffers(int... buffers) {
+        if (!RenderSystem.isOnRenderThread()) return;
+        GuiHold.settle();
+        mcc$bufferChange(true);
+        org.lwjgl.opengl.GL20.glDrawBuffers(buffers);
+    }
+
+    /** Before {@code glDrawBuffer}, {@code glDrawBuffers} or {@code glReadBuffer}. */
+    public static void mcc$bufferChange(boolean drawn) {
+        if (!RenderSystem.isOnRenderThread()) return;
+        if (drawn) mcc$beforeTargetChange();
+        Buffers saved = mcc$savedBuffers(drawn);
+        if (saved != null && !saved.changed(drawn))
+            saved.keep(drawn, bound(drawn), chosen(drawn));
+    }
+
+    private static void restoreBuffers(Buffers saved) {
+        if (!RenderSystem.isOnRenderThread()) return;
+        if (saved.changed(true)) {
+            int[] was = saved.was(true, bound(true));
+            if (was != null) {
+                mcc$beforeTargetChange();
+                if (was.length == 1) org.lwjgl.opengl.GL11.glDrawBuffer(was[0]); // the window's own names are not for glDrawBuffers
+                else org.lwjgl.opengl.GL20.glDrawBuffers(was);
+            }
+        }
+        if (saved.changed(false)) {
+            int[] was = saved.was(false, bound(false));
+            if (was != null) org.lwjgl.opengl.GL11.glReadBuffer(was[0]);
+        }
+    }
+
+    private static final int GL_CURRENT_BIT = 0x1, GL_LINE_BIT = 0x4, GL_POLYGON_BIT = 0x8, GL_POLYGON_STIPPLE_BIT = 0x10, GL_FOG_BIT = 0x80, GL_LIGHTING_BIT = 0x40, GL_DEPTH_BUFFER_BIT = 0x100, GL_ENABLE_BIT = 0x2000,
+            GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE_BIT = 0x40000, GL_SCISSOR_BIT = 0x80000, GL_VIEWPORT_BIT = 0x800, GL_TRANSFORM_BIT = 0x1000, GL_PIXEL_MODE_BIT = 0x20, GL_EVAL_BIT = 0x10000;
 
     public static void pushAttrib(int mask) {
         State s = st();
@@ -2769,7 +3101,7 @@ public final class RenderContext {
         boolean gl = RenderSystem.isOnRenderThread();
         s.attribs.push(new Attribs(mask, s.texture2d, s.blend, s.blendSrc, s.blendDst, s.legacyDepthTest, s.depthTest, s.depthFunc, s.depthWrite,
                 s.colorWrite, s.lighting, s.alphaTest, s.alphaFunc, s.alphaRef, s.r, s.g, s.b, s.a, s.activeUnit, s.lightmap, s.texture, s.sheet,
-                s.fog, s.cull, s.startCulled, s.cullSet, s.cullFace, s.frontFace, s.flat,
+                s.fog, s.cull, s.startCulled, s.cullSet, s.cullFace, s.frontFace, s.flat, s.smooth,
                 // the scissor test, its box and the viewport go to GL at once (not batched): read back from GL, only when the mask saves them
                 // and only on the render thread (the one with a GL context)
                 gl && (mask & (GL_ENABLE_BIT | GL_SCISSOR_BIT)) != 0 && org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST),
@@ -2777,7 +3109,13 @@ public final class RenderContext {
                 gl && (mask & GL_VIEWPORT_BIT) != 0 ? viewport() : null,
                 // user clip planes: their enables are GL_ENABLE_BIT and GL_TRANSFORM_BIT state, the planes GL_TRANSFORM_BIT state
                 s.clipMask, (mask & GL_TRANSFORM_BIT) != 0 ? copyPlanes(s.clipPlanes) : null, s.lineWidth,
-                s.lineStipple, s.stippleFactor, s.stipplePattern, s.logic, s.logicOp));
+                s.lineStipple, s.stippleFactor, s.stipplePattern, s.logic, s.logicOp, s.rescaleNormal,
+                s.colorSum, (mask & GL_CURRENT_BIT) != 0 ? s.secondary.clone() : null, s.polygonStipple, (mask & GL_POLYGON_STIPPLE_BIT) != 0 ? s.stippleRows.clone() : null,
+                (mask & GL_CURRENT_BIT) != 0 ? PixelDraws.position() : null, (mask & GL_CURRENT_BIT) != 0 ? PixelDraws.colour() : null, PixelDraws.get(0x0B08) != 0, PixelDraws.get(0x0D16), PixelDraws.get(0x0D17), s.fogCoord,
+                org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterial(), org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterialMode(),
+                (mask & GL_PIXEL_MODE_BIT) != 0 ? PixelTransfer.modes() : null,
+                (mask & (GL_ENABLE_BIT | GL_EVAL_BIT)) != 0 ? Evaluators.modes() : null, s.fogAt, s.immediate.edge(),
+                (mask & (GL_COLOR_BUFFER_BIT | GL_PIXEL_MODE_BIT)) != 0 ? new Buffers() : null, s.polygonFront, s.polygonBack));
     }
 
     private static float[][] copyPlanes(float[][] planes) {
@@ -2805,6 +3143,7 @@ public final class RenderContext {
         if (s == null) return;
         int m = s.mask();
         int current = st.activeUnit;
+        boolean own = st.bakeOwn; // what is put back below is the caller's
         st.activeUnit = 0; // GL_TEXTURE_2D below is the main texture's
         if ((m & (GL_ENABLE_BIT | GL_TEXTURE_BIT)) != 0) {
             enable(3553, s.texture2d()); // GL_TEXTURE_2D
@@ -2819,14 +3158,17 @@ public final class RenderContext {
             st.depthTest = s.depthTest(); // a screen's batched geometry depth-tests while its blits do not (see legacyDepthTest)
         }
         if ((m & (GL_ENABLE_BIT | GL_LIGHTING_BIT)) != 0) enable(2896, s.lighting()); // GL_LIGHTING
+        if ((m & GL_LIGHTING_BIT) != 0 && org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterialMode() != s.colorMaterialMode())
+            org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.glColorMaterial(s.colorMaterialMode() == 0 ? 0x0405 : 0x0408, s.colorMaterialMode()); // GL_BACK, GL_FRONT_AND_BACK
+        if ((m & (GL_ENABLE_BIT | GL_LIGHTING_BIT)) != 0) org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.glColorMaterial(s.colorMaterial());
         if ((m & (GL_ENABLE_BIT | GL_SCISSOR_BIT)) != 0 && RenderSystem.isOnRenderThread()) enable(3089, s.scissor()); // GL_SCISSOR_TEST
         if (s.viewport() != null) {
             int[] v = s.viewport();
-            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glViewport(v[0], v[1], v[2], v[3]);
+            org.kylebeep.legacyconnector.compat.nei.PageWindow.asIs(() -> legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glViewport(v[0], v[1], v[2], v[3]));
         }
         if (s.scissorBox() != null) {
             int[] b = s.scissorBox();
-            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glScissor(b[0], b[1], b[2], b[3]);
+            org.kylebeep.legacyconnector.compat.nei.PageWindow.asIs(() -> legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glScissor(b[0], b[1], b[2], b[3]));
         }
         if ((m & (GL_ENABLE_BIT | GL_FOG_BIT)) != 0) enable(2912, s.fog()); // GL_FOG
         if ((m & (GL_ENABLE_BIT | GL_POLYGON_BIT)) != 0) enable(2884, s.cull()); // GL_CULL_FACE
@@ -2835,15 +3177,37 @@ public final class RenderContext {
             st.cullSet = s.cullSet();
         }
         if ((m & GL_POLYGON_BIT) != 0) {
+            st.polygonFront = s.polygonFront();
+            st.polygonBack = s.polygonBack();
             if (s.cullFace() != st.cullFace) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glCullFace(s.cullFace());
             if (s.frontFace() != st.frontFace) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glFrontFace(s.frontFace());
         }
-        if ((m & GL_LIGHTING_BIT) != 0) st.flat = s.flat(); // glShadeModel
+        if ((m & GL_LIGHTING_BIT) != 0) { // glShadeModel
+            st.flat = s.flat();
+            st.smooth = s.smooth();
+        }
+        if ((m & (GL_ENABLE_BIT | GL_TRANSFORM_BIT)) != 0) st.rescaleNormal = s.rescaleNormal();
         if ((m & GL_LINE_BIT) != 0) st.lineWidth = s.lineWidth();
         if ((m & (GL_ENABLE_BIT | GL_LINE_BIT)) != 0) st.lineStipple = s.lineStipple();
         if ((m & GL_LINE_BIT) != 0) {
             st.stippleFactor = s.stippleFactor();
             st.stipplePattern = s.stipplePattern();
+        }
+        if (s.stippleRows() != null) mcc$stipplePattern(s.stippleRows());
+        if ((m & (GL_ENABLE_BIT | GL_POLYGON_BIT)) != 0) mcc$polygonStipple(s.polygonStipple());
+        if ((m & GL_CURRENT_BIT) != 0) {
+            mcc$secondaryColor(s.secondary()[0], s.secondary()[1], s.secondary()[2]);
+            mcc$fogCoord(s.fogAt());
+            st.immediate.edge(s.edge());
+        }
+        if (s.buffers() != null) restoreBuffers(s.buffers());
+        if (s.evaluators() != null) Evaluators.restore(s.evaluators(), (m & GL_EVAL_BIT) != 0);
+        if ((m & (GL_ENABLE_BIT | GL_FOG_BIT)) != 0) mcc$colorSum(s.colorSum());
+        if ((m & GL_FOG_BIT) != 0) mcc$fogSource(s.fogCoord() ? GL_FOG_COORD : 0);
+        if ((m & GL_CURRENT_BIT) != 0) PixelDraws.restore(s.rasterAt(), s.rasterColour(), s.rasterValid());
+        if ((m & GL_PIXEL_MODE_BIT) != 0) {
+            PixelDraws.zoom(s.zoomX(), s.zoomY());
+            PixelTransfer.restore(s.pixels());
         }
         if ((m & (GL_ENABLE_BIT | GL_TRANSFORM_BIT)) != 0) {
             boolean changed = st.clipMask != s.clipMask();
@@ -2878,6 +3242,7 @@ public final class RenderContext {
             st.sheet = s.sheet();
         }
         st.activeUnit = (m & GL_TEXTURE_BIT) != 0 ? s.activeUnit() : current;
+        st.bakeOwn = own;
     }
 
     private static void enable(int cap, boolean on) {
@@ -3064,12 +3429,13 @@ public final class RenderContext {
                 // the eye cube sits inside the claw), but a shader pack's entity pass showed it as a solid red cube on every claw
                 if (TextureAlpha.sparse(texture)) return DISCARD;
                 RenderType cutout = RenderType.entityCutoutNoCull(texture);
-                return buffers.getBuffer(programmed(s, cullable ? statedState(s, cutout, true) : cutout));
+                return buffers.getBuffer(programmed(s, statedState(s, cutout, cullable)));
             }
             return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.translucent(texture, false), cullable), LegacyFixedFunction.Kind.LIT));
         }
         RenderType solid = RenderType.entityCutoutNoCull(texture);
-        return buffers.getBuffer(fixed(s, cullable ? statedState(s, solid, true) : solid, LegacyFixedFunction.Kind.LIT));
+        // two-sided boxes keep the depth function too: a dying dragon's tail, drawn "equal" over what its second picture left, was solid
+        return buffers.getBuffer(fixed(s, statedState(s, solid, cullable), LegacyFixedFunction.Kind.LIT));
     }
 
     /** Model boxes: the legacy alpha test and fog (see LegacyFixedFunction). */
@@ -3128,14 +3494,14 @@ public final class RenderContext {
 
     /** Everything a display list's output depends on that it does not set itself: the emulated state at the call and the frame's light. */
     record BakeState(ResourceLocation texture, String sheet, boolean texture2d, boolean blend, boolean depthTest, boolean additive,
-            boolean additiveAlpha, boolean lighting, boolean lightmap, boolean legacyDepthTest, boolean depthWrite, boolean lineMode, float lineWidth,
+            boolean additiveAlpha, boolean lighting, boolean lightmap, boolean legacyDepthTest, boolean depthWrite, int polygonFront, int polygonBack, float lineWidth,
             boolean armorLayering, boolean exactDepthState, boolean compatPack, int forcedLight, int blendSrc, int blendDst, int depthFunc,
             int colorWrite, int light, int overlay, int kind, float r, float g, float b, float a, boolean alphaTest, int alphaFunc, float alphaRef,
-            boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat, LegacyFog.WorldFog worldFog,
+            boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat, boolean smooth, LegacyFog.WorldFog worldFog,
             LegacyFog.SkyFog skyFog, boolean projected) {}
 
-    /** Calls that could not be baked by reason (1 no frame, 2 screen, 3 no buffers, 4 capture, 5 projection, 6 texture matrix, 7 texgen, 8 bounds, 9 matrix mode, 10 texture unit, 11 glBegin open, 12 item, 13 nested frames, 14 shadow pass); racy counts for logs. */
-    static final int[] NOT_ELIGIBLE = new int[15];
+    /** Calls that could not be baked by reason (1 no frame, 2 screen, 3 no buffers, 4 capture, 5 projection, 6 texture matrix, 7 texgen, 8 bounds, 9 matrix mode, 10 texture unit, 11 glBegin open, 12 item, 13 nested frames, 14 shadow pass, 15 see unkept); racy counts for logs. */
+    static final int[] NOT_ELIGIBLE = new int[16];
 
     /** A baking run: the frame the list's draws go to, instead of the caller's. */
     static final class BakeRun {
@@ -3143,7 +3509,11 @@ public final class RenderContext {
         final PoseStack pose;
         private final Frame frame;
         private final int glChanges, attribs;
-        private final boolean cullSet;
+        private final boolean cullSet, ownBefore, colorSum;
+        private final float[][] clipPlanes = new float[6][];
+        private final float[] secondary;
+        private final int[] stippleRows;
+        private final float fogAt;
 
         private final org.joml.Matrix4f startPose;
         private final org.joml.Matrix3f startNormal;
@@ -3157,6 +3527,33 @@ public final class RenderContext {
             this.glChanges = s.gl.changes;
             this.attribs = s.attribs.size();
             this.cullSet = s.cullSet;
+            this.ownBefore = s.bakeOwn;
+            this.colorSum = s.colorSum;
+            for (int i = 0; i < 6; i++) clipPlanes[i] = s.clipPlanes[i].clone();
+            this.secondary = s.secondary.clone();
+            this.stippleRows = s.stippleRows.clone();
+            this.fogAt = s.fogAt;
+        }
+
+        /** Whether the list set a clip plane, the secondary colour, the stipple, the fog coordinate or the edge flag, which no {@link BakeState} holds. */
+        boolean ownState() {
+            return s.bakeOwn || !s.immediate.edge();
+        }
+
+        /** Puts back what {@link #ownState} is about; all of it was off at the call ({@link RenderContext#unkept}). */
+        private void restoreOwn() {
+            for (int i = 0; i < 6; i++) System.arraycopy(clipPlanes[i], 0, s.clipPlanes[i], 0, 4);
+            System.arraycopy(secondary, 0, s.secondary, 0, 3);
+            System.arraycopy(stippleRows, 0, s.stippleRows, 0, 32);
+            s.fogAt = fogAt;
+            s.immediate.edge(true);
+            if (s.clip != null || s.clipMask != 0 || s.polygonStipple || s.fogCoord || s.colorSum != colorSum) {
+                s.clipMask = 0;
+                s.polygonStipple = s.fogCoord = false;
+                s.colorSum = colorSum;
+                clipChanged(s);
+            }
+            s.bakeOwn = ownBefore;
         }
 
         /** Whether every draw used the texture projection the list was called under, and the list left it as it was. */
@@ -3181,21 +3578,21 @@ public final class RenderContext {
      * draw. The geometry of a baked list is drawn at the call, not batched with the caller's, so only world frames qualify.
      */
     static BakeState bakeState() {
-        if (!RenderSystem.isOnRenderThread()) return null;
+        if (!RenderSystem.isOnRenderThread() || org.kylebeep.legacyconnector.core.glsl.RenderModes.collecting()) return null;
         State s = st();
         Frame f = s.frames.peek();
         int no = f == null ? 1 : f.gui != null ? 2 : f.buffers == null || s.armorGlint != null ? 3 : s.capture != null ? 4 : s.projection != null ? 5
                 : s.textureMatrix != null && !projected(s) ? 6 : s.texGenMask != 0 && !projected(s) || s.lineStipple || s.logic ? 7 : s.bounds != null ? 8 : s.matrixMode != GL_MODELVIEW ? 9
                 : s.activeUnit != 0 ? 10 : s.immediate.isDrawing() ? 11 : !s.itemBrightness.isEmpty() || s.slotLight != null ? 12 : s.frames.size() > 4 ? 13
-                : IrisState.compatShadowPass() ? 14 : 0;
+                : IrisState.compatShadowPass() ? 14 : unkept() ? 15 : 0;
         if (no != 0) {
             NOT_ELIGIBLE[no]++;
             return null;
         }
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
-                s.legacyDepthTest, s.depthWrite, s.lineMode, s.lineWidth, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
+                s.legacyDepthTest, s.depthWrite, s.polygonFront, s.polygonBack, s.lineWidth, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
-                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog(), bakeSkyFog(s, f), projected(s));
+                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, s.smooth, LegacyFog.worldFog(), bakeSkyFog(s, f), projected(s));
     }
 
     /**
@@ -3227,7 +3624,7 @@ public final class RenderContext {
 
     /** The state a slot item's list or kept draw would draw under, or null when it cannot be drawn from a copy: as {@link #bakeState}, and only to plain buffers. */
     static SlotState slotState() {
-        if (!RenderSystem.isOnRenderThread()) return null;
+        if (!RenderSystem.isOnRenderThread() || org.kylebeep.legacyconnector.core.glsl.RenderModes.collecting()) return null;
         State s = st();
         Frame f = s.frames.peek();
         if (f == null || f.gui != null || s.slotLight == null || s.capture != null || s.projection != null || s.textureMatrix != null || s.texGenMask != 0
@@ -3305,9 +3702,13 @@ public final class RenderContext {
         return pose == null ? 0 : pose.pose().hashCode();
     }
 
-    /** Whether a legacy clip plane is on. */
-    static boolean clipped() {
-        return st().clip != null;
+    /**
+     * Whether something is on that a baked list or kept draw cannot follow, as no {@link BakeState} holds it: a clip plane, the secondary colour, the polygon
+     * stipple or a fog coordinate ({@link State#clip}), corners without their edge, or a mod's own shader program, which draws no kept mesh.
+     */
+    static boolean unkept() {
+        State s = st();
+        return s.clip != null || !s.immediate.edge() || org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.anyCurrent();
     }
 
     /** The caller's current pose (positions of a baked list are placed with it). */
@@ -3331,6 +3732,8 @@ public final class RenderContext {
         s.bakeLit = false;
         s.frames.push(f);
         s.bakeColor = 1;
+        s.bakeFacing = false;
+        s.bakeOwn = false;
         s.bakeColorDep = false;
         s.bakeProj = slot == null && projected(s) ? texProj(s, pose) : null;
         s.bakeProjLost = false;
@@ -3360,9 +3763,9 @@ public final class RenderContext {
     /** The same state with the colour left out of the comparison. */
     static BakeState withoutColor(BakeState k) {
         return new BakeState(k.texture(), k.sheet(), k.texture2d(), k.blend(), k.depthTest(), k.additive(), k.additiveAlpha(), k.lighting(), k.lightmap(),
-                k.legacyDepthTest(), k.depthWrite(), k.lineMode(), k.lineWidth(), k.armorLayering(), k.exactDepthState(), k.compatPack(), k.forcedLight(), k.blendSrc(),
+                k.legacyDepthTest(), k.depthWrite(), k.polygonFront(), k.polygonBack(), k.lineWidth(), k.armorLayering(), k.exactDepthState(), k.compatPack(), k.forcedLight(), k.blendSrc(),
                 k.blendDst(), k.depthFunc(), k.colorWrite(), k.light(), k.overlay(), k.kind(), 0, 0, 0, 0, k.alphaTest(), k.alphaFunc(), k.alphaRef(),
-                k.fog(), k.cull(), k.startCulled(), k.cullFace(), k.frontFace(), k.flat(), k.worldFog(), k.skyFog(), k.projected());
+                k.fog(), k.cull(), k.startCulled(), k.cullFace(), k.frontFace(), k.flat(), k.smooth(), k.worldFog(), k.skyFog(), k.projected());
     }
 
     /** Ends a baking run and puts the emulated state back as it was at the call (the list ran against it only to be recorded). */
@@ -3370,6 +3773,7 @@ public final class RenderContext {
         State s = run.s;
         Frame f = s.frames.peek();
         if (f == run.frame) s.frames.pop();
+        run.restoreOwn();
         s.bakeColor = 0;
         s.bakeLights = null;
         s.bakeProj = null;
@@ -3385,7 +3789,8 @@ public final class RenderContext {
         s.lightmap = before.lightmap();
         s.legacyDepthTest = before.legacyDepthTest();
         s.depthWrite = before.depthWrite();
-        s.lineMode = before.lineMode();
+        s.polygonFront = before.polygonFront();
+        s.polygonBack = before.polygonBack();
         s.armorLayering = before.armorLayering();
         s.forcedLight = before.forcedLight();
         s.blendSrc = before.blendSrc();
@@ -3402,6 +3807,7 @@ public final class RenderContext {
         s.cullFace = before.cullFace();
         s.frontFace = before.frontFace();
         s.flat = before.flat();
+        s.smooth = before.smooth();
         s.r = before.r();
         s.g = before.g();
         s.b = before.b();
@@ -3450,11 +3856,11 @@ public final class RenderContext {
         return f.kind == KIND_SKY && s.fog && !s.texture2d ? LegacyFog.skyFog() : null;
     }
 
-    private static BakeState bakeStateNow(State s, Frame f) {
+    static BakeState bakeStateNow(State s, Frame f) {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
-                s.legacyDepthTest, s.depthWrite, s.lineMode, s.lineWidth, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
+                s.legacyDepthTest, s.depthWrite, s.polygonFront, s.polygonBack, s.lineWidth, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
-                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog(), bakeSkyFog(s, f), projected(s));
+                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, s.smooth, LegacyFog.worldFog(), bakeSkyFog(s, f), projected(s));
     }
 
     // ------------------------------------------------------------------ matrix stack
@@ -3802,6 +4208,19 @@ public final class RenderContext {
         st().texGenMode[coord] = param;
     }
 
+    /** {@code glGetTexGen}: the mode or a plane (an eye plane as GL keeps it, in eye space); empty for anything else. */
+    public static float[] mcc$getTexGen(int coord, int pname) {
+        coord -= 0x2000;
+        if (coord < 0 || coord > 3) return new float[0];
+        State s = st();
+        return switch (pname) {
+            case 0x2500 -> new float[] {s.texGenMode[coord]};
+            case 0x2501 -> s.texGenObjPlane[coord].clone();
+            case 0x2502 -> s.texGenEyePlane[coord].clone();
+            default -> new float[0];
+        };
+    }
+
     /** {@code glTexGen(GL_S..GL_Q, GL_OBJECT_PLANE | GL_EYE_PLANE, plane)}; an eye plane is taken through the inverse of the current modelview matrix, as GL does. */
     public static void mcc$texGenPlane(int coord, int pname, float x, float y, float z, float w) {
         coord -= 0x2000;
@@ -3823,6 +4242,40 @@ public final class RenderContext {
      * renderers.
      */
     private static final int TEXGEN_GRID = 8;
+
+    private static final int Q_GRID = 16;
+
+    /** Whether the corners gave a q of their own each ({@code glTexCoord4}): what lies between them is divided by theirs, not by one q. */
+    private static boolean ownQ(double[] v0, double[] v1, double[] v2, double[] v3) {
+        int at = LegacyVertices.Q;
+        if (v0.length <= at || v1.length <= at || v2.length <= at || v3.length <= at) return false;
+        double q = v0[at];
+        return (v1[at] != q || v2[at] != q || v3[at] != q) && q > 0 && v1[at] > 0 && v2[at] > 0 && v3[at] > 0;
+    }
+
+    /** A point of a quad with a q per corner: position and colour between the corners', the texture coordinates divided by the q there. */
+    static double[] divided(double[] v0, double[] v1, double[] v2, double[] v3, double u, double w) {
+        double[][] v = {v0, v1, v2, v3};
+        double[] share = {(1 - u) * (1 - w), u * (1 - w), u * w, (1 - u) * w}, r = v0.clone();
+        java.util.Arrays.fill(r, 0, 6, 0);
+        int at = LegacyVertices.Q;
+        double q = 0;
+        double[] channels = new double[4];
+        for (int i = 0; i < 4; i++) {
+            for (int k = 0; k < 3; k++) r[k] += share[i] * v[i][k];
+            r[3] += share[i] * v[i][at] * v[i][3];
+            r[4] += share[i] * v[i][at] * v[i][4];
+            q += share[i] * v[i][at];
+            for (int c = 0; c < 4; c++) channels[c] += share[i] * ((long) v[i][5] >> c * 8 & 255);
+        }
+        r[3] /= q;
+        r[4] /= q;
+        long argb = 0;
+        for (int c = 0; c < 4; c++) argb |= Math.round(channels[c]) << c * 8;
+        r[5] = argb;
+        r[at] = 1;
+        return r;
+    }
 
     /** Bilinear point of a corner quad: position and texture coordinates interpolated (indices 0 to 4), colour and light taken from the first corner. */
     private static double[] lerp4(double[] v0, double[] v1, double[] v2, double[] v3, double u, double w) {

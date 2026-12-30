@@ -35,6 +35,17 @@ class NeiGtnhApiTest {
         org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
+    /** The later NEI renamed the keys for recipes and uses and answers to both names; a mod's own binding under either is the one it gets. */
+    @Test
+    void theKeysForRecipesAndUsesHaveTwoNames() {
+        assertEquals(19, legacyconnector.v1_7_10.codechicken.nei.NEIClientConfig.getKeyBinding("gui.recipe"));
+        assertEquals(19, legacyconnector.v1_7_10.codechicken.nei.NEIClientConfig.getKeyBinding("recipe.recipe"));
+        assertEquals(22, legacyconnector.v1_7_10.codechicken.nei.NEIClientConfig.getKeyBinding("recipe.usage"));
+        assertEquals(48, legacyconnector.v1_7_10.codechicken.nei.NEIClientConfig.getKeyBinding("gui.hide_bookmarks"));
+        assertEquals(0, legacyconnector.v1_7_10.codechicken.nei.NEIClientConfig.getKeyBinding("no.such.key"));
+        assertEquals(0, legacyconnector.v1_7_10.codechicken.nei.NEIClientConfig.getKeyBinding(null));
+    }
+
     @Test
     void aTabsItemAndTheMachinesAreKept() {
         ItemStack coal = new ItemStack(Items.coal), stick = new ItemStack(Items.stick);

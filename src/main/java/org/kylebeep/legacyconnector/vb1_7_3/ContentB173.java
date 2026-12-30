@@ -358,9 +358,12 @@ public final class ContentB173 {
     public static synchronized int armorTexture(String name) {
         int i = ARMOR.indexOf(name);
         if (i >= 0) return i;
+        // a mod whose own player renderer knows more sets: numbers given out to it start after its own, as they did
+        for (List<String> own = ArmorMaterialsB173.ownNames(current); ARMOR.size() < own.size(); ) ARMOR.add(own.get(ARMOR.size()));
         ARMOR.add(name);
         return ARMOR.size() - 1;
     }
-    public static synchronized String armorTexture(int index){return ARMOR.get(index);}
+    /** The set of an armor item's render index. Beta looked it up only to draw a worn piece: an item with an index nobody registered exists too (it gets the first set). */
+    public static synchronized String armorTexture(int index){return ARMOR.get(index>=0&&index<ARMOR.size()?index:0);}
 
 }

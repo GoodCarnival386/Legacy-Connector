@@ -87,11 +87,8 @@ public final class Client1122 {
         });
         modBus.addListener((TextureAtlasStitchedEvent e) -> {
             if (!e.getAtlas().location().equals(TextureAtlas.LOCATION_BLOCKS) || !present()) return;
-            TextureMap.mcc$blocks().mcc$synchronize();
             try {
-                MinecraftForge.EVENT_BUS.post(new TextureStitchEvent.Post(TextureMap.mcc$blocks()));
-            } catch (RuntimeException | LinkageError ex) {
-                RenderErrors1122.report("posting TextureStitchEvent.Post", ex);
+                STITCH_POST.atlasBuilt(TextureMap.mcc$blocks()::mcc$synchronize);
             } finally {
                 AfterFirstAtlas1122.complete();
             }
@@ -153,6 +150,10 @@ public final class Client1122 {
             if (present()) Fluids1122.setRenderLayers();
         }));
         modBus.addListener(Client1122::onModifyBaking);
+        if (net.neoforged.fml.ModList.get().isLoaded("emi")) { // before EMI's own listener, whose reload asks for what the plugins gave
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH,
+                    (net.neoforged.neoforge.client.event.RecipesUpdatedEvent e) -> org.kylebeep.legacyconnector.compat.emi.Emi1122Plugin.recipesArrived());
+        }
         // the models of states beyond the metadata are blockstate variants baked on their own (rotation with uvlock, weighted alternatives)
         modBus.addListener((net.neoforged.neoforge.client.event.ModelEvent.RegisterGeometryLoaders e) -> {
             e.register(VariantModel1122.ID, VariantModel1122.Loader.INSTANCE);
@@ -205,6 +206,7 @@ public final class Client1122 {
                 (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
                     PostShaders1122.clear();
                     // 1.12's startGame registered the game's font renderer: its width tables are read again with the resources
+                    legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$makeFonts();
                     legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE.onResourceManagerReload(null);
                     if (legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getResourceManager()
                             instanceof legacyconnector.v1_12_2.net.minecraft.client.resources.SimpleReloadableResourceManager m) m.mcc$reloaded();
@@ -220,6 +222,10 @@ public final class Client1122 {
         });
     }
 
+    /** On the game's thread, where Forge 1.12.2 posted it: handlers may make GL objects. */
+    private static final StitchPost1122 STITCH_POST = new StitchPost1122(() -> org.kylebeep.legacyconnector.client.GameThreadCalls.run("TextureStitchEvent.Post",
+            () -> MinecraftForge.EVENT_BUS.post(new TextureStitchEvent.Post(TextureMap.mcc$blocks()))));
+
     /** ModelBakeEvent: mods look up and replace baked models by legacy location. */
     private static void onModifyBaking(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
         if (!present()) return;
@@ -229,6 +235,7 @@ public final class Client1122 {
         CustomModels1122.setBaking(event.getModels());
         var textureGetter = event.getTextureGetter();
         Sprites1122.setBaking(id -> textureGetter.apply(new net.minecraft.client.resources.model.Material(TextureAtlas.LOCATION_BLOCKS, id)));
+        STITCH_POST.beforeBake(() -> TextureMap.mcc$blocks().mcc$place(Sprites1122::sprite));
         try {
             CustomModels1122.bakeInto(event.getModels());
         } catch (RuntimeException | LinkageError e) {

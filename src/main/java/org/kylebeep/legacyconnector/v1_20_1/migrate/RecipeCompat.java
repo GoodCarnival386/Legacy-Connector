@@ -74,7 +74,33 @@ public final class RecipeCompat {
 
     /** {@code getRecipes()}: 1.20.1 listed the recipes, 1.21.1 lists {@code RecipeHolder}s (same erased type: the cast fails in the mod). */
     public static java.util.Collection<Recipe<?>> getRecipes(RecipeManager manager) {
-        return manager.getRecipes().stream().<Recipe<?>>map(RecipeCompat::unwrap).collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
+        java.util.Map<?, RecipeHolder<?>> all = manager.byName;
+        boolean known = idsKnown(manager);
+        int before = otherIds;
+        var out = new java.util.ArrayList<Recipe<?>>(all.size());
+        for (RecipeHolder<?> holder : manager.getRecipes()) out.add(known ? holder.value() : unwrap(holder));
+        if (!known && all instanceof com.google.common.collect.ImmutableMap) listed(all, before);
+        return out;
+    }
+
+    /**
+     * The managers' recipes whose ids {@link #getRecipes} has remembered: a mod may list all of them once per item (Mana and Artifice's tiers, asked for each
+     * item's tooltip). The game's map never changes; other recipes come with another map, and one that can change is looked through every time.
+     */
+    private static final java.util.Map<Object, Boolean> LISTED = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** How often a recipe was seen under another id than before. */
+    private static volatile int otherIds;
+
+    /** Not when that happened while the list was made: the list had passed the recipe already. */
+    private static void listed(java.util.Map<?, ?> all, int before) {
+        synchronized (LISTED) {
+            if (before == otherIds) LISTED.put(all, Boolean.TRUE);
+        }
+    }
+
+    static boolean idsKnown(RecipeManager manager) {
+        return LISTED.containsKey(manager.byName);
     }
 
     /** {@code byKey(id)}: the recipe, not its holder. */
@@ -217,7 +243,12 @@ public final class RecipeCompat {
     public static void rememberId(Object recipe, net.minecraft.resources.ResourceLocation id) {
         // a read first: mods list every recipe of a type per item they show (thousands of times while a recipe viewer builds its lists at join), and the
         // read takes no lock where the write locks a segment and churns weak references
-        if (recipe != null && id != null && !id.equals(KNOWN_IDS.get(recipe))) KNOWN_IDS.put(recipe, id);
+        if (recipe == null || id == null || id.equals(KNOWN_IDS.get(recipe))) return;
+        if (KNOWN_IDS.put(recipe, id) == null) return;
+        synchronized (LISTED) { // seen under another id: the next list says again which one the manager has
+            otherIds++;
+            LISTED.clear();
+        }
     }
 
     /**
@@ -342,7 +373,7 @@ public final class RecipeCompat {
         }
     }
 
-    private static net.minecraft.resources.ResourceLocation idForSerializer() {
+    static net.minecraft.resources.ResourceLocation idForSerializer() {
         net.minecraft.resources.ResourceLocation id = PARSING_ID.get();
         return id != null ? id : UNKNOWN_ID;
     }
@@ -751,7 +782,7 @@ public final class RecipeCompat {
         return e;
     }
 
-    private static final String NO_RECIPE = "The recipe serializer returned no recipe";
+    static final String NO_RECIPE = "The recipe serializer returned no recipe";
 
     /** Whether a recipe failed to decode only because its translated serializer answered null, 1.20.1's "no recipe here". */
     public static boolean answeredNoRecipe(com.mojang.serialization.DataResult<?> decoded) {
@@ -899,6 +930,22 @@ public final class RecipeCompat {
         // a subclass of a vanilla serializer (SimpleCookingSerializer...) inherits its 1.20.1 toNetwork/fromNetwork, which 1.21.1's vanilla class no longer has:
         // the stream codec the vanilla superclass holds in a field does that job
         net.minecraft.network.codec.StreamCodec inherited = to == null || from == null ? inheritedField(serializer, net.minecraft.network.codec.StreamCodec.class) : null;
+        return framed(serializer, (id, own) -> from == null ? (Recipe) requireInherited(inherited, serializer).decode(own) : (Recipe) invoke(from, serializer, id, own),
+                (own, recipe) -> {
+                    if (to != null) invoke(to, serializer, own, recipe);
+                    else if (from != null && recipe instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe cooking) cookingToNetwork(own, cooking, cookingWithCategory(serializer));
+                    else requireInherited(inherited, serializer).encode(own, recipe);
+                });
+    }
+
+    /**
+     * The stream codec of a legacy serializer over its own reader (which gets the recipe's id) and writer.
+     *
+     * @param serializer what the reports name: the serializer, or the mod's factory behind one of the game's
+     */
+    static net.minecraft.network.codec.StreamCodec framed(Object serializer,
+            java.util.function.BiFunction<net.minecraft.resources.ResourceLocation, net.minecraft.network.RegistryFriendlyByteBuf, Recipe> reader,
+            java.util.function.BiConsumer<net.minecraft.network.RegistryFriendlyByteBuf, Recipe> writer) {
         // Each recipe goes as its length, its id and its legacy bytes: a legacy reader that reads less (or more) than its writer wrote stays within its own
         // recipe, so one serializer cannot corrupt the whole recipe packet (the client would be disconnected from the world, even its own singleplayer one).
         // The id is what Forge 1.20.1 handed fromNetwork (1.21.1's recipe codec carries none): a reader that looks its recipe up by id (Immersive
@@ -913,7 +960,7 @@ public final class RecipeCompat {
                     net.minecraft.resources.ResourceLocation id = own.readResourceLocation();
                     Recipe recipe;
                     try {
-                        recipe = from == null ? (Recipe) requireInherited(inherited, serializer).decode(own) : (Recipe) invoke(from, serializer, id, own);
+                        recipe = reader.apply(id, own);
                     } catch (RuntimeException e) {
                         // a singleplayer client of this game's own server: Forge 1.20.1 handed it the server's recipe and never ran the reader
                         Object local = isPlaceholder(id) ? null : LocalRecipes1201.fallback(id, serializer.getClass().getName(), LocalRecipes1201.localServer(), e);
@@ -945,9 +992,7 @@ public final class RecipeCompat {
                     net.minecraft.resources.ResourceLocation sentId = networkId(recipe);
                     own.writeResourceLocation(sentId);
                     if (!isPlaceholder(sentId)) LocalRecipes1201.written(sentId, recipe, LocalRecipes1201.localServer());
-                    if (to != null) invoke(to, serializer, own, recipe);
-                    else if (from != null && recipe instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe cooking) cookingToNetwork(own, cooking, cookingWithCategory(serializer));
-                    else requireInherited(inherited, serializer).encode(own, recipe);
+                    writer.accept(own, recipe);
                     buf.writeVarInt(bytes.readableBytes());
                     buf.writeBytes(bytes);
                 } finally {

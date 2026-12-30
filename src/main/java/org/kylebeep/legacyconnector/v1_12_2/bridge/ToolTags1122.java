@@ -34,6 +34,7 @@ public final class ToolTags1122 {
             if (modern instanceof net.minecraft.world.level.block.BaseRailBlock) {
                 tags.computeIfAbsent("minecraft:rails", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(modern).toString());
             }
+            boolean crop = keepsFarmland(b);
             // a block split by the tags of its subtypes (SubtypeBlocks1122) has tool tags per block, from its own subtypes
             for (var part : SubtypeBlocks1122.parts(b)) {
                 try {
@@ -41,6 +42,7 @@ public final class ToolTags1122 {
                 } catch (RuntimeException | LinkageError e) {
                     // a harvest rule that needs a world: the block has no tool tags
                 }
+                if (crop) org.kylebeep.legacyconnector.core.pack.FarmlandPlants.add(tags, BuiltInRegistries.BLOCK.getKey(part.block()).toString());
                 // leads and their knots take a BlockFence (1.12.2 ItemLead, EntityLeashKnot): the modern ones ask this tag
                 if (b instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFence) {
                     tags.computeIfAbsent("minecraft:fences", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(part.block()).toString());
@@ -71,6 +73,17 @@ public final class ToolTags1122 {
             byte[] bytes = json.toString().getBytes(StandardCharsets.UTF_8);
             out.put("data/" + rl[0] + "/tags/block/" + rl[1] + ".json", () -> bytes);
         }
+    }
+
+    /** 1.12.2's {@code BlockFarmland.hasCrops}: an {@code IPlantable} that farmland sustains. */
+    static boolean keepsFarmland(Block b) {
+        return b instanceof legacyconnector.v1_12_2.net.minecraftforge.common.IPlantable plant && org.kylebeep.legacyconnector.core.pack.FarmlandPlants.keeps(
+                (field, soil) -> {
+                    var world = WorldBridge1122.access(field);
+                    var pos = legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(soil);
+                    var state = world.getBlockState(pos);
+                    return state.getBlock().canSustainPlant(state, world, pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP, plant);
+                });
     }
 
     /**

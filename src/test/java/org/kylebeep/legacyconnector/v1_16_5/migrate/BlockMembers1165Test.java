@@ -67,6 +67,30 @@ class BlockMembers1165Test {
         assertEquals(BlockBehaviour.OffsetType.NONE, Blocks1165.offsetType(Blocks.STONE));
     }
 
+    /** A block whose state answers {@code getOffset} the way a mod's hook in it does: with a question for the block's offset type. */
+    static class HookedOffset extends net.minecraft.world.level.block.Block {
+        HookedOffset(BlockBehaviour.Properties properties) {
+            super(properties);
+            registerDefaultState(new BlockState(this, new it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap<>(), null) {
+                @Override
+                public net.minecraft.world.phys.Vec3 getOffset(net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+                    return Blocks1165.offsetType(HookedOffset.this) == BlockBehaviour.OffsetType.NONE ? net.minecraft.world.phys.Vec3.ZERO : super.getOffset(level, pos);
+                }
+            });
+        }
+    }
+
+    /** The question for the offset type does not go through the method that asks it. */
+    @Test
+    void offsetTypeInsideAHookOfGetOffset() {
+        ((net.minecraft.core.MappedRegistry<net.minecraft.world.level.block.Block>) net.minecraft.core.registries.BuiltInRegistries.BLOCK).unfreeze();
+        var block = new HookedOffset(BlockBehaviour.Properties.of().offsetType(BlockBehaviour.OffsetType.XYZ));
+        assertEquals(BlockBehaviour.OffsetType.XYZ, Blocks1165.offsetType(block));
+        BlockPos pos = new BlockPos(7, 64, 13);
+        var plain = Blocks.SHORT_GRASS.defaultBlockState().getOffset(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, pos);
+        assertEquals(plain, block.defaultBlockState().getOffset(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, pos));
+    }
+
     /** Row 69: the enchantment levels of a 1.16 experience question ride on a tool. */
     @Test
     void experienceQuestionsCarryTheEnchantmentLevels() {

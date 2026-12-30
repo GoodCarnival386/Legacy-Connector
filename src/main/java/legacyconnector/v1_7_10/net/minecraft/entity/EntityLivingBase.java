@@ -661,17 +661,18 @@ public abstract class EntityLivingBase extends Entity {
     @Deprecated
     public java.util.HashMap activePotionsMap;
 
-    /** A snapshot map (potion id to effect) of the live effects; entries put into it are applied by the setter. */
+    /** The active effects by potion id. 1.7.10 kept them in this map: what is taken out of it or put into it changes the mob's effects. */
     public static java.util.HashMap mcc$get$activePotionsMap(EntityLivingBase e) {
-        java.util.HashMap<Integer, legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect> map = new java.util.HashMap<>();
-        for (legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect pe : e.getActivePotionEffects()) map.put(pe.getPotionID(), pe);
+        var map = new org.kylebeep.legacyconnector.core.LiveView.Mapped<Integer, legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect>(e::addPotionEffect,
+                pe -> e.removePotionEffect(pe.getPotionID()));
+        for (legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect pe : e.mcc$activeEffects()) map.hold(pe.getPotionID(), pe);
         return map;
     }
 
     public static void mcc$set$activePotionsMap(EntityLivingBase e, java.util.HashMap v) {
+        java.util.List<Object> effects = v == null ? java.util.List.of() : new java.util.ArrayList<Object>(v.values());
         e.clearActivePotions();
-        if (v == null) return;
-        for (Object o : v.values()) {
+        for (Object o : effects) {
             if (o instanceof legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect pe) e.addPotionEffect(pe);
         }
     }
@@ -691,7 +692,12 @@ public abstract class EntityLivingBase extends Entity {
         return modern == null ? null : legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.mcc$wrap(modern, mcc$living());
     }
 
+    /** 1.7.10 handed out its own values: an effect taken out of them is taken from the mob. */
     public java.util.Collection<legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect> getActivePotionEffects() {
+        return org.kylebeep.legacyconnector.core.LiveView.of(mcc$activeEffects(), e -> removePotionEffect(e.getPotionID()));
+    }
+
+    private java.util.List<legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect> mcc$activeEffects() {
         java.util.List<legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect> out = new java.util.ArrayList<>();
         if (mcc$entity == null) return out;
         for (var modern : mcc$living().getActiveEffects()) {
@@ -1340,39 +1346,74 @@ public abstract class EntityLivingBase extends Entity {
         if (e.mcc$entity instanceof net.minecraft.world.entity.LivingEntity l) l.swinging = v;
     }
 
-    /**
-     * 1.2.5 {@code EntityLiving.onFinishedPotionEffect(effect)}: called when an effect ran out. Mods override it and call {@code super};
-     * the base does nothing (the modern game reports the end of an effect through its own event).
-     */
     /** 1.2.5 {@code EntityLiving.beforeRemove()} (Feather name): an empty hook the 1.2.5 game never called itself; mods override it and call {@code super}. */
     public void mcc125$beforeRemove() {
     }
 
-    /** Called when an effect was newly applied (vanilla's protected hook; the modern game reports effects through its events). */
+    /** The game is telling of an effect whose attribute changes it has made itself. */
+    private boolean mcc$effectsDone;
+
+    private void mcc$told(Runnable callback) {
+        boolean outer = mcc$effectsDone;
+        mcc$effectsDone = true;
+        try {
+            callback.run();
+        } finally {
+            mcc$effectsDone = outer;
+        }
+    }
+
+    /** The potion of an effect when one of the three callbacks below was called by a mod, on the server: then they change the attributes, as they did. */
+    private legacyconnector.v1_7_10.net.minecraft.potion.Potion mcc$ownCall(legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect effect) {
+        if (mcc$effectsDone || effect == null || mcc$entity == null || mcc$entity.level().isClientSide()) return null;
+        int id = effect.getPotionID();
+        var all = legacyconnector.v1_7_10.net.minecraft.potion.Potion.potionTypes;
+        return id < 0 || id >= all.length ? null : all[id];
+    }
+
+    /** Called when an effect was newly applied. */
     protected void onNewPotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect effect) {
+        var potion = mcc$ownCall(effect);
+        if (potion != null) potion.applyAttributesModifiersToEntity(this, getAttributeMap(), effect.getAmplifier());
     }
 
     /** Called when an active effect was replaced by a stronger one. */
     protected void onChangedPotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect effect, boolean reapply) {
+        var potion = reapply ? mcc$ownCall(effect) : null;
+        if (potion == null) return;
+        potion.removeAttributesModifiersFromEntity(this, getAttributeMap(), effect.getAmplifier());
+        potion.applyAttributesModifiersToEntity(this, getAttributeMap(), effect.getAmplifier());
+    }
+
+    public final void mcc$onFinishedPotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect effect) {
+        mcc$told(() -> onFinishedPotionEffect(effect));
     }
 
     public final void mcc$onNewPotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect effect) {
-        onNewPotionEffect(effect);
+        mcc$told(() -> onNewPotionEffect(effect));
     }
 
     public final void mcc$onChangedPotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect effect, boolean reapply) {
-        onChangedPotionEffect(effect, reapply);
+        mcc$told(() -> onChangedPotionEffect(effect, reapply));
     }
 
-    /** The per-tick effect update: the host ticks the effects itself. */
+    /** The per-tick effect update. */
     protected void updatePotionEffects() {
+        if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost host) host.mcc$superTickEffects();
+    }
+
+    public final void mcc$updatePotionEffects() {
+        updatePotionEffects();
     }
 
     /** Damages the worn armor by the share of a hit (vanilla's hook on the base; players override it). */
     protected void damageArmor(float damage) {
     }
 
+    /** Called when an effect ended. */
     public void onFinishedPotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect effect) {
+        var potion = mcc$ownCall(effect);
+        if (potion != null) potion.removeAttributesModifiersFromEntity(this, getAttributeMap(), effect.getAmplifier());
     }
 
     /** Plays the hurt animation (the red flash and tilt) without damaging: ten ticks of hurt time. */

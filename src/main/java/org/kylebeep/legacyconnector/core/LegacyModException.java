@@ -57,12 +57,26 @@ public final class LegacyModException extends RuntimeException {
         while (t.getCause() != null && t.getCause() != t && (t instanceof java.lang.reflect.InvocationTargetException || t.getMessage() == null)) {
             t = t.getCause();
         }
-        String hint = "";
-        if (t instanceof NoSuchMethodError || t instanceof NoSuchFieldError || t instanceof NoClassDefFoundError || t instanceof AbstractMethodError) {
-            hint = " (the Legacy Connector layer does not implement this legacy API yet - see logs/legacyconnector-report.txt)";
-        }
         String plain = plainReason(t);
-        return plain != null ? plain + " [" + t + "]" : t + hint;
+        return plain != null ? plain + " [" + t + "]" : t + hint(t);
+    }
+
+    /** What the packages of the old game, its loader and its libraries are called in a translated mod, or in one that was not. */
+    private static final String[] GAME = {"legacyconnector.", "legacyconnector_synth.", "net.minecraft.", "net.minecraftforge.", "cpw.mods.fml.", "org.lwjgl.", "com.mojang."};
+
+    /** Whether a missing class or member is one the layer has to have, or belongs to another mod. */
+    static String hint(Throwable t) {
+        if (!(t instanceof NoSuchMethodError || t instanceof NoSuchFieldError || t instanceof NoClassDefFoundError || t instanceof AbstractMethodError)) return "";
+        String said = String.valueOf(t.getMessage()).replace('/', '.');
+        if (t instanceof NoClassDefFoundError && said.startsWith("Could not initialize class")) return " (this class failed before: its first error in the log names the cause)";
+        for (String game : GAME) {
+            // of a missing class its name; of a member the text the JVM gives, which names the owner somewhere
+            if (t instanceof NoClassDefFoundError ? said.startsWith(game) : said.contains(game)) {
+                return " (the Legacy Connector layer does not implement this legacy API yet - see logs/legacyconnector-report.txt)";
+            }
+        }
+        if (!(t instanceof NoClassDefFoundError) || said.indexOf('.') < 0) return " (see logs/legacyconnector-report.txt)";
+        return " (this class belongs neither to Minecraft nor to Forge: another mod or library that this mod needs is not installed, or another version of it is)";
     }
 
     /** The one sentence the chat line and the log add when a mod refused the version of a library or API it found. */

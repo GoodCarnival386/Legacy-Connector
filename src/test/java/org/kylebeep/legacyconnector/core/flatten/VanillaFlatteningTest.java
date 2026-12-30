@@ -42,6 +42,29 @@ class VanillaFlatteningTest {
         assertEquals(VanillaFlattening.state(18, 4), OldLeaves.written(VanillaFlattening.state(18, 4)));
     }
 
+    /**
+     * 1.7.10 and 1.12.2 (BlockDoublePlant.getMetaFromState): the lower half says the plant (0-5), every upper half only that it is one (8). The
+     * upgrade table turns 8 into a peony, so only a peony's upper half has an entry of its own.
+     */
+    @Test
+    void theUpperHalfOfEveryTallPlantReadsAsAnUpperHalf() {
+        var plants = List.of(Blocks.SUNFLOWER, Blocks.LILAC, Blocks.TALL_GRASS, Blocks.LARGE_FERN, Blocks.ROSE_BUSH, Blocks.PEONY);
+        var half = BlockStateProperties.DOUBLE_BLOCK_HALF;
+        for (int kind = 0; kind < plants.size(); kind++) {
+            var lower = plants.get(kind).defaultBlockState().setValue(half, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
+            var upper = lower.setValue(half, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+            for (var read : List.<java.util.function.ToIntFunction<net.minecraft.world.level.block.state.BlockState>>of(
+                    VanillaFlattening::legacyKey, VanillaFlattening::nearestLegacyKey)) {
+                assertEquals(175 << 4 | kind, read.applyAsInt(lower), lower.toString());
+                assertEquals(175 << 4 | 8, read.applyAsInt(upper), upper.toString());
+            }
+        }
+        // plants of later versions had no old block
+        var pitcher = Blocks.PITCHER_PLANT.defaultBlockState().setValue(half, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+        assertEquals(-1, VanillaFlattening.legacyKey(pitcher));
+        assertEquals(-1, VanillaFlattening.nearestLegacyKey(pitcher));
+    }
+
     /** Read from getIcon, damageDropped and getStateFromMeta of the blocks in 1.7.10 and 1.12.2: how a block lies, grows or hangs does not change what it is made of. */
     @Test
     void blockItemsKeepTheirKindWithTheRestOfTheMetadata() {

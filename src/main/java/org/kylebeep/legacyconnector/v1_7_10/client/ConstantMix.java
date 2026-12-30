@@ -19,6 +19,7 @@ public final class ConstantMix {
 
     /** {@code glTexEnvi}/{@code glTexEnvf} on the active unit. */
     public static void set(int target, int pname, int value) {
+        TexEnv.note(target, pname, value);
         if (target == TEXTURE_ENV) RenderContext.constantMix().change(RenderContext.activeUnit(), pname, value);
     }
 
@@ -26,6 +27,7 @@ public final class ConstantMix {
     public static void set(int target, int pname, FloatBuffer values) {
         if (target != TEXTURE_ENV || pname != ENV_COLOR || values == null || values.remaining() < 4) return;
         int at = values.position();
+        TexEnv.note(target, pname, values.get(at), values.get(at + 1), values.get(at + 2), values.get(at + 3));
         RenderContext.constantMix().color(RenderContext.activeUnit(), values.get(at), values.get(at + 1), values.get(at + 2), values.get(at + 3));
     }
 

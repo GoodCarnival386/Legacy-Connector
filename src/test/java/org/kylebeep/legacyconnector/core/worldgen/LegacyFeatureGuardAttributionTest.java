@@ -24,6 +24,22 @@ class LegacyFeatureGuardAttributionTest {
         assertEquals("structure_gel", LegacyFeatureGuard.legacyModIn(top, Set.of("structure_gel", "blue_skies")::contains));
     }
 
+    /** YUNG's fortresses in a vanilla basalt feature: after some hundred throws the VM left the stack out, and the chunk lost all its features. */
+    @Test
+    void anErrorWithoutAStackIsChargedToTheModThatThrewItsKindInThatFeature() {
+        Object feature = new Object() {}, other = new Object() {};
+        ClassCastException bare = new ClassCastException();
+        bare.setStackTrace(new StackTraceElement[0]);
+        assertNull(LegacyFeatureGuard.legacyModIn(feature, bare));
+        LegacyFeatureGuard.failedIn("a_mod", feature, net.minecraft.core.BlockPos.ZERO, new ClassCastException("the first, with its stack"));
+        assertEquals("a_mod", LegacyFeatureGuard.legacyModIn(feature, bare));
+        assertNull(LegacyFeatureGuard.legacyModIn(other, bare), "another feature");
+        NullPointerException kind = new NullPointerException();
+        kind.setStackTrace(new StackTraceElement[0]);
+        assertNull(LegacyFeatureGuard.legacyModIn(feature, kind), "another kind of error");
+        assertNull(LegacyFeatureGuard.legacyModIn(feature, new ClassCastException("with a stack of vanilla's")), "an error that names its place");
+    }
+
     @Test
     void theLayersOwnCodeInsideAFeatureIsNamedAndBelowItIsNot() {
         StackTraceElement placing = frame("minecraft", "net.minecraft.world.level.levelgen.feature.ConfiguredFeature");

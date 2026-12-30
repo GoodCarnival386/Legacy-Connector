@@ -1219,6 +1219,7 @@ public final class LegacyBlockCore {
         if (sameFamily(newState)) SetAgain1710.removed(level, pos, newState, () -> setAgainBroken(level, pos, state, newState));
         // another flattened block of the same legacy block: a metadata change; the tile entity stays (the host type accepts the whole family)
         if (newState.getBlock() != block && sameFamily(newState)) return;
+        if (!moving && !newState.is(block) && isDeepVariant()) org.kylebeep.legacyconnector.v1_7_10.bridge.TwinOreItems1710.removed(level, pos, block);
         try {
             if (!newState.is(block) && !(moving && movesTileEntity(state))) preDestroy(level, pos, state);
             if (!newState.is(block) && !(moving && movesTileEntity(state))) {
@@ -1626,14 +1627,14 @@ public final class LegacyBlockCore {
                 BlockGetter view = org.kylebeep.legacyconnector.core.LightViews.forQuery(state, level, pos);
                 if (view != null) {
                     int there = legacy.getLightOpacity(BlockAccessView.of(view), pos.getX(), pos.getY(), pos.getZ());
-                    return keepsGameLight(there) ? host.mcc$super$getLightBlock(state, level, pos) : Math.min(15, Math.max(0, there));
+                    return keepsGameLight(there) ? host.mcc$super$getLightBlock(state, org.kylebeep.legacyconnector.core.LightViews.forGame(state, level, pos), pos) : Math.min(15, Math.max(0, there));
                 }
             }
             int own = legacy.getLightOpacity();
-            return keepsGameLight(own) ? host.mcc$super$getLightBlock(state, level, pos) : Math.min(15, Math.max(0, own));
+            return keepsGameLight(own) ? host.mcc$super$getLightBlock(state, org.kylebeep.legacyconnector.core.LightViews.forGame(state, level, pos), pos) : Math.min(15, Math.max(0, own));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getLightBlock", legacy, e, null);
-            return host.mcc$super$getLightBlock(state, level, pos);
+            return host.mcc$super$getLightBlock(state, org.kylebeep.legacyconnector.core.LightViews.forGame(state, level, pos), pos);
         }
     }
 
@@ -1666,13 +1667,13 @@ public final class LegacyBlockCore {
 
     @HostOverride
     protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
-        if (!state.getFluidState().isEmpty()) return host.mcc$super$propagatesSkylightDown(state, level, pos);
+        if (!state.getFluidState().isEmpty()) return host.mcc$super$propagatesSkylightDown(state, org.kylebeep.legacyconnector.core.LightViews.forGame(state, level, pos), pos);
         try {
             int own = legacy.getLightOpacity();
-            return keepsGameLight(own) ? host.mcc$super$propagatesSkylightDown(state, level, pos) : own == 0;
+            return keepsGameLight(own) ? host.mcc$super$propagatesSkylightDown(state, org.kylebeep.legacyconnector.core.LightViews.forGame(state, level, pos), pos) : own == 0;
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("propagatesSkylightDown", legacy, e, null);
-            return host.mcc$super$propagatesSkylightDown(state, level, pos);
+            return host.mcc$super$propagatesSkylightDown(state, org.kylebeep.legacyconnector.core.LightViews.forGame(state, level, pos), pos);
         }
     }
 
@@ -1708,12 +1709,9 @@ public final class LegacyBlockCore {
     @HostOverride
     protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
         try {
-            float value = legacy.getAmbientOcclusionLightValue();
-            // A block that is not an opaque cube does not darken its neighbours' corners, as vanilla's glass and other transparent
-            // blocks (getShadeBrightness 1.0). A glass-like block of an opaque material (Thaumcraft's warded glass, rock) reported
-            // 0.2 in 1.7.10, where its renderer drew it flat and the value never showed; under modern smooth lighting every block
-            // of such a wall darkened the edges of the next and the wall showed its blocks as squares in the light.
-            return value < 1.0F && !legacy.isOpaqueCube() ? 1.0F : value;
+            // the original goes by renderAsNormalBlock, not by isOpaqueCube: a machine of a solid material that is no opaque cube darkens the ground at its
+            // foot too, while a glass of an opaque material (warded glass) says itself that it is no normal block
+            return legacy.getAmbientOcclusionLightValue();
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getShadeBrightness", legacy, e, null);
             return host.mcc$super$getShadeBrightness(state, level, pos);
@@ -1785,7 +1783,7 @@ public final class LegacyBlockCore {
             return s;
         }
         // No world at all (a state cache built at resource load, e.g. MoreCulling's): legacy code that walks neighbours (Booze's grape vine) can loop forever on it
-        if (!(level instanceof net.minecraft.world.level.LevelReader)) return Shapes.block();
+        if (!(level instanceof net.minecraft.world.level.LevelReader) && !org.kylebeep.legacyconnector.core.LightViews.hasLitChunks(level)) return Shapes.block();
         synchronized (legacy) {
             int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
             try {

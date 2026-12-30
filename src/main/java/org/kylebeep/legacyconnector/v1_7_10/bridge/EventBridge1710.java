@@ -1384,6 +1384,12 @@ public final class EventBridge1710 {
                 || org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.active();
     }
 
+    /** The body model of the player renderer the handlers got, or null while no handler has asked for one. */
+    public static legacyconnector.v1_7_10.net.minecraft.client.model.ModelBiped shownPlayerModel() {
+        var renderer = legacyRenderPlayer;
+        return renderer == null ? null : renderer.modelBipedMain;
+    }
+
     /** The legacy player renderer the handlers get. */
     public static legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer playerRenderer() {
         return legacyRenderPlayer();
@@ -1641,6 +1647,8 @@ public final class EventBridge1710 {
         });
         gameBus.addListener((net.neoforged.neoforge.client.event.RenderPlayerEvent.Post e) -> {
             replacedHatPlayer = null;
+            var shownModel = shownPlayerModel();
+            if (shownModel != null) shownModel.aimedBow = false; // as RenderPlayer did, before the event
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Post.class)) return;
             if (!(EntityBridge.wrap(e.getEntity()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player)) return;
             float partial = e.getPartialTick();
@@ -1792,7 +1800,7 @@ public final class EventBridge1710 {
 
     private static void worldTick(net.minecraft.world.level.Level level, TickEvent.Phase phase) {
         if (level instanceof net.minecraft.server.level.ServerLevel sl && org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions.emptyPlaceholder(sl)) return; // no world of 1.7.10's
-        if (phase == TickEvent.Phase.START && level.isClientSide) providerWeather(level, false);
+        if (phase == TickEvent.Phase.START && level.isClientSide && org.kylebeep.legacyconnector.core.WorldRuns.now(level)) providerWeather(level, false);
         // 1.7.10 posted WorldTickEvent for server worlds only (the client had ClientTickEvent); handlers cast event.world to
         // WorldServer without checking the side (Galacticraft's TickHandlerServer).
         if (level.isClientSide) return;

@@ -31,7 +31,7 @@ public final class Sprites1122 {
 
     private static ResourceLocation computeName(String legacy) {
         int colon = legacy.indexOf(':');
-        String ns = colon < 0 ? "minecraft" : UnitIds1122.namespace(legacy.substring(0, colon));
+        String ns = UnitIds1122.namespace(UnitIds1122.domainOf(legacy));
         String path = colon < 0 ? legacy : legacy.substring(colon + 1);
         if (path.endsWith(".png")) path = path.substring(0, path.length() - 4);
         if (path.startsWith("textures/")) path = path.substring("textures/".length());
@@ -96,8 +96,35 @@ public final class Sprites1122 {
     public static void register(String legacy) {
         ResourceLocation id = modernName(legacy);
         String p = id.getPath();
-        if (p.startsWith("blocks/") || p.startsWith("items/") || p.startsWith("block/") || p.startsWith("item/") || p.equals("missingno")) return;
+        if (p.equals("missingno")) return;
+        if ((p.startsWith("blocks/") || p.startsWith("items/") || p.startsWith("block/") || p.startsWith("item/")) && !servedAtRunTime(id)) return;
         EXTRA.add(id);
+    }
+
+    /** Whether a pack a mod added in code has the sprite's file: such a pack lists nothing, so the atlas does not find the file in its folders. */
+    private static boolean servedAtRunTime(ResourceLocation id) {
+        try {
+            var file = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(id.getNamespace(), "textures/" + id.getPath() + ".png");
+            var mc = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft();
+            return mc != null && (mc.mcc$runtimeExtraPackExists(file, false) || mc.mcc$runtimeExtraPackExists(file, true));
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /** The atlas entry of one sprite: a vanilla texture that has another name today is read from there and keeps the name the model uses. */
+    static com.google.gson.JsonObject source(ResourceLocation id) {
+        com.google.gson.JsonObject single = new com.google.gson.JsonObject();
+        single.addProperty("type", "single");
+        single.addProperty("resource", id.toString());
+        if (id.getNamespace().equals("minecraft")) {
+            var moved = org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations.renamed("textures/" + id.getPath() + ".png");
+            if (moved != null) {
+                single.addProperty("resource", "minecraft:" + moved.substring("textures/".length(), moved.length() - ".png".length()));
+                single.addProperty("sprite", id.toString());
+            }
+        }
+        return single;
     }
 
     /** Atlas sources for the registered sprites in other folders ({@code single}: the sprite named like its texture file). */
@@ -118,10 +145,7 @@ public final class Sprites1122 {
         }
         for (ResourceLocation id : EXTRA) {
             if (id.equals(FORGE_WHITE)) continue;
-            com.google.gson.JsonObject single = new com.google.gson.JsonObject();
-            single.addProperty("type", "single");
-            single.addProperty("resource", id.toString());
-            sources.add(single);
+            sources.add(source(id));
         }
         atlas.add("sources", sources);
         byte[] bytes = atlas.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);

@@ -83,7 +83,10 @@ class ModApiMismatchTest {
         String message = new LegacyModException(ADDON.mod(), "preInit", error, clash).getMessage();
         assertTrue(message.contains("addon was made for another version of base"), message);
         assertFalse(message.contains("does not implement this legacy API"), message);
-        assertTrue(new LegacyModException(ADDON.mod(), "preInit", error, null).getMessage().contains("does not implement this legacy API"));
+        String alone = new LegacyModException(ADDON.mod(), "preInit", error, null).getMessage();
+        assertTrue(alone.contains("belongs neither to Minecraft nor to Forge"), alone);
+        var ours = at(gone("legacyconnector/v1_12_2/net/minecraft/block/Missing"), IN_ADDON);
+        assertTrue(new LegacyModException(ADDON.mod(), "preInit", ours, null).getMessage().contains("does not implement this legacy API"));
     }
 
     @Test

@@ -31,4 +31,32 @@ class LegacyBiomeLayersTest {
         assertEquals(3, layers.legacyAt(5, 5));
         assertEquals(3, layers.legacyAt(6, 9));
     }
+
+    /** The stack that stands in before the overworld exists may still be drawing when the world type's own takes its place. */
+    @Test
+    void whatAnEarlierStackDrewIsNotKept() {
+        class Same extends GenLayer {
+            private final int id;
+            private Runnable meanwhile = () -> {};
+
+            Same(int id) {
+                super(1);
+                this.id = id;
+            }
+
+            @Override
+            public int[] getInts(int x, int z, int w, int h) {
+                meanwhile.run();
+                int[] out = new int[w * h];
+                java.util.Arrays.fill(out, id);
+                return out;
+            }
+        }
+        var layers = new LegacyBiomeLayers(null, null, 1, Map.of());
+        Same early = new Same(1), own = new Same(9);
+        early.meanwhile = () -> layers.layer = own;
+        layers.layer = early;
+        layers.legacyAt(5, 5);
+        assertEquals(9, layers.legacyAt(5, 5));
+    }
 }

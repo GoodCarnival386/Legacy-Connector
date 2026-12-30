@@ -45,6 +45,13 @@ public final class ShadowOffset1710 {
         return nativeY + CURRENT.get()[0];
     }
 
+    /** The pose for a block's part of a shadow whose source is taken at the block's own height instead of {@code above} it: the part stays where it was. */
+    public static PoseStack.Pose fromBlock(PoseStack.Pose pose, double above) {
+        PoseStack.Pose moved = pose.copy();
+        moved.pose().translate(0.0F, (float) -above, 0.0F);
+        return moved;
+    }
+
     /** The shadow of an entity that is not hosted here, its source moved by {@code shift} (coremod hooks on getShadowSize, CoremodSites.shadowShift). */
     public static void renderShifted(double shift, PoseStack pose, Runnable draw) {
         if (shift == 0.0D || !Double.isFinite(shift)) {

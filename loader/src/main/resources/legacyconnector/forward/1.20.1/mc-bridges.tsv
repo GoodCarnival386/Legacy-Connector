@@ -76,6 +76,8 @@ net/minecraft/world/item/Item	canApplyAtEnchantingTable	(Lnet/minecraft/world/it
 net/minecraft/world/level/block/state/BlockBehaviour	isPathfindable	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z	isPathfindable	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z	0,PathContext1201.level@0,PathContext1201.pos@0,1	-	-
 # --- round 3 batch 7
 # Type interfaces whose codec() became a MapCodec (classes implementing them; lambdas are rewritten in Mc1201Migration.codecLambda)
+net/minecraft/world/level/gameevent/PositionSourceType	codec	()Lcom/mojang/serialization/Codec;	codec	()Lcom/mojang/serialization/MapCodec;	-	self:LateGaps1201.positionSourceMapCodec:LegacyPositionSourceType	-
+net/minecraft/world/level/gameevent/PositionSourceType	codec	()Lcom/mojang/serialization/Codec;	streamCodec	()Lnet/minecraft/network/codec/StreamCodec;	-	self:LateGaps1201.positionSourceStreamCodec:LegacyPositionSourceType	-
 net/minecraft/world/level/levelgen/structure/StructureType	codec	()Lcom/mojang/serialization/Codec;	codec	()Lcom/mojang/serialization/MapCodec;	-	EntityCompat.toMapCodec	-
 net/minecraft/world/level/levelgen/structure/placement/StructurePlacementType	codec	()Lcom/mojang/serialization/Codec;	codec	()Lcom/mojang/serialization/MapCodec;	-	EntityCompat.toMapCodec	-
 net/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorType	codec	()Lcom/mojang/serialization/Codec;	codec	()Lcom/mojang/serialization/MapCodec;	-	EntityCompat.toMapCodec	-
@@ -87,6 +89,12 @@ net/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacerType	code
 net/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProviderType	codec	()Lcom/mojang/serialization/Codec;	codec	()Lcom/mojang/serialization/MapCodec;	-	EntityCompat.toMapCodec	-
 net/minecraft/world/level/levelgen/feature/trunkplacers/TrunkPlacerType	codec	()Lcom/mojang/serialization/Codec;	codec	()Lcom/mojang/serialization/MapCodec;	-	EntityCompat.toMapCodec	-
 net/minecraft/world/level/levelgen/feature/rootplacers/RootPlacerType	codec	()Lcom/mojang/serialization/Codec;	codec	()Lcom/mojang/serialization/MapCodec;	-	EntityCompat.toMapCodec	-
+net/minecraft/world/level/levelgen/structure/pools/StructurePoolElementType	codec	()Lcom/mojang/serialization/Codec;	codec	()Lcom/mojang/serialization/MapCodec;	-	EntityCompat.toMapCodec	-
+net/minecraft/world/level/levelgen/blockpredicates/BlockPredicateType	codec	()Lcom/mojang/serialization/Codec;	codec	()Lcom/mojang/serialization/MapCodec;	-	EntityCompat.toMapCodec	-
+net/minecraft/world/level/levelgen/heightproviders/HeightProviderType	codec	()Lcom/mojang/serialization/Codec;	codec	()Lcom/mojang/serialization/MapCodec;	-	EntityCompat.toMapCodec	-
+net/minecraft/util/valueproviders/IntProviderType	codec	()Lcom/mojang/serialization/Codec;	codec	()Lcom/mojang/serialization/MapCodec;	-	EntityCompat.toMapCodec	-
+net/minecraft/util/valueproviders/FloatProviderType	codec	()Lcom/mojang/serialization/Codec;	codec	()Lcom/mojang/serialization/MapCodec;	-	EntityCompat.toMapCodec	-
+net/minecraft/world/level/levelgen/structure/templatesystem/rule/blockentity/RuleBlockEntityModifierType	codec	()Lcom/mojang/serialization/Codec;	codec	()Lcom/mojang/serialization/MapCodec;	-	EntityCompat.toMapCodec	-
 net/minecraft/world/item/ProjectileWeaponItem	customArrow	(Lnet/minecraft/world/entity/projectile/AbstractArrow;)Lnet/minecraft/world/entity/projectile/AbstractArrow;	customArrow	(Lnet/minecraft/world/entity/projectile/AbstractArrow;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/AbstractArrow;	0	-	-
 # 2026-11-13 ATM 9 gap round: MobEffect.applyEffectTick returns a boolean now (keep the effect running)
 net/minecraft/world/effect/MobEffect	applyEffectTick	(Lnet/minecraft/world/entity/LivingEntity;I)V	applyEffectTick	(Lnet/minecraft/world/entity/LivingEntity;I)Z	-	const:true	-
@@ -362,3 +370,10 @@ net/minecraft/world/level/block/Block	isBed	(Lnet/minecraft/world/level/block/st
 net/minecraft/world/entity/TamableAnimal	reassessTameGoals	()V	applyTamingSideEffects	()V	-	-	-
 # a brain of a mod's own that overrides addActivity (renamed; the calls row renames the callers)
 net/minecraft/world/entity/ai/Brain	addActivity	(Lnet/minecraft/world/entity/schedule/Activity;Lcom/google/common/collect/ImmutableList;Ljava/util/Set;)V	addActivityWithConditions	(Lnet/minecraft/world/entity/schedule/Activity;Lcom/google/common/collect/ImmutableList;Ljava/util/Set;)V	-	-	-
+# ClientPacketListener.registryAccess() returns RegistryAccess$Frozen in 1.21.1: a mod override keeps running (gaps row 49)
+net/minecraft/client/multiplayer/ClientPacketListener	registryAccess	()Lnet/minecraft/core/RegistryAccess;	registryAccess	()Lnet/minecraft/core/RegistryAccess$Frozen;	-	MiddleClientCompat.frozen	-
+# 1.20.1 AbstractClientPlayer skin getters are one getSkin() in 1.21.1: the class is marked, PlayerSkinLegacy1201Mixin asks it (gaps rows 50-53)
+net/minecraft/client/player/AbstractClientPlayer	getSkinTextureLocation	()Lnet/minecraft/resources/ResourceLocation;	-	-	-	mark:LegacySkinTexture1201	-
+net/minecraft/client/player/AbstractClientPlayer	getCloakTextureLocation	()Lnet/minecraft/resources/ResourceLocation;	-	-	-	mark:LegacyCloakTexture1201	-
+net/minecraft/client/player/AbstractClientPlayer	isCapeLoaded	()Z	-	-	-	mark:LegacyCapeLoaded1201	-
+net/minecraft/client/player/AbstractClientPlayer	getModelName	()Ljava/lang/String;	-	-	-	mark:LegacyModelName1201	-

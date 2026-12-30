@@ -58,6 +58,20 @@ class LegacyWindowSheetsTest {
         }
     }
 
+    /** The one sheet of 128 x 128: the 1.20.1 switcher draws from (0, 75) and (26, 75) of it. */
+    @Test
+    void theGameModeSwitchersSmallSheetGetsItsTwoParts() {
+        try (NativeImage sheet = new NativeImage(128, 128, true)) {
+            LegacyWindowSheets.restore(parts("gamemode_switcher"), sheet, name -> marked(26, 26));
+            assertEquals(0xFF000000, sheet.getPixelRGBA(0, 75));
+            assertEquals(0xFF001919, sheet.getPixelRGBA(25, 100));
+            assertEquals(0xFF000000, sheet.getPixelRGBA(26, 75));
+            assertEquals(0xFF001919, sheet.getPixelRGBA(51, 100));
+            assertEquals(0, sheet.getPixelRGBA(52, 75));
+            assertEquals(0, sheet.getPixelRGBA(0, 74));
+        }
+    }
+
     @Test
     void aSheetThatStillHasAPartKeepsIt() {
         try (NativeImage sheet = sheet(1)) {
@@ -87,12 +101,38 @@ class LegacyWindowSheetsTest {
         assertNull(LegacyWindowSheets.of(ResourceLocation.withDefaultNamespace("textures/gui/furnace.png")));
     }
 
+    /** Every sheet in the game's own size, read from its file: a part that lies outside, or a sheet of another size, was never put back. */
+    @Test
+    void everySheetOfTheGameTakesItsParts() throws java.io.IOException {
+        for (String name : LegacyWindowSheets.sheets().keySet()) {
+            String path = "textures/gui/" + (name.equals("book") ? "" : "container/") + name + ".png";
+            List<LegacyWindowSheets.Part> parts = LegacyWindowSheets.of(ResourceLocation.withDefaultNamespace(path));
+            assertNotNull(parts, path);
+            try (var in = net.minecraft.client.Minecraft.class.getResourceAsStream("/assets/minecraft/" + path)) {
+                assertNotNull(in, path);
+                try (NativeImage sheet = NativeImage.read(in)) {
+                    LegacyWindowSheets.restore(parts, sheet, sprite -> marked(200, 200));
+                    for (LegacyWindowSheets.Part part : parts) assertEquals(0xFF000000, sheet.getPixelRGBA(part.x(), part.y()), name + " " + part);
+                }
+            }
+        }
+    }
+
+    /** PageButton of 1.13.2 to 1.20.1: blit(BOOK, x, y, highlighted ? 23 : 0, forward ? 192 : 205, 23, 13). */
+    @Test
+    void theBooksPageArrows() {
+        List<LegacyWindowSheets.Part> arrows = LegacyWindowSheets.of(ResourceLocation.withDefaultNamespace("textures/gui/book.png"));
+        assertEquals(List.of("widget/page_forward 0 192", "widget/page_forward_highlighted 23 192", "widget/page_backward 0 205", "widget/page_backward_highlighted 23 205"),
+                arrows.stream().map(p -> p.sprite() + " " + p.x() + " " + p.y()).toList());
+        assertNull(parts("book"));
+    }
+
     @Test
     void partsStayOnTheirSheetAndApartFromEachOther() {
         LegacyWindowSheets.sheets().forEach((name, parts) -> {
             assertFalse(parts.isEmpty(), name);
             for (LegacyWindowSheets.Part a : parts) {
-                assertTrue(a.x() >= 0 && a.y() >= 0 && a.x() + a.w() <= 256 && a.y() + a.h() <= 256, name + " " + a);
+                assertTrue(a.x() >= 0 && a.y() >= 0 && a.x() + a.w() <= LegacyWindowSheets.size(parts) && a.y() + a.h() <= LegacyWindowSheets.size(parts), name + " " + a);
                 for (LegacyWindowSheets.Part b : parts) {
                     boolean apart = a == b || a.x() + a.w() <= b.x() || b.x() + b.w() <= a.x() || a.y() + a.h() <= b.y() || b.y() + b.h() <= a.y();
                     assertTrue(apart, name + " " + a + " " + b);

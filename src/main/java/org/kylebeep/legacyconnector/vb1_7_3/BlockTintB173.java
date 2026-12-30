@@ -8,8 +8,8 @@ public final class BlockTintB173 {
     private BlockTintB173(){}
     public static boolean hasColor(Block block) {
         try {
-            return block.getClass().getMethod("getColor",int.class).getDeclaringClass()!=Block.class
-                    ||block.getClass().getMethod("getColorMultiplier",BlockView.class,int.class,int.class,int.class).getDeclaringClass()!=Block.class;
+            return org.kylebeep.legacyconnector.util.Declared.publicOwner(block.getClass(), "getColor",int.class)!=Block.class
+                    ||org.kylebeep.legacyconnector.util.Declared.publicOwner(block.getClass(), "getColorMultiplier",BlockView.class,int.class,int.class,int.class)!=Block.class;
         }catch(ReflectiveOperationException e){return false;}
     }
     public static int inventoryColor(Block block,int metadata) {

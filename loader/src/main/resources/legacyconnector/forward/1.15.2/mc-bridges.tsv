@@ -5,6 +5,8 @@
 net/minecraft/client/gui/components/Renderable	render	(IIF)V	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	1,2,3	-	-
 net/minecraft/client/gui/components/AbstractWidget	render	(IIF)V	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	1,2,3	-	-
 net/minecraft/client/gui/components/AbstractWidget	renderButton	(IIF)V	renderButton	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	1,2,3	-	-
+# its render became renderButton (mc-overrides.tsv); other classes of its jar still call render(int, int, float) on it
+net/minecraft/client/gui/components/AbstractWidget	renderButton	(IIF)V	render	(IIF)V	-	-	-
 net/minecraft/client/gui/components/AbstractWidget	renderBg	(Lnet/minecraft/client/Minecraft;II)V	renderBg	(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/Minecraft;II)V	1,2,3	-	-
 net/minecraft/client/gui/components/AbstractWidget	renderToolTip	(II)V	renderToolTip	(Lcom/mojang/blaze3d/vertex/PoseStack;II)V	1,2	-	-
 net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	renderBg	(FII)V	renderBg	(Lcom/mojang/blaze3d/vertex/PoseStack;FII)V	1,2,3	-	-
@@ -24,7 +26,7 @@ net/minecraft/client/renderer/BlockEntityWithoutLevelRenderer	renderByItem	(Lnet
 net/minecraft/client/particle/ParticleProvider	createParticle	(Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/world/level/Level;DDDDDD)Lnet/minecraft/client/particle/Particle;	createParticle	(Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/client/multiplayer/ClientLevel;DDDDDD)Lnet/minecraft/client/particle/Particle;	0,1,2,3,4,5,6,7	-	-
 net/minecraft/client/renderer/block/model/ItemOverrides	resolve	(Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/client/resources/model/BakedModel;	resolve	(Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/client/resources/model/BakedModel;	0,1,2,3	-	-
 net/minecraft/client/renderer/entity/EntityRenderer	renderNameTag	(Lnet/minecraft/world/entity/Entity;Ljava/lang/String;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	renderNameTag	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	0,org/kylebeep/legacyconnector/v1_15_2/migrate/Client1152.nameText@1,2,3,4	-	-
-net/minecraft/client/renderer/entity/EntityRenderer	getBlockLightLevel	(Lnet/minecraft/world/entity/Entity;F)I	getBlockLightLevel	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/BlockPos;)I	0,org/kylebeep/legacyconnector/v1_15_2/migrate/Client1152.partialTick@1	-	-
+net/minecraft/client/renderer/entity/EntityRenderer	getBlockLightLevel	(Lnet/minecraft/world/entity/Entity;F)I	getBlockLightLevel	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/BlockPos;)I	0,org/kylebeep/legacyconnector/v1_15_2/migrate/Client1152.partialTick@0+1	-	-
 net/minecraft/client/resources/sounds/SoundInstance	getX	()F	getX	()D	-	org/kylebeep/legacyconnector/v1_15_2/migrate/Client1152.wide	-
 net/minecraft/client/resources/sounds/SoundInstance	getY	()F	getY	()D	-	org/kylebeep/legacyconnector/v1_15_2/migrate/Client1152.wide	-
 net/minecraft/client/resources/sounds/SoundInstance	getZ	()F	getZ	()D	-	org/kylebeep/legacyconnector/v1_15_2/migrate/Client1152.wide	-

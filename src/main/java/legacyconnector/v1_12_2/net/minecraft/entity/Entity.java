@@ -2017,7 +2017,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (m != null) {
             mcc$positionFromBox();
             try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(m, org.kylebeep.legacyconnector.core.swap.SwapSlot.MOVE)) {
-                m.move(type == null ? net.minecraft.world.entity.MoverType.SELF : type.mcc$modern(), new net.minecraft.world.phys.Vec3(x, y, z));
+                org.kylebeep.legacyconnector.v1_12_2.entity.HostForwards1122.baseMove(this, () ->
+                        m.move(type == null ? net.minecraft.world.entity.MoverType.SELF : type.mcc$modern(), new net.minecraft.world.phys.Vec3(x, y, z)));
             }
             // 1.21's move drops a move of length² <= 1e-7 (about 3e-4 blocks); 1.12 had no such cutoff. Move helpers that ease into their
             // target (speed in proportion to the distance left) never arrive without the last tiny steps and hover forever: apply them
@@ -2980,7 +2981,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     protected boolean canBeRidden(Entity entity) {
-        return true;
+        return mcc$get$rideCooldown(this) <= 0;
     }
 
     protected boolean canFitPassenger(Entity passenger) {
@@ -3465,8 +3466,19 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (m == null || pos == null) return;
         var level = m.level();
         var modernPos = pos.mcc$modern();
-        var state = level.getBlockState(modernPos.above()).is(net.minecraft.world.level.block.Blocks.SNOW)
-                ? level.getBlockState(modernPos.above()) : level.getBlockState(modernPos);
+        boolean snow = level.getBlockState(modernPos.above()).is(net.minecraft.world.level.block.Blocks.SNOW);
+        var state = snow ? level.getBlockState(modernPos.above()) : level.getBlockState(modernPos);
+        if (!snow && block != null) {
+            // a mod may name another block than the one there: the sound is that block's
+            World world = mcc$get$world(this);
+            var here = world.getBlockState(pos);
+            if (here.getBlock() != block) {
+                if (block.getDefaultState().getMaterial().isLiquid()) return;
+                var own = block.getSoundType(here, world, pos, this);
+                playSound(own.getStepSound(), own.getVolume() * 0.15F, own.getPitch());
+                return;
+            }
+        }
         if (state.isAir() || state.liquid()) return;
         var sound = state.getSoundType(level, modernPos, m);
         m.playSound(sound.getStepSound(), sound.getVolume() * 0.15F, sound.getPitch());

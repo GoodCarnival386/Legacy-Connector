@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManager;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
+import org.kylebeep.legacyconnector.client.OwnSpriteUploads;
 import org.kylebeep.legacyconnector.v1_12_2.client.Sprites1122;
 
 /**
@@ -121,7 +122,9 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
             var atlas = Sprites1122.blockAtlas();
             if (atlas != null) atlas.bind(); // anew for each: a sprite may have bound something else
             try {
-                sprite.updateAnimation();
+                var sight = OwnSpriteUploads.sight(sprite, atlas, () -> Sprites1122.modernName(sprite.getIconName()));
+                OwnSpriteUploads.tick(sprite, sight, sprite.getIconWidth(), sprite.getIconHeight(), sprite.getOriginX(), sprite.getOriginY(), sprite::updateAnimation,
+                        p -> TextureUtil.uploadTextureMipmap(p.levels(), p.width(), p.height(), p.x(), p.y(), false, false));
             } catch (RuntimeException | LinkageError e) {
                 listAnimatedSprites.remove(sprite);
                 org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122.report("a sprite redraws itself", e);
@@ -147,6 +150,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
     /** Which sprites redraw themselves, asked once the atlas stands as 1.12.2 asked them. */
     public void mcc$listOwnAnimations() {
         listAnimatedSprites.clear();
+        OwnSpriteUploads.clear();
         for (TextureAtlasSprite sprite : mcc$registeredSprites()) {
             try {
                 if (org.kylebeep.legacyconnector.v1_12_2.client.OwnSpriteTicks1122.own(sprite) && sprite.hasAnimationMetadata()) listAnimatedSprites.add(sprite);
@@ -193,6 +197,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
     public void mcc$stitchPre(Runnable post) {
         synchronized (this) {
             for (TextureAtlasSprite sprite : mapRegisteredSprites.values()) if (!superseded.contains(sprite)) superseded.add(sprite);
+            mapRegisteredSprites.forEach(mapUploadedSprites::remove); // loadTextureAtlas emptied it: a new registration makes a new sprite
             mapRegisteredSprites.clear();
             org.kylebeep.legacyconnector.v1_12_2.client.OwnSpriteTicks1122.clear();
             registeringSprites = true;
@@ -339,6 +344,12 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
     public void mcc$synchronize() {
         var atlas = Sprites1122.blockAtlas();
         if (atlas == null) return;
+        mcc$place(name -> atlas.getSprite(Sprites1122.modernName(name)));
+        mcc$listOwnAnimations();
+    }
+
+    /** Every sprite legacy code holds takes the position of the modern sprite {@code modern} gives for its name; one that has it already is left alone. */
+    public void mcc$place(java.util.function.Function<String, net.minecraft.client.renderer.texture.TextureAtlasSprite> modern) {
         List<TextureAtlasSprite> sprites;
         synchronized (this) {
             sprites = new java.util.ArrayList<>(mapRegisteredSprites.values());
@@ -347,13 +358,17 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
         }
         for (TextureAtlasSprite sprite : sprites) {
             try {
-                sprite.mcc$sync(atlas.getSprite(Sprites1122.modernName(sprite.getIconName())));
+                var place = modern.apply(sprite.getIconName());
+                if (place != null && sprite.mcc$modernIfSynced() != place) sprite.mcc$sync(place);
             } catch (RuntimeException e) {
                 org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122.report("placing a legacy sprite", e);
             }
         }
+        // finishLoading listed every sprite of the atlas here: CodeChickenLib looks through this map for the sprite at a texture position
+        synchronized (this) {
+            mapUploadedSprites.putAll(mapRegisteredSprites);
+        }
         initMissingImage();
-        mcc$listOwnAnimations();
     }
 
     // ---- gap batch (kept together at the end)

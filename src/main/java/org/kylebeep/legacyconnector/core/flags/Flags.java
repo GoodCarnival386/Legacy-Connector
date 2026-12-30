@@ -257,6 +257,7 @@ public enum Flags implements Switch {
     PRESENT_LEGACY_MODS("legacyconnector.presentLegacyMods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the legacy mods and APIs present in the pack."),
     /** Set by the loader: packages of the legacy APIs found in the jars. */
     LEGACY_API_PACKAGES("legacyconnector.legacyApiPackages", Type.STRING, "", Category.INTERNAL, "Set by the loader: packages of the legacy APIs found in the jars."),
+    LEGACY_APIS("legacyconnector.legacyApis", Type.STRING, "", Category.INTERNAL, "Set by the loader: legacy API ids and versions found in the jars."),
     /** Set by the loader: files that list the coremod hook sites. */
     COREMOD_HOOKS("legacyconnector.coremodHooks", Type.STRING, "unset", Category.INTERNAL, "Set by the loader: files that list the coremod hook sites."),
     COREMOD_TRANSFORM_EVIDENCE("legacyconnector.coremodTransformEvidence", Type.PATH, "unset", Category.INTERNAL, "Set by the loader: current-run legacy coremod transform evidence."),

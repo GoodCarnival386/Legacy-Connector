@@ -66,8 +66,14 @@ public final class LegacyModPacks extends AbstractPackResources {
     static PackResources files(java.io.File source) {
         if (source == null) return null;
         try {
-            java.nio.file.Path root = source.isDirectory() ? source.toPath().resolve("assets")
-                    : java.nio.file.FileSystems.newFileSystem(source.toPath(), (ClassLoader) null).getPath("/assets"); // open as long as the game runs
+            java.nio.file.Path root;
+            if (source.isDirectory()) root = source.toPath().resolve("assets");
+            else {
+                // a translated jar may hold the classes only: its files are the original's
+                var files = org.kylebeep.legacyconnector.core.TranslatedJars.unionView(source.toPath());
+                if (files == null) files = java.nio.file.FileSystems.newFileSystem(source.toPath(), (ClassLoader) null);
+                root = files.getPath("/assets"); // open as long as the game runs
+            }
             return org.kylebeep.legacyconnector.core.pack.GameResourcesFolderPack.of(source.getName(), root);
         } catch (IOException | RuntimeException e) {
             LOG.warn("The pack {} a mod added could not be opened: {}", source.getName(), e.toString());

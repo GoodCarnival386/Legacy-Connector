@@ -28,6 +28,17 @@ public final class Items1132 {
     private Items1132() {
     }
 
+    /** Forge 25's {@code ForgeHooks.getGrassSeed(random, fortune)}: a pick of its seed list, whose one entry is wheat (1, with luck up to 2 more per level). */
+    public static ItemStack grassSeed(java.util.Random random, int fortune) {
+        random.nextInt(100); // the pick by weight
+        return new ItemStack(net.minecraft.world.item.Items.WHEAT_SEEDS, 1 + random.nextInt(fortune * 2 + 1));
+    }
+
+    /** {@code EnumDyeColor.func_204271_a(name)}, a colour by its name: white for a name no colour has. */
+    public static net.minecraft.world.item.DyeColor dyeByName(String name) {
+        return net.minecraft.world.item.DyeColor.byName(name, net.minecraft.world.item.DyeColor.WHITE);
+    }
+
     /** {@code Item.func_77621_a}: the block the player looks at within five blocks, with {@code fluids} also a fluid's source; null for none. */
     public static HitResult lookedAt(Item item, Level level, Player player, boolean fluids) {
         Vec3 eye = player.getEyePosition();

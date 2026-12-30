@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
-import legacyconnector.v1_7_10.net.minecraft.init.Items;
+import legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFishHook;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.stats.StatBase;
 import legacyconnector.v1_7_10.net.minecraft.stats.StatList;
@@ -37,26 +37,13 @@ public class FishingHooks {
         }
     }
 
+    @SuppressWarnings("unchecked")
     private static synchronized void ensureDefaults() {
         if (defaults) return;
         defaults = true;
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.leather_boots), 10).setMaxDamagePercent(0.9F));
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.leather), 10));
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.bone), 10));
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.string), 5));
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.fishing_rod), 2).setMaxDamagePercent(0.9F));
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.bowl), 10));
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.stick), 5));
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.dye, 10, 0), 1));
-        junk.add(new WeightedRandomFishable(new ItemStack(Items.rotten_flesh), 10));
-        treasure.add(new WeightedRandomFishable(new ItemStack(Items.bow), 1).setMaxDamagePercent(0.25F).setEnchantable());
-        treasure.add(new WeightedRandomFishable(new ItemStack(Items.fishing_rod), 1).setMaxDamagePercent(0.25F).setEnchantable());
-        treasure.add(new WeightedRandomFishable(new ItemStack(Items.name_tag), 1));
-        treasure.add(new WeightedRandomFishable(new ItemStack(Items.saddle), 1));
-        fish.add(new WeightedRandomFishable(new ItemStack(Items.fish, 1, 0), 60));
-        fish.add(new WeightedRandomFishable(new ItemStack(Items.fish, 1, 1), 25));
-        fish.add(new WeightedRandomFishable(new ItemStack(Items.fish, 1, 2), 2));
-        fish.add(new WeightedRandomFishable(new ItemStack(Items.fish, 1, 3), 13));
+        fish.addAll((List<WeightedRandomFishable>) EntityFishHook.FISH);
+        junk.addAll((List<WeightedRandomFishable>) EntityFishHook.JUNK);
+        treasure.addAll((List<WeightedRandomFishable>) EntityFishHook.VALUABLES);
         DEFAULTS.addAll(junk);
         DEFAULTS.addAll(treasure);
         DEFAULTS.addAll(fish);

@@ -31,7 +31,6 @@ import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ProtoChunk;
-import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -192,8 +191,8 @@ public final class WorldSim {
     }
 
     /** A chunk with the game's biomes and its bare stone, water and air. */
-    ProtoChunk noise(int cx, int cz) {
-        var chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, HEIGHT, registry, null);
+    OldLand.Bare noise(int cx, int cz) {
+        var chunk = new OldLand.Bare(new ChunkPos(cx, cz), HEIGHT, registry);
         chunk.fillBiomesFromNoise(source, random.sampler());
         chunk.setPersistedStatus(ChunkStatus.BIOMES);
         generator.fillFromNoise(Blender.empty(), random, structures, chunk).join();
@@ -277,7 +276,7 @@ public final class WorldSim {
         // the height a structure, a map or distant terrain is told before the land exists
         var ahead = new OldLand.Land(new OldLand.Maker() {
             @Override
-            public net.minecraft.world.level.chunk.ChunkAccess bare(int cx, int cz) {
+            public OldLand.Bare bare(int cx, int cz) {
                 return noise(cx, cz);
             }
 

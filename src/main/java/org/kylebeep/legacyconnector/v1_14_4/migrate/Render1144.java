@@ -43,6 +43,8 @@ public final class Render1144 {
         if (!(renderer instanceof OldBlockEntityRenderer old)) return;
         int before = Render1144.light;
         Render1144.light = light;
+        GameState1144 game = queuedIn;
+        if (game == null) queuedIn = GameState1144.now();
         Render1165.pushMatrix();
         try {
             Render1165.multMatrix(pose.last().pose());
@@ -50,6 +52,7 @@ public final class Render1144 {
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(renderer.getClass().getName())) LOG.error("1.14.4 block entity renderer {} failed (logged once)", renderer.getClass().getName(), e);
         } finally {
+            queuedIn = game;
             Render1144.light = before;
             Render1165.popMatrix();
         }
@@ -73,7 +76,11 @@ public final class Render1144 {
     }
 
     /** The 1.15 arguments of the entity render running now on this thread, for the old method's super call ({@link #superEntityRender}). */
-    private record EntityPass(MultiBufferSource buffers, int light, org.joml.Matrix4f base) {}
+    private record EntityPass(MultiBufferSource buffers, int light, GameState1144 from) {
+        org.joml.Matrix4f base() {
+            return from.modelView();
+        }
+    }
 
     private static final ThreadLocal<EntityPass> ENTITY_PASS = new ThreadLocal<>();
 
@@ -131,7 +138,7 @@ public final class Render1144 {
         EntityPass outer = ENTITY_PASS.get();
         int before = Render1144.light;
         Render1144.light = light;
-        ENTITY_PASS.set(new EntityPass(buffers, light, new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix())));
+        ENTITY_PASS.set(new EntityPass(buffers, light, GameState1144.now()));
         Render1165.pushMatrix();
         try {
             Render1165.multMatrix(pose.last().pose());
@@ -185,14 +192,13 @@ public final class Render1144 {
      */
     static void posed(Object renderer, PoseStack pose, MultiBufferSource buffers, int light, Runnable old) {
         EntityPass outer = ENTITY_PASS.get();
-        org.joml.Matrix4f now = new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
-        org.joml.Matrix4f base = outer != null ? outer.base() : now;
+        GameState1144 from = outer != null ? outer.from() : GameState1144.now();
         int before = Render1144.light;
         Render1144.light = light;
-        ENTITY_PASS.set(new EntityPass(buffers, light, base));
+        ENTITY_PASS.set(new EntityPass(buffers, light, from));
         Render1165.pushMatrix();
         try {
-            if (outer != null) Render1165.multMatrix(new org.joml.Matrix4f(now).invert().mul(base));
+            if (outer != null) Render1165.multMatrix(new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).invert().mul(outer.base()));
             Render1165.multMatrix(pose.last().pose());
             WorldGl1144.run(old);
         } catch (RuntimeException | LinkageError e) {
@@ -239,13 +245,27 @@ public final class Render1144 {
     static void immediate(java.util.function.Consumer<MultiBufferSource> draw) {
         MultiBufferSource.BufferSource buffers = net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource();
         EntityPass outer = ENTITY_PASS.get();
-        ENTITY_PASS.set(new EntityPass(buffers, light, new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix())));
+        drawQueued(buffers, outer != null ? outer.from() : queuedIn, Render1144::flush);
+        ENTITY_PASS.set(new EntityPass(buffers, light, GameState1144.now()));
         try {
             WorldGl1144.kept(() -> draw.accept(buffers));
             flush(buffers);
         } finally {
             ENTITY_PASS.set(outer);
         }
+    }
+
+    /** What the game's batches are drawn in while a 1.14.4 block entity or item renderer runs with a matrix and state of its own; null outside of one. */
+    private static GameState1144 queuedIn;
+
+    /**
+     * Draws what the game put into the shared buffers before a mod draws through them: it was made for the matrix and the fog of {@code game}, and the flush
+     * after the mod's drawing would draw it in the mod's (beds left the picture when a totem's beam was drawn, item frames when such an item was in them). 1.14 had drawn it by then, too.
+     * With nothing waiting, or with nothing changed, there is nothing to do.
+     */
+    static void drawQueued(MultiBufferSource.BufferSource buffers, GameState1144 game, java.util.function.Consumer<MultiBufferSource.BufferSource> flush) {
+        if (game == null || org.kylebeep.legacyconnector.core.client.PendingBatches.nothingStarted(buffers) || game.isNow()) return;
+        game.run(() -> flush.accept(buffers));
     }
 
     /**
@@ -343,6 +363,8 @@ public final class Render1144 {
         int before = Render1144.light;
         Render1144.light = light;
         ITEM_PASS.set(new ItemPass(context, pose, buffers, light, overlay));
+        GameState1144 game = queuedIn;
+        if (game == null) queuedIn = GameState1144.now();
         Render1165.pushMatrix();
         try {
             Render1165.multMatrix(pose.last().pose());
@@ -354,6 +376,7 @@ public final class Render1144 {
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(renderer.getClass().getName())) LOG.error("1.14.4 item renderer {} failed (logged once)", renderer.getClass().getName(), e);
         } finally {
+            queuedIn = game;
             Render1165.popMatrix();
             ITEM_PASS.set(outer);
             Render1144.light = before;

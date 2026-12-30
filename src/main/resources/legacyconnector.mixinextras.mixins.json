@@ -26,7 +26,9 @@
     "MultiNeighbourUpdateEdgeMixin",
     "MultiNoiseBiomeSourceLegacyBiomeMixin",
     "OutputSignalEdgeMixin",
+    "OtherSurfaces1165Mixin",
     "OverworldSurface1165Mixin",
+    "ServerLevelTypeNameMixin",
     "ShapeUpdateEdgeMixin",
     "SimpleNeighbourUpdateEdgeMixin",
     "PlacedStackNewItemMixin",
@@ -42,6 +44,7 @@
     "FabricGameTestGeneratorMixin"
   ],
   "client": [
+    "BakedLightOwnMixin",
     "FallingDustColor1122Mixin",
     "FramedLegacyMapMixin",
     "GlintOfItemsInOrderMixin",

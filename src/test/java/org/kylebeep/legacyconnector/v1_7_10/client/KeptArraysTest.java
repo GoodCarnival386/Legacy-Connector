@@ -89,13 +89,31 @@ class KeptArraysTest {
     @Test
     void otherCurrentTextureCoordinatesEndTheCopies() {
         KeptArrays.Kept kept = KeptArrays.kept(call(), 1);
-        kept.at(0.25, 0.5);
+        kept.at(0.25, 0.5, 1);
         assertTrue(kept.changed);
         kept.changed = false;
-        kept.at(0.25, 0.5);
+        kept.at(0.25, 0.5, 1);
         assertFalse(kept.changed);
-        kept.at(0.25, 0.75);
+        kept.at(0.25, 0.75, 1);
         assertTrue(kept.changed);
+        kept.changed = false;
+        kept.at(0.25, 0.75, 2);
+        assertTrue(kept.changed, "glTexCoord4 with another q");
+    }
+
+    /** Arrays a draw reads and a call does not name: kept, their next contents were never seen. */
+    @Test
+    void edgeFogAndSecondaryColourArraysAreWrittenOut() {
+        for (int array : new int[] {ClientArrays.EDGE_FLAG_ARRAY, ClientArrays.FOG_COORD_ARRAY, ClientArrays.SECONDARY_COLOR_ARRAY}) {
+            assertNotNull(call());
+            ClientArrays.enable(array, true);
+            try {
+                assertNull(call(), "array " + Integer.toHexString(array));
+            } finally {
+                ClientArrays.enable(array, false);
+            }
+        }
+        assertNotNull(call());
     }
 
     @Test

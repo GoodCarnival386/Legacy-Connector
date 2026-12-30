@@ -1144,6 +1144,9 @@ a method with the same local slots for what the patch reads, a row of `coremod-t
 script names them, then the 1.21.1 owner, name, descriptor) moves the patch there: the guard rewrites the target before it checks the slots, logs
 "legacy coremod patch ... moved to ...", and still skips a patch whose slots do not fit. LibX 1.18.2 stores the world seed at the end of
 `WorldGenSettings(seed, ...)`; 1.19.3 moved the seed to `WorldOptions(seed, ...)`, slot 1 in both (client scenario `libxseed1182`).
+When the slots differ but the patch only hooks one thing, a 7th column names an adapter of the guard: it runs the patch on a small copy of the old method, takes
+the static hook the patch added there, and calls that hook at the same point of the 1.21.1 method. `jigsaw-elements` does so for a hook asked for each building
+of a village pool (1.14.4 and 1.15.2 mods that allow a building once per village). A patch that adds anything else is skipped and logged.
 
 **World data after loading (2026-12-24).** A 1.19.2 script may patch `WorldLoader.load` where it calls `WorldDataSupplier.get` for a pair of world data and
 registries (SandBox adds its template pool extensions there). 1.21.1 returns one object and keeps the registries in layers, so the guard gives the patch the pair

@@ -33,6 +33,8 @@ public class BiomeDictionary {
 
     /** Sorted sets, not EnumSets: mods add types later, and an EnumSet made before that cannot be read once it holds one. */
     private static final Map<BiomeGenBase, SortedSet<Type>> TYPES = new HashMap<>();
+    /** The biomes of each type in the order they got it, which is the order Forge answers them in: a mod that draws one draws the same in every start. */
+    private static final Map<Type, java.util.Set<BiomeGenBase>> BY_TYPE = new HashMap<>();
 
     static {
         registerVanilla();
@@ -42,17 +44,21 @@ public class BiomeDictionary {
         if (biome == null) return false;
         SortedSet<Type> set = TYPES.computeIfAbsent(biome, b -> new TreeSet<>());
         for (Type t : types) {
-            set.add(t);
-            set.addAll(t.subTags);
+            mcc$type(biome, set, t);
+            for (Type sub : t.subTags) mcc$type(biome, set, sub);
         }
         return true;
     }
 
+    private static void mcc$type(BiomeGenBase biome, SortedSet<Type> set, Type type) {
+        set.add(type);
+        BY_TYPE.computeIfAbsent(type, t -> new java.util.LinkedHashSet<>()).add(biome);
+    }
+
     public static synchronized BiomeGenBase[] getBiomesForType(Type type) {
-        List<BiomeGenBase> out = new ArrayList<>();
-        TYPES.forEach((b, set) -> {
-            if (has(set, type)) out.add(b);
-        });
+        if (type == null) return new BiomeGenBase[0];
+        java.util.Set<BiomeGenBase> out = new java.util.LinkedHashSet<>(BY_TYPE.getOrDefault(type, java.util.Set.of()));
+        for (Type sub : type.subTags) out.addAll(BY_TYPE.getOrDefault(sub, java.util.Set.of())); // see has
         return out.toArray(new BiomeGenBase[0]);
     }
 

@@ -56,7 +56,8 @@ final class AccessorNames1201 {
         return null;
     }
 
-    private static AnnotationNode annotation(MethodNode m) {
+    /** The {@code @Accessor} or {@code @Invoker} of a method, null without one. */
+    static AnnotationNode annotation(MethodNode m) {
         for (String kind : new String[] {"Accessor;", "Invoker;"}) {
             AnnotationNode a = Mixin1201.find(m.invisibleAnnotations, GEN + kind);
             if (a == null) a = Mixin1201.find(m.visibleAnnotations, GEN + kind);
@@ -65,12 +66,14 @@ final class AccessorNames1201 {
         return null;
     }
 
-    private static String value(AnnotationNode a) {
+    /** The member the annotation names, null when it names none. */
+    static String value(AnnotationNode a) {
         if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String s && !s.isEmpty()) return s;
         return null;
     }
 
-    private static String member(MethodNode m, AnnotationNode a) {
+    /** The member Mixin reads off the method's name. */
+    static String member(MethodNode m, AnnotationNode a) {
         return a.desc.endsWith("/Accessor;") ? Mixin1201.accessorTargetName(m.name) : Mixin1201.invokerTargetName(m.name);
     }
 

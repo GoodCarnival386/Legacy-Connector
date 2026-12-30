@@ -140,7 +140,7 @@ public class CreativeTabs {
     }
 
     public boolean hasSearchBar() {
-        return false;
+        return this == SEARCH;
     }
 
     /**
