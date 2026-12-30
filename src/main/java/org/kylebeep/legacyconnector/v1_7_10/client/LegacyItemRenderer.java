@@ -136,6 +136,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
         pose.pushPose();
         int outer = RenderContext.saveCull();
         RenderContext.beginItem(pose, buffers, light, overlay);
+        Runnable unblend = null;
         try {
             RenderContext.setCull(culls(context, view, (outer & 1) != 0));
             // 1.7.10's RenderItem / ItemRenderer bound the stack's sprite sheet (blocks or items atlas) before calling an IItemRenderer, so
@@ -160,6 +161,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             Object[] data;
             boolean flatInventory = false;
             if (drawnByCoremod(type, view, stack, context, pose)) return;
+            unblend = beginBlockBlend(context, blockPass(view), type == ItemRenderType.ENTITY && drawnAsBlock(renderer, view));
             boolean inHand = false; // the pose is 1.7.10's hand: Forge's renderEquippedItem goes on from there
             switch (type) {
                 case INVENTORY -> {
@@ -220,6 +222,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             // a broken legacy renderer must not take the inventory down
             logOnce(renderer.getClass().getName(), e);
         } finally {
+            if (unblend != null) unblend.run();
             RenderContext.setFlatSlot(null);
             RenderContext.restoreCull(outer); // an item drawn inside a legacy screen or tile renderer leaves its state alone
             RenderContext.endItem();
@@ -228,6 +231,41 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
         }
         } finally {
             RenderContext.releaseItemLock(itemLock);
+        }
+    }
+
+    /**
+     * Blending as 1.7.10 had it when the IItemRenderer of a see-through block started: {@code ItemRenderer.renderItem} switched it on for
+     * what is held or worn, {@code ForgeHooksClient.renderEntityItem} for a dropped or framed one it drew as a block (with the alpha test
+     * at 0.1). Slots and legacy code's own draws are not touched. Returns what puts the caller's blending back, null when nothing changed.
+     */
+    static Runnable beginBlockBlend(ItemDisplayContext context, int blockRenderPass, boolean asBlock) {
+        boolean dropped = context == ItemDisplayContext.GROUND || context == ItemDisplayContext.FIXED;
+        boolean on = switch (context) {
+            case THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND, FIRST_PERSON_LEFT_HAND, FIRST_PERSON_RIGHT_HAND, HEAD -> blockRenderPass != 0;
+            case GROUND, FIXED -> blockRenderPass > 0 && asBlock;
+            default -> false;
+        };
+        if (!on) return null;
+        boolean blend = RenderContext.blendEnabled();
+        int src = RenderContext.blendSrc(), dst = RenderContext.blendDst();
+        if (dropped) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glAlphaFunc(516, 0.1F);
+        RenderContext.setBlend(true);
+        RenderContext.setBlendFunc(770, 771, 1, 0);
+        return () -> {
+            RenderContext.setBlend(blend);
+            RenderContext.setBlendFunc(src, dst);
+        };
+    }
+
+    /** What makes {@code renderEntityItem} draw a dropped item as a block: the renderer asks for it, or the block is a 3D one. */
+    private static boolean drawnAsBlock(IItemRenderer renderer, ItemStack view) {
+        if (helper(renderer, ItemRenderType.ENTITY, view, ItemRendererHelper.BLOCK_3D)) return true;
+        try {
+            var block = legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(view.getItem());
+            return block != null && RenderBlocks.renderItemIn3d(block.getRenderType());
+        } catch (RuntimeException | LinkageError e) {
+            return false;
         }
     }
 
@@ -378,14 +416,17 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     private static boolean culls(ItemDisplayContext context, ItemStack view, boolean outer) {
-        int pass = 0;
+        return culls(context, blockPass(view), outer);
+    }
+
+    private static int blockPass(ItemStack view) {
         try {
             var block = legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(view.getItem());
-            if (block != null) pass = block.getRenderBlockPass();
+            if (block != null) return block.getRenderBlockPass();
         } catch (RuntimeException | LinkageError e) {
             logOnce(view.getItem().getClass().getName() + "#pass", e);
         }
-        return culls(context, pass, outer);
+        return 0;
     }
 
     /** A block drawn by an ISimpleBlockRenderingHandler, in inventories/hands/drops (3D handlers only). */

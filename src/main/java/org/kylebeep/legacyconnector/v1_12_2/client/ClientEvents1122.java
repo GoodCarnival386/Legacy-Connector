@@ -1019,12 +1019,19 @@ public final class ClientEvents1122 {
         if (itemFrameRenderer == null) itemFrameRenderer = new legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderItemFrame(legacyMc().getRenderManager(),
                 legacyMc().getRenderItem());
         org.kylebeep.legacyconnector.client.ItemFrames.drawFrame(e.getMultiBufferSource());
-        RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        beginItemFrame(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight());
         try {
             if (post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.RenderItemInFrameEvent(frame, itemFrameRenderer), "item frame")) e.setCanceled(true);
         } finally {
             RenderContext.end();
         }
+    }
+
+    /** The context of {@code RenderItemInFrameEvent}: 1.12's RenderItemFrame had bound the block atlas and switched lighting off before it. */
+    static void beginItemFrame(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        RenderContext.beginWorld(pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        RenderContext.setLighting(false);
+        RenderContext.bindTexture(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);
     }
 
     // ---------------------------------------------------------------- view
