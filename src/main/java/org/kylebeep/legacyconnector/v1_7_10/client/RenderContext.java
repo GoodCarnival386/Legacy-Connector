@@ -156,6 +156,8 @@ public final class RenderContext {
         int bakeColor;
         /** While a list is baked: something was turned towards the camera, which is another one at the next call. */
         boolean bakeFacing;
+        /** While a list is baked: it set something of its own that no {@link BakeState} holds (see {@link #unkept}). */
+        boolean bakeOwn;
         boolean bakeColorDep;
         /** While a display list is baked: the light directions in the list's own space, and whether a colour was made for them ({@link LitTint}). */
         org.joml.Vector3f[] bakeLights;
@@ -2736,6 +2738,7 @@ public final class RenderContext {
         // a legacy HUD handler runs: where it draws (client HudLayout keeps such overlays apart)
         if (org.kylebeep.legacyconnector.client.hud.HudLayout.measuring && s.capture == null && gui(s) != null) {
             org.kylebeep.legacyconnector.client.hud.HudLayout.markQuad(p.last().pose(), v0, v1, v2, v3);
+            if (s.texture2d) org.kylebeep.legacyconnector.client.hud.HudLayout.markTexture(p.last().pose(), s.texture, v0, v2);
         }
         Capture capture = s.capture;
         if (capture != null) {
@@ -2993,7 +2996,11 @@ public final class RenderContext {
             boolean depthTest, int depthFunc, boolean depthWrite, int colorWrite, boolean lighting, boolean alphaTest, int alphaFunc, float alphaRef, float r, float g, float b, float a,
             int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, boolean startCulled, boolean cullSet, int cullFace, int frontFace, boolean flat, boolean smooth,
             boolean scissor, int[] scissorBox, int[] viewport, int clipMask, float[][] clipPlanes, float lineWidth,
-            boolean lineStipple, int stippleFactor, int stipplePattern, boolean logic, int logicOp, boolean rescaleNormal) {}
+            boolean lineStipple, int stippleFactor, int stipplePattern, boolean logic, int logicOp, boolean rescaleNormal,
+            boolean colorSum, float[] secondary, boolean polygonStipple, int[] stippleRows, float[] rasterAt, float[] rasterColour,
+            boolean rasterValid, float zoomX, float zoomY, boolean fogCoord, boolean colorMaterial, int colorMaterialMode,
+            PixelTransfer.Modes pixels, Evaluators.Saved evaluators, float fogAt, boolean edge, Buffers buffers,
+            int polygonFront, int polygonBack) {}
 
     /**
      * The buffers read from (GL_PIXEL_MODE_BIT) and drawn to (GL_COLOR_BUFFER_BIT) as they were before the code after a push chose others. They are asked for only
@@ -3097,7 +3104,13 @@ public final class RenderContext {
                 gl && (mask & GL_VIEWPORT_BIT) != 0 ? viewport() : null,
                 // user clip planes: their enables are GL_ENABLE_BIT and GL_TRANSFORM_BIT state, the planes GL_TRANSFORM_BIT state
                 s.clipMask, (mask & GL_TRANSFORM_BIT) != 0 ? copyPlanes(s.clipPlanes) : null, s.lineWidth,
-                s.lineStipple, s.stippleFactor, s.stipplePattern, s.logic, s.logicOp, s.rescaleNormal));
+                s.lineStipple, s.stippleFactor, s.stipplePattern, s.logic, s.logicOp, s.rescaleNormal,
+                s.colorSum, (mask & GL_CURRENT_BIT) != 0 ? s.secondary.clone() : null, s.polygonStipple, (mask & GL_POLYGON_STIPPLE_BIT) != 0 ? s.stippleRows.clone() : null,
+                (mask & GL_CURRENT_BIT) != 0 ? PixelDraws.position() : null, (mask & GL_CURRENT_BIT) != 0 ? PixelDraws.colour() : null, PixelDraws.get(0x0B08) != 0, PixelDraws.get(0x0D16), PixelDraws.get(0x0D17), s.fogCoord,
+                org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterial(), org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterialMode(),
+                (mask & GL_PIXEL_MODE_BIT) != 0 ? PixelTransfer.modes() : null,
+                (mask & (GL_ENABLE_BIT | GL_EVAL_BIT)) != 0 ? Evaluators.modes() : null, s.fogAt, s.immediate.edge(),
+                (mask & (GL_COLOR_BUFFER_BIT | GL_PIXEL_MODE_BIT)) != 0 ? new Buffers() : null, s.polygonFront, s.polygonBack));
     }
 
     private static float[][] copyPlanes(float[][] planes) {
@@ -3715,6 +3728,7 @@ public final class RenderContext {
         s.frames.push(f);
         s.bakeColor = 1;
         s.bakeFacing = false;
+        s.bakeOwn = false;
         s.bakeColorDep = false;
         s.bakeProj = slot == null && projected(s) ? texProj(s, pose) : null;
         s.bakeProjLost = false;

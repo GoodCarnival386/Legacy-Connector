@@ -330,7 +330,7 @@ public class GL11 extends GL11Guard {
             case 3553: case 2896: case 3008: case 2912: case 2852: case 3058: case 2977: case 32826: case 2903: case 3552: case 3168: case 3169: case 3170: case 3171: case 0x8458: case GL_POLYGON_STIPPLE:
                 return true;
             default:
-                return (pname >= 0x4000 && pname <= 0x4007) || (pname >= 0x3000 && pname <= 0x3005) || Evaluators.owns(pname);
+                return (pname >= 0x4000 && pname <= 0x4007) || (pname >= 0x3000 && pname <= 0x3005) || (pname >= 0x8074 && pname <= 0x8079) || pname == 0x8457 || pname == 0x845E || Evaluators.owns(pname);
         }
     }
 
@@ -346,6 +346,8 @@ public class GL11 extends GL11Guard {
             case GL_POLYGON_STIPPLE: return RenderContext.mcc$polygonStipple();
             case 3058: return RenderContext.logic(); // a drawn type leaves the real one off
             case 3168: case 3169: case 3170: case 3171: return RenderContext.mcc$texGenEnabled(cap - 3168); // GL_TEXTURE_GEN_S..Q
+            case 0x8074: case 0x8075: case 0x8076: case 0x8077: case 0x8078: case 0x8079: case 0x8457: case 0x845E: // GL_VERTEX_ARRAY .. GL_EDGE_FLAG_ARRAY, fog, secondary colour
+                return org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.isEnabled(cap);
             case 2977: case 3552:
                 return false;
             default:
@@ -845,8 +847,10 @@ public class GL11 extends GL11Guard {
      * array of a glDrawElements: CustomOreGen's wireframes took the last vertex's colour for a whole batch and came out banded).
      */
     private static void mcc$color(float r, float g, float b, float a) {
+        var immediate = RenderContext.immediate();
+        if (immediate.isDrawing()) immediate.keepColors(); // glVertex took the colour current then, not the one of glEnd
         // what is batched was drawn with the material of the colour before
-        if (org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterial() && !RenderContext.immediate().isDrawing())
+        else if (org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterial())
             org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.stateAboutToChange();
         RenderContext.color(r, g, b, a);
         if (immediate.isDrawing()) immediate.color(r, g, b, a);
@@ -1451,6 +1455,18 @@ public class GL11 extends GL11Guard {
         org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.drawElements(mode, indices, type, ARRAYS);
     }
 
+    /** {@code count} indices from the buffer's position on, whatever follows them in it. */
+    public static void glDrawElements(int mode, int count, int type, java.nio.ByteBuffer indices) {
+        // LWJGL 2 only asked for as many bytes as there are indices
+        if (indices.remaining() < count) {
+            throw new IllegalArgumentException("Number of remaining buffer elements is " + indices.remaining() + ", must be at least " + count);
+        }
+        int width = type == 0x1405 ? 4 : type == 0x1403 ? 2 : 1;
+        java.nio.ByteBuffer used = indices.duplicate().order(indices.order());
+        used.limit(Math.min(used.limit(), used.position() + count * width));
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.drawElements(mode, used, type, ARRAYS);
+    }
+
     public static void glDrawElements(int mode, int count, int type, long offset) {
         org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.drawElements(mode, count, type, offset, ARRAYS);
     }
@@ -1563,13 +1579,6 @@ public class GL11 extends GL11Guard {
 
     public static void glArrayElement(int index) {
         org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.element(index, ARRAYS);
-    }
-
-    public static void glDrawElements(int mode, int count, int type, java.nio.ByteBuffer indices) {
-        int width = type == GL_UNSIGNED_INT ? 4 : type == GL_UNSIGNED_SHORT ? 2 : 1;
-        java.nio.ByteBuffer part = indices.duplicate().order(indices.order());
-        part.limit(Math.min(part.limit(), part.position() + count * width));
-        glDrawElements(mode, type, part);
     }
 
     public static java.nio.ByteBuffer glGetPointer(int pname, long size) {
