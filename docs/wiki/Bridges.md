@@ -328,7 +328,8 @@ translated in place) meet through that modern object. One copy of a mod serves t
   all of the members exist, that mod counts as loaded for the
   version: `Loader.isModLoaded`, `@Optional` and integrations run. If the API was rewritten between the versions, the mod stays absent
   for that version, as before, and the log names one missing member. The same holds for a class in the other mod's own package that no installed
-  jar has (Guide-API 1.7.10's `EntryUniText`, gone in 1.12.2). A rewritten API needs an adapter in `compat/` that feeds the
+  jar has (Guide-API 1.7.10's `EntryUniText`, gone in 1.12.2). A method the translation takes out because its signature names a class that
+  exists nowhere (a handler for an event the other mod dropped) does not count (`transform/StrippedAhead`). A rewritten API needs an adapter in `compat/` that feeds the
   other version's registry (Tinkers' Construct 1.12.2 add-ons on 1.7.10 Tinkers is one, see `compat/tinkers/Tinkers1122On1710`). The
   result is cached in `.legacyconnector/cache/cross-version-fit.txt` and reaches the runtime as `legacyconnector.crossVersionMods`.
 - **Optional interfaces of a mod hosted in another version.** An `@Optional.Interface` stays on a class when only another version's jar holds
