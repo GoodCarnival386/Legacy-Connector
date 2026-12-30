@@ -1,0 +1,45 @@
+package org.kylebeep.legacyconnector.loader;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.kylebeep.legacyconnector.loader.StandInArchives.cls;
+import static org.kylebeep.legacyconnector.loader.StandInArchives.text;
+import static org.kylebeep.legacyconnector.loader.StandInArchives.write;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Which left-out files are shown on screen ({@link RefusedFiles}). */
+class RefusedFilesTest {
+    @Test
+    void aDroppedDownloadIsToldAndWhatAPackHoldsOnPurposeIsNot(@TempDir Path dir) throws IOException {
+        String noCode = "it has no code and no mod metadata, so it is not a mod";
+        String code = "it has code, but nothing in it is a Forge or ModLoader mod Legacy Connector recognises";
+        Path download = write(dir.resolve("tool.zip"), Map.of("readme.txt", text("copy into minecraft.jar")));
+        Path zipWithCode = write(dir.resolve("patch.zip"), Map.of("x/A.class", cls("x/A", "java/lang/Object")));
+        Path pack = write(dir.resolve("textures.zip"), Map.of("pack.mcmeta", text("{}"), "assets/a/b.png", new byte[0]));
+        Path jar = write(dir.resolve("lib.jar"), Map.of("x/A.class", cls("x/A", "java/lang/Object")));
+        assertTrue(RefusedFiles.worthTelling(download, download, false, noCode));
+        assertTrue(RefusedFiles.worthTelling(zipWithCode, zipWithCode, false, code));
+        assertTrue(RefusedFiles.worthTelling(download, jar, false, code), "the player dropped in a .zip, whatever was unpacked from it");
+        assertFalse(RefusedFiles.worthTelling(pack, pack, false, noCode), "a resource pack");
+        assertFalse(RefusedFiles.worthTelling(jar, jar, false, code), "NeoForge or another loader speaks for a jar of mods/");
+        assertTrue(RefusedFiles.worthTelling(jar, jar, true, code), "nothing else reads a version folder");
+        assertFalse(RefusedFiles.worthTelling(zipWithCode, zipWithCode, false, "a Forge or FML distribution, not a mod; Legacy Connector stands in for it"));
+    }
+
+    @Test
+    void theScreenNamesTheFilesAndStaysShort() {
+        List<String> lines = new ArrayList<>();
+        for (int i = 0; i < 11; i++) lines.add("file" + i + ".zip: reason " + i);
+        String text = RefusedFiles.screenText(lines);
+        assertTrue(text.contains("did not load 11 file(s)") && text.contains("file0.zip: reason 0") && text.contains("and 3 more"), text);
+        assertFalse(text.contains("file10.zip"), text);
+        assertTrue(text.contains("logs/legacyconnector-report.txt"), text);
+    }
+}
