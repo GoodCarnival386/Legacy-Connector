@@ -2,12 +2,17 @@ package org.kylebeep.legacyconnector.loader.transform;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodTooLargeException;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -38,8 +43,10 @@ import org.objectweb.asm.tree.analysis.Frame;
  * <li>a computed frame types a variable by its values, javac by its declaration: {@code LevelAccessor l = client ? mc.level : level} got the frame type Level;</li>
  * <li>a bound reference ({@code mc.player::hasEffect}) whose method became a static helper captures the helper's parameter type, not LocalPlayer.</li>
  * </ul>
- * The frame says Object there, and a {@code CHECKCAST} names the expected type where a value is used: neither loads anything when the class is linked. The cast
- * never fails: the verifier accepted the value for that class before.
+ * The frame says Object there, and a {@code CHECKCAST} names the expected type where a value is used: neither loads anything when the class is linked. A cast
+ * asks more than the verifier did: the value must have the type (the verifier lets any object pass as an interface), and the class must be accessible from
+ * here (a package-private parameter type may be given a public subclass). It is written only where both are known; otherwise the code stays as it is, and a note
+ * says so.
  */
 final class ClientClassLinks1201 {
     private static final String OBJECT = "java/lang/Object";
@@ -51,6 +58,9 @@ final class ClientClassLinks1201 {
 
         /** Whether it is an interface; null when unknown. */
         Boolean isInterface(String name);
+
+        /** Whether a class of another package may name it; null when unknown. */
+        Boolean isPublic(String name);
 
         boolean isSubclassOf(String name, String ancestor);
     }
@@ -66,7 +76,14 @@ final class ClientClassLinks1201 {
 
             @Override
             public Boolean isInterface(String name) {
-                return h.exactInterface(name);
+                Class<?> jdk = jdk(name);
+                return jdk != null ? Boolean.valueOf(jdk.isInterface()) : h.exactInterface(name);
+            }
+
+            @Override
+            public Boolean isPublic(String name) {
+                Class<?> jdk = jdk(name);
+                return jdk != null ? Boolean.valueOf(java.lang.reflect.Modifier.isPublic(jdk.getModifiers())) : h.exactPublic(name);
             }
 
             @Override
@@ -76,27 +93,71 @@ final class ClientClassLinks1201 {
         };
     }
 
+    private static Class<?> jdk(String name) {
+        if (!name.startsWith("java/")) return null;
+        try {
+            return Class.forName(name.replace('/', '.'), false, ClassLoader.getPlatformClassLoader());
+        } catch (ClassNotFoundException | LinkageError e) {
+            return null;
+        }
+    }
+
     static boolean isClientClass(String name) {
         return name.startsWith("net/minecraft/client/") || name.startsWith("com/mojang/blaze3d/") || name.startsWith("com/mojang/realmsclient/");
     }
 
-    /** The class without the avoidable checks; the same array when it has none. */
-    static byte[] free(byte[] bytes, Classes classes) {
+    /** The class without the avoidable checks; the same array when it has none. A method that cannot be repaired stays as it was and is named in a note. */
+    static byte[] free(byte[] bytes, Classes classes, Consumer<String> notes) {
         if (!namesClientClass(bytes)) return bytes;
         ClassReader reader = new ClassReader(bytes);
-        ClassNode node = new ClassNode();
-        try {
-            // a client class itself: a dedicated server never links it
-            if (classes.needsClient(reader.getSuperName())) return bytes;
-            reader.accept(node, ClassReader.EXPAND_FRAMES);
-            boolean changed = false;
-            for (MethodNode m : node.methods) if (m.instructions.size() > 0) changed |= new Body(node.name, m, classes).free();
-            if (!changed) return bytes;
+        // before Java 6 there are no frames, and the old verifier infers the types; a client class itself is never linked by a dedicated server
+        if (reader.readUnsignedShort(6) < Opcodes.V1_6 || classes.needsClient(reader.getSuperName())) return bytes;
+        ClassNode node = new ClassNode(), before = new ClassNode();
+        reader.accept(node, ClassReader.EXPAND_FRAMES);
+        Set<Integer> changed = new HashSet<>();
+        for (int i = 0; i < node.methods.size(); i++) {
+            MethodNode m = node.methods.get(i);
+            if (m.instructions.size() == 0) continue;
+            Set<String> kept = new LinkedHashSet<>();
+            try {
+                if (new Body(node.name, m, classes, kept).free()) changed.add(i);
+            } catch (AnalyzerException | RuntimeException e) {
+                kept.clear();
+                kept.add(e instanceof GivenUp ? e.getMessage() : e.toString());
+                restore(node, before, reader, i);
+            }
+            if (!kept.isEmpty()) note(notes, node.name, m, String.join("; ", kept));
+        }
+        while (!changed.isEmpty()) {
             ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
-            node.accept(writer);
-            return writer.toByteArray();
-        } catch (RuntimeException e) {
-            return bytes; // a body past the 64 KB limit with the casts, or code the analysis cannot read: as it was
+            try {
+                node.accept(writer);
+                return writer.toByteArray();
+            } catch (MethodTooLargeException e) {
+                int i = 0;
+                while (i < node.methods.size() && !(node.methods.get(i).name.equals(e.getMethodName()) && node.methods.get(i).desc.equals(e.getDescriptor()))) i++;
+                if (!changed.remove(i)) throw e;
+                note(notes, node.name, node.methods.get(i), "it is past the 64 KB limit with the casts");
+                restore(node, before, reader, i);
+            }
+        }
+        return bytes;
+    }
+
+    /** Puts a method back as it was; {@code before} is a second reading of the class, made when the first one is needed. */
+    private static void restore(ClassNode node, ClassNode before, ClassReader reader, int method) {
+        if (before.name == null) reader.accept(before, ClassReader.EXPAND_FRAMES);
+        node.methods.set(method, before.methods.get(method));
+    }
+
+    private static void note(Consumer<String> notes, String owner, MethodNode m, String why) {
+        notes.accept("A check that may load a client class on a dedicated server stays in " + owner.replace('/', '.') + "." + m.name + m.desc + ": " + why);
+    }
+
+    /** A widened variable goes where no cast is known to hold. */
+    private static final class GivenUp extends RuntimeException {
+        GivenUp(String message) {
+            super(message, null, false, false);
         }
     }
 
@@ -134,26 +195,26 @@ final class ClientClassLinks1201 {
         /** Casts in front of an instruction: how deep the operand lies on the stack (0 = top), to its class. */
         private final Map<AbstractInsnNode, TreeMap<Integer, String>> casts = new IdentityHashMap<>();
         private final Map<AbstractInsnNode, List<BasicValue>> operands = new IdentityHashMap<>();
+        /** Checks that stay, for the note. */
+        private final Set<String> kept;
         private boolean again;
 
-        Body(String owner, MethodNode m, Classes classes) {
+        Body(String owner, MethodNode m, Classes classes, Set<String> kept) {
             super(Opcodes.ASM9);
             this.owner = owner;
             this.m = m;
             this.classes = classes;
+            this.kept = kept;
         }
 
-        boolean free() {
-            try {
-                do {
-                    again = false;
-                    casts.clear();
-                    operands.clear();
-                    run();
-                } while (again);
-            } catch (AnalyzerException e) {
-                return false;
-            }
+        boolean free() throws AnalyzerException {
+            do {
+                again = false;
+                casts.clear();
+                operands.clear();
+                kept.clear();
+                run();
+            } while (again);
             if (widened.isEmpty() && casts.isEmpty()) return false;
             widened.forEach((frame, entries) -> {
                 if (frame.local != null) frame.local = new ArrayList<>(frame.local);
@@ -195,10 +256,26 @@ final class ClientClassLinks1201 {
             if (from == null || v == NULL || from.equals(to) && ref.was == null) return null;
             Boolean itf = classes.isInterface(to);
             // an interface is not checked, only loaded; a value may be passed as one it does not have, so the cast must be known to hold
-            if (Boolean.TRUE.equals(itf)) return isClientClass(to) && classes.isSubclassOf(from, to) ? to : null;
-            if (ref.was != null) return to;
-            if (itf == null) return null;
-            return isClientClass(to) || classes.needsClient(from) ? to : null;
+            if (Boolean.TRUE.equals(itf)) return isClientClass(to) && classes.isSubclassOf(from, to) && accessible(to) ? to : null;
+            if (ref.was != null) {
+                // the frame says Object now, so there is no way back from here
+                if (itf == null && !from.equals(to) && !classes.isSubclassOf(from, to)) throw new GivenUp(dotted(from) + " is used as " + dotted(to) + ", of an unknown kind");
+                if (!accessible(to)) throw new GivenUp(dotted(from) + " is used as " + dotted(to) + ", not known to be public");
+                return to;
+            }
+            if (itf == null || !isClientClass(to) && !classes.needsClient(from)) return null;
+            if (accessible(to)) return to;
+            kept.add(dotted(from) + " is used as " + dotted(to) + ", not known to be public");
+            return null;
+        }
+
+        /** CHECKCAST resolves the class with an access check, which the verifier does not make. */
+        private boolean accessible(String to) {
+            return to.substring(0, to.lastIndexOf('/') + 1).equals(owner.substring(0, owner.lastIndexOf('/') + 1)) || Boolean.TRUE.equals(classes.isPublic(to));
+        }
+
+        private static String dotted(String internal) {
+            return internal.replace('/', '.');
         }
 
         private void operand(AbstractInsnNode in, List<? extends BasicValue> all, int index, String to) {
@@ -264,7 +341,7 @@ final class ClientClassLinks1201 {
             return null;
         }
 
-        private Frame<BasicValue> declared(FrameNode f) {
+        private Frame<BasicValue> declared(FrameNode f) throws AnalyzerException {
             Frame<BasicValue> frame = new Frame<>(m.maxLocals, m.maxStack);
             for (int i = 0; i < m.maxLocals; i++) frame.setLocal(i, BasicValue.UNINITIALIZED_VALUE);
             Map<Integer, String> wide = widened.getOrDefault(f, Map.of());
@@ -278,13 +355,21 @@ final class ClientClassLinks1201 {
             return frame;
         }
 
-        private static BasicValue value(Object t, String was) {
+        /** An object under construction gets the class it will have: the frame's entry stays with the value after its constructor. */
+        private BasicValue value(Object t, String was) throws AnalyzerException {
             if (was != null) return new Ref(Type.getObjectType(OBJECT), was);
             if (t == Opcodes.INTEGER) return BasicValue.INT_VALUE;
             if (t == Opcodes.FLOAT) return BasicValue.FLOAT_VALUE;
             if (t == Opcodes.LONG) return BasicValue.LONG_VALUE;
             if (t == Opcodes.DOUBLE) return BasicValue.DOUBLE_VALUE;
             if (t == Opcodes.NULL) return NULL;
+            if (t == Opcodes.UNINITIALIZED_THIS) return new Ref(Type.getObjectType(owner), null);
+            if (t instanceof LabelNode made) {
+                AbstractInsnNode in = made;
+                while (in != null && in.getOpcode() < 0) in = in.getNext();
+                if (in == null || in.getOpcode() != Opcodes.NEW) throw new AnalyzerException(made, "no NEW at the label of an uninitialised frame entry");
+                return new Ref(Type.getObjectType(((TypeInsnNode) in).desc), null);
+            }
             return t instanceof String s ? new Ref(Type.getObjectType(s), null) : BasicValue.UNINITIALIZED_VALUE;
         }
 

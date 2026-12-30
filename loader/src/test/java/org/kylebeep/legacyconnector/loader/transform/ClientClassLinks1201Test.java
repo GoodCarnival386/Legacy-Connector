@@ -6,9 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,12 +26,16 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.kylebeep.legacyconnector.loader.LegacyJar;
 import org.kylebeep.legacyconnector.loader.LegacyVersion;
 import org.kylebeep.legacyconnector.loader.shim.ShimIndex;
+import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.Label;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodNode;
 
 /**
  * A class of both sides that names client classes links on a dedicated server when it did before the translation: the verifier is not made to load
@@ -40,11 +46,14 @@ class ClientClassLinks1201Test {
     private static final String LEVEL = "net/minecraft/world/level/Level", READER = "net/minecraft/world/level/LevelReader";
     private static final String CLIENT = "net/minecraft/client/multiplayer/ClientLevel";
     private static final String MOD = "test/links/Common";
+    /** A library: {@code class Base extends Screen}, not public, its public subclasses, and {@code Api.set(Base)}. */
+    private static final String HIDDEN = "test/other/Base", SHOWN = "test/other/Impl", SHOWN_TOO = "test/other/Impl2", API = "test/other/Api";
+    private static final String SCREEN = "net/minecraft/client/gui/screens/Screen";
 
     private static final ClientClassLinks1201.Classes CLASSES = new ClientClassLinks1201.Classes() {
         @Override
         public boolean needsClient(String name) {
-            return ClientClassLinks1201.isClientClass(name);
+            return ClientClassLinks1201.isClientClass(name) || name.startsWith("test/other/");
         }
 
         @Override
@@ -53,16 +62,26 @@ class ClientClassLinks1201Test {
         }
 
         @Override
+        public Boolean isPublic(String name) {
+            return name.startsWith("unknown/") ? null : !name.equals(HIDDEN);
+        }
+
+        @Override
         public boolean isSubclassOf(String name, String ancestor) {
-            return name.equals(CLIENT) && (ancestor.equals(LEVEL) || ancestor.equals(READER));
+            return name.equals(CLIENT) && (ancestor.equals(LEVEL) || ancestor.equals(READER)) || name.startsWith("test/other/") && ancestor.equals(HIDDEN);
         }
     };
 
     /** {@code static Object run(Level level, boolean client)} and helpers that take a Level. */
     private static byte[] mod(Consumer<MethodVisitor> body) {
+        return mod(cw -> { }, body);
+    }
+
+    private static byte[] mod(Consumer<ClassWriter> more, Consumer<MethodVisitor> body) {
         ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS) {
             @Override
             protected String getCommonSuperClass(String a, String b) {
+                if (a.startsWith("test/other/") && b.startsWith("test/other/")) return HIDDEN;
                 return Set.of(LEVEL, CLIENT).containsAll(List.of(a, b)) ? LEVEL : "java/lang/Object";
             }
         };
@@ -82,6 +101,7 @@ class ClientClassLinks1201Test {
         name.visitVarInsn(Opcodes.ALOAD, 0);
         name.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Object", "toString", "()Ljava/lang/String;", false);
         end(name);
+        more.accept(cw);
         MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "run", "(L" + LEVEL + ";Z)Ljava/lang/Object;", null, null);
         mv.visitCode();
         body.accept(mv);
@@ -117,8 +137,10 @@ class ClientClassLinks1201Test {
     /** Refused on a server as translated, linked after the pass, and the same result on both sides. */
     private static void check(byte[] before, String clientResult, String serverResult) throws Exception {
         assertThrows(LinkageError.class, () -> run(before, true, false), "precondition: the verifier asks for the client class");
-        byte[] after = ClientClassLinks1201.free(before, CLASSES);
+        List<String> notes = new ArrayList<>();
+        byte[] after = ClientClassLinks1201.free(before, CLASSES, notes::add);
         assertNotSame(before, after);
+        assertEquals(List.of(), notes);
         assertEquals(serverResult, run(after, true, false));
         assertEquals(clientResult, run(after, false, true));
         assertEquals(serverResult, run(after, false, false));
@@ -231,7 +253,7 @@ class ClientClassLinks1201Test {
             mv.visitVarInsn(Opcodes.ALOAD, 0);
             mv.visitMethodInsn(Opcodes.INVOKESTATIC, MOD, "name", "(L" + LEVEL + ";)Ljava/lang/Object;", false);
         });
-        assertSame(noClient, ClientClassLinks1201.free(noClient, CLASSES));
+        assertSame(noClient, ClientClassLinks1201.free(noClient, CLASSES, n -> fail(n)));
         // the client type itself, an interface, and a type of an absent library, which may be an interface the value does not have
         byte[] fits = mod(mv -> {
             client(mv);
@@ -243,7 +265,220 @@ class ClientClassLinks1201Test {
             client(mv);
             mv.visitMethodInsn(Opcodes.INVOKESTATIC, MOD, "absent", "(Lunknown/Library;)Ljava/lang/Object;", false);
         });
-        assertSame(fits, ClientClassLinks1201.free(fits, CLASSES));
+        assertSame(fits, ClientClassLinks1201.free(fits, CLASSES, n -> fail(n)));
+    }
+
+    private static void one(MethodVisitor mv) {
+        Label no = new Label(), end = new Label();
+        mv.visitVarInsn(Opcodes.ILOAD, 1);
+        mv.visitJumpInsn(Opcodes.IFEQ, no);
+        mv.visitInsn(Opcodes.ICONST_1);
+        mv.visitJumpInsn(Opcodes.GOTO, end);
+        mv.visitLabel(no);
+        mv.visitInsn(Opcodes.ICONST_2);
+        mv.visitLabel(end);
+    }
+
+    @Test
+    void aNewObjectWithABranchInItsArgumentsLinks() throws Exception {
+        // pair(l, new StringBuilder(client ? 1 : 2)): the frames in the arguments say uninitialised, and the object lies above the value to cast
+        check(mod(cw -> pair(cw), mv -> {
+            pick(mv);
+            mv.visitVarInsn(Opcodes.ALOAD, 2);
+            mv.visitTypeInsn(Opcodes.NEW, "java/lang/StringBuilder");
+            mv.visitInsn(Opcodes.DUP);
+            one(mv);
+            mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/StringBuilder", "<init>", "(I)V", false);
+            mv.visitMethodInsn(Opcodes.INVOKESTATIC, MOD, "pair", "(L" + LEVEL + ";Ljava/lang/Object;)Ljava/lang/Object;", false);
+        }), "client", "level");
+    }
+
+    @Test
+    void aValueInTheArgumentsOfANewObjectLinks() throws Exception {
+        // new Common(l, client ? 1 : 2) in a loop and in a try block: the object is not initialised yet below the cast; its constructor branches before super()
+        check(mod(cw -> {
+            pair(cw);
+            cw.visitField(Opcodes.ACC_PUBLIC, "result", "Ljava/lang/Object;", null, null).visitEnd();
+            MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(L" + LEVEL + ";I)V", null, null);
+            mv.visitCode();
+            mv.visitVarInsn(Opcodes.ALOAD, 0);
+            Label plain = new Label(), merge = new Label(), other = new Label(), ready = new Label();
+            mv.visitVarInsn(Opcodes.ILOAD, 2);
+            mv.visitInsn(Opcodes.ICONST_1);
+            mv.visitJumpInsn(Opcodes.IF_ICMPNE, plain);
+            client(mv);
+            mv.visitVarInsn(Opcodes.ASTORE, 3);
+            mv.visitJumpInsn(Opcodes.GOTO, merge);
+            mv.visitLabel(plain);
+            mv.visitVarInsn(Opcodes.ALOAD, 1);
+            mv.visitVarInsn(Opcodes.ASTORE, 3);
+            mv.visitLabel(merge);
+            mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+            mv.visitVarInsn(Opcodes.ALOAD, 0);
+            mv.visitVarInsn(Opcodes.ALOAD, 3);
+            mv.visitVarInsn(Opcodes.ALOAD, 0);
+            mv.visitMethodInsn(Opcodes.INVOKESTATIC, MOD, "pair", "(L" + LEVEL + ";Ljava/lang/Object;)Ljava/lang/Object;", false);
+            mv.visitFieldInsn(Opcodes.PUTFIELD, MOD, "result", "Ljava/lang/Object;");
+            mv.visitInsn(Opcodes.RETURN);
+            mv.visitMaxs(0, 0);
+            mv.visitEnd();
+        }, mv -> {
+            Label start = new Label(), stop = new Label(), handler = new Label(), loop = new Label();
+            mv.visitTryCatchBlock(start, stop, handler, "java/lang/RuntimeException");
+            pick(mv);
+            mv.visitInsn(Opcodes.ACONST_NULL);
+            mv.visitVarInsn(Opcodes.ASTORE, 3);
+            mv.visitInsn(Opcodes.ICONST_2);
+            mv.visitVarInsn(Opcodes.ISTORE, 4);
+            mv.visitLabel(start);
+            mv.visitLabel(loop);
+            mv.visitTypeInsn(Opcodes.NEW, MOD);
+            mv.visitInsn(Opcodes.DUP);
+            mv.visitVarInsn(Opcodes.ALOAD, 2);
+            one(mv);
+            mv.visitMethodInsn(Opcodes.INVOKESPECIAL, MOD, "<init>", "(L" + LEVEL + ";I)V", false);
+            mv.visitFieldInsn(Opcodes.GETFIELD, MOD, "result", "Ljava/lang/Object;");
+            mv.visitVarInsn(Opcodes.ASTORE, 3);
+            mv.visitIincInsn(4, -1);
+            mv.visitVarInsn(Opcodes.ILOAD, 4);
+            mv.visitJumpInsn(Opcodes.IFNE, loop);
+            mv.visitVarInsn(Opcodes.ALOAD, 3);
+            mv.visitInsn(Opcodes.ARETURN);
+            mv.visitLabel(stop);
+            mv.visitLabel(handler);
+            mv.visitInsn(Opcodes.POP);
+            mv.visitVarInsn(Opcodes.ALOAD, 2);
+        }), "client", "level");
+    }
+
+    /** {@code static Object pair(Level l, Object other)}: the name of the level. */
+    private static void pair(ClassWriter cw) {
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "pair", "(L" + LEVEL + ";Ljava/lang/Object;)Ljava/lang/Object;", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, MOD, "name", "(L" + LEVEL + ";)Ljava/lang/Object;", false);
+        end(mv);
+    }
+
+    @Test
+    void aMethodThatCannotBeRepairedIsNamedAndTheOthersAreRepaired() throws Exception {
+        // the variable goes on as a type of an absent library: it may be an interface the value does not have, so no cast is known to hold
+        byte[] before = mod(cw -> {
+            MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "stuck", "(L" + LEVEL + ";Z)Ljava/lang/Object;", null, null);
+            mv.visitCode();
+            pick(mv);
+            mv.visitVarInsn(Opcodes.ALOAD, 2);
+            mv.visitMethodInsn(Opcodes.INVOKESTATIC, MOD, "absent", "(Lunknown/Library;)Ljava/lang/Object;", false);
+            end(mv);
+        }, mv -> {
+            pick(mv);
+            mv.visitVarInsn(Opcodes.ALOAD, 2);
+            mv.visitMethodInsn(Opcodes.INVOKESTATIC, MOD, "name", "(L" + LEVEL + ";)Ljava/lang/Object;", false);
+        });
+        List<String> notes = new ArrayList<>();
+        byte[] after = ClientClassLinks1201.free(before, CLASSES, notes::add);
+        assertEquals(opcodes(before, "stuck"), opcodes(after, "stuck"));
+        assertFalse(opcodes(before, "run").contains(Opcodes.CHECKCAST));
+        assertTrue(opcodes(after, "run").contains(Opcodes.CHECKCAST), "the other method is repaired");
+        assertEquals(1, notes.size(), notes.toString());
+        assertTrue(notes.get(0).contains("test.links.Common.stuck"), notes.get(0));
+    }
+
+    private static List<Integer> opcodes(byte[] bytes, String method) {
+        ClassNode node = new ClassNode();
+        new ClassReader(bytes).accept(node, 0);
+        List<Integer> out = new ArrayList<>();
+        for (MethodNode m : node.methods) if (m.name.equals(method)) for (AbstractInsnNode in : m.instructions) if (in.getOpcode() >= 0) out.add(in.getOpcode());
+        return out;
+    }
+
+    @Test
+    void noCastToAClassTheModMayNotAccess() throws Exception {
+        // Api.set(Base) with a public subclass: legal for the verifier, but a cast names the class and is refused with IllegalAccessError
+        byte[] argument = mod(mv -> {
+            made(mv, SHOWN);
+            mv.visitMethodInsn(Opcodes.INVOKESTATIC, API, "set", "(L" + HIDDEN + ";)Ljava/lang/Object;", false);
+        });
+        byte[] variable = mod(mv -> {
+            Label other = new Label(), merge = new Label();
+            mv.visitVarInsn(Opcodes.ILOAD, 1);
+            mv.visitJumpInsn(Opcodes.IFEQ, other);
+            made(mv, SHOWN);
+            mv.visitJumpInsn(Opcodes.GOTO, merge);
+            mv.visitLabel(other);
+            made(mv, SHOWN_TOO);
+            mv.visitLabel(merge);
+            mv.visitMethodInsn(Opcodes.INVOKESTATIC, API, "set", "(L" + HIDDEN + ";)Ljava/lang/Object;", false);
+        });
+        for (byte[] before : List.of(argument, variable)) {
+            List<String> notes = new ArrayList<>();
+            byte[] after = ClientClassLinks1201.free(before, CLASSES, notes::add);
+            assertEquals("set", run(before, false, true));
+            assertEquals("set", run(after, false, true));
+            assertSame(before, after);
+            assertEquals(1, notes.size(), notes.toString());
+            assertTrue(notes.get(0).contains("test.links.Common.run") && notes.get(0).contains("test.other.Base"), notes.get(0));
+        }
+    }
+
+    private static void made(MethodVisitor mv, String type) {
+        mv.visitTypeInsn(Opcodes.NEW, type);
+        mv.visitInsn(Opcodes.DUP);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, type, "<init>", "()V", false);
+        // names a game client class, or the pass does not look at the class
+        mv.visitInsn(Opcodes.DUP);
+        mv.visitTypeInsn(Opcodes.INSTANCEOF, SCREEN);
+        mv.visitInsn(Opcodes.POP);
+    }
+
+    private static byte[] library(String name) {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        String parent = name.equals(HIDDEN) ? SCREEN : name.equals(API) ? "java/lang/Object" : HIDDEN;
+        cw.visit(Opcodes.V17, (name.equals(HIDDEN) ? 0 : Opcodes.ACC_PUBLIC) | Opcodes.ACC_SUPER, name, null, parent, null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, parent, "<init>", "()V", false);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        if (name.equals(API)) {
+            mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "set", "(L" + HIDDEN + ";)Ljava/lang/Object;", null, null);
+            mv.visitCode();
+            mv.visitLdcInsn("set");
+            end(mv);
+        }
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    @Test
+    void theHierarchyKnowsWhatIsPublic(@TempDir Path dir) throws Exception {
+        ClassNode shown = new ClassNode(), hidden = new ClassNode();
+        new ClassReader(library(SHOWN)).accept(shown, 0);
+        new ClassReader(library(HIDDEN)).accept(hidden, 0);
+        ClientClassLinks1201.Classes classes = ClientClassLinks1201.of(new Mc1201Hierarchy().add(shown).add(hidden));
+        assertEquals(true, classes.isPublic(SHOWN));
+        assertEquals(false, classes.isPublic(HIDDEN));
+        assertEquals(true, classes.isPublic(LEVEL));
+        assertEquals(true, classes.isPublic("java/lang/Thread"));
+        assertEquals(null, classes.isPublic("unknown/Library"));
+        assertEquals(true, classes.isInterface("java/lang/Runnable"));
+        Path jar = dir.resolve("library.jar");
+        try (var out = new JarOutputStream(Files.newOutputStream(jar))) {
+            for (String n : List.of(SHOWN, HIDDEN)) {
+                out.putNextEntry(new JarEntry(n + ".class"));
+                out.write(library(n));
+            }
+        }
+        NativeClasses1201.setJars(List.of(jar));
+        try {
+            ClientClassLinks1201.Classes natives = ClientClassLinks1201.of(new Mc1201Hierarchy());
+            assertEquals(true, natives.isPublic(SHOWN));
+            assertEquals(false, natives.isPublic(HIDDEN));
+        } finally {
+            NativeClasses1201.setJars(List.of());
+        }
     }
 
     /** The whole translation: a 1.20.1 class with a bound {@code mc.player::hasEffect} and {@code LevelReader l = level.isClientSide() ? mc.level : level}. */
@@ -324,6 +559,7 @@ class ClientClassLinks1201Test {
                     if (server && ClientClassLinks1201.isClientClass(n)) throw new ClassNotFoundException(name + " for invalid dist DEDICATED_SERVER");
                     byte[] b = defs.get(n);
                     if (b == null && n.startsWith("net/minecraft/")) b = game(n, interfaces.contains(n));
+                    if (b == null && n.startsWith("test/other/")) b = library(n);
                     return b == null ? super.loadClass(name, resolve) : defineClass(name, b, 0, b.length);
                 }
             }

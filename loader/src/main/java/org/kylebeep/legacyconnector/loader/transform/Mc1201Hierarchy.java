@@ -611,6 +611,22 @@ public final class Mc1201Hierarchy {
         return info != null ? Boolean.valueOf(info.isInterface()) : loaderKind(name);
     }
 
+    /**
+     * Whether a class of another package may name {@code name}, only where that is known: null for a class of no known jar. The class list of the game holds no
+     * access flags and its classes count as public: read from the 1.21.1 jar, no client class has a base class that is not, but ten private to client code.
+     */
+    Boolean exactPublic(String name) {
+        ClassNode n = mod.get(name);
+        if (n != null) return (n.access & org.objectweb.asm.Opcodes.ACC_PUBLIC) != 0;
+        if (mc().containsKey(name)) return true;
+        var p = peers.get(name);
+        if (p == null && shim != null) p = shim.get(name);
+        if (p != null) return (p.access & org.objectweb.asm.Opcodes.ACC_PUBLIC) != 0;
+        if (standInSupers().containsKey(name)) return true;
+        NativeClasses1201.Info info = NativeClasses1201.info(name);
+        return info == null ? null : Boolean.valueOf(info.isPublic());
+    }
+
     private static final Map<String, java.util.Optional<Boolean>> LOADER_KINDS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
