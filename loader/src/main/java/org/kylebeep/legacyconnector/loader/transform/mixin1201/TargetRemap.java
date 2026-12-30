@@ -686,6 +686,11 @@ public final class TargetRemap {
         return new Entry(s.newDesc(), same, "", List.of("locals"));
     }
 
+    /** Whether {@link #captureAt} recorded a row for {@code annotation}. */
+    static boolean capturesMoved(AnnotationNode annotation) {
+        return CAPTURES.containsKey(annotation);
+    }
+
     /** The {@code S} row for an injection into {@code owner.name+desc} at {@code atTarget}, or null. */
     public static synchronized Scoped scoped(String owner, String name, String desc, String atTarget) {
         return scoped(owner, name, desc, atTarget, null);
@@ -999,7 +1004,7 @@ public final class TargetRemap {
                         else if (flag.trim().startsWith("ordinal=")) ordinal = Integer.valueOf(flag.trim().substring(8));
                         else if (flag.trim().matches("arg\\d+=.+")) argBack.put(Integer.valueOf(flag.trim().substring(3, flag.trim().indexOf('='))), flag.trim().substring(flag.trim().indexOf('=') + 1));
                     }
-                    CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null,
+                    CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], f[7].isBlank() ? List.of() : List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() && !f[8].trim().equals("-") ? f[8].trim() : null,
                             scope, newStatic, ret, val, back, argBack, combine, ordinals, params, oldStatic, ordinal, unless));
                     continue;
                 }

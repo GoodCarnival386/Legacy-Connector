@@ -1147,6 +1147,11 @@ public final class InjectionRepair {
             if (at == null) continue;
             String target = string(at, "target");
             String sel = onlySelector(methods, hosts, target);
+            if (target != null && sel == null && methods != null && methods.size() > 1) {
+                // one handler for several methods, each put back with the same call: the call keeps its arguments, so Mixin picks the same one
+                changed |= scopedCall(a, hosts, null, id, counts);
+                continue;
+            }
             if (target == null || sel == null) continue;
             Matcher m = SELECTOR.matcher(sel);
             if (!m.matches()) continue;
@@ -3043,7 +3048,8 @@ public final class InjectionRepair {
             if (re != null && re.adapt() && re.newDesc().equals(shape) && TargetRemap.wrapsMethod(re, shape))
                 return Outcome.remap(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + shape, re);
         }
-        if (desc != null && lk.declared().contains(desc)) return Outcome.EXACT;
+        // (a point an S row moved to where the body holds other locals: a handler that captures them needs the wrapper below, whatever the selector says)
+        if (desc != null && lk.declared().contains(desc) && !(INJECT.equals(injector) && hasLocalsCapture(a) && TargetRemap.capturesMoved(a))) return Outcome.EXACT;
         boolean inject = INJECT.equals(injector);
         if (inject && desc == null && lk.declared().size() > 1) {
             // a name-only @Inject into a method the host overloads (the 1.19.2 LootTables.apply(json, resources, profiler) the loot stand-in keeps beside
@@ -3150,6 +3156,12 @@ public final class InjectionRepair {
             TargetRemap.Entry re = heads.isEmpty() ? null : heads.get(0);
             if (re == null) re = TargetRemap.method(owner, name, remapOld, idx.allSupers(owner));
             if (re != null && !re.holdsFor(idx.source())) re = null;
+            // the method kept its signature, but an S row moved the point to where its body holds other locals: a wrapper hands the old ones on
+            if (re == null && localsCapture && TargetRemap.capturesMoved(a) && lk.declared().contains(remapOld)) {
+                List<String> same = new ArrayList<>();
+                for (int i = 0; i < Type.getArgumentTypes(remapOld).length; i++) same.add(Integer.toString(i));
+                re = new TargetRemap.Entry(remapOld, same, "", List.of("locals"));
+            }
             // a row that also renames the target (name=) is proved against the new name's overloads
             HostIndex.Lookup at = re != null && re.newName() != null ? idx.methods(owner, re.newName()) : lk;
             // captured locals the handler never reads need not exist in the new body: it captures none, and the row applies as to any other handler
@@ -3366,20 +3378,22 @@ public final class InjectionRepair {
         String gone = callGone(idx, at);
         // a call with a W row is made in another shape: its wrapper is built once the selector has moved
         boolean condition = CallShape1201.WRAP_WITH_CONDITION.contains(injector);
-        if (gone != null && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || MODIFY_ARGS.equals(injector) || MODIFY_ARG.equals(injector) || condition)
+        if (gone != null && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || MODIFY_ARGS.equals(injector) || MODIFY_ARG.equals(injector) || condition
+                || CallShape1201.MODIFY_RECEIVER.equals(injector))
                 && callShapeNatural(injector, at, name) >= 0) gone = null;
         if (gone != null) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the call " + gone + " the injector hooks is not made there");
         int natural = switch (injector) {
             case MODIFY_CONSTANT, MODIFY_ARGS, MODIFY_EXPRESSION, MODIFY_RETURN -> 1;
             case MODIFY_ARG -> ha.length == 1 ? 1 : invokeNatural(idx, at, false);
-            case REDIRECT -> invokeNatural(idx, at, true);
+            case REDIRECT, CallShape1201.MODIFY_RECEIVER -> invokeNatural(idx, at, true);
             case WRAP_OPERATION -> {
                 int n = invokeNatural(idx, at, true);
                 yield n < 0 ? -1 : n + 1;
             }
             default -> -1;
         };
-        if (natural < 0 && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || condition)) natural = callShapeNatural(injector, at, name);
+        if (natural < 0 && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || condition || CallShape1201.MODIFY_RECEIVER.equals(injector)))
+            natural = callShapeNatural(injector, at, name);
         // a condition's wrapper hands over the call's own values only
         if (condition && ha.length != natural) return null;
         if (natural < 0 && WRAP_OPERATION.equals(injector)) natural = bareNewNatural(idx, at, ha);
@@ -4087,7 +4101,7 @@ public final class InjectionRepair {
     private static boolean callShape(ClassNode node, MethodNode handler, AnnotationNode injector, String id, HostIndex idx, Counts counts) {
         if (!CallShape1201.WRAP_OPERATION.equals(injector.desc) && !CallShape1201.REDIRECT.equals(injector.desc)
                 && !CallShape1201.MODIFY_EXPRESSION.equals(injector.desc) && !CallShape1201.MODIFY_ARG.equals(injector.desc) && !MODIFY_ARGS.equals(injector.desc)
-                && !CallShape1201.WRAP_WITH_CONDITION.contains(injector.desc) || injector.values == null) return false;
+                && !CallShape1201.WRAP_WITH_CONDITION.contains(injector.desc) && !CallShape1201.MODIFY_RECEIVER.equals(injector.desc) || injector.values == null) return false;
         AnnotationNode at = null;
         for (int i = 0; i + 1 < injector.values.size(); i += 2) {
             if (!"at".equals(injector.values.get(i))) continue;
@@ -4154,13 +4168,13 @@ public final class InjectionRepair {
         return CallShape1201.Row.gained(owner, name, now.get(0), operands, isStatic);
     }
 
-    /** True when every method the injector names is called {@code scope} (a W row limited to that method). */
+    /** True when every method the injector names is one of {@code scope} (a W row limited to those methods, joined by {@code +}). */
     private static boolean inScope(AnnotationNode injector, String scope) {
         List<Object> methods = stringList(injector, "method");
         if (methods == null || methods.isEmpty()) return false;
         for (Object o : methods) {
             Matcher sm = o instanceof String text ? SELECTOR.matcher(text) : null;
-            if (sm == null || !sm.matches() || !sm.group(2).equals(scope)) return false;
+            if (sm == null || !sm.matches() || !List.of(scope.split("\\+")).contains(sm.group(2))) return false;
         }
         return true;
     }
@@ -4174,7 +4188,8 @@ public final class InjectionRepair {
         Matcher m = target == null ? null : AT_TARGET.matcher(target);
         if (m == null || !m.matches() || m.group(3) == null) return -1;
         CallShape1201.Row row = TargetRemap.callShape(m.group(1), m.group(2), m.group(3));
-        if (row == null || row.scope() != null && !row.scope().equals(scopeMethod)) return -1;
+        if (row == null || row.scope() != null && (scopeMethod == null || !List.of(row.scope().split("\\+")).contains(scopeMethod))) return -1;
+        if (!CallShape1201.serves(injector, m.group(3), row)) return -1;
         int n = (row.oldStatic() ? 0 : 1) + (m.group(3).startsWith(":") ? 0 : Type.getArgumentTypes(m.group(3)).length);
         return WRAP_OPERATION.equals(injector) ? n + 1 : n;
     }

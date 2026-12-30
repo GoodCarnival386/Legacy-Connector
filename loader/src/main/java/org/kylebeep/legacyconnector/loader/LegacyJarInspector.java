@@ -879,6 +879,8 @@ public final class LegacyJarInspector {
         // 1.19.3 and 1.19.4 (Forge 44 and 45): stages of their own in front of 1.20.1 (ForwardStage.E_1193, E_1194), with 1.19.2's handling
         String release = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1161 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null
                 ? null : Mc1192Jars.laterRelease(dependencyRange(text, "minecraft"), forgeMajor(text));
+        // a Forge bound without a minecraft range is only a lower bound: many 1.20.1 jars still ask for [44,) or [45,), left over from their template
+        if (release != null && SrgIdVersion.namesNoRange(dependencyRange(text, "minecraft")) && SrgIdVersion.builtFor120(zip, path, release)) release = null;
         String evidence1192 = release != null || evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1161 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null ? null : Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
         // last word: the SRG ids in the classes, which the version the jar was compiled against has all of (SrgIdVersion)
         String evidence1201 = null;
