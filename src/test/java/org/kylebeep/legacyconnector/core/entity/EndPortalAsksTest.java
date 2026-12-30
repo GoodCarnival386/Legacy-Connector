@@ -107,7 +107,7 @@ class EndPortalAsksTest {
     @Test
     void aDestinationLookedUpTwiceBeforeTheEventTakesOneCharge() {
         int[] charges = {4};
-        Supplier<Entity> lookup = () -> EndPortalAsks.wayOut(stand, false, true, keep -> {
+        Supplier<Object> lookup = () -> EndPortalAsks.wayOut(stand, false, true, keep -> {
             if (!keep) charges[0]--;
             return null;
         });
