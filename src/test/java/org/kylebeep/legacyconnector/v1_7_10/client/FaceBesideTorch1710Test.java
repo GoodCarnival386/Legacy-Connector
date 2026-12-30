@@ -98,8 +98,11 @@ class FaceBesideTorch1710Test {
     }
 
     @Test
-    void aFaceBesideLavaIsLeftToTheGame() {
-        for (var quad : baked(new Plain(), beside(Blocks.LAVA.defaultBlockState(), 15), false)) assertEquals(0, light(quad), "beside lava, " + quad.getDirection());
+    void aFaceBesideLavaIsLeftToTheGameAndAGlowDrawnOverItIsNot() {
+        var quads = baked(new Plain(), beside(Blocks.LAVA.defaultBlockState(), 15), true);
+        assertEquals(7, quads.size());
+        for (var quad : quads.subList(0, 6)) assertEquals(0, light(quad), "beside lava, " + quad.getDirection());
+        assertEquals(240, light(quads.get(6)), "the glow");
     }
 
     @Test
@@ -113,12 +116,5 @@ class FaceBesideTorch1710Test {
         var quads = baked(glowing, beside(Blocks.TORCH.defaultBlockState(), 14), false);
         assertEquals(6, quads.size());
         for (var quad : quads) assertEquals(240, light(quad), "" + quad.getDirection());
-    }
-
-    @Test
-    void aGlowDrawnOverABlockBesideLavaStaysOne() {
-        var quads = baked(new Plain(), beside(Blocks.LAVA.defaultBlockState(), 15), true);
-        assertEquals(7, quads.size());
-        assertEquals(240, light(quads.get(6)));
     }
 }
