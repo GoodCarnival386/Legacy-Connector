@@ -4,55 +4,58 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CyclicBarrier;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.Allocated;
 
-/** Writers queued from several threads at once are each counted; {@code waitForFinish} waits for that count. */
+/** A writer is looked for, counted and queued in one step: whoever queues another at that moment waits for the queue. */
 class ThreadedFileIOQueueTest {
-    private static final int THREADS = 8, EACH = 2000;
+    /** What the queue's own thread and other callers wait for is the list itself. */
+    private static final class Queue extends ArrayList<Object> {
+        final List<String> seen = new ArrayList<>();
+        java.util.function.LongSupplier counted;
 
-    private static void queued(Object io, Runnable queueOne) throws Exception {
-        var count = io.getClass().getDeclaredField("writeQueuedCounter");
-        count.setAccessible(true);
-        long before = count.getLong(io);
-        var start = new CyclicBarrier(THREADS);
-        List<Thread> threads = new ArrayList<>();
-        for (int t = 0; t < THREADS; t++) {
-            Thread one = new Thread(() -> {
-                try {
-                    start.await();
-                } catch (Exception e) {
-                    throw new IllegalStateException(e);
-                }
-                for (int i = 0; i < EACH; i++) queueOne.run();
-            });
-            one.setDaemon(true);
-            one.start();
-            threads.add(one);
+        @Override
+        public boolean contains(Object writer) {
+            seen.add("looked for " + Thread.holdsLock(this) + " " + counted.getAsLong());
+            return super.contains(writer);
         }
-        for (Thread one : threads) one.join();
-        assertEquals(THREADS * EACH, count.getLong(io) - before, "writers counted");
+
+        @Override
+        public boolean add(Object writer) {
+            seen.add("queued " + Thread.holdsLock(this) + " " + counted.getAsLong());
+            return super.add(writer);
+        }
+    }
+
+    private static <T> void check(Class<T> type, java.util.function.Consumer<T> queueOne) throws Exception {
+        T io = Allocated.of(type); // without the thread that empties the queue
+        var queue = new Queue();
+        Allocated.set(io, type, "threadedIOQueue", queue);
+        var count = type.getDeclaredField("writeQueuedCounter");
+        count.setAccessible(true);
+        queue.counted = () -> {
+            try {
+                return count.getLong(io);
+            } catch (IllegalAccessException e) {
+                throw new AssertionError(e);
+            }
+        };
+        queueOne.accept(io);
+        assertEquals(List.of("looked for true 0", "queued true 1"), queue.seen);
+        queueOne.accept(io);
+        assertEquals(1, queue.size(), "one writer is queued once");
+        assertEquals(1, count.getLong(io));
     }
 
     @Test
     void of1710() throws Exception {
-        var io = legacyconnector.v1_7_10.net.minecraft.world.storage.ThreadedFileIOBase.threadedIOInstance;
-        queued(io, () -> io.queueIO(new legacyconnector.v1_7_10.net.minecraft.world.storage.IThreadedFileIO() {
-            @Override
-            public boolean writeNextIO() {
-                return false;
-            }
-        }));
+        legacyconnector.v1_7_10.net.minecraft.world.storage.IThreadedFileIO writer = () -> false;
+        check(legacyconnector.v1_7_10.net.minecraft.world.storage.ThreadedFileIOBase.class, io -> io.queueIO(writer));
     }
 
     @Test
     void of1122() throws Exception {
-        var io = legacyconnector.v1_12_2.net.minecraft.world.storage.ThreadedFileIOBase.getThreadedIOInstance();
-        queued(io, () -> io.queueIO(new legacyconnector.v1_12_2.net.minecraft.world.storage.IThreadedFileIO() {
-            @Override
-            public boolean writeNextIO() {
-                return false;
-            }
-        }));
+        legacyconnector.v1_12_2.net.minecraft.world.storage.IThreadedFileIO writer = () -> false;
+        check(legacyconnector.v1_12_2.net.minecraft.world.storage.ThreadedFileIOBase.class, io -> io.queueIO(writer));
     }
 }
