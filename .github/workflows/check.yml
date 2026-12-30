@@ -57,13 +57,6 @@ jobs:
           chmod +x gradlew
           JAVA_HOME_21="$JAVA_HOME" bash tools/dev/gate.sh
 
-      # The shim against the official old jars, fetched from Mojang for this step alone and deleted after it: never cached, never uploaded. When
-      # they cannot be fetched it says NOT RUN and fails. Red here with a green gate = a difference, or not run: the step's last lines tell which.
-      - name: Original against ours (fetches the official jars, keeps nothing)
-        if: success()
-        timeout-minutes: 10
-        run: bash tools/dev/original-check/run.sh
-
       # tools/dev/shim-members.txt.gz written anew from this build's index, for a commit that takes or moves members on purpose
       - name: Shim member list of this build
         if: always()
@@ -88,6 +81,35 @@ jobs:
             build/devtools/gate.log
             build/reports/tests
             loader/build/reports/tests
+          if-no-files-found: ignore
+
+  # This comparison builds its own classes and fetches only temporary official jars, so it can run beside the gate.
+  original-check:
+    name: Original API Comparison
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # The official old jars are fetched for this step alone and deleted afterward: never cached, uploaded, or printed.
+      - name: Original against ours (fetches the official jars, keeps nothing)
+        run: bash tools/dev/original-check/run.sh
+
+      - name: Upload original comparison reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-check-reports
+          path: build/devtools/original-check
           if-no-files-found: ignore
 
   server-smoke:

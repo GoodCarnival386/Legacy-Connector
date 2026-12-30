@@ -27,6 +27,21 @@ public class TileEntityRendererDispatcher {
     public double entityX;
     public double entityY;
     public double entityZ;
+    private static final TileEntityRendererDispatcher DEFAULT = instance;
+
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            DEFAULT.mcc$clearFrame();
+            var current = instance;
+            if (current != null && current != DEFAULT) current.mcc$clearFrame();
+        });
+    }
+
+    private void mcc$clearFrame() {
+        world = null;
+        entity = null;
+        mcc$local_cameraHitResult = null;
+    }
 
     private TileEntityRendererDispatcher() {
         // the ones 1.12.2 made here, but for the moving piston's and the structure block's. The game draws its own tile entities and does not look here; a
@@ -112,9 +127,18 @@ public class TileEntityRendererDispatcher {
                 var tess = legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.getInstance();
                 var buffer = tess.getBuffer();
                 if (renderEngine != null) renderEngine.bindTexture(legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureMap.LOCATION_BLOCKS_TEXTURE);
+                // the state of 1.12's batch (drawBatch, FastTESR.render): these quads carry their own light and no normals, and blend
+                legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderHelper.disableStandardItemLighting();
+                legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.blendFunc(770, 771);
+                legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.enableBlend();
+                legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.disableCull();
+                legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.shadeModel(
+                        org.kylebeep.legacyconnector.core.client.OldOptions.ambientOcclusion() != 0 ? 7425 : 7424);
                 buffer.begin(7, legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.DefaultVertexFormats.BLOCK);
                 renderer.renderTileEntityFast(tileEntityIn, x, y, z, partialTicks, destroyStage, alpha, buffer);
+                buffer.setTranslation(0.0D, 0.0D, 0.0D);
                 tess.draw();
+                legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderHelper.enableStandardItemLighting();
             } else {
                 renderer.render(tileEntityIn, x, y, z, partialTicks, destroyStage, alpha);
             }

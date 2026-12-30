@@ -23,7 +23,9 @@ import net.minecraft.world.item.component.CustomData;
 import org.kylebeep.legacyconnector.core.Ids;
 import org.kylebeep.legacyconnector.core.data.CompatComponents;
 import org.kylebeep.legacyconnector.core.flatten.VanillaFlattening;
+import org.kylebeep.legacyconnector.core.registry.AbsentNames;
 import org.kylebeep.legacyconnector.core.registry.LegacyRegistrar;
+import org.kylebeep.legacyconnector.core.registry.SharedIdentityMap;
 import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.LegacyModContainer1710;
 import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
@@ -58,11 +60,11 @@ public final class ItemBridge {
     private static final CaseIndexedMap<Item> BY_NAME = new CaseIndexedMap<>();
     /** Modern item -> legacy wrapper answers of legacyOfModern; cleared whenever a name is indexed. */
     private static final Map<net.minecraft.world.item.Item, Item> LEGACY_OF_MODERN = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final Map<Item, String> NAMES = new IdentityHashMap<>();
+    private static final SharedIdentityMap<Item, String> NAMES = new SharedIdentityMap<>();
     private static final Map<Integer, Item> BY_ID = new HashMap<>();
     private static final Map<Item, Integer> IDS = new IdentityHashMap<>();
-    private static final Map<Block, Item> BLOCK_ITEMS = new IdentityHashMap<>();
-    private static final Map<Item, Block> ITEM_BLOCKS = new IdentityHashMap<>();
+    private static final SharedIdentityMap<Block, Item> BLOCK_ITEMS = new SharedIdentityMap<>();
+    private static final SharedIdentityMap<Item, Block> ITEM_BLOCKS = new SharedIdentityMap<>();
     /** modern vanilla item -> {legacy wrapper, meta}, built on first use ({@link #buildVanillaReverse}) and read-only afterwards. */
     private static volatile Map<net.minecraft.world.item.Item, Object[]> vanillaReverse;
     private static final List<Item> MOD_ITEMS = new ArrayList<>();
@@ -81,7 +83,10 @@ public final class ItemBridge {
 
     public static RegistryNamespaced legacyRegistry() {
         return new legacyconnector.v1_7_10.cpw.mods.fml.common.registry.FMLControlledNamespacedRegistry<Item>(ItemBridge::byName, o -> o instanceof Item i0 ? nameOf(i0) : null, ItemBridge::byId, o -> o instanceof Item i1 ? idOf(i1) : -1,
-                () -> all().iterator(), ItemBridge::addDirect);
+                () -> {
+                    org.kylebeep.legacyconnector.core.RegistryWalk.starts();
+                    return all().iterator();
+                }, ItemBridge::addDirect);
     }
 
     private static volatile boolean vanillaListed;
@@ -118,7 +123,7 @@ public final class ItemBridge {
         try {
             if (item instanceof ItemBlock ib && ib.mcc$block() != null && BlockBridge.nameOf(ib.mcc$block()) != null && !BLOCK_ITEMS.containsKey(ib.mcc$block())) {
                 Block block = ib.mcc$block();
-                registerBlockItem(ib, block, BuiltInRegistries.BLOCK.getKey((net.minecraft.world.level.block.Block) block.mcc$modern), BlockBridge.nameOf(block));
+                registerBlockItem(ib, block, BuiltInRegistries.BLOCK.getKey((net.minecraft.world.level.block.Block) block.mcc$modern), directName(name, BlockBridge.nameOf(block)));
                 return true;
             }
             int colon = name.indexOf(':');
@@ -132,6 +137,17 @@ public final class ItemBridge {
             LOG.warn("Could not register {} written directly to the item registry: {}", name, e.toString());
             return false;
         }
+    }
+
+    /**
+     * The name a block's item was written under. A mod may give it another than the block's: DragonAPI gives the old blocks without an item one, as
+     * {@code minecraft:wheat_technical}, and {@code minecraft:wheat} stays the item wheat (so do bed, cake, reeds and the others both had a name for).
+     */
+    static String directName(String name, String blockName) {
+        if (name.indexOf(':') >= 0) return name;
+        if (blockName.substring(blockName.indexOf(':') + 1).equalsIgnoreCase(name)) return blockName;
+        LegacyModContainer1710 active = LegacyModContainer1710.active(); // FML put the running mod's id before it
+        return (active != null ? active.record().contentId : "minecraft") + ":" + name;
     }
 
     public static List<Item> modItems() {
@@ -315,7 +331,7 @@ public final class ItemBridge {
                 if (cls != type && WITHOUT_WRAPPER.add(cls.getName())) LOG.warn("Vanilla item {} needs {} but it has no VanillaInfo constructor: a plain {} is used", full, cls.getName(), type.getName());
                 c = Declared.publicConstructor(type, VanillaInfo.class);
             }
-            T item = c.newInstance(new VanillaInfo(full, id, null));
+            T item = VanillaItemSwaps.of(full, type, c.newInstance(new VanillaInfo(full, id, null)));
             index(full, id, item);
             return item;
         } catch (ReflectiveOperationException e) {
@@ -823,6 +839,7 @@ public final class ItemBridge {
     public static synchronized void learnSubtypeNames() {
         if (!"en_us".equals(net.minecraft.locale.Language.getInstance().getOrDefault("language.code", "en_us"))) return;
         int learned = 0;
+        Map<String, Integer> perMod = new java.util.TreeMap<>();
         for (Item item : new ArrayList<>(MOD_ITEMS)) {
             if (item.mcc$variants.size() < 2) continue;
             net.minecraft.world.item.Item first = item.mcc$variants.get(0);
@@ -847,13 +864,16 @@ public final class ItemBridge {
                 for (String c : new String[] {name, base.getPath() + "_" + name}) {
                     if (c.length() > 96 || BlockBridge.idTaken(ResourceLocation.fromNamespaceAndPath(base.getNamespace(), c))
                             || org.kylebeep.legacyconnector.core.LearnedNames.used(base.getNamespace(), c)) continue;
-                    if (org.kylebeep.legacyconnector.core.LearnedNames.learn(base.getNamespace(), derived, c)) learned++;
+                    if (org.kylebeep.legacyconnector.core.LearnedNames.learn(base.getNamespace(), derived, c)) {
+                        learned++;
+                        perMod.merge(base.getNamespace(), 1, Integer::sum);
+                    }
                     break;
                 }
             }
         }
         org.kylebeep.legacyconnector.core.LearnedNames.save();
-        if (learned > 0) LOG.info("Learned the names of {} numbered item subtype(s); they are registered under them from the next start on (config/legacyconnector/learned-names.txt)", learned);
+        if (learned > 0) LOG.info("Learned the names of {} numbered item subtype(s) {}; they are registered under them from the next start on (config/legacyconnector/learned-names.txt)", learned, perMod);
     }
 
     /** The id path a subtype's own name gives (English name, else display name, else name key), or null. */
@@ -870,8 +890,12 @@ public final class ItemBridge {
         }
     }
 
-    /** The metas each item's getSubItems listed while it was registered (not the unlisted ones the layer found itself). */
-    private static final Map<Item, TreeSet<Integer>> LISTED_AT_REGISTRATION = new java.util.IdentityHashMap<>();
+    /**
+     * The metas each item's getSubItems listed while it was registered (not the unlisted ones the layer found itself), in the order of registration:
+     * late subtypes are named in this order, and of several with the same name the first one gets it (a random order named them differently in
+     * every new game folder, so on a server and its clients too).
+     */
+    static final Map<Item, TreeSet<Integer>> LISTED_AT_REGISTRATION = new it.unimi.dsi.fastutil.objects.Reference2ObjectLinkedOpenHashMap<>();
     /** Each subtype item's variant registration, run again for subtypes it lists only once every mod has loaded. */
     private static final Map<Item, Runnable> GROWERS = new java.util.IdentityHashMap<>();
     /** Variants of subtypes their item listed at registration and no longer lists once every mod has loaded. */
@@ -888,8 +912,7 @@ public final class ItemBridge {
         int hidden = 0;
         int grownItems = 0;
         int before = BuiltInRegistries.ITEM.size();
-        for (var e : LISTED_AT_REGISTRATION.entrySet()) {
-            Item item = e.getKey();
+        for (Item item : new ArrayList<>(LISTED_AT_REGISTRATION.keySet())) {
             java.util.Set<Integer> now = listedNow(item);
             if (now == null || now.isEmpty()) continue; // a list that fails or is empty now proves nothing
             // subtypes added after the item's mod finished init (another mod's IMC or postInit: materials sent to Tinkers' Construct make
@@ -905,7 +928,7 @@ public final class ItemBridge {
                     LOG.warn("Late subtypes of {} could not be registered", item, ex);
                 }
             }
-            for (int meta : e.getValue()) {
+            for (int meta : LISTED_AT_REGISTRATION.get(item)) {
                 // an item lists differently after init for many reasons (charged tools listed charged only, ores listed by config):
                 // only a subtype the item can no longer even name is one it stopped handling
                 if (now.contains(meta) || meta == 0 || namesSubtype(item, meta)) continue;
@@ -947,7 +970,7 @@ public final class ItemBridge {
         discovering = item;
         try {
             List<Object> list = new ArrayList<>();
-            item.getSubItems(item, item.getCreativeTab(), list);
+            listKinds(item, list);
             java.util.Set<Integer> out = new java.util.HashSet<>();
             for (Object o : list) if (o instanceof ItemStack s && s.getItem() == item) out.add(s.getItemDamage() & 0x7FFF);
             return out;
@@ -963,6 +986,35 @@ public final class ItemBridge {
         List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
         for (var v : DROPPED_VARIANTS) out.add(new net.minecraft.world.item.ItemStack(v));
         return out;
+    }
+
+    /** The damage values of a vanilla item that the game itself has an item for (a fish's 0 to 3). */
+    static List<Integer> vanillaKinds(Item item) {
+        List<Integer> out = new ArrayList<>();
+        for (int meta = 0; meta < 16; meta++) {
+            if (item.mcc$variants.containsKey(meta)) continue;
+            if (meta == 0 || item.getHasSubtypes() && toModern(item, 1, meta).get(CompatComponents.legacyMeta()) == null) out.add(meta);
+        }
+        return out;
+    }
+
+    /**
+     * The kinds a mod's own class of a vanilla item ({@link VanillaItemSwaps}) lists and the game has no item for (Mariculture's fish species beyond the four):
+     * each gets a modern item, as {@code <mod>:<name>_<damage>}. Asked after the mod's init and again when every mod has loaded.
+     */
+    static void registerExtraKinds(Item item, String name) {
+        if (!item.getHasSubtypes()) return;
+        var owner = BlockBridge.ownerByPackage(item.getClass());
+        String namespace = owner != null ? owner.modernId : Ids.modernModId(item.getClass().getName().replaceFirst("\\..*", ""));
+        ResourceLocation base = ResourceLocation.fromNamespaceAndPath(namespace, name);
+        List<Integer> own = vanillaKinds(item);
+        if (MOD_ITEMS.stream().noneMatch(known -> known == item)) MOD_ITEMS.add(item); // its icons, models and colours
+        for (int meta : discoverMetas(item)) {
+            if (own.contains(meta) || item.mcc$variants.containsKey(meta)) continue;
+            item.mcc$variants.put(meta, LegacyRegistrar.register(BuiltInRegistries.ITEM, variantId(item, base, meta), new LegacyItemAdapter(item, meta, properties(item))));
+        }
+        LEGACY_OF_MODERN.clear();
+        cacheGeneration++;
     }
 
     /** The entries registered by one mod (its modern id), or all of them for null. */
@@ -998,6 +1050,19 @@ public final class ItemBridge {
         } finally {
             retrying = lastAttempt = false;
         }
+        VanillaItemSwaps.made().forEach((item, name) -> {
+            var by = BlockBridge.ownerByPackage(item.getClass());
+            if (owner != null && (by == null || !owner.equals(by.modernId))) return;
+            retrying = true;
+            lastAttempt = owner == null;
+            try {
+                registerExtraKinds(item, name);
+            } catch (RuntimeException | LinkageError e) {
+                LOG.warn("The kinds {} adds to minecraft:{} could not be registered", item.getClass().getName(), name, e);
+            } finally {
+                retrying = lastAttempt = discoveryFailed = false;
+            }
+        });
         if (!todo.isEmpty()) LOG.debug("Late subtype discovery: {} item(s), {} more item variant(s)", todo.size(), BuiltInRegistries.ITEM.size() - before);
     }
 
@@ -1011,7 +1076,9 @@ public final class ItemBridge {
                     block == null ? null : block.getClass().getName(), blockId);
         }
         final ResourceLocation id = blockId;
-        index(legacyName, takeId(), item);
+        if (BLOCK_ITEMS.get(block) instanceof ItemBlock before) before.mcc$ofItsBlock = false;
+        item.mcc$ofItsBlock = block != null;
+        index(legacyName, takeId(), item); // its own number still finds it: worlds saved before items took their block's hold it
         MOD_ITEMS.add(item);
         BLOCK_ITEMS.put(block, item);
         ITEM_BLOCKS.put(item, block);
@@ -1341,7 +1408,9 @@ public final class ItemBridge {
             p.attributes(weapon.build());
         }
         var songKey = Records1710.songKey(item);
-        if (songKey != null) p.jukeboxPlayable(songKey);
+        // the disc's own tooltip names the record
+        if (songKey != null) p.component(net.minecraft.core.component.DataComponents.JUKEBOX_PLAYABLE,
+                new net.minecraft.world.item.JukeboxPlayable(new net.minecraft.world.item.EitherHolder<>(songKey), false));
         if (item.hasContainerItem() && item.getContainerItem() != null && item.getContainerItem().mcc$variants.containsKey(0)) {
             p.craftRemainder(item.getContainerItem().mcc$variants.get(0));
         }
@@ -1381,7 +1450,56 @@ public final class ItemBridge {
         return out.size();
     }
 
+    /** The subtypes of an item; those of one that goes through every block or item for them only once every mod has loaded (facades). */
     private static List<Integer> discoverMetas(Item item) {
+        if (lastAttempt || allInitDone) return listMetas(item);
+        Item outer = discovering;
+        boolean counted = item.mcc$damageCounter;
+        List<Integer> metas = new ArrayList<>();
+        if (!org.kylebeep.legacyconnector.core.RegistryWalk.asks(item, () -> metas.addAll(listMetas(item)))) return metas;
+        discovering = outer;
+        item.mcc$damageCounter = counted; // judged by a list that ended
+        discoveryPartial = false;
+        discoveryFailed = true; // asked again
+        return new ArrayList<>(List.of(0));
+    }
+
+    /**
+     * Every subtype the item lists, over all the creative tabs it is in. 1.7.10's {@code CreativeTabs.displayAllReleventItems} (with Forge) asked an item once
+     * for each tab of {@code getCreativeTabs()}, and a mod may answer each tab with other subtypes: Mariculture's materials name two tabs, neither of which has
+     * to be the item's own one, so asked for that one alone they listed nothing and all shared the first subtype's modern item, picture and ore names.
+     * A stack listed for two tabs is in the list twice. When one tab's answer fails and another's does not, the item is asked again later.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void listKinds(Item item, List list) {
+        java.util.Set<legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs> tabs = Collections.newSetFromMap(new IdentityHashMap<>());
+        List<legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs> asked = new ArrayList<>();
+        var own = item.getCreativeTab();
+        tabs.add(own);
+        asked.add(own);
+        try {
+            var named = item.getCreativeTabs();
+            if (named != null) for (var tab : named) if (tab != null && tabs.add(tab)) asked.add(tab);
+        } catch (RuntimeException | LinkageError e) {
+            LOG.debug("The creative tabs of {} could not be read: only its own tab is asked", item, e);
+        }
+        Throwable failed = null;
+        for (var tab : asked) {
+            List<Object> answer = new ArrayList<>();
+            try {
+                item.getSubItems(item, tab, answer);
+                list.addAll(answer);
+            } catch (RuntimeException | LinkageError e) {
+                if (failed == null) failed = e;
+            }
+        }
+        if (failed == null) return;
+        if (!list.isEmpty()) discoveryPartial = true;
+        else if (failed instanceof LinkageError e) throw e;
+        else throw (RuntimeException) failed;
+    }
+
+    private static List<Integer> listMetas(Item item) {
         TreeSet<Integer> metas = new TreeSet<>();
         metas.add(0);
         // an item registered by its own constructor is asked again after its mod's init even when it has no subtypes yet: the rest of the
@@ -1398,22 +1516,23 @@ public final class ItemBridge {
             discoveryPartial = false;
             try {
                 try {
-                    item.getSubItems(item, item.getCreativeTab(), list);
+                    listKinds(item, list);
                 } catch (RuntimeException firstFailure) {
                     // Many getSubItems read arrays that registerIcons fills (icons.length), which only runs on the client in
                     // 1.7.10; run it against a detached register and ask again.
                     list.clear();
                     registerIconsForDiscovery(item);
-                    item.getSubItems(item, item.getCreativeTab(), list);
+                    listKinds(item, list);
                 }
-                if (distinctMetas(item, list) < 2) {
+                if (distinctMetas(item, list) < 2 || discoveryPartial) {
                     // No failure, but an item whose subtype list is built from arrays registerIcons fills (icons.length) answers with
                     // one stack, or none, until the icons exist: on the client those are registered before any creative tab is filled
                     // (Ars Magica 2's ore, essence and runes only got their first variant). Ask again with the icons registered.
                     List<Object> again = new ArrayList<>();
                     registerIconsForDiscovery(item);
+                    discoveryPartial = false;
                     try {
-                        item.getSubItems(item, item.getCreativeTab(), again);
+                        listKinds(item, again);
                         if (distinctMetas(item, again) > distinctMetas(item, list)) {
                             list.clear();
                             list.addAll(again);
@@ -1530,6 +1649,8 @@ public final class ItemBridge {
         }
         if (item.mcc$vanilla != null) {
             VanillaInfo info = item.mcc$vanilla;
+            net.minecraft.world.item.Item kind = item.mcc$variants.get(meta); // a kind the mod's own class of a vanilla item adds
+            if (kind != null) return new net.minecraft.world.item.ItemStack(kind, count);
             if (info.legacyId() < 0 && meta != Short.MAX_VALUE) {
                 net.minecraft.world.item.Item copy = VanillaEquivalents.item(item, meta); // one item for several of the game's (compat/backport)
                 if (copy != null) return new net.minecraft.world.item.ItemStack(copy, count);
@@ -1832,7 +1953,16 @@ public final class ItemBridge {
      * becomes that variant; anything else comes back unchanged.
      */
     public static net.minecraft.world.item.ItemStack upgradeVariant(Item item, net.minecraft.world.item.ItemStack stack) {
-        if (item == null || item.mcc$vanilla != null || stack.isEmpty()) return stack;
+        if (item == null || stack.isEmpty()) return stack;
+        if (item.mcc$vanilla != null) {
+            // a kind a mod's own class of the vanilla item lists: a stack made or saved before the kind had an item is the vanilla item with its damage
+            Integer damage = item.mcc$variants.isEmpty() || stack.getItem() instanceof LegacyItemHolder ? null : stack.get(CompatComponents.legacyMeta());
+            net.minecraft.world.item.Item kind = damage == null ? null : item.mcc$variants.get(damage);
+            if (kind == null) return stack;
+            net.minecraft.world.item.ItemStack moved = stack.transmuteCopy(kind, stack.getCount());
+            moved.remove(CompatComponents.legacyMeta());
+            return moved;
+        }
         if (stack.is(Items.BARRIER) && item != discovering && !item.mcc$variants.isEmpty()) {
             // A stack made before the item was registered (a crop's seed prototype, built while the mod initialises) was a
             // placeholder: it becomes the real item once the item has its modern counterparts (Witchery's crops dropped barriers).
@@ -1992,9 +2122,25 @@ public final class ItemBridge {
 
     // ------------------------------------------------------------------ lookups
 
-    public static synchronized Item byName(String name) {
-        ensureVanilla();
+    private static final AbsentNames<String> ABSENT = new AbsentNames<>(() -> BY_NAME.changes() + BlockBridge.nameChanges());
+
+    public static Item byName(String name) {
         String full = name.indexOf(':') < 0 ? "minecraft:" + name : name;
+        if (vanillaReady && AbsentNames.closed()) {
+            Item known = BY_NAME.published(full);
+            if (known != null) return known;
+            if (ABSENT.has(full)) return null;
+        }
+        synchronized (ItemBridge.class) {
+            ensureVanilla();
+            Object asked = ABSENT.asking();
+            Item found = search(full);
+            if (found == null) ABSENT.add(full, asked);
+            return found;
+        }
+    }
+
+    private static Item search(String full) {
         Item i = BY_NAME.get(full);
         if (i != null) return i;
         Item ci = BY_NAME.getIgnoreCase(full);
@@ -2010,9 +2156,15 @@ public final class ItemBridge {
         return null;
     }
 
-    public static synchronized String nameOf(Item item) {
-        String n = NAMES.get(item);
-        if (n != null) return n;
+    public static String nameOf(Item item) {
+        if (AbsentNames.closed()) return nameOf(item, NAMES.published(item));
+        synchronized (ItemBridge.class) {
+            return nameOf(item, NAMES.get(item));
+        }
+    }
+
+    private static String nameOf(Item item, String registered) {
+        if (registered != null) return registered;
         return item != null && item.mcc$vanilla != null ? item.mcc$vanilla.legacyName() : null;
     }
 
@@ -2024,7 +2176,10 @@ public final class ItemBridge {
     public static int idOf(Item item) {
         if (item == null) return idOfLocked(null);
         int registered = item.mcc$registeredIdPlusOne;
-        if (registered != 0) return worldId(registered - 1);
+        if (registered != 0) {
+            int block = numberOfItsBlock(item);
+            return block >= 0 ? block : worldId(registered - 1);
+        }
         if (item instanceof ItemBlock ib && !onlyLikeOld(item, ib)) {
             int block = BlockBridge.registeredIdOf(ib.mcc$block());
             if (block >= 0) return block;
@@ -2047,9 +2202,25 @@ public final class ItemBridge {
                 && ib.mcc$block() != null && ib.mcc$block().mcc$vanilla != null && ib.mcc$block().mcc$vanilla.legacyId() >= 0;
     }
 
+    /** The number of a mod's block for its item (GameData.registerItem gave an ItemBlock its block's), or -1: above 4095 it may be another item's. */
+    private static int numberOfItsBlock(Item item) {
+        if (!item.mcc$ofItsBlock || !(item instanceof ItemBlock ib)) return -1;
+        int block = BlockBridge.registeredIdOf(ib.mcc$block());
+        return block < FIRST_MOD_ID ? block : -1;
+    }
+
+    /** The name of a block's item that has the block's number, for the event about numbers that moved. */
+    static boolean hasItsBlocksNumber(String name) {
+        Item item = byName(name);
+        return item != null && numberOfItsBlock(item) >= 0;
+    }
+
     private static synchronized int idOfLocked(Item item) {
         Integer id = IDS.get(item);
-        if (id != null) return worldId(id);
+        if (id != null) {
+            int block = numberOfItsBlock(item);
+            return block >= 0 ? block : worldId(id);
+        }
         if (item instanceof ItemBlock ib && !onlyLikeOld(item, ib)) {
             int block = BlockBridge.registeredIdOf(ib.mcc$block());
             if (block >= 0) return block;
@@ -2115,8 +2286,13 @@ public final class ItemBridge {
         return null;
     }
 
-    public static synchronized Item fromBlock(Block block) {
+    public static Item fromBlock(Block block) {
         if (block == null) return null;
+        Item known = AbsentNames.closed() ? BLOCK_ITEMS.published(block) : null;
+        return known != null ? known : fromBlockLocked(block);
+    }
+
+    private static synchronized Item fromBlockLocked(Block block) {
         Item i = BLOCK_ITEMS.get(block);
         if (i != null) return i;
         if (block.mcc$vanilla == null) {
@@ -2264,7 +2440,11 @@ public final class ItemBridge {
             Block block = ITEM_BLOCKS.get(original);
             if (block != null) {
                 ITEM_BLOCKS.put(replacement, block);
-                if (BLOCK_ITEMS.get(block) == original) BLOCK_ITEMS.put(block, replacement);
+                if (BLOCK_ITEMS.get(block) == original) {
+                    BLOCK_ITEMS.put(block, replacement);
+                    replacement.mcc$ofItsBlock = original.mcc$ofItsBlock; // the block's number goes with it
+                    original.mcc$ofItsBlock = false;
+                }
             }
             Runnable grow = GROWERS.get(original);
             if (grow != null) GROWERS.put(replacement, grow);
@@ -2350,8 +2530,11 @@ public final class ItemBridge {
         return RUNS_AS.getOrDefault(item, item);
     }
 
-    public static synchronized Block blockOf(Item item) {
-        return ITEM_BLOCKS.get(item);
+    public static Block blockOf(Item item) {
+        if (AbsentNames.closed()) return ITEM_BLOCKS.published(item);
+        synchronized (ItemBridge.class) {
+            return ITEM_BLOCKS.get(item);
+        }
     }
 
     /** Stacks mods publish by name (FML's customItemStacks table), keyed "modid:name". */

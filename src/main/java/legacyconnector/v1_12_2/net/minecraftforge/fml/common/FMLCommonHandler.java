@@ -91,19 +91,17 @@ public class FMLCommonHandler {
 
     /** Only loaded on the client. */
     private static final class ClientConnection {
-        static boolean remoteWorld() {
-            var mc = net.minecraft.client.Minecraft.getInstance();
-            return mc != null && mc.level != null && net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() == null;
-        }
-
         static legacyconnector.v1_12_2.net.minecraft.network.NetworkManager get() {
             return legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.instance().getClientToServerNetworkManager();
         }
     }
 
-    /** Null on a client that plays on another machine's server, as in 1.12: mods tell the two apart by this. */
+    /**
+     * Null on a client that runs no server, as in 1.12 (FMLClientHandler answered the integrated server, made when a world opens): while it loads, in its
+     * menus and on another machine's server, which mods tell apart by this.
+     */
     public legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer getMinecraftServerInstance() {
-        if (FMLEnvironment.dist != null && FMLEnvironment.dist.isClient() && ClientConnection.remoteWorld()) return null;
+        if (FMLEnvironment.dist != null && FMLEnvironment.dist.isClient() && net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() == null) return null;
         return legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer.mcc$instance();
     }
 
@@ -195,16 +193,16 @@ public class FMLCommonHandler {
     }
 
     /** The server {@link #expectServerStopped} was called for. */
-    private volatile net.minecraft.server.MinecraftServer mcc$stopping;
+    private volatile java.lang.ref.WeakReference<net.minecraft.server.MinecraftServer> mcc$stopping = new java.lang.ref.WeakReference<>(null);
 
     /** Up to 1.12.1: the running server is about to stop, {@link #handleExit} then waits for it to save. */
     public void expectServerStopped() {
-        mcc$stopping = ServerLifecycleHooks.getCurrentServer();
+        mcc$stopping = new java.lang.ref.WeakReference<>(ServerLifecycleHooks.getCurrentServer());
     }
 
     /** Waits for the server that was said to stop, ten seconds at most; false when there is none to wait for (or this is its own thread). */
     private boolean mcc$awaitServer() {
-        var server = mcc$stopping;
+        var server = mcc$stopping.get();
         if (server == null || server != ServerLifecycleHooks.getCurrentServer() || server.isSameThread()) return false;
         FMLLog.info("Waiting for the server to terminate/save.");
         long end = System.nanoTime() + 10_000_000_000L;

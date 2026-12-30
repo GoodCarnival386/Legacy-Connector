@@ -164,6 +164,29 @@ class BlockItem1165RowsTest {
         assertTrue((cook.access & Opcodes.ACC_PUBLIC) != 0, "the interface method is public");
     }
 
+    /** The other block entities that ticked themselves up to 1.16: an override is asked, its super call and a call from outside reach the helper. */
+    @Test
+    void ownTicksOfTheOtherTickingBlockEntities() {
+        for (String n : List.of("Beacon", "Bell", "BrewingStand", "Campfire", "Conduit", "EnchantingTable", "EnderChest", "Hopper", "ShulkerBox", "Spawner", "TheEndGateway")) {
+            String owner = "net/minecraft/world/level/block/entity/" + n + "BlockEntity";
+            ClassNode node = modClass("mod/My" + n, owner);
+            node.access |= Opcodes.ACC_ABSTRACT;
+            MethodNode tick = new MethodNode(Opcodes.ACC_PUBLIC, "tick", "()V", null, null);
+            tick.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            tick.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, owner, "tick", "()V", false));
+            tick.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            tick.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, owner, "tick", "()V", false));
+            tick.instructions.add(new InsnNode(Opcodes.RETURN));
+            tick.maxStack = 1;
+            tick.maxLocals = 1;
+            node.methods.add(tick);
+            migrate(node);
+            assertTrue(node.interfaces.contains("org/kylebeep/legacyconnector/v1_16_5/migrate/TickableBlockEntity1165"), n + node.interfaces);
+            assertEquals(List.of("org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165.tickDefault", "org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165.tick"),
+                    calls(tick).stream().map(x -> x.owner + "." + x.name).filter(x -> !x.contains("SuperCalls.")).toList(), n);
+        }
+    }
+
     @Test
     void growersAndStaticFieldsCompose() {
         Mc1201Tables t = Mc1201Tables.forSource("1.16.5");

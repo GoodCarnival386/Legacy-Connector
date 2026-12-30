@@ -97,6 +97,10 @@ public class LegacyDimensionType1152 {
 
     /** 1.15: the folder of the dimension under the world folder ({@code DIM-1}, {@code DIM1}, a mod's folder). */
     public File getStorageFolder(File world) {
+        if (world == null) { // a client's save handler has no folder: null stays null, and a dimension's own folder is relative, as java.io.File makes it
+            return key == net.minecraft.world.level.Level.OVERWORLD ? null
+                    : net.minecraft.world.level.dimension.DimensionType.getStorageFolder(key, java.nio.file.Path.of("")).toFile();
+        }
         return net.minecraft.world.level.dimension.DimensionType.getStorageFolder(key, world.toPath()).toFile();
     }
 

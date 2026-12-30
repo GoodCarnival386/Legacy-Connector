@@ -15,8 +15,9 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
             ? new legacyconnector.v1_12_2.net.minecraft.server.dedicated.DedicatedServer()
             : new legacyconnector.v1_12_2.net.minecraft.server.integrated.IntegratedServer();
     public final ICommandManager commandManager = new ServerCommandManager();
-    private legacyconnector.v1_12_2.net.minecraft.server.management.PlayerList playerList =
+    private final legacyconnector.v1_12_2.net.minecraft.server.management.PlayerList mcc$defaultPlayerList =
             new legacyconnector.v1_12_2.net.minecraft.server.management.PlayerList(this);
+    private volatile legacyconnector.v1_12_2.net.minecraft.server.management.PlayerList playerList = mcc$defaultPlayerList;
     private final legacyconnector.v1_12_2.net.minecraft.server.management.PlayerProfileCache profileCache =
             new legacyconnector.v1_12_2.net.minecraft.server.management.PlayerProfileCache();
     /** The section profiler mods report to (it records nothing until enabled). */
@@ -105,8 +106,13 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
         return commandManager;
     }
 
+    /**
+     * Null until a server runs, as in 1.12.2, where a dedicated server made its list after the mods had loaded: a mod may ask for it while they load and
+     * takes a server with a list for one from before 1.8, whose list was a {@code java.util.List}.
+     */
     public legacyconnector.v1_12_2.net.minecraft.server.management.PlayerList getPlayerList() {
-        return playerList;
+        var list = playerList;
+        return list == mcc$defaultPlayerList && modern() == null ? null : list;
     }
 
     /** Replaces the player list the mods see (a mod's own list class; the game keeps its own list for the real work). */
@@ -266,6 +272,7 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
 
     private synchronized void mcc$forget() {
         mcc$network = null;
+        playerList = mcc$defaultPlayerList;
         if (mcc$ticking == null) return; // what waits for the first server stays
         mcc$tickables = null;
         mcc$ticking = null;

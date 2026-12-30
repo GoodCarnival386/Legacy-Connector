@@ -32,6 +32,7 @@ public abstract class RecipeManagerContextMixin {
     @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At("HEAD"), require = 0)
     private void legacyconnector$rememberRegistries(Map<ResourceLocation, JsonElement> object, ResourceManager manager, ProfilerFiller profiler, CallbackInfo ci) {
         MigrateContext.remember(registries);
+        org.kylebeep.legacyconnector.v1_13_2.migrate.RecipeConstants1132.fillIn(object);
     }
 
     /** The recipes of this reload for what reads them later in the same reload ({@link org.kylebeep.legacyconnector.core.ReloadRecipes}). */
@@ -48,7 +49,8 @@ public abstract class RecipeManagerContextMixin {
     @WrapOperation(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V",
             at = @At(value = "INVOKE", target = "Lcom/mojang/serialization/Codec;parse(Lcom/mojang/serialization/DynamicOps;Ljava/lang/Object;)Lcom/mojang/serialization/DataResult;"), require = 0)
     private DataResult<?> legacyconnector$parsingId(Codec<?> codec, DynamicOps<?> ops, Object input, Operation<DataResult<?>> original, @Local ResourceLocation id) {
-        return org.kylebeep.legacyconnector.v1_20_1.migrate.RecipeCompat.parsingRecipeFile(id, () -> original.call(codec, ops, input));
+        DataResult<?> read = org.kylebeep.legacyconnector.v1_20_1.migrate.RecipeCompat.parsingRecipeFile(id, () -> original.call(codec, ops, input));
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.RecipeJson1201.hooked(id, input, read);
     }
 
     /**

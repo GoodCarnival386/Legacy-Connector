@@ -441,7 +441,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
             Item oracle = org.kylebeep.legacyconnector.v1_12_2.OracleRegistry1122.exactItemOf(block);
             if (oracle != null) return oracle;
         }
-        Item item = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.itemOf(block);
+        Item item = org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.listedItemOf(block);
         return item != null ? item : legacyconnector.v1_12_2.net.minecraft.init.Items.AIR;
     }
 
@@ -567,8 +567,8 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     /** The stack a legacy player holds in a hand, as a live view. */
     protected static ItemStack mcc$held(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
         if (player == null || !(player.mcc$entity instanceof net.minecraft.world.entity.LivingEntity l)) return ItemStack.EMPTY;
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.view(l.getItemInHand(
-                hand == legacyconnector.v1_12_2.net.minecraft.util.EnumHand.OFF_HAND ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND));
+        ItemStack held = player.getHeldItem(hand);
+        return held == null ? ItemStack.EMPTY : org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.live(l, held);
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.ActionResult<ItemStack> onItemRightClick(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {

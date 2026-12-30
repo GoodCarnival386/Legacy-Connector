@@ -141,6 +141,21 @@ class BakingOutsideBakeTest {
     }
 
     @Test
+    void aHandlerOfTheBakeEventWithoutABakeryGetsTheEventsBakery() throws Exception {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("mod", "item/gem");
+        UnbakedModel part = proxy(UnbakedModel.class);
+        ModelBakery bakery = bare(ModelBakery.class);
+        set(bakery, "unbakedCache", new HashMap<>(Map.of(id, part)));
+        ModelEvent.ModifyBakingResult event = new ModelEvent.ModifyBakingResult(new HashMap<>(), m -> null, bakery);
+
+        UnbakedModel[] seen = {null};
+        org.kylebeep.legacyconnector.v1_20_1.migrate.BakeTextures.during(event, () -> seen[0] = Bakery1192.getModel(null, id));
+
+        assertSame(part, seen[0]);
+        assertThrows(IllegalStateException.class, () -> Bakery1192.getModel(null, id), "the bakery is forgotten after the event");
+    }
+
+    @Test
     void noBakeAndNoBakeryStillThrows() {
         assertThrows(IllegalStateException.class, () -> Bakery1192.baker(null));
         assertThrows(IllegalStateException.class, Bakery1192::baker);

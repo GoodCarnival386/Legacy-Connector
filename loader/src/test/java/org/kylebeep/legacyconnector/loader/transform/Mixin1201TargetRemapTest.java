@@ -1689,6 +1689,35 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, st.repair.dropped + st.repair.atDropped, st.repair.notes.toString());
     }
 
+    /** A check of every element of a pool (1.16.5, 1.17.1: a building that may stand once in a village) redirects the placer's second {@code Iterator.next()}. */
+    @Test
+    void aRedirectOfAJavaCallFollowsARowThatKeepsTheOrder() {
+        String placer = "net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$Placer", next = "Ljava/util/Iterator;next()Ljava/lang/Object;";
+        String old = "tryPlacingChildren(" + NM + "world/level/levelgen/structure/PoolElementStructurePiece;Lorg/apache/commons/lang3/mutable/MutableObject;IIZ";
+        for (String end : new String[] {")V", NM + "world/level/LevelHeightAccessor;)V"}) {
+            ClassNode n = mixin("m/OnceMixin", placer);
+            MethodNode h = redirectOf(n, "(Ljava/util/Iterator;)Ljava/lang/Object;", old + end, next);
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped + st.repair.atDropped, st.repair.notes.toString());
+            String now = String.valueOf(h.invisibleAnnotations.getFirst().values.get(1));
+            assertTrue(now.endsWith("structure/templatesystem/LiquidSettings;)V]"), now);
+            assertEquals("(Ljava/util/Iterator;)Ljava/lang/Object;", h.desc);
+        }
+        // the row names Iterator only: the order of other Java calls is not known
+        ClassNode n = mixin("m/OtherMixin", placer);
+        redirectOf(n, "(Ljava/util/List;)Ljava/util/Iterator;", old + ")V", "Ljava/util/List;iterator()Ljava/util/Iterator;");
+        assertEquals(1, run(n).repair.dropped);
+    }
+
+    private static MethodNode redirectOf(ClassNode n, String desc, String target, String call) {
+        MethodNode h = handler(n, "hook", desc, target);
+        h.instructions.clear();
+        h.instructions.add(new InsnNode(ACONST_NULL));
+        h.instructions.add(new InsnNode(ARETURN));
+        atCall(h, "Redirect", call);
+        return h;
+    }
+
     /** Forge's render stage hook: 1.20.1 handed on the pose stack, 1.21.1 the view matrix it held. */
     @Test
     void hooksOfTheRenderStageFollowItsNewArguments() {

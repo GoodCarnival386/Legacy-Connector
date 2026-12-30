@@ -312,7 +312,7 @@ public final class TileEntityBridge {
             }
             return te;
         }
-        TileEntity view = VIEWS.computeIfAbsent(be, TileEntityBridge::view);
+        TileEntity view = org.kylebeep.legacyconnector.core.FirstView.of(VIEWS, be, TileEntityBridge::view);
         if (view == null) view = otherVersionView(be);
         if (view != null) {
             view.worldObj = world;
@@ -349,7 +349,7 @@ public final class TileEntityBridge {
         net.minecraft.core.Direction d = net.minecraft.world.level.block.ChestBlock.getConnectedDirection(state);
         BlockPos other = pos.relative(d);
         if (!(blockEntityAt(level, other) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity otherBe)) return;
-        TileEntity v = VIEWS.computeIfAbsent(otherBe, TileEntityBridge::view);
+        TileEntity v = org.kylebeep.legacyconnector.core.FirstView.of(VIEWS, otherBe, TileEntityBridge::view);
         if (!(v instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest oc)) return;
         oc.worldObj = world;
         oc.xCoord = other.getX();
@@ -405,7 +405,7 @@ public final class TileEntityBridge {
      * position and the client world are set so the view answers like the one {@link #legacyAt} gives). Null when no legacy view applies.
      */
     public static TileEntity renderViewOf(net.minecraft.world.level.block.entity.BlockEntity be, BlockPos pos) {
-        TileEntity view = VIEWS.computeIfAbsent(be, TileEntityBridge::view);
+        TileEntity view = org.kylebeep.legacyconnector.core.FirstView.of(VIEWS, be, TileEntityBridge::view);
         if (view == null) return null;
         if (view.worldObj == null) {
             var level = be.getLevel();
@@ -551,7 +551,7 @@ public final class TileEntityBridge {
             if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest chest) chest.mcc$flush();
             else if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySign sign) sign.mcc$flush();
             if (te.mcc$host != null && org.kylebeep.legacyconnector.core.MovedBlockEntities.copy(te.mcc$host, be, registries)) return true;
-            TileEntity view = VIEWS.computeIfAbsent(be, TileEntityBridge::view);
+            TileEntity view = org.kylebeep.legacyconnector.core.FirstView.of(VIEWS, be, TileEntityBridge::view);
             // a class of the mod's own is no tile of this block
             if (view == null || view == te || view.getClass() != te.getClass()) return false;
             NBTTagCompound tag = new NBTTagCompound();

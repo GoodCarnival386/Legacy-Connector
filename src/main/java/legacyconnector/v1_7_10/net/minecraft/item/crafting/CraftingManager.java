@@ -214,6 +214,16 @@ public class CraftingManager {
 
     private WithVanilla withVanilla;
 
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onWorldLeft(() -> getInstance().mcc$releaseRecipeViews());
+    }
+
+    private synchronized void mcc$releaseRecipeViews() {
+        if (withVanilla == null) return;
+        withVanilla.dropped.clear();
+        withVanilla.sync(List.of());
+    }
+
     /**
      * A list a mod swapped in (see {@link #getRecipeList}: the mod casts the answer to its own class, so it is handed out as it is) holds the vanilla
      * views as well, first, as 1.7.10's list did: mods that look a grid up by walking the list (crafting tables that list every result a grid

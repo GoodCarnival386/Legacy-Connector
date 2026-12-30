@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.ItemRenderer;
@@ -52,5 +54,20 @@ class ItemRendererOverrideTest {
 
         ItemRenderer.class.getField("itemToRender").set(ir, null);
         assertFalse(ir.mcc$isItemToRenderOverridden());
+    }
+
+    @Test
+    void worldExitClearsBothHeldStackSlotsWithoutAClientTick() throws Exception {
+        var renderer = new ItemRenderer();
+        var stack = org.kylebeep.legacyconnector.Allocated.of(ItemStack.class);
+        var last = ItemRenderer.class.getDeclaredField("mcc$lastSyncedItem");
+        last.setAccessible(true);
+        last.set(renderer, stack);
+        renderer.itemToRender = stack;
+        renderer.equippedItemSlot = 4;
+        renderer.mcc$clearEquipped();
+        assertNull(last.get(renderer));
+        assertNull(renderer.itemToRender);
+        assertEquals(-1, renderer.equippedItemSlot);
     }
 }

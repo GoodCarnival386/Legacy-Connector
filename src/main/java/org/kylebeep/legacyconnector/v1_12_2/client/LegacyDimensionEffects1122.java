@@ -144,7 +144,7 @@ public final class LegacyDimensionEffects1122 extends DimensionSpecialEffects {
     }
 
     /**
-     * The brightness of a light level in the light map: from the provider's own table ({@code generateLightBrightnessTable}, which The Betweenlands also fills anew
+     * The brightness of a light level, in the light map and for the darkened screen edges: from the provider's own table ({@code generateLightBrightnessTable}, which The Betweenlands also fills anew
      * each tick by the player's height). The dimension type has only the brightness of level 0 of it.
      */
     public static float lightBrightness(int light, float current) {
@@ -291,6 +291,7 @@ public final class LegacyDimensionEffects1122 extends DimensionSpecialEffects {
                 org.kylebeep.legacyconnector.v1_7_10.client.LegacyDimensionEffects.handlerMatrix(what, modelView), WorldFrame1122.origin(camera, partialTick), camera.getPosition());
         var buffers = mc.renderBuffers().bufferSource();
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, kind);
+        org.kylebeep.legacyconnector.v1_7_10.client.LegacyDimensionEffects.enterOldState(what, camera.getEntity().getEyeY(), true);
         IRenderHandler outer = drawing;
         drawing = handler;
         try {

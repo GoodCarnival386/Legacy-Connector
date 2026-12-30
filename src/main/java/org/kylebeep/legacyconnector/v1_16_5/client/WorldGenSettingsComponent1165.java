@@ -87,4 +87,28 @@ public final class WorldGenSettingsComponent1165 {
         if (ui == null || value == null) return;
         ui.setSettings(ui.getSettings().withSettings(value.options(), value.dimensions()));
     }
+
+    // 1.16's own methods, called by mods on the component (the fields above are read through an access transformer)
+
+    /** 1.16 {@code registryHolder()}. */
+    public RegistryAccess registryHolder() {
+        return registryHolder(this);
+    }
+
+    /** 1.16 {@code updateSettings}: replaces {@code settings}, nothing more. */
+    public void updateSettings(WorldGenSettings value) {
+        setSettings(this, value);
+    }
+
+    /** 1.16 {@code isDebug()}. */
+    public boolean isDebug() {
+        WorldCreationUiState ui = ui();
+        return ui != null && ui.isDebug();
+    }
+
+    /** 1.16 {@code makeSettings}: the settings with the seed of the seed box (1.21.1's options hold it already); a hardcore world has no bonus chest. */
+    public WorldGenSettings makeSettings(boolean hardcore) {
+        WorldGenSettings now = settings(this);
+        return now == null || !hardcore ? now : new WorldGenSettings(now.options().withBonusChest(false), now.dimensions());
+    }
 }

@@ -29,6 +29,17 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation SUN_TEXTURES =
             new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/environment/sun.png");
     private static RenderGlobal instance;
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            var renderer = instance;
+            if (renderer != null) renderer.mcc$discardWorldWork();
+        });
+    }
+
+    public void mcc$discardWorldWork() {
+        mcc$boundWorld = null;
+        if (renderDispatcher != null) renderDispatcher.mcc$discardWorldWork();
+    }
     private final Minecraft mc;
     /** The sky's stars, the plane above and the plane below ({@link org.kylebeep.legacyconnector.client.LegacySkyParts}): as buffers when {@link #vboEnabled}, else as lists. */
     public int starGLCallList = -1;
@@ -295,7 +306,44 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
         for (int i = 0; i < icons.length; i++) icons[i] = map.getAtlasSprite("minecraft:blocks/destroy_stage_" + i);
     }
 
+    /**
+     * Draws the cracks of the blocks being broken where the caller is drawing, relative to {@code entityIn}. The game draws them in its own view itself; a
+     * mod calls this for a view of its own.
+     */
     public void drawBlockDamageTexture(Tessellator tessellatorIn, BufferBuilder bufferBuilderIn, Entity entityIn, float partialTicks) {
+        double lastX = Entity.mcc$get$lastTickPosX(entityIn), lastY = Entity.mcc$get$lastTickPosY(entityIn), lastZ = Entity.mcc$get$lastTickPosZ(entityIn);
+        double x = lastX + (Entity.mcc$get$posX(entityIn) - lastX) * partialTicks;
+        double y = lastY + (Entity.mcc$get$posY(entityIn) - lastY) * partialTicks;
+        double z = lastZ + (Entity.mcc$get$posZ(entityIn) - lastZ) * partialTicks;
+        if (damagedBlocks.isEmpty()) return;
+        var world = mcc$get$world(this);
+        if (world == null) return;
+        renderEngine.bindTexture(legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureMap.LOCATION_BLOCKS_TEXTURE);
+        preRenderDamagedBlocks();
+        bufferBuilderIn.begin(7, DefaultVertexFormats.BLOCK);
+        bufferBuilderIn.setTranslation(-x, -y, -z);
+        bufferBuilderIn.noColor();
+        var icons = mcc$get$destroyBlockIcons(this);
+        for (DestroyBlockProgress cracks : damagedBlocks.values()) {
+            BlockPos pos = cracks.getPosition();
+            var block = world.getBlockState(pos).getBlock();
+            var tile = world.getTileEntity(pos);
+            boolean drawnByTile = block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockChest
+                    || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockEnderChest
+                    || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockSign
+                    || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockSkull;
+            if (!drawnByTile) drawnByTile = tile != null && tile.canRenderBreaking();
+            double dx = pos.getX() - x, dy = pos.getY() - y, dz = pos.getZ() - z;
+            // 1.12 dropped an entry over 32 blocks away here; the entries are the game's, which drops its own
+            if (drawnByTile || dx * dx + dy * dy + dz * dz > 1024.0D) continue;
+            IBlockState state = world.getBlockState(pos);
+            if (state.getMaterial() != legacyconnector.v1_12_2.net.minecraft.block.material.Material.AIR) {
+                mc.getBlockRendererDispatcher().renderBlockDamage(state, pos, icons[cracks.getPartialBlockDamage()], world);
+            }
+        }
+        tessellatorIn.draw();
+        bufferBuilderIn.setTranslation(0.0D, 0.0D, 0.0D);
+        postRenderDamagedBlocks();
     }
 
     public boolean hasCloudFog(double x, double y, double z, float partialTicks) {
@@ -806,7 +854,7 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
                 GlStateManager.DestFactor.ZERO);
         GlStateManager.enableBlend();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 0.5F);
-        GlStateManager.doPolygonOffset(-3.0F, -3.0F);
+        GlStateManager.doPolygonOffset(-1.0F, -10.0F);
         GlStateManager.enablePolygonOffset();
         GlStateManager.alphaFunc(516, 0.1F);
         GlStateManager.enableAlpha();
@@ -821,5 +869,22 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
         GlStateManager.enableAlpha();
         GlStateManager.depthMask(true);
         GlStateManager.popMatrix();
+    }
+
+    /**
+     * Phantom: the direction the view was last set up for ({@link #mcc$get$lastViewEntityYaw}): the modern renderer sets its view up for the camera of every
+     * frame. A write, with which a mod asked for a new setup, has the modern renderer look for the visible sections again.
+     */
+    @Deprecated
+    private double lastViewEntityYaw;
+
+    public static double mcc$get$lastViewEntityYaw(RenderGlobal r) {
+        var renderer = net.minecraft.client.Minecraft.getInstance().gameRenderer;
+        return renderer == null || !renderer.getMainCamera().isInitialized() ? Double.MIN_VALUE : renderer.getMainCamera().getYRot();
+    }
+
+    public static void mcc$set$lastViewEntityYaw(RenderGlobal r, double value) {
+        var renderer = net.minecraft.client.Minecraft.getInstance().levelRenderer;
+        if (renderer != null) renderer.needsUpdate();
     }
 }

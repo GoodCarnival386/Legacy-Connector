@@ -43,6 +43,12 @@ public class ItemPanel extends Widget {
         return new Rectangle4i(0, 0, 0, 0);
     }
 
+    public ItemsGrid getGrid() {
+        return GRID;
+    }
+
+    private static final ItemsGrid<Object, Object> GRID = new ItemsGrid<>();
+
     public int getPage() {
         return 0;
     }

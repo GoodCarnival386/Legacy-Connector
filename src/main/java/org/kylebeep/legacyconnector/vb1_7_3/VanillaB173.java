@@ -74,6 +74,21 @@ public final class VanillaB173 {
     private static final class TextureIndices {
         static final Map<Integer,Integer> VALUES=metadata("vanilla-block-texture-indices.tsv",Integer::parseInt);
     }
+    private static final class ItemNames {
+        static final Map<Integer,String> VALUES=metadata("vanilla-item-names.tsv",name->"item."+name);
+    }
+
+    /**
+     * Whether a mod's item at a vanilla item's id is that vanilla item, made again by the mod with changes: it bears the vanilla name ("pickaxeIron").
+     * Beta printed "CONFLICT" and let the later item have the number, so a mod whose own ids start at 2000 took those of the two records without
+     * meaning them; such an item, with a name of its own, is the mod's.
+     */
+    static boolean replacesItem(Item item) {
+        if (!isVanillaId(item.id) || modernItem(item.id, 0) == null) return false;
+        String name = item.getTranslationKey(), vanilla = ItemNames.VALUES.get(item.id);
+        return item instanceof BlockItem || name == null || vanilla == null || vanilla.equals(name);
+    }
+
     private static <T> Map<Integer,T> metadata(String name,java.util.function.Function<String,T> parse){
         var values=new HashMap<Integer,T>();
         try(var in=VanillaB173.class.getResourceAsStream("/legacyconnector/b1.7.3/"+name)){

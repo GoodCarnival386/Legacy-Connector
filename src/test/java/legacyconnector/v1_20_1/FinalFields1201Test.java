@@ -17,6 +17,7 @@ class FinalFields1201Test {
         static final Object VALUE = new Object();
         static final Object OTHER = new Object();
         static final Object KEPT = new Object();
+        static final Object THROUGH_ACCESSOR = new Object();
     }
 
     @Test
@@ -45,5 +46,34 @@ class FinalFields1201Test {
         Field again = Holder.class.getDeclaredField("KEPT");
         again.setAccessible(true);
         assertThrows(IllegalAccessException.class, () -> Early1201.fieldSet(again, null, new Object()));
+    }
+
+    /** The name answers with a class of the layer: it has to have every method the JDK kept, for the mods of newer versions that ask for those. */
+    @Test
+    void theFactoryHasWhatTheJdkKept() throws Exception {
+        Class<?> factory = Early1201.classForName("sun.reflect.ReflectionFactory");
+        for (var kept : sun.reflect.ReflectionFactory.class.getDeclaredMethods()) {
+            if (!Modifier.isPublic(kept.getModifiers())) continue;
+            var ours = factory.getMethod(kept.getName(), kept.getParameterTypes());
+            if (kept.getReturnType() != sun.reflect.ReflectionFactory.class) assertEquals(kept.getReturnType(), ours.getReturnType(), kept.toString());
+        }
+    }
+
+    /** The way of Forge's EnumHelper, which mods copied: everything looked up by name, the write through sun.reflect.FieldAccessor. */
+    @Test
+    void theAccessorOfJava8WritesAFieldThatIsNoLongerFinal() throws Exception {
+        Class<?> factory = Early1201.classForName("sun.reflect.ReflectionFactory");
+        Object made = Early1201.classGetDeclaredMethod(factory, "getReflectionFactory").invoke(null);
+        var newAccessor = Early1201.classGetDeclaredMethod(factory, "newFieldAccessor", Field.class, boolean.class);
+        var set = Early1201.classGetDeclaredMethod(Early1201.classForName("sun.reflect.FieldAccessor"), "set", Object.class, Object.class);
+        Field field = Holder.class.getDeclaredField("THROUGH_ACCESSOR");
+        field.setAccessible(true);
+        Object value = new Object();
+        Object refused = newAccessor.invoke(made, field, false);
+        assertThrows(java.lang.reflect.InvocationTargetException.class, () -> set.invoke(refused, null, value));
+        Field modifiers = Early1201.classGetDeclaredField(Field.class, "modifiers");
+        Early1201.fieldSetInt(modifiers, field, field.getModifiers() & ~Modifier.FINAL);
+        set.invoke(newAccessor.invoke(made, field, false), null, value);
+        assertSame(value, field.get(null));
     }
 }

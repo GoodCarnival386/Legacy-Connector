@@ -278,6 +278,12 @@ public final class LegacyModLocks {
         }
     }
 
+    /** Whether {@code thread} stands still until workers are through: it waits for a chunk they make, or for the turns it lent them. */
+    static boolean waitsForWorkers(Thread thread) {
+        return thread != null && (thread == lender || thread == closing || thread == pausing
+                || org.kylebeep.legacyconnector.core.worldgen.GenerationChunkWait.waits(thread));
+    }
+
     private static boolean anyLentBy(Thread owner) {
         for (OwnedLock lock : ALL) if (lock.lentOut() && lock.holder() == owner) return true;
         return false;

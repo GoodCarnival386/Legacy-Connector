@@ -1,5 +1,7 @@
 *.sh text eol=lf
 gradlew text eol=lf
+# The generated audit uses a trailing tab for an empty sixth column.
+tools/dev/agent-tasks/static-state-audit.tsv whitespace=-blank-at-eol
 
 # rows added at the end of a table by two branches: keep both (tools/dev/check_forward_tables.py refuses doubles)
 loader/src/main/resources/legacyconnector/forward/**/*.tsv merge=union

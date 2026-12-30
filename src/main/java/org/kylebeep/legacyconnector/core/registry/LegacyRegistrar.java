@@ -109,6 +109,11 @@ public final class LegacyRegistrar {
         return value;
     }
 
+    /** Whether the game takes no more entries for this registry. */
+    public static boolean isClosed(Registry<?> registry) {
+        return registry instanceof MappedRegistry<?> mapped && isFrozen(mapped);
+    }
+
     private static boolean isFrozen(MappedRegistry<?> registry) {
         return registry.frozen; // made public by META-INF/accesstransformer.cfg
     }

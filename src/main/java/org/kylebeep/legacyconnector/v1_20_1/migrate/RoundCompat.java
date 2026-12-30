@@ -486,7 +486,7 @@ public final class RoundCompat {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return Declared.publicMethod(type, "toString").getDeclaringClass() != net.minecraft.world.item.Item.class;
+                return Declared.publicOwner(type, "toString") != net.minecraft.world.item.Item.class;
             } catch (NoSuchMethodException e) {
                 return false;
             } catch (LinkageError | RuntimeException e) {
@@ -1024,9 +1024,67 @@ public final class RoundCompat {
     /** {@code new SimpleCraftingRecipeSerializer(factory)}: the 1.21.1 factory takes the category only. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer newCraftingSerializer(LegacyCraftingFactory factory) {
-        return new net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer(
-                (net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer.Factory) category ->
-                        factory.create(UNKNOWN_RECIPE, (net.minecraft.world.item.crafting.CraftingBookCategory) category));
+        return new CraftingSerializer(factory);
+    }
+
+    /**
+     * The game's serializer over a factory that gets the recipe's id, as 1.20.1's did: from the file being read, and sent ahead of the recipe. A factory that
+     * answers null or fails leaves its recipe out while the file is read, and a singleplayer client takes the server's recipe ({@link RecipeCompat#framed}).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static final class CraftingSerializer extends net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer<net.minecraft.world.item.crafting.CraftingRecipe> {
+        private final LegacyCraftingFactory factory;
+        private final com.mojang.serialization.MapCodec<net.minecraft.world.item.crafting.CraftingRecipe> fromFile;
+        private final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.world.item.crafting.CraftingRecipe> withId;
+
+        CraftingSerializer(LegacyCraftingFactory factory) {
+            super(category -> factory.create(RecipeCompat.idForSerializer(), category));
+            this.factory = factory;
+            var file = super.codec();
+            fromFile = com.mojang.serialization.MapCodec.of(file, new com.mojang.serialization.MapDecoder.Implementation<net.minecraft.world.item.crafting.CraftingRecipe>() {
+                @Override
+                public <T> java.util.stream.Stream<T> keys(com.mojang.serialization.DynamicOps<T> ops) {
+                    return file.keys(ops);
+                }
+
+                @Override
+                public <T> com.mojang.serialization.DataResult<net.minecraft.world.item.crafting.CraftingRecipe> decode(com.mojang.serialization.DynamicOps<T> ops,
+                        com.mojang.serialization.MapLike<T> input) {
+                    try {
+                        return file.decode(ops, input).flatMap(made -> made == null ? com.mojang.serialization.DataResult.error(() -> RecipeCompat.NO_RECIPE)
+                                : com.mojang.serialization.DataResult.success(made));
+                    } catch (RuntimeException e) {
+                        return com.mojang.serialization.DataResult.error(e::toString);
+                    }
+                }
+            });
+            var plain = super.streamCodec();
+            withId = RecipeCompat.framed(factory, (id, buffer) -> RecipeCompat.parsingRecipe(id, () -> plain.decode(buffer)),
+                    (buffer, recipe) -> plain.encode(buffer, (net.minecraft.world.item.crafting.CraftingRecipe) recipe));
+        }
+
+        @Override
+        public com.mojang.serialization.MapCodec<net.minecraft.world.item.crafting.CraftingRecipe> codec() {
+            return fromFile;
+        }
+
+        @Override
+        public net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.world.item.crafting.CraftingRecipe> streamCodec() {
+            return withId;
+        }
+
+        /**
+         * 1.20.1's {@code fromNetwork(id, buffer)}, for a mod that calls it itself (a serializer around this one): the category alone, no id and no length ahead of
+         * it, so a mod that writes the other side by hand still fits; the factory gets the id the mod names.
+         */
+        public net.minecraft.world.item.crafting.Recipe fromNetwork(ResourceLocation id, net.minecraft.network.FriendlyByteBuf buffer) {
+            return factory.create(id, buffer.readEnum(net.minecraft.world.item.crafting.CraftingBookCategory.class));
+        }
+
+        /** 1.20.1's {@code toNetwork(buffer, recipe)}: the category alone. */
+        public void toNetwork(net.minecraft.network.FriendlyByteBuf buffer, net.minecraft.world.item.crafting.Recipe recipe) {
+            buffer.writeEnum(((net.minecraft.world.item.crafting.CraftingRecipe) recipe).category());
+        }
     }
 
     /** {@code LootItemConditions.orConditions(predicates)}: true when any predicate is. */

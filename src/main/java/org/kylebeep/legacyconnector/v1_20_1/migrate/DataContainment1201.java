@@ -64,7 +64,7 @@ public final class DataContainment1201 {
     }
 
     /**
-     * True when the pack id is the resource pack of a translated 1.20.1 mod ({@code mod/<id>}), a pack such a mod added itself ({@link #ownPack}), or the layer's generated data pack, whose entries all
+     * True when the pack id is the resource pack of a translated 1.20.1 mod ({@code mod/<id>}, {@code mod/<id>,<id>} for a file with several), a pack such a mod added itself ({@link #ownPack}), or the layer's generated data pack, whose entries all
      * come from legacy mods (world generation they registered in code, written as data: a structure set naming a structure that could not be written).
      */
     public static boolean legacyPack(String sourcePackId) {
@@ -73,10 +73,12 @@ public final class DataContainment1201 {
         Set<String> ids = legacyPacks;
         if (ids == null) {
             ids = new HashSet<>();
-            for (String id : org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.contentModIds()) ids.add("mod/" + id.toLowerCase(Locale.ROOT));
+            for (String id : org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.contentModIds()) ids.add(id.toLowerCase(Locale.ROOT));
             legacyPacks = ids;
         }
-        return ids.contains(sourcePackId.toLowerCase(Locale.ROOT));
+        // NeoForge names the pack of a file by all its mods: mod/first,second
+        for (String id : sourcePackId.substring("mod/".length()).toLowerCase(Locale.ROOT).split(",")) if (ids.contains(id)) return true;
+        return false;
     }
 
     public static boolean dropped(ResourceKey<?> key) {

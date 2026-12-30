@@ -150,6 +150,10 @@ final class BakedLists {
     static boolean tryCall(DisplayLists.Entry e) {
         RenderContext.BakeState now = RenderContext.bakeState();
         if (now == null) {
+            if (RenderContext.depthTestedPass()) {
+                if (e.layers == null) e.layers = new KeptDraw.Layers();
+                e.layers.pass(KeptDraw.frame(), true, RenderContext.writesDepth(), RenderContext::poseKey);
+            }
             if (!SLOT_COPIES) return false;
             KeptDraw.Store<RenderContext.SlotState, DisplayLists.Entry> slots = e.slots;
             if (slots == null) {
@@ -158,6 +162,9 @@ final class BakedLists {
             }
             return drawInSlot(slots);
         }
+        if (e.layers == null && KeptDraw.Layers.watching(KeptDraw.frame())) e.layers = new KeptDraw.Layers();
+        if (e.layers != null && e.layers.wantsBox() && e.baked instanceof Baked known) e.layers.box(known.bounds);
+        if (e.layers != null && now.depthTest() && e.layers.pass(KeptDraw.frame(), false, now.depthWrite(), RenderContext::poseKey)) return false;
         int calls = ++e.calls;
         Baked b = (Baked) e.baked;
         if (b == null || !b.matches(now)) {
@@ -167,6 +174,7 @@ final class BakedLists {
                 release(e);
                 e.off = true;
                 e.kept = new KeptDraw.Store<>(keeping(e.actions, false), KeptDraw.MAX_COPIES);
+                if (e.layers != null) e.kept.layers = e.layers;
                 return false;
             }
             if (LIVE.size() >= MAX_LISTS && b == null) {
@@ -210,12 +218,16 @@ final class BakedLists {
      * pack has its own vertex formats. What was batched before is drawn first, as GL had drawn it by now.
      */
     static boolean drawKept(KeptDraw.Store<RenderContext.BakeState, DisplayLists.Entry> store) {
-        if (!DisplayLists.baking() || RenderContext.clipped() || org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.anyCurrent()
-                || org.kylebeep.legacyconnector.compat.IrisState.overridingShaders()) return false;
+        if (!DisplayLists.baking() || org.kylebeep.legacyconnector.compat.IrisState.overridingShaders()) return false;
         RenderContext.BakeState now = RenderContext.bakeState();
-        if (now == null) return false;
+        if (now == null) {
+            if (RenderContext.depthTestedPass()) store.layers.pass(KeptDraw.frame(), true, RenderContext.writesDepth(), RenderContext::poseKey);
+            return false;
+        }
+        if (now.depthTest() && store.layers.pass(KeptDraw.frame(), false, now.depthWrite(), RenderContext::poseKey)) return false;
         DisplayLists.Entry e = store.get(now);
         if (e == null || !(e.baked instanceof Baked b)) return false;
+        if (store.layers.wantsBox()) store.layers.box(b.bounds);
         RenderContext.flushPending();
         if (!draw(b)) return false;
         if (b.setsColor != null) RenderContext.setColorAfterBake(b.setsColor);
@@ -266,7 +278,7 @@ final class BakedLists {
      * of another kind (a mod that collects the whole hotbar and draws it later) the item would come before its background.
      */
     static boolean drawInSlot(KeptDraw.Store<RenderContext.SlotState, DisplayLists.Entry> store) {
-        if (!SLOT_COPIES || !DisplayLists.baking() || RenderContext.slotLight() == null || RenderContext.clipped() || org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.anyCurrent()
+        if (!SLOT_COPIES || !DisplayLists.baking() || RenderContext.slotLight() == null || RenderContext.unkept()
                 || org.kylebeep.legacyconnector.compat.IrisState.overridingShaders()) return false;
         RenderContext.SlotState now = RenderContext.slotState();
         if (now == null) return false;
@@ -295,9 +307,11 @@ final class BakedLists {
             sets = RenderContext.bakeColorSet(run);
             litFor = RenderContext.bakeLights(run);
             if (rec.sorted != null) why = "translucent render type " + rec.sorted;
+            else if (run.ownState()) why = "a clip plane, secondary colour, stipple, fog coordinate or edge flag of its own";
             else if (!run.clean()) why = "changes real GL state or leaves attributes pushed";
             else if (!RenderContext.bakeStateIs(now, !dep, e.slot != null)) why = "leaves the emulated state changed: " + RenderContext.bakeStateDiff(now);
             else if (!run.poseBack()) why = "leaves its matrix changed";
+            else if (run.s.bakeFacing) why = "points, which face the camera of each call";
             else if (!run.projectionKept()) why = "texture projection of its own";
         } catch (Throwable t) {
             why = "threw " + t;
@@ -346,8 +360,8 @@ final class BakedLists {
         if (BAKED.get() < 12) {
             StringBuilder sb = new StringBuilder();
             for (Seg s : segs) sb.append(s.type.mode()).append(' ');
-            LOG.info("display list baked: {} actions, {} bytes, replay drew {} primitives, segments {}, key lineMode={} colour={},{},{},{} light={}", e.actions.length,
-                    bytes, RenderContext.quads() - quads0, sb, now.lineMode(), now.r(), now.g(), now.b(), now.a(), now.light());
+            LOG.info("display list baked: {} actions, {} bytes, replay drew {} primitives, segments {}, key polygonMode={} colour={},{},{},{} light={}", e.actions.length,
+                    bytes, RenderContext.quads() - quads0, sb, now.polygonFront(), now.r(), now.g(), now.b(), now.a(), now.light());
         }
         Baked nb = new Baked(now, segs.toArray(new Seg[0]), bytes, dep, dep ? null : sets, bounds[0] <= bounds[3] ? bounds : null, litFor);
         Baked old = (Baked) e.baked;

@@ -83,6 +83,11 @@ public final class ClientEvents1710 {
             if (net.minecraft.client.Minecraft.getInstance().player != null) syncEquipped();
         });
         bus.addListener(ClientEvents1710::onItemInFrame);
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            var mc = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+            org.kylebeep.legacyconnector.core.client.ReplacedInput.discard(mc.mcc$replacedTasks());
+            if (mc.entityRenderer != null && mc.entityRenderer.itemRenderer != null) mc.entityRenderer.itemRenderer.mcc$clearEquipped();
+        });
         bus.addListener(ClientEvents1710::onChat);
         bus.addListener(org.kylebeep.legacyconnector.v1_7_10.compat.am2.Am2Camera::onMovementInput);
     }
@@ -182,6 +187,16 @@ public final class ClientEvents1710 {
 
     // ---------------------------------------------------------------- block overlay
 
+    /**
+     * The old ItemRenderer.renderOverlays posted RenderBlockOverlayEvent with GL lighting, the lightmap, fog and the alpha test off and face culling
+     * on: a handler that draws its own screen quad was not shaded by the direction the player looked in, and its faint parts showed.
+     */
+    static void beginBlockOverlay(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers) {
+        RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        RenderContext.startHighlightEvent(); // the same state as there, but for the fog
+        RenderContext.setFog(false);
+    }
+
     private static void onBlockOverlay(net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent e) {
         if (!wants(RenderBlockOverlayEvent.class)) return;
         if (!(EntityBridge.wrap(e.getPlayer()) instanceof EntityPlayer player)) return;
@@ -195,7 +210,7 @@ public final class ClientEvents1710 {
         var pos = e.getBlockPos();
         float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        RenderContext.beginWorld(e.getPoseStack(), buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        beginBlockOverlay(e.getPoseStack(), buffers);
         try {
             if (MinecraftForge.EVENT_BUS.post(new RenderBlockOverlayEvent(player, partial, type, block, pos.getX(), pos.getY(), pos.getZ()))) e.setCanceled(true);
         } catch (RuntimeException | LinkageError ex) {
@@ -256,6 +271,7 @@ public final class ClientEvents1710 {
                 handPose = new com.mojang.blaze3d.vertex.PoseStack();
                 handPose.last().pose().set(e.getPoseStack().last().pose());
                 handPose.last().normal().set(e.getPoseStack().last().normal());
+                RenderContext.startHandEvent();
                 try {
                     handCanceled = MinecraftForge.EVENT_BUS.post(new RenderHandEvent(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().renderGlobal,
                             e.getPartialTick(), 2));
@@ -286,8 +302,10 @@ public final class ClientEvents1710 {
         RenderContext.push();
         try {
             if (handPose != null) startAgain(RenderContext.pose(), handPose);
+            renderer.enableLightmap(partialTicks);
             renderer.itemRenderer.renderItemInFirstPerson(partialTicks);
         } finally {
+            renderer.disableLightmap(partialTicks);
             RenderContext.pop();
         }
     }

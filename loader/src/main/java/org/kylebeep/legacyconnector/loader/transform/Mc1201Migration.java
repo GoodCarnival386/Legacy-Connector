@@ -166,6 +166,7 @@ public final class Mc1201Migration {
         if ((node.access & Opcodes.ACC_INTERFACE) == 0) {
             addPackLocation(node, h, c);
             addScreenBackgroundGate(node, c);
+            addOwnBackgroundBridge(node, h, c);
             addContainerBackgroundGate(node, h, c);
             addRecipeSerializerCodecs(node, c);
             addTriggerCodec(node, c);
@@ -245,6 +246,10 @@ public final class Mc1201Migration {
      * so a mod that draws its panel first and then calls {@code super.render} (as 1.16-1.20.1 code could) got the gradient laid over its panel.
      * The override draws the gradient only when the screen asks for it ({@code ClientCompat.renderBackground}, drawn right there, as 1.20.1 did),
      * and {@code renderBg} where {@code render} asks.
+     *
+     * <p>Below one of the game's own windows (a furnace of a mod that leaves {@code render} to {@code AbstractFurnaceScreen}) the game's {@code render} asked:
+     * every container screen of 1.13.2 to 1.20.1 began it with {@code renderBackground}, only {@code AbstractContainerScreen} and
+     * {@code EffectRenderingInventoryScreen} did not. 1.21.1 dropped those calls, so there the override draws the gradient as well.
      */
     private static void addContainerBackgroundGate(ClassNode node, Mc1201Hierarchy h, Counts c) {
         String container = "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen";
@@ -255,11 +260,19 @@ public final class Mc1201Migration {
         String compat = "org/kylebeep/legacyconnector/v1_20_1/migrate/ClientCompat";
         MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "renderBackground", desc, null, null);
         LabelNode layer = new LabelNode();
+        InsnList gradient = new InsnList();
+        gradient.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        gradient.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        gradient.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "renderTransparentBackground", "(Lnet/minecraft/client/gui/GuiGraphics;)V", false));
+        boolean gameAsked = !node.superName.equals(container) && !node.superName.equals("net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen");
+        // the window's own render called renderBackground(graphics): a subclass's override of it draws the background
+        if (gameAsked) {
+            ownBackgroundElse(m.instructions, layer);
+            m.instructions.add(gradient);
+        }
         m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, compat, "backgroundDrawingNow", "()Z", false));
         m.instructions.add(new JumpInsnNode(Opcodes.IFEQ, layer));
-        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
-        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
-        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "renderTransparentBackground", "(Lnet/minecraft/client/gui/GuiGraphics;)V", false));
+        if (!gameAsked) m.instructions.add(gradient);
         m.instructions.add(new InsnNode(Opcodes.RETURN));
         m.instructions.add(layer);
         m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
@@ -268,6 +281,60 @@ public final class Mc1201Migration {
         m.instructions.add(new VarInsnNode(Opcodes.ILOAD, 2));
         m.instructions.add(new VarInsnNode(Opcodes.ILOAD, 3));
         m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "renderBg", "(Lnet/minecraft/client/gui/GuiGraphics;FII)V", false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.maxStack = 5;
+        m.maxLocals = 5;
+        node.methods.add(m);
+        c.bridges++;
+    }
+
+    /** Jumps to {@code drawn} when the screen's own 1.20.1 {@code renderBackground(GuiGraphics)} has just run ({@code ClientCompat.ownOldBackground}). */
+    private static void ownBackgroundElse(InsnList code, LabelNode drawn) {
+        code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        code.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylebeep/legacyconnector/v1_20_1/migrate/ClientCompat", "ownOldBackground",
+                "(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/gui/GuiGraphics;)Z", false));
+        code.add(new JumpInsnNode(Opcodes.IFNE, drawn));
+    }
+
+    /**
+     * The game's screens (container windows aside) whose 1.20.1 {@code render} called {@code renderBackground(GuiGraphics)} on itself, under their
+     * 1.21.1 names; their subclasses count too. Read from the 1.20.1 client: every {@code Screen} whose render (or the options screens'
+     * {@code basicListRender}) calls it. 1.21.1's screens reach the background through {@code Screen.render}'s four-argument method only.
+     */
+    private static final List<String> SCREENS_ASKING_FOR_BACKGROUND = java.util.stream.Stream.of("AlertScreen", "BackupConfirmScreen", "ConfirmScreen",
+            "ConnectScreen", "CreateFlatWorldScreen", "CreditsAndAttributionScreen", "DatapackLoadFailureScreen", "DemoIntroScreen",
+            "DirectJoinServerScreen", "DisconnectedScreen", "EditServerScreen", "GenericWaitingScreen", "LevelLoadingScreen", "NoticeWithLinkScreen", "OutOfMemoryScreen",
+            "PauseScreen", "PresetFlatWorldScreen", "ProgressScreen", "ShareToLanScreen", "achievement/StatsScreen", "advancements/AdvancementsScreen",
+            "inventory/AbstractCommandBlockEditScreen", "inventory/AbstractSignEditScreen", "inventory/BookEditScreen", "inventory/BookViewScreen",
+            "inventory/JigsawBlockEditScreen", "inventory/StructureBlockEditScreen", "multiplayer/JoinMultiplayerScreen", "options/AccessibilityOptionsScreen",
+            "options/ChatOptionsScreen", "options/MouseSettingsScreen", "options/OnlineOptionsScreen", "options/OptionsScreen",
+            "options/SkinCustomizationScreen", "options/SoundOptionsScreen", "options/VideoSettingsScreen", "options/controls/ControlsScreen",
+            "options/controls/KeyBindsScreen", "reporting/ChatReportScreen", "reporting/ChatSelectionScreen", "reporting/ReportReasonSelectionScreen",
+            "social/SocialInteractionsScreen", "worldselection/ConfirmExperimentalFeaturesScreen", "worldselection/CreateWorldScreen",
+            "worldselection/EditWorldScreen", "worldselection/ExperimentsScreen", "worldselection/OptimizeWorldScreen")
+            .map(name -> "net/minecraft/client/gui/screens/" + name).toList();
+
+    /**
+     * A mod class right below one of {@link #SCREENS_ASKING_FOR_BACKGROUND} (or below a game subclass of one): the four-argument method runs the
+     * screen's own {@code renderBackground(GuiGraphics)} when it, or a subclass, has one, else the game's as before.
+     */
+    private static void addOwnBackgroundBridge(ClassNode node, Mc1201Hierarchy h, Counts c) {
+        String sup = node.superName;
+        if (sup == null || !sup.startsWith("net/minecraft/")) return;
+        if (SCREENS_ASKING_FOR_BACKGROUND.stream().noneMatch(screen -> sup.equals(screen) || h.isSubclassOf(sup, screen))) return;
+        String desc = "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V";
+        if (declared(node, "renderBackground", desc) != null) return;
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "renderBackground", desc, null, null);
+        LabelNode drawn = new LabelNode();
+        ownBackgroundElse(m.instructions, drawn);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        m.instructions.add(new VarInsnNode(Opcodes.ILOAD, 2));
+        m.instructions.add(new VarInsnNode(Opcodes.ILOAD, 3));
+        m.instructions.add(new VarInsnNode(Opcodes.FLOAD, 4));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, sup, "renderBackground", desc, false));
+        m.instructions.add(drawn);
         m.instructions.add(new InsnNode(Opcodes.RETURN));
         m.maxStack = 5;
         m.maxLocals = 5;
@@ -528,6 +595,7 @@ public final class Mc1201Migration {
             "net/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessorType",
             "net/minecraft/world/level/levelgen/structure/templatesystem/RuleTestType",
             "net/minecraft/world/level/levelgen/structure/templatesystem/PosRuleTestType",
+            "net/minecraft/world/level/levelgen/structure/templatesystem/rule/blockentity/RuleBlockEntityModifierType",
             "net/minecraft/world/level/levelgen/placement/PlacementModifierType",
             "net/minecraft/world/level/levelgen/feature/featuresize/FeatureSizeType",
             "net/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacerType",
@@ -1304,6 +1372,8 @@ public final class Mc1201Migration {
                 && !hierarchy.isSubclassOf(call.owner, OBJECT_SELECTION_LIST)) {
             return false;
         }
+        // a list with a setLeftPos of its own (a grid that moves its buttons along) keeps the call; its super call has its own row
+        if (hierarchy.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
         call.name = "setX";
         return true;
     }
@@ -1361,7 +1431,37 @@ public final class Mc1201Migration {
         return before instanceof MethodInsnNode call && call.desc.equals("()Ljava/lang/Object;") && (call.name.equals("get") || call.name.equals("value"));
     }
 
+    private static final String ENTITY_TYPE_VIEW = "org/kylebeep/legacyconnector/v1_20_1/migrate/EntityTypeView1201";
+    /** 1.20.1's two EntityTypePredicate subclasses, by their own names and as mc-classes renames them, to the view's nested class. */
+    private static final java.util.Map<String, String> ENTITY_TYPE_VIEWS = java.util.Map.of(
+            "net/minecraft/advancements/critereon/EntityTypePredicate$TypePredicate", "Type",
+            "net/minecraft/advancements/critereon/EntityTypePredicate$TagPredicate", "Tag",
+            ENTITY_TYPE_VIEW + "$Type", "Type",
+            ENTITY_TYPE_VIEW + "$Tag", "Tag");
+
+    /**
+     * The two classes are one record in 1.21.1: {@code instanceof} and casts ask {@code EntityTypeView1201}, field reads go to its view. Other uses of
+     * the class constant ({@code Class::isInstance}) are not covered.
+     */
+    private static void entityTypeViews(MethodNode m, Counts c) {
+        for (AbstractInsnNode in : m.instructions.toArray()) {
+            if (in instanceof TypeInsnNode ti && (ti.getOpcode() == Opcodes.CHECKCAST || ti.getOpcode() == Opcodes.INSTANCEOF)) {
+                String kind = ENTITY_TYPE_VIEWS.get(ti.desc);
+                if (kind == null) continue;
+                boolean cast = ti.getOpcode() == Opcodes.CHECKCAST;
+                m.instructions.set(ti, new MethodInsnNode(Opcodes.INVOKESTATIC, ENTITY_TYPE_VIEW, (cast ? "as" : "is") + kind,
+                        cast ? "(Ljava/lang/Object;)L" + ENTITY_TYPE_VIEW + "$" + kind + ";" : "(Ljava/lang/Object;)Z", false));
+                c.calls++;
+            } else if (in instanceof org.objectweb.asm.tree.FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD) {
+                String kind = ENTITY_TYPE_VIEWS.get(f.owner);
+                if (kind != null) f.owner = ENTITY_TYPE_VIEW + "$" + kind;
+            }
+        }
+    }
+
     private static void rewriteBody(MethodNode m, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
+        // first, so that nothing below sees a cast to a class that is gone; bodies of every stage's jars pass here, class names already renamed
+        entityTypeViews(m, c);
         Deque<TypeInsnNode> news = new ArrayDeque<>();
         AbstractInsnNode next;
         for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = next) {
@@ -1473,7 +1573,7 @@ public final class Mc1201Migration {
                 if (codecLambda(m, d)) c.calls++;   // the stack grew: counted so the class gets its frames and limits computed again
                 if (holderSetFactoryLambda(m, d)) c.calls++;
                 registryBufferLambda(d);
-                if (adaptLambda(d, t, c)) c.calls++;
+                if (adaptLambda(m, d, t, c)) c.calls++;
                 redirectHandles(d, h, t, c);
                 if (concatOfItems(d)) c.calls++;
             } else if (in instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD && f.owner.equals("net/minecraft/client/Minecraft")
@@ -1644,7 +1744,8 @@ public final class Mc1201Migration {
      * new signature that converts the parameters (a static helper per changed parameter, and one more entry for the result, {@code Class.method} in the migrate package, or {@code -}; Round 9's {@code CauldronInteraction} is a row too) and calls
      * the original implementation. When the method lost or gained parameters, a sixth column says where each OLD parameter comes from, comma separated:
      * {@code N} (new parameter N), {@code N:Class.method} (new parameter N through a helper that returns the old type) or {@code -} (null / zero); the
-     * converter column then holds only the result converter. A new descriptor written {@code name(desc)} renames the interface's method too.
+     * converter column then holds only the result converter. A new descriptor written {@code name(desc)} renames the interface's method too;
+     * {@code interface:X} makes the lambda an instance of the layer's X instead, {@code interface:X>Class.method} hands that X to a static helper for the result.
      */
     /** The bootstrap that builds Java's string concatenation with an item's 1.20.1 text ({@code ObjectNames1201.concat}, which names no game class: mixin config plugins run it). */
     static final org.objectweb.asm.Handle ITEM_CONCAT = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC,
@@ -1668,13 +1769,23 @@ public final class Mc1201Migration {
         return false;
     }
 
-    private static boolean adaptLambda(org.objectweb.asm.tree.InvokeDynamicInsnNode d, Mc1201Tables t, Counts c) {
+    private static boolean adaptLambda(MethodNode method, org.objectweb.asm.tree.InvokeDynamicInsnNode d, Mc1201Tables t, Counts c) {
         if (t.lambdas.isEmpty() || c.current == null || !d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || d.bsmArgs.length < 3
                 || !(d.bsmArgs[0] instanceof Type sam) || !(d.bsmArgs[1] instanceof org.objectweb.asm.Handle impl)) return false;
         String[] row = t.lambdas.get(Type.getReturnType(d.desc).getInternalName() + "." + d.name + sam.getDescriptor());
         if (row == null) return false;
         if (row[3].startsWith("interface:")) {   // the interface got another method: a sub-interface of the layer keeps the old one and answers the new one
-            d.desc = Type.getMethodDescriptor(Type.getObjectType(row[3].substring("interface:".length())), Type.getArgumentTypes(d.desc));
+            String made = row[3].substring("interface:".length());
+            int wrap = made.indexOf('>');   // "interface:X>Class.method": X only has the old method (one class cannot declare both), the helper makes the game's interface from it
+            Type wanted = Type.getReturnType(d.desc);
+            Type old = Type.getObjectType(wrap < 0 ? made : made.substring(0, wrap));
+            d.desc = Type.getMethodDescriptor(old, Type.getArgumentTypes(d.desc));
+            if (wrap >= 0) {
+                String helper = made.substring(wrap + 1);
+                int dot = helper.lastIndexOf('.');
+                method.instructions.insert(d, new MethodInsnNode(Opcodes.INVOKESTATIC, helperClass(helper.substring(0, dot)), helper.substring(dot + 1),
+                        Type.getMethodDescriptor(wanted, old), false));
+            }
             return true;
         }
         int shape = row[3].indexOf('(');   // "newName(desc)": the interface's method got another name too
@@ -1881,6 +1992,7 @@ public final class Mc1201Migration {
                 c.calls++;
             }
             Call rule = null;
+            boolean shapeRow = false;   // found as an @virtual or @special row, which says what the receiver becomes
             // constructors are not inherited: MaterialStatsId::new (a ResourceLocation subclass) is not ResourceLocation::new
             for (String owner : ctor ? List.of(hd.getOwner()) : h.minecraftAncestors(hd.getOwner())) {
                 if (special) {
@@ -1888,10 +2000,14 @@ public final class Mc1201Migration {
                 } else if (!ctor && tag != Opcodes.H_INVOKESTATIC) {
                     rule = t.calls.get(owner + "." + hd.getName() + hd.getDesc() + "@virtual");
                 }
+                shapeRow = rule != null;
                 if (rule == null) rule = t.calls.get(owner + "." + hd.getName() + hd.getDesc());
                 if (rule != null) break;
             }
             if (rule == null) continue;
+            // texture::processLegacySkin: a row for the older static method cannot take the reference's receiver (as for a direct call)
+            if (!ctor && tag != Opcodes.H_INVOKESTATIC && !shapeRow && takesNoReceiver(rule, hd.getDesc())
+                    && hostHasInstanceMethod(rule, hd.getName(), hd.getDesc())) continue;
             // a mod's own static method with a Minecraft name and descriptor (ModifierItemPredicate::fromJson in a class extending ItemPredicate) is the
             // mod's, as for a direct INVOKESTATIC: redirecting it to the vanilla helper made the mod's predicate factory call the helper, which called it again
             if (tag == Opcodes.H_INVOKESTATIC && h.isMod(hd.getOwner()) && h.declaredIn(hd.getOwner(), hd.getName(), hd.getDesc()) == Origin.MOD) continue;
@@ -2168,11 +2284,12 @@ public final class Mc1201Migration {
     static boolean redirect(MethodNode m, MethodInsnNode call, Mc1201Hierarchy h, Mc1201Tables t) {
         Call rule = null;
         boolean special = call.getOpcode() == Opcodes.INVOKESPECIAL;
-        boolean nativeRow = false, specialRow = false;
+        boolean nativeRow = false, specialRow = false, virtualRow = false;
         for (String owner : h.minecraftAncestors(call.owner)) {
             if (special) rule = t.calls.get(owner + "." + call.name + call.desc + "@special");
             else rule = t.calls.get(owner + "." + call.name + call.desc + "@virtual");   // rows that must not touch super calls
             specialRow = special && rule != null;
+            virtualRow = !special && rule != null;
             if (rule == null) rule = t.calls.get(owner + "." + call.name + call.desc);
             if (rule == null && !special) {
                 rule = t.calls.get(owner + "." + call.name + call.desc + "@native");
@@ -2183,7 +2300,7 @@ public final class Mc1201Migration {
         if (rule == null && special && h.reachesUnknown(call.owner)) {
             // super.appendHoverText(...) through a class of a library that is not in the set (its native 1.21.1 build replaces the 1.20.1 copy): the class is not
             // known, and the old signature does not exist in it either way, so the rule of the Minecraft method with that name and descriptor applies
-            rule = t.specialRuleFor(call.name, call.desc);
+            rule = t.specialRuleForUnknown(call.name, call.desc);
         }
         if (rule == null) return false;
         // a method the native 1.21.1 library still declares is a real target, so rows leave it alone; an @native row is for a method that kept its
@@ -2211,6 +2328,9 @@ public final class Mc1201Migration {
             return true;
         }
         if (hd == null) hd = call.getOpcode() == Opcodes.INVOKESTATIC ? call.desc : "(L" + rule.owner() + ";" + call.desc.substring(1);
+        // a plain row whose helper takes only the method's parameters was written for the static method of an older version; this call has a receiver
+        boolean unusedReceiver = call.getOpcode() != Opcodes.INVOKESTATIC && !specialRow && !virtualRow && takesNoReceiver(rule, call.desc);
+        if (unusedReceiver && hostHasInstanceMethod(rule, call.name, call.desc)) return false;
         Type oldReturn = Type.getReturnType(call.desc);
         Type helperReturn = Type.getReturnType(hd);
         if (oldReturn.getSort() != Type.VOID && helperReturn.getSort() == Type.VOID) {
@@ -2227,6 +2347,7 @@ public final class Mc1201Migration {
             castClientReceiver(m, call, rule.owner());
         }
         if (call.getOpcode() != Opcodes.INVOKESTATIC && hd.startsWith("(Ljava/lang/Object;")) dropReceiverCast(m, call);
+        if (unusedReceiver) dropReceiver(m, call);
         MethodInsnNode replaced = new MethodInsnNode(Opcodes.INVOKESTATIC, rule.helper(), rule.helperName(), hd, false);
         m.instructions.set(call, replaced);
         // a helper that cannot name the library type it returns (the layer does not compile against it) answers Object: the caller gets its own type back
@@ -2235,6 +2356,37 @@ public final class Mc1201Migration {
             m.instructions.insert(replaced, new TypeInsnNode(Opcodes.CHECKCAST, oldReturn.getInternalName()));
         }
         return true;
+    }
+
+    /** A row with a helper of its own whose parameters are exactly the method's: no place for a receiver. */
+    private static boolean takesNoReceiver(Call rule, String desc) {
+        return rule.helperDesc() != null && java.util.Arrays.equals(Type.getArgumentTypes(rule.helperDesc()), Type.getArgumentTypes(desc));
+    }
+
+    /**
+     * Whether 1.21.1 still declares the method as the instance method the mod's call was compiled against ({@code HttpTexture.processLegacySkin}: static
+     * until 1.16, an instance method since). Such a call is left as it is: the row is for the older static form.
+     */
+    private static boolean hostHasInstanceMethod(Call rule, String name, String desc) {
+        return Boolean.FALSE.equals(McMembers1201.isStatic(rule.owner(), name + desc));
+    }
+
+    /**
+     * Takes the receiver from under the arguments of a call that is about to go to a helper without one. Left on the stack it stays under the helper's
+     * result, and the next instruction that looks deeper (a {@code putfield} storing that result) fails verification.
+     */
+    private static void dropReceiver(MethodNode m, MethodInsnNode call) {
+        Type[] args = Type.getArgumentTypes(call.desc);
+        int[] slots = new int[args.length];
+        InsnList out = new InsnList();
+        for (int i = args.length - 1; i >= 0; i--) {
+            slots[i] = m.maxLocals;
+            m.maxLocals += args[i].getSize();
+            out.add(new VarInsnNode(args[i].getOpcode(Opcodes.ISTORE), slots[i]));
+        }
+        out.add(new InsnNode(Opcodes.POP));
+        for (int i = 0; i < args.length; i++) out.add(new VarInsnNode(args[i].getOpcode(Opcodes.ILOAD), slots[i]));
+        m.instructions.insertBefore(call, out);
     }
 
     /**

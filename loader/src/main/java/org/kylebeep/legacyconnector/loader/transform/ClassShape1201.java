@@ -18,6 +18,7 @@ import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 /**
@@ -238,13 +239,18 @@ final class ClassShape1201 {
         bridge(node, "pos", "()" + POS, "getPos", "()" + POS, null);
         bridge(node, "state", "()" + STATE, "getBlockState", "()" + STATE, null);
         bridge(node, "blockEntity", "()" + DISPENSER, "getEntity", "()" + BE, "asDispenser");
-        // center(): the record computes it from its own (null) position
-        MethodNode center = new MethodNode(Opcodes.ACC_PUBLIC, "center", "()Lnet/minecraft/world/phys/Vec3;", null, null);
-        center.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
-        center.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "getPos", "()" + POS, false));
-        center.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, MISC, "sourceCenter", "(" + POS + ")Lnet/minecraft/world/phys/Vec3;", false));
+        // center(): the record computes it from its own (null) position; 1.20.1's dispensing took the source's x(), y() and z()
+        String vec = "net/minecraft/world/phys/Vec3";
+        MethodNode center = new MethodNode(Opcodes.ACC_PUBLIC, "center", "()L" + vec + ";", null, null);
+        center.instructions.add(new TypeInsnNode(Opcodes.NEW, vec));
+        center.instructions.add(new InsnNode(Opcodes.DUP));
+        for (String coordinate : new String[] {"x", "y", "z"}) {
+            center.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            center.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, coordinate, "()D", false));
+        }
+        center.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, vec, "<init>", "(DDD)V", false));
         center.instructions.add(new InsnNode(Opcodes.ARETURN));
-        center.maxStack = 1;
+        center.maxStack = 8;
         center.maxLocals = 1;
         if (!has(node, "center", center.desc)) node.methods.add(center);
     }

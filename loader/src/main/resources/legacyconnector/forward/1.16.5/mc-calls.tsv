@@ -403,8 +403,6 @@ net/minecraft/world/level/Level	isOutsideBuildHeight	(Lnet/minecraft/core/BlockP
 net/minecraft/world/level/Level	isOutsideBuildHeight	(I)Z	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	isOutsideBuildHeight
 # 1.16 ArmorItem.slot (an EquipmentSlot; 1.20 keeps the armor type, whose slot is getEquipmentSlot())
 net/minecraft/world/item/ArmorItem	$get$slot	()Lnet/minecraft/world/entity/EquipmentSlot;	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	armorSlot	(Lnet/minecraft/world/item/ArmorItem;)Lnet/minecraft/world/entity/EquipmentSlot;
-# 1.16 Biome.Builder depth and scale: 1.18 dropped them; recorded for the approximated 1.16 terrain (BiomeTerrain1165, Terrain1165)
-net/minecraft/world/level/biome/Biome$BiomeBuilder	build	()Lnet/minecraft/world/level/biome/Biome;	org/kylebeep/legacyconnector/v1_16_5/world/BiomeTerrain1165	build	-
 # Forge 36 client model, GUI and event API that NeoForge reshaped or dropped (session mc1165-forge-client): Models1165, Gui1165,
 # ClientEvents1165, Events1165, Sky1165. The later Forge members (ForgeModelBakery instances, login handshake) are on the 1.20.1 facades.
 net/neoforged/neoforge/client/event/ModelEvent$ModifyBakingResult	getModelLoader	()Lnet/minecraft/client/resources/model/ModelBakery;	org/kylebeep/legacyconnector/v1_16_5/client/model/Models1165	getModelLoader	-
@@ -621,9 +619,6 @@ net/minecraft/core/RegistryAccess	dimensionTypes	()Lnet/minecraft/core/Registry;
 net/minecraft/world/level/biome/MobSpawnSettings	getMobs	(Lnet/minecraft/world/entity/MobCategory;)Ljava/util/List;	org/kylebeep/legacyconnector/v1_16_5/world/Biomes1165	getMobs
 net/minecraft/world/level/biome/MobSpawnSettings$SpawnerData	$get$weight	()I	org/kylebeep/legacyconnector/v1_16_5/world/Biomes1165	weight	(Lnet/minecraft/world/level/biome/MobSpawnSettings$SpawnerData;)I
 net/minecraft/world/level/LevelReader	getBiomeName	(Lnet/minecraft/core/BlockPos;)Ljava/util/Optional;	org/kylebeep/legacyconnector/v1_16_5/world/Biomes1165	getBiomeName	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Ljava/util/Optional;
-# 1.16 chunk.getAllStarts()/getAllReferences() were keyed by feature (1.21.1: by structure)
-net/minecraft/world/level/chunk/ChunkAccess	getAllStarts	()Ljava/util/Map;	org/kylebeep/legacyconnector/v1_16_5/world/Structures1165	getAllStarts	(Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/Map;
-net/minecraft/world/level/chunk/ChunkAccess	getAllReferences	()Ljava/util/Map;	org/kylebeep/legacyconnector/v1_16_5/world/Structures1165	getAllReferences	(Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/Map;
 # 1.16 BiomeGenerationSettings.getCarvers(step) and features(): mutable lists of suppliers of the 1.16 values, where 1.21.1 answers holder sets
 net/minecraft/world/level/biome/BiomeGenerationSettings	features	()Ljava/util/List;	org/kylebeep/legacyconnector/v1_16_5/world/GenerationSettings1165	features	-
 net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate	placeInWorld	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;Ljava/util/Random;)V	org/kylebeep/legacyconnector/v1_16_5/world/Structures1165	placeInWorld
@@ -2628,9 +2623,6 @@ net/minecraft/world/level/NaturalSpawner	spawnMobsForChunkGeneration	(Lnet/minec
 net/minecraft/world/level/NaturalSpawner	canSpawnAtBody	(Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/EntityType;)Z	org/kylebeep/legacyconnector/v1_20_1/migrate/RoundCompat	isSpawnPositionOk	-
 # round 10 (fork B): 1.16 biome members 1.18's data-driven biomes removed: surface builder per biome, terrain values, category, player spawn flag (BiomeMembers1165)
 net/minecraft/world/level/biome/Biome	buildSurfaceAt	(Ljava/util/Random;Lnet/minecraft/world/level/chunk/ChunkAccess;IIIDLnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;IJ)V	org/kylebeep/legacyconnector/v1_16_5/world/BiomeMembers1165	buildSurfaceAt	-
-net/minecraft/world/level/biome/Biome	$get$biomeCategory	()Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;	org/kylebeep/legacyconnector/v1_16_5/world/BiomeMembers1165	biomeCategory	(Lnet/minecraft/world/level/biome/Biome;)Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;
-net/minecraft/world/level/biome/Biome	$set$biomeCategory	(Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;)V	org/kylebeep/legacyconnector/v1_16_5/world/BiomeMembers1165	setBiomeCategory	(Lnet/minecraft/world/level/biome/Biome;Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;)V
-net/minecraft/world/level/biome/MobSpawnSettings$Builder	build	()Lnet/minecraft/world/level/biome/MobSpawnSettings;	org/kylebeep/legacyconnector/v1_16_5/world/BiomeMembers1165	buildSpawns	-
 # round 10 (fork B): 1.16 VanillaBiomes / BiomeDefaultFeatures members 1.18 dropped: 1.16's content, its features as 1.21.1's placed features (BiomeMembers1165)
 net/minecraft/data/worldgen/BiomeDefaultFeatures	ambientSpawns	(Lnet/minecraft/world/level/biome/MobSpawnSettings$Builder;)V	org/kylebeep/legacyconnector/v1_16_5/world/BiomeMembers1165	ambientSpawns	-
 # 1.16 dimension types (DimensionTypes1165): the protected constructors (1.21.1's record for 0..256, the dragon fight and biome zoomer kept beside it), the zoomer, the dragon fight, the default nether/end generators and dimensions
@@ -2725,6 +2717,29 @@ net/minecraft/world/level/block/entity/BeehiveBlockEntity	tick	()V	org/kylebeep/
 net/minecraft/world/level/block/entity/BeehiveBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165	tickBeehiveDefault
 net/minecraft/world/level/block/entity/ChestBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165	tickChest
 net/minecraft/world/level/block/entity/ChestBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165	tickChestDefault
+# the other block entities that ticked themselves up to 1.16
+net/minecraft/world/level/block/entity/BeaconBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/BeaconBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/BellBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/BellBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/BrewingStandBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/BrewingStandBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/CampfireBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/CampfireBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/ConduitBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/ConduitBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/EnchantingTableBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/EnchantingTableBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/EnderChestBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/EnderChestBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/HopperBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/HopperBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/SpawnerBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/SpawnerBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity	tick	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tick	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
+net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity	tick	()V@special	org/kylebeep/legacyconnector/v1_16_5/migrate/GameTicks1165	tickDefault	(Lnet/minecraft/world/level/block/entity/BlockEntity;)V
 net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getTotalCookTime	()I	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165	furnaceCookTime
 net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	getTotalCookTime	()I@special	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165	furnaceCookTimeDefault
 net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	burn	(Lnet/minecraft/world/item/crafting/Recipe;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165	furnaceBurn
@@ -2959,11 +2974,6 @@ net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	createStructures	(Ln
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	createStructures	(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;J)V@special	org/kylebeep/legacyconnector/v1_16_5/world/GeneratorBridge1165	superCreateStructures	(Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;J)V
 # r24 structures: a 1.16 template piece's super.postProcess runs the stand-in's own placement (TemplateStructurePiece1165.superPostProcess), not 1.21.1's void form
 org/kylebeep/legacyconnector/v1_16_5/world/TemplateStructurePiece1165	postProcess	(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkGenerator;Ljava/util/Random;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/core/BlockPos;)Z@special	org/kylebeep/legacyconnector/v1_16_5/world/TemplateStructurePiece1165	superPostProcess	(Lorg/kylebeep/legacyconnector/v1_16_5/world/TemplateStructurePiece1165;Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkGenerator;Ljava/util/Random;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/core/BlockPos;)Z
-# r21 layer rows: 1.16 Forge BiomeLoadingEvent depth and scale (1.18 dropped both; Biomes1165 by the biome id, Terrain1165 reads them when a level's random state is built)
-org/kylebeep/legacyconnector/v1_18_2/world/BiomeLoading1182	getDepth	()F	org/kylebeep/legacyconnector/v1_16_5/world/Biomes1165	loadingDepth
-org/kylebeep/legacyconnector/v1_18_2/world/BiomeLoading1182	getScale	()F	org/kylebeep/legacyconnector/v1_16_5/world/Biomes1165	loadingScale
-org/kylebeep/legacyconnector/v1_18_2/world/BiomeLoading1182	setDepth	(F)V	org/kylebeep/legacyconnector/v1_16_5/world/Biomes1165	setLoadingDepth
-org/kylebeep/legacyconnector/v1_18_2/world/BiomeLoading1182	setScale	(F)V	org/kylebeep/legacyconnector/v1_16_5/world/Biomes1165	setLoadingScale
 # r21 layer rows: 1.16 start storage per feature (1.21.1: per structure), LocationPredicate.inFeature and the 1.16 locate command helpers (Structures1165)
 net/minecraft/advancements/critereon/LocationPredicate	inFeature	(Lorg/kylebeep/legacyconnector/v1_17_1/world/structure/StructureFeature1171;)Lnet/minecraft/advancements/critereon/LocationPredicate;	org/kylebeep/legacyconnector/v1_16_5/world/Structures1165	inFeature
 # r21 layer rows: 1.16 NoiseGeneratorSettings presets and constructor: the game's settings of that kind (NoiseSettings1165)

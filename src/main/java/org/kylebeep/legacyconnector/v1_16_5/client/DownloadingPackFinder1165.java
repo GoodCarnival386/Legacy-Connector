@@ -110,7 +110,7 @@ public class DownloadingPackFinder1165 extends ClientPackSource implements org.k
     /** Whether this finder's class downloads server packs itself (a mod's override of 1.16's download). */
     boolean ownDownload() {
         try {
-            return getClass().getMethod("downloadAndSelectResourcePack", String.class, String.class).getDeclaringClass() != DownloadingPackFinder1165.class;
+            return org.kylebeep.legacyconnector.util.Declared.publicOwner(getClass(), "downloadAndSelectResourcePack", String.class, String.class) != DownloadingPackFinder1165.class;
         } catch (NoSuchMethodException e) {
             return false;
         }

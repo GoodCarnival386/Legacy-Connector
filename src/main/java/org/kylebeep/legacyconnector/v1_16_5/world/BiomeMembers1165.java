@@ -48,7 +48,6 @@ import org.kylebeep.legacyconnector.v1_18_2.world.BiomeCategory1182;
  */
 public final class BiomeMembers1165 {
     private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger("net.minecraft.world.level.biome.Biome");
-    private static final Map<Biome, BiomeCategory1182> CATEGORY = Collections.synchronizedMap(new WeakHashMap<>());
     /** 1.16 {@code MobSpawnSettings.Builder.setPlayerCanSpawn()} builders, and the settings they built. */
     private static final Set<Object> PLAYER_SPAWN_BUILDERS = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
     private static final Set<Object> PLAYER_SPAWN_FRIENDLY = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
@@ -70,9 +69,15 @@ public final class BiomeMembers1165 {
      */
     public static void buildSurfaceAt(Biome biome, Random random, ChunkAccess chunk, int x, int z, int height, double noise, BlockState defaultBlock,
             BlockState defaultFluid, int seaLevel, long seed) {
+        buildSurfaceAt(biome, random, chunk, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, 0, seed);
+    }
+
+    /** 1.17's {@code biome.buildSurfaceAt}, with the lowest surface level before the seed. */
+    public static void buildSurfaceAt(Biome biome, Random random, ChunkAccess chunk, int x, int z, int height, double noise, BlockState defaultBlock,
+            BlockState defaultFluid, int seaLevel, int minSurfaceLevel, long seed) {
         ConfiguredSurfaceBuilder1165 surface = BiomeTerrain1165.surfaceOf(biome);
         surface.initNoise(seed);
-        surface.apply(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, seed);
+        surface.apply(random, chunk, biome, x, z, height, noise, defaultBlock, defaultFluid, seaLevel, minSurfaceLevel, seed);
     }
 
     /**
@@ -136,16 +141,18 @@ public final class BiomeMembers1165 {
         BiomeTerrain1165.setTerrain(biome, Float.NaN, scale);
     }
 
-    /** 1.16 {@code biome.biomeCategory}: one a mod set, else the one the biome's tags give. */
+    /** 1.16 {@code biome.biomeCategory}, the same as {@code biome.getBiomeCategory()}. */
     public static BiomeCategory1182 biomeCategory(Biome biome) {
-        BiomeCategory1182 set = CATEGORY.get(biome);
-        return set != null ? set : BiomeCategory1182.of(biome);
+        return BiomeCategory1182.of(biome);
     }
 
-    /** 1.16 {@code biome.biomeCategory = category}: kept for this object (1.19 replaced categories by tags; the tags do not change). */
+    /**
+     * 1.16 {@code biome.biomeCategory = category}: what the field and {@code getBiomeCategory()} answer from now on, for this object and, as the category
+     * the mod gave it, for the biome's id (1.19 replaced categories by tags; the tags do not change).
+     */
     public static void setBiomeCategory(Biome biome, BiomeCategory1182 category) {
-        if (category == null) CATEGORY.remove(biome);
-        else CATEGORY.put(biome, category);
+        BiomeCategory1182.set(biome, category);
+        BiomeTerrain1165.category(biome, category);
     }
 
     /** 1.16 {@code Biome.LOGGER}. */

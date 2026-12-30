@@ -411,7 +411,7 @@ final class Datagen1201 {
         Set<String> datagen = keep.isEmpty() ? candidates : datagenClasses(nodes, byName, keep);
         stats.kept.addAll(keep);
         stats.shells.addAll(datagen);
-        Set<String> spared = keep.isEmpty() ? Set.of() : new HashSet<>(sparedMethods(nodes, byName, keep, datagen));
+        Set<String> spared = keep.isEmpty() ? new HashSet<>() : new HashSet<>(sparedMethods(nodes, byName, keep, datagen));
         if (!callbacks.isEmpty()) {
             for (ClassNode n : nodes) for (MethodNode m : n.methods) if (callbacks.contains(m)) spared.add(n.name + "." + m.name + m.desc);
             spared.addAll(sparedFrom(callbacks, byName, keep, datagen));
@@ -420,6 +420,9 @@ final class Datagen1201 {
         // abstract methods removed below (owner.name+desc): the jar's own calls to them are data generation code too
         Set<String> removedAbstract = new HashSet<>();
         try {
+        // methods the running game calls although their signature names a data generation type
+        spared.addAll(DatagenReached1201.withoutGenerator(nodes, byName, datagen));
+        if (!keep.isEmpty()) spared.addAll(DatagenReached1201.ofKeptProviders(nodes, keptProviderTypes(keep, byName), datagen));
         for (ClassNode n : nodes) {
             if (datagen.contains(n.name)) {
                 for (MethodNode m : n.methods) {
@@ -445,7 +448,8 @@ final class Datagen1201 {
                 // abstract methods that only datagen implementations override
                 int before = n.methods.size();
                 n.methods.removeIf(m -> {
-                    boolean gone = (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0 && !m.name.equals("<init>") && descriptorUsesDatagen(m.desc);
+                    boolean gone = (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0 && !m.name.equals("<init>") && descriptorUsesDatagen(m.desc)
+                            && !spared.contains(n.name + "." + m.name + m.desc);
                     if (gone) {
                         stats.lose(n.name, m.name + " (abstract)");
                         removedAbstract.add(n.name + "." + m.name + m.desc);
@@ -1364,12 +1368,17 @@ final class Datagen1201 {
         return false;
     }
 
+    /** A class of a package called datagen. */
+    static boolean datagenPackage(String owner) {
+        return owner.toLowerCase(java.util.Locale.ROOT).matches(".*/datagens?/.*");
+    }
+
     private static boolean descriptorUsesDatagen(String desc) {
         return descriptorDatagenType(desc) != null;
     }
 
     /** The first data generation type of a method descriptor (GatherDataEvent is one by its package), or null. */
-    private static String descriptorDatagenType(String desc) {
+    static String descriptorDatagenType(String desc) {
         for (Type t : Type.getArgumentTypes(desc)) if (datagenType(t)) return element(t);
         Type r = Type.getReturnType(desc);
         return datagenType(r) ? element(r) : null;
@@ -1384,7 +1393,7 @@ final class Datagen1201 {
 
     private static final ThreadLocal<JarView> VIEW = new ThreadLocal<>();
 
-    private static boolean datagenType(Type t) {
+    static boolean datagenType(Type t) {
         if (t.getSort() == Type.ARRAY) t = t.getElementType();
         if (t.getSort() != Type.OBJECT) return false;
         JarView v = VIEW.get();

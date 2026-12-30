@@ -1282,7 +1282,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             transformer.modernLibraries(modernLibs);
             MixinOnlyJars.adopt(legacy, List.of(modsDir, modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
             phases.end("links between versions");
-            Map<LegacyVersion, byte[]> fullSet = modSetDigests(legacy, loading, bridges, crossVersion, bundledElsewhere, modernLibs, fit.fingerprint());
+            Map<LegacyVersion, byte[]> fullSet = modSetDigests(legacy, loading, bridges, crossVersion, bundledElsewhere, modernLibs, fit.owners().isEmpty() ? "" : fit.fingerprint());
             listsOf.sets(listKeys(fullSet));
             // 1.20.1 translations are keyed on the jar and the launch-wide inputs only; what each asked about the other jars is in its dependency file
             // (TranslationDeps), so a changed mod set re-translates the jars whose answers changed, not all of them
@@ -1370,7 +1370,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             if (!donatedLibs.isEmpty()) {
                 for (var e : donatedLibs.entrySet()) modernLibs = modernLibs.withJar(e.getKey(), e.getValue());
                 transformer.modernLibraries(modernLibs);
-                fullSet.putAll(modSetDigests(legacy, loading, bridges, crossVersion, bundledElsewhere, modernLibs, fit.fingerprint()));
+                fullSet.putAll(modSetDigests(legacy, loading, bridges, crossVersion, bundledElsewhere, modernLibs, fit.owners().isEmpty() ? "" : fit.fingerprint()));
                 modSet = new EnumMap<>(fullSet);
                 if (recordDeps) modSet.put(LegacyVersion.V1_20_1, baseDigest1201(bridges)); // the donated libraries are for the other versions
                 for (LegacyVersion v : PER_JAR) modSet.put(v, hostedKey);
@@ -2251,14 +2251,23 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         // calls into other versions' classes are rewritten only while the cross-version bridge is on
         byte[] bridge = ("|crossVersion=" + !"false".equalsIgnoreCase(LoaderFlags.CROSS_VERSION.get()) + "|" + crossFit).getBytes(StandardCharsets.UTF_8);
         digests.forEach((v, md) -> md.update(bridge));
+        // a jar of any version widens classes of all of them, also without a coremod; the in-place versions' classes are not touched
+        byte[] access = ("|access=" + org.kylebeep.legacyconnector.loader.transform.LegacyAccessTransformers.of(loading).key()).getBytes(StandardCharsets.UTF_8);
+        digests.forEach((v, md) -> {
+            if (v != LegacyVersion.V1_20_1) md.update(access);
+        });
         Map<LegacyVersion, byte[]> out = new EnumMap<>(LegacyVersion.class);
         digests.forEach((v, md) -> out.put(v, md.digest()));
         saveDigestStore();
-        return withOtherCoremodInputs(out, loading);
+        return withOtherCoremodInputs(out, loading, !crossFit.isEmpty());
     }
 
-    /** Coremod APIs are shared by some versions, and ForeignCoremods can run a different API's transformers over these classes too. */
-    private static Map<LegacyVersion, byte[]> withOtherCoremodInputs(Map<LegacyVersion, byte[]> local, List<LegacyJar> loading) {
+    /**
+     * Coremod APIs are shared by some versions, and ForeignCoremods can run a different API's transformers over these classes too. With {@code crossCalls} the
+     * jars of the other families count as well: calls into their classes are written after what those declare (CrossVersionCalls), which can change
+     * while every class name stays.
+     */
+    private static Map<LegacyVersion, byte[]> withOtherCoremodInputs(Map<LegacyVersion, byte[]> local, List<LegacyJar> loading, boolean crossCalls) {
         Set<LegacyVersion> activeApis = java.util.EnumSet.noneOf(LegacyVersion.class);
         for (LegacyJar jar : loading) {
             if (jar.coreModClass != null && !jar.coreModClass.isBlank() && LegacyCoreModTransformers.supports(jar.version)) {
@@ -2267,11 +2276,14 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
         Map<LegacyVersion, byte[]> out = new EnumMap<>(local);
         for (LegacyVersion target : local.keySet()) {
-            if (!LegacyCoreModTransformers.supports(target)) continue;
+            if (target == LegacyVersion.V1_20_1) continue; // translated in place: no legacy coremod and no bridged call in it
             MessageDigest md = null;
             for (var foreign : local.entrySet()) {
                 LegacyVersion source = foreign.getKey();
-                if (source == target || !LegacyCoreModTransformers.supports(source) || !activeApis.contains(LegacyCoreModTransformers.apiFor(source))) continue;
+                if (source == target) continue;
+                boolean patches = LegacyCoreModTransformers.supports(target) && LegacyCoreModTransformers.supports(source)
+                        && activeApis.contains(LegacyCoreModTransformers.apiFor(source));
+                if (!patches && !(crossCalls && source.family() != target.family())) continue;
                 if (md == null) {
                     md = SplitPackageResolver.sha256();
                     md.update(local.get(target));
@@ -2628,7 +2640,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
 
     /**
      * FML refuses two files with one mod id; here the second copy used to make neither load (the mod never registered, with no message). Keeps the
-     * jar with the highest declared version (ties: the newer file) and says which one was dropped.
+     * better jar ({@link #compareDeclared}) and says which one was dropped.
      */
     /**
      * Two jars with one mod id: within a legacy version the newer one wins and the other is skipped. Across legacy versions (CodeChickenLib
@@ -2669,7 +2681,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     }
                     continue;
                 }
-                DUPLICATE_SKIPS.put(j, "another file holds the same mod (" + e.getKey() + ") in a newer version: " + best.fileName());
+                DUPLICATE_SKIPS.put(j, "another file holds the same mod (" + e.getKey() + ") for a newer Minecraft or in a newer version: " + best.fileName());
                 LOG.warn("Legacy Connector: {} and {} are two copies of the mod '{}'; only {} is loaded (remove the other from mods/).",
                         j.fileName(), best.fileName(), e.getKey(), best.fileName());
             }
@@ -2744,12 +2756,15 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
     }
 
-    private static int compareDeclared(LegacyJar a, String idA, LegacyJar b, String idB) {
-        long[] na = numbers(declaredVersion(a, idA)), nb = numbers(declaredVersion(b, idB));
-        for (int i = 0; i < Math.max(na.length, nb.length); i++) {
-            long x = i < na.length ? na[i] : 0, y = i < nb.length ? nb[i] : 0;
-            if (x != y) return Long.compare(x, y);
-        }
+    /**
+     * Which of two copies of a mod is the better one: the copy made for the newer Minecraft (a library for 1.16.5 and for 1.19.2 are both hosted by the
+     * 1.20.1 layer, and mods of the newer one do not link against the older), then the higher version, then the newer file.
+     */
+    static int compareDeclared(LegacyJar a, String idA, LegacyJar b, String idB) {
+        int made = compareNumbers(numbers(madeFor(a)), numbers(madeFor(b)));
+        if (made != 0) return made;
+        int declared = compareNumbers(numbers(declaredVersion(a, idA)), numbers(declaredVersion(b, idB)));
+        if (declared != 0) return declared;
         try {
             return Long.compare(Files.getLastModifiedTime(a.existing()).toMillis(), Files.getLastModifiedTime(b.existing()).toMillis());
         } catch (IOException | RuntimeException ex) {
@@ -2757,8 +2772,23 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
     }
 
+    private static int compareNumbers(long[] a, long[] b) {
+        for (int i = 0; i < Math.max(a.length, b.length); i++) {
+            long x = i < a.length ? a[i] : 0, y = i < b.length ? b[i] : 0;
+            if (x != y) return Long.compare(x, y);
+        }
+        return 0;
+    }
+
+    /** The Minecraft version the jar was made for. */
+    private static String madeFor(LegacyJar jar) {
+        LegacyVersion made = jar.sourceVersion != null ? jar.sourceVersion : jar.version;
+        return made == null ? "" : made.id();
+    }
+
+    /** The version the jar gives the mod, the manifest's when the mod leaves it to the jar ({@code ${file.jarVersion}}). */
     private static String declaredVersion(LegacyJar jar, String modernId) {
-        return jar.mods.stream().filter(m -> m.modernId().equals(modernId)).map(m -> m.version).filter(java.util.Objects::nonNull).findFirst().orElse("");
+        return jar.mods.stream().filter(m -> m.modernId().equals(modernId)).map(m -> BackportMods.version(m, jar)).filter(java.util.Objects::nonNull).findFirst().orElse("");
     }
 
     /** The digit groups of a version string ("1.3.5 B3" gives 1, 3, 5, 3). */

@@ -312,6 +312,20 @@ public class Block {
 
     // ------------------------------------------------------------------ builder-style setters
 
+    /**
+     * What {@code ask} answers while an unnamed block goes by {@code name}; null when it has a name. Mods register the block inside their
+     * {@code setBlockName}, before the name is stored.
+     */
+    public final <T> T mcc$unnamedAs(String name, java.util.function.Supplier<T> ask) {
+        if (this.unlocalizedName != null) return null;
+        this.unlocalizedName = name;
+        try {
+            return ask.get();
+        } finally {
+            this.unlocalizedName = null;
+        }
+    }
+
     public Block setBlockName(String name) {
         this.unlocalizedName = name;
         return this;
@@ -500,7 +514,7 @@ public class Block {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return Declared.publicMethod(type, "getHardness", int.class).getDeclaringClass() != Block.class;
+                return Declared.publicOwner(type, "getHardness", int.class) != Block.class;
             } catch (ReflectiveOperationException e) {
                 return false;
             }
@@ -2051,6 +2065,11 @@ public class Block {
 
     protected ItemStack createStackedBlock(int meta) {
         Item item = Item.getItemFromBlock(this);
+        if (item == null && mcc$vanilla != null) {
+            // the lit forms of the game give the unlit block (BlockRedstoneOre and BlockRedstoneLight)
+            if (this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.lit_redstone_ore) return new ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Blocks.redstone_ore);
+            if (this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.lit_redstone_lamp) return new ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Blocks.redstone_lamp);
+        }
         return item == null ? null : new ItemStack(item, 1, item.getHasSubtypes() ? meta : 0);
     }
 

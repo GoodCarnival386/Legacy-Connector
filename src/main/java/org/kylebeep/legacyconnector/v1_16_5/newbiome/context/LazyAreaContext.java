@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
 import net.minecraft.util.LinearCongruentialGenerator;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.synth.ImprovedNoise;
+import org.kylebeep.legacyconnector.v1_13_2.world.AreaDimension1132;
 import org.kylebeep.legacyconnector.v1_16_5.newbiome.area.LazyArea;
 import org.kylebeep.legacyconnector.v1_16_5.newbiome.layer.traits.PixelTransformer;
 
@@ -24,6 +25,21 @@ public class LazyAreaContext implements BigContext<LazyArea> {
         this.cache = new Long2IntLinkedOpenHashMap(16, 0.25F);
         this.cache.defaultReturnValue(Integer.MIN_VALUE);
         this.maxCache = maxCache;
+    }
+
+    /**
+     * 1.13's {@code LazyAreaLayerContext(maxCache, index, seed, salt)}, with the same values. The game's cache there never dropped an entry when made for
+     * fewer than 16 (it drops a sixteenth), so it gets the 25 that 1.14's layers use.
+     */
+    public LazyAreaContext(int maxCache, int index, long seed, long salt) {
+        this(Math.max(maxCache, 25), seed, salt);
+    }
+
+    /** 1.13's form, as the lazy area (a mod's subclass calls it as its super method). */
+    @Override
+    public LazyArea func_201490_a_(AreaDimension1132 window, PixelTransformer transformer) {
+        int x0 = window.func_202690_a(), z0 = window.func_202691_b();
+        return createResult((x, z) -> transformer.apply(x - x0, z - z0)).moved(x0, z0);
     }
 
     @Override

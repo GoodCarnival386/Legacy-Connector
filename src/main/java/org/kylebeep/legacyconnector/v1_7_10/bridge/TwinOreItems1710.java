@@ -32,7 +32,7 @@ public final class TwinOreItems1710 {
 
     private static final Map<net.minecraft.world.item.Item, Twin> BY_BASE = new ConcurrentHashMap<>();
     private static final List<Twin> TWINS = new java.util.concurrent.CopyOnWriteArrayList<>();
-    /** Variant blocks a player broke in the current tick, per position: the game time and the block. */
+    /** Variant blocks broken or taken away in the current tick, per position: the game time and the block. */
     private record Broken(net.minecraft.world.level.LevelAccessor level, long pos) {}
 
     private static final Map<Broken, Map.Entry<Long, net.minecraft.world.level.block.Block>> BROKEN = new ConcurrentHashMap<>();
@@ -130,9 +130,15 @@ public final class TwinOreItems1710 {
     private static void onBreak(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) {
         if (!(event.getState().getBlock() instanceof LegacyBlockAdapter a) || !a.isDeepVariant()
                 || !(event.getLevel() instanceof net.minecraft.world.level.Level level)) return;
+        removed(level, event.getPos(), a.block());
+    }
+
+    /** A variant block goes: also through a tool or machine that sets the place to air and tells nobody, before it asks the block for its drops. */
+    public static void removed(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.Block variant) {
+        if (level.isClientSide || TWINS.isEmpty()) return;
         long now = level.getGameTime();
         if (BROKEN.size() > 256) BROKEN.values().removeIf(e -> e.getKey() != now);
-        BROKEN.put(new Broken(level, event.getPos().asLong()), Map.entry(now, a.block()));
+        BROKEN.put(new Broken(level, pos.asLong()), Map.entry(now, variant));
     }
 
     /** The legacy drop code only knows the ore's own item: that item appearing where the variant was just mined is the variant's. */

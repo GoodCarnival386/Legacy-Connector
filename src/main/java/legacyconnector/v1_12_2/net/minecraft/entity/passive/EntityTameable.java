@@ -115,7 +115,8 @@ public abstract class EntityTameable extends EntityAnimal implements IEntityOwna
 
     public boolean isSitting() {
         TamableAnimal t = mcc$tamable();
-        if (t != null) return t.isOrderedToSit();
+        // 1.12.2 had one flag, which the client was told; of the game's two today the client only knows the pose
+        if (t != null) return t.level().isClientSide ? t.isInSittingPose() : t.isOrderedToSit();
         Byte b = dataManager.get(TAMED);
         return b != null && (b & 1) != 0;
     }

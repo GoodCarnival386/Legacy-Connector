@@ -435,6 +435,29 @@ section compiler; quads without a cull face are never culled. The `LevelSlice` c
 it only until the next draw: Iris binds its gbuffers when it applies a program. Iris's `block.properties` ids do not know legacy blocks, so a
 pack treats them as plain blocks (no waving leaves, no emissive ores).
 
+## OpenGL calls of old mods
+
+Every call LWJGL 2 offered up to OpenGL 1.4 (with the ARB and EXT forms mods use) does what it did, although the game's core profile
+lost most of them. `LegacyGlCallsTest` compares the list of LWJGL 2's methods (`lwjgl2-gl-calls.tsv`) with the shim and fails when a call is
+missing or does nothing; the few that may do nothing stand with their reason in `gl-calls-without-effect.tsv`.
+
+| Calls | How |
+|---|---|
+| `glTexCoord4*`, `glMultiTexCoord*`, `glTexGen*`, `glTexEnv*`, `glInterleavedArrays`, ARB/EXT names of the same | the emulated state and arrays; q is interpolated, not divided at the corners |
+| `glSecondaryColor*` with `GL_COLOR_SUM`, `glPolygonStipple`, `glFogCoord*` | the fixed-function programs (`LegacyExtra`, `LegacyStipple0..3`, `LegacyFogDistance`) |
+| `glRenderMode`, `glFeedbackBuffer`, `glSelectBuffer`, names | `core/glsl/RenderModes` takes each mesh before it is drawn, cuts it to the view and writes the corners or the hit |
+| `glRasterPos*`, `glWindowPos*`, `glDrawPixels`, `glCopyPixels`, `glBitmap`, `glPixelZoom` | `PixelDraws`, a texture on a rectangle of the window |
+| `glPixelTransfer*`, `glPixelMap*`, `GL_COLOR_INDEX` | `PixelTransfer`, on the processor, only while one of them is set |
+| `glPixelStore*`, the unpack half | `PixelTransfer.Store`: what the mod set, not what the uploads of the game leave in the driver |
+| `glMap*`, `glMapGrid*`, `glEval*` | `Evaluators`, into the immediate mode |
+| `glEdgeFlag*`, `glPolygonMode` | `LegacyVertices` draws the edges or the corners, without the marked ones; a polygon is its outline |
+
+Limits: the secondary colour and the fog coordinate are one value for a draw, not one per corner. Pixels at the raster position are drawn
+without fog and texture. A read into a pixel buffer object, or as a signed or packed type, comes without `glPixelTransfer`,
+and so does a copy into a texture that holds depth and stencil in one.
+With different `glPolygonMode` for the two faces, all are drawn as the front ones, or as the back ones while the front is culled. Extensions of one maker (NV, ATI, APPLE) are reported as not there, as on a card
+of another maker; a mod asks for them before it uses them.
+
 ## Colored block light (RPLE colors for Colorful Lighting)
 
 1.7.10 packs colored their lights with RPLE. It patches the old engine and is not hosted, but its colors are kept: with the modern Colorful
@@ -664,8 +687,12 @@ pack puts them back from the pictures of the running game, so a resource pack's 
 - `core/client/LegacySplitSheets`: the other removed sheets (recipe button, checkbox, boss bars, server, world and resource pack lists, slider,
   accessibility, villager trades, advancements, statistics, spectator, social interactions, chat tags, ...), each as a list of parts (texture, area, place), and
   the files that only moved (`options_background`, `entity/steve`, `entity/alex`, `enchanted_item_glint`).
-- Not served: `stream_indicator.png` (no successor), and the arrows and flames 1.20.2 cut out of container sheets that still exist (`furnace.png`, ...)
-  for 1.13 to 1.20.1 mods.
+- `core/client/LegacyWindowSheets`: what 1.20.2 cut out of the window sheets that still exist (`textures/gui/container/furnace.png`: the flame and the arrow,
+  the anvil's name field, the beacon's buttons, the enchanting rows, ...). A 1.13.2 to 1.20.1 mod's window blits it from the game's own file, so the parts are put
+  back when the file is loaded, only while such a mod is there and only where the sheet is empty: the game's windows look as before, a pack that still
+  has a part keeps it, and a finer pack keeps its resolution. Mods of 1.12.2 and older draw from sheets under names of their own (`LegacyGuiTextures`).
+  Not covered: the two slots of the smithing table up to 1.19.2, whose window itself changed.
+- Not served: `stream_indicator.png` (no successor).
 
 **The sheet bound at HUD events.** Up to 1.19.2 `icons.png` was bound when Forge posted the events of the hearts, armour, food, bubbles and bars, and
 mods that draw their own hearts blit from it without binding it. `core/client/LegacyHudIcons` binds it before these events (1.12.2, 1.16.5 to

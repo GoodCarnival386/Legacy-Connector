@@ -543,22 +543,24 @@ public final class CreativeTabBridge {
         }
     }
 
-    /** Adds legacy mod items whose legacy tab is a vanilla tab to the corresponding modern tab. */
+    /** Whether a legacy tab is the modern tab {@code key}: a vanilla tab's path, or a modern mod's tab (namespace:path) a bridged library's legacy tab stands for. */
+    private static boolean standsFor(CreativeTabs tab, ResourceKey<CreativeModeTab> key) {
+        String id = tab == null ? null : tab.mcc$vanillaTab();
+        return id != null && key.location().equals(id.indexOf(':') >= 0 ? ResourceLocation.parse(id) : ResourceLocation.withDefaultNamespace(id));
+    }
+
+    /** Adds legacy mod items one of whose legacy tabs is a vanilla tab to the corresponding modern tab. */
     public static void onBuildContents(BuildCreativeModeTabContentsEvent event) {
         ResourceKey<CreativeModeTab> key = event.getTabKey();
         for (Item item : ItemBridge.modItems()) {
-            CreativeTabs tab;
+            CreativeTabs tab = null;
             try {
-                tab = item.getCreativeTab();
+                if (standsFor(item.getCreativeTab(), key)) tab = item.getCreativeTab();
+                else if (item.mcc$overridesCreativeTabs()) for (CreativeTabs named : item.getCreativeTabs()) if (standsFor(named, key)) tab = named;
             } catch (RuntimeException | LinkageError e) {
                 continue;
             }
-            if (tab == null || tab.mcc$vanillaTab() == null) continue;
-            String tabId = tab.mcc$vanillaTab();
-            // a vanilla tab's path, or a modern mod's tab (namespace:path) a bridged library's legacy tab stands for
-            ResourceKey<CreativeModeTab> target = ResourceKey.create(Registries.CREATIVE_MODE_TAB,
-                    tabId.indexOf(':') >= 0 ? ResourceLocation.parse(tabId) : ResourceLocation.withDefaultNamespace(tabId));
-            if (!target.equals(key)) continue;
+            if (tab == null) continue;
             List<Object> list = new ArrayList<>();
             try {
                 item.getSubItems(item, tab, list);

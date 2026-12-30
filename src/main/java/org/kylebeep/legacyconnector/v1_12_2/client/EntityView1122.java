@@ -22,8 +22,7 @@ final class EntityView1122 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return !type.getMethod("shouldRender", Entity.class, ICamera.class, double.class, double.class, double.class)
-                        .getDeclaringClass().getName().startsWith("legacyconnector.");
+                return !org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "shouldRender", Entity.class, ICamera.class, double.class, double.class, double.class).getName().startsWith("legacyconnector.");
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;
             }

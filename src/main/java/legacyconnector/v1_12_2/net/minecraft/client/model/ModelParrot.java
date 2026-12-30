@@ -3,6 +3,7 @@ package legacyconnector.v1_12_2.net.minecraft.client.model;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
+import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityParrot;
 import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
 
 /** 1.12.2 parrot model (32x32 texture), boxes as vanilla's: standing, flying, sitting and dancing poses; the age argument is the wing flap. */
@@ -128,12 +129,6 @@ public class ModelParrot extends ModelBase {
 
     @Override
     public void setLivingAnimations(EntityLivingBase entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTickTime) {
-        var parrot = entitylivingbaseIn != null && entitylivingbaseIn.mcc$entity instanceof net.minecraft.world.entity.animal.Parrot p ? p : null;
-        if (parrot == null) state = State.STANDING;
-        else if (parrot.isPartyParrot()) state = State.PARTY;
-        else if (parrot.isInSittingPose()) state = State.SITTING;
-        else if (parrot.isFlying()) state = State.FLYING;
-        else state = State.STANDING;
         feather.rotateAngleX = -0.2214F;
         body.rotateAngleX = 0.4937F;
         wingLeft.rotateAngleX = -0.6981F;
@@ -144,6 +139,8 @@ public class ModelParrot extends ModelBase {
         legRight.rotateAngleX = -0.0299F;
         legLeft.rotationPointY = 22.0F;
         legRight.rotationPointY = 22.0F;
+        if (!(entitylivingbaseIn instanceof EntityParrot parrot)) return;
+        state = parrot.isPartying() ? State.PARTY : parrot.isSitting() ? State.SITTING : parrot.isFlying() ? State.FLYING : State.STANDING;
         legLeft.rotateAngleZ = 0.0F;
         legRight.rotateAngleZ = 0.0F;
         switch (state) {
@@ -160,10 +157,10 @@ public class ModelParrot extends ModelBase {
                 wingLeft.rotationPointY = 18.84F;
                 wingRight.rotateAngleZ = 0.0873F;
                 wingRight.rotationPointY = 18.84F;
-                ++legLeft.rotationPointY;
-                ++legRight.rotationPointY;
-                ++legLeft.rotateAngleX;
-                ++legRight.rotateAngleX;
+                legLeft.rotationPointY += 1.9F;
+                legRight.rotationPointY += 1.9F;
+                legLeft.rotateAngleX += ((float) Math.PI / 2F);
+                legRight.rotateAngleX += ((float) Math.PI / 2F);
             }
             case PARTY -> {
                 legLeft.rotateAngleZ = -0.34906584F;

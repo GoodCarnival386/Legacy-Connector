@@ -127,12 +127,75 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
         }
     }
 
-    private static final java.util.Map<legacyconnector.v1_7_10.net.minecraft.block.Block, int[]> FIRE_INFO = new java.util.concurrent.ConcurrentHashMap<>();
+    /** {encouragement, flammability} by block; each fire has its own table, and the blocks ask the one of the game's fire. Made when first used. */
+    private java.util.Map<legacyconnector.v1_7_10.net.minecraft.block.Block, int[]> mcc$info;
+    private boolean mcc$filled;
 
-    /** How readily fire spreads onto the block ({@code encouragement}) and how fast it burns away ({@code flammability}). */
+    /** The game's own fire table. The modern fire already has it. */
+    public static void func_149843_e() {
+        if (legacyconnector.v1_7_10.net.minecraft.init.Blocks.fire != null) legacyconnector.v1_7_10.net.minecraft.init.Blocks.fire.mcc$table();
+    }
+
+    private java.util.Map<legacyconnector.v1_7_10.net.minecraft.block.Block, int[]> mcc$map() {
+        if (mcc$info == null) {
+            synchronized (this) {
+                if (mcc$info == null) mcc$info = new java.util.concurrent.ConcurrentHashMap<>();
+            }
+        }
+        return mcc$info;
+    }
+
+    /** The table to read: the game's fire has its own blocks in it, except where a mod gave odds already; a mod's own fire starts with an empty one, as it did. */
+    private java.util.Map<legacyconnector.v1_7_10.net.minecraft.block.Block, int[]> mcc$table() {
+        var map = mcc$map();
+        if (!mcc$filled && this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.fire) {
+            synchronized (this) {
+                if (!mcc$filled) {
+                    mcc$fillVanilla();
+                    mcc$filled = true;
+                }
+            }
+        }
+        return map;
+    }
+
+    private void mcc$fillVanilla() {
+        mcc$vanilla(5, 20, legacyconnector.v1_7_10.net.minecraft.init.Blocks.planks,
+                legacyconnector.v1_7_10.net.minecraft.init.Blocks.double_wooden_slab, legacyconnector.v1_7_10.net.minecraft.init.Blocks.wooden_slab,
+                legacyconnector.v1_7_10.net.minecraft.init.Blocks.fence, legacyconnector.v1_7_10.net.minecraft.init.Blocks.oak_stairs,
+                legacyconnector.v1_7_10.net.minecraft.init.Blocks.birch_stairs, legacyconnector.v1_7_10.net.minecraft.init.Blocks.spruce_stairs,
+                legacyconnector.v1_7_10.net.minecraft.init.Blocks.jungle_stairs);
+        mcc$vanilla(5, 5, legacyconnector.v1_7_10.net.minecraft.init.Blocks.log, legacyconnector.v1_7_10.net.minecraft.init.Blocks.log2);
+        mcc$vanilla(30, 60, legacyconnector.v1_7_10.net.minecraft.init.Blocks.leaves, legacyconnector.v1_7_10.net.minecraft.init.Blocks.leaves2);
+        mcc$vanilla(30, 20, legacyconnector.v1_7_10.net.minecraft.init.Blocks.bookshelf);
+        mcc$vanilla(15, 100, legacyconnector.v1_7_10.net.minecraft.init.Blocks.tnt);
+        mcc$vanilla(60, 100, legacyconnector.v1_7_10.net.minecraft.init.Blocks.tallgrass,
+                legacyconnector.v1_7_10.net.minecraft.init.Blocks.double_plant, legacyconnector.v1_7_10.net.minecraft.init.Blocks.yellow_flower,
+                legacyconnector.v1_7_10.net.minecraft.init.Blocks.red_flower);
+        mcc$vanilla(30, 60, legacyconnector.v1_7_10.net.minecraft.init.Blocks.wool);
+        mcc$vanilla(15, 100, legacyconnector.v1_7_10.net.minecraft.init.Blocks.vine);
+        mcc$vanilla(5, 5, legacyconnector.v1_7_10.net.minecraft.init.Blocks.coal_block);
+        mcc$vanilla(60, 20, legacyconnector.v1_7_10.net.minecraft.init.Blocks.hay_block, legacyconnector.v1_7_10.net.minecraft.init.Blocks.carpet);
+    }
+
+    private void mcc$vanilla(int encouragement, int flammability, legacyconnector.v1_7_10.net.minecraft.block.Block... blocks) {
+        for (var block : blocks) if (block != null) mcc$map().putIfAbsent(block, new int[] {encouragement, flammability});
+    }
+
+    /**
+     * How readily fire spreads onto the block ({@code encouragement}) and how fast it burns away ({@code flammability}). What the game's fire is told about
+     * a block of the game, the modern fire learns for each kind of it; it asks a mod's block itself.
+     */
     public void setFireInfo(legacyconnector.v1_7_10.net.minecraft.block.Block block, int encouragement, int flammability) {
         if (block == null) return;
-        FIRE_INFO.put(block, new int[] {encouragement, flammability});
+        mcc$map().put(block, new int[] {encouragement, flammability});
+        if (block.mcc$vanilla == null || this != legacyconnector.v1_7_10.net.minecraft.init.Blocks.fire) return;
+        var fire = (net.minecraft.world.level.block.FireBlock) net.minecraft.world.level.block.Blocks.FIRE;
+        java.util.Set<net.minecraft.world.level.block.Block> told = new java.util.HashSet<>();
+        for (int meta = 0; meta < 16; meta++) {
+            var state = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(block, meta);
+            if (!state.isAir() && told.add(state.getBlock())) fire.setFlammable(state.getBlock(), encouragement, flammability);
+        }
     }
 
     /** 1.7.10's id-keyed {@code func_149842_a(blockId, encouragement, flammability)}: the same as {@link #setFireInfo} for the block with that id. */
@@ -161,7 +224,7 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
     private int[] abilityToCatchFire;
 
     public static int[] mcc$get$chanceToEncourageFire(BlockFire self) {
-        return mcc$oddsArray(0);
+        return mcc$oddsArray(self, 0);
     }
 
     public static void mcc$set$chanceToEncourageFire(BlockFire self, int[] odds) {
@@ -169,7 +232,7 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
     }
 
     public static int[] mcc$get$abilityToCatchFire(BlockFire self) {
-        return mcc$oddsArray(1);
+        return mcc$oddsArray(self, 1);
     }
 
     public static void mcc$set$abilityToCatchFire(BlockFire self, int[] odds) {
@@ -177,11 +240,11 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
     }
 
     /** {encouragement, flammability} of the block with that legacy id, or null for an empty id. */
-    private static int[] mcc$odds(int id) {
+    private static int[] mcc$odds(BlockFire self, int id) {
         legacyconnector.v1_7_10.net.minecraft.block.Block block = Block.getBlockById(id);
         net.minecraft.world.level.block.Block modern = block == null ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(block);
         if (modern == null || modern == net.minecraft.world.level.block.Blocks.AIR) return null;
-        int[] info = FIRE_INFO.get(block);
+        int[] info = self.mcc$table().get(block);
         if (info != null) return info.clone();
         var state = modern.defaultBlockState();
         var level = net.minecraft.world.level.EmptyBlockGetter.INSTANCE;
@@ -189,10 +252,10 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
                 state.getFlammability(level, net.minecraft.core.BlockPos.ZERO, net.minecraft.core.Direction.UP)};
     }
 
-    private static int[] mcc$oddsArray(int which) {
+    private static int[] mcc$oddsArray(BlockFire self, int which) {
         int[] out = new int[legacyconnector.v1_6_4.net.minecraft.util.Ids.blockTableSize()];
         for (int id = 1; id < out.length; id++) {
-            int[] odds = mcc$odds(id);
+            int[] odds = mcc$odds(self, id);
             if (odds != null) out[id] = odds[which];
         }
         return out;
@@ -202,7 +265,7 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
         if (array == null) return;
         var fire = (net.minecraft.world.level.block.FireBlock) net.minecraft.world.level.block.Blocks.FIRE;
         for (int id = 1; id < array.length; id++) {
-            int[] odds = mcc$odds(id);
+            int[] odds = mcc$odds(self, id);
             if (odds == null || odds[which] == array[id]) continue;
             odds[which] = array[id];
             legacyconnector.v1_7_10.net.minecraft.block.Block block = Block.getBlockById(id);
@@ -212,12 +275,12 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
     }
 
     public int getEncouragement(legacyconnector.v1_7_10.net.minecraft.block.Block block) {
-        int[] info = FIRE_INFO.get(block);
+        int[] info = block == null ? null : mcc$table().get(block);
         return info == null ? 0 : info[0];
     }
 
     public int getFlammability(legacyconnector.v1_7_10.net.minecraft.block.Block block) {
-        int[] info = FIRE_INFO.get(block);
+        int[] info = block == null ? null : mcc$table().get(block);
         return info == null ? 0 : info[1];
     }
 
