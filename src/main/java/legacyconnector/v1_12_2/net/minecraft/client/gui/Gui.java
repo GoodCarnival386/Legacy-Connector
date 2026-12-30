@@ -34,7 +34,19 @@ public class Gui {
         drawRect(x, startY + 1, x + 1, endY, color);
     }
 
+    /** What both old games left after their rectangles: blending off, the blend function back to the usual one. */
+    private static void mcc$blendingOff() {
+        RenderContext.setBlendFunc(770, 771);
+        RenderContext.setBlend(false);
+    }
+
     public static void drawRect(int left, int top, int right, int bottom, int color) {
+        mcc$box(left, top, right, bottom, color);
+        if (RenderContext.gui() != null) mcc$blendingOff();
+    }
+
+    /** The picture of drawRect alone: for the places the old games drew a box without drawRect, which left the blending as it was. */
+    public static void mcc$box(int left, int top, int right, int bottom, int color) {
         var gui = RenderContext.gui();
         // over what was drawn before when the legacy code runs without depth testing (a tooltip box lies over the item icons)
         if (gui == null) return;
@@ -51,6 +63,8 @@ public class Gui {
         var type = RenderContext.mcc$guiDepthOff() ? net.minecraft.client.renderer.RenderType.guiOverlay() : net.minecraft.client.renderer.RenderType.gui();
         RenderContext.mcc$unmodulated(gui, () -> gui.fillGradient(type, left, top, right, bottom, startColor, endColor, z));
         legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.enableTexture2D();
+        mcc$blendingOff();
+        RenderContext.setAlphaTest(true); // the gradient was drawn without it and left it on
     }
 
     public void drawCenteredString(FontRenderer font, String text, int x, int y, int color) {

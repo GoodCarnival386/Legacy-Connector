@@ -214,8 +214,8 @@ public abstract class GuiScrollingList {
                 int slotBuffer = slotHeight - border;
                 if (slotTop <= bottom && slotTop + slotBuffer >= top) {
                     if (highlightSelected && isSelected(slotIdx)) {
-                        Gui.drawRect(entryLeft, slotTop - 2, entryRight, slotTop + slotBuffer + 2, 0xFF808080);
-                        Gui.drawRect(entryLeft + 1, slotTop - 1, entryRight - 1, slotTop + slotBuffer + 1, 0xFF000000);
+                        Gui.mcc$box(entryLeft, slotTop - 2, entryRight, slotTop + slotBuffer + 2, 0xFF808080);
+                        Gui.mcc$box(entryLeft + 1, slotTop - 1, entryRight - 1, slotTop + slotBuffer + 1, 0xFF000000);
                     }
                     drawSlot(slotIdx, entryRight, slotTop, slotBuffer, tess);
                 }

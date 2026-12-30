@@ -29,7 +29,23 @@ public class Gui {
         drawRect(x, y1 + 1, x + 1, y2, color);
     }
 
+    /** What both old games left after their rectangles: blending off, the blend function back to the usual one. */
+    private static void mcc$blendingOff() {
+        RenderContext.setBlendFunc(770, 771);
+        RenderContext.setBlend(false);
+    }
+
     public static void drawRect(int x1, int y1, int x2, int y2, int color) {
+        if (RenderContext.gui() == null) { // an item renderer's charge bar: half transparent without the renderer asking
+            RenderContext.setBlendFunc(770, 771);
+            RenderContext.setBlend(true);
+        }
+        mcc$box(x1, y1, x2, y2, color);
+        mcc$blendingOff();
+    }
+
+    /** The picture of drawRect alone: for the places the old games drew a box without drawRect, which left the blending as it was. */
+    public static void mcc$box(int x1, int y1, int x2, int y2, int color) {
         var gui = RenderContext.gui();
         if (gui != null) {
             RenderContext.mcc$fill(gui, x1, y1, x2, y2, color);
@@ -75,6 +91,8 @@ public class Gui {
         var type = RenderContext.mcc$guiDepthOff() ? net.minecraft.client.renderer.RenderType.guiOverlay() : net.minecraft.client.renderer.RenderType.gui();
         RenderContext.mcc$unmodulated(gui, () -> gui.fillGradient(type, x1, y1, x2, y2, colorTop, colorBottom, z));
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
+        mcc$blendingOff();
+        RenderContext.setAlphaTest(true); // the gradient was drawn without it and left it on
     }
 
     public void drawCenteredString(FontRenderer font, String text, int x, int y, int color) {

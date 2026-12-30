@@ -183,8 +183,8 @@ public abstract class GuiScrollingList {
                 int h = slotHeight - 4;
                 if (slotTop > bottom || slotTop + h < top) continue;
                 if (field_25123_p && isSelected(i)) {
-                    Gui.drawRect(boxLeft, slotTop - 2, boxRight, slotTop + h + 2, 0xFF808080);
-                    Gui.drawRect(boxLeft + 1, slotTop - 1, boxRight - 1, slotTop + h + 1, 0xFF000000);
+                    Gui.mcc$box(boxLeft, slotTop - 2, boxRight, slotTop + h + 2, 0xFF808080);
+                    Gui.mcc$box(boxLeft + 1, slotTop - 1, boxRight - 1, slotTop + h + 1, 0xFF000000);
                 }
                 drawSlot(i, boxRight, slotTop, h, tessellator);
             }
