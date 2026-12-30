@@ -23,6 +23,8 @@ public final class ForgeListenersMap<T> extends ConcurrentHashMap<Object, ArrayL
     private final transient Function<ReflectiveEventBus.Handled, T> entry;
     /** The registrations entered so far: object to the bus's mark for that registration. */
     private final transient Map<Object, Object> entered = new IdentityHashMap<>();
+    /** The objects a mod took out itself: Forge's {@code unregister} finds no handlers to take off for them, so they go on hearing. */
+    private final transient Set<Object> takenOut = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
     private transient volatile long seen = -1;
 
     public ForgeListenersMap(ReflectiveEventBus bus, Function<ReflectiveEventBus.Handled, T> entry) {
@@ -38,10 +40,12 @@ public final class ForgeListenersMap<T> extends ConcurrentHashMap<Object, ArrayL
             entered.keySet().removeIf(owner -> {
                 if (live.containsKey(owner)) return false;
                 ForgeListenersMap.super.remove(owner);
+                takenOut.remove(owner);
                 return true;
             });
             live.forEach((owner, mark) -> {
                 if (entered.put(owner, mark) == mark) return;
+                takenOut.remove(owner);
                 ArrayList<T> handlers = new ArrayList<>();
                 for (var handled : bus.annotatedHandlers(owner)) handlers.add(entry.apply(handled));
                 if (!handlers.isEmpty()) ForgeListenersMap.super.put(owner, handlers);
@@ -56,6 +60,13 @@ public final class ForgeListenersMap<T> extends ConcurrentHashMap<Object, ArrayL
             entered.remove(owner);
         }
         return super.remove(owner);
+    }
+
+    /** Whether a mod removed the object's entry, so that unregistering it does nothing. */
+    public boolean isTakenOut(Object owner) {
+        synchronized (entered) {
+            return takenOut.contains(owner) && !super.containsKey(owner);
+        }
     }
 
     @Override
@@ -157,7 +168,13 @@ public final class ForgeListenersMap<T> extends ConcurrentHashMap<Object, ArrayL
     @Override
     public ArrayList<T> remove(Object key) {
         fill();
-        return super.remove(key);
+        ArrayList<T> removed = super.remove(key);
+        if (removed != null) {
+            synchronized (entered) {
+                if (entered.containsKey(key)) takenOut.add(key);
+            }
+        }
+        return removed;
     }
 
     @Override

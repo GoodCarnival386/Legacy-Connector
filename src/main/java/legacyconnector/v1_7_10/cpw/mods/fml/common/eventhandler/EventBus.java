@@ -104,6 +104,7 @@ public class EventBus implements IEventExceptionHandler {
     }
 
     public void unregister(Object target) {
+        if (mcc$registered.isTakenOut(target)) return;
         var direct = mcc$registered.take(target);
         if (direct != null) direct.forEach(delegate::unregister);
         delegate.unregister(target);

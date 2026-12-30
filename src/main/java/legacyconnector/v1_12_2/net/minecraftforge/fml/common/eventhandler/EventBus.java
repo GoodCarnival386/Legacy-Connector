@@ -152,7 +152,9 @@ public class EventBus implements IEventExceptionHandler {
     }
 
     public void unregister(Object target) {
-        var direct = ((org.kylebeep.legacyconnector.core.event.ForgeListenersMap<IEventListener>) listeners).take(target);
+        var map = (org.kylebeep.legacyconnector.core.event.ForgeListenersMap<IEventListener>) listeners;
+        if (map.isTakenOut(target)) return;
+        var direct = map.take(target);
         if (direct != null) direct.forEach(delegate::unregister);
         delegate.unregister(target);
     }
