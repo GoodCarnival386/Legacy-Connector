@@ -855,6 +855,39 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         return deep ? !ore || !toDeep : ore && toDeep;
     }
 
+    /** What a vein leaves behind in the running pass: its blocks as they are written, only the note that an untagged block was written, nothing. */
+    public static final int MCC_WRITES = 0, MCC_NOTES = 1, MCC_NOTHING = 2;
+
+    /**
+     * What {@link #setBlock} would do with every block of the game's vein that is being made ({@code OreSpread.vein}), asked once for the whole vein. A
+     * shifted pass refuses the veins of the other heights, four of five, and each of their blocks went through the whole write first. The box is what the
+     * vein can reach, in legacy coordinates; wherever one block of it could be answered differently, the blocks are written one by one.
+     */
+    public final int mcc$vein(Block block, int meta, Block target, int x0, int y0, int z0, int x1, int z1) {
+        if (!shiftedPass() || !(lvl() instanceof net.minecraft.server.level.WorldGenRegion region)) return MCC_WRITES;
+        // an ore in the place of another may stay in a pass that refuses the vein (OreSpread.refuseSwap)
+        if (target != legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone || org.kylebeep.legacyconnector.v1_7_10.bridge.OresGivingWay1710.any()) return MCC_WRITES;
+        int shift = deepShift(), min = region.getMinBuildHeight();
+        int passes = org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(min);
+        if (passes <= 0 || y0 + shift < min + 5) return MCC_WRITES; // the floor of the world has a rule of its own (mcc$worldFloor)
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                if (!org.kylebeep.legacyconnector.core.worldgen.RegionChunks.writable(region, cx, cz)) return MCC_WRITES; // put off until that chunk is there
+            }
+        }
+        BlockState state = BlockBridge.toModern(block, meta);
+        if (state == null || state.isAir() || state.hasBlockEntity() || org.kylebeep.legacyconnector.api.internal.LegacyPlacements.replaced(state)
+                || org.kylebeep.legacyconnector.core.worldgen.GenAudit.active()) return MCC_WRITES;
+        int pass = org.kylebeep.legacyconnector.core.worldgen.OreSpread.passIndex(shift, min, passes);
+        if (org.kylebeep.legacyconnector.core.worldgen.OreSpread.veinPass(x0, y0, z0, passes, this::mcc$ground) == pass) return MCC_WRITES;
+        return WALLS.get() == null || state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES) ? MCC_NOTHING : MCC_NOTES;
+    }
+
+    /** A block of a vein of which only the note is taken ({@link #MCC_NOTES}). */
+    public final void mcc$veinNote(int x, int y, int z) {
+        WALLS.get().block(pos(x, y, z));
+    }
+
     /**
      * The ore split is decided per 8x8x8 cell, not per block: a per-block choice thinned every vein to a checkerboard (every other
      * block along z, shifting each 8 along y) instead of leaving whole veins and whole gaps. Veins stay as the mod shaped them
