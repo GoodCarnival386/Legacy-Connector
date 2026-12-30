@@ -22,6 +22,19 @@ class ModMetadataAnswers1122Test {
     }
 
     @Test
+    void theSubModsAreListedByNameAndTheSortingRulesAreEmpty() {
+        var metadata = new ModMetadata();
+        assertEquals("", metadata.getChildModList());
+        for (String name : List.of("One", "Two")) {
+            var own = new ModMetadata();
+            own.modId = own.name = name;
+            metadata.childMods.add(new DummyModContainer(own));
+        }
+        assertEquals("One, Two", metadata.getChildModList());
+        assertEquals("", metadata.printableSortingRules());
+    }
+
+    @Test
     void newMetadataHasNoParentMod() {
         assertNull(new ModMetadata().parentMod);
     }
