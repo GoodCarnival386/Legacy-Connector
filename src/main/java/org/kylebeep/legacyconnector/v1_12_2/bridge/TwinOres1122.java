@@ -110,13 +110,22 @@ public final class TwinOres1122 {
         REMOVED.put(new Removed(level, pos.asLong()), Map.entry(now, twin));
     }
 
+    /**
+     * Whether a variant's item, which places {@code itemsBlock}, is of the variant block {@code mined}. The items of a block of several ores all place the
+     * variant of its first block; each other ore of it stands in the world as a variant block of its own, of the same old block.
+     */
+    public static boolean sameOreBlock(net.minecraft.world.level.block.Block itemsBlock, net.minecraft.world.level.block.Block mined) {
+        return itemsBlock == mined || itemsBlock instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.TwinOreBlock1122 a
+                && mined instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.TwinOreBlock1122 b && a.legacy() == b.legacy();
+    }
+
     /** An item entity of the stone ore's item appearing where the variant was just mined is the variant's. */
     private static void onJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
         if (REMOVED.isEmpty() || event.loadedFromDisk() || !(event.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity entity)) return;
         var twin = ITEMS.get(entity.getItem().getItem());
         if (!(twin instanceof net.minecraft.world.item.BlockItem item)) return;
         var removed = REMOVED.get(new Removed(event.getLevel(), entity.blockPosition().asLong()));
-        if (removed == null || removed.getKey() != event.getLevel().getGameTime() || removed.getValue() != item.getBlock()) return;
+        if (removed == null || removed.getKey() != event.getLevel().getGameTime() || !sameOreBlock(item.getBlock(), removed.getValue())) return;
         var stack = entity.getItem();
         entity.setItem(new net.minecraft.world.item.ItemStack(twin.builtInRegistryHolder(), stack.getCount(), stack.getComponentsPatch()));
     }
