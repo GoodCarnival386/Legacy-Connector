@@ -107,7 +107,12 @@ class ItemlessBlocks1710Test {
     }
 
     private static boolean hasItem(List<net.minecraft.world.item.ItemStack> stacks, Block block) {
-        return stacks.stream().anyMatch(s -> s.getItem() == modern(block).asItem());
+        return stacks.stream().anyMatch(s -> s.getItem() == itemOf(block));
+    }
+
+    /** The item registered under the block's name ({@code asItem} answers only after the game's registry callbacks). */
+    private static net.minecraft.world.item.Item itemOf(Block block) {
+        return BuiltInRegistries.ITEM.get(BuiltInRegistries.BLOCK.getKey(modern(block)));
     }
 
     private static CreativeTabs tab(String label) {
@@ -131,7 +136,7 @@ class ItemlessBlocks1710Test {
         LoadController.mcc$setActive(null);
         BlockBridge.registerImplicit();
 
-        assertNotSame(net.minecraft.world.item.Items.AIR, modern(crop).asItem(), "today's game still gets an item for it");
+        assertNotSame(net.minecraft.world.item.Items.AIR, itemOf(crop), "today's game still gets an item for it");
         var listed = CreativeTabBridge.contents(tab);
         assertTrue(hasItem(listed, sold), "what the mod registered is listed");
         assertFalse(hasItem(listed, crop));
@@ -201,7 +206,9 @@ class ItemlessBlocks1710Test {
     @Test
     void thePlaceholderTakesNoText() {
         Language lang = language(Map.of("tile.fixturefurnace.name", "Fixture Furnace"));
-        mod = new LegacyModRecord("1.4.7", "itemlessnone", "legacyconnector_extra.itemless.none", null, null, new JsonObject());
+        JsonObject meta = new JsonObject();
+        meta.addProperty("modernId", "itemlessnone");
+        mod = new LegacyModRecord("1.4.7", "itemlessnone", "legacyconnector_extra.itemless.none", null, null, meta);
         for (String shared : List.of("tile.null.name", "item.null.name")) {
             LegacyLang.alias(shared, () -> List.of("tile.fixturefurnace.name"));
             LegacyLang.fallbackText(shared, "Null");
