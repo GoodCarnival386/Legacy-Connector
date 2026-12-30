@@ -249,7 +249,10 @@ public class ModLoader {
         if (biome != null) legacyconnector.v1_7_10.net.minecraft.world.WorldType.DEFAULT.addNewBiome(biome);
     }
 
-    public static void addTrade(int profession, TradeEntry entry) {}
+    /** {@code ModLoader.addTrade(profession, entry)}, 1.3.2 to 1.6.4: villagers of the profession (0 to 5) may offer it. */
+    public static void addTrade(int profession, TradeEntry entry) {
+        org.kylebeep.legacyconnector.v1_6_4.bridge.ModLoaderTrades164.add(profession, entry);
+    }
 
     /** The containers {@link #serverOpenWindow} opens, until the player's menu takes them. */
     private static final java.util.Map<EntityPlayer, legacyconnector.v1_7_10.net.minecraft.inventory.Container> OPENING = new java.util.concurrent.ConcurrentHashMap<>();
