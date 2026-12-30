@@ -141,14 +141,14 @@ public final class TwinOres1122 {
                     if (!stone.isEmpty()) ores.put(meta, new LinkedHashSet<>(stone));
                 });
                 if (foreignHost(id.getPath())) {
-                    skipped(id);
+                    skipped(id, SubtypeBlocks1122.parts(block));
                     continue;
                 }
                 if (ores.isEmpty() && !oreNamed(id.getPath())) continue;
                 var item = ItemBridge1122.itemOf(block);
                 // the names say nothing, the picture may: an ore drawn on netherrack. A block of several ores has one file for all of them
                 if ((item == null || ItemBridge1122.variants(item).size() <= 1) && OreHost.drawnOn(id, TwinOres1122::asset) != null) {
-                    skipped(id);
+                    skipped(id, SubtypeBlocks1122.parts(block));
                     continue;
                 }
                 if (block.getMaterialLegacy() != Material.ROCK || !block.getDefaultState().isFullCube()) continue;
@@ -310,14 +310,14 @@ public final class TwinOres1122 {
                 if (candidates.contains(v.getKey()) && !stone.contains(v.getKey())) skippedItem(BuiltInRegistries.ITEM.getKey(v.getValue()));
             }
             if (!candidates.isEmpty() && stone.isEmpty()) {
-                skipped(id);
+                skipped(id, SubtypeBlocks1122.parts(legacy));
                 return;
             }
             if (stone.size() < candidates.size()) metas = Set.copyOf(stone);
         } else {
             ores.values().forEach(oreNames::addAll);
             if (OreHost.of(oreNames, null) != null) { // no item to ask: the ore names alone say a ground other than stone
-                skipped(id);
+                skipped(id, SubtypeBlocks1122.parts(legacy));
                 return;
             }
         }
@@ -356,7 +356,11 @@ public final class TwinOres1122 {
                 names.addAll(namesOf(ores, meta));
             }
             ResourceLocation partTwinId = BuiltInRegistries.BLOCK.getKey(part.block()).withSuffix("_deepslate");
-            if (stone.isEmpty() || BuiltInRegistries.BLOCK.containsKey(partTwinId)) continue;
+            if (stone.isEmpty()) {
+                skippedBlock(BuiltInRegistries.BLOCK.getKey(part.block()));
+                continue;
+            }
+            if (BuiltInRegistries.BLOCK.containsKey(partTwinId)) continue;
             BlockBehaviour.Properties pp = BlockBehaviour.Properties.ofFullCopy(part.block()).sound(SoundType.DEEPSLATE);
             if (hardness > 0) pp.destroyTime(hardness * 1.5F);
             Legacy1122PlainBlock partTwin = new TwinOreBlock1122(legacy, pp);
@@ -373,14 +377,20 @@ public final class TwinOres1122 {
      * No deepslate form for this block: a twin id of an earlier build (saved worlds, items in chests) reads as the plain ore instead of
      * a missing entry.
      */
-    private static void skipped(ResourceLocation id) {
+    static void skipped(ResourceLocation id, List<SubtypeBlocks1122.Part> parts) {
+        skippedBlock(id);
+        skippedItem(id);
+        // a split block: each of its other blocks had a deepslate block of its own
+        for (int i = 1; i < parts.size(); i++) skippedBlock(BuiltInRegistries.BLOCK.getKey(parts.get(i).block()));
+    }
+
+    private static void skippedBlock(ResourceLocation id) {
         try {
             ResourceLocation twin = id.withSuffix("_deepslate");
             if (!BuiltInRegistries.BLOCK.containsKey(twin)) BuiltInRegistries.BLOCK.addAlias(twin, id);
         } catch (RuntimeException e) {
             // an alias is a courtesy to old worlds, never a reason to fail a registration
         }
-        skippedItem(id);
     }
 
     private static void skippedItem(ResourceLocation id) {
