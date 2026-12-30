@@ -231,7 +231,7 @@ public final class MigrateContext {
         HolderLookup.RegistryLookup<Object> lookup = net.minecraft.data.registries.VanillaRegistries.createLookup().lookup(k)
                 .orElseThrow(() -> new IllegalStateException("Missing registry: " + key));
         net.minecraft.core.MappedRegistry<Object> copy = new net.minecraft.core.MappedRegistry<>(k, com.mojang.serialization.Lifecycle.stable());
-        lookup.listElements().forEach(ref -> copy.register(ref.key(), OneObjectPerEntry1201.of(ref.value()), net.minecraft.core.RegistrationInfo.BUILT_IN));
+        lookup.listElements().forEach(ref -> copy.register(ref.key(), OneObjectPerEntry1201.of(ref.key().location(), ref.value()), net.minecraft.core.RegistrationInfo.BUILT_IN));
         copy.freeze();
         return copy;
     }

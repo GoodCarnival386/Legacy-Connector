@@ -26,9 +26,10 @@ class OneObjectPerEntry1201Test {
     void aPatternOfAWorldIsTheOneKnownBefore() {
         BannerPattern before = MigrateContext.registryOrVanilla(Registries.BANNER_PATTERN).get(BannerPatterns.CREEPER);
         assertNotNull(before);
-        var codec = OneObjectPerEntry1201.reading(BannerPattern.DIRECT_CODEC);
-        var json = codec.encodeStart(JsonOps.INSTANCE, before).getOrThrow();
-        for (int world = 0; world < 2; world++) assertSame(before, codec.parse(JsonOps.INSTANCE, json).getOrThrow());
+        var json = BannerPattern.DIRECT_CODEC.encodeStart(JsonOps.INSTANCE, before).getOrThrow();
+        for (int world = 0; world < 2; world++) {
+            assertSame(before, OneObjectPerEntry1201.of(BannerPatterns.CREEPER.location(), BannerPattern.DIRECT_CODEC.parse(JsonOps.INSTANCE, json).getOrThrow()));
+        }
         assertSame(before, Banners1192.pattern("CREEPER"));
     }
 
@@ -36,8 +37,30 @@ class OneObjectPerEntry1201Test {
     void aPaintingOfAWorldIsTheOneKnownBefore() {
         PaintingVariant before = MigrateContext.registryOrVanilla(Registries.PAINTING_VARIANT).get(PaintingVariants.KEBAB);
         assertNotNull(before);
-        var codec = OneObjectPerEntry1201.reading(PaintingVariant.DIRECT_CODEC);
-        assertSame(before, codec.parse(JsonOps.INSTANCE, codec.encodeStart(JsonOps.INSTANCE, before).getOrThrow()).getOrThrow());
+        var codec = PaintingVariant.DIRECT_CODEC;
+        assertSame(before, OneObjectPerEntry1201.of(PaintingVariants.KEBAB.location(),
+                codec.parse(JsonOps.INSTANCE, codec.encodeStart(JsonOps.INSTANCE, before).getOrThrow()).getOrThrow()));
+    }
+
+    /** A registry refuses one object under two names, and a data pack may give the same painting a second name. */
+    @Test
+    void twoNamesOfTheSamePaintingLoadInEveryWorld() {
+        var asset = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("lctest", "twice");
+        Object[] first = null;
+        for (int world = 0; world < 2; world++) {
+            var registry = new net.minecraft.core.MappedRegistry<PaintingVariant>(Registries.PAINTING_VARIANT, com.mojang.serialization.Lifecycle.stable());
+            Object[] now = new Object[3];
+            int i = 0;
+            for (String name : new String[] {"other", "twice", "third"}) {
+                var key = net.minecraft.resources.ResourceKey.create(Registries.PAINTING_VARIANT, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("lctest", name));
+                var value = OneObjectPerEntry1201.of(key.location(), new PaintingVariant(1, 1, asset));
+                registry.register(key, value, net.minecraft.core.RegistrationInfo.BUILT_IN);
+                now[i++] = value;
+                assertSame(value, registry.get(key));
+            }
+            if (first == null) first = now;
+            else for (i = 0; i < 3; i++) assertSame(first[i], now[i]);
+        }
     }
 
     @Test

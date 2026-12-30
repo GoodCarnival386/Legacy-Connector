@@ -17,7 +17,7 @@ public class BakedQuad {
     /** The modern quad this one was made from (kept so drawing it again needs no conversion), or null. */
     public net.minecraft.client.renderer.block.model.BakedQuad mcc$modern;
     /** What the vertices came to when {@link #mcc$modern} was made: a mod may write new ones into the same array. */
-    public int mcc$modernOf;
+    public long mcc$modernOf;
 
     @Deprecated
     public BakedQuad(int[] vertexDataIn, int tintIndexIn, EnumFacing faceIn, TextureAtlasSprite spriteIn) {

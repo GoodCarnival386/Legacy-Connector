@@ -57,11 +57,21 @@ public final class Quads1122 {
         };
     }
 
+    /** A number for the contents of the array; unlike Arrays.hashCode it differs when the same change is made at every corner (a colour's alpha). */
+    static long contents(int[] data) {
+        long h = data.length;
+        for (int i : data) {
+            h = (h ^ i) * 0x9E3779B97F4A7C15L;
+            h ^= h >>> 32;
+        }
+        return h;
+    }
+
     /** The modern quad of a legacy one (positions, colour, uvs, lightmap and normal carried over; sprite: its modern sprite). */
     public static net.minecraft.client.renderer.block.model.BakedQuad toModern(BakedQuad quad) {
         int[] data = quad.getVertexData();
         // 1.12.2 drew the array itself at every call, so a mod could write another texture or colour into it
-        int now = java.util.Arrays.hashCode(data);
+        long now = contents(data);
         if (quad.mcc$modern != null && quad.mcc$modernOf == now) return quad.mcc$modern;
         VertexFormat f = quad.getFormat() == null ? DefaultVertexFormats.ITEM : quad.getFormat();
         int stride = f.getSize();
@@ -142,7 +152,7 @@ public final class Quads1122 {
             out[o + 6] = in[i + 7];
         }
         BakedQuad legacy = new BakedQuad(out, quad.getTintIndex(), facing(quad.getDirection()), legacySprite(quad.getSprite()), quad.isShade(), DefaultVertexFormats.ITEM);
-        legacy.mcc$modernOf = java.util.Arrays.hashCode(out);
+        legacy.mcc$modernOf = contents(out);
         legacy.mcc$modern = quad;
         LEGACY.put(quad, new java.lang.ref.SoftReference<>(legacy));
         return legacy;
