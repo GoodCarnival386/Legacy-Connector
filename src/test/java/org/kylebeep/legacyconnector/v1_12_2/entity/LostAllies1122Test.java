@@ -55,6 +55,34 @@ class LostAllies1122Test {
         assertEquals(1, mob.calls, "asked once, not round and round");
     }
 
+    /** A mod's own code asks its mob: the override runs once, its super is the team's answer. */
+    @Test
+    void anOverrideAskedByOldCodeRunsOnce() throws ReflectiveOperationException {
+        var level = BlocksLevel.of(Map.of()).withWorldData();
+        var mob = HostedMob1122.in(LostDefaults1122.Contrary.class, level);
+        var other = HostedMob1122.in(LostDefaults1122.Silent.class, level);
+        assertTrue(mob.isOnSameTeam(other), "no team, turned round once");
+        assertEquals(1, mob.calls);
+        assertTrue(HostedMob1122.host(mob).isAlliedTo(HostedMob1122.host(other)), "the same for the modern game");
+        assertEquals(2, mob.calls);
+        // and nothing stays behind: the next question asks the class again, from either side
+        assertTrue(mob.isOnSameTeam(other));
+        assertTrue(HostedMob1122.host(mob).isAlliedTo(HostedMob1122.host(other)));
+        assertEquals(4, mob.calls);
+    }
+
+    /** A mob without an answer of its own, and one asked about a mob that has one. */
+    @Test
+    void theOldDefaultIsTheTeamsAnswer() throws ReflectiveOperationException {
+        var level = BlocksLevel.of(Map.of()).withWorldData();
+        var silent = HostedMob1122.in(LostDefaults1122.Silent.class, level);
+        var contrary = HostedMob1122.in(LostDefaults1122.Contrary.class, level);
+        assertFalse(silent.isOnSameTeam(contrary));
+        assertEquals(0, contrary.calls);
+        assertTrue(HostedMob1122.host(contrary).isAlliedTo(HostedMob1122.host(silent)));
+        assertEquals(1, contrary.calls);
+    }
+
     @Test
     void aClassWithoutAnOverrideIsNotAsked() throws ReflectiveOperationException {
         var level = BlocksLevel.of(Map.of()).withWorldData();

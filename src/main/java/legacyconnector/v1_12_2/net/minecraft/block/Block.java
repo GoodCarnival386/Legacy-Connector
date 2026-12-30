@@ -2158,10 +2158,12 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
                 ((r >> 24 & 15L) / 15.0F - 0.5D) * 0.5D);
     }
 
-    /** Forge: whether the block on top of a chest keeps it shut (opaque solid faces do). */
+    /** Forge: whether the block on top of a chest keeps it shut: one of the game's as a normal cube, a mod's by its solid side. */
     public boolean doesSideBlockChestOpening(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState blockState,
             legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
+        var name = getRegistryName();
+        if (name != null && "minecraft".equals(name.getNamespace())) return isNormalCube(blockState, world, pos);
         return isSideSolid(blockState, world, pos, side);
     }
 

@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /** The modern item for one metadata variant of a 1.12.2 item. */
-public class Legacy1122Item extends net.minecraft.world.item.Item implements CustomUseAction1122, org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted, org.kylebeep.legacyconnector.core.CodeNames.Named {
+public class Legacy1122Item extends net.minecraft.world.item.Item implements CustomUseAction1122, OwnWear1122, org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted, org.kylebeep.legacyconnector.core.CodeNames.Named {
     /** Volatile: a registry override rebinds it ({@link #mcc$rebind}). */
     private volatile Item legacy;
     private final int meta;
@@ -492,6 +492,14 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
     private boolean wears(ItemStack stack) {
         return !org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.storedDamageAsked()
                 && (stack.has(net.minecraft.core.component.DataComponents.MAX_DAMAGE) || stackDurability());
+    }
+
+    @Override
+    public Boolean mcc$wornOut(ItemStack stack) {
+        if (!cb().readDamage && !cb().writeDamage || !wears(stack)) return null;
+        int damage = stack.getDamageValue(), max = stack.getMaxDamage();
+        // a stack-dependent maximum is the legacy number itself, any other one is one higher (LegacyDurability)
+        return stackDurability() ? max > 0 && damage > max : damage >= max;
     }
 
     /** With a stack-dependent maximum the damage is kept as the legacy item set it: 1.12 stored it as it was, the legacy item clamps it itself. */

@@ -644,6 +644,7 @@
     "ItemEntityPartPickup1122Mixin",
     "ProjectileWeaponLegacyArrow1122Mixin",
     "ItemStackShareTag1122Mixin",
+    "ItemStackOwnWear1122Mixin",
     "BeaconBaseLegacy1122Mixin",
     "OldConnect1132Mixin",
     "BlockEntityTypeNullBlocksMixin",

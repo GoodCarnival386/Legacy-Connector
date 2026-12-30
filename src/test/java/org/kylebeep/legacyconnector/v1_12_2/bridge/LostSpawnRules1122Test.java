@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -57,5 +58,32 @@ class LostSpawnRules1122Test {
         assertFalse(spawns(hollow));
         var insulator = registered(new LostDefaults1122.Insulator(), "insulator");
         assertFalse(conducts(insulator));
+    }
+
+    private static Boolean shuts(Block legacy, String name) {
+        var state = registered(legacy, name);
+        return ((org.kylebeep.legacyconnector.core.SolidFaces) state.getBlock()).mcc$shutsChest(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+    }
+
+    /** What lies on a chest is asked for its solid bottom, whether or not redstone goes through it. */
+    @Test
+    void aSolidBottomKeepsAChestShut() {
+        var power = new LostDefaults1122.PowerBlock();
+        assertEquals(true, shuts(power, "power"));
+        assertFalse(conducts(BlockBridge1122.modern(power).defaultBlockState()));
+        assertEquals(true, shuts(new LostDefaults1122.GlassSlab(true), "two_slabs"));
+        assertEquals(true, shuts(new LostDefaults1122.GlassSlab(false), "low_slab"));
+        assertEquals(true, shuts(new Block(Material.ROCK), "lid_rock"));
+        assertEquals(false, shuts(new Block(Material.GLASS), "lid_glass"));
+        assertEquals(false, shuts(new LostDefaults1122.Hollow(), "lid_hollow"));
+    }
+
+    /** Forge asked a block under the game's own name whether it is a normal cube. */
+    @Test
+    void aBlockInAGameBlocksPlaceIsAskedForACube() {
+        var power = new LostDefaults1122.PowerBlock();
+        power.setRegistryName(new ResourceLocation("minecraft", "lostspawn_power"));
+        assertFalse(power.doesSideBlockChestOpening(power.getDefaultState(), null, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.ORIGIN,
+                legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.DOWN));
     }
 }

@@ -164,6 +164,63 @@ public final class LostDefaults1122 {
         }
     }
 
+    /** A block of power that says nothing about its sides. */
+    public static class PowerBlock extends legacyconnector.v1_12_2.net.minecraft.block.BlockCompressedPowered {
+        public PowerBlock() {
+            super(Material.IRON, legacyconnector.v1_12_2.net.minecraft.block.material.MapColor.TNT);
+        }
+    }
+
+    /** Two slabs of glass in one block, or one of them at the bottom. */
+    public static class GlassSlab extends legacyconnector.v1_12_2.net.minecraft.block.BlockSlab {
+        private final boolean two;
+
+        public GlassSlab(boolean two) {
+            super(Material.GLASS);
+            this.two = two;
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer createBlockState() {
+            return new legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer(this, HALF);
+        }
+
+        @Override
+        public IBlockState getStateFromMeta(int meta) {
+            return getDefaultState().withProperty(HALF, meta == 0 ? EnumBlockHalf.BOTTOM : EnumBlockHalf.TOP);
+        }
+
+        @Override
+        public int getMetaFromState(IBlockState state) {
+            return state.getValue(HALF) == EnumBlockHalf.TOP ? 1 : 0;
+        }
+
+        @Override
+        public boolean isOpaqueCube(IBlockState state) {
+            return false;
+        }
+
+        @Override
+        public String getTranslationKey(int meta) {
+            return "glass";
+        }
+
+        @Override
+        public boolean isDouble() {
+            return two;
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty<?> getVariantProperty() {
+            return null;
+        }
+
+        @Override
+        public Comparable<?> getTypeForItem(ItemStack stack) {
+            return null;
+        }
+    }
+
     /** Placed as another block's state, as a torch's item places the wall torch. */
     public static class Placer extends Block {
         public IBlockState other;
@@ -205,6 +262,21 @@ public final class LostDefaults1122 {
         }
     }
 
+    /** On the side of everybody whom its team does not count. */
+    public static class Contrary extends EntityCreature {
+        public int calls;
+
+        public Contrary(World world) {
+            super(world);
+        }
+
+        @Override
+        public boolean isOnSameTeam(Entity other) {
+            calls++;
+            return !super.isOnSameTeam(other);
+        }
+    }
+
     public static class Silent extends EntityCreature {
         public Silent(World world) {
             super(world);
@@ -229,5 +301,75 @@ public final class LostDefaults1122 {
     public static class PlainScreen extends GuiScreen {
         @Override
         public void initGui() {}
+
+        public void show(ItemStack stack, int x, int y) {
+            renderToolTip(stack, x, y);
+        }
+    }
+
+    /** Its own lines in the game's frame. */
+    public static class LinedScreen extends PlainScreen {
+        @Override
+        public List<String> getItemToolTip(ItemStack stack) {
+            return List.of("mine", "of " + stack.getCount());
+        }
+    }
+
+    /** Its own lines, and a hand in how they are drawn. */
+    public static class FramedScreen extends LinedScreen {
+        public final List<String> drawn = new ArrayList<>();
+
+        @Override
+        public void drawHoveringText(List<String> lines, int x, int y, FontRenderer font) {
+            drawn.add(lines + " at " + x + " " + y);
+            super.drawHoveringText(lines, x + 1, y, font);
+        }
+    }
+
+    /** A container screen that shows its own lines for the slot under the mouse and takes the clicks on slots itself. */
+    public static class Window extends legacyconnector.v1_12_2.net.minecraft.client.gui.inventory.GuiContainer {
+        public List<String> clicks = new ArrayList<>();
+        /** Whether a click goes on to the game, with the right button in place of the left one. */
+        public boolean passOn;
+
+        public Window(legacyconnector.v1_12_2.net.minecraft.inventory.Container container) {
+            super(container);
+        }
+
+        @Override
+        public List<String> getItemToolTip(ItemStack stack) {
+            return List.of("window");
+        }
+
+        public void hover(int x, int y) {
+            renderHoveredToolTip(x, y);
+        }
+
+        @Override
+        public void handleMouseClick(legacyconnector.v1_12_2.net.minecraft.inventory.Slot slot, int slotId, int button,
+                legacyconnector.v1_12_2.net.minecraft.inventory.ClickType type) {
+            clicks.add((slot == null ? "none" : "slot " + slot.slotNumber) + " " + slotId + " " + button + " " + type);
+            if (passOn) super.handleMouseClick(slot, slotId, 1, type);
+        }
+
+        @Override
+        public void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {}
+    }
+
+    /** One that leaves the clicks to the game. */
+    public static class PlainWindow extends legacyconnector.v1_12_2.net.minecraft.client.gui.inventory.GuiContainer {
+        public PlainWindow(legacyconnector.v1_12_2.net.minecraft.inventory.Container container) {
+            super(container);
+        }
+
+        @Override
+        public void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {}
+    }
+
+    public static class Box extends legacyconnector.v1_12_2.net.minecraft.inventory.Container {
+        @Override
+        public boolean canInteractWith(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+            return true;
+        }
     }
 }

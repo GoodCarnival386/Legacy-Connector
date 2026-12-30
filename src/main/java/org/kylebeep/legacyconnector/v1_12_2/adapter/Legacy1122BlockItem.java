@@ -5,7 +5,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 /** The modern item of a 1.12.2 ItemBlock: places its modern block. */
-public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem implements org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted, org.kylebeep.legacyconnector.core.CodeNames.Named {
+public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem implements OwnWear1122, org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted, org.kylebeep.legacyconnector.core.CodeNames.Named {
     /** Volatile: a registry override rebinds it ({@link #mcc$rebind}). */
     private volatile Item legacy;
     private final int meta;
@@ -409,6 +409,11 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
     private static boolean wears(ItemStack stack) {
         return !org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.storedDamageAsked()
                 && stack.has(net.minecraft.core.component.DataComponents.MAX_DAMAGE);
+    }
+
+    @Override
+    public Boolean mcc$wornOut(ItemStack stack) {
+        return (cb().readDamage || cb().writeDamage) && wears(stack) ? stack.getDamageValue() >= stack.getMaxDamage() : null;
     }
 
     @Override
