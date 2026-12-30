@@ -1624,6 +1624,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (under != 0) return under == 1;
         var p = modern(pos);
         if (acc() == null || !isBlockLoaded(pos)) return _default;
+        Boolean game = org.kylebeep.legacyconnector.v1_12_2.bridge.BlockFaces1122.gameSideSolid(getBlockState(pos), this, pos, side);
+        if (game != null) return game;
         return org.kylebeep.legacyconnector.core.SolidFaces.isSideSolid(mcc$state(p), acc(), p, side.mcc$modern());
     }
 

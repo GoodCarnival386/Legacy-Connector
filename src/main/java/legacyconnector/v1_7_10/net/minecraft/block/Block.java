@@ -804,6 +804,11 @@ public class Block {
         return isNormalCube(world, x, y, z);
     }
 
+    /** Forge's answer for a block of the game that 1.7.10 had (glass, ice and pistons have no solid side, a slab or a stair no solid underside); null for any other. */
+    public static Boolean mcc$gameSideSolid(Block block, IBlockAccess world, int x, int y, int z, ForgeDirection side) {
+        return block != null && block.mcc$row != null && block.mcc$vanillaShell() ? block.isSideSolid(world, x, y, z, side) : null;
+    }
+
     public boolean isWood(IBlockAccess world, int x, int y, int z) {
         return mcc$shellTagged(world, x, y, z, net.minecraft.tags.BlockTags.LOGS); // the logs that came after 1.7.10
     }

@@ -2084,6 +2084,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (under != 0) return under == 1;
         BlockPos p = pos(x, y, z);
         if (!mcc$readable(p)) return defaultValue;
+        Boolean game = Block.mcc$gameSideSolid(getBlock(x, y, z), this, x, y, z, side);
+        if (game != null) return game;
         Direction d = side.mcc$modern();
         return d != null && org.kylebeep.legacyconnector.core.SolidFaces.isSideSolid(lvl().getBlockState(p), lvl(), p, d);
     }

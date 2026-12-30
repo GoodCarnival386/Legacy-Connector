@@ -6,6 +6,8 @@ import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.properties.Half;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block;
 
 /**
@@ -20,6 +22,12 @@ public final class BlockFaces1122 {
     public static void register() {
     }
 
+    /** Forge's {@code World.isSideSolid} for a block of the game that 1.12.2 had; null for any other. */
+    public static Boolean gameSideSolid(IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos, EnumFacing side) {
+        return state != null && side != null && state.getBlock().mcc$vanilla != null && !(state.getBlock().mcc$modern instanceof Legacy1122Block)
+                ? state.getBlock().isSideSolid(state, world, pos, side) : null;
+    }
+
     /** Whether a vanilla block's face is a full sturdy face (in the world when it is a modern level's view), or null for a mod block. */
     public static Boolean vanillaSturdy(IBlockState state, Object world, BlockPos pos, EnumFacing side) {
         if (state == null || state.getBlock() == null) return null;
@@ -30,6 +38,12 @@ public final class BlockFaces1122 {
             var p = new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ());
             Direction d = Direction.byName(side.getName());
             if (d == null) return false;
+            var there = WorldBridge1122.stateAt(world, pos);
+            if (there != null && there.is((net.minecraft.world.level.block.Block) modern)) {
+                // what the legacy state cannot say: all of a block newer than 1.12.2, the corner of a stair (Forge asked getActualState)
+                if (state.getBlock().mcc$vanilla == null) s = there;
+                else if (s.hasProperty(StairBlock.SHAPE)) s = s.setValue(StairBlock.SHAPE, there.getValue(StairBlock.SHAPE));
+            }
             // a block 1.12.2 had: Forge 1.12's answer, which is narrower than a modern sturdy face (glass, ice, TNT, doors, shulker boxes
             // and carpets were not solid sides; mods placing things against a neighbour asked that)
             if (state.getBlock().mcc$vanilla != null) {
@@ -60,13 +74,12 @@ public final class BlockFaces1122 {
 
     /**
      * Forge 1.12.2's {@code Block.isSideSolid}: a solid top, then its cases for slabs, farmland, snow, hoppers and the redstone block, then a
-     * normal cube. Stairs answer null: Forge's stair case (bottom or top half, the back and the full sides of the shape) is what the modern
-     * stair's sturdy faces give.
+     * normal cube.
      */
     private static Boolean forgeSide(IBlockState state, net.minecraft.world.level.block.state.BlockState modern, Direction d) {
         var b = modern.getBlock();
         if (d == Direction.UP && state.isTopSolid()) return true;
-        if (b instanceof net.minecraft.world.level.block.StairBlock) return null;
+        if (b instanceof StairBlock) return stairSide(modern, d);
         if (b instanceof net.minecraft.world.level.block.SlabBlock) {
             var type = modern.getValue(net.minecraft.world.level.block.SlabBlock.TYPE);
             return type == net.minecraft.world.level.block.state.properties.SlabType.DOUBLE
@@ -78,5 +91,18 @@ public final class BlockFaces1122 {
         if (b instanceof net.minecraft.world.level.block.HopperBlock && d == Direction.UP) return true;
         if (b == net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK) return true;
         return state.isNormalCube();
+    }
+
+    /** Forge's stair: the top or the bottom, the side it climbs to whatever its corner, and one more side of an inner corner (the other one than today's on the lower half). */
+    private static boolean stairSide(net.minecraft.world.level.block.state.BlockState stair, Direction d) {
+        boolean top = stair.getValue(StairBlock.HALF) == Half.TOP;
+        if (d.getAxis() == Direction.Axis.Y) return (d == Direction.UP) == top;
+        Direction facing = stair.getValue(StairBlock.FACING);
+        if (d == facing) return true;
+        return switch (stair.getValue(StairBlock.SHAPE)) {
+            case INNER_LEFT -> d == (top ? facing.getCounterClockWise() : facing.getClockWise());
+            case INNER_RIGHT -> d == (top ? facing.getClockWise() : facing.getCounterClockWise());
+            default -> false;
+        };
     }
 }

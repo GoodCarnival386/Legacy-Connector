@@ -22,7 +22,7 @@ public interface SolidFaces {
     /** Whether the mod's own {@code canPlaceTorchOnTop} says yes; false when its class has none. */
     boolean mcc$torchOnTop(BlockState state, BlockGetter getter, BlockPos pos);
 
-    /** Forge's {@code World.isSideSolid} of a loaded position: the block's own answer first, else the modern sturdy face. */
+    /** Forge's {@code World.isSideSolid} of a loaded position: the block's own answer first, else the modern sturdy face (a block of the game the version had is asked before this). */
     static boolean isSideSolid(BlockState state, BlockGetter getter, BlockPos pos, Direction face) {
         Boolean own = state.getBlock() instanceof SolidFaces f ? f.mcc$sideSolid(state, getter, pos, face) : null;
         return own != null ? own : state.isFaceSturdy(getter, pos, face);
