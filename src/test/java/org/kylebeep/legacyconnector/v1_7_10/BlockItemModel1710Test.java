@@ -50,6 +50,39 @@ class BlockItemModel1710Test {
         }
     }
 
+    /** A portal: a tile entity draws it, the block refuses its sides (or both passes); its item was a plain cube all the same. */
+    private static final class Undrawn extends Block {
+        final boolean sides;
+
+        Undrawn(boolean sides) {
+            super(Material.portal);
+            this.sides = sides;
+        }
+
+        @Override
+        public boolean shouldSideBeRendered(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
+            return sides;
+        }
+
+        @Override
+        public boolean canRenderInPass(int pass) {
+            return !sides && pass == 0;
+        }
+    }
+
+    @Test
+    void theItemOfABlockNobodyDrawsIsACube() {
+        String[] faces = {"testmod:a", "testmod:a", "testmod:a", "testmod:a", "testmod:a", "testmod:a"};
+        String cube = Assets1710.model(new Plain(), faces, true).toString();
+        for (boolean sides : new boolean[] {false, true}) {
+            Undrawn block = new Undrawn(sides);
+            assertEquals("{\"textures\":{\"particle\":\"testmod:a\"}}", Assets1710.model(block, faces, false).toString(), "nothing in the world");
+            assertEquals(cube, Assets1710.model(block, faces, true).toString());
+            assertTrue(Assets1710.itemShape(block, 0).toString().length() > 60, "its item has a model of its own");
+        }
+        assertNull(Assets1710.itemShape(new Plain(), 0), "a drawn block's item shows the block's model");
+    }
+
     @Test
     void theItemHasTheBoxItsClassSets() {
         Bar bar = new Bar(0);
