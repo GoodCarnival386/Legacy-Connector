@@ -37,6 +37,7 @@ class FireOdds1710Test {
             int[] odds = BlockFire.mcc$get$abilityToCatchFire(Blocks.fire);
             odds[2345] = 17;
             assertEquals(0, Blocks.fire.getFlammability(null));
+            assertSame(odds, BlockFire.mcc$get$abilityToCatchFire(Blocks.fire), "read again before the block is there");
             Block late = new Machine();
             legacyconnector.v1_6_4.net.minecraft.util.Ids.claimBlock(late, 2345);
             assertEquals(0, Blocks.fire.getFlammability(late), "not registered yet");

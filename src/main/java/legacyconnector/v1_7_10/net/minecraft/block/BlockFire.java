@@ -289,10 +289,11 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
         int[] known = array.clone();
         for (int id = 1; id < array.length; id++) {
             blocks[id] = byId.apply(id);
-            if (!fill) {
-                if (!mcc$isPlaced(blocks[id])) known[id] = 0; // the odds wait for the block
+            if (!mcc$isPlaced(blocks[id])) {
+                known[id] = 0; // odds written already wait for the block
                 continue;
             }
+            if (!fill) continue;
             int[] odds = mcc$odds(self, blocks[id]);
             known[id] = array[id] = odds == null ? 0 : odds[which];
         }
