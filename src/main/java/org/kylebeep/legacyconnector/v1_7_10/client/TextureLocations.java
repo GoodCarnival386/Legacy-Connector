@@ -62,6 +62,11 @@ public final class TextureLocations {
 
     private TextureLocations() {}
 
+    /** Today's file of a vanilla texture outside the block and item folders ({@code textures/entity/x.png}) that was renamed or moved, else null. */
+    public static String renamed(String path) {
+        return RENAMES.get(path);
+    }
+
     /** perf.cacheTextureLocations: a mod texture location keeps the modern location it maps to. */
     private static final boolean CACHE = org.kylebeep.legacyconnector.core.LegacyConfig.perfCacheTextureLocations();
 

@@ -35,14 +35,12 @@ public final class LegacyProgramShader extends ShaderInstance {
     private final VertexFormat format;
     private final Map<String, Integer> realLocations = new HashMap<>();
     private final boolean usesFog, usesLights, usesSamplerUnits;
-    private final int colorAttribute, normalAttribute;
+    private int colorAttribute, normalAttribute;
+    /** The GL program the locations belong to. */
+    private int located;
     private float alphaRef = -1.0F;
     private final TreeSet<Integer> boundUnits = new TreeSet<>();
-    /** What this GL program holds already (uniforms stay in a program between draws): the mod's values by location, their version, the last lights. */
-    private final Map<Integer, LegacyPrograms.Val> sent = new HashMap<>();
-    private int sentVersion = -1;
-    private int sentLights = -1;
-    /** The texture units of the mod's sampler uniforms, as of {@link #sentVersion}. */
+    /** The texture units of the mod's sampler uniforms. */
     private final Map<String, Integer> samplerUnits = new HashMap<>();
 
     private LegacyProgramShader(ResourceProvider provider, ResourceLocation name, VertexFormat format, LegacyPrograms.Program program,
@@ -57,6 +55,13 @@ public final class LegacyProgramShader extends ShaderInstance {
         boolean units = false;
         for (GlslTranslator.UniformDecl u : linked.uniforms()) units |= u.isSampler();
         this.usesSamplerUnits = units;
+        locate();
+    }
+
+    /** Another mod may put a program of its own making behind a shader of the game (one that compiles shaders again): its locations are others. */
+    private void locate() {
+        located = getId();
+        realLocations.clear();
         int c = GL20.glGetAttribLocation(getId(), "Color");
         int n = GL20.glGetAttribLocation(getId(), "Normal");
         this.colorAttribute = format.getElementAttributeNames().contains("Color") ? -1 : c;
@@ -135,30 +140,27 @@ public final class LegacyProgramShader extends ShaderInstance {
         return l;
     }
 
+    /**
+     * Sends all values with every draw, as the game does for its own shaders. What the program was sent before says nothing: another mod may write to
+     * the uniforms of any shader of the game (one keeps values for all of them and sends its own, zero at first, at the end of the game's apply()).
+     */
     private void upload() {
+        if (getId() != located) locate();
         if (colorAttribute >= 0) GL30.glVertexAttrib4f(colorAttribute, 1f, 1f, 1f, 1f);
         if (normalAttribute >= 0) GL30.glVertexAttrib4f(normalAttribute, 0f, 0f, 1f, 0f);
         set("lc_AlphaRef", alphaRef);
         if (usesFog) uploadFog();
         if (usesLights) uploadLights();
-        int version = program.valuesVersion.get(); // read before the values: a change meanwhile is sent with the next draw
-        if (version != sentVersion) {
-            sendValues();
-            sentVersion = version;
-        }
+        sendValues();
         if (usesSamplerUnits && !linked.usesSampler0()) bindSamplers(samplerUnits);
     }
 
-    /** The mod's uniform values that changed since the last draw with this shader. */
+    /** The mod's uniform values. */
     private void sendValues() {
         for (Map.Entry<Integer, LegacyPrograms.Val> e : program.values.entrySet()) {
             LegacyPrograms.Val v = e.getValue();
-            if (sent.get(e.getKey()) == v) continue;
             int loc = real(v.name);
-            if (loc < 0) {
-                sent.put(e.getKey(), v);
-                continue;
-            }
+            if (loc < 0) continue;
             switch (v.kind) {
                 case 0 -> {
                     switch (v.n) {
@@ -189,7 +191,6 @@ public final class LegacyProgramShader extends ShaderInstance {
                     }
                 }
             }
-            sent.put(e.getKey(), v); // only now: an upload that failed is tried again
         }
     }
 
@@ -268,13 +269,9 @@ public final class LegacyProgramShader extends ShaderInstance {
     private void uploadLights() {
         if (!program.drawsThroughUploader) {
             LegacyFixedState.followCurrentColor();
-            int revision = LegacyFixedState.current().revision(); // read before the state: a change meanwhile is sent with the next draw
-            if (revision == sentLights) return;
             LegacyFixedState.current().forEachUniform(this::set);
-            sentLights = revision;
             return;
         }
-        sentLights = -1; // the program holds the game's lights from here on
         org.joml.Vector3f[] dirs = shaderLights();
         LegacyFixedState.gameLighting(dirs == null || dirs[0] == null ? null : new float[] {dirs[0].x, dirs[0].y, dirs[0].z},
                 dirs == null || dirs[1] == null ? null : new float[] {dirs[1].x, dirs[1].y, dirs[1].z}, RenderSystem.getModelViewMatrix())

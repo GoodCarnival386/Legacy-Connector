@@ -207,6 +207,7 @@ public final class LegacyResourceConverter {
                 output.putIfAbsent(RAW_ROOT + modern, data);
             }
             byte[] written = data;
+            if (modern.contains("/blockstates/")) data = keepLoaderNames(data);
             data = lowercaseResourceRefs(data);
             // 1.7.10 and older read no models or block states: a jar that has them brought its own reader (JSON block models drawn by a library mod), which asks the
             // atlas for the names of its game ("minecraft:blocks/cobblestone")
@@ -828,11 +829,16 @@ public final class LegacyResourceConverter {
         return colon < 0 ? namespace + ":" + normalizePath(ref) : normalizeRef(ref);
     }
 
+    /** A model or blockstate file as the old game read it: its first JSON value; what stands after it (a stray letter, a second object) never mattered. */
+    private static JsonElement firstValue(String text) {
+        return JsonParser.parseReader(new com.google.gson.stream.JsonReader(new java.io.StringReader(text)));
+    }
+
     /** Model/blockstate JSON written for 1.7.10-1.12 may reference textures and parents with upper case. */
     static byte[] lowercaseResourceRefs(byte[] data) {
         String text = new String(data, StandardCharsets.UTF_8);
         try {
-            JsonElement root = JsonParser.parseString(text);
+            JsonElement root = firstValue(text);
             fixRefs(root, null);
             keepTintedWater(root);
             return GSON.toJson(root).getBytes(StandardCharsets.UTF_8);
@@ -964,6 +970,41 @@ public final class LegacyResourceConverter {
                         && p.getAsString().endsWith("_legacy")) {
                     textures.addProperty(ref.substring(1), "minecraft:" + p.getAsString().substring("legacyconnector:".length(), p.getAsString().length() - "_legacy".length()));
                 }
+            }
+        }
+    }
+
+    /** Key of a blockstate variant that keeps a model name no valid id can hold, as the file has it (read by the 1.12.2 runtime for the mods' model loaders). */
+    public static final String LEGACY_MODEL = "legacyconnector:legacy_model";
+
+    private static final java.util.regex.Pattern ODD_MODEL_NAME = java.util.regex.Pattern.compile("\"model\"\\s*:\\s*\"[^\"#]*[^\"#A-Za-z0-9/._:-]");
+
+    /**
+     * A blockstate file may name a model of the mod's own loader with characters no modern id has ("mod:_pipes.con(3)": a function of a script and its
+     * argument). The name is made a valid id like any other, for it may also be a plain file; the original goes beside it, for only the loader can read it.
+     */
+    static byte[] keepLoaderNames(byte[] data) {
+        String text = new String(data, java.nio.charset.StandardCharsets.UTF_8);
+        if (!ODD_MODEL_NAME.matcher(text).find()) return data;
+        try {
+            JsonElement root = firstValue(text);
+            keepLoaderNames(root);
+            return root.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        } catch (RuntimeException e) {
+            return data; // not readable here: the next step deals with it
+        }
+    }
+
+    private static void keepLoaderNames(JsonElement element) {
+        if (element instanceof JsonArray arr) {
+            for (JsonElement e : arr) keepLoaderNames(e);
+        } else if (element instanceof JsonObject obj) {
+            for (var e : obj.entrySet()) keepLoaderNames(e.getValue());
+            if (obj.get("model") instanceof JsonPrimitive p && p.isString()) {
+                String raw = p.getAsString();
+                int suffix = raw.indexOf('#');
+                String name = suffix > 0 ? raw.substring(0, suffix) : raw;
+                if (name.indexOf(':') == name.lastIndexOf(':') && !normalizeRef(name).equals(name.toLowerCase(Locale.ROOT))) obj.addProperty(LEGACY_MODEL, raw);
             }
         }
     }

@@ -256,13 +256,20 @@ public class ChunkProviderServer implements IChunkProvider {
         return biome == null ? new java.util.ArrayList<>() : biome.getSpawnableList(type);
     }
 
+    /** Asks the generator, as 1.12.2 did; where the game's own generator makes the land, the structures it knows answer. */
     public BlockPos getNearestStructurePos(World w, String structureName, BlockPos position, boolean findUnexplored) {
         if (mcc$generator != null) return mcc$generator.getNearestStructurePos(w, structureName, position, findUnexplored);
-        return null;
+        return w == null ? null : w.findNearestStructure(structureName, position, findUnexplored);
     }
 
     public boolean isInsideStructure(World w, String structureName, BlockPos pos) {
-        return mcc$generator != null && mcc$generator.isInsideStructure(w, structureName, pos);
+        if (mcc$generator != null) return mcc$generator.isInsideStructure(w, structureName, pos);
+        if (access() instanceof net.minecraft.server.level.ServerLevel level
+                && level.getChunkSource().getGenerator() instanceof org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyChunkGenerator1122 hosted) {
+            IChunkGenerator generator = hosted.legacyGenerator();
+            if (generator != null && generator.isInsideStructure(w, structureName, pos)) return true;
+        }
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.inside(w, structureName, pos);
     }
 
     public int getLoadedChunkCount() {
