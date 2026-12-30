@@ -96,6 +96,22 @@ class PlaceholderBehaviour1122Test {
         org.junit.jupiter.api.Assertions.assertSame(water, at.apply(RiverSquid.class));
     }
 
+    /** No door has an item block, and each names its own item when it is picked. */
+    @Test
+    void everyDoorIsPickedAsItsItem() {
+        Object[][] doors = {{legacyconnector.v1_12_2.net.minecraft.init.Blocks.OAK_DOOR, legacyconnector.v1_12_2.net.minecraft.init.Items.OAK_DOOR},
+                {legacyconnector.v1_12_2.net.minecraft.init.Blocks.IRON_DOOR, legacyconnector.v1_12_2.net.minecraft.init.Items.IRON_DOOR},
+                {legacyconnector.v1_12_2.net.minecraft.init.Blocks.SPRUCE_DOOR, legacyconnector.v1_12_2.net.minecraft.init.Items.SPRUCE_DOOR},
+                {legacyconnector.v1_12_2.net.minecraft.init.Blocks.BIRCH_DOOR, legacyconnector.v1_12_2.net.minecraft.init.Items.BIRCH_DOOR},
+                {legacyconnector.v1_12_2.net.minecraft.init.Blocks.JUNGLE_DOOR, legacyconnector.v1_12_2.net.minecraft.init.Items.JUNGLE_DOOR},
+                {legacyconnector.v1_12_2.net.minecraft.init.Blocks.ACACIA_DOOR, legacyconnector.v1_12_2.net.minecraft.init.Items.ACACIA_DOOR},
+                {legacyconnector.v1_12_2.net.minecraft.init.Blocks.DARK_OAK_DOOR, legacyconnector.v1_12_2.net.minecraft.init.Items.DARK_OAK_DOOR}};
+        for (Object[] door : doors) {
+            var block = (legacyconnector.v1_12_2.net.minecraft.block.Block) door[0];
+            org.junit.jupiter.api.Assertions.assertSame(door[1], block.getItem(null, null, block.getDefaultState()).getItem(), String.valueOf(block.getRegistryName()));
+        }
+    }
+
     /** The lit lamp had no item of its own, the unlit one had. */
     @Test
     void aLitBlockHasNoItem() {
