@@ -144,6 +144,11 @@ public class RegistryNamespaced extends RegistrySimple implements Iterable<Objec
     }
 
     public Object getObject(String name) {
+        return mcc$held(name);
+    }
+
+    /** What the registry holds under a name, null for nothing; {@link #getObject(String)} may answer a default then. */
+    protected final Object mcc$held(String name) {
         String full = ensureNamespaced(name);
         Object replacement = REPLACEMENT_BY_NAME.isEmpty() ? null : REPLACEMENT_BY_NAME.get(full);
         return replacement != null ? replacement : byName.apply(full);
@@ -255,7 +260,7 @@ public class RegistryNamespaced extends RegistrySimple implements Iterable<Objec
     }
 
     public boolean containsKey(String name) {
-        return getObject(name) != null;
+        return mcc$held(name) != null;
     }
 
     public int getIDForObject(Object obj) {
@@ -268,6 +273,11 @@ public class RegistryNamespaced extends RegistrySimple implements Iterable<Objec
     }
 
     public Object getObjectById(int id) {
+        return mcc$held(id);
+    }
+
+    /** What the registry holds under a number, null for nothing. */
+    protected final Object mcc$held(int id) {
         return underlyingIntegerMap.func_148745_a(id);
     }
 
@@ -285,13 +295,13 @@ public class RegistryNamespaced extends RegistrySimple implements Iterable<Objec
         // an object that is registered already, written again under its mod's own unprefixed name and a numeric id (MCreator: registerBlock, then
         // blockRegistry.addObject(id, name, block)): nothing to add, and the id must not read as a swap of the vanilla entry that holds it
         if (obj != null && name != null && nameOf.apply(obj) != null) {
-            Object named = getObject(ensureNamespaced(name));
+            Object named = mcc$held(ensureNamespaced(name));
             if (named == obj) org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.adopt(obj, null); // its Blocks constant was written first
             if (named == null || named == obj) return;
         }
         // an object put at a name or id another object holds is a swap (1.7.10's addObject wrote both tables), as through putObject
-        Object held = name == null ? null : getObject(name);
-        if (held == null) held = getObjectById(id);
+        Object held = name == null ? null : mcc$held(name);
+        if (held == null) held = mcc$held(id);
         if (obj != null && held != null && held != obj) {
             String at = name != null ? name : nameOfEntry(held);
             if (at != null) {

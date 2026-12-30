@@ -75,7 +75,14 @@ public final class Records1710 {
                 event.addProperty("sound_id", sound);
                 json.add("sound_event", event);
                 JsonObject description = new JsonObject();
-                description.addProperty("translate", "item.record." + disc.recordName + ".desc");
+                String key = "item.record." + disc.recordName + ".desc", text = null;
+                try {
+                    text = disc.getRecordNameLocal(); // what the old game showed when it began to play; mods answer with a text of their own
+                } catch (RuntimeException | LinkageError e) {
+                    // a client-only override
+                }
+                description.addProperty("translate", key);
+                if (text != null && !text.isEmpty() && !text.equals(key)) description.addProperty("fallback", text);
                 json.add("description", description);
                 // A legacy jukebox never timed out a disc (the machine stops it itself); the stream ends at its end of file.
                 json.addProperty("length_in_seconds", 100000000F);

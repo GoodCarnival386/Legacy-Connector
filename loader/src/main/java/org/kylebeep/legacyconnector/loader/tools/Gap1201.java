@@ -1644,6 +1644,10 @@ public final class Gap1201 {
                     f2.forEach(x -> mixinSyms.add("field " + x + "  <- " + n.name));
                 }
             }
+            for (String x : generatorLambdas(mm, own.keySet())) {
+                mm.remove(x);
+                datagen.add("method " + x);
+            }
             String jar = mod.getFileName().toString();
             var manifestEntry = zip.getEntry("META-INF/MANIFEST.MF");
             if (manifestEntry != null) {
@@ -2102,6 +2106,20 @@ public final class Gap1201 {
         if (!indy.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || indy.bsmArgs.length < 3 || !(indy.bsmArgs[0] instanceof Type sam)) return null;
         String owner = cls(Type.getReturnType(indy.desc).getInternalName()), key = member(indy.name) + desc(sam.getDescriptor());
         return find(owner, own) == null || hasMember(owner, key, true, own, new HashSet<>()) ? null : owner + "." + key + "<implemented by a lambda>";
+    }
+
+    /**
+     * Of these missing methods, the lambdas of an interface of the jar set ({@code own}) whose lost method names a data generation type: the translation
+     * takes such methods out on purpose (a mod library's bootstrap callback), and only a mod's own data generation calls them.
+     */
+    static List<String> generatorLambdas(Set<String> missing, Set<String> own) {
+        List<String> out = new ArrayList<>();
+        for (String x : missing) {
+            int paren = x.indexOf('('), end = x.indexOf("<implemented by a lambda>");
+            if (end < 0 || paren < 0 || !own.contains(x.substring(0, x.lastIndexOf('.', paren)))) continue;
+            if (org.kylebeep.legacyconnector.loader.transform.RuntimeProviders1201.dataGenerationSignature(x.substring(paren, end))) out.add(x);
+        }
+        return out;
     }
 
     private static Cls index(ClassNode k) {

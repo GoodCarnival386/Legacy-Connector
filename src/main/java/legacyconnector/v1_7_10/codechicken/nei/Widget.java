@@ -68,6 +68,26 @@ public abstract class Widget {
         return tooltip;
     }
 
+    public boolean isVisible() {
+        return true;
+    }
+
+    public boolean isFocused() {
+        return false;
+    }
+
+    public boolean onHotkeyPressed() {
+        return false;
+    }
+
+    public List<String> handleItemTooltip(ItemStack stack, int mx, int my, List<String> tooltip) {
+        return tooltip;
+    }
+
+    public java.util.Map<String, String> handleHotkeys(int mx, int my, java.util.Map<String, String> hotkeys) {
+        return hotkeys;
+    }
+
     public void loseFocus() {
     }
 

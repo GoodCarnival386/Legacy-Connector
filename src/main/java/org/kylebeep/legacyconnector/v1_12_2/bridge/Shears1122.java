@@ -26,7 +26,7 @@ public final class Shears1122 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("onBlockStartBreak", ItemStack.class, BlockPos.class, EntityPlayer.class).getDeclaringClass()
+                return org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "onBlockStartBreak", ItemStack.class, BlockPos.class, EntityPlayer.class)
                         != legacyconnector.v1_12_2.net.minecraft.item.ItemShears.class;
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;

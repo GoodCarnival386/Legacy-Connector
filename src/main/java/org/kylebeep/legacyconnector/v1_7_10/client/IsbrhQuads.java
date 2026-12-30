@@ -114,7 +114,7 @@ final class IsbrhQuads {
                 }
                 data[o + 4] = Float.floatToRawIntBits(tu);
                 data[o + 5] = Float.floatToRawIntBits(tv);
-                data[o + 6] = emissive(capture, q, i, inside);
+                data[o + 6] = emissive(capture, q, i, inside, !capture.smooth(q));
                 data[o + 7] = packedNormal;
             }
             if (DUMP) {
@@ -259,18 +259,21 @@ final class IsbrhQuads {
      * in the dark as they did instead of taking the world's light; the world brightness legacy RenderBlocks sets for ordinary faces is
      * left to the modern lighting (and its ambient occlusion), except on a face inside the block (see {@link #cornerLight}).
      */
-    private static int emissive(RenderContext.Capture capture, int q, int i, boolean inside) {
+    private static int emissive(RenderContext.Capture capture, int q, int i, boolean inside, boolean flat) {
         double own = capture.get(q, i, 8);
         if (own == 0.0D || own == LegacyVertices.LIGHT_OF_PLACE && capture.smooth(q)) return 0;
         int light = (int) capture.get(q, i, 6);
-        return cornerLight(light, org.kylebeep.legacyconnector.v1_7_10.bridge.BlockAccessView.mcc$isWorldLight(light), inside);
+        return cornerLight(light, org.kylebeep.legacyconnector.v1_7_10.bridge.BlockAccessView.mcc$isWorldLight(light), inside, flat);
     }
 
     /**
      * The light baked into a corner of brightness {@code light}. {@code world}: it is the world's own light passed through
-     * (getMixedBrightnessForBlock); {@code inside}: the renderer drew the face itself and it does not lie on the block's side.
+     * (getMixedBrightnessForBlock); {@code inside}: the renderer drew the face itself and it does not lie on the block's side; {@code flat}: it drew the
+     * face itself, so its light is no mix of the places around.
      */
-    static int cornerLight(int light, boolean world, boolean inside) {
+    static int cornerLight(int light, boolean world, boolean inside, boolean flat) {
+        // a light of the renderer's own, short of full and without the sky's: 1.7.10 drew the face with that alone, by day too
+        if (flat && !world && light > 0 && light < 0xF0 && (inside || light >= 0xA0)) return OwnLight.of(light);
         // the modern pipeline lights only a face on the block's side with the light of the place in front of it. One inside the block gets the light of
         // the block's own place, which is none in an opaque block: the uneven stone rim of ChromatiCraft's geode ores was black, where 1.7.10 drew it
         // with the light of the place beside, which its renderer had set

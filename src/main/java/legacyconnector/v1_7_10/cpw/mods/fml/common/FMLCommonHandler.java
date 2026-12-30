@@ -153,6 +153,28 @@ public class FMLCommonHandler {
         return net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("saves").toFile();
     }
 
+    /** Ends the program once the running world has stopped, or after ten seconds. */
+    public void handleExit(int code) {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null && server.isSameThread()) {
+            // the game's shutdown hook waits for this thread, so exiting from it would never end: the world stops first
+            Thread exit = new Thread(() -> handleExit(code), "Legacy exit");
+            server.halt(false);
+            exit.start();
+            return;
+        }
+        if (server != null) {
+            server.halt(false);
+            try {
+                Thread running = server.getRunningThread();
+                if (running != null) running.join(10_000);
+            } catch (InterruptedException e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("Interrupted wait, exiting.");
+            }
+        }
+        System.exit(code);
+    }
+
     public void registerCrashCallable(Object callable) {
         if (callable instanceof ICrashCallable own) registerCrashCallable(own);
     }

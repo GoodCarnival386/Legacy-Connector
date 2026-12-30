@@ -19,6 +19,18 @@ import legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting;
 public class ItemList {
     public static List<ItemStack> items = new ArrayList<>();
     public static ListMultimap<Item, ItemStack> itemMap = ArrayListMultimap.create();
+    /** Whether the list is filled. */
+    public static volatile boolean loadFinished;
+    /** NEI filtered its panel anew with this; the recipe viewer filters its own list whenever its search text changes. */
+    public static final RestartableTask updateFilter = new RestartableTask("NEI Item Filtering") {
+        @Override
+        public void execute() {
+        }
+
+        @Override
+        public synchronized void restart() {
+        }
+    };
 
     /** Sets {@link #items} and rebuilds {@link #itemMap} from it. */
     public static void mcc$fill(List<ItemStack> all) {
@@ -27,6 +39,31 @@ public class ItemList {
         items = all;
         itemMap = map;
         ItemPanel.items = new ArrayList<>(all);
+        loadFinished = true;
+    }
+
+    /** A stack of any damage becomes each entry of the item in the list (with its own amount), or the plain item when the list has none; empty ones go. */
+    public static ItemStack[] expandPermutations(ItemStack[] stacks) {
+        List<ItemStack> out = new ArrayList<>();
+        for (ItemStack s : stacks) {
+            if (s == null || s.getItem() == null) continue;
+            if (s.getItemDamage() != Short.MAX_VALUE) {
+                out.add(s.copy());
+                continue;
+            }
+            int size = ItemStack.mcc$get$stackSize(s);
+            List<ItemStack> listed = itemMap.get(s.getItem());
+            for (ItemStack one : listed) {
+                ItemStack copy = one.copy();
+                ItemStack.mcc$set$stackSize(copy, size);
+                out.add(copy);
+            }
+            if (!listed.isEmpty()) continue;
+            ItemStack plain = new ItemStack(s.getItem(), size);
+            plain.setTagCompound(s.getTagCompound());
+            out.add(plain);
+        }
+        return out.toArray(new ItemStack[0]);
     }
 
     // The item filters mods build their search and subset rules from.

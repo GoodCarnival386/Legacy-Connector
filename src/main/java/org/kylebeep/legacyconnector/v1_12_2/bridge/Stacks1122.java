@@ -218,8 +218,36 @@ public final class Stacks1122 {
         else VIEWS.put(stack, view);
     }
 
-    /** Views whose tag legacy code may have changed since the last flush. */
-    private static final java.util.Set<ItemStack> TOUCHED = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+    /**
+     * Views whose tag legacy code may have changed since the last flush, by the thread that touched them. A tag is a plain map: when the server's thread
+     * wrote back a stack the player's screen was just filling, the screen's write failed or was lost (a bag's contents, #311).
+     */
+    private static final java.util.Set<ItemStack> SERVER_TOUCHED = views(), CLIENT_TOUCHED = views();
+    /** Those of every other thread (chunk workers, the search of a recipe viewer), a set each. */
+    private static final java.util.Map<Thread, java.util.Set<ItemStack>> WORKERS_TOUCHED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(SERVER_TOUCHED::clear);
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(CLIENT_TOUCHED::clear);
+    }
+
+    private static java.util.Set<ItemStack> views() {
+        return java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+    }
+
+    private static java.util.Set<ItemStack> ownTouched() {
+        if (net.neoforged.fml.util.thread.EffectiveSide.get().isServer()) return SERVER_TOUCHED;
+        if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT && GameThread.is()) return CLIENT_TOUCHED;
+        return WORKERS_TOUCHED.computeIfAbsent(Thread.currentThread(), t -> views());
+    }
+
+    /** A class of its own: a dedicated server has no client. */
+    private static final class GameThread {
+        static boolean is() {
+            var game = net.minecraft.client.Minecraft.getInstance();
+            return game != null && game.isSameThread();
+        }
+    }
 
     /**
      * A live view of a modern stack: the same legacy object for the same modern stack, so a mod that changes the count, damage or tag
@@ -337,16 +365,31 @@ public final class Stacks1122 {
     }
 
     public static void touched(ItemStack view) {
-        TOUCHED.add(view);
+        ownTouched().add(view);
     }
 
-    /** Writes the tags of the views legacy code read since the last flush back into their modern stacks. */
+    /** Writes the tags of the views legacy code read on this thread since the last flush back into their modern stacks. */
     public static void flushViews() {
-        if (TOUCHED.isEmpty()) return;
+        flush(ownTouched());
+    }
+
+    /** {@link #flushViews} at the end of a level tick: the server's also takes what worker threads left, which have no tick of their own. */
+    public static void flushTick() {
+        flushViews();
+        if (WORKERS_TOUCHED.isEmpty() || !net.neoforged.fml.util.thread.EffectiveSide.get().isServer()) return;
+        java.util.List<java.util.Set<ItemStack>> workers;
+        synchronized (WORKERS_TOUCHED) {
+            workers = new java.util.ArrayList<>(WORKERS_TOUCHED.values());
+        }
+        for (var touched : workers) flush(touched);
+    }
+
+    private static void flush(java.util.Set<ItemStack> touched) {
+        if (touched.isEmpty()) return;
         ItemStack[] views;
-        synchronized (TOUCHED) {
-            views = TOUCHED.toArray(new ItemStack[0]);
-            TOUCHED.clear();
+        synchronized (touched) {
+            views = touched.toArray(new ItemStack[0]);
+            touched.clear();
         }
         for (ItemStack v : views) {
             try {

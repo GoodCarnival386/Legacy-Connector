@@ -4,7 +4,7 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 
-/** Per-event access to the same subscriptions and dispatch order used by EventBus.post. */
+/** Per-event access to the same subscriptions and dispatch order used by EventBus.post: each priority followed by its listeners, as Forge listed them. */
 public class ListenerList {
     private static final MethodHandle INVOKE;
     static {
@@ -41,9 +41,21 @@ public class ListenerList {
     }
 
     static IEventListener[] mcc$listeners(java.util.List<org.kylebeep.legacyconnector.core.event.ReflectiveEventBus.ListenerView> views) {
-        return views.stream()
-                .map(view -> view.owner() instanceof IEventListener listener ? listener : (IEventListener) view.invoker()::accept)
-                .toArray(IEventListener[]::new);
+        java.util.List<IEventListener> out = new java.util.ArrayList<>(views.size() + 5);
+        EventPriority phase = null;
+        for (var view : views) {
+            EventPriority p = EventPriority.mcc$of(view.priority());
+            if (p != phase) out.add(phase = p);
+            out.add(view.owner() instanceof IEventListener listener ? listener : (IEventListener) view.invoker()::accept);
+        }
+        return out.toArray(IEventListener[]::new);
+    }
+
+    /** Where the {@code index}th listener is among {@link #mcc$listeners}: the priorities up to it are entries too. */
+    static int mcc$indexIn(java.util.List<org.kylebeep.legacyconnector.core.event.ReflectiveEventBus.ListenerView> views, int index) {
+        int markers = 0;
+        for (int i = 0; i <= index && i < views.size(); i++) if (i == 0 || views.get(i).priority() != views.get(i - 1).priority()) markers++;
+        return index + markers;
     }
 
     public void unregister(int id, IEventListener listener) {

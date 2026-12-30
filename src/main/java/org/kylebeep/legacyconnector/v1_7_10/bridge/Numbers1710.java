@@ -53,7 +53,12 @@ public final class Numbers1710 implements SavedNumbers.Lane {
         Map<String, Integer[]> moved = new HashMap<>();
         if (tables != null) {
             tables.get("block").moved().forEach((name, n) -> moved.put("\u0001" + name, new Integer[] {n[0], n[1]}));
-            tables.get("item").moved().forEach((name, n) -> moved.put("\u0002" + name, new Integer[] {n[0], n[1]}));
+            tables.get("item").moved().forEach((name, n) -> {
+                if (!ItemBridge.hasItsBlocksNumber(name)) moved.put("\u0002" + name, new Integer[] {n[0], n[1]});
+            });
+            tables.get("block").moved().forEach((name, n) -> {
+                if (ItemBridge.hasItsBlocksNumber(name)) moved.put("\u0002" + name, new Integer[] {n[0], n[1]});
+            });
         }
         toMods.accept(new FMLModIdMappingEvent(moved));
     }

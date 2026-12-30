@@ -40,8 +40,7 @@ public final class LegacyWorldPresets {
     /** True when the type brings its own terrain generator ({@code getChunkGenerator} overridden): worlds of the type generate with the mod's. */
     public static boolean hasOwnGenerator(WorldType t) {
         try {
-            return Declared.publicMethod(t.getClass(), "getChunkGenerator", legacyconnector.v1_7_10.net.minecraft.world.World.class, String.class)
-                    .getDeclaringClass() != WorldType.class;
+            return Declared.publicOwner(t.getClass(), "getChunkGenerator", legacyconnector.v1_7_10.net.minecraft.world.World.class, String.class) != WorldType.class;
         } catch (ReflectiveOperationException | LinkageError e) {
             return false;
         }
