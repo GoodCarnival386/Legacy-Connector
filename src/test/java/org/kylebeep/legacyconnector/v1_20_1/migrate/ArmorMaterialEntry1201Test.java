@@ -272,12 +272,68 @@ class ArmorMaterialEntry1201Test {
         };
     }
 
+    /** NeoForge constructs mods with every registry closed, and opens them afterwards: an item made then keeps its material. */
     @Test
-    void aClosedRegistryLeavesTheHolderOutside() {
-        ((MappedRegistry<?>) BuiltInRegistries.ARMOR_MATERIAL).freeze();
-        Material late = new Material("test:late");
-        Holder<ArmorMaterial> held = ArmorCompat.holder(late);
-        assertNull(held.getKey());
-        assertSame(late, ArmorCompat.material(held));
+    void armorMadeWhileTheRegistryIsClosedIsAnEntry() {
+        // items can be made then (the layer lets a legacy mod's be, MappedRegistryIntrusiveHolderMixin); the materials' registry is still closed
+        open();
+        var materials = (MappedRegistry<?>) BuiltInRegistries.ARMOR_MATERIAL;
+        materials.freeze();
+        Material early = new Material("test:early");
+        LegacyHorseArmorItem horse = new LegacyHorseArmorItem(4, "diamond", new Item.Properties());
+        Holder<ArmorMaterial> held = ArmorCompat.holder(early);
+        ArmorItem chest = new ArmorItem(held, ArmorItem.Type.CHESTPLATE, new Item.Properties());
+        // the registry opens, the items are registered and others are made
+        materials.unfreeze();
+        register("early_horse", horse);
+        register("early_chest", chest);
+        var late = register("late_horse", new LegacyHorseArmorItem(6, "diamond", new Item.Properties()));
+        Holder<ArmorMaterial> lateHeld = ArmorCompat.holder(new Material("test:later"));
+        materials.freeze();
+        lookedUp(horse.getMaterial());
+        lookedUp(chest.getMaterial());
+        lookedUp(late.getMaterial());
+        lookedUp(lateHeld);
+        assertNotEquals(horse.getMaterial().getKey(), late.getMaterial().getKey());
+        assertNotEquals(held.getKey(), lateHeld.getKey());
+        // one holder for one entry, to whoever asks, and it travels by its key
+        for (Holder<ArmorMaterial> h : java.util.List.of(horse.getMaterial(), chest.getMaterial())) {
+            assertSame(h, BuiltInRegistries.ARMOR_MATERIAL.wrapAsHolder(h.value()));
+            assertSame(h, BuiltInRegistries.ARMOR_MATERIAL.getHolderOrThrow(h.getKey()));
+            var codecOps = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE,
+                    net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+            var written = ArmorMaterial.CODEC.encodeStart(codecOps, h).getOrThrow();
+            assertEquals(h.getKey().location().toString(), written.getAsString());
+            assertSame(h, ArmorMaterial.CODEC.parse(codecOps, written).getOrThrow());
+        }
+    }
+
+    /** After the game's registering is over an item never reaches the item registry: nothing is added, and horse armour can still be made. */
+    @Test
+    void afterRegisteringIsOverNothingIsAdded() throws Exception {
+        open();
+        var materials = (MappedRegistry<?>) BuiltInRegistries.ARMOR_MATERIAL;
+        materials.freeze();
+        var over = net.neoforged.neoforge.internal.CommonModLoader.class.getDeclaredField("registriesLoaded");
+        over.setAccessible(true);
+        over.set(null, true);
+        try {
+            int entries = BuiltInRegistries.ARMOR_MATERIAL.size();
+            Material late = new Material("test:dummy");
+            Holder<ArmorMaterial> held = ArmorCompat.holder(late);
+            var horse = new LegacyHorseArmorItem(3, "gold", new Item.Properties());
+            assertNull(held.getKey());
+            assertSame(late, ArmorCompat.material(held));
+            assertNotNull(horse.getMaterial().getKey());
+            assertEquals(3, horse.getMaterial().value().getDefense(ArmorItem.Type.BODY));
+            assertEquals(entries, BuiltInRegistries.ARMOR_MATERIAL.size());
+        } finally {
+            over.set(null, false);
+            open();
+            // the two items above are never registered
+            var orphans = MappedRegistry.class.getDeclaredField("unregisteredIntrusiveHolders");
+            orphans.setAccessible(true);
+            ((java.util.Map<?, ?>) orphans.get(BuiltInRegistries.ITEM)).clear();
+        }
     }
 }
