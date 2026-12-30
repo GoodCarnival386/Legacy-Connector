@@ -1304,7 +1304,7 @@ public final class InjectionRepair {
             if (!Type.getReturnType(s.atNew().substring(open)).equals(was)) continue;
             String prefix = m.group(1) == null ? "" : m.group(1);
             String newDesc = declaredDesc(owner, s);
-            setList(a, "method", new ArrayList<>(List.of(prefix + s.newName() + newDesc)));
+            setList(a, "method", new ArrayList<>(List.of(s.anyLambda() ? s.lambdaSelector() : prefix + s.newName() + newDesc)));
             setString(at, "target", s.atNew());
             if (read) {
                 setString(at, "value", "INVOKE");

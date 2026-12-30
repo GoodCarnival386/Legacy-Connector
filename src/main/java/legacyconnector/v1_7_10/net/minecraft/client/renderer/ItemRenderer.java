@@ -169,7 +169,14 @@ public class ItemRenderer {
         var custom = legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.getItemRenderer(stack, type);
         if (custom != null) {
             RenderContext.push();
+            // 1.7.10 switched blending on for a see-through block before its renderer ran, and off again after it
+            boolean seeThrough = mcc$seeThroughBlock(stack);
             try {
+                if (seeThrough) {
+                    RenderContext.setBlend(true);
+                    RenderContext.setCull(true);
+                    RenderContext.setBlendFunc(770, 771, 1, 0);
+                }
                 var textures = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getTextureManager();
                 textures.bindTexture(textures.getResourceLocation(stack.getItemSpriteNumber()));
                 // render lock before the renderer's monitor, the order every thread keeps (LegacyItemRenderer)
@@ -184,6 +191,7 @@ public class ItemRenderer {
             } catch (RuntimeException | LinkageError e) {
                 org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("IItemRenderer.renderItem", custom, e, null);
             } finally {
+                if (seeThrough) RenderContext.setBlend(false);
                 RenderContext.pop();
             }
             return;
@@ -220,6 +228,16 @@ public class ItemRenderer {
                     (net.minecraft.world.level.Level) (Object) mc.level, RenderContext.light(), RenderContext.overlay(), 0);
         } finally {
             RenderContext.pop();
+        }
+    }
+
+    /** Whether the stack is the item of a block drawn in another render pass than the first. */
+    private static boolean mcc$seeThroughBlock(ItemStack stack) {
+        try {
+            var block = legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(stack.getItem());
+            return block != null && block.getRenderBlockPass() != 0;
+        } catch (RuntimeException | LinkageError e) {
+            return false;
         }
     }
 
