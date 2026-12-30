@@ -111,7 +111,7 @@ class OldHand1710Test {
                     RenderContext.pose().translate(1, 0, 0); // a renderer that turns the hand's matrix, below the one Forge gave it
                 });
             } finally {
-                RenderContext.end();
+                RenderContext.endItem();
             }
             assertEquals(several ? List.of("[1.0, 0.0, 0.0]", "[0.0, 0.0, 1.0]") : List.of("[1.0, 0.0, 0.0]"), drawn);
         }
