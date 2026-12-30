@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
+import testmod1710.Animals1710;
 
 /** A mob of the natural spawner is announced to 1.7.10 mods before it is set up (industrialcraft gives zombies its gear there), and nothing else is. */
 class SpecialSpawns1710Test {
