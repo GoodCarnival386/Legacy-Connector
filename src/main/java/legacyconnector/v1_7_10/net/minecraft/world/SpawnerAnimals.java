@@ -5,7 +5,7 @@ import legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase;
 
 /** Mob spawning. Legacy world generators call {@link #performWorldGenSpawning} to place a chunk's initial animals. */
 public final class SpawnerAnimals {
-    private SpawnerAnimals() {}
+    public SpawnerAnimals() {}
 
     /**
      * Whether a mob of the type could spawn at the block: water creatures in water two deep, the others on a solid top that lets the
@@ -24,9 +24,9 @@ public final class SpawnerAnimals {
         return !here.isNormalCube() && !here.getMaterial().isLiquid() && !world.getBlock(x, y + 1, z).isNormalCube();
     }
 
-    /** Vanilla's per-tick spawn pass: the host does it natively for every entity, so a mod calling it spawns nothing extra and sees 0 spawns. */
+    /** One more pass of natural spawning; the game makes its own every tick without asking this. */
     public int findChunksForSpawning(legacyconnector.v1_7_10.net.minecraft.world.WorldServer world, boolean hostile, boolean peaceful, boolean animals) {
-        return 0;
+        return world == null ? 0 : org.kylebeep.legacyconnector.core.entity.NaturalSpawnPass.run(world.mcc$spawnLevel(), hostile, peaceful, animals);
     }
 
     /**

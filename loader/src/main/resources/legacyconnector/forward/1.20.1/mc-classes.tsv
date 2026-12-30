@@ -313,3 +313,25 @@ net/minecraft/client/particle/DripParticle$SporeBlossomFallProvider	org/kylebeep
 net/minecraft/client/particle/DripParticle$ObsidianTearHangProvider	org/kylebeep/legacyconnector/v1_20_1/client/DripProviders1201$ObsidianTearHangProvider	hand
 net/minecraft/client/particle/DripParticle$ObsidianTearFallProvider	org/kylebeep/legacyconnector/v1_20_1/client/DripProviders1201$ObsidianTearFallProvider	hand
 net/minecraft/client/particle/DripParticle$ObsidianTearLandProvider	org/kylebeep/legacyconnector/v1_20_1/client/DripProviders1201$ObsidianTearLandProvider	hand
+# 1.21.1 spells it Lightning
+net/minecraft/advancements/critereon/LighthingBoltPredicate	net/minecraft/advancements/critereon/LightningBoltPredicate
+# a list of item functions decodes to SequenceFunction since 1.20.2 (as CompositePredicate -> AllOfCondition)
+net/minecraft/world/level/storage/loot/LootDataManager$FunctionSequence	net/minecraft/world/level/storage/loot/functions/SequenceFunction
+# EntityTypePredicate subclasses: view classes, filled by the instanceof/checkcast pass
+net/minecraft/advancements/critereon/EntityTypePredicate$TypePredicate	org/kylebeep/legacyconnector/v1_20_1/migrate/EntityTypeView1201$Type
+net/minecraft/advancements/critereon/EntityTypePredicate$TagPredicate	org/kylebeep/legacyconnector/v1_20_1/migrate/EntityTypeView1201$Tag
+# EnchantmentCategory$1..$14: the constant bodies of the stand-in (mixins into one category)
+net/minecraft/world/item/enchantment/EnchantmentCategory$1	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory$1
+net/minecraft/world/item/enchantment/EnchantmentCategory$2	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory$2
+net/minecraft/world/item/enchantment/EnchantmentCategory$3	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory$3
+net/minecraft/world/item/enchantment/EnchantmentCategory$4	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory$4
+net/minecraft/world/item/enchantment/EnchantmentCategory$5	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory$5
+net/minecraft/world/item/enchantment/EnchantmentCategory$6	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory$6
+net/minecraft/world/item/enchantment/EnchantmentCategory$7	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory$7
+net/minecraft/world/item/enchantment/EnchantmentCategory$8	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory$8
+net/minecraft/world/item/enchantment/EnchantmentCategory$9	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory$9
+net/minecraft/world/item/enchantment/EnchantmentCategory$10	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory$10
+net/minecraft/world/item/enchantment/EnchantmentCategory$11	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory$11
+net/minecraft/world/item/enchantment/EnchantmentCategory$12	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory$12
+net/minecraft/world/item/enchantment/EnchantmentCategory$13	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory$13
+net/minecraft/world/item/enchantment/EnchantmentCategory$14	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory$14

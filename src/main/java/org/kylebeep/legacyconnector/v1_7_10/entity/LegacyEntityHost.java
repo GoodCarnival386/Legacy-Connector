@@ -498,11 +498,10 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
         hooks.superFallState(y, onGround, (yy, g, s, p) -> super.checkFallDamage(yy, g, s, p), this);
     }
 
-    /** 1.7.10 {@code getCollisionBorderSize}: the margin added around the box when projectiles and the crosshair test it. */
+    /** 1.7.10 {@code getCollisionBorderSize}: the margin the crosshair finds the entity in around its box, a tenth of a block unless a mod says otherwise. */
     @Override
     public float getPickRadius() {
-        if (legacy != null && LegacyHookState.customBorder(legacy)) return legacy.getCollisionBorderSize();
-        return super.getPickRadius();
+        return legacy != null ? legacy.getCollisionBorderSize() : super.getPickRadius();
     }
 
     /** 1.7.10 {@code canAttackWithItem} and {@code hitByEntity}: a player's melee attack that this entity swallows. */
@@ -663,5 +662,11 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
     public boolean isIgnoringBlockTriggers() {
         Boolean own = HostForwards1710.ignoresTriggers(legacy);
         return own != null ? own : super.isIgnoringBlockTriggers();
+    }
+
+    /** 1.7.10's {@code moveEntity} of a mod's class. */
+    @Override
+    public void move(net.minecraft.world.entity.MoverType type, net.minecraft.world.phys.Vec3 by) {
+        if (!HostForwards1710.moved(legacy, by)) super.move(type, by);
     }
 }
