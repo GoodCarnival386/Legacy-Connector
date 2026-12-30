@@ -1357,6 +1357,23 @@ public final class RenderContext {
         s.lighting = false; // RenderHelper.disableStandardItemLighting ran there too
     }
 
+    /**
+     * The state both old games posted RenderHandEvent in: lightmap, GL lighting and fog off, face culling on. A handler that draws the hand
+     * itself switches on what it wants; {@code renderHand} and {@code renderItemInFirstPerson} do so for the game's own hand.
+     */
+    public static void startHandEvent() {
+        disableLightmap();
+        setFog(false);
+        setCull(true);
+    }
+
+    /** The state of DrawBlockHighlightEvent: as for the outline drawn after it, lightmap, GL lighting and alpha test off, face culling on. */
+    public static void startHighlightEvent() {
+        disableLightmap();
+        setAlphaTest(false);
+        setCull(true);
+    }
+
     /** glIsEnabled(GL_TEXTURE_2D) for the active unit. */
     public static boolean unitTexture2d() {
         State s = st();
