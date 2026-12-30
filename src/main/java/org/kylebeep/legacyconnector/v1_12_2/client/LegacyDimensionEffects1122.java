@@ -291,6 +291,7 @@ public final class LegacyDimensionEffects1122 extends DimensionSpecialEffects {
                 org.kylebeep.legacyconnector.v1_7_10.client.LegacyDimensionEffects.handlerMatrix(what, modelView), WorldFrame1122.origin(camera, partialTick), camera.getPosition());
         var buffers = mc.renderBuffers().bufferSource();
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, kind);
+        org.kylebeep.legacyconnector.v1_7_10.client.LegacyDimensionEffects.enterOldState(what, camera.getEntity().getEyeY(), true);
         IRenderHandler outer = drawing;
         drawing = handler;
         try {
