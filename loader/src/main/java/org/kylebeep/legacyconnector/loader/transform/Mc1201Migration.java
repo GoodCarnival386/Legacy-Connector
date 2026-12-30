@@ -1372,6 +1372,8 @@ public final class Mc1201Migration {
                 && !hierarchy.isSubclassOf(call.owner, OBJECT_SELECTION_LIST)) {
             return false;
         }
+        // a list with a setLeftPos of its own (a grid that moves its buttons along) keeps the call; its super call has its own row
+        if (hierarchy.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
         call.name = "setX";
         return true;
     }
