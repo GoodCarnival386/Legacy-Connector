@@ -3111,16 +3111,17 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
      */
     public legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem entityDropItem(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack, float offsetY) {
         World w = mcc$get$world(this);
-        if (stack == null || stack.isEmpty() || w == null || w.isRemote) return null;
+        if (stack == null || stack.isEmpty()) return null;
         var item = new legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem(w, mcc$x(), mcc$y() + offsetY, mcc$z(), stack);
         item.setDefaultPickupDelay();
         if (captureDrops) {
             capturedDrops.add(item);
         } else if (mcc$entity != null && mcc$entity.captureDrops() != null && item.mcc$entity instanceof net.minecraft.world.entity.item.ItemEntity ie) {
             mcc$entity.captureDrops().add(ie);
-        } else {
+        } else if (w != null && !w.isRemote) {
             EntityBridge1122.spawn(w, item);
         }
+        // a client gets the item too (mods push what they dropped), it only stays out of the world: the server's item is the one that is seen
         return item;
     }
 
