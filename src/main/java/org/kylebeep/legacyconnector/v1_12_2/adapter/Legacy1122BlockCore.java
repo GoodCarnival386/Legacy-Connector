@@ -2078,7 +2078,7 @@ public final class Legacy1122BlockCore {
             if (harvester != null) Block.mcc$harvester(harvester);
             try {
                 drops = withChance
-                        ? Block.mcc$captureSpawns(() -> legacy.dropBlockAsItemWithChance(w, pos(pos), legacyState, chance, fortuneLevel))
+                        ? Block.mcc$captureSpawns(legacy, () -> legacy.dropBlockAsItemWithChance(w, pos(pos), legacyState, chance, fortuneLevel))
                         : list.of(w, pos(pos), legacyState, fortune);
                 if (!withChance && chance < 1.0F) drops = drops.stream().filter(s -> w.rand.nextFloat() <= chance).toList();
             } finally {

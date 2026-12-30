@@ -644,7 +644,7 @@ public final class VanillaSwap1122 {
             }
             World w = world(params.getLevel());
             var out = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();
-            for (ItemStack stack : Block.mcc$captureSpawns(() -> s.replacement.dropBlockAsItemWithChance(w, pos(BlockPos.containing(origin)), old, 1.0F / blast, 0))) {
+            for (ItemStack stack : Block.mcc$captureSpawns(s.replacement, () -> s.replacement.dropBlockAsItemWithChance(w, pos(BlockPos.containing(origin)), old, 1.0F / blast, 0))) {
                 if (!stack.isEmpty()) out.add(Stacks1122.toModern(stack));
             }
             return out;

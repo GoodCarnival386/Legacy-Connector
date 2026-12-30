@@ -52,12 +52,13 @@ public final class ForgeEvents1710 {
             ItemStack stack = item.getEntityItem();
             int life = stack == null || stack.getItem() == null ? 6000 : stack.getItem().getEntityLifespan(stack, item.mcc$world());
             var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.item.ItemExpireEvent(item, life);
-            if (forge().post(legacy) && legacy.extraLife > 0) e.addExtraLife(legacy.extraLife);
+            if (forge().post(legacy)) org.kylebeep.legacyconnector.core.ItemExpiry.keep(e, legacy.extraLife);
         });
 
         game.addListener(EventPriority.LOW, (net.neoforged.neoforge.event.CommandEvent e) -> {
             if (!wants(legacyconnector.v1_7_10.net.minecraftforge.event.CommandEvent.class)) return;
             var parse = e.getParseResults();
+            if (parse.getContext().getNodes().isEmpty()) return; // no such command, or not for this player: posted for neither
             String line = parse.getReader().getString();
             if (line.startsWith("/")) line = line.substring(1);
             String[] parts = line.trim().split(" +");

@@ -559,6 +559,7 @@ public final class EventBridge1122 {
             }
         });
         Breaks1122.register(bus);
+        GameEvents1122.register(bus);
         bus.addListener((net.neoforged.neoforge.event.level.BlockDropsEvent e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent.class)) return;
             harvestDrops(e);

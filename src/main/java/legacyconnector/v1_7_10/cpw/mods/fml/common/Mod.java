@@ -88,6 +88,12 @@ public @interface Mod {
     @interface ServerStopped {
     }
 
+    /** Forge 1.4.7 to 1.6.4: gets the messages other mods sent this one ({@code FMLInterModComms.IMCEvent}). */
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.METHOD)
+    @interface IMCCallback {
+    }
+
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.FIELD)
     @interface Instance {

@@ -694,6 +694,21 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         return out;
     }
 
+    /** The block whose drops the game is asking for a list of: the game posts the drops event for that list itself. */
+    private static final ThreadLocal<Block> mcc$LISTED = new ThreadLocal<>();
+
+    /** {@link #mcc$captureSpawns(Runnable)} for the game, which posts the drops event over the list. */
+    public static java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> mcc$captureSpawns(Block listed, Runnable drop) {
+        Block outer = mcc$LISTED.get();
+        mcc$LISTED.set(listed);
+        try {
+            return mcc$captureSpawns(drop);
+        } finally {
+            if (outer == null) mcc$LISTED.remove();
+            else mcc$LISTED.set(outer);
+        }
+    }
+
     /** Runs a block's own drop code and returns the stacks it spawned (dropBlockAsItemWithChance overrides: the modern drop pipeline asks for a list). */
     public static java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> mcc$captureSpawns(Runnable drop) {
         boolean was = captureDrops.get();
@@ -955,8 +970,12 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public void dropBlockAsItemWithChance(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, float chance, int fortune) {
-        if (world == null || world.isRemote) return;
-        for (legacyconnector.v1_12_2.net.minecraft.item.ItemStack drop : mcc$drops(world, pos, state, fortune)) {
+        if (world == null || world.isRemote || legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$restoringBlockSnapshots(world)) return;
+        java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> drops = new java.util.ArrayList<>(mcc$drops(world, pos, state, fortune));
+        // listed for the game, whose own drops event the listeners hear afterwards
+        if (mcc$LISTED.get() != this) chance = legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, world, pos, state, fortune, chance,
+                false, harvesters.get());
+        for (legacyconnector.v1_12_2.net.minecraft.item.ItemStack drop : drops) {
             if (world.rand.nextFloat() <= chance) spawnAsEntity(world, pos, drop);
         }
     }
@@ -1033,7 +1052,10 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             if (player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p) p.causeFoodExhaustion(0.005F);
             if (silk && canSilkHarvest(world, pos, state, player)) {
                 legacyconnector.v1_12_2.net.minecraft.item.ItemStack drop = getSilkTouchDrop(state);
-                if (!drop.isEmpty()) spawnAsEntity(world, pos, drop);
+                java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> drops = new java.util.ArrayList<>();
+                if (!drop.isEmpty()) drops.add(drop);
+                legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, world, pos, state, 0, 1.0F, true, player);
+                for (legacyconnector.v1_12_2.net.minecraft.item.ItemStack each : drops) spawnAsEntity(world, pos, each);
             } else {
                 dropBlockAsItem(world, pos, state, fortune);
             }

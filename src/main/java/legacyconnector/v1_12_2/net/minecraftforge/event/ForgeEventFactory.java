@@ -116,10 +116,12 @@ public class ForgeEventFactory {
         return p == null ? null : p.mcc$player();
     }
 
-    /** The chance each drop of a harvested block is kept (the drop list itself is the mod's). */
+    /** Posts {@code HarvestDropsEvent}, whose handlers may change the list; the chance each drop is kept. */
     public static float fireBlockHarvesting(List<ItemStack> drops, World world, BlockPos pos, IBlockState state, int fortune, float dropChance,
             boolean silkTouch, EntityPlayer player) {
-        return dropChance;
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent(world, pos, state, fortune, dropChance, drops, player, silkTouch);
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        return event.getDropChance();
     }
 
     /** Asks the handlers of {@code PlayerSleepInBedEvent} whether the player may sleep; null leaves it to the game. Called by code that lies a player down itself. */
@@ -268,7 +270,8 @@ public class ForgeEventFactory {
             int extra = modern == null ? 0 : EventHooks.onItemExpire(modern);
             return extra > 0 ? extra : -1;
         }
-        return EventHooks.onItemExpire(modern);
+        int extra = EventHooks.onItemExpire(modern); // posts this version's event too
+        return extra > 0 ? extra : -1;
     }
 
     /** True when a mod stops the taming. */
