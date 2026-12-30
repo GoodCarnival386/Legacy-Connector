@@ -328,13 +328,29 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
     public static legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture mcc$get$lightmapTexture(EntityRenderer e) {
         if (e.mcc$lightmapTexture == null) {
             e.mcc$lightmapTexture = new legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture(16, 16);
-            java.util.Arrays.fill(e.mcc$lightmapTexture.getTextureData(), 0xFFFFFFFF);
+            org.kylebeep.legacyconnector.core.client.LightmapColours.keep(e.mcc$lightmapTexture.getTextureData());
         }
         return e.mcc$lightmapTexture;
     }
 
     public static void mcc$set$lightmapTexture(EntityRenderer e, legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture v) {
         e.mcc$lightmapTexture = v;
+    }
+
+    private int[] mcc$lightmapColors;
+
+    /** Phantom: the 256 light colours of now: the data of {@link #lightmapTexture}, always the same array ({@link org.kylebeep.legacyconnector.core.client.LightmapColours}). */
+    @Deprecated
+    public int[] lightmapColors;
+
+    public static int[] mcc$get$lightmapColors(EntityRenderer e) {
+        if (e.mcc$lightmapColors == null) e.mcc$lightmapColors = org.kylebeep.legacyconnector.core.client.LightmapColours.keep(mcc$get$lightmapTexture(e).getTextureData());
+        return e.mcc$lightmapColors;
+    }
+
+    public static void mcc$set$lightmapColors(EntityRenderer e, int[] v) {
+        if (e.mcc$lightmapColors != null) org.kylebeep.legacyconnector.core.client.LightmapColours.drop(e.mcc$lightmapColors);
+        e.mcc$lightmapColors = v == null ? null : org.kylebeep.legacyconnector.core.client.LightmapColours.keep(v);
     }
 
     private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation locationRainPng = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/environment/rain.png");
