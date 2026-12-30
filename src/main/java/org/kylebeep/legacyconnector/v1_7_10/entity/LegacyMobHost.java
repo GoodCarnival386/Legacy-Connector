@@ -576,6 +576,18 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         }
     }
 
+    /** 1.7.10 asked the same question before it gave experience. */
+    @Override
+    public boolean shouldDropExperience() {
+        EntityLivingBase l = living();
+        if (l == null) return super.shouldDropExperience();
+        try {
+            return l.mcc$canDropLoot();
+        } catch (RuntimeException | LinkageError e) {
+            return super.shouldDropExperience();
+        }
+    }
+
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
         EntityLivingBase l = living();
