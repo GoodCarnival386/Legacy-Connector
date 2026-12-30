@@ -52,4 +52,15 @@ public class ModMetadata {
     public String getAuthorList() {
         return String.join(", ", authorList);
     }
+
+    public String getChildModList() {
+        List<String> names = new ArrayList<>();
+        for (ModContainer child : childMods) names.add(child.getName());
+        return String.join(", ", names);
+    }
+
+    /** FML's answers the empty text. */
+    public String printableSortingRules() {
+        return "";
+    }
 }
