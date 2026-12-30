@@ -104,17 +104,18 @@ public class BlockRedstoneWire extends Block {
     /** Positions to notify once the power of a wire has been recalculated (1.12 collected them while it ran). */
     private final java.util.Set<BlockPos> blocksNeedingUpdate = new java.util.HashSet<>();
     /** False while the wire asks what powers it, so that it does not read its own signal back. */
-    private boolean canProvidePower = true;
+    @Deprecated private boolean canProvidePower;
+    private boolean mcc$gives = true;
 
     /** The game's own dust gives its power in its modern block, so its flag is that block's. */
     public static boolean mcc$get$canProvidePower(BlockRedstoneWire wire) {
         return wire.mcc$vanilla != null ? net.minecraft.world.level.block.Blocks.REDSTONE_WIRE instanceof net.minecraft.world.level.block.RedStoneWireBlock dust
-                && dust.shouldSignal : wire.canProvidePower;
+                && dust.shouldSignal : wire.mcc$gives;
     }
 
     /** A mod that switches the flag off asks for the power around without that of the dust. */
     public static void mcc$set$canProvidePower(BlockRedstoneWire wire, boolean gives) {
-        wire.canProvidePower = gives;
+        wire.mcc$gives = gives;
         if (wire.mcc$vanilla != null && net.minecraft.world.level.block.Blocks.REDSTONE_WIRE instanceof net.minecraft.world.level.block.RedStoneWireBlock dust) dust.shouldSignal = gives;
     }
 
