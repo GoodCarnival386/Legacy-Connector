@@ -150,11 +150,18 @@ public class FMLClientHandler implements legacyconnector.v1_12_2.net.minecraftfo
         return legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance();
     }
 
+    /** Lets the window answer; a test puts its own here. */
+    static Runnable mcc$pump = () -> org.lwjgl.glfw.GLFW.glfwPollEvents();
+
     /** As FML: on Windows only (it marks a window that does not answer as hung). GLFW allows it on the window's own thread only. */
     @Override
     public void processWindowMessages() {
         var mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc != null && mc.isSameThread() && net.minecraft.Util.getPlatform() == net.minecraft.Util.OS.WINDOWS) org.lwjgl.glfw.GLFW.glfwPollEvents();
+        if (mc != null && mc.isSameThread()) mcc$pump(net.minecraft.Util.getPlatform());
+    }
+
+    static void mcc$pump(net.minecraft.Util.OS system) {
+        if (system == net.minecraft.Util.OS.WINDOWS) mcc$pump.run();
     }
 
     /** A client drops the formatting codes and the characters its font does not have. */

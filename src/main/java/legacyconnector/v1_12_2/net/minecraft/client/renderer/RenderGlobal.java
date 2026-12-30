@@ -334,9 +334,15 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
             org.kylebeep.legacyconnector.client.SecondWorldView.addSectionDirtyListener(frustum::mcc$gameMarked);
             instance = created;
         }
-        var renderer = net.minecraft.client.Minecraft.getInstance().levelRenderer;
-        if (renderer != null) instance.cloudTickCounter = renderer.getTicks();
+        mcc$countClouds();
         return instance;
+    }
+
+    /** Every client tick, as 1.12 counted: a mod may keep the object and read the field from it. */
+    public static void mcc$countClouds() {
+        RenderGlobal global = instance;
+        var renderer = global == null ? null : net.minecraft.client.Minecraft.getInstance().levelRenderer;
+        if (renderer != null) global.cloudTickCounter = renderer.getTicks();
     }
 
     @Override
