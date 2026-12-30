@@ -45,7 +45,7 @@ import org.objectweb.asm.tree.MethodNode;
  */
 public final class CrossVersionFit {
     /** Bump when the result format or the rules change. */
-    private static final String FORMAT = "cross-version-fit 8";
+    private static final String FORMAT = "cross-version-fit 9";
 
     /**
      * @param fit    {@code family:modId} pairs: the mod (of another family) counts as loaded for that family's mods
@@ -551,7 +551,7 @@ public final class CrossVersionFit {
         Map<LegacyJar, List<String>> roots = new HashMap<>();
         Map<String, LegacyJar> single = new HashMap<>();
         for (var e : jarOf.entrySet()) {
-            if (owners.get(e.getKey()) == family) continue;
+            if (owners.get(e.getKey()) == family || e.getKey().endsWith("/package-info")) continue; // a package with nothing but its note holds no API
             for (String root : roots.computeIfAbsent(e.getValue(), j -> j.mods.stream().filter(m -> m.mainClass != null)
                     .map(m -> authorRoot(m.mainClass.replace('.', '/'))).filter(java.util.Objects::nonNull).distinct().toList())) {
                 if (e.getKey().startsWith(root)) single.putIfAbsent(e.getKey().substring(0, e.getKey().lastIndexOf('/') + 1), e.getValue());
@@ -572,7 +572,10 @@ public final class CrossVersionFit {
         return new ModPackages(out, single);
     }
 
-    /** The classes of {@code packages} the constant pool names and no jar holds. */
+    /**
+     * The classes of {@code packages} this class uses and no jar holds. Named alone is not used: the outer class of a nested one it calls stands in its
+     * InnerClasses list and is never looked up, and an interface no installed mod has is taken off the class ({@code OptionalStripper}).
+     */
     private static Set<String> goneClasses(ClassReader reader, byte[] bytes, char[] buf, ModPackages packages, Set<String> all) {
         Set<String> out = null;
         for (int i = 1; i < reader.getItemCount(); i++) {
@@ -588,7 +591,63 @@ public final class CrossVersionFit {
             if (out == null) out = new TreeSet<>();
             out.add(n);
         }
-        return out == null ? Set.of() : out;
+        if (out == null) return Set.of();
+        try {
+            ClassNode node = new ClassNode();
+            reader.accept(node, ClassReader.SKIP_FRAMES | ClassReader.SKIP_DEBUG);
+            out.retainAll(uses(node, packages));
+        } catch (RuntimeException e) {
+            // unreadable: every name counts
+        }
+        return out;
+    }
+
+    /** The classes the code of {@code node} needs: its superclass, those its instructions and handlers name, and those in the signatures of members of {@code packages}. */
+    private static Set<String> uses(ClassNode node, ModPackages packages) {
+        Set<String> out = new java.util.HashSet<>();
+        if (node.superName != null) out.add(node.superName);
+        for (MethodNode m : node.methods) {
+            for (var t : m.tryCatchBlocks) if (t.type != null) out.add(t.type);
+            for (AbstractInsnNode insn : m.instructions) {
+                if (insn instanceof MethodInsnNode mi) {
+                    member(mi.owner, mi.desc, packages, out);
+                } else if (insn instanceof FieldInsnNode fi) {
+                    member(fi.owner, fi.desc, packages, out);
+                } else if (insn instanceof org.objectweb.asm.tree.TypeInsnNode ti) {
+                    out.add(elementClass(ti.desc));
+                } else if (insn instanceof org.objectweb.asm.tree.MultiANewArrayInsnNode mn) {
+                    out.add(elementClass(mn.desc));
+                } else if (insn instanceof org.objectweb.asm.tree.LdcInsnNode ldc) {
+                    constant(ldc.cst, packages, out);
+                } else if (insn instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
+                    types(Type.getMethodType(indy.desc), out);
+                    for (Object arg : indy.bsmArgs) constant(arg, packages, out);
+                }
+            }
+        }
+        return out;
+    }
+
+    private static void member(String owner, String desc, ModPackages packages, Set<String> out) {
+        String c = elementClass(owner);
+        out.add(c);
+        if (c.indexOf('/') > 0 && packages.has(c)) types(Type.getType(desc), out);
+    }
+
+    private static void constant(Object value, ModPackages packages, Set<String> out) {
+        if (value instanceof Type t) types(t, out);
+        else if (value instanceof org.objectweb.asm.Handle h) member(h.getOwner(), h.getDesc(), packages, out);
+    }
+
+    private static void types(Type t, Set<String> out) {
+        if (t.getSort() == Type.METHOD) {
+            types(t.getReturnType(), out);
+            for (Type a : t.getArgumentTypes()) types(a, out);
+        } else if (t.getSort() == Type.ARRAY) {
+            types(t.getElementType(), out);
+        } else if (t.getSort() == Type.OBJECT) {
+            out.add(t.getInternalName());
+        }
     }
 
     /** The first member of {@code owner} the constant pool refers to that no row fills, or null. */

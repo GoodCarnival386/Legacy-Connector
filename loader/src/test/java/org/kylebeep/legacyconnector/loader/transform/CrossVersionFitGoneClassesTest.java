@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.loader.transform;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -110,6 +111,73 @@ class CrossVersionFitGoneClassesTest {
         assertEquals(Set.of(), result.fit());
         assertEquals(Set.of("1.12.2:guide"), result.unfit());
         assertEquals(Set.of("1.12.2:guide"), beside("guide/api/pages/Page", "power/api/Wire").fit(), "another project's API it bundles is not its own");
+    }
+
+    /** The calls of a class into {@code guide} (1.7.10) whose bytes the test wrote; {@code note}: a package of the guide that holds only its note. */
+    private CrossVersionFit.Result with(byte[] caller, boolean note) throws IOException {
+        var classes = new java.util.HashMap<>(Map.of("guide/common/GuideMod", type("guide/common/GuideMod"), "guide/api/pages/Page", type("guide/api/pages/Page")));
+        if (note) classes.put("guide/api/book/package-info", type("guide/api/book/package-info"));
+        LegacyJar guide = jar("used.jar", LegacyVersion.V1_7_10, "guide", "guide.common.GuideMod", classes);
+        LegacyJar magic = jar("user.jar", LegacyVersion.V1_12_2, "magic", "magic.Magic", Map.of("magic/Magic", caller));
+        return CrossVersionFit.compute(List.of(guide, magic), null, null);
+    }
+
+    private static byte[] naming(java.util.function.Consumer<ClassWriter> head, String[] interfaces, java.util.function.Consumer<org.objectweb.asm.MethodVisitor> body) {
+        ClassWriter w = new ClassWriter(0);
+        w.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "magic/Magic", null, "java/lang/Object", interfaces);
+        head.accept(w);
+        var m = w.visitMethod(Opcodes.ACC_PUBLIC, "run", "()V", null, null);
+        m.visitCode();
+        body.accept(m);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(2, 1);
+        m.visitEnd();
+        w.visitEnd();
+        return w.toByteArray();
+    }
+
+    /** Each caller also calls a class the guide has: a mod nothing links to has no verdict at all. */
+    @Test
+    void aGoneClassThatIsOnlyNamedIsNotMissing() {
+        String gone = "guide/api/pages/PageModel", page = "guide/api/pages/Page";
+        java.util.function.Consumer<org.objectweb.asm.MethodVisitor> callsPage = m -> m.visitMethodInsn(Opcodes.INVOKESTATIC, page, "make", "()V", false);
+        Set<String> fits = Set.of("1.12.2:guide");
+        assertAll(
+                () -> assertEquals(fits, with(naming(w -> w.visitInnerClass(gone + "$Loader", gone, "Loader", Opcodes.ACC_STATIC), null, callsPage), false).fit(),
+                        "the outer class of a nested one"),
+                () -> assertEquals(fits, with(naming(w -> {}, new String[] {gone}, callsPage), false).fit(), "an interface is taken off the class"),
+                () -> assertEquals(fits, with(caller("magic/Magic", page, "guide/api/book/BookEvent"), true).fit(), "a package that holds only its note is no API"));
+    }
+
+    /** The reason is asked for: a mod is also in no {@code fit} when nothing links to it, or when a member is missing. */
+    private void missing(String gone, java.util.function.Consumer<ClassWriter> head, java.util.function.Consumer<org.objectweb.asm.MethodVisitor> body, String how) throws IOException {
+        var result = with(naming(head, null, body), false);
+        assertEquals(Set.of(), result.fit(), how);
+        assertTrue(result.notes().stream().anyMatch(n -> n.contains(gone.replace('/', '.') + " is missing (named by magic.Magic)")), how + ": " + result.notes());
+    }
+
+    @Test
+    void aGoneClassTheCodeNeedsIsMissing() {
+        String gone = "guide/api/pages/PageModel", page = "guide/api/pages/Page";
+        assertAll(
+                () -> missing(gone, w -> {}, m -> {
+                    m.visitTypeInsn(Opcodes.NEW, gone);
+                    m.visitInsn(Opcodes.POP);
+                }, "made"),
+                () -> missing(gone, w -> {}, m -> {
+                    m.visitInsn(Opcodes.ACONST_NULL);
+                    m.visitTypeInsn(Opcodes.CHECKCAST, "[L" + gone + ";");
+                    m.visitInsn(Opcodes.POP);
+                }, "cast to an array of it"),
+                () -> missing(gone, w -> {}, m -> {
+                    m.visitFieldInsn(Opcodes.GETSTATIC, gone, "MAIN", "Ljava/lang/Object;");
+                    m.visitInsn(Opcodes.POP);
+                }, "read"),
+                // in the signature of a method called on what is there: the class also has to stand in the pool
+                () -> missing(gone, w -> w.visitInnerClass(gone, page, "Model", Opcodes.ACC_STATIC), m -> {
+                    m.visitInsn(Opcodes.ACONST_NULL);
+                    m.visitMethodInsn(Opcodes.INVOKESTATIC, page, "make", "(L" + gone + ";)V", false);
+                }, "asked for by a method of the API"));
     }
 
     @Test
