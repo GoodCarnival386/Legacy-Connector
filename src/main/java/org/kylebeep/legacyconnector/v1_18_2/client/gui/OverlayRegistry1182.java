@@ -57,6 +57,11 @@ public final class OverlayRegistry1182 {
         }
     }
 
+    /** Forge 40 registered the game's own elements here too, first and under these names: a mod asks {@link #getEntry} whether one is still enabled. */
+    static synchronized void addVanilla(String displayName, IIngameOverlay1182 element) {
+        entry(element, displayName);
+    }
+
     public static synchronized IIngameOverlay1182 registerOverlayBottom(String displayName, IIngameOverlay1182 overlay) {
         return add(BOTTOM, -1, displayName, overlay);
     }
