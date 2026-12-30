@@ -2,16 +2,22 @@ package org.kylebeep.legacyconnector.core.worldgen;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
 import org.apache.commons.lang3.mutable.MutableObject;
 import org.kylebeep.legacyconnector.core.LegacyModLocks;
 import org.slf4j.LoggerFactory;
@@ -34,9 +40,49 @@ public final class OldLand {
 
     /** Makes a chunk's bare land, and shapes it. */
     public interface Maker {
-        ChunkAccess bare(int chunkX, int chunkZ);
+        Bare bare(int chunkX, int chunkZ);
 
+        /** Every block is set through {@link ChunkAccess#setBlockState}: that is how a changed column is known. */
         void shape(ChunkAccess chunk);
+    }
+
+    /** Bare land that keeps a column as it was before the old code's first change to it; the columns nobody touches are never read. */
+    public static class Bare extends ProtoChunk {
+        private BlockState[][] before;
+
+        public Bare(ChunkPos pos, LevelHeightAccessor level, Registry<Biome> biomes) {
+            super(pos, UpgradeData.EMPTY, level, biomes, null);
+        }
+
+        @Override
+        public BlockState setBlockState(BlockPos pos, BlockState state, boolean moved) {
+            int c = (pos.getZ() & 15) << 4 | pos.getX() & 15;
+            if (before != null && before[c] == null && !isOutsideBuildHeight(pos) && getBlockState(pos) != state) before[c] = read(c);
+            return super.setBlockState(pos, state, moved);
+        }
+
+        private BlockState[] read(int c) {
+            int bottom = getMinBuildHeight(), x = getPos().getMinBlockX() + (c & 15), z = getPos().getMinBlockZ() + (c >> 4);
+            var out = new BlockState[getHeight()];
+            var pos = new BlockPos.MutableBlockPos();
+            for (int y = 0; y < out.length; y++) out[y] = getBlockState(pos.set(x, bottom + y, z));
+            return out;
+        }
+
+        /** The columns {@code shaping} left other than they were. */
+        private Column[] changedBy(Consumer<ChunkAccess> shaping) {
+            before = new BlockState[256][];
+            shaping.accept(this);
+            Column[] out = UNTOUCHED;
+            for (int c = 0; c < 256; c++) {
+                if (before[c] == null) continue;
+                var now = read(c);
+                if (Arrays.equals(before[c], now)) continue;
+                if (out == UNTOUCHED) out = new Column[256];
+                out[c] = Column.of(now);
+            }
+            return out;
+        }
     }
 
     /** What a level's random state carries, which the generator is handed with every question. */
@@ -133,10 +179,7 @@ public final class OldLand {
         private Column[] make(int cx, int cz) {
             BUSY.set(Boolean.TRUE);
             try {
-                var chunk = maker.bare(cx, cz);
-                var before = read(chunk);
-                maker.shape(chunk);
-                return changed(before, read(chunk));
+                return maker.bare(cx, cz).changedBy(maker::shape);
             } catch (RuntimeException | LinkageError e) {
                 GenerationFailures.report(LoggerFactory.getLogger("LegacyConnector/WorldGen"), "old land ahead of its chunk", null, "chunk " + cx + "," + cz, e);
                 return UNTOUCHED;
@@ -144,23 +187,5 @@ public final class OldLand {
                 BUSY.remove();
             }
         }
-    }
-
-    private static BlockState[][] read(ChunkAccess chunk) {
-        int height = chunk.getHeight(), bottom = chunk.getMinBuildHeight(), bx = chunk.getPos().getMinBlockX(), bz = chunk.getPos().getMinBlockZ();
-        var out = new BlockState[256][height];
-        var pos = new BlockPos.MutableBlockPos();
-        for (int c = 0; c < 256; c++) for (int y = 0; y < height; y++) out[c][y] = chunk.getBlockState(pos.set(bx + (c & 15), bottom + y, bz + (c >> 4)));
-        return out;
-    }
-
-    static Column[] changed(BlockState[][] before, BlockState[][] after) {
-        Column[] out = UNTOUCHED;
-        for (int c = 0; c < 256; c++) {
-            if (java.util.Arrays.equals(before[c], after[c])) continue;
-            if (out == UNTOUCHED) out = new Column[256];
-            out[c] = Column.of(after[c]);
-        }
-        return out;
     }
 }
