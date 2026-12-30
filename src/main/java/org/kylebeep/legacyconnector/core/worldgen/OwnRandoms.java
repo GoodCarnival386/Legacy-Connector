@@ -69,7 +69,7 @@ public final class OwnRandoms {
         for (Field f : FIELDS.get(generator.getClass())) {
             Object random = get(f, generator);
             if (random == null) continue;
-            if (random.getClass() != Random.class) return false;
+            if (random.getClass() != Random.class && random.getClass() != StepRandom.class) return false;
             any = true;
         }
         return any;

@@ -196,7 +196,7 @@ public final class RecipeGroups {
 
     private static List<NeiBridge.Slot> with(List<NeiBridge.Slot> slots, List<Integer> places, List<ItemStack> stacks) {
         List<NeiBridge.Slot> out = new ArrayList<>(slots);
-        for (int at : places) out.set(at, new NeiBridge.Slot(slots.get(at).x(), slots.get(at).y(), List.copyOf(stacks)));
+        for (int at : places) out.set(at, slots.get(at).with(List.copyOf(stacks)));
         return out;
     }
 
@@ -226,6 +226,7 @@ public final class RecipeGroups {
             for (NeiBridge.Slot s : r.inputs()) counts.add(s.stacks().isEmpty() ? 0 : s.stacks().get(0).getCount());
             rest.add(others);
             kept(rest, r);
+            rest.add(SlotExtras.signature(r));
         }
 
         private void read(List<NeiBridge.Slot> slots, int shift, List<Object> contents) {

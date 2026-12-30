@@ -26,6 +26,6 @@ public final class BannerItems1165 {
     public static BannerPattern getBannerPattern(BannerPatternItem item) {
         ResourceLocation tag = item.getBannerPattern().location();
         String path = tag.getPath().startsWith(PREFIX) ? tag.getPath().substring(PREFIX.length()) : tag.getPath();
-        return new BannerPattern(ResourceLocation.fromNamespaceAndPath(tag.getNamespace(), path), "block." + tag.getNamespace() + ".banner." + path);
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.OneObjectPerEntry1201.of(new BannerPattern(ResourceLocation.fromNamespaceAndPath(tag.getNamespace(), path), "block." + tag.getNamespace() + ".banner." + path));
     }
 }

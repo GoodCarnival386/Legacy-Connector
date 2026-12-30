@@ -104,6 +104,67 @@ class Occlusion1144Test {
         assertTrue(Occlusion1144.superCanOcclude(Blocks.OAK_STAIRS, Blocks.OAK_STAIRS.defaultBlockState()));
     }
 
+    /** A plant right on BushBlock: no block of today's game is one, for the class is abstract. */
+    static class Plant extends net.minecraft.world.level.block.BushBlock {
+        Plant(Properties p) {
+            super(p);
+        }
+
+        @Override
+        protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BushBlock> codec() {
+            return null;
+        }
+    }
+
+    static final class AskingPlant extends Plant implements Layers1144.BlockSource {
+        AskingPlant(Properties p) {
+            super(p);
+        }
+
+        @Override
+        public BlockLayer1144 getRenderLayer() {
+            return Layers1144.superBlockLayer(this);
+        }
+    }
+
+    @Test
+    void theNearestVanillaClassNamesTheLayer() {
+        var plant = new Plant(BlockBehaviour.Properties.of());
+        assertEquals(BlockLayer1144.CUTOUT, Layers1144.vanillaLayer(plant));
+        assertEquals(BlockLayer1144.CUTOUT, Layers1144.blockLayer(new AskingPlant(BlockBehaviour.Properties.of())), "super.getRenderLayer()");
+        assertFalse(applied(plant).canOcclude());
+        assertEquals(BlockLayer1144.TRANSLUCENT, Layers1144.vanillaLayer(Blocks.RED_STAINED_GLASS), "glass, but stained");
+        assertEquals(BlockLayer1144.TRANSLUCENT, Layers1144.vanillaLayer(Blocks.RED_STAINED_GLASS_PANE), "a pane, but stained");
+        assertEquals(BlockLayer1144.CUTOUT_MIPPED, Layers1144.vanillaLayer(Blocks.IRON_BARS));
+        assertEquals(BlockLayer1144.CUTOUT, Layers1144.vanillaLayer(Blocks.REDSTONE_TORCH));
+        assertEquals(BlockLayer1144.CUTOUT, Layers1144.vanillaLayer(Blocks.RAIL));
+        assertEquals(BlockLayer1144.CUTOUT, Layers1144.vanillaLayer(Blocks.REPEATER));
+        assertEquals(BlockLayer1144.SOLID, Layers1144.vanillaLayer(Blocks.STONE));
+        assertEquals(BlockLayer1144.SOLID, Layers1144.vanillaLayer(Blocks.OAK_STAIRS));
+        assertEquals(BlockLayer1144.TRANSLUCENT, Layers1144.vanillaLayer(new net.minecraft.world.level.block.StairBlock(Blocks.ICE.defaultBlockState(),
+                BlockBehaviour.Properties.of()) {}), "stairs answer for the block they are made of");
+    }
+
+    /** {@code new DoorBlock(...)} in a mod: the class is the game's, the name tells whose block it is. */
+    @Test
+    void aBlockMadeFromTheGamesClassIsItsModsByName() throws Exception {
+        var field = org.kylebeep.legacyconnector.util.LegacyCallers.class.getDeclaredField("REGISTERED_BY");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var owners = (Map<String, String>) field.get(null);
+        owners.put("oldglass", "1.14.4");
+        owners.put("olderglass", "1.13.2");
+        owners.put("newerglass", "1.15.2");
+        try {
+            assertTrue(Occlusion1144.oldBlock(TransparentBlock.class, "oldglass"));
+            assertTrue(Occlusion1144.oldBlock(TransparentBlock.class, "olderglass"));
+            assertFalse(Occlusion1144.oldBlock(TransparentBlock.class, "newerglass"));
+            assertFalse(Occlusion1144.oldBlock(Blocks.GLASS));
+        } finally {
+            owners.keySet().removeAll(List.of("oldglass", "olderglass", "newerglass"));
+        }
+    }
+
     /** What a stone at the origin sees: {@code neighbour} on every side. */
     private record Beside(BlockState neighbour) implements BlockGetter {
         @Override
@@ -146,7 +207,7 @@ class Occlusion1144Test {
 
     @Test
     void onlyBlocksOfOldModsAreAsked() {
-        assertFalse(Occlusion1144.oldBlock(Block.class));
-        assertFalse(Occlusion1144.oldBlock(Layered.class), "no translated jar");
+        assertFalse(Occlusion1144.oldBlock(Block.class, "minecraft"));
+        assertFalse(Occlusion1144.oldBlock(Layered.class, "minecraft"), "no translated jar");
     }
 }

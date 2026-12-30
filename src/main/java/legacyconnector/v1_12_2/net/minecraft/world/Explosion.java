@@ -115,6 +115,7 @@ public class Explosion {
     }
 
     public EntityLivingBase getExplosivePlacedBy() {
+        if (exploder instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityTNTPrimed tnt) return tnt.getTntPlacedBy();
         if (exploder instanceof EntityLivingBase living) return living;
         var m = modern;
         var indirect = m == null ? null : m.getIndirectSourceEntity();

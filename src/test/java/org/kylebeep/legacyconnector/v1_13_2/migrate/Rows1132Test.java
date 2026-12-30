@@ -40,4 +40,14 @@ class Rows1132Test {
         return m.getName().equals(name) && Modifier.isStatic(m.getModifiers()) && Modifier.isPublic(m.getModifiers())
                 && Arrays.asList(wanted).contains(Type.getMethodDescriptor(m));
     }
+
+    /** 1.13.2's makeCarver took any feature config; the row for a carver's config is 1.14.4's. */
+    @Test
+    void aBiomesCarverTakesAnyFeatureConfig() throws Exception {
+        var row = Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.13.2/mc-calls.tsv")).stream()
+                .filter(l -> l.contains("\tmakeCarver\t")).map(l -> l.split("\t", -1)).findFirst().orElseThrow();
+        assertTrue(row[2].contains("/FeatureConfiguration;)"), row[2]);
+        var helper = Class.forName(row[3].replace('/', '.'), false, getClass().getClassLoader());
+        assertTrue(Arrays.stream(helper.getDeclaredMethods()).anyMatch(m -> matches(m, row[4], new String[] {row[5]})), "no helper");
+    }
 }

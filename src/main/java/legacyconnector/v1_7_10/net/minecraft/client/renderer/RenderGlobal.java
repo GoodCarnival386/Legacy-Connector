@@ -453,4 +453,237 @@ public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world
     private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation locationEndSkyPng = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/environment/end_sky.png");
 
     private legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager renderEngine = legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE;
+
+    /** Phantom: the ten crack stages of the block atlas ({@code destroy_stage_0..9}). */
+    @Deprecated
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon[] destroyBlockIcons;
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon[] mcc$destroyIcons;
+
+    public static legacyconnector.v1_7_10.net.minecraft.util.IIcon[] mcc$get$destroyBlockIcons(RenderGlobal self) {
+        if (self.mcc$destroyIcons == null) self.registerDestroyBlockIcons(org.kylebeep.legacyconnector.v1_7_10.Assets1710.blockAtlas());
+        return self.mcc$destroyIcons;
+    }
+
+    public static void mcc$set$destroyBlockIcons(RenderGlobal self, legacyconnector.v1_7_10.net.minecraft.util.IIcon[] value) {
+        self.mcc$destroyIcons = value;
+    }
+
+    public void registerDestroyBlockIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
+        var icons = new legacyconnector.v1_7_10.net.minecraft.util.IIcon[10];
+        for (int i = 0; i < icons.length; i++) icons[i] = register.registerIcon("destroy_stage_" + i);
+        mcc$destroyIcons = icons;
+    }
+
+    private static double mcc$between(double from, double to, float partialTicks) {
+        return from + (to - from) * partialTicks;
+    }
+
+    /**
+     * Draws the cracks of the blocks being broken where the caller is drawing, relative to {@code viewer}. The game draws them in its own view itself; a mod calls
+     * this for a view of its own.
+     */
+    public void drawBlockDamageTexture(Tessellator tessellator, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase viewer, float partialTicks) {
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity e = viewer;
+        double x = mcc$between(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosX(e), legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(e), partialTicks);
+        double y = mcc$between(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosY(e), legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posY(e), partialTicks);
+        double z = mcc$between(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosZ(e), legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posZ(e), partialTicks);
+        if (damagedBlocks.isEmpty()) return;
+        var world = mcc$get$theWorld(this);
+        if (world == null) return;
+        OpenGlHelper.glBlendFunc(774, 768, 1, 0);
+        renderEngine.bindTexture(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap.locationBlocksTexture);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(1.0F, 1.0F, 1.0F, 0.5F);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glPushMatrix();
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glPolygonOffset(-3.0F, -3.0F);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_POLYGON_OFFSET_FILL);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glAlphaFunc(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_GREATER, 0.1F);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_ALPHA_TEST);
+        tessellator.startDrawingQuads();
+        tessellator.setTranslation(-x, -y, -z);
+        tessellator.disableColor();
+        var icons = mcc$get$destroyBlockIcons(this);
+        var before = renderBlocksRg.blockAccess;
+        if (before == null) renderBlocksRg.blockAccess = world;
+        for (Object o : damagedBlocks.values().toArray()) {
+            var cracks = (DestroyBlockProgress) o;
+            int bx = cracks.getPartialBlockX(), by = cracks.getPartialBlockY(), bz = cracks.getPartialBlockZ();
+            double dx = bx - x, dy = by - y, dz = bz - z;
+            if (dx * dx + dy * dy + dz * dz > 1024.0D) continue; // the game drops its far ones itself
+            var block = world.getBlock(bx, by, bz);
+            if (block.getMaterial() != legacyconnector.v1_7_10.net.minecraft.block.material.Material.air)
+                renderBlocksRg.renderBlockUsingTexture(block, bx, by, bz, icons[cracks.getPartialBlockDamage()]);
+        }
+        renderBlocksRg.blockAccess = before;
+        tessellator.draw();
+        tessellator.setTranslation(0.0D, 0.0D, 0.0D);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_ALPHA_TEST);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glPolygonOffset(0.0F, 0.0F);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_POLYGON_OFFSET_FILL);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_ALPHA_TEST);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthMask(true);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glPopMatrix();
+    }
+
+    /**
+     * 1.7.10's clouds, drawn where the caller is drawing. The game's own are the modern level renderer's, so only a mod asks for these: for a sky of its own
+     * seen through something. A dimension with a cloud renderer gets that one's, and one that is no surface world none.
+     */
+    public void renderClouds(float partialTicks) {
+        var world = mcc$get$theWorld(this);
+        var game = mcc$get$mc(this);
+        if (world == null) return;
+        var provider = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$get$provider(world);
+        var own = provider.getCloudRenderer();
+        if (own != null) {
+            own.render(partialTicks, world, game);
+            return;
+        }
+        if (!provider.isSurfaceWorld()) return;
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity e = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$renderViewEntity(game);
+        if (e == null) return;
+        boolean fancy = legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$fancyGraphics(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$gameSettings(game));
+        double x = mcc$between(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$prevPosX(e), legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(e), partialTicks);
+        double y = mcc$between(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosY(e), legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posY(e), partialTicks);
+        double z = mcc$between(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$prevPosZ(e), legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posZ(e), partialTicks);
+        double drift = mcc$get$cloudTickCounter(this) + partialTicks;
+        float height = provider.getCloudHeight() - (float) y + 0.33F;
+        var colour = world.getCloudColour(partialTicks);
+        float r = (float) colour.xCoord, g = (float) colour.yCoord, b = (float) colour.zCoord;
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_CULL_FACE);
+        renderEngine.bindTexture(locationCloudsPng);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_BLEND);
+        OpenGlHelper.glBlendFunc(770, 771, 1, 0);
+        if (fancy) {
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glPushMatrix();
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glScalef(12.0F, 1.0F, 12.0F);
+            // their depth first: of clouds behind clouds only the nearest is mixed with the sky
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColorMask(false, false, false, false);
+            mcc$clouds(true, x, z, drift, height, r, g, b);
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColorMask(true, true, true, true);
+            mcc$clouds(true, x, z, drift, height, r, g, b);
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glPopMatrix();
+        } else {
+            mcc$clouds(false, x, z, drift, height, r, g, b);
+        }
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_BLEND);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.GL_CULL_FACE);
+    }
+
+    private static void mcc$clouds(boolean fancy, double x, double z, double drift, float height, float r, float g, float b) {
+        Tessellator t = Tessellator.mcc$get$instance();
+        t.startDrawingQuads();
+        org.kylebeep.legacyconnector.v1_12_2.client.CloudMesh1122.Corners out = (px, py, pz, u, v, cr, cg, cb) -> {
+            t.setColorRGBA_F(cr, cg, cb, 0.8F);
+            t.addVertexWithUV(px, py, pz, u, v);
+        };
+        if (fancy) org.kylebeep.legacyconnector.v1_12_2.client.CloudMesh1122.fancy(out, x, z, drift, height, r, g, b);
+        else org.kylebeep.legacyconnector.v1_12_2.client.CloudMesh1122.fast(out, x, z, drift, height, r, g, b);
+        t.draw();
+    }
+
+    private int frustumCheckOffset;
+
+    /** Asks the camera which of the {@link #worldRenderers} can be seen: those seen last time only every sixteenth call, in turn. The modern renderer culls its own sections. */
+    public void clipRenderersByFrustum(legacyconnector.v1_7_10.net.minecraft.client.renderer.culling.ICamera camera, float partialTicks) {
+        for (int i = 0; i < worldRenderers.length; i++) {
+            WorldRenderer w = worldRenderers[i];
+            if (w == null || w.skipAllRenderPasses() || w.isInFrustum && (i + frustumCheckOffset & 15) != 0) continue;
+            w.updateInFrustum(camera);
+        }
+        frustumCheckOffset++;
+    }
+
+    /** Frees the display lists of the chunks. The modern renderer draws from buffers of its own, and this one never made any. */
+    public void deleteAllDisplayLists() {}
+
+    private int countEntitiesTotal, countEntitiesRendered, countEntitiesHidden;
+    private static final java.util.regex.Pattern MCC_COUNTS = java.util.regex.Pattern.compile("E: (\\d+)/(\\d+), B: (\\d+)");
+
+    /** The entity line of the debug screen; the game's own instance answers with the modern renderer's counts of the last frame. */
+    public String getDebugInfoEntities() {
+        var modern = net.minecraft.client.Minecraft.getInstance();
+        if (this == mcc$get$mc(this).renderGlobal && modern != null && modern.levelRenderer != null && modern.level != null) {
+            var m = MCC_COUNTS.matcher(modern.levelRenderer.getEntityStatistics());
+            if (m.find()) mcc$counts(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)));
+        }
+        return "E: " + countEntitiesRendered + "/" + countEntitiesTotal + ". B: " + countEntitiesHidden + ", I: "
+                + (countEntitiesTotal - countEntitiesHidden - countEntitiesRendered);
+    }
+
+    void mcc$counts(int rendered, int total, int hidden) {
+        countEntitiesRendered = rendered;
+        countEntitiesTotal = total;
+        countEntitiesHidden = hidden;
+    }
+
+    /**
+     * The entities and tile entities {@code camera} can see, drawn from {@code viewer}'s place for the current render pass. The game draws its own view itself,
+     * so its own instance has nothing to do here; an instance a mod made (a second view of the world: a portal, a camera screen) draws them where the mod
+     * is drawing.
+     */
+    public void renderEntities(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase viewer, legacyconnector.v1_7_10.net.minecraft.client.renderer.culling.ICamera camera, float partialTicks) {
+        var game = mcc$get$mc(this);
+        var world = mcc$get$theWorld(this);
+        if (viewer == null || world == null || game == null || this == game.renderGlobal || mcc$boundWorld != null && mcc$boundWorld != world) return;
+        int pass = legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.getRenderPass();
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity v = viewer;
+        double x = mcc$between(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$prevPosX(v), legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(v), partialTicks);
+        double y = mcc$between(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$prevPosY(v), legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posY(v), partialTicks);
+        double z = mcc$between(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$prevPosZ(v), legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posZ(v), partialTicks);
+        var eye = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$renderViewEntity(game);
+        var tiles = legacyconnector.v1_7_10.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.instance;
+        var entities = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.instance;
+        tiles.cacheActiveRenderInfo(world, game.getTextureManager(), game.fontRenderer, eye, partialTicks);
+        entities.cacheActiveRenderInfo(world, game.getTextureManager(), game.fontRenderer, eye, legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$pointedEntity(game), legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$gameSettings(game), partialTicks);
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity from = eye == null ? viewer : eye;
+        double px = mcc$between(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosX(from), legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(from), partialTicks);
+        double py = mcc$between(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosY(from), legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posY(from), partialTicks);
+        double pz = mcc$between(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$lastTickPosZ(from), legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posZ(from), partialTicks);
+        double oldX = entities.renderPosX, oldY = entities.renderPosY, oldZ = entities.renderPosZ;
+        double tileX = tiles.staticPlayerX, tileY = tiles.staticPlayerY, tileZ = tiles.staticPlayerZ;
+        try {
+            tiles.staticPlayerX = entities.renderPosX = px;
+            tiles.staticPlayerY = entities.renderPosY = py;
+            tiles.staticPlayerZ = entities.renderPosZ = pz;
+            game.entityRenderer.enableLightmap(partialTicks);
+            java.util.List all = world.getLoadedEntityList();
+            if (pass == 0) mcc$counts(0, all.size(), 0);
+            for (Object o : legacyconnector.v1_7_10.net.minecraft.world.World.mcc$get$weatherEffects(world).toArray()) {
+                legacyconnector.v1_7_10.net.minecraft.entity.Entity e = (legacyconnector.v1_7_10.net.minecraft.entity.Entity) o;
+                if (!e.shouldRenderInPass(pass)) continue;
+                countEntitiesRendered++;
+                if (e.isInRangeToRender3d(x, y, z)) entities.renderEntitySimple(e, partialTicks);
+            }
+            for (Object o : all.toArray()) {
+                legacyconnector.v1_7_10.net.minecraft.entity.Entity e = (legacyconnector.v1_7_10.net.minecraft.entity.Entity) o;
+                if (!e.shouldRenderInPass(pass)) continue;
+                boolean seen = e.isInRangeToRender3d(x, y, z) && (legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$ignoreFrustumCheck(e) || camera.isBoundingBoxInFrustum(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$boundingBox(e))
+                        || legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$riddenByEntity(e) != null && legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$riddenByEntity(e) == legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$thePlayer(game));
+                if (!seen && e instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving living && living.getLeashed() && living.getLeashedToEntity() != null)
+                    seen = camera.isBoundingBoxInFrustum(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$boundingBox(living.getLeashedToEntity()));
+                if (!seen) continue;
+                if (e == eye && legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$thirdPersonView(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$gameSettings(game)) == 0 && !eye.isPlayerSleeping()) continue;
+                if (!world.blockExists(legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(e)), 0,
+                        legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posZ(e)))) continue;
+                countEntitiesRendered++;
+                entities.renderEntitySimple(e, partialTicks);
+            }
+            RenderHelper.enableStandardItemLighting();
+            // 1.7.10's chunk renderers put the tile entities with a renderer in the list; without them the world's own are asked
+            java.util.List shown = tileEntities.isEmpty() ? legacyconnector.v1_7_10.net.minecraft.world.World.mcc$get$loadedTileEntityList(world) : tileEntities;
+            for (Object o : shown.toArray()) {
+                var tile = (legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity) o;
+                if (tiles.hasSpecialRenderer(tile) && tile.shouldRenderInPass(pass) && camera.isBoundingBoxInFrustum(tile.getRenderBoundingBox())) tiles.renderTileEntity(tile, partialTicks);
+            }
+            game.entityRenderer.disableLightmap(partialTicks);
+        } finally {
+            entities.renderPosX = oldX;
+            entities.renderPosY = oldY;
+            entities.renderPosZ = oldZ;
+            tiles.staticPlayerX = tileX;
+            tiles.staticPlayerY = tileY;
+            tiles.staticPlayerZ = tileZ;
+        }
+    }
 }
