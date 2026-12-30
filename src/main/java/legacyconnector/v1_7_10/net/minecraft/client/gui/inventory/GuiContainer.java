@@ -23,7 +23,14 @@ public abstract class GuiContainer extends GuiScreen {
     }
 
     /** Set by the hosting screen around {@link #drawScreen}: draws the window (background layer, buttons, slots, foreground, held stack). */
-    public Runnable mcc$window;
+    public mcc$Window mcc$window;
+
+    /** The window as the hosting screen draws it, with the pointer the GUI hands to its super call: a GUI with a popup hands on one that points at nothing. */
+    @FunctionalInterface
+    public interface mcc$Window {
+        void draw(int mouseX, int mouseY, float partialTicks);
+    }
+
     private boolean mcc$inWindow;
 
     /**
@@ -33,7 +40,7 @@ public abstract class GuiContainer extends GuiScreen {
      */
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        Runnable window = mcc$window;
+        mcc$Window window = mcc$window;
         if (window == null) {
             super.drawScreen(mouseX, mouseY, partialTicks);
             return;
@@ -41,7 +48,7 @@ public abstract class GuiContainer extends GuiScreen {
         mcc$window = null; // once a frame
         mcc$inWindow = true;
         try {
-            window.run();
+            window.draw(mouseX, mouseY, partialTicks);
         } finally {
             mcc$inWindow = false;
         }

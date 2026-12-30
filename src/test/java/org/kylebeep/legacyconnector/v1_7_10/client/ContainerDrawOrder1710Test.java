@@ -21,10 +21,10 @@ class ContainerDrawOrder1710Test {
     }
 
     private static void window(OrderGui1710 gui) {
-        gui.mcc$window = () -> {
-            gui.mcc$drawBackground(0.0F, 0, 0);
+        gui.mcc$window = (x, y, partial) -> {
+            gui.mcc$drawBackground(partial, x, y);
             gui.drawn.add("slots");
-            gui.mcc$drawForeground(0, 0);
+            gui.mcc$drawForeground(x, y);
         };
     }
 
@@ -34,6 +34,16 @@ class ContainerDrawOrder1710Test {
         window(gui);
         gui.drawScreen(0, 0, 0.0F);
         assertEquals(List.of("before", "background", "button", "slots", "foreground", "after"), gui.drawn);
+    }
+
+    /** With a popup open a GUI hands a pointer beside the window to its super call, so that no button under the popup lights up. */
+    @Test
+    void theWindowGetsThePointerTheGuiHandsOn() {
+        OrderGui1710 gui = new OrderGui1710();
+        window(gui);
+        gui.popup = true;
+        gui.drawScreen(5, 6, 0.0F);
+        assertEquals(List.of("background -1000,-1000", "button -1000,-1000", "foreground -1000,-1000"), gui.pointers);
     }
 
     @Test

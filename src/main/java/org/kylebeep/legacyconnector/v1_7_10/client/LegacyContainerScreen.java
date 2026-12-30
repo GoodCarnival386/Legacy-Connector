@@ -135,14 +135,17 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         }
         legacyconnector.v1_7_10.net.minecraft.client.gui.GuiScreen.mcc$beginFrame();
         boolean[] drawn = {!inside};
+        int[] pointer = {mouseX, mouseY}; // the tooltip hangs at the pointer the window was drawn with
         graphics.pose().pushPose();
         // Items and slot decorations sit at z 150-200 in the modern GUI, legacy GUIs had no depth: what the mod draws over the window goes in front.
         if (!inside) graphics.pose().translate(0.0F, 0.0F, FOREGROUND_Z);
         RenderContext.beginGui(graphics);
         try {
-            if (inside) legacy.mcc$window = () -> {
+            if (inside) legacy.mcc$window = (x, y, partial) -> {
                 drawn[0] = true;
-                drawWindow(graphics, mouseX, mouseY, partialTick);
+                pointer[0] = x;
+                pointer[1] = y;
+                drawWindow(graphics, x, y, partial);
                 graphics.pose().translate(0.0F, 0.0F, FOREGROUND_Z); // for what follows the super call
             };
             // Runs the mod's own drawScreen override (CoFH draws its tooltips and gauge hovers there).
@@ -157,7 +160,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         }
         if (!drawn[0]) hoveredSlot = null; // the GUI showed no window this frame
         else if (inside && !failed && !(legacy.mcc$originUnset() && menu.slots.isEmpty())) followOrigin(); // a GUI may move itself for its super call only
-        if (failed || !modTooltip(graphics, mouseX, mouseY) && !screenTooltip(graphics, mouseX, mouseY)) renderTooltip(graphics, mouseX, mouseY);
+        if (failed || !modTooltip(graphics, pointer[0], pointer[1]) && !screenTooltip(graphics, pointer[0], pointer[1])) renderTooltip(graphics, pointer[0], pointer[1]);
         laterTooltips.draw(graphics);
     }
 
