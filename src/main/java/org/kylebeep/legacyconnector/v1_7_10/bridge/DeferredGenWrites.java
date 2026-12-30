@@ -675,14 +675,33 @@ public final class DeferredGenWrites {
 
     private record Spawning(ServerLevel level, net.minecraft.world.entity.Entity entity) {}
 
+    private static final java.util.Set<Class<?>> ENTITY_LOST = ConcurrentHashMap.newKeySet();
+
     private static void snapshot(ServerLevel level, net.minecraft.world.entity.Entity entity) {
         try {
             if (entity.isRemoved() || entity.isPassenger()) return; // a rider is saved inside its vehicle
+            if (!entity.getType().canSerialize()) {
+                // of a class its mod never registered: it is never saved, so nothing of it could wait. The level takes it as it is, wherever its chunk is
+                level.getServer().execute(() -> {
+                    if (!entity.isRemoved() && level.getEntity(entity.getUUID()) == null) level.addFreshEntityWithPassengers(entity);
+                });
+                return;
+            }
             var tag = new net.minecraft.nbt.CompoundTag();
-            if (!entity.save(tag) || !entity(level, tag)) LOG.warn("A generated entity past its chunks could not be kept: {}", entity);
+            if ((!entity.save(tag) || !entity(level, tag)) && ENTITY_LOST.add(told(entity))) LOG.warn("A generated entity past its chunks could not be kept (told once for its class): {}", entity);
         } catch (RuntimeException e) {
-            LOG.warn("A generated entity past its chunks could not be saved: {}", entity.getClass().getName(), e);
+            if (ENTITY_LOST.add(told(entity))) LOG.warn("A generated entity past its chunks could not be saved (told once for its class): {}", entity.getClass().getName(), e);
         }
+    }
+
+    /** The mod's own class: its entities share the layer's hosts. */
+    private static Class<?> told(net.minecraft.world.entity.Entity entity) {
+        Object own = switch (entity) {
+            case org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost host -> host.mcc$legacy();
+            case org.kylebeep.legacyconnector.v1_12_2.entity.Host1122 host -> host.mcc$legacy();
+            default -> null;
+        };
+        return own == null ? entity.getClass() : own.getClass();
     }
 
     static boolean entity(ServerLevel level, net.minecraft.nbt.CompoundTag tag) {
