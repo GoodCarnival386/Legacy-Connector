@@ -1,12 +1,10 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
 import java.io.InputStream;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
-import org.slf4j.LoggerFactory;
+import org.kylebeep.legacyconnector.core.client.ComposedSheets;
 
 /**
  * 1.7.10's {@code textures/gui/icons.png} (crosshair, hearts, armor, air, food, experience bar, jump bar). Vanilla replaced the
@@ -15,7 +13,6 @@ import org.slf4j.LoggerFactory;
  */
 public final class LegacyIcons {
     public static final ResourceLocation LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/icons.png");
-    private static boolean done;
     /** Sprites found by the build under way. */
     private static int found;
 
@@ -23,16 +20,7 @@ public final class LegacyIcons {
 
     /** Registers the sheet the first time anything binds it (render thread). */
     public static void ensure() {
-        if (!RenderSystem.isOnRenderThread()) return;
-        if (done) return;
-        try {
-            NativeImage sheet = compose();
-            if (sheet == null) return;
-            Minecraft.getInstance().getTextureManager().register(LOCATION, new DynamicTexture(sheet));
-            done = true;
-        } catch (RuntimeException e) {
-            LoggerFactory.getLogger("LegacyConnector/Hud").warn("Could not compose the legacy icons sheet: {}", e.toString());
-        }
+        ComposedSheets.ensure(LOCATION, LegacyIcons::compose);
     }
 
     /** The sheet (256x256, the caller's to close or keep), or null while the game's sprites are not loaded yet. */

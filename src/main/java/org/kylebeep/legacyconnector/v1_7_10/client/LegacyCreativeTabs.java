@@ -1,12 +1,10 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
 import java.io.InputStream;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
-import org.slf4j.LoggerFactory;
+import org.kylebeep.legacyconnector.core.client.ComposedSheets;
 
 /**
  * The legacy {@code textures/gui/container/creative_inventory/tabs.png}: the tab shapes of the creative screen, 28x32 each, columns 0-6 at
@@ -16,15 +14,12 @@ import org.slf4j.LoggerFactory;
  */
 public final class LegacyCreativeTabs {
     public static final ResourceLocation LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/container/creative_inventory/tabs.png");
-    private static boolean done;
 
     private LegacyCreativeTabs() {}
 
     /** Registers the sheet the first time anything binds it (render thread). */
     public static void ensure() {
-        if (done || !RenderSystem.isOnRenderThread()) return;
-        done = true;
-        try {
+        ComposedSheets.ensure(LOCATION, () -> {
             NativeImage sheet = new NativeImage(NativeImage.Format.RGBA, 256, 256, true);
             String[] rows = {"tab_top_unselected_", "tab_top_selected_", "tab_bottom_unselected_", "tab_bottom_selected_"};
             for (int row = 0; row < rows.length; row++) {
@@ -33,10 +28,8 @@ public final class LegacyCreativeTabs {
             // the scroll bar handle, enabled and disabled (12x15): mods' own scroll bars draw from here too (a storage terminal's grid)
             put(sheet, "container/creative_inventory/scroller", 232, 0);
             put(sheet, "container/creative_inventory/scroller_disabled", 244, 0);
-            Minecraft.getInstance().getTextureManager().register(LOCATION, new DynamicTexture(sheet));
-        } catch (RuntimeException e) {
-            LoggerFactory.getLogger("LegacyConnector/Gui").warn("Could not compose the legacy creative tabs sheet: {}", e.toString());
-        }
+            return sheet;
+        });
     }
 
     private static void put(NativeImage sheet, String sprite, int x, int y) {

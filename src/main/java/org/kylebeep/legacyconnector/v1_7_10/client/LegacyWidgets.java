@@ -1,11 +1,9 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
-import org.slf4j.LoggerFactory;
+import org.kylebeep.legacyconnector.core.client.ComposedSheets;
 
 /**
  * The {@code textures/gui/widgets.png} of 1.7.10 to 1.20.1 (hotbar, its selection, the three button states, the language button). Vanilla split the sheet into GUI
@@ -14,21 +12,16 @@ import org.slf4j.LoggerFactory;
  */
 public final class LegacyWidgets {
     public static final ResourceLocation LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/widgets.png");
-    private static boolean done;
 
     private LegacyWidgets() {}
 
     /** Registers the sheet the first time anything binds it (render thread). */
     public static void ensure() {
-        if (done || !RenderSystem.isOnRenderThread()) return;
-        done = true;
-        try {
+        ComposedSheets.ensure(LOCATION, () -> {
             NativeImage sheet = new NativeImage(NativeImage.Format.RGBA, 256, 256, true);
             compose(sheet);
-            Minecraft.getInstance().getTextureManager().register(LOCATION, new DynamicTexture(sheet));
-        } catch (RuntimeException e) {
-            LoggerFactory.getLogger("LegacyConnector/Gui").warn("Could not compose the legacy widgets sheet: {}", e.toString());
-        }
+            return sheet;
+        });
     }
 
     /** Fills the empty {@code sheet} (256x256) from today's sprites; the places are the same in every version from 1.7.10 to 1.20.1. */

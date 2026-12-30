@@ -1,12 +1,10 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
 import java.io.InputStream;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
-import org.slf4j.LoggerFactory;
+import org.kylebeep.legacyconnector.core.client.ComposedSheets;
 
 /**
  * The 1.12 {@code textures/gui/toasts.png}: 160x32 toast backgrounds, advancement at y 0, recipe at 32, system at 64, tutorial at 96, the tutorial icons from (176, 0).
@@ -17,15 +15,12 @@ public final class LegacyToastSheet {
     public static final ResourceLocation LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/toasts.png");
     /** The sprites of the four backgrounds from the top: each is the 1.12.2 row pixel for pixel. */
     static final String[] ROWS = {"advancement", "recipe", "system", "tutorial"};
-    private static boolean done;
 
     private LegacyToastSheet() {}
 
     /** Registers the sheet the first time anything binds it (render thread). */
     public static void ensure() {
-        if (done || !RenderSystem.isOnRenderThread()) return;
-        done = true;
-        try {
+        ComposedSheets.ensure(LOCATION, () -> {
             NativeImage sheet = new NativeImage(NativeImage.Format.RGBA, 256, 256, true);
             for (int row = 0; row < ROWS.length; row++) put(sheet, "toast/" + ROWS[row], 0, row * 32);
             // the tutorial toasts' icons, 20x20 from (176, 0)
@@ -33,10 +28,8 @@ public final class LegacyToastSheet {
             for (int i = 0; i < icons.length; i++) put(sheet, "toast/" + icons[i], 176 + i % 3 * 20, i / 3 * 20);
             put(sheet, "toast/social_interactions", 216, 20);
             put(sheet, "toast/right_click", 236, 20);
-            Minecraft.getInstance().getTextureManager().register(LOCATION, new DynamicTexture(sheet));
-        } catch (RuntimeException e) {
-            LoggerFactory.getLogger("LegacyConnector/Gui").warn("Could not compose the legacy toasts sheet: {}", e.toString());
-        }
+            return sheet;
+        });
     }
 
     /** Today's GUI sprite of that name, or null when this version of the game has none. */
