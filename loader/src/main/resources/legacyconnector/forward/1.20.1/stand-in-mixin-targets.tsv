@@ -142,6 +142,7 @@ org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	initButtons(I)V
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	message:Lnet/minecraft/client/gui/components/MultiLineLabel;
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	narration:Lnet/minecraft/network/chat/Component;
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V
+org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	renderBackground(Lnet/minecraft/client/gui/GuiGraphics;IIF)V
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	renderTitle(Lnet/minecraft/client/gui/GuiGraphics;)V
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	stopShowing:Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyCheckbox;
 org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182	<init>(Lnet/minecraft/client/Minecraft;)V

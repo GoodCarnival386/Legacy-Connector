@@ -76,11 +76,45 @@ final class LegacyJade1122 {
             }
         });
         LegacyJadeTop1122.registerClient(registration);
+        ModuleRegistrar.instance().mcc$whenDecorated(() -> legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(
+                new LegacyDecorators1122(hit -> looksAt(registration, hit))));
         // the last thing looked at holds its level
         org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> ModuleRegistrar.instance().mcc$looking(null));
         registration.addBeforeRenderCallback((box, rect, graphics, accessor) -> before(rect, accessor));
         registration.addAfterRenderCallback((box, rect, graphics, accessor) -> post(new WailaRenderEvent.Post(rect.rect.getX(), rect.rect.getY(),
                 rect.rect.getWidth(), rect.rect.getHeight())));
+    }
+
+    /** Jade's accessor for the block a decorator is asked about, which needs no tooltip on the screen. */
+    private static BlockAccessor looksAt(IWailaClientRegistration registration, net.minecraft.world.phys.BlockHitResult hit) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var pos = hit.getBlockPos();
+        var builder = registration.blockAccessor().level(mc.level).player(mc.player).hit(hit).blockState(mc.level.getBlockState(pos))
+                .blockEntity(mc.level.getBlockEntity(pos)).serverConnected(registration.isServerConnected()).showDetails(registration.isShowDetailsPressed());
+        // what the server last sent the tooltip about this block
+        if (ModuleRegistrar.instance().mcc$looking() instanceof Accessor last && last.jade().getPosition().equals(pos))
+            builder.serverData(last.jade().getServerData());
+        return builder.build();
+    }
+
+    /** Has the looked-at block's decorators draw, with the stack Waila took the block for (none for a block it could not name). */
+    static void decorate(BlockAccessor accessor) {
+        ModuleRegistrar reg = ModuleRegistrar.instance();
+        try {
+            Block block = StatesBridge1122.legacyBlock(accessor.getBlockState());
+            var decorators = reg.mcc$decorators(block);
+            if (decorators.isEmpty()) return;
+            Accessor legacy = new Accessor(accessor, block, accessor.getBlockEntity() instanceof Legacy1122BlockEntity be ? be.legacy() : null);
+            ItemStack stack = identify(legacy);
+            if (stack.isEmpty()) return;
+            reg.mcc$looking(legacy);
+            legacyconnector.v1_7_10.mcp.mobius.waila.overlay.DecoratorState.draw(decorators, d -> d.decorateBlock(stack, legacy, reg), (d, e) -> {
+                legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.mcc$reset();
+                org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122.report("a Waila decorator " + d.getClass().getName(), e);
+            });
+        } catch (RuntimeException | LinkageError e) {
+            // a broken legacy provider must not break the frame
+        }
     }
 
     static void registerCommon(IWailaCommonRegistration registration) {
@@ -435,7 +469,8 @@ final class LegacyJade1122 {
 
         @Override
         public Vec3d getRenderingPosition() {
-            var c = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            // from where 1.12 drew the world: the view entity's feet, not the camera
+            var c = org.kylebeep.legacyconnector.v1_12_2.client.WorldFrame1122.origin((float) getPartialFrame());
             var p = jade.getPosition();
             return new Vec3d(p.getX() - c.x, p.getY() - c.y, p.getZ() - c.z);
         }

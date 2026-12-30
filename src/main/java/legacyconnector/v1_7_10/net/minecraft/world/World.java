@@ -1109,7 +1109,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      * past the chunks being decorated).
      */
     private boolean unloaded(int x, int z) {
-        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) return !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4);
+        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
+            return !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4) && org.kylebeep.legacyconnector.core.worldgen.RegionChunks.letGo(region, x >> 4, z >> 4) == null;
+        }
         if (!(lvl() instanceof net.minecraft.server.level.ServerLevel sl) || mcc$chunkReady(sl, x >> 4, z >> 4)) return false;
         if (MCC_LOAD_ON_READ.get() == Boolean.TRUE && sl.getServer().isSameThread() && org.kylebeep.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, x >> 4, z >> 4)) {
             // inside a teleporter's placeInPortal: 1.7.10 loaded (and generated) the chunk a block read touched, which is how a portal search
@@ -1137,7 +1139,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** {@link #mcc$hasChunkAt} for a read that loaded the chunk in 1.7.10; {@code blockExists} and its like only look. */
     private boolean mcc$readable(BlockPos p) {
-        return lvl() instanceof ServerLevel sl ? mcc$readyInTick(sl, p.getX() >> 4, p.getZ() >> 4) : lvl().hasChunkAt(p);
+        return lvl() instanceof ServerLevel sl ? mcc$readyInTick(sl, p.getX() >> 4, p.getZ() >> 4) : mcc$inReach(p);
     }
 
     /** For reads the level itself answers without the chunk (light, height): waits first where a tile entity's own tick waits. */
@@ -1159,7 +1161,16 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** {@code Level.hasChunkAt}, for a server level only true for a chunk that is ready (see {@link #mcc$chunkReady}). */
     private boolean mcc$hasChunkAt(BlockPos p) {
-        return lvl() instanceof ServerLevel sl ? mcc$chunkReady(sl, p.getX() >> 4, p.getZ() >> 4) : lvl().hasChunkAt(p);
+        return lvl() instanceof ServerLevel sl ? mcc$chunkReady(sl, p.getX() >> 4, p.getZ() >> 4) : mcc$inReach(p);
+    }
+
+    /**
+     * Whether a view that is no server level has the chunk to read from. A generation region names chunks it cannot give, and answers a read of one with a
+     * whole crash report (seconds each): a mod's thread that reads a finished region block by block then keeps a save waiting for good.
+     */
+    private boolean mcc$inReach(BlockPos p) {
+        LevelAccessor level = lvl();
+        return level instanceof net.minecraft.server.level.WorldGenRegion region ? org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, p.getX() >> 4, p.getZ() >> 4) : level.hasChunkAt(p);
     }
 
     /**
@@ -1216,9 +1227,13 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      * A block of a server level read from another thread (a world generator holding an entity of the real world, such as
      * Immersive Engineering's village item frames): only a chunk that is fully loaded right now is read. The level itself
      * would wait for the chunk on the server thread, which may be waiting for this very generation (the server hung).
-     * Null when the read happens on the server thread or in a generation region.
+     * Null when the read happens on the server thread or in a generation region that still has its chunk (see {@code RegionChunks.letGo}).
      */
     private BlockState mcc$offThreadState(int x, int y, int z) {
+        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
+            var live = org.kylebeep.legacyconnector.core.worldgen.RegionChunks.letGo(region, x >> 4, z >> 4);
+            return live == null ? null : live.getBlockState(pos(x, y, z));
+        }
         if (!(lvl() instanceof net.minecraft.server.level.ServerLevel sl) || sl.getServer().isSameThread()) return null;
         var chunk = org.kylebeep.legacyconnector.core.ReadyChunks.now(sl, x >> 4, z >> 4);
         return chunk == null ? Blocks.AIR.defaultBlockState() : chunk.getBlockState(pos(x, y, z));
@@ -1683,7 +1698,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
             if (d == net.minecraft.core.Direction.UP) continue;
             BlockPos n = p.relative(d);
-            if (region.hasChunkAt(n) && region.getBlockState(n).isAir()) {
+            if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, n.getX() >> 4, n.getZ() >> 4) && region.getBlockState(n).isAir()) {
                 open = true;
                 break;
             }
@@ -2591,7 +2606,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             var chunk = org.kylebeep.legacyconnector.core.ReadyChunks.now(sl, x >> 4, z >> 4);
             return chunk == null ? null : chunk.getBlockState(p);
         }
-        return mcc$readable(p) ? lvl().getBlockState(p) : null;
+        return mcc$readable(p) ? lvl().getBlockState(p) : mcc$offThreadState(x, y, z);
     }
 
     @Override
