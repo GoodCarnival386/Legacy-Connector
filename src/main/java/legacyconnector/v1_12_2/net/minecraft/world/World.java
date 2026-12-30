@@ -4000,15 +4000,19 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @Deprecated
     public legacyconnector.v1_12_2.net.minecraft.village.VillageCollection villageCollection;
-    private legacyconnector.v1_12_2.net.minecraft.village.VillageCollection mcc$villages;
+    private volatile legacyconnector.v1_12_2.net.minecraft.village.VillageCollection mcc$villages;
 
     /** The world's villages (the modern villages found through their meeting points). */
     public legacyconnector.v1_12_2.net.minecraft.village.VillageCollection getVillageCollection() {
-        if (mcc$villages == null) mcc$villages = mcc$loadVillages();
-        return mcc$villages;
+        var known = mcc$villages;
+        if (known != null) return known;
+        var villages = mcc$loadVillages();
+        // another thread is given empty ones: kept, they would hide the saved ones for as long as this world lives
+        if (mcc$ownThread()) mcc$villages = villages;
+        return villages;
     }
 
-    /** The world's villages as saved with it, or new ones that will be; clients and generation views keep theirs in memory. */
+    /** The world's villages as saved with it, or new ones that will be; a client keeps its own in memory. */
     private legacyconnector.v1_12_2.net.minecraft.village.VillageCollection mcc$loadVillages() {
         if (mcc$full() instanceof ServerLevel s && s.getServer().isSameThread()) {
             var storage = getPerWorldStorage();

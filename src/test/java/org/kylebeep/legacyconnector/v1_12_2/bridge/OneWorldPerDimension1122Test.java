@@ -15,6 +15,7 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
+import legacyconnector.v1_12_2.net.minecraft.village.VillageCollection;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.IWorldGenerator;
 import net.minecraft.server.MinecraftServer;
@@ -281,6 +282,26 @@ class OneWorldPerDimension1122Test {
             }
             assertEquals(new BlockPos(9, 90, 9), other.get(60, TimeUnit.SECONDS));
         }
+    }
+
+    /** The villages saved with a dimension are read on the server thread only; a generator that asks first must not leave the world with empty ones. */
+    @Test
+    void aGeneratorAskingForTheVillagesFirstDoesNotHideTheSavedOnes() throws Exception {
+        var level = region().getLevel();
+        World world = WorldBridge1122.wrap(level);
+        var storage = new legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage((legacyconnector.v1_12_2.net.minecraft.world.storage.ISaveHandler) null);
+        var saved = new VillageCollection(world);
+        storage.setData(VillageCollection.fileNameForProvider(World.mcc$get$provider(world)), saved);
+        World.mcc$set$perWorldStorage(world, storage);
+        assertNotSame(saved, world.getVillageCollection(), "this thread is not the server's");
+        try (var pool = Executors.newFixedThreadPool(1)) {
+            var server = pool.submit(() -> {
+                Allocated.set(level.getServer(), MinecraftServer.class, "serverThread", Thread.currentThread());
+                return world.getVillageCollection();
+            });
+            assertSame(saved, server.get(60, TimeUnit.SECONDS));
+        }
+        assertSame(saved, world.getVillageCollection(), "from then on every thread has them");
     }
 
     /** The mobs generators spawn stand in the lists of the dimension's world until their chunk joins the level; those of a chunk that never does go in the end. */
