@@ -535,9 +535,9 @@ public final class DataConverter1201 {
             }
             if (np.contains("/tags/") && root.isJsonObject()) booleanTagRequired(root.getAsJsonObject(), c);
             generic(root, c, false);
-            // a mod's additions to a vanilla tag: one entry that names a missing object (an optional block of another mod, a
-            // block the layer does not register) fails the tag's WHOLE merged list in 1.21.1, which takes the vanilla entries with it
-            if (root.isJsonObject() && np.startsWith("data/minecraft/tags/")) optionalTagEntries(root.getAsJsonObject(), c);
+            // a mod's additions to a tag others share (vanilla's, the conventional c: ones, NeoForge's): one entry that names a missing object (an optional block of another mod, a
+            // block the layer does not register) fails the tag's WHOLE merged list in 1.21.1, which takes the entries of the game, NeoForge and other mods with it
+            if (root.isJsonObject() && (np.startsWith("data/minecraft/tags/") || np.startsWith("data/c/tags/") || np.startsWith("data/neoforge/tags/"))) optionalTagEntries(root.getAsJsonObject(), c);
             outs.add(new Out(np, bytes(root)));
         }
         c.flush(stats);
