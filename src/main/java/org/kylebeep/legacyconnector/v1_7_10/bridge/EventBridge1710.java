@@ -727,23 +727,17 @@ public final class EventBridge1710 {
             forge().post(legacy);
             if (legacy.getResult() == Event.Result.ALLOW) e.setSize(legacy.maxPackSize);
         });
-        // 1.21's bow zoom (vanilla gives it to its own bow only): a legacy bow narrows the view while drawn, by vanilla's formula
-        gameBus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.client.event.ComputeFovModifierEvent e) -> {
-            var p = e.getPlayer();
-            if (!p.isUsingItem() || !(p.getUseItem().getItem() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyItemAdapter adapter)
-                    || !(adapter.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBow)) return;
-            float drawn = p.getTicksUsingItem() / 20.0F;
-            drawn = drawn > 1.0F ? 1.0F : drawn * drawn;
-            e.setNewFovModifier(e.getNewFovModifier() * (1.0F - drawn * 0.15F));
-        });
-        // the value so far, not getFovModifier(): that one lacks the player's "FOV Effects" setting, the bow zoom above and what other mods changed, and
-        // writing it back dropped all three as soon as one legacy mod listened
+        // the value so far, not getFovModifier(): that one lacks the player's "FOV Effects" setting and what other mods changed, and writing it back
+        // dropped both as soon as one legacy mod listened
         gameBus.addListener((net.neoforged.neoforge.client.event.ComputeFovModifierEvent e) -> {
-            if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.FOVUpdateEvent.class)) return;
-            if (!(player(e.getPlayer()) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP)) return;
-            var legacy = new legacyconnector.v1_7_10.net.minecraftforge.client.event.FOVUpdateEvent(player(e.getPlayer()) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP sp ? sp : null, e.getNewFovModifier());
-            forge().post(legacy);
-            if (Float.isFinite(legacy.newfov)) e.setNewFovModifier(legacy.newfov);
+            float before = e.getNewFovModifier();
+            if (wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.FOVUpdateEvent.class)
+                    && player(e.getPlayer()) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP sp) {
+                var legacy = new legacyconnector.v1_7_10.net.minecraftforge.client.event.FOVUpdateEvent(sp, before);
+                forge().post(legacy);
+                if (Float.isFinite(legacy.newfov)) e.setNewFovModifier(legacy.newfov);
+            }
+            org.kylebeep.legacyconnector.client.OldBowZoom.after1710(e, before);
         });
         // a mod dimension's generator belongs to the level that loads with it (two levels of one id: the named key and the old dim_<id>),
         // bound before the mods' WorldEvent.Load
