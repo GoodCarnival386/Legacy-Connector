@@ -157,12 +157,9 @@ public class FontRenderer implements IResourceManagerReloadListener {
     public static void mcc$registerGameFont() {
         if (mcc$gameFontRegistered) return;
         mcc$gameFontRegistered = true;
-        var game = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
-        FontRenderer runes = game.mcc$makeGalacticFont();
-        if (game.getResourceManager() instanceof legacyconnector.v1_7_10.net.minecraft.client.resources.IReloadableResourceManager reloadable) {
+        var manager = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getResourceManager();
+        if (manager instanceof legacyconnector.v1_7_10.net.minecraft.client.resources.IReloadableResourceManager reloadable)
             reloadable.registerReloadListener(INSTANCE);
-            if (runes != null && runes != INSTANCE) reloadable.registerReloadListener(runes);
-        }
     }
 
     private static boolean mcc$gameFontRegistered;

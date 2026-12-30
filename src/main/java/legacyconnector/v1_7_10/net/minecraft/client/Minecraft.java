@@ -85,15 +85,7 @@ public class Minecraft {
     public legacyconnector.v1_7_10.net.minecraft.client.multiplayer.PlayerControllerMP playerController = new legacyconnector.v1_7_10.net.minecraft.client.multiplayer.PlayerControllerMP();
     public legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderGlobal renderGlobal = new legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderGlobal();
     public FontRenderer fontRenderer = FontRenderer.INSTANCE;
-    /** The enchanting table's alphabet: a renderer on the game's own rune sheet, made by {@link #mcc$makeGalacticFont} (mods write hidden names with it). */
     public FontRenderer standardGalacticFontRenderer = FontRenderer.INSTANCE;
-
-    /** Where 1.7.10's startGame made it, after the mods' preInit; one that a mod has put there stays. */
-    public FontRenderer mcc$makeGalacticFont() {
-        if (standardGalacticFontRenderer == FontRenderer.INSTANCE) standardGalacticFontRenderer = new FontRenderer(mcc$get$gameSettings(this),
-                new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/font/ascii_sga.png"), TextureManager.INSTANCE, false);
-        return standardGalacticFontRenderer;
-    }
     public final legacyconnector.v1_7_10.net.minecraft.profiler.Profiler mcProfiler = legacyconnector.v1_7_10.net.minecraft.profiler.Profiler.INSTANCE;
     public final legacyconnector.v1_7_10.net.minecraft.client.particle.EffectRenderer effectRenderer =
             new legacyconnector.v1_7_10.net.minecraft.client.particle.EffectRenderer(null, TextureManager.INSTANCE);
