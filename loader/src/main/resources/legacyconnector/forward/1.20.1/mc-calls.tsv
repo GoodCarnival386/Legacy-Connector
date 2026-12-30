@@ -273,7 +273,6 @@ net/minecraft/world/entity/SpawnPlacements	register	(Lnet/minecraft/world/entity
 net/minecraft/client/gui/screens/MenuScreens	register	(Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/client/gui/screens/MenuScreens$ScreenConstructor;)V	ClientCompat	registerMenuScreen
 # --- ATM 9 run: ApiCompat / ApiCompatClient helpers (registry-aware NBT, NbtIo paths, hooks that moved) ---
 net/minecraft/world/item/ItemStack	serializeNBT	()Lnet/minecraft/nbt/CompoundTag;	ApiCompat	serializeNBT	-
-net/minecraft/core/particles/SimpleParticleType	codec	()Lcom/mojang/serialization/Codec;	ApiCompat	simpleParticleCodec	-
 net/minecraft/world/level/block/entity/BlockEntity	saveWithoutMetadata	()Lnet/minecraft/nbt/CompoundTag;	ApiCompat	saveWithoutMetadata	-
 com/mojang/serialization/DataResult	getOrThrow	(ZLjava/util/function/Consumer;)Ljava/lang/Object;	ApiCompat	getOrThrow	-
 net/minecraft/nbt/NbtIo	readCompressed	(Ljava/io/InputStream;)Lnet/minecraft/nbt/CompoundTag;	ApiCompat	readCompressed	-
@@ -3296,3 +3295,23 @@ net/neoforged/neoforge/fluids/FluidStack	<init>	(Lnet/minecraft/world/level/mate
 # The brand: Forge's own answers, which mods compare with the loaders they know.
 net/minecraft/client/ClientBrandRetriever	getClientModName	()Ljava/lang/String;	Brand1201	client	-
 net/minecraft/server/MinecraftServer	getServerModName	()Ljava/lang/String;	Brand1201	server	-
+# super calls of the four skin getters answer the game's own skin, not the override again
+net/minecraft/client/player/AbstractClientPlayer	getSkinTextureLocation	()Lnet/minecraft/resources/ResourceLocation;@special	LegacyPlayerSkin1201	gameTexture	(Lnet/minecraft/client/player/AbstractClientPlayer;)Lnet/minecraft/resources/ResourceLocation;
+net/minecraft/client/player/AbstractClientPlayer	getCloakTextureLocation	()Lnet/minecraft/resources/ResourceLocation;@special	LegacyPlayerSkin1201	gameCloak	(Lnet/minecraft/client/player/AbstractClientPlayer;)Lnet/minecraft/resources/ResourceLocation;
+net/minecraft/client/player/AbstractClientPlayer	isCapeLoaded	()Z@special	LegacyPlayerSkin1201	gameCapeLoaded	(Lnet/minecraft/client/player/AbstractClientPlayer;)Z
+net/minecraft/client/player/AbstractClientPlayer	getModelName	()Ljava/lang/String;@special	LegacyPlayerSkin1201	gameModelName	(Lnet/minecraft/client/player/AbstractClientPlayer;)Ljava/lang/String;
+# AdvancedLootInfo gap: EntitySubPredicate.type()/serializeCustomData() (1.21.1 has codec() only)
+net/minecraft/advancements/critereon/EntitySubPredicate	type	()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEntitySubPredicate1201$Type;	EntitySubPredicateCompat1201	type	-
+net/minecraft/advancements/critereon/EntitySubPredicate	serializeCustomData	()Lcom/google/gson/JsonObject;	EntitySubPredicateCompat1201	serializeCustomData	-
+# IGlobalLootModifier.codec() is a MapCodec in 1.21.1; a caller of the 1.20.1 Codec form
+net/neoforged/neoforge/common/loot/IGlobalLootModifier	codec	()Lcom/mojang/serialization/Codec;	LootGaps1201	modifierCodec	-
+# SimpleParticleType.codec() is a MapCodec in 1.21.1 (a delegating particle type calls it)
+net/minecraft/core/particles/ParticleType	codec	()Lcom/mojang/serialization/Codec;	LootGaps1201	particleCodec	-
+# 1.20.1's buildSkyDisc also set the position shader
+net/minecraft/client/renderer/LevelRenderer	buildSkyDisc	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;F)Lcom/mojang/blaze3d/vertex/MeshData;	SkyGaps1201	buildSkyDisc	-
+# LightningBoltPredicate record accessors (class renamed, see mc-classes)
+net/minecraft/advancements/critereon/LightningBoltPredicate	$get$blocksSetOnFire	()Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;	LootGaps1201	blocksSetOnFire	-
+net/minecraft/advancements/critereon/LightningBoltPredicate	$get$entityStruck	()Lnet/minecraft/advancements/critereon/EntityPredicate;	LootGaps1201	entityStruck	-
+net/minecraft/world/level/storage/loot/functions/SequenceFunction	$get$functions	()[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;	LootGaps1201	functions	-
+# super.codec() of a SimpleParticleType subclass: the game's own unit codec, not the override again
+net/minecraft/core/particles/SimpleParticleType	codec	()Lcom/mojang/serialization/Codec;@special	LootGaps1201	simpleParticleCodec	-

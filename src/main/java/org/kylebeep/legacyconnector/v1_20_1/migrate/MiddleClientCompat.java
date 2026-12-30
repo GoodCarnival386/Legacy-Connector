@@ -38,6 +38,17 @@ public final class MiddleClientCompat {
     }
     private MiddleClientCompat() {}
 
+    /** A mod's override of {@code ClientPacketListener.registryAccess()} answers a plain {@code RegistryAccess}; 1.21.1 declares the frozen one. */
+    public static net.minecraft.core.RegistryAccess.Frozen frozen(net.minecraft.core.RegistryAccess access) {
+        if (access == null || access instanceof net.minecraft.core.RegistryAccess.Frozen) return (net.minecraft.core.RegistryAccess.Frozen) access;
+        class View extends net.minecraft.core.RegistryAccess.ImmutableRegistryAccess implements net.minecraft.core.RegistryAccess.Frozen {
+            View() {
+                super(access.registries());
+            }
+        }
+        return new View();
+    }
+
     // ------------------------------------------------------------------ player skins (PlayerSkin record)
 
     public static ResourceLocation getSkinLocation(PlayerInfo info) {

@@ -49,10 +49,14 @@ class OwnSkyRowsTest implements Opcodes {
         assertEquals(RENDERER + "." + name + desc, last.owner + "." + last.name + last.desc);
     }
 
+    /** 1.20.1's buildSkyDisc set the position shader: a helper does that and then calls the game's on the builder's tesselator. */
     @Test
     void theSkyDisc() {
-        drawsOnTheTesselator(migrated(new MethodInsnNode(INVOKESTATIC, RENDERER, "buildSkyDisc", "(L" + BUILDER + ";F)" + MESH, false),
-                new VarInsnNode(ALOAD, 1), new VarInsnNode(FLOAD, 2)), "buildSkyDisc", "(Lcom/mojang/blaze3d/vertex/Tesselator;F)" + MESH);
+        List<MethodInsnNode> calls = migrated(new MethodInsnNode(INVOKESTATIC, RENDERER, "buildSkyDisc", "(L" + BUILDER + ";F)" + MESH, false),
+                new VarInsnNode(ALOAD, 1), new VarInsnNode(FLOAD, 2));
+        MethodInsnNode last = calls.get(calls.size() - 1);
+        assertEquals("org/kylebeep/legacyconnector/v1_20_1/migrate/SkyGaps1201.buildSkyDisc(L" + BUILDER + ";F)" + MESH,
+                last.owner + "." + last.name + last.desc);
     }
 
     @Test

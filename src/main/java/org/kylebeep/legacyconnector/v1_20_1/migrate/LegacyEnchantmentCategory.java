@@ -18,20 +18,90 @@ import net.minecraft.world.item.TridentItem;
  * added with Fabric-ASM is appended when the class is first used.
  */
 public enum LegacyEnchantmentCategory {
-    ARMOR(i -> i instanceof ArmorItem),
-    ARMOR_FEET(i -> i instanceof ArmorItem a && a.getType() == ArmorItem.Type.BOOTS),
-    ARMOR_LEGS(i -> i instanceof ArmorItem a && a.getType() == ArmorItem.Type.LEGGINGS),
-    ARMOR_CHEST(i -> i instanceof ArmorItem a && a.getType() == ArmorItem.Type.CHESTPLATE),
-    ARMOR_HEAD(i -> i instanceof ArmorItem a && a.getType() == ArmorItem.Type.HELMET),
-    WEAPON(i -> i instanceof SwordItem),
-    DIGGER(i -> i instanceof DiggerItem),
-    FISHING_ROD(i -> i instanceof FishingRodItem),
-    TRIDENT(i -> i instanceof TridentItem),
-    BREAKABLE(i -> damageable(i)),
-    BOW(i -> i instanceof BowItem),
-    WEARABLE(i -> wearable(i)),
-    CROSSBOW(i -> i instanceof CrossbowItem),
-    VANISHABLE(i -> damageable(i) || wearable(i));
+    ARMOR {
+        @Override
+        public boolean canEnchant(Item i) {
+            return i instanceof ArmorItem;
+        }
+    },
+    ARMOR_FEET {
+        @Override
+        public boolean canEnchant(Item i) {
+            return i instanceof ArmorItem a && a.getType() == ArmorItem.Type.BOOTS;
+        }
+    },
+    ARMOR_LEGS {
+        @Override
+        public boolean canEnchant(Item i) {
+            return i instanceof ArmorItem a && a.getType() == ArmorItem.Type.LEGGINGS;
+        }
+    },
+    ARMOR_CHEST {
+        @Override
+        public boolean canEnchant(Item i) {
+            return i instanceof ArmorItem a && a.getType() == ArmorItem.Type.CHESTPLATE;
+        }
+    },
+    ARMOR_HEAD {
+        @Override
+        public boolean canEnchant(Item i) {
+            return i instanceof ArmorItem a && a.getType() == ArmorItem.Type.HELMET;
+        }
+    },
+    WEAPON {
+        @Override
+        public boolean canEnchant(Item i) {
+            return i instanceof SwordItem;
+        }
+    },
+    DIGGER {
+        @Override
+        public boolean canEnchant(Item i) {
+            return i instanceof DiggerItem;
+        }
+    },
+    FISHING_ROD {
+        @Override
+        public boolean canEnchant(Item i) {
+            return i instanceof FishingRodItem;
+        }
+    },
+    TRIDENT {
+        @Override
+        public boolean canEnchant(Item i) {
+            return i instanceof TridentItem;
+        }
+    },
+    BREAKABLE {
+        @Override
+        public boolean canEnchant(Item i) {
+            return damageable(i);
+        }
+    },
+    BOW {
+        @Override
+        public boolean canEnchant(Item i) {
+            return i instanceof BowItem;
+        }
+    },
+    WEARABLE {
+        @Override
+        public boolean canEnchant(Item i) {
+            return wearable(i);
+        }
+    },
+    CROSSBOW {
+        @Override
+        public boolean canEnchant(Item i) {
+            return i instanceof CrossbowItem;
+        }
+    },
+    VANISHABLE {
+        @Override
+        public boolean canEnchant(Item i) {
+            return damageable(i) || wearable(i);
+        }
+    };
 
     static {
         org.kylebeep.legacyconnector.fabric.v1_20_1.GoneEnums.Stand.categories();
@@ -42,6 +112,15 @@ public enum LegacyEnchantmentCategory {
 
     private final Predicate<Item> delegate;
 
+    /**
+     * A built-in category: its body answers. Each is a class of its own ({@code $1} to {@code $14}), in 1.20.1's order, as 1.20.1's were: a mod's mixin
+     * into one category names that class.
+     */
+    LegacyEnchantmentCategory() {
+        this.delegate = null;
+    }
+
+    /** A category {@link #create} adds. */
     LegacyEnchantmentCategory(Predicate<Item> delegate) {
         this.delegate = delegate;
     }
