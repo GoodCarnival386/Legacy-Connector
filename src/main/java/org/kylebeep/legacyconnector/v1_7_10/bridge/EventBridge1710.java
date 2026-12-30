@@ -1934,14 +1934,8 @@ public final class EventBridge1710 {
             // the legacy armor rule wore these out in ApplyArmor
             if (org.kylebeep.legacyconnector.core.LegacyConfig.legacyArmor() && ((legacyconnector.v1_7_10.net.minecraft.item.ItemArmor) adapter.legacyItem()).damageReduceAmount > 0) continue;
             if (source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE) && stack.has(net.minecraft.core.component.DataComponents.FIRE_RESISTANT)) continue;
-            stack.hurtAndBreak(amount, player, slot); // all of it: OwnWear1710.left keeps the per-point loops short
+            stack.hurtAndBreak(amount, player, slot); // all of it: LargeHits.left keeps the per-point loops short
         }
-    }
-
-    /** At most the wear that can still matter: enough to break the stack even if Unbreaking spared every point it could (per-point loops stay short). */
-    public static int cappedWear(net.minecraft.world.item.ItemStack stack, int amount) {
-        long left = (long) stack.getMaxDamage() - stack.getDamageValue() + 1;
-        return (int) Math.max(1, Math.min(amount, left * 4));
     }
 
     /** Applies the {@code ISpecialArmor} pieces a living entity wears to incoming damage (1.7.10 slots: 0 boots .. 3 helmet). */

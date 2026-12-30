@@ -520,9 +520,9 @@ public final class CoremodSitesWorld {
         var holder = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
                 .get(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING).orElse(null);
         int unbreaking = holder == null ? 0 : stack.getEnchantmentLevel(holder);
-        // 1.7.10 asked only while the level was above zero; and never for more points than OwnWear1710.POINTS (huge hits ran this billions of times), the rest fares as those did
+        // 1.7.10 asked only while the level was above zero; and never for more points than LargeHits.POINTS (huge hits ran this billions of times), the rest fares as those did
         if (unbreaking <= 0) return -1;
-        int points = Math.min(damage, org.kylebeep.legacyconnector.v1_7_10.adapter.OwnWear1710.POINTS);
+        int points = Math.min(damage, org.kylebeep.legacyconnector.core.LargeHits.POINTS);
         Object legacy = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
         java.util.Random random = new java.util.Random(level.getRandom().nextLong());
         int left = 0;
@@ -532,7 +532,7 @@ public final class CoremodSitesWorld {
             if (!spared) left++;
         }
         int asked = left;
-        return org.kylebeep.legacyconnector.v1_7_10.adapter.OwnWear1710.left(damage, n -> asked);
+        return org.kylebeep.legacyconnector.core.LargeHits.left(damage, n -> asked);
     }
 
     /**

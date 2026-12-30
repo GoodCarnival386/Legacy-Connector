@@ -15,7 +15,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.component.CustomData;
-import org.kylebeep.legacyconnector.v1_7_10.adapter.OwnWear1710;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.ComponentCarrier;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.EnchantmentTags;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge;
@@ -517,7 +516,7 @@ public final class ItemStack {
             int unbreaking = legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(
                     legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.unbreaking.effectId, this);
             if (unbreaking > 0) {
-                amount = OwnWear1710.left(amount, points -> {
+                amount = org.kylebeep.legacyconnector.core.LargeHits.left(amount, points -> {
                     int taken = 0;
                     for (int i = 0; i < points; i++) {
                         if (!org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.sparesPoint(this, unbreaking, random)) taken++;

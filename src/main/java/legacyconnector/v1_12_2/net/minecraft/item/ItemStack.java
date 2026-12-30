@@ -836,7 +836,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             int unbreaking = legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(
                     legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.getEnchantmentByLocation("unbreaking"), this);
             // a huge hit (an instant-kill source through ISpecialArmor) would roll billions of times
-            if (unbreaking > 0) amount = org.kylebeep.legacyconnector.v1_12_2.adapter.OwnWear1122.left(amount, points -> {
+            if (unbreaking > 0) amount = org.kylebeep.legacyconnector.core.LargeHits.left(amount, points -> {
                 int left = points;
                 for (int i = 0; i < points; i++) {
                     if (legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentDurability.negateDamage(this, unbreaking, random)) left--;

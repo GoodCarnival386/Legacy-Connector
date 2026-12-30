@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.v1_7_10.adapter;
 import java.util.function.IntUnaryOperator;
 import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
+import org.kylebeep.legacyconnector.core.LargeHits;
 import org.kylebeep.legacyconnector.core.degraded.LegacyCall;
 import org.kylebeep.legacyconnector.util.OwnMethods;
 
@@ -13,9 +14,6 @@ import org.kylebeep.legacyconnector.util.OwnMethods;
  * touched. It never asked a class with a {@code getDamage} or {@code setDamage} of its own, and took nothing from an item whose maximum only the stack knows.
  */
 public final class OwnWear1710 {
-    /** The points of a hit that Unbreaking is asked about one by one. */
-    public static final int POINTS = 1 << 16;
-
     private static final int BROKE = Integer.MAX_VALUE, STAYS = Integer.MIN_VALUE;
 
     private static final ClassValue<Boolean> OWN = new ClassValue<>() {
@@ -38,20 +36,10 @@ public final class OwnWear1710 {
         return legacy != null && OWN.get(legacy.getClass());
     }
 
-    /**
-     * What Unbreaking leaves of a hit. It rolls for every point, billions of times for a hit meant to destroy anything ({@code Integer.MAX_VALUE}): of a
-     * larger hit it rolls for {@link #POINTS}, and the rest fares as those did.
-     */
-    public static int left(int amount, IntUnaryOperator unbreaking) {
-        if (amount <= POINTS) return unbreaking.applyAsInt(amount);
-        long left = unbreaking.applyAsInt(POINTS);
-        return (int) Math.min(Integer.MAX_VALUE, amount * left / POINTS);
-    }
-
-    /** {@link #left} for a stack in {@code hurtAndBreak}, which adds the damage a hosted item has: never more than that sum can hold. */
+    /** {@link LargeHits#left} for a stack in {@code hurtAndBreak}, which adds the damage a hosted item has: never more than that sum can hold. */
     public static int left(net.minecraft.world.item.ItemStack stack, int amount, IntUnaryOperator unbreaking) {
         if (!(stack.getItem() instanceof LegacyItemHolder)) return unbreaking.applyAsInt(amount);
-        return Math.min(left(amount, unbreaking), Integer.MAX_VALUE - Math.max(0, damage(stack, stack.getDamageValue())));
+        return Math.min(LargeHits.left(amount, unbreaking), Integer.MAX_VALUE - Math.max(0, damage(stack, stack.getDamageValue())));
     }
 
     /** The 1.7.10 stack to wear in place of the modern one, or null where the game's own wear does the same (or nothing wears the stack). */

@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.v1_12_2.adapter;
 
 import java.util.function.IntUnaryOperator;
 import net.minecraft.world.item.ItemStack;
+import org.kylebeep.legacyconnector.core.LargeHits;
 
 /**
  * A hosted item whose class may answer {@code getMaxDamage(stack)}, {@code getDamage} or {@code setDamage} itself. 1.12.2's {@code attemptDamageItem} set the damage, read it again and
@@ -27,23 +28,10 @@ public interface OwnWear1122 {
         return stack.getItem() instanceof OwnWear1122 item && item.mcc$damageable(stack);
     }
 
-    /** The points of a hit that enchantments are asked about one by one. */
-    int POINTS = 1 << 16;
-
-    /**
-     * What enchantments leave of a hit. They roll for every point, billions of times for a hit meant to destroy anything ({@code Integer.MAX_VALUE}):
-     * of a larger hit they roll for {@link #POINTS}, and the rest fares as those did.
-     */
-    static int left(int amount, IntUnaryOperator enchantments) {
-        if (amount <= POINTS) return enchantments.applyAsInt(amount);
-        long left = enchantments.applyAsInt(POINTS);
-        return (int) Math.min(Integer.MAX_VALUE, amount * left / POINTS);
-    }
-
-    /** {@link #left} for a hosted item's stack in {@code ItemStack.hurtAndBreak}, which adds the damage it has: never more than that sum can hold. */
+    /** {@link LargeHits#left} for a hosted item's stack in {@code ItemStack.hurtAndBreak}, which adds the damage it has: never more than that sum can hold. */
     static int left(ItemStack stack, int amount, IntUnaryOperator enchantments) {
         if (!(stack.getItem() instanceof OwnWear1122)) return enchantments.applyAsInt(amount);
-        return Math.min(left(amount, enchantments), Integer.MAX_VALUE - Math.max(0, stack.getDamageValue()));
+        return Math.min(LargeHits.left(amount, enchantments), Integer.MAX_VALUE - Math.max(0, stack.getDamageValue()));
     }
 
     /**
@@ -51,10 +39,10 @@ public interface OwnWear1122 {
      * enchantments roll for every point, a very large hit is cut to one that still breaks the stack for certain.
      */
     static int hit(ItemStack stack, int amount) {
-        if (amount <= POINTS || stack.getItem() instanceof OwnWear1122) return amount;
+        if (amount <= LargeHits.POINTS || stack.getItem() instanceof OwnWear1122) return amount;
         int level = 0;
         for (var e : stack.getTagEnchantments().entrySet()) level = Math.max(level, e.getIntValue());
         long needed = Math.max(0L, (long) stack.getMaxDamage() - stack.getDamageValue());
-        return (int) Math.min(amount, Math.max(POINTS, (needed * 4 + 64) * (level + 1L)));
+        return (int) Math.min(amount, Math.max(LargeHits.POINTS, (needed * 4 + 64) * (level + 1L)));
     }
 }
