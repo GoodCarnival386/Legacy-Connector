@@ -25,20 +25,28 @@ public final class BridgeHelpers {
 
     // ------------------------------------------------------------------ block interaction
 
-    /** The result of the mod's {@code Block.use} as the result of {@code useItemOn}: a pass lets vanilla try the empty-hand interaction. */
     /** The registry provider of the running level, for a call of a library method that gained a {@code HolderLookup.Provider} parameter (the argument is ignored). */
     public static HolderLookup.Provider providerFor(net.minecraft.nbt.CompoundTag ignored) {
         return MigrateContext.provider();
     }
 
+    /** A {@code super.use(...)} whose class is not known was answered with a pass, so the game itself still has to ask the parent class. */
+    private static final ThreadLocal<Boolean> PARENT_NOT_ASKED = new ThreadLocal<>();
+
+    /**
+     * The result of the mod's {@code Block.use} as the result of {@code useItemOn}. A pass ends the block's turn: 1.20.1 asked the parent class only when the
+     * mod did ({@link #superUse}).
+     */
     public static ItemInteractionResult toItemResult(InteractionResult r) {
+        boolean ask = PARENT_NOT_ASKED.get() != null;
+        if (ask) PARENT_NOT_ASKED.remove();
         if (r == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         return switch (r) {
             case SUCCESS -> ItemInteractionResult.SUCCESS;
             case CONSUME -> ItemInteractionResult.CONSUME;
             case CONSUME_PARTIAL -> ItemInteractionResult.CONSUME_PARTIAL;
             case FAIL -> ItemInteractionResult.FAIL;
-            default -> ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            default -> ask ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         };
     }
 
@@ -74,17 +82,58 @@ public final class BridgeHelpers {
         return state.useWithoutItem(level, player, hit);
     }
 
-    /** {@code super.use(...)} of a block whose parent is Minecraft's: the base block does nothing. */
+    private static final String USE = "use(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;"
+            + "Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)"
+            + "Lnet/minecraft/world/InteractionResult;";
+
+    /** {@code super.use(...)} of a block whose parent is Minecraft's: a chest opens, a lever flips, the base block does nothing. */
     public static InteractionResult superUse(Object block, BlockState state, Level level, net.minecraft.core.BlockPos pos, Player player, InteractionHand hand,
                                              BlockHitResult hit) {
-        return InteractionResult.PASS;
+        String caller = SuperCalls.consume(block, USE);
+        if (caller == null) {
+            PARENT_NOT_ASKED.set(Boolean.TRUE);
+            return InteractionResult.PASS;
+        }
+        try {
+            ItemStack stack = player == null ? ItemStack.EMPTY : player.getItemInHand(hand);
+            ItemInteractionResult item = (ItemInteractionResult) SuperCalls.superMethod(block, caller, "useItemOn",
+                    java.lang.invoke.MethodType.methodType(ItemInteractionResult.class, ItemStack.class, BlockState.class, Level.class,
+                            net.minecraft.core.BlockPos.class, Player.class, InteractionHand.class, BlockHitResult.class))
+                    .invoke(stack, state, level, pos, player, hand, hit);
+            if (item != ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) return item.result();
+            return (InteractionResult) SuperCalls.superMethod(block, caller, "useWithoutItem",
+                    java.lang.invoke.MethodType.methodType(InteractionResult.class, BlockState.class, Level.class, net.minecraft.core.BlockPos.class,
+                            Player.class, BlockHitResult.class)).invoke(state, level, pos, player, hit);
+        } catch (Throwable t) {
+            throw SuperCalls.unchecked(t);
+        }
     }
 
     // ------------------------------------------------------------------ tooltips
 
-    /** {@code super.appendHoverText(...)} of an item whose parent is Minecraft's: nothing to add (1.21.1's own tooltips come from components). */
+    private static final String ITEM_TEXT = "appendHoverText(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;"
+            + "Lnet/minecraft/world/item/TooltipFlag;)V";
+    private static final String BLOCK_TEXT = "appendHoverText(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/BlockGetter;Ljava/util/List;"
+            + "Lnet/minecraft/world/item/TooltipFlag;)V";
+
+    /** The lines the parent class of the mod's item or block adds (a block item those of its block, a crossbow its loaded arrow). */
+    private static void parentText(Object self, String key, ItemStack stack, Level level, java.util.List<net.minecraft.network.chat.Component> lines,
+            net.minecraft.world.item.TooltipFlag flag) {
+        String caller = SuperCalls.consume(self, key);
+        if (caller == null) return;
+        try {
+            SuperCalls.superMethod(self, caller, "appendHoverText", java.lang.invoke.MethodType.methodType(void.class, ItemStack.class, Item.TooltipContext.class,
+                    java.util.List.class, net.minecraft.world.item.TooltipFlag.class)).invoke(stack, Item.TooltipContext.of(level), lines, flag);
+        } catch (Throwable t) {
+            throw SuperCalls.unchecked(t);
+        }
+    }
+
+    /** {@code super.appendHoverText(...)} of an item whose parent is Minecraft's. */
     public static void superAppendHoverText(Object item, ItemStack stack, Level level, java.util.List<net.minecraft.network.chat.Component> lines,
-                                            net.minecraft.world.item.TooltipFlag flag) {}
+                                            net.minecraft.world.item.TooltipFlag flag) {
+        parentText(item, ITEM_TEXT, stack, level, lines, flag);
+    }
 
     public static net.minecraft.world.level.BlockGetter tooltipGetter(Item.TooltipContext ctx) {
         return ctx == null ? null : ctx.level();
@@ -256,9 +305,11 @@ public final class BridgeHelpers {
         return be.saveWithFullMetadata(MigrateContext.provider());
     }
 
-    /** {@code super.appendHoverText(..)} of a block whose parent is Minecraft's: nothing to add. */
+    /** {@code super.appendHoverText(..)} of a block whose parent is Minecraft's. */
     public static void superAppendHoverText(Object block, ItemStack stack, net.minecraft.world.level.BlockGetter level, java.util.List<net.minecraft.network.chat.Component> lines,
-                                            net.minecraft.world.item.TooltipFlag flag) {}
+                                            net.minecraft.world.item.TooltipFlag flag) {
+        parentText(block, BLOCK_TEXT, stack, level instanceof Level l ? l : null, lines, flag);
+    }
 
     /** {@code LootContext.getResolver().getLootTable(id)}. */
     public static net.minecraft.world.level.storage.loot.LootTable lootTable(net.minecraft.core.HolderGetter.Provider provider, net.minecraft.resources.ResourceLocation id) {

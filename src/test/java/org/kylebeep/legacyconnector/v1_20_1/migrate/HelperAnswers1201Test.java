@@ -1,0 +1,273 @@
+package org.kylebeep.legacyconnector.v1_20_1.migrate;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.Allocated;
+import org.kylebeep.legacyconnector.v1_16_5.migrate.BlockEntity1165;
+
+/** What the helpers behind a 1.20.1 mod's calls answer, against 1.20.1's own methods. */
+class HelperAnswers1201Test {
+    private static final String BLOCK_STATE = "Lnet/minecraft/world/level/block/state/BlockState;";
+    private static final String USE = "use(" + BLOCK_STATE + "Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;"
+            + "Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;";
+
+    @BeforeAll
+    static void boot() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.living();
+    }
+
+    // ------------------------------------------------------------------ blocks
+
+    /** Stands for a chest of the game. */
+    public static class Parent extends Block {
+        int opened;
+
+        public Parent() {
+            super(null);
+        }
+
+        @Override
+        protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+            opened++;
+            return InteractionResult.CONSUME;
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            lines.add(Component.literal("parent"));
+        }
+    }
+
+    /** A mod's block as the loader leaves it: the bridge calls {@code use}, and {@code super.use} is a marked helper call. */
+    public static class Child extends Parent {
+        boolean asksParent;
+        boolean marked = true;
+
+        public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+            if (!asksParent) return InteractionResult.PASS;
+            if (marked) SuperCalls.enter(this, USE, Child.class.getName().replace('.', '/'));
+            try {
+                return BridgeHelpers.superUse(this, state, level, pos, player, hand, hit);
+            } finally {
+                SuperCalls.exit();
+            }
+        }
+
+        @Override
+        protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+            return BridgeHelpers.toItemResult(use(state, level, pos, player, hand, hit));
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            SuperCalls.enter(this, "appendHoverText(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/BlockGetter;Ljava/util/List;"
+                    + "Lnet/minecraft/world/item/TooltipFlag;)V", Child.class.getName().replace('.', '/'));
+            BridgeHelpers.superAppendHoverText(this, stack, (net.minecraft.world.level.BlockGetter) null, lines, flag);
+            SuperCalls.exit();
+            lines.add(Component.literal("child"));
+        }
+    }
+
+    private static Child block(boolean asksParent, boolean marked) throws Exception {
+        Child b = Allocated.of(Child.class);
+        b.asksParent = asksParent;
+        b.marked = marked;
+        return b;
+    }
+
+    private static InteractionResult click(Block block) {
+        return BlockCalls1201.use(block, null, null, BlockPos.ZERO, null, InteractionHand.MAIN_HAND, null);
+    }
+
+    @Test
+    void aClickPassedToAnotherBlockReachesIt() throws Exception {
+        Parent chest = Allocated.of(Parent.class);
+        assertEquals(InteractionResult.CONSUME, click(chest));
+        assertEquals(1, chest.opened);
+    }
+
+    @Test
+    void theParentClassIsAskedWhenTheModAsksIt() throws Exception {
+        Child asks = block(true, true);
+        assertEquals(InteractionResult.CONSUME, asks.use(null, null, BlockPos.ZERO, null, InteractionHand.MAIN_HAND, null));
+        assertEquals(1, asks.opened);
+        Child silent = block(false, true);
+        assertEquals(InteractionResult.PASS, click(silent));
+        assertEquals(0, silent.opened);
+    }
+
+    @Test
+    void aParentThatCouldNotBeAskedIsLeftToTheGame() throws Exception {
+        Child unknown = block(true, false);
+        assertEquals(InteractionResult.CONSUME, click(unknown));
+        assertEquals(1, unknown.opened);
+        assertEquals(ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION, BridgeHelpers.toItemResult(InteractionResult.PASS));
+    }
+
+    @Test
+    void theLinesOfTheParentClassAreShown() throws Exception {
+        List<Component> lines = new ArrayList<>();
+        block(false, true).appendHoverText(ItemStack.EMPTY, Item.TooltipContext.EMPTY, lines, TooltipFlag.NORMAL);
+        assertEquals(List.of("parent", "child"), lines.stream().map(Component::getString).toList());
+    }
+
+    // ------------------------------------------------------------------ block entities
+
+    public static class Sign extends BlockEntity {
+        Sign() {
+            super(BlockEntityType.CHEST, new BlockPos(1, 2, 3), Blocks.CHEST.defaultBlockState());
+        }
+
+        @Override
+        public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+            CompoundTag tag = super.getUpdateTag(registries);
+            tag.putInt("lines", 4);
+            return tag;
+        }
+
+        @Override
+        protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+            tag.putInt("secret", 1);
+        }
+    }
+
+    public static class ModSign extends Sign {
+        @Override
+        public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+            throw new AssertionError("the mod's own method again");
+        }
+    }
+
+    @Test
+    void theUpdateTagOfTheParentClassHoldsNoSavedData() {
+        ModSign sign = new ModSign();
+        SuperCalls.enter(sign, "getUpdateTag()Lnet/minecraft/nbt/CompoundTag;", ModSign.class.getName().replace('.', '/'));
+        CompoundTag tag = MiddleCompat.getUpdateTagSuper(sign);
+        SuperCalls.exit();
+        assertEquals(java.util.Set.of("lines"), tag.getAllKeys());
+        CompoundTag old = BlockEntity1165.updateTagSuper(sign);
+        assertEquals(java.util.Set.of("id", "x", "y", "z"), old.getAllKeys());
+        assertEquals("minecraft:chest", old.getString("id"));
+        assertEquals(3, old.getInt("z"));
+    }
+
+    // ------------------------------------------------------------------ modifiers
+
+    @Test
+    void modifiersOfOneNameAreTwo() {
+        AttributeModifier a = HolderCompat.newModifier("Armor modifier", 1, AttributeModifier.Operation.ADD_VALUE);
+        AttributeModifier b = HolderCompat.newModifier("Armor modifier", 1, AttributeModifier.Operation.ADD_VALUE);
+        assertNotEquals(a.id(), b.id());
+        assertEquals("Armor modifier", HolderCompat.modifierName(a));
+        class Own extends LegacyAttributeModifier1201 {
+            Own() {
+                super("Own", 1, AttributeModifier.Operation.ADD_VALUE);
+            }
+        }
+        assertNotEquals(new Own().getId(), new Own().getId());
+        assertEquals("Own", HolderCompat.modifierName(LegacyAttributeModifier1201.record(new Own())));
+    }
+
+    @Test
+    void aModifierKeepsItsName() {
+        UUID id = new UUID(11, 12);
+        AttributeModifier made = HolderCompat.newModifier(id, "Sprint boost", 1, AttributeModifier.Operation.ADD_VALUE);
+        assertEquals("Sprint boost", HolderCompat.modifierName(made));
+        assertEquals("Sprint boost", HolderCompat.modifierName(new AttributeModifier(made.id(), 1, AttributeModifier.Operation.ADD_VALUE)));
+        assertEquals("Lazy", HolderCompat.modifierName(HolderCompat.newModifier2(new UUID(13, 14), () -> "Lazy", 1, AttributeModifier.Operation.ADD_VALUE)));
+    }
+
+    // ------------------------------------------------------------------ damage
+
+    @Test
+    void enchantmentsSpareAStackAndANegativeAmountMendsIt() {
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        assertFalse(EntityCompat.stackHurt(sword, 5, null, worn -> 0));
+        assertEquals(0, sword.getDamageValue());
+        assertFalse(EntityCompat.stackHurt(sword, 5, null, worn -> 2));
+        assertEquals(2, sword.getDamageValue());
+        assertFalse(EntityCompat.stackHurt(sword, -1, null, worn -> 99));
+        assertEquals(1, sword.getDamageValue());
+        assertTrue(EntityCompat.stackHurt(sword, sword.getMaxDamage(), null, worn -> worn));
+    }
+
+    @Test
+    void theOwnerStillHoldsTheStackThatBreaks() throws Exception {
+        LivingEntity cow = EntityType.COW.create(org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of()).withWorldData());
+        Allocated.set(cow, Entity.class, "level", Allocated.of(net.minecraft.server.level.ServerLevel.class));
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.setDamageValue(sword.getMaxDamage() - 1);
+        List<Object> seen = new ArrayList<>();
+        MiscCompat.hurtAndBreak(sword, 1, cow, owner -> {
+            seen.add(owner);
+            seen.add(sword.getItem());
+        });
+        assertEquals(List.of(cow, Items.IRON_SWORD), seen);
+        assertTrue(sword.isEmpty());
+    }
+
+    // ------------------------------------------------------------------ commands
+
+    @Test
+    void aCommandAnswersItsResult() {
+        var none = new MiscCompat.CommandResult();
+        assertEquals(0, none.value());
+        none.onFailure();
+        assertEquals(0, none.value());
+        var one = new MiscCompat.CommandResult();
+        one.onSuccess(7);
+        assertEquals(7, one.value());
+        one.onSuccess(7);
+        one.onFailure();
+        assertEquals(2, one.value());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aCommandInsideAnotherRunsAtOnce() throws Exception {
+        var field = net.minecraft.commands.Commands.class.getDeclaredField("CURRENT_EXECUTION_CONTEXT");
+        field.setAccessible(true);
+        ThreadLocal<Object> context = (ThreadLocal<Object>) field.get(null);
+        Object outer = Allocated.of(net.minecraft.commands.execution.ExecutionContext.class);
+        context.set(outer);
+        try {
+            boolean[] inside = {true};
+            CommandFunctionCompat.apart(() -> inside[0] = CommandFunctionCompat.running());
+            assertFalse(inside[0]);
+            assertEquals(outer, context.get());
+        } finally {
+            context.remove();
+        }
+    }
+}

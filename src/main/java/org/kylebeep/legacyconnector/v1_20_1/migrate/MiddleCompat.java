@@ -382,9 +382,19 @@ public final class MiddleCompat {
         return be.getUpdateTag(provider(be));
     }
 
-    /** The 1.20.1 {@code super.getUpdateTag()} base implementation, without virtual redispatch to a translated override. */
+    /**
+     * {@code super.getUpdateTag()} of a mod's block entity: what its parent class answers, without coming back to the mod's override. The game's base class
+     * answers an empty tag (not the saved data, which would send what a mod keeps to itself to every client).
+     */
     public static CompoundTag getUpdateTagSuper(BlockEntity be) {
-        return be.saveWithoutMetadata(provider(be));
+        String caller = SuperCalls.consume(be, "getUpdateTag()Lnet/minecraft/nbt/CompoundTag;");
+        if (caller == null) return new CompoundTag();
+        try {
+            return (CompoundTag) SuperCalls.superMethod(be, caller, "getUpdateTag",
+                    java.lang.invoke.MethodType.methodType(CompoundTag.class, net.minecraft.core.HolderLookup.Provider.class)).invoke(provider(be));
+        } catch (Throwable t) {
+            throw SuperCalls.unchecked(t);
+        }
     }
 
     /** {@code BlockEntity.saveWithId()}. */

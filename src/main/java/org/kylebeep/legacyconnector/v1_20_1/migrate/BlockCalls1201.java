@@ -27,6 +27,11 @@ public final class BlockCalls1201 {
         static final MethodHandle SUPPORT = handle("getBlockSupportShape", VoxelShape.class, BlockState.class, BlockGetter.class, BlockPos.class);
         static final MethodHandle INTERACTION = handle("getInteractionShape", VoxelShape.class, BlockState.class, BlockGetter.class, BlockPos.class);
         static final MethodHandle OCCLUSION = handle("getOcclusionShape", VoxelShape.class, BlockState.class, BlockGetter.class, BlockPos.class);
+        static final MethodHandle USE_ITEM = handle("useItemOn", net.minecraft.world.ItemInteractionResult.class, net.minecraft.world.item.ItemStack.class,
+                BlockState.class, Level.class, BlockPos.class, net.minecraft.world.entity.player.Player.class, net.minecraft.world.InteractionHand.class,
+                net.minecraft.world.phys.BlockHitResult.class);
+        static final MethodHandle USE_EMPTY = handle("useWithoutItem", net.minecraft.world.InteractionResult.class, BlockState.class, Level.class, BlockPos.class,
+                net.minecraft.world.entity.player.Player.class, net.minecraft.world.phys.BlockHitResult.class);
         static final MethodHandle MENU = handle("getMenuProvider", MenuProvider.class, BlockState.class, Level.class, BlockPos.class);
         static final MethodHandle RENDER = handle("getRenderShape", RenderShape.class, BlockState.class);
         static final MethodHandle PATHFINDABLE = handle("isPathfindable", boolean.class, BlockState.class, net.minecraft.world.level.pathfinder.PathComputationType.class);
@@ -76,6 +81,19 @@ public final class BlockCalls1201 {
             net.minecraft.world.item.ItemStack tool, boolean experience) {
         try {
             ServerHandles.AFTER_BREAK.invokeExact(self, state, level, pos, tool, experience);
+        } catch (Throwable t) {
+            throw rethrow(t);
+        }
+    }
+
+    /** {@code block.use(state, ...)} on another block (a part of a machine passes the click to the block it belongs to): with the held stack, then without. */
+    public static net.minecraft.world.InteractionResult use(BlockBehaviour self, BlockState state, Level level, BlockPos pos,
+            net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        try {
+            var stack = player == null ? net.minecraft.world.item.ItemStack.EMPTY : player.getItemInHand(hand);
+            var item = (net.minecraft.world.ItemInteractionResult) Handles.USE_ITEM.invokeExact(self, stack, state, level, pos, player, hand, hit);
+            if (item != net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) return item.result();
+            return (net.minecraft.world.InteractionResult) Handles.USE_EMPTY.invokeExact(self, state, level, pos, player, hit);
         } catch (Throwable t) {
             throw rethrow(t);
         }
