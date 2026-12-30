@@ -34,8 +34,17 @@ public class ChestGenHooks {
     /** Those of {@link #contents} that are the game's own. */
     private final java.util.Set<WeightedRandomChestContent> mcc$ofTheGame = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
+    /** Weight of the game's own items in the list an entry was written for, where that is not 1.7.10's ({@code OldDungeons}). */
+    private final Map<WeightedRandomChestContent, Integer> mcc$totals = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+    /** The dungeon's items of the versions before 1.6 that a mod took out: "total:place in the list". */
+    private final java.util.Set<String> mcc$oldGone = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** What the game's own items weigh together in 1.7.10. */
+    private final int mcc$now;
+
     public ChestGenHooks(String category) {
         this.category = category;
+        this.mcc$now = org.kylebeep.legacyconnector.core.worldgen.OldChestDraws.of1710(category).weight();
     }
 
     public ChestGenHooks(String category, WeightedRandomChestContent[] items, int min, int max) {
@@ -98,12 +107,62 @@ public class ChestGenHooks {
     }
 
     public void addItem(WeightedRandomChestContent item) {
+        mcc$add(item, mcc$callers());
+    }
+
+    /** What the game's own items weighed together in this chest in the version of the mod that calls. */
+    private int mcc$callers() {
+        return org.kylebeep.legacyconnector.v1_6_4.bridge.OldDungeons.callers(category, mcc$now);
+    }
+
+    /** Adds an entry whose weight counts beside game items weighing {@code total} together. */
+    public void mcc$add(WeightedRandomChestContent item, int total) {
+        if (item != null && mcc$total(item) != total && contents.stream().anyMatch(c -> c == item)) { // the same object by a mod of another version
+            mcc$add(new WeightedRandomChestContent(item.theItemId, item.theMinimumChanceToGenerateItem, item.theMaximumChanceToGenerateItem, item.itemWeight), total);
+            return;
+        }
         contents.add(item);
+        if (total != mcc$now) mcc$totals.put(item, total);
+        else mcc$totals.remove(item);
+    }
+
+    public int mcc$total(WeightedRandomChestContent item) {
+        return mcc$totals.getOrDefault(item, mcc$now);
+    }
+
+    public void mcc$removeIf(java.util.function.Predicate<WeightedRandomChestContent> which) {
+        contents.removeIf(c -> c != null && which.test(c));
+        if (!DUNGEON_CHEST.equals(category)) return;
+        for (int total : org.kylebeep.legacyconnector.v1_6_4.bridge.OldDungeons.OLD) {
+            var game = org.kylebeep.legacyconnector.v1_6_4.bridge.OldDungeons.game(total);
+            for (int i = 0; i < game.length; i++) if (which.test(game[i])) mcc$oldGone.add(total + ":" + i);
+        }
+    }
+
+    /** The dungeon's entries as a mod of that total's version saw them (any other chest's as they are): its game's items, less those a mod took out, and the mods', each as common as it was written. */
+    public java.util.List<WeightedRandomChestContent> mcc$list(int total) {
+        ArrayList<WeightedRandomChestContent> out = new ArrayList<>(contents.size());
+        boolean dungeon = DUNGEON_CHEST.equals(category), own = !dungeon || total == mcc$now;
+        if (!own) {
+            var game = org.kylebeep.legacyconnector.v1_6_4.bridge.OldDungeons.game(total);
+            for (int i = 0; i < game.length; i++) if (!mcc$oldGone.contains(total + ":" + i)) out.add(game[i]);
+        }
+        for (WeightedRandomChestContent c : contents) {
+            if (c == null || c.theItemId == null || !own && mcc$ofTheGame.contains(c)) continue;
+            int written = dungeon ? mcc$total(c) : total;
+            out.add(written == total || c.itemWeight <= 0 ? c : new WeightedRandomChestContent(c.theItemId, c.theMinimumChanceToGenerateItem,
+                    c.theMaximumChanceToGenerateItem, (int) Math.max(1, Math.round((double) c.itemWeight * total / written))));
+        }
+        return out;
+    }
+
+    private static boolean mcc$sameItem(WeightedRandomChestContent a, WeightedRandomChestContent b) {
+        return a.theItemId != null && a.theItemId.getItem() == b.theItemId.getItem() && a.theItemId.getItemDamage() == b.theItemId.getItemDamage();
     }
 
     public void removeItem(ItemStack item) {
         if (item == null) return;
-        contents.removeIf(c -> c.theItemId != null && (item.isItemEqual(c.theItemId)
+        mcc$removeIf(c -> c.theItemId != null && (item.isItemEqual(c.theItemId)
                 || item.getItemDamage() == 32767 && item.getItem() == c.theItemId.getItem())); // the wildcard
     }
 
@@ -112,9 +171,13 @@ public class ChestGenHooks {
      * lightsaber parts a random colour or kind there; without it every chest held the same one), or drop it by answering null.
      */
     public WeightedRandomChestContent[] getItems(Random rnd) {
+        return mcc$items(rnd, mcc$callers());
+    }
+
+    private WeightedRandomChestContent[] mcc$items(Random rnd, int total) {
         ArrayList<WeightedRandomChestContent> rolled = new ArrayList<>(contents.size());
-        for (WeightedRandomChestContent c : contents) {
-            if (c == null || c.theItemId == null || c.theItemId.getItem() == null) continue;
+        for (WeightedRandomChestContent c : mcc$list(total)) {
+            if (c.theItemId.getItem() == null) continue;
             WeightedRandomChestContent n = mcc$roll(c, rnd);
             if (n != null) rolled.add(n);
         }
@@ -143,10 +206,27 @@ public class ChestGenHooks {
 
     /** The entries mods added, before any item's roll. An entry of the game a mod took out and put back as a new object is none. */
     public java.util.List<WeightedRandomChestContent> mcc$contents() {
-        ArrayList<WeightedRandomChestContent> gone = new ArrayList<>(), others = new ArrayList<>();
+        ArrayList<WeightedRandomChestContent> gone = new ArrayList<>(), others = new ArrayList<>(), older = new ArrayList<>();
         for (WeightedRandomChestContent c : mcc$ofTheGame) if (contents.stream().noneMatch(k -> k == c)) gone.add(c);
-        for (WeightedRandomChestContent c : contents) if (c != null && !mcc$ofTheGame.contains(c)) others.add(c);
-        return mcc$without(others, gone);
+        for (WeightedRandomChestContent c : contents) {
+            if (c == null || mcc$ofTheGame.contains(c)) continue;
+            int total = mcc$total(c);
+            if (DUNGEON_CHEST.equals(category) && total != mcc$now && c.theItemId != null) { // put back with the weight of an older version
+                var old = java.util.Arrays.stream(org.kylebeep.legacyconnector.v1_6_4.bridge.OldDungeons.game(total)).filter(g -> mcc$same(c, g)).findFirst();
+                var here = gone.stream().filter(g -> mcc$sameItem(g, c)).findFirst();
+                if (old.isPresent() && here.isPresent()) {
+                    gone.remove(here.get());
+                    continue;
+                }
+                older.add(c); // its weight says nothing beside those of 1.7.10
+                continue;
+            }
+            others.add(c);
+        }
+        var left = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<WeightedRandomChestContent, Boolean>());
+        left.addAll(mcc$without(others, gone));
+        left.addAll(older);
+        return contents.stream().filter(left::contains).toList();
     }
 
     /** The entries but, once for each, those equal to one of {@code game}: a mod that writes a whole list hands the game's items over again. */
@@ -186,7 +266,11 @@ public class ChestGenHooks {
     }
 
     public ItemStack getOneItem(Random rand) {
-        WeightedRandomChestContent[] items = getItems(rand);
+        return mcc$one(rand, mcc$callers());
+    }
+
+    public ItemStack mcc$one(Random rand, int total) {
+        WeightedRandomChestContent[] items = mcc$items(rand, total);
         if (items.length == 0) return null;
         WeightedRandomChestContent item = (WeightedRandomChestContent) WeightedRandom.getRandomItem(rand, items);
         ItemStack[] stacks = generateStacks(rand, item.theItemId, item.theMinimumChanceToGenerateItem, item.theMaximumChanceToGenerateItem);

@@ -55,6 +55,11 @@ public record OldChestDraws(int min, int max, int weight, int slots) {
         return new OldChestDraws(min, max, weight, slots);
     }
 
+    /** The same chest beside game items of another weight together. */
+    public OldChestDraws beside(int weight) {
+        return new OldChestDraws(min, max, weight, slots);
+    }
+
     private int last() {
         return min < max ? max - 1 : min;
     }

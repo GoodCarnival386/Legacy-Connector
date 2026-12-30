@@ -68,8 +68,7 @@ public final class ChestLootBridge1710 {
             for (var entry : TABLES.entrySet()) {
                 if (!e.getName().toString().equals(entry.getValue())) continue;
                 try {
-                    LootPool pool = pool(entry.getKey(), org.kylebeep.legacyconnector.v1_20_1.migrate.LootTableRegistries.of(e));
-                    if (pool != null) e.getTable().addPool(pool);
+                    pools(entry.getKey(), org.kylebeep.legacyconnector.v1_20_1.migrate.LootTableRegistries.of(e)).forEach(e.getTable()::addPool);
                 } catch (RuntimeException | LinkageError ex) {
                     LOG.warn("Could not add the legacy loot of {} to {}: {}", entry.getKey(), entry.getValue(), ex.toString());
                 }
@@ -89,22 +88,39 @@ public final class ChestLootBridge1710 {
                 .apply(SetItemCountFunction.setCount(UniformGenerator.between(min, Math.max(min, c.theMaximumChanceToGenerateItem))));
     }
 
+    /** The first of {@link #pools}, null without one: all there is when every entry was written for one version's list. */
     public static LootPool pool(String category, HolderLookup.Provider registries) {
+        List<LootPool> pools = pools(category, registries);
+        return pools.isEmpty() ? null : pools.get(0);
+    }
+
+    /** What mods added to the category: a pool for each list the weights were written for (the game's own changed between the versions). */
+    public static List<LootPool> pools(String category, HolderLookup.Provider registries) {
         // Mods that appended to the structure piece's own chest array (reflection or direct access) instead of ChestGenHooks.
         WeightedRandomChestContent[] fields = StructureChestFields.extras(category);
-        if (fields.length == 0 && ChestGenHooks.mcc$existing(category) == null) return null; // no mod asked: none of the old items is loaded for it
+        if (fields.length == 0 && ChestGenHooks.mcc$existing(category) == null) return List.of(); // no mod asked: none of the old items is loaded for it
         ChestGenHooks info = ChestGenHooks.getInfo(category);
         WeightedRandomChestContent[] hooked = info.mcc$contents().toArray(new WeightedRandomChestContent[0]);
         if (fields.length > 0) fields = ChestGenHooks.mcc$without(java.util.Arrays.asList(fields), List.of(GameChests1710.of(category))).toArray(new WeightedRandomChestContent[0]);
         WeightedRandomChestContent[] items = new WeightedRandomChestContent[hooked.length + fields.length];
         System.arraycopy(hooked, 0, items, 0, hooked.length);
         System.arraycopy(fields, 0, items, hooked.length, fields.length);
-        if (items.length == 0) return null;
+        var byTotal = new java.util.TreeMap<Integer, List<WeightedRandomChestContent>>();
+        for (WeightedRandomChestContent c : items) if (c != null) byTotal.computeIfAbsent(info.mcc$total(c), t -> new ArrayList<>()).add(c);
+        List<LootPool> pools = new ArrayList<>();
+        byTotal.forEach((total, own) -> {
+            LootPool pool = pool(category, registries, info, own, total);
+            if (pool != null) pools.add(pool);
+        });
+        return pools;
+    }
+
+    private static LootPool pool(String category, HolderLookup.Provider registries, ChestGenHooks info, List<WeightedRandomChestContent> items, int total) {
         List<LootPoolEntryContainer.Builder<?>> entries = new ArrayList<>();
         int weight = 0;
         int rolled = 0;
         for (WeightedRandomChestContent c : items) {
-            if (c == null || c.theItemId == null) continue;
+            if (c.theItemId == null) continue;
             var legacyItem = c.theItemId.getItem();
             // Forge asks the item before the draw: its answer can give a weight even to an entry registered with zero weight.
             if (legacyItem != null && legacyItem.getClass() != ItemEnchantedBook.class && RolledChestEntry1710.rolls(legacyItem)) {
@@ -133,9 +149,11 @@ public final class ChestLootBridge1710 {
         }
         if (entries.isEmpty()) return null;
         OldChestDraws draws = OldChestDraws.of1710(category).drawn(info.getMin(), info.getMax());
+        boolean now = total == draws.weight();
+        if (!now) draws = draws.beside(total);
         if (rolled == 0) LOG.info("Legacy loot for {}: {} entries, about {} stacks a chest", category, entries.size(), (float) draws.perChest(weight));
         else LOG.info("Legacy loot for {}: {} entries, {} rolled per chest", category, entries.size(), rolled);
         // named, so other mods' table edits can tell it apart (an unnamed pool took the generated name of the table's first pool)
-        return draws.pool("legacyconnector:legacy_chest_loot", entries, weight);
+        return draws.pool("legacyconnector:legacy_chest_loot" + (now ? "" : "_" + total), entries, weight);
     }
 }

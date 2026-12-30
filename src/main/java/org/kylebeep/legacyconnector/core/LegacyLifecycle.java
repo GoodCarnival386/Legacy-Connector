@@ -497,6 +497,9 @@ public final class LegacyLifecycle {
                 legacyconnector.v1_6_4.net.minecraft.util.Ids.markSource("1.2.5", mod.mainClass.getClassLoader(), mod.mainClass);
             }
             boolean numericIds = mod.version.equals("1.6.4") || mod.version.equals("1.5.2") || mod.version.equals("1.4.7");
+            if (numericIds && mod.mainClass != null) {
+                legacyconnector.v1_6_4.net.minecraft.util.Ids.markRelease(mod.minecraftVersion(), mod.mainClass.getClassLoader(), mod.mainClass);
+            }
             String previousIds = numericIds ? legacyconnector.v1_6_4.net.minecraft.util.Ids.enter(mod.version, mod.mainClass == null ? null : mod.mainClass.getClassLoader(), mod.mainClass) : null;
             org.kylebeep.legacyconnector.core.SafeLog.repairAfter("the code before " + mod.legacyId + "'s " + name);
             try {
