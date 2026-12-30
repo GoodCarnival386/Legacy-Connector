@@ -13,8 +13,9 @@ import org.slf4j.LoggerFactory;
 /**
  * Bounds what a mod generator's own structure search ({@code getNearestStructurePos}, {@code findClosestStructure}) may cost the server thread, where
  * {@code /locate} and eyes of ender run it. Its code cannot be stopped from outside, so it runs out of chunks instead: after {@link #MAX_CHUNKS} loaded
- * ones, or {@link #SLOW_MILLIS}, the chunks it still asks for read as not loaded, and it ends as over unknown land. The answer of a search that went
- * over either bound is kept for the next questions from about the same place. One log line for each generator and structure name.
+ * ones, the chunks it still asks for read as not loaded, and it ends as over unknown land. The answer of such a search is kept for the next questions
+ * from about the same place. No clock ends a search or keeps its answer: a slow machine must answer what a fast one does. One log line for each
+ * generator and structure name, for a search that was cut off or took more than {@link #SLOW_MILLIS}.
  *
  * <p>Also the bounds of one explicit action of legacy code on the server thread ({@link #action}: a command, a player's packet or click, a teleporter
  * placing a traveller), inside which a read of a chunk nobody has loaded loads it, as every read did in the old game. What one player asks for in a row
@@ -29,7 +30,7 @@ public final class LegacySearches {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Structures");
     private static final ThreadLocal<Budget> RUNNING = new ThreadLocal<>();
     private static final ThreadLocal<Budget> ACTION = new ThreadLocal<>();
-    private static final Map<Object, Map<String, Answer>> SLOW = new WeakHashMap<>();
+    private static final Map<Object, Map<String, Answer>> CUT_OFF = new WeakHashMap<>();
     private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
 
     private LegacySearches() {}
@@ -78,12 +79,12 @@ public final class LegacySearches {
     public static <T> T run(Object generator, String name, int x, int z, boolean repeatable, Supplier<T> search) {
         if (RUNNING.get() != null) return search.get(); // a search inside a search shares its budget
         if (repeatable) {
-            synchronized (SLOW) {
-                Answer known = SLOW.getOrDefault(generator, Map.of()).get(name);
+            synchronized (CUT_OFF) {
+                Answer known = CUT_OFF.getOrDefault(generator, Map.of()).get(name);
                 if (known != null && Math.abs((long) known.x - x) <= NEAR && Math.abs((long) known.z - z) <= NEAR) return (T) known.found;
             }
         }
-        Budget budget = new Budget(MAX_CHUNKS, SLOW_MILLIS);
+        Budget budget = new Budget(MAX_CHUNKS, Long.MAX_VALUE);
         RUNNING.set(budget);
         T found;
         try {
@@ -92,16 +93,15 @@ public final class LegacySearches {
             RUNNING.remove();
         }
         long millis = budget.millis();
-        if (budget.refused || millis > SLOW_MILLIS) {
-            if (repeatable) {
-                synchronized (SLOW) {
-                    SLOW.computeIfAbsent(generator, g -> new ConcurrentHashMap<>()).put(name, new Answer(x, z, found));
-                }
+        boolean kept = budget.refused && repeatable;
+        if (kept) {
+            synchronized (CUT_OFF) {
+                CUT_OFF.computeIfAbsent(generator, g -> new ConcurrentHashMap<>()).put(name, new Answer(x, z, found));
             }
-            if (REPORTED.add(generator.getClass().getName() + ":" + name)) {
-                LOG.warn("The search of {} for the structure {} took {} ms and loaded {} chunks{}; its answer ({}) is kept for searches from nearby", generator.getClass().getName(),
-                        name, millis, budget.loaded, budget.refused ? ", and got no more" : "", found == null ? "none" : "found");
-            }
+        }
+        if ((budget.refused || millis > SLOW_MILLIS) && REPORTED.add(generator.getClass().getName() + ":" + name)) {
+            LOG.warn("The search of {} for the structure {} took {} ms and loaded {} chunks{}; answer: {}{}", generator.getClass().getName(), name, millis,
+                    budget.loaded, budget.refused ? ", and got no more" : "", found == null ? "none" : "found", kept ? ", kept for searches from nearby" : "");
         }
         return found;
     }
