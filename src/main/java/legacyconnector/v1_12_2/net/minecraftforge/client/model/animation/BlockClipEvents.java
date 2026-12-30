@@ -32,11 +32,11 @@ final class BlockClipEvents {
     private final class Past extends UnmodifiableIterator<Event> {
         private Float key;
         private Event first;
-        private float stopTime;
+        private float stopTime, now;
 
         Past(float lastPollTime, float time) {
             if (lastPollTime >= time) return;
-            float now = time - (float) Math.floor(time);
+            now = time - (float) Math.floor(time);
             float last = lastPollTime - (float) Math.floor(lastPollTime);
             if (last > now) {
                 float t = now;
@@ -69,7 +69,7 @@ final class BlockClipEvents {
         @Override
         public Event next() {
             if (key == null) throw new NoSuchElementException();
-            Event event = first == null ? events.get(key) : first;
+            Event event = first != null ? first : loop ? events.get(key) : new Event(events.get(key).event(), now - key);
             first = null;
             key = events.lowerKey(key);
             if (key == null && loop) key = events.lastKey();

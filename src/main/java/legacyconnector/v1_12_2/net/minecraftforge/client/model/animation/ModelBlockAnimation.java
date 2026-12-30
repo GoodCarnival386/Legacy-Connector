@@ -120,23 +120,30 @@ public class ModelBlockAnimation {
         }
         ImmutableMap.Builder<String, MBClip> clips = ImmutableMap.builder();
         for (var clip : entries(obj, "clips")) {
-            JsonObject c = clip.getValue().getAsJsonObject();
-            ImmutableMap.Builder<String, ImmutableList<MBVariableClip>> moves = ImmutableMap.builder();
-            for (var joint : entries(c, "joint_clips")) {
-                ImmutableList.Builder<MBVariableClip> variables = ImmutableList.builder();
-                for (JsonElement v : joint.getValue().getAsJsonArray()) {
-                    JsonObject variable = v.getAsJsonObject();
-                    variables.add(new MBVariableClip(Parameter.Variable.of(variable.get("variable").getAsString()), Parameter.Type.UNIFORM,
-                            "nearest".equals(variable.get("interpolation").getAsString()) ? Parameter.Interpolation.NEAREST : Parameter.Interpolation.LINEAR,
-                            floats(variable.get("samples"))));
-                }
-                moves.put(joint.getKey(), variables.build());
+            try {
+                clips.put(clip.getKey(), clip(clip.getValue().getAsJsonObject()));
+            } catch (RuntimeException e) { // that clip alone: Forge read the file and failed when it was asked for
+                LOGGER.error("Clip {} of a model animation cannot be read, skipping it", clip.getKey(), e);
             }
-            ImmutableMap.Builder<String, String> events = ImmutableMap.builder();
-            for (var e : entries(c, "events")) events.put(e.getKey(), e.getValue().getAsString());
-            clips.put(clip.getKey(), new MBClip(c.has("loop") && c.get("loop").getAsBoolean(), moves.build(), events.build()));
         }
         return new ModelBlockAnimation(joints.build(), clips.build());
+    }
+
+    private static MBClip clip(JsonObject c) {
+        ImmutableMap.Builder<String, ImmutableList<MBVariableClip>> moves = ImmutableMap.builder();
+        for (var joint : entries(c, "joint_clips")) {
+            ImmutableList.Builder<MBVariableClip> variables = ImmutableList.builder();
+            for (JsonElement v : joint.getValue().getAsJsonArray()) {
+                JsonObject variable = v.getAsJsonObject();
+                variables.add(new MBVariableClip(Parameter.Variable.of(variable.get("variable").getAsString()), Parameter.Type.UNIFORM,
+                        "nearest".equals(variable.get("interpolation").getAsString()) ? Parameter.Interpolation.NEAREST : Parameter.Interpolation.LINEAR,
+                        floats(variable.get("samples"))));
+            }
+            moves.put(joint.getKey(), variables.build());
+        }
+        ImmutableMap.Builder<String, String> events = ImmutableMap.builder();
+        for (var e : entries(c, "events")) events.put(e.getKey(), e.getValue().getAsString());
+        return new MBClip(c.has("loop") && c.get("loop").getAsBoolean(), moves.build(), events.build());
     }
 
     private static java.util.Set<Map.Entry<String, JsonElement>> entries(JsonObject of, String name) {

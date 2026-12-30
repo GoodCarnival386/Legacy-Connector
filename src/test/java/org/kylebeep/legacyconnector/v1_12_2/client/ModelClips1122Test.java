@@ -111,8 +111,18 @@ class ModelClips1122Test {
         var once = armature(false, "'0.25':'a','0.5':'b'").getClips().get("c").pastEvents(0.2F, 0.6F).iterator();
         assertEquals("b", once.next().event());
         assertTrue(once.hasNext());
-        assertEquals("a", once.next().event());
+        Event earlier = once.next();
+        assertEquals("a", earlier.event());
+        assertEquals(0.35F, earlier.offset(), 1.0E-5F);
         assertFalse(once.hasNext());
+    }
+
+    @Test
+    void aClipThatCannotBeReadLeavesTheOthers() {
+        var a = ModelBlockAnimation.mcc$read(new StringReader(("{'joints':{'arm':{'1':[1.0]}},'clips':{'bad':{'joint_clips':{'arm':["
+                + move("offsetx", "linear", "0,1") + "]}},'c':{'joint_clips':{'arm':[" + move("offset_x", "nearest", "1") + "]}}}}").replace('\'', '"')));
+        assertEquals(java.util.Set.of("c"), a.getClips().keySet());
+        near(1, 0, 0, put(at(a, 0), 0, 0, 0));
     }
 
     /** What a mod makes of a clip. */
