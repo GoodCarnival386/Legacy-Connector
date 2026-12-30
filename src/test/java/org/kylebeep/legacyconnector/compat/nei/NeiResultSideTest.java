@@ -16,6 +16,11 @@ class NeiResultSideTest {
     @BeforeAll
     static void bootstrap() throws Exception {
         NeiRecipeIdsTest.bootstrap();
+        // the game makes this entry when the fluids are registered
+        var modern = org.kylebeep.legacyconnector.v1_7_10.bridge.FluidBridge.class.getDeclaredField("MODERN");
+        modern.setAccessible(true);
+        @SuppressWarnings("unchecked") var table = (java.util.Map<String, Object>) modern.get(null);
+        table.put("water", net.minecraft.world.level.material.Fluids.WATER);
     }
 
     @Test
@@ -30,6 +35,52 @@ class NeiResultSideTest {
         var recipe = NeiBridge.recipes(new ByProduct()).get(0);
         assertEquals(List.of(10), recipe.inputs().stream().map(NeiBridge.Slot::x).toList());
         assertEquals(List.of(60, 110), recipe.outputs().stream().map(NeiBridge.Slot::x).toList());
+    }
+
+    /** The coal stands for water, as NEI's fluid display items do. */
+    private static final legacyconnector.v1_7_10.codechicken.nei.api.IStackStringifyHandler COAL_IS_WATER = new legacyconnector.v1_7_10.codechicken.nei.api.IStackStringifyHandler() {
+        @Override public boolean isFluidDisplayItem(ItemStack stack) { return stack.getItem() == Items.coal; }
+        @Override public legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidStack getFluid(ItemStack stack) {
+            return stack.getItem() != Items.coal ? null : new legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidStack(legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidRegistry.WATER, 500);
+        }
+    };
+
+    /** Of their own classes: a handler's answers are kept by its class. */
+    public static class FluidInput extends BetweenInputs {}
+
+    public static class FluidByProduct extends ByProduct {}
+
+    /** The coal is one of the page's other stacks. */
+    public static class OtherFluid extends BetweenInputs {
+        @Override public List<PositionedStack> getIngredientStacks(int recipe) { return List.of(super.getIngredientStacks(recipe).get(0)); }
+        @Override public List<PositionedStack> getOtherStacks(int recipe) { return List.of(super.getIngredientStacks(recipe).get(1)); }
+    }
+
+    @Test
+    void theHandlerIsAskedAboutAFluidToo() {
+        var handlers = legacyconnector.v1_7_10.codechicken.nei.recipe.StackInfo.stackStringifyHandlers;
+        handlers.add(COAL_IS_WATER);
+        try {
+            var used = NeiBridge.recipes(new FluidInput()).get(0);
+            assertEquals(List.of(10, 110), used.inputs().stream().map(NeiBridge.Slot::x).toList());
+            assertEquals(1, used.inputs().get(1).fluids().size());
+            assertEquals(List.of(60), used.outputs().stream().map(NeiBridge.Slot::x).toList());
+            var made = NeiBridge.recipes(new FluidByProduct()).get(0);
+            assertEquals(List.of(60, 110), made.outputs().stream().map(NeiBridge.Slot::x).toList());
+            var other = NeiBridge.recipes(new OtherFluid()).get(0);
+            assertEquals(List.of(10, 110), other.inputs().stream().map(NeiBridge.Slot::x).toList());
+            assertEquals(List.of(), other.others());
+        } finally {
+            handlers.remove(COAL_IS_WATER);
+        }
+    }
+
+    @Test
+    void anIngredientKeepsItsSizeAndChance() {
+        var stack = new PositionedStack(new ItemStack(Items.stick), 3, 4, false);
+        stack.width = 18;
+        stack.setChance(2500);
+        assertEquals(2500, legacyconnector.v1_7_10.codechicken.nei.recipe.Recipe.RecipeIngredient.of(stack).getChance());
     }
 
     /** Stick and coal make a diamond; the handler answers "uses" of both. */

@@ -209,7 +209,7 @@ public final class ContainerHooks {
     /** A key the window had no use for. */
     public static boolean leftOverKey(GuiContainer gui, char c, int key) {
         leftOverAsked = true;
-        return key != 0 && (any(GuiContainerManager.inputHandlers, h -> h.lastKeyTyped(gui, c, key))
+        return key != 0 && (GuiContainerManager.mcc$nextPageKey(key) || any(GuiContainerManager.inputHandlers, h -> h.lastKeyTyped(gui, c, key))
                 || any(legacyconnector.v1_7_10.codechicken.nei.forge.GuiContainerManager.inputHandlers, h -> h.lastKeyTyped(gui, c, key)));
     }
 

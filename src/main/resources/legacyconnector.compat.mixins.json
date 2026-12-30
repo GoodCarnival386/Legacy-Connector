@@ -86,7 +86,14 @@
     "IrisSecondViewMatrixMixin",
     "JeiFabricPluginsMixin",
     "EmiFabricPluginsMixin",
-    "EmiLookupMixin"
+    "EmiLookupMixin",
+    "EmiRecipePlaceMixin",
+    "EmiRecipeSpillMixin",
+    "JeiRecipePlaceMixin",
+    "JeiRecipeSpillMixin",
+    "JeiRecipeSpillMouseMixin",
+    "JeiRecipesScreenMixin",
+    "EmiStackListMixin"
   ],
   "injectors": {
     "defaultRequire": 0
