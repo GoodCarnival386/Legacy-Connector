@@ -322,6 +322,46 @@ public final class RecipeBridge {
         if (output != null && !pattern.isEmpty()) RECIPES.add(new Shaped(owner(), source, output.copy(), pattern, key, live ? addCustom(source) : -1));
     }
 
+    /** The ore recipe behind a listed recipe object (itself, or what a recipe viewer's wrapper holds), else the object. */
+    private static Object oreRecipe(Object source) {
+        if (source instanceof IRecipe r && !(r instanceof ShapedOreRecipe) && r.getClass().getName().contains(".nei.") && wrapped(r) instanceof ShapedOreRecipe inner) return inner;
+        return source;
+    }
+
+    /** The spec with what a mod wrote into the recipe's {@code getInput()} since it was made; matching code reads the same array. */
+    private static Shaped asWritten(Shaped s) {
+        if (!(oreRecipe(s.source) instanceof ShapedOreRecipe r)) return s;
+        Object[] input = r.mcc$writtenInput();
+        if (input == null) return s;
+        int width = r.mcc$width();
+        List<String> pattern = new ArrayList<>();
+        Map<Character, Object> key = new LinkedHashMap<>();
+        for (int y = 0; y < r.mcc$height(); y++) {
+            StringBuilder row = new StringBuilder();
+            for (int x = 0; x < width; x++) {
+                Object in = input[y * width + x];
+                char symbol = in == null ? ' ' : (char) ('A' + x + y * width);
+                if (in != null) key.put(symbol, in);
+                row.append(symbol);
+            }
+            pattern.add(row.toString());
+        }
+        return new Shaped(s.owner, s.source, s.output, pattern, key, s.live);
+    }
+
+    private static Shapeless asWritten(Shapeless s) {
+        if (!(s.source instanceof ShapelessOreRecipe r)) return s;
+        List<Object> input = r.mcc$writtenInput();
+        return input == null ? s : new Shapeless(s.owner, s.source, s.output, input);
+    }
+
+    /** What a change of {@code recipe}'s ingredients changes: ore recipes hand their input to mods. */
+    private static int inputHash(Object recipe) {
+        Object ore = oreRecipe(recipe);
+        if (ore instanceof ShapedOreRecipe s) return s.mcc$inputHash();
+        return ore instanceof ShapelessOreRecipe s ? s.mcc$inputHash() : 0;
+    }
+
     // ------------------------------------------------------------------ data pack generation
 
     /** Writes recipe JSON (and the item tags they and the ore dictionary need) into {@code out}. */
@@ -349,8 +389,8 @@ public final class RecipeBridge {
                     continue;
                 }
                 JsonObject json = switch (spec) {
-                    case Shaped s -> shaped(s);
-                    case Shapeless s -> shapeless(s);
+                    case Shaped s -> shaped(asWritten(s));
+                    case Shapeless s -> shapeless(asWritten(s));
                     case Smelting s -> smelting(s);
                     case Custom c -> custom(c);
                 };
@@ -444,7 +484,7 @@ public final class RecipeBridge {
     private static synchronized long state() {
         try {
             long h = RECIPES.size();
-            for (Object o : CraftingManager.getInstance().mcc$snapshot()) h = h * 31 + System.identityHashCode(o);
+            for (Object o : CraftingManager.getInstance().mcc$snapshot()) h = (h * 31 + System.identityHashCode(o)) * 31 + inputHash(o);
             h = h * 31 + SmeltingContent.digest(smeltingEntries(FurnaceRecipes.smelting().getSmeltingList()));
             return h * 31 + org.kylebeep.legacyconnector.compat.backport.BackportCooking.digest() + org.kylebeep.legacyconnector.compat.backport.BackportLists.digest();
         } catch (java.util.ConcurrentModificationException e) {

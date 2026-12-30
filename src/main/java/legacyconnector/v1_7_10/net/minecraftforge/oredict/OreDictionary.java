@@ -9,6 +9,7 @@ import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event;
+import org.kylebeep.legacyconnector.core.LiveArrayList;
 import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.OreDictBridge;
 
@@ -25,8 +26,10 @@ public class OreDictionary {
     private static final List<String> idToName = new ArrayList<>();
     private static final Map<String, Integer> nameToId = new HashMap<>();
     private static final List<ArrayList<ItemStack>> idToStack = new ArrayList<>();
-    /** Forge's read-only views of the lists (getOres hands them out); the same lists here, as mods read either by reflection. */
-    private static final List<ArrayList<ItemStack>> idToStackUn = idToStack;
+    /** Forge's views of the lists, one per id: getOres hands out the same one each time, and mods keep it or read this field by reflection. */
+    private static final List<ArrayList<ItemStack>> idToStackUn = new ArrayList<>();
+    /** Whether writes to a view reach the registrations (see {@link #writable}); null until first asked. Tests set it. */
+    static Boolean mcc$writable;
     /** How many stacks registerOre put in each id's list: a list of another size was changed by a mod directly (see getOreIDs). */
     private static final List<Integer> registeredCount = new ArrayList<>();
     /** Ore ids per item object and metadata (-1: any metadata), what registerOre put in the lists; getOreIDs reads it. */
@@ -50,7 +53,9 @@ public class OreDictionary {
             idToName.add(name);
             id = idToName.size() - 1;
             nameToId.put(name, id);
-            idToStack.add(new ArrayList<>());
+            Registrations list = new Registrations();
+            idToStack.add(list);
+            idToStackUn.add(new UnmodifiableArrayList(name, list));
             registeredCount.add(0);
         }
         return id;
@@ -118,7 +123,7 @@ public class OreDictionary {
 
     /**
      * Grows whenever {@link #getOres(String)} may answer differently: a registration (in this or another legacy version) or tags bound again.
-     * Recipes keep their resolved ore lists while it stays the same.
+     * Whoever keeps something made from ore lists keeps it while this stays the same.
      */
     public static long mcc$stamp() {
         drainPending();
@@ -126,19 +131,28 @@ public class OreDictionary {
                 + org.kylebeep.legacyconnector.v1_7_10.bridge.OreDictBridge.tagGeneration();
     }
 
-    /** All stacks registered under {@code name}, plus modern items in the equivalent tag. */
+    /**
+     * All stacks registered under {@code name}, plus modern items in the equivalent tag. As in Forge the same list each time, which also has
+     * what is registered later.
+     */
     public static ArrayList<ItemStack> getOres(String name) {
         drainPending();
-        ArrayList<ItemStack> backing = idToStack.get(getOreID(name));
-        UnmodifiableArrayList<ItemStack> out = new UnmodifiableArrayList<>(backing);
-        out.oreName = name;
+        ArrayList<ItemStack> view = idToStackUn.get(getOreID(name));
+        if (view.isEmpty()) org.kylebeep.legacyconnector.core.degraded.Ledgers.missName("ore", String.valueOf(name));
+        return view;
+    }
+
+    /** {@link #getOres(String)} for a recipe that only keeps the list: nothing is looked up yet, so an empty name is not reported as missed. */
+    static ArrayList<ItemStack> mcc$view(String name) {
+        return idToStackUn.get(getOreID(name));
+    }
+
+    /** What modern tags and other legacy versions have under {@code name}, added after the registered stacks. */
+    private static void addOthers(String name, List<ItemStack> out) {
         List<ItemStack> modern = OreDictBridge.modernItemsCached(name);
         // what other legacy versions registered under the name (CrossOreDict), as 1.7.10 stacks
         org.kylebeep.legacyconnector.v1_7_10.bridge.CrossVersion1710.addForeignOres(name, out);
-        if (modern.isEmpty()) {
-            if (out.isEmpty()) org.kylebeep.legacyconnector.core.degraded.Ledgers.missName("ore", String.valueOf(name));
-            return out;
-        }
+        if (modern.isEmpty()) return;
         // itemMatches(registered, modern): the same item, at any metadata (wildcard) or at the modern stack's own
         java.util.Set<Object> wildcard = new java.util.HashSet<>();
         java.util.Set<Object> exact = new java.util.HashSet<>();
@@ -151,35 +165,231 @@ public class OreDictionary {
             if (m.getItem() == null || wildcard.contains(m.getItem())) continue;
             if (exact.add(java.util.List.of(m.getItem(), m.getItemDamage()))) out.add(m);
         }
-        return out;
+    }
+
+    /**
+     * Forge 1.7.10's views refuse writes. Up to 1.6.4 {@code getOres} answered the dictionary's own list and what a mod put into it was
+     * registered, so with such a mod loaded writes go through to the registrations.
+     */
+    private static boolean writable() {
+        Boolean known = mcc$writable;
+        if (known == null) {
+            mcc$writable = known = org.kylebeep.legacyconnector.core.LegacyMods.ordered().stream()
+                    .anyMatch(m -> m.version.equals("1.6.4") || m.version.equals("1.5.2") || m.version.equals("1.4.7"));
+        }
+        return known;
+    }
+
+    /** One name's registered stacks: an ArrayList that tells whether it changed, also when a mod reached it through a view's field. */
+    private static final class Registrations extends ArrayList<ItemStack> {
+        int version() {
+            return modCount;
+        }
+
+        @Override
+        public ItemStack set(int index, ItemStack stack) {
+            ItemStack old = super.set(index, stack);
+            modCount++;
+            return old;
+        }
     }
 
     /**
      * Forge returns this view of a registration list; DragonAPI reaches the mutable backing list through the private
-     * {@code list} field, so the field and the class name are part of the contract.
+     * {@code list} field, so the field and the class name are part of the contract. A read costs a comparison of two numbers while
+     * nothing was registered.
      */
-    private static class UnmodifiableArrayList<E> extends ArrayList<E> {
-        private final ArrayList<E> list;
-        /** The name this list was asked for (set by {@link #getOres(String)}): a copy taken while vanilla tags were still unbound can be asked again later. */
-        String oreName;
+    private static class UnmodifiableArrayList extends LiveArrayList<ItemStack> {
+        private final ArrayList<ItemStack> list;
+        /** The name whose tags and other versions' stacks the view shows too; null for a fixed list. */
+        final String oreName;
+        private int seenVersion = -1;
+        private long seenStamp;
+        /** When the entries are looked over again although no number moved (other versions' items that had no stack yet), or 0. */
+        private long expires;
+        /** Stacks of tags or other versions that a mod took out (old versions only). */
+        private java.util.Set<Object> takenOut;
 
-        UnmodifiableArrayList(ArrayList<E> list) {
-            super(list);
+        /** Forge's own constructor: a view of exactly this list. */
+        UnmodifiableArrayList(ArrayList<ItemStack> list) {
+            this(null, list);
+        }
+
+        UnmodifiableArrayList(String oreName, ArrayList<ItemStack> list) {
+            this.oreName = oreName;
             this.list = list;
+        }
+
+        @Override
+        protected void fresh() {
+            int version = list instanceof Registrations r ? r.version() : list.size();
+            long stamp = oreName == null ? 0 : (long) org.kylebeep.legacyconnector.core.crossversion.CrossOreDict.stamp() + OreDictBridge.tagGeneration();
+            if (version == seenVersion && stamp == seenStamp && (expires == 0 || System.nanoTime() - expires < 0)) return;
+            refresh(version, stamp);
+        }
+
+        /** Changes only the entries that differ, so a walk is disturbed only when this name's stacks changed, and no reader sees it empty. */
+        private void refresh(int version, long stamp) {
+            // gathered outside the lock: the other versions lock their own dictionaries
+            List<ItemStack> now = new ArrayList<>(list);
+            expires = 0;
+            if (oreName != null) {
+                int own = now.size();
+                addOthers(oreName, now);
+                if (takenOut != null) now.subList(own, now.size()).removeIf(this::takenOut);
+                if (org.kylebeep.legacyconnector.core.crossversion.CrossOreDict.shared("1.7.10")) expires = System.nanoTime() + 2_000_000_000L | 1;
+            }
+            apply(now);
+            seenVersion = version;
+            seenStamp = stamp;
+        }
+
+        private synchronized void apply(List<ItemStack> now) {
+            int both = Math.min(rawSize(), now.size());
+            for (int i = 0; i < both; i++) if (rawGet(i) != now.get(i)) rawSet(i, now.get(i));
+            while (rawSize() > now.size()) rawRemove(rawSize() - 1);
+            while (rawSize() < now.size()) rawAdd(rawSize(), now.get(rawSize()));
+        }
+
+        private boolean takenOut(ItemStack s) {
+            return takenOut.contains(key(s)) || s != null && takenOut.contains(java.util.Arrays.asList(s.getItem(), WILDCARD_VALUE));
+        }
+
+        private static Object key(ItemStack s) {
+            return s == null ? null : java.util.Arrays.asList(s.getItem(), s.getItem() == null ? 0 : s.getItemDamage());
+        }
+
+        private void mayWrite() {
+            if (oreName == null || !writable()) throw new UnsupportedOperationException();
+        }
+
+        private void written() {
+            seenVersion = -1;
+            org.kylebeep.legacyconnector.core.crossversion.CrossOreDict.changed("1.7.10");
+        }
+
+        private void takeOut(ItemStack s) {
+            if (takenOut == null) takenOut = new java.util.HashSet<>();
+            takenOut.add(key(s));
+        }
+
+        @Override
+        public boolean add(ItemStack stack) {
+            mayWrite();
+            list.add(stack);
+            written();
+            return true;
+        }
+
+        @Override
+        public void add(int index, ItemStack stack) {
+            mayWrite();
+            list.add(Math.min(index, list.size()), stack);
+            written();
+        }
+
+        @Override
+        public ItemStack set(int index, ItemStack stack) {
+            mayWrite();
+            ItemStack old = get(index);
+            if (index < list.size()) list.set(index, stack);
+            else list.add(stack);
+            takeOut(old);
+            written();
+            return old;
+        }
+
+        @Override
+        public ItemStack remove(int index) {
+            mayWrite();
+            ItemStack old = get(index);
+            if (index < list.size()) list.remove(index);
+            takeOut(old);
+            written();
+            return old;
+        }
+
+        @Override
+        public void sort(java.util.Comparator<? super ItemStack> c) {
+            mayWrite();
+            list.sort(c);
+            written();
+        }
+
+        // Forge's view refuses these even when they would change nothing
+
+        @Override
+        public boolean remove(Object o) {
+            mayWrite();
+            return super.remove(o);
+        }
+
+        @Override
+        public boolean addAll(java.util.Collection<? extends ItemStack> c) {
+            mayWrite();
+            return super.addAll(c);
+        }
+
+        @Override
+        public boolean addAll(int index, java.util.Collection<? extends ItemStack> c) {
+            mayWrite();
+            return super.addAll(index, c);
+        }
+
+        @Override
+        public boolean removeIf(java.util.function.Predicate<? super ItemStack> filter) {
+            mayWrite();
+            return super.removeIf(filter);
+        }
+
+        @Override
+        public boolean removeAll(java.util.Collection<?> c) {
+            mayWrite();
+            return super.removeAll(c);
+        }
+
+        @Override
+        public boolean retainAll(java.util.Collection<?> c) {
+            mayWrite();
+            return super.retainAll(c);
+        }
+
+        @Override
+        public void clear() {
+            mayWrite();
+            super.clear();
+        }
+
+        /** Forge's clone shares the backing list, so it is the same view. */
+        @Override
+        public Object clone() {
+            return this;
         }
     }
 
     /**
      * The ore name a list of {@link #getOres(String)} was made for, or null for any other list. Mods keep these lists in their recipes
-     * ({@code Object[]} inputs that held an ore name), and one made while mods were loading can be empty although the name has items by the
-     * time recipes are translated; the recipe bridge asks the name again then.
+     * ({@code Object[]} inputs that held an ore name); one can still be empty when recipes are translated, and the recipe bridge then asks
+     * by the name.
      */
     public static String oreNameOf(Object list) {
-        return list instanceof UnmodifiableArrayList<?> u ? u.oreName : null;
+        return list instanceof UnmodifiableArrayList u ? u.oreName : null;
+    }
+
+    /**
+     * An element of an ore recipe's input as a recipe argument: what the recipe was built from, else the element itself, an ore list as its
+     * name (so the modern recipe takes the tag, with what is registered later).
+     */
+    static Object mcc$argument(Object element, Map<Object, Object> built) {
+        if (element == null) return null;
+        Object given = built.get(element);
+        if (given != null) return given;
+        String name = oreNameOf(element);
+        return name != null ? name : element;
     }
 
     /** The shared empty result for unknown names ({@link #getOres(String, boolean)} without creating the entry). */
-    public static final ArrayList<ItemStack> EMPTY_LIST = new UnmodifiableArrayList<>(new ArrayList<>());
+    public static final ArrayList<ItemStack> EMPTY_LIST = new UnmodifiableArrayList(new Registrations());
 
     /**
      * 1.7.10.2+: {@code alwaysCreateEntry} registers the name when it is unknown; otherwise an unknown name gives
@@ -187,9 +397,10 @@ public class OreDictionary {
      */
     public static ArrayList<ItemStack> getOres(String name, boolean alwaysCreateEntry) {
         if (alwaysCreateEntry || name == null || nameToId.containsKey(name)) return getOres(name);
-        ArrayList<ItemStack> out = new UnmodifiableArrayList<>(new ArrayList<>(OreDictBridge.modernItemsCached(name)));
-        org.kylebeep.legacyconnector.v1_7_10.bridge.CrossVersion1710.addForeignOres(name, out);
-        return out.isEmpty() ? EMPTY_LIST : out;
+        Registrations others = new Registrations();
+        others.addAll(OreDictBridge.modernItemsCached(name));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.CrossVersion1710.addForeignOres(name, others);
+        return others.isEmpty() ? EMPTY_LIST : new UnmodifiableArrayList(others);
     }
 
     /** Forge registered the vanilla ores here; the layer registers them from the modern tags on first lookup. */
@@ -212,7 +423,8 @@ public class OreDictionary {
     }
 
     public static ArrayList<ItemStack> getOres(Integer id) {
-        return getOres(getOreName(id));
+        // Forge answers its empty list for a number no name has
+        return id >= 0 && id < idToName.size() ? getOres(idToName.get(id)) : EMPTY_LIST;
     }
 
     public static boolean doesOreNameExist(String name) {
