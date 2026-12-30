@@ -319,10 +319,12 @@ class RetypedShadows1201Test {
         for (var e : classes.entrySet()) {
             if (!e.getKey().matches("(net/minecraft|com/mojang)/.*\\$\\d+")) continue;
             rows++;
+            assertTrue(taken.add(e.getValue()), e.toString());
+            // a class of the layer's own stands in for it (the constants of the enchantment categories): the game's index does not have that one
+            if (e.getValue().startsWith("org/kylebeep/")) continue;
             boolean gone = e.getValue().endsWith("$gone");
             // the member index leaves the Realms classes out
             if (!e.getKey().startsWith("com/mojang/realmsclient/")) assertEquals(!gone, McMembers1201.get(e.getValue()) != null, e.toString());
-            assertTrue(taken.add(e.getValue()), e.toString());
         }
         assertTrue(rows > 40, rows + " rows");
     }
