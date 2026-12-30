@@ -376,3 +376,5 @@ net/minecraft/client/player/AbstractClientPlayer	getSkinTextureLocation	()Lnet/m
 net/minecraft/client/player/AbstractClientPlayer	getCloakTextureLocation	()Lnet/minecraft/resources/ResourceLocation;	-	-	-	mark:LegacyCloakTexture1201	-
 net/minecraft/client/player/AbstractClientPlayer	isCapeLoaded	()Z	-	-	-	mark:LegacyCapeLoaded1201	-
 net/minecraft/client/player/AbstractClientPlayer	getModelName	()Ljava/lang/String;	-	-	-	mark:LegacyModelName1201	-
+# Forge asked a bucket whether a block takes its fluid without the player NeoForge names first
+net/minecraft/world/item/BucketItem	canBlockContainFluid	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z	canBlockContainFluid	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z	1,2,3	-	-

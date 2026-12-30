@@ -220,7 +220,7 @@ public final class Caps1201 {
         }
         IItemHandler h;
         synchronized (held) {
-            if (held.container == null) held.container = new net.neoforged.neoforge.items.wrapper.InvWrapper(be);
+            if (held.container == null) held.container = org.kylebeep.legacyconnector.v1_20_1.migrate.OldAnswers1201.unsided(be);
             h = held.container;
         }
         return LazyOptional.of(() -> (T) h);

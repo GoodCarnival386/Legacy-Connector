@@ -85,6 +85,9 @@ public final class StairBases1201 {
             block.setAccessible(true);
             state.set(stair, base);
             block.set(stair, base.getBlock());
+            // whether a state ticks at random is kept in it since the stair was registered, on air then
+            if (stair.defaultBlockState().isRandomlyTicking() != StairCalls1201.ticksRandomly(base.getBlock(), stair.defaultBlockState()))
+                stair.getStateDefinition().getPossibleStates().forEach(BlockState::initCache);
         } catch (ReflectiveOperationException | RuntimeException e) {
             LOG.warn("Cannot set the base block of stair {}: {}", stair, e.toString());
         }

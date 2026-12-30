@@ -40,7 +40,8 @@ class BlockTicks1201Test {
         var foam = new Foam();
         BlockTicks1201.randomTick(foam, foam.defaultBlockState(), null, BlockPos.ZERO, null);
         assertEquals(1, ticks);
-        BlockTicks1201.randomTick(foam, Blocks.STONE.defaultBlockState(), null, BlockPos.ZERO, null);
-        assertEquals(1, ticks);
+        // a stair made of it asks it with the stair's own state
+        BlockTicks1201.randomTick(foam, Blocks.STONE_STAIRS.defaultBlockState(), null, BlockPos.ZERO, null);
+        assertEquals(2, ticks);
     }
 }
