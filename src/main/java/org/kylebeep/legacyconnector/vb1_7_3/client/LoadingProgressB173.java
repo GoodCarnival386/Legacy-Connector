@@ -27,6 +27,29 @@ public final class LoadingProgressB173 {
 
     public static void register() {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Post event) -> render(event.getScreen(), event.getGuiGraphics()));
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(LoadingProgressB173::left);
+    }
+
+    private static void left() {
+        current = null;
+        var minecraft = legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$instance();
+        Object renderer = Synth.getField(minecraft, RENDERER, null);
+        if (failed || renderer == null) return;
+        Synth.setField(minecraft, RUNNING, Boolean.TRUE);
+        worldLeft(renderer);
+    }
+
+    /**
+     * Beta's {@code Minecraft.setWorld} started the renderer anew with an empty title and stage when a world was left; a renderer that keeps something for one
+     * loading (Trivia's tip) lets go of it there. Nothing is drawn: no picture is being made.
+     */
+    static void worldLeft(Object renderer) {
+        try {
+            call(renderer, "progressStart", "");
+            call(renderer, "progressStage", "");
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
+            LoggerFactory.getLogger("LegacyConnector/b1.7.3").warn("b1.7.3 loading screen {} could not be reset: {}", renderer.getClass().getName(), error.toString());
+        }
     }
 
     static boolean loadingScreen(Screen screen) {
