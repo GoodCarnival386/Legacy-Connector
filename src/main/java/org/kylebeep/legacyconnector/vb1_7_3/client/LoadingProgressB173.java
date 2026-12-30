@@ -22,6 +22,8 @@ public final class LoadingProgressB173 {
     private static final String TITLE = "Loading level", STAGE = "Building terrain";
     private static Screen current;
     private static boolean failed;
+    /** A world was left, and the screens of leaving it may still come. */
+    private static boolean leaving;
 
     private LoadingProgressB173() {}
 
@@ -32,6 +34,7 @@ public final class LoadingProgressB173 {
 
     private static void left() {
         current = null;
+        leaving = true;
         var minecraft = legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$instance();
         Object renderer = Synth.getField(minecraft, RENDERER, null);
         if (failed || renderer == null) return;
@@ -58,7 +61,15 @@ public final class LoadingProgressB173 {
     }
 
     private static void render(Screen screen, GuiGraphics graphics) {
-        if (failed || !loadingScreen(screen)) return;
+        if (failed) return;
+        if (!loadingScreen(screen)) {
+            // the game's "Saving world" screen came after the world's end and used the renderer once more
+            if (leaving) {
+                if (current != null) left();
+                leaving = false;
+            }
+            return;
+        }
         var minecraft = legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$instance();
         Object renderer = Synth.getField(minecraft, RENDERER, null);
         if (renderer == null) return;
