@@ -553,7 +553,7 @@ public final class DeferredGenWrites {
                     BLOCKS.decrementAndGet();
                     OWN.decrementAndGet(source);
                 }
-                gone[0] |= w.others.removeIf(o -> o.spawn == null && o.durable == 0 && !o.intercepted && o.pos.equals(pos) && others.add(o));
+                gone[0] |= w.others.removeIf(o -> o.spawn == null && o.tick == null && o.durable == 0 && !o.intercepted && o.pos.equals(pos) && others.add(o));
                 if (gone[0]) charge(w, w.isEmpty());
                 return w.isEmpty() ? null : w;
             }
@@ -728,6 +728,17 @@ public final class DeferredGenWrites {
         int n = 0;
         for (int i = 0; i < list.size(); i++) if (entity(level, list.getCompound(i))) n++;
         return n;
+    }
+
+    /** A mod asks its world for a tick: in a generation step one for a chunk the step may not write waits for that chunk, as a block there does. */
+    public static void schedule(net.minecraft.world.level.LevelAccessor target, BlockPos pos, net.minecraft.world.level.block.Block block, int delay, TickPriority priority) {
+        if (target instanceof net.minecraft.server.level.WorldGenRegion region && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.preview(region)
+                && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.writable(region, pos.getX() >> 4, pos.getZ() >> 4)) {
+            if (!org.kylebeep.legacyconnector.core.worldgen.RegionChunks.oldLand(region, pos)) tick(region.getLevel(), pos, block, delay, priority);
+            return;
+        }
+        if (priority == TickPriority.NORMAL) target.scheduleTick(pos, block, delay);
+        else target.scheduleTick(pos, block, delay, priority);
     }
 
     /** Whether a tick waits for the position (tests). */

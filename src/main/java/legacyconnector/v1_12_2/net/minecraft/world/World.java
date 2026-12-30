@@ -2381,14 +2381,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return;
         }
         if (acc() instanceof ServerLevel sl && org.kylebeep.legacyconnector.v1_12_2.bridge.ScheduledTicks1122.schedule(sl, modern(pos), modernBlock(blockIn), delay)) return;
-        acc().scheduleTick(modern(pos), modernBlock(blockIn), delay);
+        org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.schedule(acc(), modern(pos), modernBlock(blockIn), delay, net.minecraft.world.ticks.TickPriority.NORMAL);
     }
 
     public void scheduleBlockUpdate(BlockPos pos, Block blockIn, int delay, int priority) {
         if (acc() == null) return;
         if (acc() instanceof ServerLevel sl && org.kylebeep.legacyconnector.v1_12_2.bridge.ScheduledTicks1122.schedule(sl, modern(pos), modernBlock(blockIn), delay)) return;
-        if (priority == 0) acc().scheduleTick(modern(pos), modernBlock(blockIn), delay);
-        else acc().scheduleTick(modern(pos), modernBlock(blockIn), delay, net.minecraft.world.ticks.TickPriority.byValue(Math.max(-3, Math.min(3, priority))));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.schedule(acc(), modern(pos), modernBlock(blockIn), delay,
+                net.minecraft.world.ticks.TickPriority.byValue(Math.max(-3, Math.min(3, priority))));
     }
 
     public void updateBlockTick(BlockPos pos, Block blockIn, int delay, int priority) {

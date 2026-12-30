@@ -53,6 +53,26 @@ class WaitingEntityTest {
         assertTrue(DeferredGenWrites.entityWaits(second, at));
     }
 
+    /** The game keeps a tick when a block is set again: one that waits is not taken away by a later write either. */
+    @Test
+    void aWaitingTickOutlivesALaterBlock() throws Exception {
+        var level = serve(org.kylebeep.legacyconnector.GenRegionForTests.empty().getLevel());
+        var at = new net.minecraft.core.BlockPos(70, 64, 80);
+        DeferredGenWrites.tick(level, at, net.minecraft.world.level.block.Blocks.STONE, 5, net.minecraft.world.ticks.TickPriority.NORMAL);
+        DeferredGenWrites.overwritten(level, at);
+        assertTrue(DeferredGenWrites.tickWaits(level, at));
+    }
+
+    /** A tick asked for two chunks off waits like the block there: that chunk may be finished, and its stand-in takes no tick. */
+    @Test
+    void aTickPastTheStepsChunksWaits() throws Exception {
+        var region = org.kylebeep.legacyconnector.GenRegionForTests.readable();
+        serve(region.getLevel());
+        var at = new net.minecraft.core.BlockPos(40, 70, 5);
+        DeferredGenWrites.schedule(region, at, net.minecraft.world.level.block.Blocks.STONE, 5, net.minecraft.world.ticks.TickPriority.NORMAL);
+        assertTrue(DeferredGenWrites.tickWaits(region.getLevel(), at));
+    }
+
     /** A chunk that is generated later gets it in its own step, as if it had been spawned there. */
     @Test
     void aWaitingEntityGoesIntoTheChunkThatIsGenerated() throws Exception {

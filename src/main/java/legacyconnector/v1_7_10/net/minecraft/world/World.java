@@ -2613,8 +2613,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     /** Puts the update on the list of waiting ones, whatever {@link #scheduledUpdatesAreImmediate} says (an update from a saved chunk). */
     public void mcc$schedule(int x, int y, int z, Block block, int delay, int priority) {
         var modern = BlockBridge.modernBlock(block);
-        if (priority == 0) lvl().scheduleTick(pos(x, y, z), modern, delay);
-        else lvl().scheduleTick(pos(x, y, z), modern, delay, net.minecraft.world.ticks.TickPriority.byValue(priority));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.schedule(lvl(), pos(x, y, z), modern, delay, net.minecraft.world.ticks.TickPriority.byValue(priority));
         // A vanilla plant's growth is its random tick now, which a scheduled tick does not run: legacy code scheduling one to
         // grow it (Thaumcraft's Lamp of Growth) gets the 1.7.10 updateTick when the delay is up.
         if (block != null && block.mcc$vanilla != null && modern.defaultBlockState().isRandomlyTicking()
