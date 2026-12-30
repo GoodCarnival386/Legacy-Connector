@@ -89,6 +89,8 @@ public final class Client1710 {
             });
         }
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> IsbrhBlockModel.drawFailedAgain());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,
+                (net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> LeafGraphics.tellGameLeaves(false)); // before the mods' render ticks, which copy it
         WorldScreenshotTest.register();
         ScreenEvents1710.register();
         org.kylebeep.legacyconnector.core.client.TooltipOnTop.register();
