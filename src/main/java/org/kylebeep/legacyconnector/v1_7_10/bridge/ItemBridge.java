@@ -896,6 +896,12 @@ public final class ItemBridge {
      * every new game folder, so on a server and its clients too).
      */
     static final Map<Item, TreeSet<Integer>> LISTED_AT_REGISTRATION = new it.unimi.dsi.fastutil.objects.Reference2ObjectLinkedOpenHashMap<>();
+    /**
+     * Items with subtypes whose getSubItems listed nothing while they were registered: a mod that gives a block its subtypes only after {@code registerBlock}
+     * has none to list yet. They are asked again once every mod has loaded, after all others, so that no id an item had before moves; one that still lists nothing
+     * keeps its one item.
+     */
+    static final java.util.Set<Item> NOTHING_LISTED = new it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet<>();
     /** Each subtype item's variant registration, run again for subtypes it lists only once every mod has loaded. */
     private static final Map<Item, Runnable> GROWERS = new java.util.IdentityHashMap<>();
     /** Variants of subtypes their item listed at registration and no longer lists once every mod has loaded. */
@@ -939,7 +945,20 @@ public final class ItemBridge {
                 }
             }
         }
+        for (Item item : new ArrayList<>(NOTHING_LISTED)) {
+            Runnable grower = LISTED_AT_REGISTRATION.containsKey(item) ? null : GROWERS.get(item); // listed since (the end of its mod's init): asked above
+            if (grower == null) continue;
+            int had = item.mcc$variants.size();
+            try {
+                grower.run(); // asks with the icons registered too, as the listing at registration did
+            } catch (RuntimeException | LinkageError ex) {
+                LOG.warn("Late subtypes of {} could not be registered", item, ex);
+            }
+            discoveryFailed = false; // nobody asks again
+            if (item.mcc$variants.size() > had) grownItems++;
+        }
         LISTED_AT_REGISTRATION.clear();
+        NOTHING_LISTED.clear();
         GROWERS.clear();
         if (grownItems > 0) LOG.info("{} item(s) listed subtypes added after their mod's init: {} more item variant(s)", grownItems, BuiltInRegistries.ITEM.size() - before);
         if (hidden > 0) {
@@ -1562,7 +1581,8 @@ public final class ItemBridge {
                 item.mcc$damageCounter = true;
                 return new ArrayList<>(List.of(0));
             }
-            if (!list.isEmpty()) LISTED_AT_REGISTRATION.computeIfAbsent(item, k -> new TreeSet<>()).addAll(metas);
+            if (list.isEmpty()) NOTHING_LISTED.add(item);
+            else LISTED_AT_REGISTRATION.computeIfAbsent(item, k -> new TreeSet<>()).addAll(metas);
             addUnlistedSubtypes(item, metas);
             if (metas.size() > 512) {
                 LOG.warn("{} reports {} subtypes; flattening only the first 512", item, metas.size());
