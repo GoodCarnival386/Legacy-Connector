@@ -2373,7 +2373,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public void scheduleUpdate(BlockPos pos, Block blockIn, int delay) {
         if (acc() == null) return;
         if (mcc$get$scheduledUpdatesAreImmediate(this)) {
-            scheduleBlockUpdate(pos, blockIn, delay, 0);
+            updateBlockTick(pos, blockIn, delay, 0);
             return;
         }
         if (acc() instanceof ServerLevel sl && org.kylebeep.legacyconnector.v1_12_2.bridge.ScheduledTicks1122.schedule(sl, modern(pos), modernBlock(blockIn), delay)) return;
@@ -2382,19 +2382,38 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void scheduleBlockUpdate(BlockPos pos, Block blockIn, int delay, int priority) {
         if (acc() == null) return;
-        if (mcc$get$scheduledUpdatesAreImmediate(this)) {
-            IBlockState state = getBlockState(pos);
-            if (state != null && state.getBlock() != null && state.getBlock() == blockIn && state.getMaterial() != legacyconnector.v1_12_2.net.minecraft.block.material.Material.AIR) {
-                immediateBlockTick(pos, state, new Random());
-            }
-            return;
-        }
         if (acc() instanceof ServerLevel sl && org.kylebeep.legacyconnector.v1_12_2.bridge.ScheduledTicks1122.schedule(sl, modern(pos), modernBlock(blockIn), delay)) return;
-        acc().scheduleTick(modern(pos), modernBlock(blockIn), delay, net.minecraft.world.ticks.TickPriority.byValue(Math.max(-3, Math.min(3, priority))));
+        if (priority == 0) acc().scheduleTick(modern(pos), modernBlock(blockIn), delay);
+        else acc().scheduleTick(modern(pos), modernBlock(blockIn), delay, net.minecraft.world.ticks.TickPriority.byValue(Math.max(-3, Math.min(3, priority))));
     }
 
     public void updateBlockTick(BlockPos pos, Block blockIn, int delay, int priority) {
+        if (blockIn != null && acc() instanceof net.minecraft.world.level.WorldGenLevel && mcc$get$scheduledUpdatesAreImmediate(this)
+                && blockIn.getDefaultState().getMaterial() != legacyconnector.v1_12_2.net.minecraft.block.material.Material.AIR) {
+            if (blockIn.requiresUpdates()) {
+                mcc$updateNow(pos, blockIn);
+                return;
+            }
+            delay = 1;
+        }
         scheduleBlockUpdate(pos, blockIn, delay, priority);
+    }
+
+    /** With {@link #scheduledUpdatesAreImmediate} on: the update runs now when the land around it is there and the block still stands, or never. */
+    private void mcc$updateNow(BlockPos pos, Block block) {
+        var region = acc() instanceof net.minecraft.server.level.WorldGenRegion r ? r : null;
+        // a chunk Forge keeps loaded counted by itself; a generation step does not ask for that, its land comes from the seed alone
+        boolean there = region != null ? org.kylebeep.legacyconnector.core.ImmediateUpdates.reaches(region, pos.getX(), pos.getZ(), 8)
+                : isAreaLoaded(pos, getPersistentChunks().containsKey(new legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos(pos)) ? 0 : 8);
+        IBlockState state = there ? getBlockState(pos) : null;
+        if (state == null || state.getBlock() != block && !org.kylebeep.legacyconnector.core.ImmediateUpdates.liquid(acc(), modern(pos), modernBlock(block))) return;
+        if (block.mcc$ownCode()) {
+            block.updateTick(this, pos, state, rand);
+        } else if (region != null) {
+            org.kylebeep.legacyconnector.core.ImmediateUpdates.whenThere(region, modern(pos), modernBlock(block));
+        } else if (!(acc() instanceof ServerLevel level && org.kylebeep.legacyconnector.core.ImmediateUpdates.flow(level, modern(pos)))) {
+            immediateBlockTick(pos, state, rand);
+        }
     }
 
     public boolean isUpdateScheduled(BlockPos pos, Block blockType) {
@@ -2406,7 +2425,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return acc() != null && acc().getBlockTicks().willTickThisTick(modern(pos), modernBlock(blockType));
     }
 
-    /** Runs the block's tick now (1.12's scheduledUpdatesAreImmediate path): the modern block's scheduled tick. */
+    /** Runs the block's tick now (a mod's own call): the modern block's scheduled tick. */
     public void immediateBlockTick(BlockPos pos, IBlockState state, Random random) {
         if (!(acc() instanceof ServerLevel sl)) return;
         var p = modern(pos);

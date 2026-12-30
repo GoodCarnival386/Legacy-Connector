@@ -2523,6 +2523,34 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** Of the ticks due at one time the lower priority goes first (a repeater feeding another one, -3). */
     public void scheduleBlockUpdateWithPriority(int x, int y, int z, Block block, int delay, int priority) {
+        if (scheduledUpdatesAreImmediate && block != null && block.getMaterial() != legacyconnector.v1_7_10.net.minecraft.block.material.Material.air
+                && lvl() instanceof net.minecraft.world.level.WorldGenLevel) {
+            if (block.requiresUpdates()) {
+                mcc$updateNow(x, y, z, block);
+                return;
+            }
+            delay = 1;
+        }
+        mcc$schedule(x, y, z, block, delay, priority);
+    }
+
+    /** With {@link #scheduledUpdatesAreImmediate} on: the update runs now when the land around it is there and the block still stands, or never. */
+    private void mcc$updateNow(int x, int y, int z, Block block) {
+        var region = lvl() instanceof net.minecraft.server.level.WorldGenRegion r ? r : null;
+        boolean there = region != null ? org.kylebeep.legacyconnector.core.ImmediateUpdates.reaches(region, x, z, 8) : checkChunksExist(x - 8, y - 8, z - 8, x + 8, y + 8, z + 8);
+        if (!there || getBlock(x, y, z) != block && !org.kylebeep.legacyconnector.core.ImmediateUpdates.liquid(lvl(), pos(x, y, z), BlockBridge.modernBlock(block))) return;
+        if (block.mcc$vanilla != null && block.getClass().getName().startsWith("legacyconnector.")) { // not a mod's block that took its place
+            if (region != null) {
+                org.kylebeep.legacyconnector.core.ImmediateUpdates.whenThere(region, pos(x, y, z), BlockBridge.modernBlock(block));
+                return;
+            }
+            if (lvl() instanceof ServerLevel level && org.kylebeep.legacyconnector.core.ImmediateUpdates.flow(level, pos(x, y, z))) return;
+        }
+        block.updateTick(this, x, y, z, rand);
+    }
+
+    /** Puts the update on the list of waiting ones, whatever {@link #scheduledUpdatesAreImmediate} says (an update from a saved chunk). */
+    public void mcc$schedule(int x, int y, int z, Block block, int delay, int priority) {
         var modern = BlockBridge.modernBlock(block);
         if (priority == 0) lvl().scheduleTick(pos(x, y, z), modern, delay);
         else lvl().scheduleTick(pos(x, y, z), modern, delay, net.minecraft.world.ticks.TickPriority.byValue(priority));
