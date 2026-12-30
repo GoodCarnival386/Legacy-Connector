@@ -23,7 +23,9 @@ import org.slf4j.LoggerFactory;
  * <ul>
  * <li>{@code new}: a method that constructed a Minecraft class constructs a class outside Minecraft now ({@code NEW} and {@code INVOKESPECIAL <init>} of the
  * same descriptor swapped; a replaced factory method body ends up in this form too);</li>
- * <li>{@code super}: a Minecraft class got a superclass outside Minecraft (the mod class in between).</li>
+ * <li>{@code super}: a Minecraft class got a superclass outside Minecraft (the mod class in between);</li>
+ * <li>{@code item}: one of the game's items, made in {@code Item.registerItems}, is made as a class outside Minecraft (a mod's fish and fishing
+ * rod). The site is the item's registry name, and the constructor descriptor is followed by the constant arguments.</li>
  * </ul>
  * The list is written for the run time ({@code coremod-swaps-<mc>.txt}, one {@code kind TAB minecraft class TAB mod class TAB site TAB constructor descriptor}
  * per line, SRG names), which makes the legacy view of the game's object an instance of the mod's class and forwards the overridden methods.
@@ -76,6 +78,67 @@ public final class CoremodClassSwaps {
         return out;
     }
 
+    /** An item made in {@code Item.registerItems}: its class, and its constructor's descriptor with the constant arguments after it. */
+    private record Made(String type, String ctor) {}
+
+    /** The game's items (by registry name) that {@code after} makes as a class outside Minecraft. */
+    static List<Swap> items(ClassNode before, ClassNode after) {
+        List<Swap> out = new ArrayList<>();
+        if (!after.name.equals("net/minecraft/item/Item")) return out;
+        Map<String, Made> old = made(before);
+        made(after).forEach((name, now) -> {
+            Made was = old.get(name);
+            if (was != null && minecraft(was.type) && !minecraft(now.type) && !now.type.startsWith("java/")) out.add(new Swap("item", was.type, now.type, name, now.ctor));
+        });
+        return out;
+    }
+
+    /** What the class's static methods without arguments register: {@code addObject(id, "name", new Type(constants))}. */
+    private static Map<String, Made> made(ClassNode c) {
+        Map<String, Made> out = new LinkedHashMap<>();
+        for (MethodNode m : c.methods) {
+            if ((m.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0 || !m.desc.equals("()V")) continue;
+            String name = null, type = null;
+            List<String> args = new ArrayList<>();
+            boolean constant = true;
+            for (AbstractInsnNode insn : m.instructions) {
+                if (insn.getOpcode() < 0) continue; // labels and line numbers
+                if (insn instanceof TypeInsnNode t && t.getOpcode() == org.objectweb.asm.Opcodes.NEW) {
+                    type = t.desc;
+                    args.clear();
+                    constant = true;
+                    if (!(before(insn) instanceof org.objectweb.asm.tree.LdcInsnNode l && l.cst instanceof String s)) name = null;
+                    else name = s;
+                } else if (type != null && insn instanceof MethodInsnNode call && call.name.equals("<init>") && call.owner.equals(type)) {
+                    if (name != null && constant && args.size() == org.objectweb.asm.Type.getArgumentTypes(call.desc).length) {
+                        out.putIfAbsent(name, new Made(type, args.isEmpty() ? call.desc : call.desc + " " + String.join(" ", args)));
+                    }
+                    type = null;
+                } else if (type != null && insn.getOpcode() != org.objectweb.asm.Opcodes.DUP) {
+                    String value = number(insn);
+                    if (value == null) constant = false;
+                    else args.add(value);
+                }
+            }
+        }
+        return out;
+    }
+
+    private static AbstractInsnNode before(AbstractInsnNode insn) {
+        AbstractInsnNode p = insn.getPrevious();
+        while (p != null && p.getOpcode() < 0) p = p.getPrevious();
+        return p;
+    }
+
+    /** The number an instruction pushes, or null. */
+    private static String number(AbstractInsnNode insn) {
+        int op = insn.getOpcode();
+        if (op >= org.objectweb.asm.Opcodes.ICONST_M1 && op <= org.objectweb.asm.Opcodes.ICONST_5) return String.valueOf(op - org.objectweb.asm.Opcodes.ICONST_0);
+        if (op >= org.objectweb.asm.Opcodes.FCONST_0 && op <= org.objectweb.asm.Opcodes.FCONST_2) return String.valueOf((float) (op - org.objectweb.asm.Opcodes.FCONST_0));
+        if (insn instanceof org.objectweb.asm.tree.IntInsnNode i && (op == org.objectweb.asm.Opcodes.BIPUSH || op == org.objectweb.asm.Opcodes.SIPUSH)) return String.valueOf(i.operand);
+        return insn instanceof org.objectweb.asm.tree.LdcInsnNode l && l.cst instanceof Number n ? n.toString() : null;
+    }
+
     private static int count(List<MethodInsnNode> list, MethodInsnNode like) {
         return (int) list.stream().filter(a -> a.owner.equals(like.owner) && a.desc.equals(like.desc)).count();
     }
@@ -102,6 +165,7 @@ public final class CoremodClassSwaps {
         for (CoremodHookScan.Change c : changes) {
             try {
                 for (Swap s : find(c.before(), c.after())) out.putIfAbsent(s.toString(), s);
+                for (Swap s : items(c.before(), c.after())) out.putIfAbsent(s.toString(), s);
             } catch (RuntimeException e) {
                 LOG.debug("Legacy Connector: the class swaps of {} in {} could not be read", c.transformer(), c.className(), e);
             }

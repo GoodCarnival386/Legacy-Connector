@@ -56,4 +56,16 @@ public final class Allocated {
         else if (t == float.class) unsafe.putFloat(to, at, unsafe.getFloat(from, at));
         else unsafe.putDouble(to, at, unsafe.getDouble(from, at));
     }
+
+    /** A server level that knows nothing but the generator of its chunks. */
+    public static net.minecraft.server.level.ServerLevel withGenerator(net.minecraft.world.level.chunk.ChunkGenerator generator) throws ReflectiveOperationException {
+        var level = of(net.minecraft.server.level.ServerLevel.class);
+        var chunks = of(net.minecraft.server.level.ServerChunkCache.class);
+        var map = of(net.minecraft.server.level.ChunkMap.class);
+        set(map, net.minecraft.server.level.ChunkMap.class, "worldGenContext",
+                new net.minecraft.world.level.chunk.status.WorldGenContext(level, generator, null, null, null));
+        set(chunks, net.minecraft.server.level.ServerChunkCache.class, "chunkMap", map);
+        set(level, net.minecraft.server.level.ServerLevel.class, "chunkSource", chunks);
+        return level;
+    }
 }

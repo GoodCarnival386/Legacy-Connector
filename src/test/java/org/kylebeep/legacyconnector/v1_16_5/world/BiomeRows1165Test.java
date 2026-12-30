@@ -140,8 +140,22 @@ class BiomeRows1165Test {
         Biome biome = org.kylebeep.legacyconnector.v1_17_1.world.Features1171.theVoidBiome();
         BiomeMembers1165.setBiomeCategory(biome, BiomeCategory1182.DESERT);
         assertSame(BiomeCategory1182.DESERT, BiomeMembers1165.biomeCategory(biome));
+        assertSame(BiomeCategory1182.DESERT, BiomeCategory1182.of(biome), "the getter answers what the field was set to");
         BiomeMembers1165.setDepth(biome, 1.5F);
         assertEquals(1.5F, BiomeMembers1165.depth(biome), 0.0F);
+    }
+
+    /** A mod lists its biomes from the registry by the category it made them with (BYG: every End biome, its clearings and edges too). */
+    @Test
+    void aBiomeMadeWithTheConstructorHasItsCategory() {
+        Biome like = org.kylebeep.legacyconnector.v1_17_1.world.Features1171.theVoidBiome();
+        Biome biome = BiomeMembers1165.newBiome(like.getModifiedClimateSettings(), BiomeCategory1182.THEEND, 0.1F, 0.2F, like.getModifiedSpecialEffects(),
+                like.getGenerationSettings(), like.getMobSettings());
+        assertSame(BiomeCategory1182.THEEND, BiomeCategory1182.of(biome));
+        assertSame(BiomeCategory1182.THEEND, BiomeMembers1165.biomeCategory(biome));
+        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("biomerows", "clearing");
+        BiomeTerrain1165.named(id, biome);
+        assertSame(BiomeCategory1182.THEEND, BiomeTerrain1165.categoryOf(id), "and so has the world's biome of that id");
     }
 
     /** Reads the protected band of a badlands builder. */

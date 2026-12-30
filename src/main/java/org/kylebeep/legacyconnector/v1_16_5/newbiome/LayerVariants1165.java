@@ -25,6 +25,9 @@ import org.slf4j.LoggerFactory;
  * What 1.16's overworld layers make of a biome with the mods' hooks in them ({@link BiomeVariants} places it). The vanilla overworld runs no layers since
  * 1.18, so the layers' stand-ins are asked one pixel at a time: a pixel inside a biome of the hills layer, a pixel between its neighbours of the edge and
  * shore layers, a river's of the river layer. The game's own answers (desert hills, beaches, rivers) are left out: 1.21.1 has its own.
+ *
+ * <p>Where {@link OldBiomeMap1165} lays the whole stack over the land, the hooks have answered in it: then only what that map does not have is asked for,
+ * the islands of the oceans and the shores and rivers of the game's own biomes.
  */
 public final class LayerVariants1165 implements BiomeVariants.Source {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Biomes");
@@ -40,6 +43,20 @@ public final class LayerVariants1165 implements BiomeVariants.Source {
 
     private final Map<Between, List<BiomeVariants.Variant>> between = new ConcurrentHashMap<>();
     private final Set<String> warned = ConcurrentHashMap.newKeySet();
+    /** Asks for everything, whether or not the map is laid. */
+    private final boolean all;
+
+    public LayerVariants1165() {
+        this(false);
+    }
+
+    LayerVariants1165(boolean all) {
+        this.all = all;
+    }
+
+    private boolean onTheMap(ResourceKey<Biome> biome) {
+        return !all && OldBiomeMap1165.has(biome);
+    }
 
     @Override
     public boolean hooked() {
@@ -55,19 +72,23 @@ public final class LayerVariants1165 implements BiomeVariants.Source {
 
     @Override
     public List<BiomeVariants.Variant> inside(ResourceKey<Biome> biome) {
+        if (!all && OldBiomeMap1165.laid() && !submerged(biome)) return List.of();
         int id = LegacyBiomeIds1165.id(biome.location());
         return ask("inside", biome, id, id, false, context -> RegionHillsLayer.INSTANCE.applyPixel(context, (x, z) -> id, (x, z) -> PLAIN_NOISE, 0, 0));
     }
 
     @Override
     public List<BiomeVariants.Variant> river(ResourceKey<Biome> biome) {
+        if (onTheMap(biome)) return List.of();
         int id = LegacyBiomeIds1165.id(biome.location());
-        return ask("in a river of", biome, id, RIVER, false, context -> RiverMixerLayer.INSTANCE.applyPixel(context, (x, z) -> id, (x, z) -> RIVER, 0, 0));
+        // the map asks whether a biome lets a river through at all
+        return ask("in a river of", biome, id, RIVER, all, context -> RiverMixerLayer.INSTANCE.applyPixel(context, (x, z) -> id, (x, z) -> RIVER, 0, 0));
     }
 
     @Override
     public List<BiomeVariants.Variant> beside(ResourceKey<Biome> biome, ResourceKey<Biome> north, ResourceKey<Biome> east, ResourceKey<Biome> south,
             ResourceKey<Biome> west) {
+        if (onTheMap(biome) || onTheMap(north) || onTheMap(east) || onTheMap(south) || onTheMap(west)) return List.of();
         Between key = new Between(id(biome), id(north), id(east), id(south), id(west));
         List<BiomeVariants.Variant> known = between.get(key);
         if (known != null) return known;

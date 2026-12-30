@@ -21,6 +21,11 @@ public interface HostIndex {
         }
     }
 
+    /** The version of the jar whose hooks are asked about ("1.18.2"), or null when nobody said: a row with a {@code source=} flag holds for that one only. */
+    default String source() {
+        return null;
+    }
+
     /** True when {@code owner} is a class of the index (Minecraft or NeoForge), false when it is not (a mod, a library, or removed in 1.21.1). */
     boolean hasClass(String owner);
 

@@ -159,6 +159,55 @@ class SideOnlyStripperTest implements Opcodes {
         assertEquals(Set.of("common"), names(node));
     }
 
+    private static org.objectweb.asm.tree.MethodNode clientOnly1122(String name, String called) {
+        String prefix = "legacyconnector/v1_12_2/";
+        var m = new org.objectweb.asm.tree.MethodNode(ACC_PUBLIC, name, "()V", null, null);
+        int dot = called == null ? -1 : called.indexOf('.');
+        if (called != null) m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKESTATIC, dot < 0 ? called : called.substring(0, dot),
+                dot < 0 ? "run" : called.substring(dot + 1), "()V", false));
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        var a = new org.objectweb.asm.tree.AnnotationNode("L" + prefix + "net/minecraftforge/fml/relauncher/SideOnly;");
+        a.visitEnum("value", "L" + prefix + "net/minecraftforge/fml/relauncher/Side;", "CLIENT");
+        m.visibleAnnotations = new java.util.ArrayList<>(java.util.List.of(a));
+        return m;
+    }
+
+    /** Integrated Dynamics' BlockEnergyBatteryConfig.onRegistered: no client type in the signature, a renderer in the code, and a common method it overrides. */
+    @Test
+    void strips1122ClientOnlyMethodWhoseCodeNamesAClientClass() {
+        ClassNode node = new ClassNode(); node.name = "t/BatteryConfig"; node.superName = "t/BlockConfig";
+        node.methods.add(clientOnly1122("onRegistered", "t/client/render/RenderBattery"));
+        node.methods.add(clientOnly1122("hasEffect", "t/Common"));
+        assertEquals(0, SideOnlyStripper.apply(node, "legacyconnector/v1_12_2/", "CLIENT"));
+        assertEquals(1, SideOnlyStripper.apply(node, "legacyconnector/v1_12_2/", "SERVER"));
+        assertEquals(Set.of("hasEffect"), names(node));
+    }
+
+    /** ForgeMultipart's MicroblockProxy_clientImpl: preInit names no client type itself, it calls a client-only helper that does. */
+    @Test
+    void strips1122ClientOnlyMethodThatCallsAStrippedOne() {
+        ClassNode node = new ClassNode(); node.name = "t/ClientProxy"; node.superName = "t/CommonProxy";
+        node.methods.add(clientOnly1122("init", "t/ClientProxy.preInit"));
+        node.methods.add(clientOnly1122("preInit", "t/ClientProxy.registerModel"));
+        node.methods.add(clientOnly1122("registerModel", "t/client/Models"));
+        node.methods.add(clientOnly1122("postInit", "t/Common"));
+        assertEquals(0, SideOnlyStripper.apply(node, "legacyconnector/v1_12_2/", "CLIENT"));
+        assertEquals(3, SideOnlyStripper.apply(node, "legacyconnector/v1_12_2/", "SERVER"));
+        assertEquals(Set.of("postInit"), names(node));
+    }
+
+    /** The subtype listing runs on a server as well, so what it calls stays. */
+    @Test
+    void keeps1122ClientOnlyMethodThatTheSubtypeListingCalls() {
+        ClassNode node = new ClassNode(); node.name = "t/Pack"; node.superName = "java/lang/Object";
+        var listing = clientOnly1122("getSubItems", null);
+        listing.instructions.insert(new org.objectweb.asm.tree.MethodInsnNode(INVOKEVIRTUAL, "t/Pack", "fill", "()V", false));
+        node.methods.add(listing);
+        node.methods.add(clientOnly1122("fill", "t/client/Names"));
+        assertEquals(0, SideOnlyStripper.apply(node, "legacyconnector/v1_12_2/", "SERVER"));
+        assertEquals(Set.of("getSubItems", "fill"), names(node));
+    }
+
     @Test
     void retains1122ClientMethodOnClient() {
         String prefix = "legacyconnector/v1_12_2/";
@@ -288,6 +337,19 @@ class SideOnlyStripperTest implements Opcodes {
         int count = node.methods.size();
         assertEquals(0, SideOnlyStripper.apply(node, "", "CLIENT"));
         assertEquals(count, node.methods.size());
+    }
+
+    @Test
+    void theTabsAListingIsAskedForStayOnTheServer() {
+        for (String name : java.util.List.of("getCreativeTabs", "getCreativeTab", "func_77640_w", "getCreativeTabToDisplayOn", "func_149708_J")) {
+            ClassNode node = new ClassNode();
+            node.name = "t/ManyTabs";
+            node.superName = "java/lang/Object";
+            node.methods.add(clientOnly(name, "()Lnet/minecraft/creativetab/CreativeTabs;"));
+            node.methods.add(clientOnly("draw", "()V"));
+            SideOnlyStripper.apply(node, "", "SERVER");
+            assertEquals(Set.of(name), names(node));
+        }
     }
 
     @Test

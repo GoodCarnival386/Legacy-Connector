@@ -2,6 +2,8 @@
 # 1.13.2 class to, as its source declares it (forward stage Y0). Columns: stand-in, super class.
 org/kylebeep/legacyconnector/v1_13_2/migrate/BlockFaceShape1132	java/lang/Enum
 org/kylebeep/legacyconnector/v1_13_2/migrate/Food1132	net/minecraft/world/item/Item
+org/kylebeep/legacyconnector/v1_13_2/migrate/SeedFood1132	org/kylebeep/legacyconnector/v1_13_2/migrate/Food1132
+org/kylebeep/legacyconnector/v1_13_2/migrate/NoDropsBlock1132	net/minecraft/world/level/block/Block
 org/kylebeep/legacyconnector/v1_13_2/migrate/LegacyHarvestDrops1132	net/neoforged/neoforge/event/level/BlockEvent
 org/kylebeep/legacyconnector/v1_13_2/migrate/PlayerDrops1132	net/neoforged/neoforge/event/entity/living/LivingEvent
 org/kylebeep/legacyconnector/v1_13_2/migrate/InteractionObject1132	java/lang/Object
@@ -25,7 +27,20 @@ org/kylebeep/legacyconnector/v1_13_2/client/SettingOption1132	org/kylebeep/legac
 org/kylebeep/legacyconnector/v1_13_2/client/Label1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/client/ColorMaskTexture1132	net/minecraft/client/renderer/texture/AbstractTexture
 org/kylebeep/legacyconnector/v1_13_2/migrate/WorldGenerator1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/Tracker1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/GuiHandler1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/FuelSlot1132	net/minecraft/world/inventory/FurnaceFuelSlot
 org/kylebeep/legacyconnector/v1_13_2/migrate/ModLocator1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/JarFileLocator1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/LockableContainer1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/Sorter1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/VillageType1132	java/lang/Enum
+org/kylebeep/legacyconnector/v1_13_2/migrate/LootEntry1132	net/minecraft/world/level/storage/loot/entries/LootPoolSingletonContainer
+org/kylebeep/legacyconnector/v1_13_2/migrate/EntityProperty1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/EntityProperties1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/OnFireProperty1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/EntityProperty1132$Serializer	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/OnFireProperty1132$Serializer	org/kylebeep/legacyconnector/v1_13_2/migrate/EntityProperty1132$Serializer
+org/kylebeep/legacyconnector/v1_13_2/client/SecondPassModel1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/world/AreaDimension1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/world/BiomeCache1132	java/lang/Object

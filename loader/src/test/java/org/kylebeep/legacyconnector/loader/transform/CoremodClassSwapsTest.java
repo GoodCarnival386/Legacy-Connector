@@ -50,6 +50,35 @@ class CoremodClassSwapsTest {
         assertEquals(List.of(), CoremodClassSwaps.find(list("net/minecraft/entity/player/EntityPlayerMP"), after));
     }
 
+    /** {@code registerItems}: addObject(349, "fish", new raw(false).setUnlocalizedName("fish")), then "cooked_fished" with true. */
+    private static ClassNode registry(String raw) {
+        ClassNode c = new ClassNode();
+        c.name = "net/minecraft/item/Item";
+        c.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "func_150900_l", "()V", null, null);
+        for (String[] item : new String[][] {{"fish", raw}, {"cooked_fished", "net/minecraft/item/ItemFishFood"}}) {
+            m.instructions.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.SIPUSH, 349));
+            m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(item[0]));
+            m.instructions.add(new TypeInsnNode(Opcodes.NEW, item[1]));
+            m.instructions.add(new InsnNode(Opcodes.DUP));
+            m.instructions.add(new InsnNode(item[0].equals("fish") ? Opcodes.ICONST_0 : Opcodes.ICONST_1));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, item[1], "<init>", "(Z)V", false));
+            m.instructions.add(new org.objectweb.asm.tree.LdcInsnNode("a name"));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/minecraft/item/Item", "func_77655_b", "(Ljava/lang/String;)Lnet/minecraft/item/Item;", false));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "net/minecraft/item/Item", "add", "(ILjava/lang/String;Lnet/minecraft/item/Item;)V", false));
+        }
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        c.methods.add(m);
+        return c;
+    }
+
+    @Test
+    void anItemOfTheGameMadeAsAModsClassIsListedByItsNameWithItsArguments() {
+        String shim = "net/minecraft/item/ItemFishFood";
+        assertEquals(List.of(new CoremodClassSwaps.Swap("item", shim, "mod/Fish", "fish", "(Z)V 0")), CoremodClassSwaps.items(registry(shim), registry("mod/Fish")));
+        assertEquals(List.of(), CoremodClassSwaps.items(registry(shim), registry(shim)));
+    }
+
     @Test
     void aSuperclassOutsideMinecraftIsASwap() {
         ClassNode before = new ClassNode();

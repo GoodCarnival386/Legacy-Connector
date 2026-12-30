@@ -39,6 +39,20 @@ public class Layer {
         return get(org.kylebeep.legacyconnector.v1_15_2.migrate.Biomes1152.registry(), x, z);
     }
 
+    /** 1.13's {@code getArea(x, z, width, height, otherwise)}, row by row: {@code otherwise} (or null) for a number no biome has. */
+    public Biome[] getArea(int x, int z, int width, int height, Biome otherwise) {
+        Registry<Biome> registry = org.kylebeep.legacyconnector.v1_15_2.migrate.Biomes1152.registry();
+        Biome[] out = new Biome[width * height];
+        for (int j = 0; j < height; j++) {
+            for (int i = 0; i < width; i++) {
+                ResourceKey<Biome> key = LegacyBiomeIds1165.key(this.area.get(x + i, z + j));
+                Biome biome = key == null ? null : registry.get(key);
+                out[i + j * width] = biome == null ? otherwise : biome;
+            }
+        }
+        return out;
+    }
+
     /** 1.14's {@code getArea(x, z, width, height)}, row by row. */
     public Biome[] getArea(int x, int z, int width, int height) {
         Registry<Biome> registry = org.kylebeep.legacyconnector.v1_15_2.migrate.Biomes1152.registry();

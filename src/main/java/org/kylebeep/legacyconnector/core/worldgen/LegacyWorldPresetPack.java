@@ -38,6 +38,10 @@ public final class LegacyWorldPresetPack {
     /** Every preset of every legacy version (one tag file, so the version adapters add to the same list). */
     private static final java.util.Set<String> LISTED = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
 
+    /** The names 1.21.1 reads as its own presets (their paths, and the two older ones it still knows). */
+    private static final java.util.Set<String> VANILLA_NAMES = java.util.Set.of("normal", "default", "flat", "largebiomes", "large_biomes", "amplified",
+            "single_biome_surface", "debug_all_block_states");
+
     private LegacyWorldPresetPack() {}
 
     /**
@@ -48,8 +52,26 @@ public final class LegacyWorldPresetPack {
      * @param owner modern id of the legacy mod
      * @param translationKey legacy key of the display name ("generator.BIOMESOP")
      * @param generator properties merged over the vanilla overworld generator ("type", "biome_source", ...; null: the vanilla noise generator); "settings" is always the preset id
+     * @param others generators in place of vanilla's in the preset's other dimensions, by dimension id ("minecraft:the_nether")
      */
-    public record Preset(ResourceLocation id, String typeName, String owner, String translationKey, @Nullable JsonObject generator) {}
+    public record Preset(ResourceLocation id, String typeName, String owner, String translationKey, @Nullable JsonObject generator, Map<String, JsonObject> others) {
+        public Preset(ResourceLocation id, String typeName, String owner, String translationKey, @Nullable JsonObject generator) {
+            this(id, typeName, owner, translationKey, generator, Map.of());
+        }
+    }
+
+    /** The preset of every world type written so far, by the type's legacy name in lower case. */
+    private static final Map<String, ResourceLocation> BY_NAME = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * What {@code level-type} of a server's {@code server.properties} means: a legacy world type was named there by its bare name ({@code BIOMESOP}, in any
+     * case), 1.21.1 reads the id of a preset and takes the normal world for a name it does not know. The preset's id for such a name, else the name itself.
+     */
+    public static String levelType(String name) {
+        if (name == null || name.indexOf(':') >= 0) return name;
+        ResourceLocation id = BY_NAME.get(name.trim().toLowerCase(java.util.Locale.ROOT));
+        return id == null ? name : id.toString();
+    }
 
     /** Id of the preset of a mod's world type: {@code <mod>:<name>}, the name made a valid path. */
     public static ResourceLocation presetId(@Nullable String owner, String typeName) {
@@ -72,10 +94,15 @@ public final class LegacyWorldPresetPack {
             JsonObject generator = dims.getAsJsonObject("minecraft:overworld").getAsJsonObject("generator");
             if (t.generator() != null) for (var e : t.generator().entrySet()) generator.add(e.getKey(), e.getValue().deepCopy());
             generator.addProperty("settings", id.toString());
+            t.others().forEach((dimension, other) -> {
+                if (dims.has(dimension)) dims.getAsJsonObject(dimension).add("generator", other.deepCopy());
+            });
             byte[] presetBytes = p.toString().getBytes(StandardCharsets.UTF_8);
             out.put("data/" + id.getNamespace() + "/worldgen/world_preset/" + id.getPath() + ".json", () -> presetBytes);
             out.put("data/" + id.getNamespace() + "/worldgen/noise_settings/" + id.getPath() + ".json", () -> noiseBytes);
             LISTED.add(id.toString());
+            // a name the game reads itself ("flat") stays the game's
+            if (!VANILLA_NAMES.contains(t.typeName().toLowerCase(java.util.Locale.ROOT))) BY_NAME.putIfAbsent(t.typeName().toLowerCase(java.util.Locale.ROOT), id);
         }
         // a type a mod makes while the server runs is in the next data pack, but its preset is in no registry before the game starts again: a
         // required entry would then break the whole tag, and with it the list of every world type

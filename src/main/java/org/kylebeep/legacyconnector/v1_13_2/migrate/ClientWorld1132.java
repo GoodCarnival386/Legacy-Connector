@@ -12,6 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.kylebeep.legacyconnector.v1_14_4.migrate.Draw1144;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.ReloadListeners1201;
 
 /** Client-only half of {@link World1132}. */
@@ -31,27 +32,36 @@ public final class ClientWorld1132 {
         return colors.getColor(state, level instanceof BlockAndTintGetter tints ? tints : null, pos, tintIndex);
     }
 
+    /**
+     * The reader a 1.13 block colour is asked with. A chunk is drawn from a view that is no level reader today; its tints are the level's own, so the
+     * colour asks the level. An item's colour is asked without one, as in 1.13.
+     */
+    public static LevelReader reader(BlockAndTintGetter view) {
+        if (view == null || view instanceof LevelReader) return (LevelReader) view;
+        return net.minecraft.client.Minecraft.getInstance().level;
+    }
+
     /** {@code resourceManager.addReloadListener(listener)}: 1.13 also ran the listener at once; before the first reload there is nothing to read yet. */
     public static void addReloadListener(ReloadableResourceManager manager, ResourceManagerReloadListener listener) {
         ReloadListeners1201.register(manager, listener);
         if (!manager.getNamespaces().isEmpty()) listener.onResourceManagerReload(manager);
     }
 
-    /** {@code RenderManager.viewerPosX}: where the camera was when the frame began. */
+    /**
+     * {@code RenderManager.viewerPosX}: the place the world was drawn from. {@code cacheActiveRenderInfo} set it to the view entity's interpolated feet, the
+     * origin of the GL matrix (the eye height was in the matrix). So it goes with the matrix a mod draws under: the feet while {@code RenderWorldLastEvent}'s
+     * handlers run, else the camera, at which today's matrix stands.
+     */
     public static double viewerX(EntityRenderDispatcher dispatcher) {
-        return viewerPosition(dispatcher).x;
+        return Draw1144.cameraX();
     }
 
     public static double viewerY(EntityRenderDispatcher dispatcher) {
-        return viewerPosition(dispatcher).y;
+        return Draw1144.cameraY();
     }
 
     public static double viewerZ(EntityRenderDispatcher dispatcher) {
-        return viewerPosition(dispatcher).z;
-    }
-
-    private static Vec3 viewerPosition(EntityRenderDispatcher dispatcher) {
-        return dispatcher.camera == null ? Vec3.ZERO : dispatcher.camera.getPosition();
+        return Draw1144.cameraZ();
     }
 
     /** {@code RenderManager.renderViewEntity}. */

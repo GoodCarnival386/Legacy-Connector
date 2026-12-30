@@ -12,9 +12,9 @@ import net.minecraft.world.level.biome.Biomes;
 import org.kylebeep.legacyconnector.core.worldgen.BiomePlacement;
 
 /**
- * Forge 36's {@code BiomeManager}: a mod adds its overworld biome to a climate type's list with a weight ({@code addBiome}). Forge 37 removed it (1.18
- * biomes are placed by climate parameters). The entries go to the layer's legacy biome placement ({@link BiomePlacement}), each modelled on a vanilla
- * biome of its type, as the 1.7.10 and 1.12.2 biome lists are. Forge's own vanilla entries are not listed ({@code getBiomes} returns what mods added).
+ * Forge 36 and 37's {@code BiomeManager}: a mod adds its overworld biome to a climate type's list with a weight ({@code addBiome}). Nothing reads the lists
+ * since Forge 38 (1.18 biomes are placed by climate parameters). The lists go to the old biome map ({@code OldBiomeMap1165}), as the 1.7.10 and 1.12.2 biome lists do; the
+ * entries for the layer's legacy biome placement ({@link BiomePlacement}) are each modelled on a vanilla biome of its type. Forge's own vanilla entries are not listed ({@code getBiomes} returns what mods added).
  */
 public final class BiomeManager1165 {
     public enum BiomeType {
@@ -110,12 +110,25 @@ public final class BiomeManager1165 {
 
     private BiomeManager1165() {}
 
+    /**
+     * Forge's private {@code setupBiomes()}: its own entries, one list per type. A mod with its own land asks for it by reflection and takes what
+     * {@link #getBiomes} has beyond it as the other mods' biomes (Biomes O' Plenty's world type). {@code getBiomes} lists no entries of Forge's, so these are empty.
+     */
+    @SuppressWarnings("unused")
+    private static List<BiomeEntry>[] setupBiomes() {
+        @SuppressWarnings("unchecked")
+        List<BiomeEntry>[] lists = new List[BiomeType.values().length];
+        java.util.Arrays.setAll(lists, i -> new ArrayList<>());
+        return lists;
+    }
+
     public static synchronized boolean addBiome(BiomeType type, BiomeEntry entry) {
         if (type == null || entry == null || entry.getKey() == null && entry.biome == null) return false;
         BIOMES.computeIfAbsent(type, t -> new ArrayList<>()).add(entry);
         if (!installed) {
             installed = true;
             BiomePlacement.setEntries(BiomeManager1165::entries);
+            org.kylebeep.legacyconnector.v1_16_5.newbiome.OldBiomeMap1165.install();
         }
         return true;
     }

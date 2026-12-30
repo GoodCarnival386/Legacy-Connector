@@ -169,7 +169,11 @@ public class Loader {
     }
 
     public List<ModContainer> getModList() {
-        return new ArrayList<>(mcc$mods().values());
+        List<ModContainer> out = new ArrayList<>(mcc$mods().values());
+        // FML took the containers of the mods' API packages ("Owner|part") out of both lists again (ModAPIManager.cleanupAPIContainers): mods open the file of
+        // every entry. The index and isModLoaded know them.
+        out.removeIf(c -> c.getModId() != null && PSEUDO.get(c.getModId()) == c && org.kylebeep.legacyconnector.core.LegacyMods.isOnlyApi(c.getModId(), "1.12.2"));
+        return out;
     }
 
     public List<ModContainer> getActiveModList() {
