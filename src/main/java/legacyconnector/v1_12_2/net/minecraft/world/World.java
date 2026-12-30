@@ -604,6 +604,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 new java.util.concurrent.ConcurrentHashMap<>();
         /** The server tick each was added at (see mcc$pruneGenerated). */
         final java.util.concurrent.ConcurrentHashMap<net.minecraft.world.entity.Entity, Long> at = new java.util.concurrent.ConcurrentHashMap<>();
+        /** What {@link #mcc$entitiesNow} made of these: here and not in the view, which would hold the entities, and with them the level, for ever. */
+        volatile GeneratorList listed;
     }
 
     /** Stands for "nothing spawned"; never written to. */
@@ -790,6 +792,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     private record GeneratorList(List<Entity> published, int spawned, List<Entity> all) {}
 
+    /** While no generator has spawned anything here; then {@link Spawned#listed}. */
     private volatile GeneratorList mcc$generatorList;
 
     /** The entities of the moment: what {@code loadedEntityList} shows. */
@@ -801,13 +804,16 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             // Betweenlands' chunk-time mob spawning stops at its hard entity limit). The list the server thread built last stands for it.
             // plus what generators spawned since: those sit in proto chunks the live level does not hold yet (1.12 listed them at once)
             List<Entity> published = w.mcc$entityList;
-            int spawned = w.mcc$spawned().all.size();
+            Spawned more = w.mcc$spawned();
+            int spawned = more.all.size();
             // one copy until either grows: every call on the kept list comes here
-            GeneratorList last = w.mcc$generatorList;
+            GeneratorList last = more == NOTHING ? w.mcc$generatorList : more.listed;
             if (last != null && last.published == published && last.spawned == spawned) return last.all;
             List<Entity> out = published != null ? new ArrayList<>(published) : new ArrayList<>();
-            out.addAll(w.mcc$spawned().all);
-            w.mcc$generatorList = new GeneratorList(published, spawned, out);
+            out.addAll(more.all);
+            var made = new GeneratorList(published, spawned, out);
+            if (more == NOTHING) w.mcc$generatorList = made;
+            else more.listed = made;
             return out;
         }
         long key = mcc$tickKey(live);
