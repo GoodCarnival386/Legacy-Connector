@@ -25,12 +25,25 @@ class OffHand1710Test {
     @Test
     void theArmIsRaisedForAnItemAndLeftToAMod() {
         ModelBiped empty = new ModelBiped(), mods = new ModelBiped();
-        assertEquals(List.of(), OffHand1710.raiseIf(false, empty));
+        assertEquals(List.of(), OffHand1710.raiseBy(0, empty));
         assertEquals(0, empty.heldItemLeft);
         mods.heldItemLeft = 3;
-        assertEquals(List.of(empty), OffHand1710.raiseIf(true, empty, null, mods));
+        assertEquals(List.of(empty), OffHand1710.raiseBy(1, empty, null, mods));
         assertEquals(1, empty.heldItemLeft);
         assertEquals(3, mods.heldItemLeft, "a mod's own pose");
+    }
+
+    @Test
+    void aShieldHeldUpRaisesTheArmFurther() {
+        ItemStack shield = new ItemStack(Items.SHIELD);
+        assertEquals(3, OffHand1710.height(shield, true));
+        assertEquals(1, OffHand1710.height(shield, false), "carried");
+        assertEquals(1, OffHand1710.height(new ItemStack(Items.TORCH), true));
+        assertEquals(0, OffHand1710.height(ItemStack.EMPTY, true));
+        ModelBiped model = new ModelBiped();
+        OffHand1710.raiseBy(3, model);
+        model.setRotationAngles(0, 0, 0, 0, 0, 0.0625F, null);
+        assertEquals(-0.9424778F, model.bipedLeftArm.rotateAngleX, 0.06F, "54 degrees, and the sway of the arms");
     }
 
     @Test
