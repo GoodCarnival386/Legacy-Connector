@@ -655,9 +655,9 @@ public final class AdvancementConverter1122 {
             if (!element.isJsonObject()) return null;
             JsonObject i = element.getAsJsonObject();
             JsonObject o = new JsonObject();
-            // Unknown Forge/custom predicates and NBT cannot be discarded without granting false positives.
+            // Forge's custom predicates, potions and NBT cannot be discarded without granting false positives; 1.12.2 skipped keys it did not know.
             for (String key : i.keySet()) {
-                if (!java.util.Set.of("item", "items", "data", "count", "durability", "enchantments").contains(key)) {
+                if (java.util.Set.of("type", "potion", "nbt").contains(key)) {
                     note("unsupported item predicate field " + key + " (the criterion can not be met)");
                     return null;
                 }
@@ -665,21 +665,7 @@ public final class AdvancementConverter1122 {
             if (i.has("item") && (!i.get("item").isJsonPrimitive() || !i.getAsJsonPrimitive("item").isString())) return null;
             if (i.has("data") && (!i.get("data").isJsonPrimitive() || !i.getAsJsonPrimitive("data").isNumber())) return null;
             if (i.has("enchantments") && !i.get("enchantments").isJsonArray()) return null;
-            if (i.has("items")) {
-                if (!i.get("items").isJsonArray() || i.has("item")) return null;
-                JsonArray ids = new JsonArray();
-                Integer data = i.has("data") && i.get("data").isJsonPrimitive() && i.get("data").getAsInt() != 32767
-                        ? i.get("data").getAsInt() : null;
-                for (JsonElement id : i.getAsJsonArray("items")) {
-                    if (!id.isJsonPrimitive()) return null;
-                    var resolved = r.items(id.getAsString(), data);
-                    if (resolved.isEmpty()) return null;
-                    resolved.forEach(ids::add);
-                }
-                if (ids.isEmpty()) return null;
-                o.add("items", ids);
-            }
-            if (i.has("data") && !i.has("item") && !i.has("items")) return null;
+            if (i.has("data") && !i.has("item")) return null;
             if (i.has("item") && i.get("item").isJsonPrimitive()) {
                 Integer data = null;
                 if (i.has("data") && i.get("data").isJsonPrimitive() && i.get("data").getAsInt() != 32767) data = i.get("data").getAsInt();

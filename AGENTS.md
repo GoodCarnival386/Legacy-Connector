@@ -13,7 +13,7 @@ Legacy Connector runs unmodified old Forge/ModLoader mods on NeoForge 1.21.1 by 
 
 ### First hour
 
-1. Install JDK 21 and the `gh` CLI (`gh auth login`). On macOS run `export JAVA_HOME=$(/usr/libexec/java_home -v 21)`.
+1. Install JDK 21 or 25 and the `gh` CLI (`gh auth login`). On macOS run `export JAVA_HOME=$(/usr/libexec/java_home -v 21)`.
 2. Run `bash tools/dev/gate.sh`. Its last line must be `gate: ok`.
 3. Read `CLAUDE.md`, then `tools/dev/agent-tasks/BRIEF.md` (where everything lives; read it instead of exploring).
 4. Read `docs/agent-notes/README.md`: what earlier sessions learned and left open. Start with the newest `unfinished-*` note. These are dated snapshots; the code and the issues win.
@@ -79,7 +79,7 @@ Releases and store publishing use repository secrets (`MODRINTH_TOKEN`, `CURSEFO
 | Real client | `tools/dev/quick-shots.sh`, `tools/dev/verify-client.sh` | rendering, GUIs, JEI, anything visible; performance mods (Sodium etc.) are on by default |
 
 Things that bite:
-- Use JDK 21.
+- `JAVA_HOME` is a JDK 21 or 25; the build compiles with that one, for Java 21.
 - The translation cache (`run-*/.legacyconnector/cache`) hides loader and shim changes: delete it when in doubt. A loader change re-translates by itself (the cache key holds a content hash of the loader build); there is no version number to bump.
 - When several servers run on one machine give each its own ports (`VERIFY_PORT_BASE=<n>`); a clash looks like every metric being 0.
 - Never compile in a checkout while a game started from it is running.

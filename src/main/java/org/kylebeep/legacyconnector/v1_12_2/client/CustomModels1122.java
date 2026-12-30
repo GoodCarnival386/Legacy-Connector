@@ -523,9 +523,9 @@ public final class CustomModels1122 {
             String model = null;
             var inv = variants.get(name);
             if (inv.isJsonArray() && inv.getAsJsonArray().size() > 0) inv = inv.getAsJsonArray().get(0);
-            if (inv.isJsonObject() && inv.getAsJsonObject().has("model")) model = inv.getAsJsonObject().get("model").getAsString();
-            if (model == null && json.has("defaults") && json.get("defaults").isJsonObject() && json.getAsJsonObject("defaults").has("model")) {
-                model = json.getAsJsonObject("defaults").get("model").getAsString();
+            if (inv.isJsonObject()) model = LegacyVariants1122.writtenModel(inv.getAsJsonObject());
+            if (model == null && json.has("defaults") && json.get("defaults").isJsonObject()) {
+                model = LegacyVariants1122.writtenModel(json.getAsJsonObject("defaults"));
             }
             if (model == null) return null;
             ResourceLocation parsed = new ResourceLocation(model);

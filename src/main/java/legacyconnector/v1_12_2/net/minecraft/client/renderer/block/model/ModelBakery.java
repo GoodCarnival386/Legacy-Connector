@@ -105,6 +105,19 @@ public class ModelBakery {
         return model;
     }
 
+    /** The names of the models an item can show: the ones registered for it, else its own name. */
+    protected java.util.List<String> getVariantNames(Item stack) {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (ResourceLocation name : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$itemVariants(stack)) names.add(name.toString());
+        return names.isEmpty() ? java.util.Collections.singletonList(String.valueOf(stack.getRegistryName())) : names;
+    }
+
+    /** Where the model file of such a name is. */
+    protected ResourceLocation getItemLocation(String location) {
+        ResourceLocation name = new ResourceLocation(location.replaceAll("#.*", ""));
+        return new ResourceLocation(name.getNamespace(), "item/" + name.getPath());
+    }
+
     /** 1.8's form, by name. */
     public static void addVariantName(Item item, String... names) {
         for (String name : names) if (name != null) registerItemVariants(item, new ResourceLocation(name));

@@ -383,7 +383,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         JSON_EXTERNAL_FILES.clear();
         STATE_MODELS_BUILDING.clear();
         LIKE_META_BUILDING.clear();
-        STATE_MODELS_USED.set(0);
+        STATE_MODELS_WANTED.clear();
         STATE_WORK_USED.set(0);
         org.kylebeep.legacyconnector.core.pack.BlockAssetClaims.clear();
         EXTERNAL_BLOCKSTATES.set(org.kylebeep.legacyconnector.core.pack.GameResourcesFolderPack.legacyBlockstates(net.neoforged.fml.loading.FMLPaths.GAMEDIR.get()));
@@ -457,6 +457,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
         itemFallbackModels(out);
         LOG.info("[LegacyConnector/Perf] 1.12.2 assets: item models {} ms, blockstates {} ms", itemsMs, (System.nanoTime() - t0) / 1_000_000 - itemsMs);
+        grantStateModels();
         stateModels = Map.copyOf(STATE_MODELS_BUILDING);
         likeMeta = java.util.Set.copyOf(LIKE_META_BUILDING);
         if (!stateModels.isEmpty()) LOG.info("1.12.2 state models: {} block state(s) beyond their metadata got a model of their own", stateModels.size());
@@ -1439,6 +1440,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             applyItemTransform(model, alt, out);
             return model;
         }
+        // "builtin/entity": Forge looked for a block model of that name, found none and drew the item's own file, or nothing
+        if (m.equals("builtin/entity") || m.equals("minecraft:builtin/entity")) return null;
         boolean ownTextures = alt.has("textures") && alt.get("textures").isJsonObject() && alt.getAsJsonObject("textures").size() > 0;
         boolean layered = m.equals("forge:item-layer") || m.equals("builtin/generated") || m.equals("item/generated") || m.equals("minecraft:item/generated")
                 || m.equals("item/handheld") || m.equals("minecraft:item/handheld");
@@ -1456,7 +1459,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             int colon = m.indexOf(':');
             String mNs = colon < 0 ? ns : UnitIds1122.namespace(m.substring(0, colon));
             String mPath = Ids.normalizePath(colon < 0 ? m : m.substring(colon + 1));
-            String folderPath = mPath.startsWith("item/") || mPath.startsWith("block/") ? mPath : (modelExists(mNs, "item/" + mPath) ? "item/" : "block/") + mPath;
+            String folderPath = mPath.startsWith("item/") || mPath.startsWith("block/") ? mPath : variantModelFolder(mNs, mPath) + mPath;
             // a name without a namespace is the mod's own model when the mod has such a file and vanilla's otherwise (the controller of a
             // smeltery says "model": "orientable"), as the block variants of blockStateModels resolve it
             if (colon < 0 && !modelExists(mNs, folderPath)) {
@@ -1470,6 +1473,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             JsonObject whole = turnedItemModel(acc, alt, ResourceLocation.fromNamespaceAndPath(ns, path), variant, out);
             if (whole != null) return whole;
             if (!mNs.equals("minecraft") && !modelPresent(parent, out) && loaderAccepts(mNs, folderPath)) return standInItemModel(alt);
+            // a variant whose model nothing has failed to load, and Forge drew the item's own file (ModelLoader.loadItemModels)
+            if (!mNs.equals("minecraft") && !modelPresent(parent, out) && modelExists(ns, "item/" + path)) return null;
         }
         JsonObject model = new JsonObject();
         model.addProperty("parent", parent);
@@ -1482,6 +1487,14 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
         applyItemTransform(model, alt, out);
         return model;
+    }
+
+    /**
+     * The folder of a model that a blockstate file names: Forge always read it from the block models (ForgeBlockStateV1.getBlockLocation). A name only the
+     * item models have is taken from there. A mod may have both, the item's file building on the block's.
+     */
+    private static String variantModelFolder(String namespace, String path) {
+        return !modelExists(namespace, "block/" + path) && modelExists(namespace, "item/" + path) ? "item/" : "block/";
     }
 
     /**
@@ -2091,7 +2104,6 @@ public final class Assets1122 implements GeneratedPack.Contributor {
      * while keeping a bound on baking. A block past either cap keeps the models of its metadata (all or nothing per block).
      */
     private static final int STATE_MODEL_BUDGET = 32768;
-    private static final java.util.concurrent.atomic.AtomicInteger STATE_MODELS_USED = new java.util.concurrent.atomic.AtomicInteger();
     /** Most states beyond the metadata of one block whose variants are resolved at all. */
     private static final int MAX_STATE_MODEL_STATES = 32768;
     /** Most states of all blocks together whose variants are resolved (a mod wire with colour x power x four connections has 20736). */
@@ -2213,21 +2225,43 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             }
             if (model != null) byName.put(name, model);
         }
-        // Account only for a block whose additional models we actually publish. Charging a
-        // rejected block would keep increasing the counter and report later blocks (even
-        // those with no additional models) as over budget too. translateAll is serialized.
-        int additionalModels = byContent.size();
-        int usedModels = STATE_MODELS_USED.get();
-        if ((long) usedModels + additionalModels > STATE_MODEL_BUDGET) {
-            LOG.info("1.12.2 state models: {} needs {} additional models with {} of {} already used; it keeps the models of its metadata",
-                    id, additionalModels, usedModels, STATE_MODEL_BUDGET);
-            org.kylebeep.legacyconnector.core.degraded.Degraded.note(org.kylebeep.legacyconnector.core.degraded.Degraded.Category.ASSET_CAP, id.getNamespace(), id.getPath() + " STATE_MODEL_BUDGET",
-                    additionalModels + " additional models exceed the state model budget (" + usedModels + " of " + STATE_MODEL_BUDGET
-                            + " used); the metadata models draw its extra states");
-            return;
+        if (!byName.isEmpty()) STATE_MODELS_WANTED.add(new WantedModels(id, byContent.size(), byName));
+    }
+
+    /** The models one block needs for the states beyond its metadata. */
+    record WantedModels(ResourceLocation block, int models, Map<String, ResourceLocation> byName) {}
+
+    private static final java.util.Queue<WantedModels> STATE_MODELS_WANTED = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    /**
+     * The blocks that get their models within the budget: those that need the fewest first, whatever order the blocks came in. A pack's few blocks with a
+     * thousand states each used to take it all, and the stairs and fences of the mods after them lost their corners and arms.
+     */
+    static List<WantedModels> withinBudget(java.util.Collection<WantedModels> wanted, int budget, java.util.function.BiConsumer<WantedModels, Integer> refused) {
+        List<WantedModels> sorted = new ArrayList<>(wanted);
+        sorted.sort(java.util.Comparator.comparingInt(WantedModels::models).thenComparing(WantedModels::block));
+        List<WantedModels> granted = new ArrayList<>();
+        int used = 0;
+        for (WantedModels w : sorted) {
+            if ((long) used + w.models() > budget) {
+                refused.accept(w, used);
+                continue;
+            }
+            used += w.models();
+            granted.add(w);
         }
-        STATE_MODELS_USED.addAndGet(additionalModels);
-        STATE_MODELS_BUILDING.putAll(byName);
+        return granted;
+    }
+
+    private static void grantStateModels() {
+        for (WantedModels w : withinBudget(STATE_MODELS_WANTED, STATE_MODEL_BUDGET, (block, used) -> {
+            LOG.info("1.12.2 state models: {} needs {} additional models with {} of {} already used; it keeps the models of its metadata",
+                    block.block(), block.models(), used, STATE_MODEL_BUDGET);
+            org.kylebeep.legacyconnector.core.degraded.Degraded.note(org.kylebeep.legacyconnector.core.degraded.Degraded.Category.ASSET_CAP, block.block().getNamespace(), block.block().getPath() + " STATE_MODEL_BUDGET",
+                    block.models() + " additional models exceed the state model budget (" + used + " of " + STATE_MODEL_BUDGET
+                            + " used); the metadata models draw its extra states");
+        })) STATE_MODELS_BUILDING.putAll(w.byName());
+        STATE_MODELS_WANTED.clear();
     }
 
     /** One model of a state's variant: its model as it is, a wrapper with the rotation, or a composite of the variant and its submodels. */
@@ -2743,7 +2777,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             String k = value.getKey();
             if (k.equals("normal") || k.equals(used) || isInventory(k) || k.contains("=")) continue;
             if (!variants.has(k) || !variants.get(k).isJsonObject()) continue;
-            JsonElement sub = variants.getAsJsonObject(k).get(value.getValue());
+            JsonElement sub = org.kylebeep.legacyconnector.v1_12_2.client.LegacyVariants1122.ofProperty(k, variants.getAsJsonObject(k), props);
             if (sub != null) {
                 apply(acc, sub);
                 applied = true;
@@ -3423,14 +3457,19 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             if (eq <= 0) return false;
             asked.put(part.substring(0, eq), part.substring(eq + 1));
         }
+        Set<String> named = new java.util.HashSet<>();
         for (var e : variants.entrySet()) {
             if (!e.getValue().isJsonObject()) continue;
             JsonObject values = e.getValue().getAsJsonObject();
             if (values.size() == 0 || !values.entrySet().iterator().next().getValue().isJsonObject()) continue;
-            String value = asked.remove(e.getKey());
-            if (value == null || !values.has(value)) return false;
+            if (org.kylebeep.legacyconnector.v1_12_2.client.LegacyVariants1122.ofProperty(e.getKey(), values, asked) == null) return false;
+            named.add(e.getKey());
+            for (String key : values.keySet()) {
+                // the further properties of a key like "true,wood=oak"
+                for (String part : key.split(",")) if (part.indexOf('=') > 0) named.add(part.substring(0, part.indexOf('=')));
+            }
         }
-        return asked.isEmpty();
+        return named.containsAll(asked.keySet());
     }
 
     /** Legacy location ("mod:item#upgrade=solar") to the model {@link #variantItemModel} wrote for that variant. */
@@ -3598,9 +3637,15 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     if (!t.getValue().isJsonPrimitive()) continue;
                     String ref = t.getValue().getAsString();
                     int c = ref.indexOf(':');
-                    if (c < 0 || ref.startsWith("#")) continue;
-                    String tns = UnitIds1122.namespace(ref.substring(0, c));
+                    if (ref.startsWith("#")) continue;
+                    String tns = c < 0 ? "minecraft" : UnitIds1122.namespace(ref.substring(0, c));
                     String path = Ids.normalizePath(ref.substring(c + 1));
+                    if (tns.equals("minecraft") && !path.startsWith("block") && !path.startsWith("item") && path.indexOf('/') > 0) {
+                        // the game's own picture of a bed or a shulker on a mod's block ("entity/bed/red")
+                        org.kylebeep.legacyconnector.v1_12_2.client.Sprites1122.register("minecraft:" + path);
+                        added++;
+                        continue;
+                    }
                     if (tns.equals("minecraft") || path.startsWith("blocks/") || path.startsWith("items/") || path.startsWith("block/") || path.startsWith("item/")) continue;
                     // a mod's file, or one this pack made (an older release's texture under the newer name, renamedTexture)
                     String file = "assets/" + tns + "/textures/" + path + ".png";
@@ -4119,6 +4164,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             }
         }
         if (model == null) return null;
+        String written = source.get(org.kylebeep.legacyconnector.v1_12_2.client.LegacyVariants1122.LEGACY_MODEL) instanceof com.google.gson.JsonPrimitive p && p.isString() ? p.getAsString() : null;
+        if (written != null) loaderPath = "block/" + written.substring(written.indexOf(':') + 1).toLowerCase(java.util.Locale.ROOT);
         int c = model.indexOf(':');
         String modelNs = model.substring(0, c);
         String modelPath = model.substring(c + 1);

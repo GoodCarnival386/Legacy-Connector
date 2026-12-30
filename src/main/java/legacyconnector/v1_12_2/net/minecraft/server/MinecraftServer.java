@@ -106,8 +106,13 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
         return commandManager;
     }
 
+    /**
+     * Null until a server runs, as in 1.12.2, where a dedicated server made its list after the mods had loaded: a mod may ask for it while they load and
+     * takes a server with a list for one from before 1.8, whose list was a {@code java.util.List}.
+     */
     public legacyconnector.v1_12_2.net.minecraft.server.management.PlayerList getPlayerList() {
-        return playerList;
+        var list = playerList;
+        return list == mcc$defaultPlayerList && modern() == null ? null : list;
     }
 
     /** Replaces the player list the mods see (a mod's own list class; the game keeps its own list for the real work). */

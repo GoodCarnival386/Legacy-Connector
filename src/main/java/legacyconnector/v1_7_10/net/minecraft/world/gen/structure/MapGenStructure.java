@@ -211,17 +211,19 @@ public abstract class MapGenStructure extends MapGenBase {
         MapGenStructureData data = null;
         if (storage != null) {
             // one data object per dimension and name, also when two generators start at once
-            synchronized (storage) {
+            data = storage.mcc$one(name, () -> {
+                MapGenStructureData saved = null;
                 try {
-                    data = (MapGenStructureData) storage.loadData(MapGenStructureData.class, name);
+                    saved = (MapGenStructureData) storage.loadData(MapGenStructureData.class, name);
                 } catch (RuntimeException e) {
                     org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("saved structures " + name, this, e);
                 }
-                if (data == null) {
-                    data = new MapGenStructureData(name);
-                    storage.setData(name, data);
+                if (saved == null) {
+                    saved = new MapGenStructureData(name);
+                    storage.setData(name, saved);
                 }
-            }
+                return saved;
+            });
             synchronized (data) {
                 NBTTagCompound all = data.func_143041_a();
                 for (Object key : new java.util.ArrayList<>(all.getKeySet())) {

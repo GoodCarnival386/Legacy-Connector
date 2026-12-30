@@ -134,6 +134,41 @@ class OreSpreadTest {
         assertEquals(0, OreSpread.veinPass(103, 62, 98, 4), "its lower part follows the origin");
     }
 
+    /** A layer of rock that puts its own form of each ore into the ores it meets: the ore form has to come from the pass whose rock stands around it. */
+    @Test
+    void anOreTurnedIntoTheRocksOwnFormFollowsTheRock() {
+        int passes = OreSpread.deepPasses(-64);
+        for (int x = 0; x < 640; x += 32) {
+            OreSpread.reset();
+            int kept = OreSpread.veinPass(x, 20, 0, passes);
+            for (int pass = 0; pass <= passes; pass++) {
+                assertEquals(pass != kept, OreSpread.refuseSwap(x + 3, 21, 4, pass, -64));
+                assertFalse(OreSpread.refuseSwap(x + 200, 21, 4, pass, -64), "far from the layer: a generator replacing single ores");
+            }
+        }
+        OreSpread.reset();
+    }
+
+    @Test
+    void aGeneratorThatOnlySwapsOresHasOneTryPerOre() {
+        OreSpread.reset();
+        int passes = OreSpread.deepPasses(-64);
+        int[] kept = new int[passes + 1];
+        for (int modern = -64; modern < 80; modern++) {
+            for (int x = 0; x < 64; x++) {
+                int tries = 0;
+                for (int pass = 0; pass <= passes; pass++) {
+                    int legacy = modern - (pass == 0 ? 0 : OreSpread.bottomOfPass(-64, passes - pass));
+                    if (legacy < 0 || OreSpread.refuseSwap(x, legacy, 7, pass, -64)) continue;
+                    tries++;
+                    kept[pass]++;
+                }
+                assertEquals(1, tries, "y " + modern);
+            }
+        }
+        for (int n : kept) assertTrue(n > 0, "every pass has a share");
+    }
+
     @Test
     void exactlyOnePassKeepsAnOreAndOnlyTheNormalPassKeepsTheRest() {
         int passes = 4;
