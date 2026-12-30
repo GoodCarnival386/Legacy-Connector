@@ -1062,6 +1062,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     /** Legacy generators spill past the chunk being decorated; a generation region only accepts writes within one chunk of its centre. */
+    /** What a read at the place may ask: this world's level, the live land where a mod kept a finished generation region, or null where nothing can be read. */
+    private net.minecraft.world.level.LevelReader mcc$land(net.minecraft.core.BlockPos p) {
+        return acc() == null ? null : org.kylebeep.legacyconnector.core.worldgen.KeptLand.or(acc(), p.getX() >> 4, p.getZ() >> 4);
+    }
+
     private boolean outsideRegion(net.minecraft.core.BlockPos p) {
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion r) {
             return !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.writable(r, p.getX() >> 4, p.getZ() >> 4);
@@ -1506,7 +1511,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     protected boolean isChunkLoaded(int x, int z, boolean allowEmpty) {
         if (acc() == null) return false;
         if (acc() instanceof ServerLevel sl) return sl.getChunkSource().getChunkNow(x, z) != null;
-        return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.hasTerrain(acc(), x, z);
+        // (a finished region a mod kept: the live world has it)
+        return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.hasTerrain(acc(), x, z) || org.kylebeep.legacyconnector.core.worldgen.RegionChunks.letGo(acc(), x, z) != null;
     }
 
     public boolean isAreaLoaded(BlockPos center, int radius) {
@@ -1586,15 +1592,17 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         int under = mcc$underWorld(pos);
         if (under != 0) return under == 1;
         var p = modern(pos);
-        if (acc() == null || !isBlockLoaded(pos)) return _default;
-        return mcc$state(p).isRedstoneConductor(acc(), p);
+        var land = mcc$land(p);
+        if (land == null || !isBlockLoaded(pos)) return _default;
+        return mcc$state(p).isRedstoneConductor(land, p);
     }
 
     public boolean isBlockFullCube(BlockPos pos) {
         int under = mcc$underWorld(pos);
         if (under != 0) return under == 1;
         var p = modern(pos);
-        return acc() != null && mcc$state(p).isCollisionShapeFullBlock(acc(), p);
+        var land = mcc$land(p);
+        return acc() != null && mcc$state(p).isCollisionShapeFullBlock(land == null ? acc() : land, p);
     }
 
     public boolean isSideSolid(BlockPos pos, EnumFacing side) {
@@ -1606,8 +1614,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         int under = mcc$underWorld(pos);
         if (under != 0) return under == 1;
         var p = modern(pos);
-        if (acc() == null || !isBlockLoaded(pos)) return _default;
-        return org.kylebeep.legacyconnector.core.SolidFaces.isSideSolid(mcc$state(p), acc(), p, side.mcc$modern());
+        var land = mcc$land(p);
+        if (land == null || !isBlockLoaded(pos)) return _default;
+        return org.kylebeep.legacyconnector.core.SolidFaces.isSideSolid(mcc$state(p), land, p, side.mcc$modern());
     }
 
     public boolean isBlockModifiable(EntityPlayer player, BlockPos pos) {
@@ -1639,7 +1648,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) {
             net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos(x, 0, z);
             boolean far = outsideRegion(p) && !shifted();
-            if (!far && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)) return region.getSeaLevel();
+            if (!far && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)) {
+                var land = mcc$land(p);
+                return land == null ? region.getSeaLevel() : land.getHeight(type, x, z);
+            }
             boolean noLeaves = type == Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
             boolean noFluid = type == Heightmap.Types.OCEAN_FLOOR || type == Heightmap.Types.OCEAN_FLOOR_WG;
             // nothing but air above the chunk's highest filled section (past the region the prediction answers instead of a chunk)
@@ -1666,6 +1678,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 && org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)) {
             return Chunk.mcc$lightHeight(this, region.getChunk(x >> 4, z >> 4), x, z);
         }
+        var kept = org.kylebeep.legacyconnector.core.worldgen.KeptLand.over(acc(), x >> 4, z >> 4);
+        if (kept != null) return Chunk.mcc$lightHeight(this, kept.getChunk(x >> 4, z >> 4), x, z);
         // the chunk's height map of 1.12: above the topmost block that takes light away; grass, flowers, torches, snow layers and glass do not count.
         // The top block of any kind bounds it from above, so mostly one block is read; the modern maps by motion miss cobwebs and count glass and fences
         return mcc$walkDown(x, z, surfaceModern(x, z, Heightmap.Types.WORLD_SURFACE), (below, p) -> mcc$dimsLight(this, acc(), below, p));
@@ -1740,7 +1754,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion) {
             // past the region the terrain is read as it will be, as for blocks; a chunk nobody has sees no sky (1.12.2's EmptyChunk)
             if (outsideRegion(p) && !shifted()) return p.getY() >= surface(p.getX(), p.getZ(), Heightmap.Types.MOTION_BLOCKING);
-            return !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(acc(), p.getX(), p.getZ()) && p.getY() >= acc().getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ());
+            var land = mcc$land(p);
+            if (land != acc()) return land != null && land.canSeeSky(p);
+            return p.getY() >= acc().getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ());
         }
         return !unloaded(p) && acc().canSeeSky(p);
     }
@@ -1946,6 +1962,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public Biome getBiomeForCoordsBody(BlockPos pos) {
         if (acc() == null) return legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS;
         var p = modern(pos);
+        var kept = org.kylebeep.legacyconnector.core.worldgen.KeptLand.over(acc(), p.getX() >> 4, p.getZ() >> 4);
+        if (kept != null) {
+            if (!kept.dimensionType().hasCeiling()) p = p.atY(kept.getHeight(Heightmap.Types.WORLD_SURFACE, p.getX(), p.getZ()));
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(kept.getNoiseBiome(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2));
+        }
         if (acc() instanceof ServerLevel live && live.getServer().isSameThread() && org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.of(live) == null) {
             var chunk = live.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
             if (chunk != null) {
@@ -2051,11 +2072,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public int getStrongPower(BlockPos pos, EnumFacing direction) {
         if (acc() == null) return 0;
         var p = modern(pos);
-        return mcc$state(p).getDirectSignal(acc(), p, direction.mcc$modern());
+        var land = mcc$land(p);
+        return mcc$state(p).getDirectSignal(land == null ? acc() : land, p, direction.mcc$modern());
     }
 
     public int getStrongPower(BlockPos pos) {
-        return acc() instanceof SignalGetter s ? s.getDirectSignalTo(modern(pos)) : 0;
+        var land = mcc$land(modern(pos));
+        return land == null ? 0 : land.getDirectSignalTo(modern(pos));
     }
 
     @Override
@@ -2075,7 +2098,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private int mcc$unlit(net.minecraft.core.BlockPos p, EnumSkyBlock kind) {
         if (kind != null && kind != EnumSkyBlock.SKY) return acc().getBrightness(kind.mcc$modern(), p);
         if (outsideRegion(p) && !shifted()) return p.getY() >= surface(p.getX(), p.getZ(), Heightmap.Types.MOTION_BLOCKING) ? 15 : 0;
-        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(acc(), p.getX(), p.getZ())) return kind == null ? 0 : kind.defaultLightValue;
+        var land = mcc$land(p);
+        if (land == null) return kind == null ? 0 : kind.defaultLightValue;
+        if (land != acc()) return kind == null ? land.getRawBrightness(p, 0) : land.getBrightness(kind.mcc$modern(), p);
         return kind == null ? org.kylebeep.legacyconnector.core.worldgen.GenerationLight.at(acc(), p) : org.kylebeep.legacyconnector.core.worldgen.GenerationLight.sky(acc(), p);
     }
 
@@ -2409,7 +2434,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public int getRedstonePower(BlockPos pos, EnumFacing facing) {
-        return acc() instanceof SignalGetter s ? s.getSignal(modern(pos), facing.mcc$modern()) : 0;
+        var land = mcc$land(modern(pos));
+        return land == null ? 0 : land.getSignal(modern(pos), facing.mcc$modern());
     }
 
     public boolean isSidePowered(BlockPos pos, EnumFacing side) {
@@ -2427,8 +2453,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return deferredTile(p, pos);
         }
         if (acc() == null || unloaded(p)) return null;
-        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(acc(), p.getX(), p.getZ())) { // a region a mod kept: 1.12 had the live world there
-            var kept = org.kylebeep.legacyconnector.core.worldgen.RegionChunks.keptTile(acc(), p);
+        var land = mcc$land(p);
+        if (land != acc()) { // a region a mod kept: 1.12 had the live world there
+            var kept = land == null ? null : land.getBlockEntity(p);
             return kept instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l ? l.legacy()
                     : org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.view(this, kept);
         }
@@ -3352,8 +3379,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public boolean canBlockFreezeBody(BlockPos pos, boolean noWaterAdj) {
         if (mcc$full() == null) return false;
         var p = modern(pos);
-        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(acc(), p.getX(), p.getZ())) return false; // its water and light can't be read
-        return acc().getBiome(p).value().shouldFreeze(acc(), p, !noWaterAdj);
+        var land = mcc$land(p);
+        return land != null && land.getBiome(p).value().shouldFreeze(land, p, !noWaterAdj);
     }
 
     public boolean canSnowAt(BlockPos pos, boolean checkLight) {
@@ -3363,10 +3390,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public boolean canSnowAtBody(BlockPos pos, boolean checkLight) {
         if (mcc$full() == null) return false;
         var p = modern(pos);
-        if (checkLight && org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(acc(), p.getX(), p.getZ())) return false;
+        var land = mcc$land(p);
+        if (land == null) return false;
         return org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122.worldAnswer(
                 org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122.SNOW_AT, this, pos,
-                checkLight ? acc().getBiome(p).value().shouldSnow(acc(), p) : acc().getBiome(p).value().coldEnoughToSnow(p)); // without the light: the cold alone
+                checkLight ? land.getBiome(p).value().shouldSnow(land, p) : land.getBiome(p).value().coldEnoughToSnow(p)); // without the light: the cold alone
     }
 
     /** One step of the game's own weather. */

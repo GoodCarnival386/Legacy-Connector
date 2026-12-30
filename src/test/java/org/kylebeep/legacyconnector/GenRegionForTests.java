@@ -106,6 +106,14 @@ public class GenRegionForTests extends WorldGenRegion {
         return this;
     }
 
+    /** The level it is made for, while its step runs. */
+    public GenRegionForTests in(ServerLevel live) {
+        level = live;
+        return this;
+    }
+
+    @Override public net.minecraft.world.level.lighting.LevelLightEngine getLightEngine() { return level.getLightEngine(); }
+
     private boolean over;
 
     /** From here on its middle chunk holds block entities, and as in the game a block without one takes away what stood in its place. */

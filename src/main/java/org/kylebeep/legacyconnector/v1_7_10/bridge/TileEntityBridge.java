@@ -228,7 +228,8 @@ public final class TileEntityBridge {
      */
     static net.minecraft.world.level.block.entity.BlockEntity blockEntityAt(net.minecraft.world.level.LevelAccessor level, BlockPos pos) {
         if (level instanceof net.minecraft.server.level.WorldGenRegion region) {
-            if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(region, pos.getX(), pos.getZ())) return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.keptTile(region, pos);
+            var land = org.kylebeep.legacyconnector.core.worldgen.KeptLand.or(region, pos.getX() >> 4, pos.getZ() >> 4);
+            if (land != region) return land == null ? null : land.getBlockEntity(pos); // a region a mod kept
             var chunk = region.getChunk(pos);
             var be = chunk.getBlockEntity(pos);
             if (be != null) return be;
