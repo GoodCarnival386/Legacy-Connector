@@ -91,7 +91,7 @@ class ShimGaps1122Test {
         WorldInfo info = new WorldInfo(new NBTTagCompound());
         assertEquals(6.0E7D, info.getBorderSize());
         info.setBorderSize(500);
-        assertEquals(500, info.getBorderLerpTarget(), "no move: the target is the size");
+        assertEquals(0, info.getBorderLerpTarget(), "1.12.2: a field of its own, 0 until a move is set");
         info.getBorderCenterX(12.0D);
         info.getBorderCenterZ(-8.0D);
         info.setBorderLerpTarget(80);
