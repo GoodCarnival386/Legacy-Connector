@@ -927,6 +927,57 @@ public final class LegacyJarTransformer {
         return transform(jar, output, Map.of());
     }
 
+    /** The classes a jar links against, its own not yet among them. */
+    private Hierarchy hierarchyFor(LegacyJar jar, Map<String, ClassInfo> peers) {
+        Hierarchy hierarchy = new Hierarchy(shim, libraries, peers, jar.version);
+        java.util.Set<String> required = new java.util.TreeSet<>(requiredIds(jar));
+        if (!required.isEmpty()) TranslationDeps.record(SetAnswersHosted.LIBRARIES, String.join(",", required), () -> librariesOf(required));
+        if (!modernLibraries.isEmpty()) hierarchy.requiredLibraries(modernLibraries.restrictedTo(required));
+        hierarchy.bundledElsewhere(bundledByOtherVersions.getOrDefault(jar.version, java.util.Set.of()));
+        return hierarchy;
+    }
+
+    /**
+     * Which methods of {@code jars} {@link OptionalStripper#stripAbsentSignatures} will remove, before any of them is translated. Asked once the shared
+     * packages, the other versions' classes and the modern libraries are set.
+     */
+    public StrippedAhead strippedAhead(List<LegacyJar> jars) {
+        return new StrippedAhead(this, jars);
+    }
+
+    /**
+     * Whether a class no jar of the set holds is absent for {@code jar}: the answer its translation gets, asked by the name in the jar. Null when the
+     * translation removes no methods for it (1.20.1) or gives the jar's own classes other names first (Beta, 1.2.5).
+     */
+    java.util.function.Predicate<String> absentIn(LegacyJar jar, CrossFillTable fills) {
+        if (jar.version == null || jar.version == LegacyVersion.V1_20_1 || jar.version == LegacyVersion.VB1_7_3
+                || jar.sourceVersion != null && jar.sourceVersion.isNotchSource()) return null;
+        LegacyRemapper remapper = remapperFor(jar.version, jar.sourceVersion, null);
+        remapper.crossFills(fills); // the translation has them from the result that is being computed
+        Hierarchy hierarchy = hierarchyFor(jar, Map.of());
+        return name -> hierarchy.isAbsent(remapper.map(name));
+    }
+
+    /** What the code of {@code jar} calls ({@link OptionalStripper#called}), its bundled library jars included. */
+    static java.util.Set<String> calledIn(LegacyJar jar) throws IOException {
+        java.util.Set<String> called = new java.util.HashSet<>();
+        for (byte[] bytes : read(jar).classes.values()) {
+            ClassNode node = new ClassNode();
+            try {
+                new ClassReader(bytes).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            } catch (RuntimeException e) {
+                continue; // the translation leaves the class out
+            }
+            OptionalStripper.called(node, called);
+        }
+        return called;
+    }
+
+    /** The class names a jar brings, by the names in it ({@link #classNames}). */
+    static java.util.Set<String> namesIn(LegacyJar jar) throws IOException {
+        return classNames(jar);
+    }
+
     /** @param peers classes of the other legacy jars of the same version (see {@link #scan}), by name */
     public Result transform(LegacyJar jar, Path output, Map<String, ClassInfo> peers) throws IOException {
         if (jar.version == LegacyVersion.V1_20_1) return new Forge1201Transformer(shim).overlayOriginal(overlayOriginal(jar, output)).transform(jar, output, peers);
@@ -964,12 +1015,8 @@ public final class LegacyJarTransformer {
         }
 
         // Pass 1: relocate + rename, build the jar-local half of the class hierarchy.
-        Hierarchy hierarchy = new Hierarchy(shim, libraries, peers, version);
-        java.util.Set<String> required = new java.util.TreeSet<>(requiredIds(jar));
-        if (!required.isEmpty()) TranslationDeps.record(SetAnswersHosted.LIBRARIES, String.join(",", required), () -> librariesOf(required));
-        if (!modernLibraries.isEmpty()) hierarchy.requiredLibraries(modernLibraries.restrictedTo(required));
+        Hierarchy hierarchy = hierarchyFor(jar, peers);
         CrossVersionFit.Result crossFit = crossVersionFit.recorded();
-        hierarchy.bundledElsewhere(bundledByOtherVersions.getOrDefault(version, java.util.Set.of()));
         Map<String, ClassNode> nodes = new LinkedHashMap<>();
         Map<String, String> originalNames = new java.util.HashMap<>(); // translated -> name in the jar, for classes the renaming moved
         java.util.Set<String> serializable = SerialUids.serializable(classes);

@@ -45,7 +45,7 @@ import org.objectweb.asm.tree.MethodNode;
  */
 public final class CrossVersionFit {
     /** Bump when the result format or the rules change. */
-    private static final String FORMAT = "cross-version-fit 9";
+    private static final String FORMAT = "cross-version-fit 10";
 
     /**
      * @param fit    {@code family:modId} pairs: the mod (of another family) counts as loaded for that family's mods
@@ -265,6 +265,11 @@ public final class CrossVersionFit {
 
     /** @param table opens the runtime's {@code cross-fills.tsv} ({@link CrossFillTable}); null, or giving null, for none */
     public static Result compute(List<LegacyJar> jars, Path cacheDir, java.util.function.Supplier<InputStream> table) {
+        return compute(jars, cacheDir, table, null);
+    }
+
+    /** @param ahead tells which methods the translation will remove, whose code asks nothing of another mod; null: all code counts */
+    public static Result compute(List<LegacyJar> jars, Path cacheDir, java.util.function.Supplier<InputStream> table, StrippedAhead ahead) {
         Map<LegacyVersion, List<LegacyJar>> byFamily = new EnumMap<>(LegacyVersion.class);
         for (LegacyJar j : jars) if (j.version != null) byFamily.computeIfAbsent(j.version.family(), f -> new ArrayList<>()).add(j);
         if (byFamily.size() < 2) return Result.NONE;
@@ -273,9 +278,12 @@ public final class CrossVersionFit {
         Map<String, LegacyVersion> owners = new HashMap<>();
         Map<String, LegacyJar> jarOf = new HashMap<>();
         Set<String> shared = new HashSet<>();
+        Map<LegacyJar, List<String>> namesOf = new java.util.IdentityHashMap<>();
         for (var e : byFamily.entrySet()) {
             for (LegacyJar j : e.getValue()) {
-                for (String c : classNames(j)) {
+                List<String> names = classNames(j);
+                namesOf.put(j, names);
+                for (String c : names) {
                     LegacyVersion had = owners.putIfAbsent(c, e.getKey());
                     if (had == null) jarOf.put(c, j);
                     else if (had != e.getKey()) shared.add(c);
@@ -293,7 +301,7 @@ public final class CrossVersionFit {
         Set<String> implemented = new TreeSet<>();
         String key = key(byFamily, fills);
         Path cache = cacheDir == null ? null : cacheDir.resolve("cross-version-fit.txt");
-        Result cached = EVERY_GAP ? null : read(cache, key, owners, classes, fills);
+        Result cached = EVERY_GAP ? null : read(cache, key, owners, classes, fills, jars, ahead);
         if (cached != null) return cached;
         GAPS.clear();
 
@@ -313,10 +321,10 @@ public final class CrossVersionFit {
                 LegacyVersion family = e.getKey();
                 Map<String, String> bad = unfit.computeIfAbsent(family, f -> new LinkedHashMap<>());
                 Set<String> used = linked.computeIfAbsent(family, f -> new HashSet<>());
-                ModPackages packages = modPackages(byFamilyView, family, owners, jarOf);
+                ModPackages packages = modPackages(byFamilyView, family, owners, namesOf);
                 for (LegacyJar j : e.getValue()) {
                     bar.next(j.fileName());
-                    scanJar(j, family, owners, jarOf, shapes, open, bad, used, classes, fills.getOrDefault(family, CrossFillTable.NONE), implemented, packages, all);
+                    scanJar(j, family, owners, jarOf, shapes, open, bad, used, classes, fills.getOrDefault(family, CrossFillTable.NONE), implemented, packages, all, ahead);
                 }
             }
         } finally {
@@ -354,7 +362,7 @@ public final class CrossVersionFit {
         if (EVERY_GAP) for (String gap : new TreeSet<>(GAPS)) notes.add("cross-version gap: " + gap);
         GAPS.clear();
         Result result = new Result(fit, owners, notes, implemented, classes, fills);
-        write(cache, key, result);
+        write(cache, key, result, ahead);
         return result;
     }
 
@@ -441,7 +449,7 @@ public final class CrossVersionFit {
     /** Checks every reference a jar of {@code family} makes to a class of another family; missing members go to {@code bad} by the owning mod ids. */
     private static void scanJar(LegacyJar j, LegacyVersion family, Map<String, LegacyVersion> owners, Map<String, LegacyJar> jarOf,
             Map<String, ClassShape> shapes, Map<LegacyJar, ZipFile> open, Map<String, String> bad, Set<String> used, Classes classes, CrossFillTable fills,
-            Set<String> implemented, ModPackages packages, Set<String> all) {
+            Set<String> implemented, ModPackages packages, Set<String> all, StrippedAhead ahead) {
         ZipFile zip = zip(j, open);
         if (zip == null) return;
         var en = zip.entries();
@@ -461,22 +469,37 @@ public final class CrossVersionFit {
                 continue;
             }
             char[] buf = new char[Math.max(16, reader.getMaxStringLength())];
+            List<String> reflectedNames = reflectedForeign(reader, bytes, buf, family, owners);
+            Set<String> goneNames = goneClasses(reader, bytes, buf, packages, all);
+            boolean linksForeign = referencesForeign(reader, bytes, buf, family, owners);
+            if (ahead != null && (!reflectedNames.isEmpty() || !goneNames.isEmpty() || linksForeign)) {
+                // judged as the translation leaves it: a handler for an event that exists nowhere is taken out and never runs
+                byte[] kept = ahead.kept(j, fills, bytes);
+                if (kept != bytes) {
+                    bytes = kept;
+                    reader = new ClassReader(bytes);
+                    buf = new char[Math.max(16, reader.getMaxStringLength())];
+                    reflectedNames = reflectedForeign(reader, bytes, buf, family, owners);
+                    goneNames = goneClasses(reader, bytes, buf, packages, all);
+                    linksForeign = referencesForeign(reader, bytes, buf, family, owners);
+                }
+            }
             // a class named in a string constant is reached by reflection: that mod stays absent unless every member asked for is there
-            for (String reflected : reflectedForeign(reader, bytes, buf, family, owners)) {
+            for (String reflected : reflectedNames) {
                 if (reflectionFits(reader, reflected, classes)) continue;
                 LegacyJar target = jarOf.get(reflected);
                 if (target == null) continue;
                 for (LegacyModDecl mod : target.mods)
                     gap(bad, mod, reflected.replace('/', '.') + " is reached by reflection (from " + entry.getName().replace(".class", "").replace('/', '.') + ")");
             }
-            for (String gone : goneClasses(reader, bytes, buf, packages, all)) {
+            for (String gone : goneNames) {
                 if (fills.classFor(gone) != null || fills.fillsMembersOf(gone) && unfilledMember(reader, bytes, buf, gone, fills) == null) continue;
                 for (LegacyJar owner : packages.of(gone)) {
                     for (LegacyModDecl mod : owner.mods)
                         gap(bad, mod, gone.replace('/', '.') + " is missing (named by " + entry.getName().replace(".class", "").replace('/', '.') + ")");
                 }
             }
-            if (!referencesForeign(reader, bytes, buf, family, owners)) continue;
+            if (!linksForeign) continue;
             ClassNode node = new ClassNode();
             try {
                 reader.accept(node, ClassReader.SKIP_FRAMES | ClassReader.SKIP_DEBUG);
@@ -516,15 +539,27 @@ public final class CrossVersionFit {
      *
      * @param trees  each main class's package, with everything below it
      * @param single packages beside it that hold classes of the same jar ({@code thaumcraft/api/aspects/} beside {@code thaumcraft/common/})
+     * @param holds  for the jars that have a tree in common (the modules of one mod), the packages each has classes in or below
      */
-    record ModPackages(Map<String, LegacyJar> trees, Map<String, LegacyJar> single) {
+    record ModPackages(Map<String, Set<LegacyJar>> trees, Map<String, Set<LegacyJar>> single, Map<LegacyJar, Set<String>> holds) {
         /** The jars whose own package {@code name} would lie in. */
         Set<LegacyJar> of(String name) {
             Set<LegacyJar> out = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-            for (var p : trees.entrySet()) if (name.startsWith(p.getKey())) out.add(p.getValue());
-            LegacyJar beside = single.get(name.substring(0, name.lastIndexOf('/') + 1));
-            if (beside != null) out.add(beside);
+            for (var p : trees.entrySet()) if (name.startsWith(p.getKey())) out.addAll(closest(name, p.getKey(), p.getValue()));
+            out.addAll(single.getOrDefault(name.substring(0, name.lastIndexOf('/') + 1), Set.of()));
             return out;
+        }
+
+        /** Of the jars that share a tree, those with classes in the innermost package around {@code name} that any of them has classes in. */
+        private Set<LegacyJar> closest(String name, String tree, Set<LegacyJar> jars) {
+            if (jars.size() < 2) return jars;
+            for (int end = name.lastIndexOf('/'); end >= tree.length(); end = name.lastIndexOf('/', end - 1)) {
+                String p = name.substring(0, end + 1);
+                Set<LegacyJar> in = new LinkedHashSet<>(jars);
+                in.removeIf(j -> !holds.getOrDefault(j, Set.of()).contains(p));
+                if (!in.isEmpty()) return in;
+            }
+            return jars;
         }
 
         boolean has(String name) {
@@ -532,44 +567,81 @@ public final class CrossVersionFit {
         }
     }
 
-    /** First segments many authors share: the name below tells whose a package is. */
+    /**
+     * Leading segments authors who have nothing to do with each other share ({@code com/github/}, {@code net/mcreator/}): the first name below them tells
+     * whose a package is.
+     */
     private static final Set<String> COMMON_ROOTS = Set.of("com", "net", "org", "io", "me", "mods", "mod", "info", "de", "fr", "uk", "eu", "nl", "ru", "pl",
-            "co", "it", "ch", "li", "tv", "us", "ca", "cn", "br", "jp", "se", "no", "au", "at", "be", "cz", "dk", "es", "fi", "minecraft", "forge");
+            "co", "it", "ch", "li", "tv", "us", "ca", "cn", "br", "jp", "se", "no", "au", "at", "be", "cz", "dk", "es", "fi", "minecraft", "forge",
+            "dev", "xyz", "gg", "kr", "link", "tk", "top", "github", "mcreator");
 
-    /** The start of the packages the author of {@code main} uses: the first segment, or two when many authors share the first. */
+    /** The start of the packages the author of {@code main} uses: up to the first segment that is not a common one, or null when there is none. */
     private static String authorRoot(String main) {
-        int end = main.indexOf('/');
-        if (end > 0 && COMMON_ROOTS.contains(main.substring(0, end))) end = main.indexOf('/', end + 1);
-        return end < 0 ? null : main.substring(0, end + 1);
+        for (int start = 0, end; (end = main.indexOf('/', start)) >= 0; start = end + 1) {
+            if (!COMMON_ROOTS.contains(main.substring(start, end))) return main.substring(0, end + 1);
+        }
+        return null;
     }
 
     /**
      * The packages of the other families' mods, with the jar: a class named there that no jar holds was in the release the caller was written for and is
-     * gone from the installed one. {@code com.author} and one-segment packages are no mod's own tree and left out.
+     * gone from the installed one. {@code com.author}, {@code com.github.author} and one-segment packages are no mod's own tree and left out. A package
+     * several jars have classes in (a bundled copy of another project's API) is that of the mod whose main class lies nearest, and of all of them when
+     * none is nearer: never of the one that happens to come first.
      */
-    static ModPackages modPackages(Map<LegacyVersion, List<LegacyJar>> byFamily, LegacyVersion family, Map<String, LegacyVersion> owners, Map<String, LegacyJar> jarOf) {
-        Map<LegacyJar, List<String>> roots = new HashMap<>();
-        Map<String, LegacyJar> single = new HashMap<>();
-        for (var e : jarOf.entrySet()) {
-            if (owners.get(e.getKey()) == family || e.getKey().endsWith("/package-info")) continue; // a package with nothing but its note holds no API
-            for (String root : roots.computeIfAbsent(e.getValue(), j -> j.mods.stream().filter(m -> m.mainClass != null)
-                    .map(m -> authorRoot(m.mainClass.replace('.', '/'))).filter(java.util.Objects::nonNull).distinct().toList())) {
-                if (e.getKey().startsWith(root)) single.putIfAbsent(e.getKey().substring(0, e.getKey().lastIndexOf('/') + 1), e.getValue());
-            }
-        }
-        Map<String, LegacyJar> out = new HashMap<>();
+    static ModPackages modPackages(Map<LegacyVersion, List<LegacyJar>> byFamily, LegacyVersion family, Map<String, LegacyVersion> owners,
+            Map<LegacyJar, List<String>> namesOf) {
+        Map<String, Set<LegacyJar>> single = new HashMap<>(), trees = new HashMap<>();
         for (var e : byFamily.entrySet()) {
             if (e.getKey() == family) continue;
             for (LegacyJar j : e.getValue()) {
+                List<String> roots = j.mods.stream().filter(m -> m.mainClass != null).map(m -> authorRoot(m.mainClass.replace('.', '/')))
+                        .filter(java.util.Objects::nonNull).distinct().toList();
+                for (String c : namesOf.getOrDefault(j, List.of())) {
+                    if (!owners.containsKey(c) || c.endsWith("/package-info")) continue; // a package with nothing but its note holds no API
+                    if (roots.stream().anyMatch(c::startsWith)) single.computeIfAbsent(c.substring(0, c.lastIndexOf('/') + 1), p -> new LinkedHashSet<>()).add(j);
+                }
                 for (LegacyModDecl m : j.mods) {
                     String main = m.mainClass == null ? "" : m.mainClass.replace('.', '/');
                     int end = main.lastIndexOf('/');
                     int segments = end < 0 ? 0 : main.substring(0, end).split("/").length;
-                    if (segments >= (main.indexOf('/') <= 4 ? 3 : 2) && !platform(main)) out.putIfAbsent(main.substring(0, end + 1), j);
+                    String author = authorRoot(main);
+                    if (segments >= (main.indexOf('/') <= 4 ? 3 : 2) && author != null && end + 1 > author.length() && !platform(main))
+                        trees.computeIfAbsent(main.substring(0, end + 1), p -> new LinkedHashSet<>()).add(j);
                 }
             }
         }
-        return new ModPackages(out, single);
+        single.forEach((p, jars) -> {
+            if (jars.size() < 2) return;
+            int nearest = jars.stream().mapToInt(j -> nearness(p, j)).max().orElse(0);
+            jars.removeIf(j -> nearness(p, j) < nearest);
+        });
+        Map<LegacyJar, Set<String>> holds = new java.util.IdentityHashMap<>();
+        for (Set<LegacyJar> jars : trees.values()) {
+            if (jars.size() < 2) continue;
+            for (LegacyJar j : jars) holds.computeIfAbsent(j, k -> {
+                Set<String> out = new HashSet<>();
+                for (String c : namesOf.getOrDefault(k, List.of())) {
+                    for (int end = c.lastIndexOf('/'); end > 0 && out.add(c.substring(0, end + 1)); end = c.lastIndexOf('/', end - 1)) { }
+                }
+                return out;
+            });
+        }
+        return new ModPackages(trees, single, holds);
+    }
+
+    /** How many leading segments the package shares with that of a main class of the jar. */
+    private static int nearness(String pkg, LegacyJar jar) {
+        String[] want = pkg.split("/");
+        int best = 0;
+        for (LegacyModDecl m : jar.mods) {
+            if (m.mainClass == null) continue;
+            String[] main = m.mainClass.replace('.', '/').split("/");
+            int n = 0;
+            while (n < want.length && n < main.length - 1 && want[n].equals(main[n])) n++;
+            best = Math.max(best, n);
+        }
+        return best;
     }
 
     /**
@@ -974,7 +1046,8 @@ public final class CrossVersionFit {
         }
     }
 
-    private static Result read(Path cache, String key, Map<String, LegacyVersion> owners, Classes classes, Map<LegacyVersion, CrossFillTable> fills) {
+    private static Result read(Path cache, String key, Map<String, LegacyVersion> owners, Classes classes, Map<LegacyVersion, CrossFillTable> fills,
+            List<LegacyJar> jars, StrippedAhead ahead) {
         if (cache == null || !Files.isRegularFile(cache)) return null;
         try {
             List<String> lines = Files.readAllLines(cache, StandardCharsets.UTF_8);
@@ -985,6 +1058,7 @@ public final class CrossVersionFit {
                 if (l.startsWith("fit\t")) fit.add(l.substring(4));
                 else if (l.startsWith("note\t")) notes.add(l.substring(5));
                 else if (l.startsWith("implemented\t")) implemented.add(l.substring(12));
+                else if (l.startsWith("absent\t") && (ahead == null || !ahead.holds(l.substring(7), jars, fills))) return null;
             }
             return new Result(fit, owners, notes, implemented, classes, fills);
         } catch (IOException | RuntimeException e) {
@@ -992,12 +1066,14 @@ public final class CrossVersionFit {
         }
     }
 
-    private static void write(Path cache, String key, Result r) {
+    private static void write(Path cache, String key, Result r, StrippedAhead ahead) {
         if (cache == null) return;
         StringBuilder sb = new StringBuilder(key).append('\n');
         for (String f : r.fit) sb.append("fit\t").append(f).append('\n');
         for (String n : r.implemented) sb.append("implemented\t").append(n).append('\n');
         for (String n : r.notes) sb.append("note\t").append(n.replace('\n', ' ')).append('\n');
+        // what the key does not hold: which classes the modern mods and this build of the layer lack
+        if (ahead != null) for (String a : ahead.answers()) sb.append("absent\t").append(a).append('\n');
         try {
             Files.createDirectories(cache.getParent());
             Files.writeString(cache, sb.toString(), StandardCharsets.UTF_8);

@@ -1239,12 +1239,14 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             Map<LegacyVersion, Set<String>> bundledElsewhere = classesOfOtherVersions(legacy);
             transformer.bundledByOtherVersions(bundledElsewhere);
+            var modernLibs = modernRequiredLibraries(loading, legacy, withNeighbours(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
+            transformer.modernLibraries(modernLibs);
             // which other-version mods each version's mods can work with (their API links), and which family alone holds each class: calls into
             // another version's classes are linked through the cross-version bridge (CrossVersionCalls)
             boolean bridgeVersions = !"false".equalsIgnoreCase(LoaderFlags.CROSS_VERSION.get());
+            List<LegacyJar> crossed = legacy.stream().filter(j -> j.version != null && skipReason(j) == null).toList();
             var fit = bridgeVersions
-                    ? org.kylebeep.legacyconnector.loader.transform.CrossVersionFit.compute(
-                            legacy.stream().filter(j -> j.version != null && skipReason(j) == null).toList(), cacheDir, crossFills)
+                    ? org.kylebeep.legacyconnector.loader.transform.CrossVersionFit.compute(crossed, cacheDir, crossFills, transformer.strippedAhead(crossed))
                     : org.kylebeep.legacyconnector.loader.transform.CrossVersionFit.Result.NONE;
             LoaderFlags.CROSS_VERSION_MODS.set(String.join(",", fit.fit()));
             if (!fit.fit().isEmpty()) LOG.info("Legacy Connector: mods of other legacy versions that count as loaded (their API links): {}", fit.fit());
@@ -1278,8 +1280,6 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     LOG.warn("Legacy Connector: could not look for native mods calling hosted legacy classes: {}", e.toString());
                 }
             }
-            var modernLibs = modernRequiredLibraries(loading, legacy, withNeighbours(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
-            transformer.modernLibraries(modernLibs);
             MixinOnlyJars.adopt(legacy, List.of(modsDir, modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
             phases.end("links between versions");
             Map<LegacyVersion, byte[]> fullSet = modSetDigests(legacy, loading, bridges, crossVersion, bundledElsewhere, modernLibs, fit.owners().isEmpty() ? "" : fit.fingerprint());

@@ -180,6 +180,60 @@ class CrossVersionFitGoneClassesTest {
                 }, "asked for by a method of the API"));
     }
 
+    /** The ids 1.7.10 mods do not see when {@code magic} calls {@code calls} and the 1.12.2 jars are {@code hosted} ({@code id main class, class, ...}). */
+    private Set<String> unseen(List<String> calls, String[]... hosted) throws IOException {
+        List<LegacyJar> jars = new java.util.ArrayList<>();
+        for (String[] h : hosted) {
+            var classes = new java.util.HashMap<String, byte[]>();
+            for (int i = 1; i < h.length; i++) classes.put(h[i], type(h[i]));
+            jars.add(jar(h[0] + ".jar", LegacyVersion.V1_12_2, h[0], h[1].replace('/', '.'), classes));
+        }
+        jars.add(jar("magic.jar", LegacyVersion.V1_7_10, "magic", "magic.Magic", Map.of("magic/Magic", caller("magic/Magic", calls.toArray(new String[0])))));
+        return CrossVersionFit.compute(jars, null, null).unfit();
+    }
+
+    /** One author's mods with classes in one package: whose class is gone may not hang on the order a hash map or the mod folder gives. */
+    @Test
+    void aPackageOfSeveralJarsIsTheNearestMods() throws IOException {
+        for (int i = 0; i < 24; i++) {
+            // the library's package, of which the other mod bundles a class; the class names differ so that the map's order does
+            String lib = "author/lib/api" + i + "/";
+            String[] library = {"library", "author/lib/core/Library", lib + "Part" + i}, user = {"user", "author/user/UserMod", lib + "Copied" + i};
+            List<String> calls = List.of(lib + "Part" + i, lib + "Copied" + i, lib + "Gone");
+            assertEquals(Set.of("1.7.10:library"), unseen(calls, library, user), "library first, " + i);
+            assertEquals(Set.of("1.7.10:library"), unseen(calls, user, library), "library last, " + i);
+            // neither is nearer: the class may have been either's
+            String both = "author/shared" + i + "/";
+            library[2] = both + "Part" + i;
+            user[2] = both + "Copied" + i;
+            calls = List.of(both + "Part" + i, both + "Copied" + i, both + "Gone");
+            assertEquals(Set.of("1.7.10:library", "1.7.10:user"), unseen(calls, library, user), "nobody's, " + i);
+            assertEquals(Set.of("1.7.10:library", "1.7.10:user"), unseen(calls, user, library), "nobody's, the other way round, " + i);
+        }
+    }
+
+    @Test
+    void twoJarsWithOneMainPackageBothOwnIt() throws IOException {
+        String[] core = {"core", "author/mod/main/Core"}, addon = {"addon", "author/mod/main/Addon"};
+        List<String> calls = List.of("author/mod/main/Core", "author/mod/main/Addon", "author/mod/main/deep/Gone");
+        assertEquals(Set.of("1.7.10:core", "1.7.10:addon"), unseen(calls, core, addon));
+        assertEquals(Set.of("1.7.10:core", "1.7.10:addon"), unseen(calls, addon, core));
+        // a module that has the package is the one that lost the class
+        String[] module = {"addon", "author/mod/main/Addon", "author/mod/main/deep/Part"};
+        assertEquals(Set.of("1.7.10:addon"), unseen(calls, core, module));
+        assertEquals(Set.of("1.7.10:addon"), unseen(calls, module, core));
+    }
+
+    /** {@code dev.author}, {@code com.github.author}: a bundled library of somebody else under the same first names is not the mod's own API. */
+    @Test
+    void anotherAuthorUnderACommonNameIsAnotherAuthor() {
+        assertAll(java.util.stream.Stream.of("com/", "dev/", "xyz/", "gg/", "kr/", "link/", "tk/", "top/", "com/github/", "io/github/", "net/mcreator/").map(root -> () -> {
+            String main = root + "author/guide/core/GuideMod", page = root + "author/guide/api/Page", bundled = root + "someone/lib/Part";
+            assertEquals(Set.of(), unseen(List.of(page, bundled, root + "someone/lib/Gone"), new String[] {"guide", main, page, bundled}), root + ": a library it bundles");
+            assertEquals(Set.of("1.7.10:guide"), unseen(List.of(page, root + "author/guide/api/Gone"), new String[] {"guide", main, page, bundled}), root + ": its own API");
+        }));
+    }
+
     @Test
     void aClassThatIsGoneButFilledIsNotMissing() throws IOException {
         String api = "api\t1.7.10\tauthor/guide/GuideMod\t1.12.2:guide\n", gone = "author/guide/network/Packets";
