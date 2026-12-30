@@ -21,6 +21,11 @@ public class SoundManager {
     /** Whether the engine is up (mods wait for it by reflection before using {@link #sndSystem}); kept by {@link #mcc$engineLoaded}. */
     private boolean loaded;
 
+    /** Whether the engine is up; read by the 1.6.4 facade. */
+    public boolean mcc$loaded() {
+        return loaded;
+    }
+
     public SoundManager(SoundHandler handler) {
         this.sndHandler = handler;
         if (handler != null) handler.sndManager = this;

@@ -114,4 +114,18 @@ class OwnMethodsTest {
     void reflectionAndTheClassFileAgree() {
         assertEquals(java.util.Set.copyOf(OwnMethods.of(Mod.class)), java.util.Set.copyOf(OwnMethods.ofFile(Mod.class)));
     }
+
+    @Test
+    void aMethodIsFoundByNameThoughAnotherOneDoesNotLoad() throws Throwable {
+        for (boolean refuses : new boolean[] {false, true}) {
+            Class<?> c = mod(refuses);
+            var shared = OwnMethods.named(c, "shared");
+            assertEquals(1, shared.size());
+            assertTrue(shared.get(0).sig().isStatic());
+            assertEquals(6, (int) shared.get(0).handle().invoke(6));
+            assertEquals(4, OwnMethods.named(c, "overridden").get(0).handle().invoke(c.getConstructor().newInstance()));
+            assertTrue(OwnMethods.named(c, "optional").isEmpty(), "its own type does not load");
+            assertTrue(OwnMethods.named(c, "inherited").isEmpty(), "not its own");
+        }
+    }
 }

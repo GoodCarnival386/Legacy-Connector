@@ -66,19 +66,38 @@ public final class EmiSteps {
         asked = stack;
     }
 
-    /** The recipe of the page that takes or makes what the open recipe screen was asked for, -1 when it was asked for something else. */
-    static int askedFor(RecipeGroups.Variants v) {
-        Screen screen = Minecraft.getInstance().screen;
-        if (screen == null || !screen.getClass().getName().equals("dev.emi.emi.screen.RecipeScreen")) return -1;
+    private static boolean askedForUses;
+    private static final WeakHashMap<Screen, Boolean> USES_BY_SCREEN = new WeakHashMap<>();
+
+    /** EMI is about to open the recipes that use a stack, or those that make it (mixin.compat.EmiLookupMixin). */
+    public static void lookingUp(boolean uses) {
+        askedForUses = uses;
+    }
+
+    /** What the open recipe screen was asked for: one stack, or null for a whole category or several stacks. */
+    static EmiStack askedStack() {
+        Screen screen = Minecraft.getInstance() == null ? null : Minecraft.getInstance().screen;
+        if (screen == null || !screen.getClass().getName().equals("dev.emi.emi.screen.RecipeScreen")) return null;
         Object stack = ASKED_BY_SCREEN.get(screen);
         if (stack == null) {
             stack = asked == null ? NOTHING : asked;
             asked = null;
             ASKED_BY_SCREEN.put(screen, stack);
+            USES_BY_SCREEN.put(screen, askedForUses);
         }
-        if (!(stack instanceof EmiIngredient i) || i.getEmiStacks().size() != 1) return -1;
-        ItemStack item = i.getEmiStacks().get(0).getItemStack();
-        return v.indexOf(item);
+        return stack instanceof EmiIngredient i && i.getEmiStacks().size() == 1 ? i.getEmiStacks().get(0) : null;
+    }
+
+    /** Whether {@link #askedStack} was asked for what uses it, and not for what makes it. */
+    static boolean askedForUses() {
+        Screen screen = Minecraft.getInstance() == null ? null : Minecraft.getInstance().screen;
+        return screen != null && USES_BY_SCREEN.getOrDefault(screen, false);
+    }
+
+    /** The recipe of the page that takes or makes what the open recipe screen was asked for, -1 when it was asked for something else. */
+    static int askedFor(RecipeGroups.Variants v) {
+        EmiStack stack = askedStack();
+        return stack == null ? -1 : v.indexOf(stack.getItemStack());
     }
 
     // ---------------------------------------------------------------- items a pack took out of EMI

@@ -257,6 +257,21 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
         return mcc$mesh(item) != null ? mcc$variantList(item) : mcc$unlistedModels(item);
     }
 
+    /**
+     * The model of a stack in {@code ItemModelMesher.getItemModel}'s order: the one registered for the stack's metadata (0 for an item with durability),
+     * and only without one what the mod's chooser answers.
+     */
+    public static ModelResourceLocation mcc$location(ItemStack stack, ItemMeshDefinition mesh) {
+        Item item = stack.getItem();
+        if (item != null) {
+            item.mcc$initDelegate();
+            var registered = mcc$registeredLocations(item.delegate);
+            var own = registered == null ? null : registered.get(stack.getMaxDamage() > 0 ? 0 : stack.getMetadata());
+            if (own != null) return own;
+        }
+        return mesh.getModelLocation(stack);
+    }
+
     /** The per-stack model chooser a mod gave an item, or null. */
     public static synchronized ItemMeshDefinition mcc$mesh(Item item) {
         return MESH.get(item);

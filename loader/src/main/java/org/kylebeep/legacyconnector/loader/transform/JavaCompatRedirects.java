@@ -39,6 +39,11 @@ public final class JavaCompatRedirects {
                 "(Ljava/net/URI;Ljava/util/Map;Ljava/lang/ClassLoader;)"}) {
             staticToStatic("java/nio/file/FileSystems", "newFileSystem", desc + "Ljava/nio/file/FileSystem;", COMPAT + "ModJarFiles", "newFileSystem");
         }
+        // the names it shipped its files under still find them there
+        virtualToStatic("java/nio/file/FileSystem", "getPath", "(Ljava/lang/String;[Ljava/lang/String;)Ljava/nio/file/Path;", COMPAT + "ModJarFiles");
+        virtualToStatic("java/util/zip/ZipFile", "getEntry", "(Ljava/lang/String;)Ljava/util/zip/ZipEntry;", COMPAT + "ModJarFiles");
+        virtualToStatic("java/util/jar/JarFile", "getEntry", "(Ljava/lang/String;)Ljava/util/zip/ZipEntry;", COMPAT + "ModJarFiles");
+        virtualToStatic("java/util/jar/JarFile", "getJarEntry", "(Ljava/lang/String;)Ljava/util/jar/JarEntry;", COMPAT + "ModJarFiles");
         for (String desc : new String[] {"(Ljava/lang/String;)V", "(Ljava/io/File;)V", "(Ljava/io/File;I)V", "(Ljava/lang/String;Ljava/nio/charset/Charset;)V",
                 "(Ljava/io/File;Ljava/nio/charset/Charset;)V", "(Ljava/io/File;ILjava/nio/charset/Charset;)V"}) {
             CONSTRUCTOR_REDIRECTS.put("java/util/zip/ZipFile" + desc, "zipFile");
@@ -382,6 +387,12 @@ public final class JavaCompatRedirects {
         staticToStatic(gl30, "glBlitFramebuffer", blit, gl, "glBlitFramebuffer");
         staticToStatic("org/lwjgl/opengl/ARBFramebufferObject", "glBlitFramebuffer", blit, gl, "glBlitFramebuffer");
         staticToStatic("org/lwjgl/opengl/EXTFramebufferBlit", "glBlitFramebufferEXT", blit, gl, "glBlitFramebuffer");
+        // glPopAttrib(GL_COLOR_BUFFER_BIT) brings the choice back; LWJGL 3 also lacks the extension's form with one buffer and ATI's class
+        for (String d : new String[] {"(Ljava/nio/IntBuffer;)V", "(I)V"}) {
+            staticToStatic(gl20, "glDrawBuffers", d, gl, "glDrawBuffers");
+            staticToStatic("org/lwjgl/opengl/ARBDrawBuffers", "glDrawBuffersARB", d, gl, "glDrawBuffers");
+            staticToStatic("org/lwjgl/opengl/ATIDrawBuffers", "glDrawBuffersATI", d, gl, "glDrawBuffers");
+        }
         // the game's depth buffer by its number, a texture today (SharedDepth)
         for (String[] fbo : new String[][] {{gl30, ""}, {"org/lwjgl/opengl/ARBFramebufferObject", ""}, {"org/lwjgl/opengl/EXTFramebufferObject", "EXT"}}) {
             staticToStatic(fbo[0], "glBindRenderbuffer" + fbo[1], "(II)V", gl, "glBindRenderbuffer");

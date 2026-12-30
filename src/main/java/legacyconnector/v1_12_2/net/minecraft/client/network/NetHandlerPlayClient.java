@@ -76,21 +76,17 @@ public class NetHandlerPlayClient implements legacyconnector.v1_12_2.net.minecra
 
     /** The tab list entries of the players on the server. */
     public Collection<NetworkPlayerInfo> getPlayerInfoMap() {
-        List<NetworkPlayerInfo> out = new ArrayList<>();
-        var connection = modern();
-        if (connection == null) return out;
-        for (var info : connection.getOnlinePlayers()) out.add(NetworkPlayerInfo.mcc$of(info));
-        return out;
+        return new ArrayList<>(mcc$get$playerInfoMap(this).values());
     }
 
     public NetworkPlayerInfo getPlayerInfo(UUID id) {
-        var connection = modern();
-        return connection == null || id == null ? null : NetworkPlayerInfo.mcc$of(connection.getPlayerInfo(id));
+        return id == null ? null : mcc$get$playerInfoMap(this).get(id);
     }
 
     public NetworkPlayerInfo getPlayerInfo(String name) {
-        var connection = modern();
-        return connection == null || name == null ? null : NetworkPlayerInfo.mcc$of(connection.getPlayerInfo(name));
+        if (name == null) return null;
+        for (NetworkPlayerInfo info : mcc$get$playerInfoMap(this).values()) if (name.equals(info.getGameProfile().getName())) return info;
+        return null;
     }
 
     public legacyconnector.v1_12_2.net.minecraft.client.multiplayer.ClientAdvancementManager getAdvancementManager() {
@@ -362,11 +358,41 @@ public class NetHandlerPlayClient implements legacyconnector.v1_12_2.net.minecra
     }
 
     public static java.util.Map<UUID, NetworkPlayerInfo> mcc$get$playerInfoMap(NetHandlerPlayClient h) {
-        java.util.Map<UUID, NetworkPlayerInfo> out = new java.util.LinkedHashMap<>();
-        for (NetworkPlayerInfo info : h.getPlayerInfoMap()) {
-            if (info != null && info.getGameProfile() != null) out.put(info.getGameProfile().getId(), info);
+        var connection = modern();
+        Collection<net.minecraft.client.multiplayer.PlayerInfo> online = connection == null ? List.of() : connection.getOnlinePlayers();
+        h.mcc$players.follow(connection, online, info -> info.getProfile().getId(), NetworkPlayerInfo::mcc$of);
+        return h.mcc$players.map;
+    }
+
+    private final PlayerInfos<net.minecraft.client.multiplayer.PlayerInfo, NetworkPlayerInfo> mcc$players = new PlayerInfos<>();
+
+    /** The handler's own map of players: it follows who joins and leaves, and keeps what a mod puts in it or takes out. */
+    static final class PlayerInfos<M, V> {
+        final java.util.Map<UUID, V> map = new java.util.concurrent.ConcurrentHashMap<>();
+        private final java.util.Map<UUID, M> known = new java.util.HashMap<>();
+        private java.lang.ref.WeakReference<Object> connection = new java.lang.ref.WeakReference<>(null);
+
+        /** @param of the connection the players are on: a new one begins with an empty map */
+        synchronized void follow(Object of, Collection<M> online, java.util.function.Function<M, UUID> id, java.util.function.Function<M, V> view) {
+            if (connection.get() != of) {
+                connection = new java.lang.ref.WeakReference<>(of);
+                map.clear();
+                known.clear();
+            }
+            var now = new java.util.HashSet<UUID>();
+            for (M player : online) {
+                UUID key = id.apply(player);
+                now.add(key);
+                if (known.put(key, player) == player) continue; // one who came back has a new entry
+                V made = view.apply(player);
+                if (made != null) map.put(key, made);
+            }
+            known.keySet().removeIf(key -> {
+                if (now.contains(key)) return false;
+                map.remove(key);
+                return true;
+            });
         }
-        return out;
     }
 
     /** 1.9 to 1.12's sound by name ({@code SPacketCustomSound}): one that no sound event is registered for plays too. Mods call it to play their own. */

@@ -475,7 +475,7 @@ public final class ResourceCompat {
     }
 
     /** The legacy mod loaded from this (translated) jar, or null for a library or a modern jar. */
-    private static org.kylebeep.legacyconnector.core.LegacyModRecord recordOf(URL file) {
+    static org.kylebeep.legacyconnector.core.LegacyModRecord recordOf(URL file) {
         Path path;
         try {
             path = Path.of(file.toURI()).normalize();

@@ -70,10 +70,12 @@ public abstract class CommandBase implements ICommand {
 
     /** A block by registry name or numeric id (a command argument). */
     public static legacyconnector.v1_7_10.net.minecraft.block.Block getBlockByText(ICommandSender sender, String text) {
-        Object b = legacyconnector.v1_7_10.net.minecraft.block.Block.blockRegistry.getObject(text);
+        var blocks = legacyconnector.v1_7_10.net.minecraft.block.Block.blockRegistry;
+        Object b = blocks.containsKey(text) ? blocks.getObject(text) : null;
         if (b == null) {
             try {
-                b = legacyconnector.v1_7_10.net.minecraft.block.Block.blockRegistry.getObjectById(Integer.parseInt(text));
+                int id = Integer.parseInt(text);
+                if (blocks.containsId(id)) b = blocks.getObjectById(id);
             } catch (NumberFormatException ignored) {
                 // not an id either
             }
