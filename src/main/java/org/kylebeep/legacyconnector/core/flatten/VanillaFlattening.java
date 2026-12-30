@@ -289,6 +289,14 @@ public final class VanillaFlattening {
         return s == null ? Blocks.AIR.defaultBlockState() : s;
     }
 
+    /** A vine by its walls alone, as its metadata says it: that it touches the block above as well was worked out for the look of it. */
+    private static BlockState vineOnWalls(BlockState state) {
+        if (!(state.getBlock() instanceof net.minecraft.world.level.block.VineBlock)) return state;
+        boolean walls = state.getValue(net.minecraft.world.level.block.VineBlock.NORTH) || state.getValue(net.minecraft.world.level.block.VineBlock.EAST)
+                || state.getValue(net.minecraft.world.level.block.VineBlock.SOUTH) || state.getValue(net.minecraft.world.level.block.VineBlock.WEST);
+        return state.setValue(net.minecraft.world.level.block.VineBlock.UP, !walls);
+    }
+
     /** {@code id << 4 | meta} for a modern state, or -1 if the state has no legacy equivalent. */
     public static int legacyKey(BlockState state) {
         initBlocks();
@@ -297,15 +305,9 @@ public final class VanillaFlattening {
         int door = doorKey(state);
         if (door >= 0) return door;
         state = oneBed(tallPlant(state));
+        state = vineOnWalls(state);
         Integer exact = reverseStates.get(OldLeaves.plain(state));
         if (exact != null) return exact;
-        if (state.getBlock() instanceof net.minecraft.world.level.block.VineBlock) {
-            // a modern vine's "up" does not change which walls it hangs on
-            boolean walls = state.getValue(net.minecraft.world.level.block.VineBlock.NORTH) || state.getValue(net.minecraft.world.level.block.VineBlock.EAST)
-                    || state.getValue(net.minecraft.world.level.block.VineBlock.SOUTH) || state.getValue(net.minecraft.world.level.block.VineBlock.WEST);
-            Integer vine = reverseStates.get(state.setValue(net.minecraft.world.level.block.VineBlock.UP, !walls));
-            if (vine != null) return vine;
-        }
         Integer byBlock = reverseBlocks.get(state.getBlock());
         return byBlock == null ? -1 : byBlock;
     }
@@ -347,7 +349,7 @@ public final class VanillaFlattening {
         if (head >= 0) return head;
         int door = doorKey(state);
         if (door >= 0) return door;
-        state = oneBed(tallPlant(state));
+        state = vineOnWalls(oneBed(tallPlant(state)));
         Integer exact = reverseStates.get(state);
         if (exact != null) return exact;
         Integer known = nearest.get(state);

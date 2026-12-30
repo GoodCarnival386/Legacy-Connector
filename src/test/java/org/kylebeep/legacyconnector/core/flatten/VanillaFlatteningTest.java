@@ -42,6 +42,18 @@ class VanillaFlatteningTest {
         assertEquals(VanillaFlattening.state(18, 4), OldLeaves.written(VanillaFlattening.state(18, 4)));
     }
 
+    /** 1.7.10 and 1.12.2 kept only the walls of a vine (BlockVine.getMetaFromState); one that touches the block above too reads the same. */
+    @Test
+    void aVineReadsAsItsWallsUnderAnyBlock() {
+        for (int walls = 0; walls < 16; walls++) {
+            for (boolean above : new boolean[] {false, true}) {
+                var vine = VanillaFlattening.state(106, walls).setValue(BlockStateProperties.UP, above);
+                assertEquals(106 << 4 | walls, VanillaFlattening.legacyKey(vine), vine.toString());
+                assertEquals(106 << 4 | walls, VanillaFlattening.nearestLegacyKey(vine), vine.toString());
+            }
+        }
+    }
+
     /**
      * 1.7.10 and 1.12.2 (BlockDoublePlant.getMetaFromState): the lower half says the plant (0-5), every upper half only that it is one (8). The
      * upgrade table turns 8 into a peony, so only a peony's upper half has an entry of its own.
