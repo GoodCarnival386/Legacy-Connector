@@ -501,7 +501,11 @@ public final class Forge1201Runtime {
         // legacy items that declare initCapabilities(stack, nbt): the provider of the stack answers NeoForge's item capabilities too
         int items = 0;
         for (var entry : BuiltInRegistries.ITEM.entrySet()) {
-            if (!modIds.contains(entry.getKey().location().getNamespace()) || !(entry.getValue() instanceof Caps1201.InitCapabilities1201)) continue;
+            if (!modIds.contains(entry.getKey().location().getNamespace())) continue;
+            if (!(entry.getValue() instanceof Caps1201.InitCapabilities1201)) {
+                milkBucket(event, entry.getValue());
+                continue;
+            }
             bridgeItem(event, entry.getValue(), Capabilities.ItemHandler.ITEM, ForgeCapabilities.ITEM_HANDLER);
             bridgeItem(event, entry.getValue(), Capabilities.FluidHandler.ITEM, ForgeCapabilities.FLUID_HANDLER_ITEM);
             bridgeItem(event, entry.getValue(), Capabilities.EnergyStorage.ITEM, ForgeCapabilities.ENERGY);
@@ -517,6 +521,15 @@ public final class Forge1201Runtime {
             }
         }
         LOG.info("Capabilities of {} legacy block entity type(s) and {} item(s) are visible to NeoForge", types, items);
+    }
+
+    /**
+     * Forge gave every {@code MilkBucketItem}, subclasses too, a bucket fluid handler; NeoForge gives it to the vanilla milk bucket only. An item with an
+     * {@code initCapabilities} of its own is not asked here: it answers itself (and its {@code super} call gets the handler, {@code ForgeApi1201}).
+     */
+    static void milkBucket(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event, net.minecraft.world.item.Item item) {
+        if (!(item instanceof net.minecraft.world.item.MilkBucketItem)) return;
+        event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> new net.neoforged.neoforge.fluids.capability.wrappers.FluidBucketWrapper(stack), item);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
