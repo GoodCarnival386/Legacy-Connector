@@ -164,7 +164,8 @@ public final class ClientEvents1122 {
 
     /**
      * The local player's per-tick legacy hooks, which the modern client does not have. 1.12's {@code EntityPlayerSP.onLivingUpdate} posts
-     * {@code PlayerSPPushOutOfBlocksEvent}, and {@code Entity.move} asks {@code World.getCollisionBoxes} for the movement box, which posts
+     * {@code PlayerSPPushOutOfBlocksEvent} ({@code PushOut1122} does before the push; here for a tick without one, e.g. in spectator mode),
+     * and {@code Entity.move} asks {@code World.getCollisionBoxes} for the movement box, which posts
      * {@code GetCollisionBoxesEvent} (mods add custom collision boxes and measure the player's surroundings there; The Betweenlands recomputes
      * its view-obstruction distance in that event: never asked, the distance stayed 0 and its full-screen black overlay covered the game).
      * A moving player posts the latter from its movement ({@code CollisionBoxes1122}); a player that does not move (spectators, riders) here.
@@ -177,10 +178,7 @@ public final class ClientEvents1122 {
         if (!pushOut && !boxes) return;
         if (!(EntityBridge1122.wrap(mc.player) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player)) return;
         var box = mc.player.getBoundingBox();
-        if (pushOut) {
-            post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.PlayerSPPushOutOfBlocksEvent(player,
-                    legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB.mcc$of(box)), "player push-out");
-        }
+        if (pushOut) PushOut1122.ask(mc.player);
         if (boxes && (mc.player.noPhysics || mc.player.isPassenger())) {
             var world = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(mc.level);
             if (world != null) {

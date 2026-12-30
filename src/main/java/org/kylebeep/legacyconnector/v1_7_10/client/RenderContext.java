@@ -3906,8 +3906,10 @@ public final class RenderContext {
         // with an empty PoseStack in ItemRenderer.render).
         if (p != null) {
             if (!p.clear() && p.last() != f.base && f.open[0] > 0) {
+                PoseStack.Pose popped = p.last();
                 p.popPose();
                 f.open[0]--;
+                if (popped == s.foldedPose && s.projection != null) foldBase(s, p.last());
             }
         } else if (s.strayPushes > 0) {
             s.strayPushes--;
@@ -4068,6 +4070,17 @@ public final class RenderContext {
         stack.identity();
         RenderSystem.applyModelViewMatrix();
         return true;
+    }
+
+    /**
+     * The pose that carried the modern base model-view was popped while the legacy projection is still in force (a portal or mirror that sets a camera of
+     * its own between glPushMatrix and glPopMatrix): the matrix that comes back held the camera in 1.7.10, so the base goes into it now.
+     */
+    private static void foldBase(State s, PoseStack.Pose pose) {
+        s.foldedPose = pose;
+        pose.pose().mulLocal(s.savedModelView);
+        s.foldedDepth = pose.pose().m32();
+        if (s.guiDepthShift != 0) pose.pose().translateLocal(0, 0, s.guiDepthShift);
     }
 
     private static void setProjection(State s, org.joml.Matrix4f m) {

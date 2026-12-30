@@ -6,8 +6,8 @@ import legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEven
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Cancelable;
 
 /**
- * Forge: the local player is about to be pushed out of blocks it is inside (the box can be shrunk, or the push cancelled). The modern
- * client has no hook for its push-out: {@code ClientEvents1122} posts it once per client tick (a per-tick hook of the local player).
+ * Forge: the local player is about to be pushed out of blocks it is inside (the box can be changed, or the push cancelled). Posted once a
+ * tick by {@code PushOut1122}, which hands the answer to the game.
  */
 @Cancelable
 public class PlayerSPPushOutOfBlocksEvent extends PlayerEvent {
