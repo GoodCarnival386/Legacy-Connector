@@ -1260,9 +1260,16 @@ public final class Vanilla1122 {
         var b = legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.mcc$game(field);
         b.setRegistryName("minecraft", VanillaBiomeNames1122.registryPath(field));
         b.mcc$vanillaClimate(VanillaClimates1122.of(field));
+        b.mcc$noteFlowers();
         GAME_BIOMES.put(field, b);
         Registries1122.BIOMES.registerVanilla(b);
         return b;
+    }
+
+    /** Whether a mod changed the flowers of one of the game's biomes. */
+    static boolean flowersChanged() {
+        for (var b : GAME_BIOMES.values()) if (b.mcc$flowersChanged()) return true;
+        return false;
     }
 
     private static boolean loaded;
