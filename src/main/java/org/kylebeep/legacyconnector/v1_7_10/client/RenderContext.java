@@ -1886,6 +1886,20 @@ public final class RenderContext {
         return (float) Math.toDegrees(2.0D * Math.atan(1.0D / p.m11()));
     }
 
+    /**
+     * The old ItemRenderer.renderItemInFirstPerson switched the standard lights on itself and set a white colour, whatever was drawn before it: a hand drawn
+     * a second time in a frame (by a mod that draws something over it) is lit like the first, also after another mod's drawing left the lights off.
+     */
+    public static void beginHeldItems() {
+        standardLights(false);
+        color(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /** It switched them off at its end. */
+    public static void endHeldItems() {
+        setLighting(false);
+    }
+
     /** The legacy GL_LIGHTING state, including screen renderers that deliberately disable item shading. */
     public static boolean isLightingEnabled() {
         return st().lighting;
