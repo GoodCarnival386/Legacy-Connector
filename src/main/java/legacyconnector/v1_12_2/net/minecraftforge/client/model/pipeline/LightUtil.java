@@ -44,11 +44,11 @@ public class LightUtil {
         VertexFormat formatTo = quad.getFormat();
         int countFrom = formatFrom.getElementCount();
         int countTo = formatTo.getElementCount();
-        int[] eMap = mapFormats(formatFrom, formatTo);
+        int[] eMap = mapFormats(formatFrom, formatTo), from = quad.getVertexData();
         for (int v = 0; v < 4; v++) {
             for (int e = 0; e < countFrom; e++) {
                 if (eMap[e] != countTo) {
-                    unpack(quad.getVertexData(), data, formatTo, v, eMap[e]);
+                    unpack(from, data, formatTo, v, eMap[e]);
                     consumer.put(e, data);
                 } else {
                     consumer.put(e);

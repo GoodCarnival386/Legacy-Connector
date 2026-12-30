@@ -258,7 +258,7 @@ public final class RenderEvents1710 {
         pose.pushPose();
         toOrigin(pose, origin, cam);
         RenderContext.beginWorld(pose, e.getMultiBufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-        RenderContext.disableLightmap();
+        RenderContext.startHighlightEvent();
         try {
             if (MinecraftForge.EVENT_BUS.post(legacy)) e.setCanceled(true);
         } catch (RuntimeException | LinkageError ex) {

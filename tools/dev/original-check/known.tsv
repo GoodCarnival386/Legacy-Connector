@@ -196,7 +196,6 @@
 1.7.10	net.minecraft.item.Item.getIconFromDamageForRenderPass(int,int)	.	no texture atlas outside the client: the original has no icon yet, ours names its sprite	269
 1.7.10	net.minecraft.item.Item.getIconIndex(ItemStack)	.	no texture atlas outside the client: the original has no icon yet, ours names its sprite	266
 1.7.10	net.minecraft.item.Item.getItemById(int)	.	the original has a block and an item of one name without a link between them; ours answers the item of the block, which mods want	18
-1.7.10	net.minecraft.item.Item.getItemFromBlock(Block)	.	the original has a block and an item of one name without a link between them; ours answers the item of the block, which mods want	31
 1.7.10	net.minecraft.item.Item.getItemStackDisplayName(ItemStack)	.	names come from today's language file	141
 1.7.10	net.minecraft.item.Item.getItemStackLimit()	^\w+ minecraft:(iron_door|wooden_door)\W	doors stack to 64 today
 1.7.10	net.minecraft.item.Item.getItemUseAction(ItemStack)	^\w+ minecraft:(potatoes|water)\W	the stack is asked, also for another item or a count of 0

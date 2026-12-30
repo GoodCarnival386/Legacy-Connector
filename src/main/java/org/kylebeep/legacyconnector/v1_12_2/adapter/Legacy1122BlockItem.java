@@ -285,7 +285,19 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
     @Override
     public boolean isBarVisible(ItemStack stack) {
         Boolean legacyBar = cb().durabilityBar ? cb().durabilityBar(stack) : null;
-        return legacyBar != null ? legacyBar : super.isBarVisible(stack);
+        return legacyBar != null ? legacyBar : stack.getMaxDamage() != org.kylebeep.legacyconnector.core.LegacyDurability.UNBREAKING && super.isBarVisible(stack);
+    }
+
+    /** As {@link Legacy1122Item#getMaxDamage(ItemStack)}. */
+    @Override
+    public int getMaxDamage(ItemStack stack) {
+        return Legacy1122Item.maximumOf(legacy, stack, super.getMaxDamage(stack));
+    }
+
+    @Override
+    public <T extends net.minecraft.world.entity.LivingEntity> int damageItem(ItemStack stack, int amount, @org.jetbrains.annotations.Nullable T entity,
+            java.util.function.Consumer<net.minecraft.world.item.Item> onBroken) {
+        return org.kylebeep.legacyconnector.core.LegacyDurability.wear(stack.getMaxDamage(), super.damageItem(stack, amount, entity, onBroken));
     }
 
     @Override
@@ -418,6 +430,8 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
 
     @Override
     public int getDamage(ItemStack stack) {
+        // while the maximum is read the damage is not cut at it
+        if (Legacy1122Item.readingMaximum()) return Math.max(0, stack.getOrDefault(net.minecraft.core.component.DataComponents.DAMAGE, 0));
         Integer own = cb().readDamage && wears(stack) ? cb().damage(stack) : null;
         return own != null ? own : super.getDamage(stack);
     }

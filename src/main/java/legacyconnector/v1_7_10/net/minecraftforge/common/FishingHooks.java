@@ -125,24 +125,24 @@ public class FishingHooks {
         fish.add(entry);
     }
 
-    /** Removes the catches whose stack the predicate accepts. */
-    public static synchronized void removeJunk(com.google.common.base.Predicate<ItemStack> filter) {
+    /** Keeps the entries the predicate accepts and removes the others, as Forge did. */
+    public static synchronized void removeJunk(com.google.common.base.Predicate<WeightedRandomFishable> filter) {
         ensureDefaults();
-        removeIf(junk, filter);
+        keepIf(junk, filter);
     }
 
-    public static synchronized void removeTreasure(com.google.common.base.Predicate<ItemStack> filter) {
+    public static synchronized void removeTreasure(com.google.common.base.Predicate<WeightedRandomFishable> filter) {
         ensureDefaults();
-        removeIf(treasure, filter);
+        keepIf(treasure, filter);
     }
 
-    public static synchronized void removeFish(com.google.common.base.Predicate<ItemStack> filter) {
+    public static synchronized void removeFish(com.google.common.base.Predicate<WeightedRandomFishable> filter) {
         ensureDefaults();
-        removeIf(fish, filter);
+        keepIf(fish, filter);
     }
 
-    private static void removeIf(List<WeightedRandomFishable> list, com.google.common.base.Predicate<ItemStack> filter) {
-        list.removeIf(w -> filter.apply(w.getItemStack(new Random(0))));
+    private static void keepIf(List<WeightedRandomFishable> list, com.google.common.base.Predicate<WeightedRandomFishable> filter) {
+        list.removeIf(w -> !filter.apply(w));
     }
 
     private static void remove(List<WeightedRandomFishable> list, ItemStack stack) {
