@@ -126,6 +126,24 @@ class HeldBlockGrip189Test {
         return new LegacyModRecord("1.12.2", id, "example.Main", null, null, meta);
     }
 
+    /** The mob layer's GL calls end where the matrix does, and leave the normals at length one. */
+    private static void theLayersStepsPutItAtTheSamePlace() {
+        ItemStack held = stack("oldgrip:held", EnumBlockRenderType.ENTITYBLOCK_ANIMATED);
+        for (HumanoidArm arm : HumanoidArm.values()) {
+            float side = arm == HumanoidArm.LEFT ? -1 : 1;
+            var pose = new com.mojang.blaze3d.vertex.PoseStack();
+            org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.beginWorld(pose, type -> null, 0, 0);
+            try {
+                HeldBlockGrip189.inArm(held, arm);
+            } finally {
+                org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.end();
+            }
+            Matrix4f place = new Matrix4f().rotateX(rad(-90)).rotateY(rad(180)).translate(side / 16, 0.125F, -0.625F);
+            same(new Matrix4f(place).mul(HeldBlockGrip189.of(held, arm)), new Matrix4f(pose.last().pose()).mul(place));
+            assertEquals(1, pose.last().normal().transform(new Vector3f(0, 1, 0)).length(), 1.0E-4F);
+        }
+    }
+
     @SuppressWarnings("unchecked")
     @Test
     void onlyA18ModsBlockOfThatKindIsGripped() throws Exception {
@@ -139,6 +157,7 @@ class HeldBlockGrip189Test {
             mods.add(mod("oldgrip", "1.8.9"));
             mods.add(mod("newgrip", null));
             assertNotNull(HeldBlockGrip189.of(stack("oldgrip:machine", EnumBlockRenderType.ENTITYBLOCK_ANIMATED), HumanoidArm.RIGHT));
+            theLayersStepsPutItAtTheSamePlace();
             assertNull(HeldBlockGrip189.of(stack("oldgrip:stone", EnumBlockRenderType.MODEL), HumanoidArm.RIGHT));
             Block broken = new Machine(null) {
                 @Override

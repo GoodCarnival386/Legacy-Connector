@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.v1_8_9.bridge;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.world.entity.HumanoidArm;
@@ -26,9 +27,27 @@ public final class HeldBlockGrip189 {
 
     /** What to put before the item's own transform in the arm, or null when the game's place is right. */
     public static Matrix4fc of(ItemStack stack, HumanoidArm arm) {
+        return !gripped(stack) ? null : arm == HumanoidArm.LEFT ? LEFT : RIGHT;
+    }
+
+    /**
+     * The grip for a layer that draws through the old GL calls: 1.8's own steps, right after the arm. One matrix would do the same to the block, but a
+     * matrix with a size in it makes the normals longer and the faces brighter.
+     */
+    public static void inArm(ItemStack stack, HumanoidArm arm) {
+        if (!gripped(stack)) return;
+        float side = arm == HumanoidArm.LEFT ? -1 : 1;
+        GlStateManager.translate(-0.0625F * side, 0.4375F, 0.0625F);
+        GlStateManager.translate(0.0F, 0.1875F, -0.3125F);
+        GlStateManager.rotate(20.0F, 1.0F, 0.0F, 0.0F);
+        GlStateManager.rotate(45.0F * side, 0.0F, 1.0F, 0.0F);
+        GlStateManager.scale(-0.375F, -0.375F, 0.375F);
+        GlStateManager.translate(0.0625F * side, -0.4375F, -0.0625F);
+    }
+
+    private static boolean gripped(ItemStack stack) {
         Item item = stack.getItem() instanceof Legacy1122BlockItem b ? b.legacy() : stack.getItem() instanceof Legacy1122Item i ? i.legacy() : null;
-        if (item == null || !GRIPPED.computeIfAbsent(item, HeldBlockGrip189::gripped)) return null;
-        return arm == HumanoidArm.LEFT ? LEFT : RIGHT;
+        return item != null && GRIPPED.computeIfAbsent(item, HeldBlockGrip189::gripped);
     }
 
     private static boolean gripped(Item item) {
