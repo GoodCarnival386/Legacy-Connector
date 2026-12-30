@@ -1629,6 +1629,8 @@ public final class Forge1201Transformer {
         int alienEvoMolangMixinDropped = 0;
         // a compat pass that does not match the class it finds is skipped, loudly, instead of failing the jar
         org.kylebeep.legacyconnector.loader.transform.compat.CompatPassGuard1201 compatPasses = new org.kylebeep.legacyconnector.loader.transform.compat.CompatPassGuard1201(nodes, result.notes);
+        // a mixin's references to the shadows of its mixin superclasses mean the game's members: they get the game members' rewrites below
+        Map<String, Integer> inheritedShadows = InheritedShadows1201.applyAll(nodes, hierarchy);
         for (ClassNode node : superTypesFirst(nodes)) {
             if (PalladiumKubeJS1201.dropLegacyKubejsClass(node.name)) {
                 palladiumKubejsClassesDropped++;
@@ -1642,8 +1644,7 @@ public final class Forge1201Transformer {
             classStringsMapped += mapClassNameStrings(node, mapper::map);
             conditionsKeys += ConditionsKey1201.apply(node);
             int viaCalls = CallRewrites1201.apply(node, compoundSubs);
-            // a mixin's references to the shadows of its mixin superclasses mean the game's members: they get the game members' rewrites below
-            viaCalls += InheritedShadows1201.apply(node, hierarchy);
+            viaCalls += inheritedShadows.getOrDefault(node.name, 0);
             // fastutil 8.5 dropped the boxed Map defaults of its type-specific maps (computeIfAbsent(Float, Function)): the Map call they made
             viaCalls += FastutilBoxedDefaults1201.apply(node);
             viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubs);

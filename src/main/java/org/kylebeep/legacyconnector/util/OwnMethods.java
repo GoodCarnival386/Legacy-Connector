@@ -136,6 +136,31 @@ public final class OwnMethods {
         return out;
     }
 
+    /** Whether a method of {@code owner} the test accepts (not a constructor) sets a field of one of these names; false when the class file cannot be read. */
+    public static boolean setsField(Class<?> owner, java.util.Set<String> fields, Predicate<Sig> methods) {
+        String resource = owner.getName().replace('.', '/') + ".class";
+        ClassLoader loader = owner.getClassLoader();
+        boolean[] found = {false};
+        try (InputStream in = loader != null ? loader.getResourceAsStream(resource) : ClassLoader.getSystemResourceAsStream(resource)) {
+            if (in == null) return false;
+            new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override
+                public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
+                    if (found[0] || name.startsWith("<") || !methods.test(new Sig(access, name, desc))) return null;
+                    return new MethodVisitor(Opcodes.ASM9) {
+                        @Override
+                        public void visitFieldInsn(int opcode, String fieldOwner, String field, String fieldDesc) {
+                            if (opcode == Opcodes.PUTFIELD && fields.contains(field)) found[0] = true;
+                        }
+                    };
+                }
+            }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        } catch (java.io.IOException | RuntimeException e) {
+            return false;
+        }
+        return found[0];
+    }
+
     /** Whether {@code owner} itself declares a method of that name with exactly these parameters. */
     public static boolean declares(Class<?> owner, String name, Class<?>... params) {
         try {
@@ -150,6 +175,33 @@ public final class OwnMethods {
             for (Sig s : ofFile(owner)) if (s.name.equals(name) && s.desc.startsWith(head)) return true;
             return false;
         }
+    }
+
+    /** Who has the public method {@code name} of {@code type}, its own or inherited, super classes before interfaces; null when nobody has. */
+    static Class<?> publicOwner(Class<?> type, String name, Class<?>... params) {
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) if (declaresPublic(c, name, params)) return c;
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+            Class<?> in = publicInterface(c, name, params);
+            if (in != null) return in;
+        }
+        return null;
+    }
+
+    private static Class<?> publicInterface(Class<?> c, String name, Class<?>... params) {
+        for (Class<?> i : c.getInterfaces()) {
+            if (declaresPublic(i, name, params)) return i;
+            Class<?> above = publicInterface(i, name, params);
+            if (above != null) return above;
+        }
+        return null;
+    }
+
+    private static boolean declaresPublic(Class<?> owner, String name, Class<?>... params) {
+        return declaresAny(owner, s -> {
+            if (!Modifier.isPublic(s.access) || !s.name.equals(name) || s.count() != params.length) return false;
+            for (int i = 0; i < params.length; i++) if (!s.takes(i, params[i])) return false;
+            return true;
+        });
     }
 
     /** Whether {@code owner} itself declares a method {@code wanted} accepts. */

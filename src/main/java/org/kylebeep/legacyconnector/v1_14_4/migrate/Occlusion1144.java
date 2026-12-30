@@ -55,9 +55,14 @@ public final class Occlusion1144 {
     private static final int FULL_BRIGHT = 0xF000F0;
 
     /** Whether the class comes from a mod whose blocks still answered the 1.14 way. */
-    static boolean oldBlock(Class<?> c) {
-        if (c.getName().startsWith("net.minecraft.")) return false;
+    static boolean oldBlock(Block block) {
+        return oldBlock(block.getClass(), BuiltInRegistries.BLOCK.getKey(block).getNamespace());
+    }
+
+    /** A block of a 1.14.4 or 1.13.2 mod: its class is from the mod's jar, or the mod made it right from a class of the game ({@code new DoorBlock(...)}) and owns its name. */
+    static boolean oldBlock(Class<?> c, String namespace) {
         String v = LegacyCallers.sourceVersion(c);
+        if (v.isEmpty()) v = LegacyCallers.registeredBy(namespace);
         return v.startsWith("1.14") || v.startsWith("1.13");
     }
 
@@ -65,7 +70,7 @@ public final class Occlusion1144 {
     public static void apply() {
         int changed = 0;
         for (Block block : BuiltInRegistries.BLOCK) {
-            if (!oldBlock(block.getClass())) continue;
+            if (!oldBlock(block)) continue;
             try {
                 if (block instanceof LightSource s) emissive(block, s);
                 if (apply(block)) changed++;
@@ -181,18 +186,6 @@ public final class Occlusion1144 {
                 // as above
             }
         }
-        return !vanillaNotSolid(block);
-    }
-
-    /** The vanilla classes whose 1.14.4 {@code getRenderLayer()} was not solid (a stair block asked its base block). */
-    private static boolean vanillaNotSolid(Block b) {
-        return b instanceof TransparentBlock || b instanceof IceBlock || b instanceof SlimeBlock || b instanceof BambooStalkBlock || b instanceof BambooSaplingBlock
-                || b instanceof BaseCoralPlantTypeBlock || b instanceof BaseRailBlock || b instanceof BeaconBlock || b instanceof BedBlock || b instanceof BrewingStandBlock
-                || b instanceof BubbleColumnBlock || b instanceof BushBlock || b instanceof CampfireBlock || b instanceof ChorusFlowerBlock || b instanceof ChorusPlantBlock
-                || b instanceof CocoaBlock || b instanceof ConduitBlock || b instanceof DoorBlock || b instanceof EndRodBlock || b instanceof BaseFireBlock
-                || b instanceof FlowerPotBlock || b instanceof HopperBlock || b instanceof IronBarsBlock || b instanceof KelpBlock || b instanceof KelpPlantBlock
-                || b instanceof LadderBlock || b instanceof LanternBlock || b instanceof NetherPortalBlock || b instanceof RedStoneWireBlock || b instanceof ScaffoldingBlock
-                || b instanceof SpawnerBlock || b instanceof SugarCaneBlock || b instanceof BaseTorchBlock || b instanceof TrapDoorBlock || b instanceof TripWireBlock
-                || b instanceof TripWireHookBlock || b instanceof TurtleEggBlock || b instanceof VineBlock || b instanceof WebBlock;
+        return Layers1144.vanillaLayer(block) == BlockLayer1144.SOLID;
     }
 }

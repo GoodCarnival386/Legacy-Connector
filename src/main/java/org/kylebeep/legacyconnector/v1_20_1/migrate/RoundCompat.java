@@ -486,7 +486,7 @@ public final class RoundCompat {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return Declared.publicMethod(type, "toString").getDeclaringClass() != net.minecraft.world.item.Item.class;
+                return Declared.publicOwner(type, "toString") != net.minecraft.world.item.Item.class;
             } catch (NoSuchMethodException e) {
                 return false;
             } catch (LinkageError | RuntimeException e) {

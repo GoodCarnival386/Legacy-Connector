@@ -24,7 +24,7 @@ final class PoolElementText1152 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("toString").getDeclaringClass().getName().startsWith("net.minecraft.");
+                return org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "toString").getName().startsWith("net.minecraft.");
             } catch (NoSuchMethodException e) {
                 return false;
             }

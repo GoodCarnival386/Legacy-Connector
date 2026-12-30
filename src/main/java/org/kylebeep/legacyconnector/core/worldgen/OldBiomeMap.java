@@ -2,7 +2,6 @@ package org.kylebeep.legacyconnector.core.worldgen;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -629,9 +628,7 @@ public final class OldBiomeMap {
                 } else {
                     maps = Overlay.before(sources, seed, frequency, sampler);
                 }
-                Set<Holder<Biome>> all = new LinkedHashSet<>(source.possibleBiomes());
-                all.addAll(holders.values());
-                Set<Holder<Biome>> fixed = java.util.Collections.unmodifiableSet(all);
+                Set<Holder<Biome>> fixed = PossibleBiomes.with(source.possibleBiomes(), holders.values());
                 // trees, ores and structures only generate in biomes the source lists
                 ((BiomeSourcePossibleBiomesAccessor) source).legacyconnector$setPossibleBiomes(() -> fixed);
                 generator.refreshFeaturesPerStep();

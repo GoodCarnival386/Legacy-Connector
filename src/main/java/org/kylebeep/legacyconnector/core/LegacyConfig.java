@@ -247,6 +247,9 @@ public final class LegacyConfig {
             # A 1.7.10 or 1.12.2 mod that reads or changes blocks of a chunk in the events of that chunk's unload gets the chunk that goes. Off: the server
             # reads the chunk from its file again for some of these calls, and that older copy can later be saved over the newer one.
             legacy.unloadEventChunk = true
+            # Which of Legacy Connector's own lines the console shows: all, warnings (and errors), errors, or none. Of lines that repeat it shows
+            # 20 of a kind a minute. The log file always has all of them, and what mods and the game print is not touched.
+            log.console = all
             # Forge 1.20.1 mods are remapped in place and loaded as NeoForge mods (alpha; read by the loader at startup).
             experimental.forge1201 = true
             # Minecraft 1.2.5 mods (mods/1.2.5/; ModLoader and early Forge, translated to the 1.4.7 layer; alpha). false leaves such jars alone
@@ -1021,6 +1024,11 @@ public final class LegacyConfig {
     }
 
     // ------------------------------------------------------------------ perf.* (memory and speed switches)
+
+    /** {@code log.console}: which of the layer's own log lines the console shows (ConsoleLines). */
+    public static String consoleLines() {
+        return string("log.console", "all");
+    }
 
     /** {@code legacy.unloadGameDimensions}: legacy mods may unload the Nether and the End, and then delete their chunks (LevelUnloads, DimensionFolders). */
     public static boolean unloadGameDimensions() {

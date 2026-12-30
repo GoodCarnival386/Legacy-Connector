@@ -8,8 +8,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.chunk.ProtoChunk;
-import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
@@ -41,8 +39,8 @@ public record OldLandMaker(ServerLevel level, NoiseBasedChunkGenerator generator
     }
 
     @Override
-    public ChunkAccess bare(int cx, int cz) {
-        var chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, level, level.registryAccess().registryOrThrow(Registries.BIOME), null);
+    public OldLand.Bare bare(int cx, int cz) {
+        var chunk = new OldLand.Bare(new ChunkPos(cx, cz), level, level.registryAccess().registryOrThrow(Registries.BIOME));
         var noise = generator.generatorSettings().value().noiseSettings().clampToHeightAccessor(chunk.getHeightAccessorForGeneration());
         int cell = noise.getCellHeight(), cells = Math.floorDiv(noise.height(), cell);
         // on this thread: fillFromNoise would hand the work to the generation threads and wait for them, which may all be waiting here

@@ -844,13 +844,48 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             int min = lvl().getMinBuildHeight();
             int passes = org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(min);
             int pass = deep ? org.kylebeep.legacyconnector.core.worldgen.OreSpread.passIndex(deepShift(), min, passes) : 0;
+            if (org.kylebeep.legacyconnector.core.worldgen.OreSpread.swapsOre(current, state)) return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuseSwap(x, y, z, pass, min);
             int vein = ore ? org.kylebeep.legacyconnector.core.worldgen.OreSpread.veinPass(x, y, z, passes, this::mcc$ground) : 0;
             return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuse(ore, false, pass, deep && deepShift() == min, vein);
         }
+        if (deep && p.getY() < 0 && org.kylebeep.legacyconnector.core.worldgen.OreSpread.swapsOre(current, state)) return false;
         // The deep pass above modern 0 (the crossing band) shares the cells of the normal pass there, keyed by modern height.
         int ky = deep && p.getY() >= 0 ? p.getY() : y;
         boolean toDeep = (cellHash(x >> 3, ky >> 3, z >> 3) & 1) == 0;
         return deep ? !ore || !toDeep : ore && toDeep;
+    }
+
+    /** What a vein leaves behind in the running pass: its blocks as they are written, only the note that an untagged block was written, nothing. */
+    public static final int MCC_WRITES = 0, MCC_NOTES = 1, MCC_NOTHING = 2;
+
+    /**
+     * What {@link #setBlock} would do with every block of the game's vein that is being made ({@code OreSpread.vein}), asked once for the whole vein. A
+     * shifted pass refuses the veins of the other heights, four of five, and each of their blocks went through the whole write first. The box is what the
+     * vein can reach, in legacy coordinates; wherever one block of it could be answered differently, the blocks are written one by one.
+     */
+    public final int mcc$vein(Block block, int meta, Block target, int x0, int y0, int z0, int x1, int z1) {
+        if (!shiftedPass() || !(lvl() instanceof net.minecraft.server.level.WorldGenRegion region)) return MCC_WRITES;
+        // an ore in the place of another may stay in a pass that refuses the vein (OreSpread.refuseSwap)
+        if (target != legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone || org.kylebeep.legacyconnector.v1_7_10.bridge.OresGivingWay1710.any()) return MCC_WRITES;
+        int shift = deepShift(), min = region.getMinBuildHeight();
+        int passes = org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(min);
+        if (passes <= 0 || y0 + shift < min + 5) return MCC_WRITES; // the floor of the world has a rule of its own (mcc$worldFloor)
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                if (!org.kylebeep.legacyconnector.core.worldgen.RegionChunks.writable(region, cx, cz)) return MCC_WRITES; // put off until that chunk is there
+            }
+        }
+        BlockState state = BlockBridge.toModern(block, meta);
+        if (state == null || state.isAir() || state.hasBlockEntity() || org.kylebeep.legacyconnector.api.internal.LegacyPlacements.replaced(state)
+                || org.kylebeep.legacyconnector.core.worldgen.GenAudit.active()) return MCC_WRITES;
+        int pass = org.kylebeep.legacyconnector.core.worldgen.OreSpread.passIndex(shift, min, passes);
+        if (org.kylebeep.legacyconnector.core.worldgen.OreSpread.veinPass(x0, y0, z0, passes, this::mcc$ground) == pass) return MCC_WRITES;
+        return WALLS.get() == null || state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES) ? MCC_NOTHING : MCC_NOTES;
+    }
+
+    /** A block of a vein of which only the note is taken ({@link #MCC_NOTES}). */
+    public final void mcc$veinNote(int x, int y, int z) {
+        WALLS.get().block(pos(x, y, z));
     }
 
     /**
@@ -1201,6 +1236,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             if (read != null) {
                 boolean host = reads.deepslateHost(read);
                 if (host && reads.deep()) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+                if (reads.deep() || mcc$oreVeinBelowZero(y)) read = org.kylebeep.legacyconnector.core.worldgen.StoneOres.of(read);
                 // rock below 0 in the normal pass and the origin have rules of their own, below
                 if (!(host && y < 0) && (x != 0 || y != 0 || z != 0)) return BlockBridge.legacyBlock(read);
             }
@@ -1218,7 +1254,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         BlockState state = offThread != null ? offThread : lvl().getBlockState(mcc$readPos(x, y, z));
         // Ore generators replace stone; the deep layer is deepslate and tuff.
         // (the tag question last: it is the slow one)
-        if ((inDeepPass() || mcc$oreVeinBelowZero(y)) && mcc$isDeepslateHost(state)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+        if (inDeepPass() || mcc$oreVeinBelowZero(y)) {
+            if (mcc$isDeepslateHost(state)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+            state = org.kylebeep.legacyconnector.core.worldgen.StoneOres.of(state);
+        }
         if (mcc$bedrockFloor(x, y, z, state)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock;
         return BlockBridge.legacyBlock(state);
     }
@@ -1372,6 +1411,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         boolean deep = shiftedPass();
         // the normal pass is the only one that builds structures: a wall set into rock looks like an ore of a mod that tags none, so only a tagged ore is refused here
         if (!deep && (MCC_ORE_SPLIT.get() != 2 || !state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES))) return false;
+        if (org.kylebeep.legacyconnector.core.worldgen.OreSpread.swapsOre(there, state)) {
+            int min = lvl().getMinBuildHeight(), shift = deep ? deepShift() : 0;
+            return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuseSwap(p.getX(), p.getY() - deepShift(), p.getZ(),
+                    org.kylebeep.legacyconnector.core.worldgen.OreSpread.passIndex(shift, min, org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(min)), min);
+        }
         if (!there.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) return deep;
         return org.kylebeep.legacyconnector.core.worldgen.OreSpread.farOreOfOtherPass(p.getX(), p.getY() - deepShift(), p.getZ(), deep ? deepShift() : 0, lvl().getMinBuildHeight(), this::mcc$ground);
     }
@@ -1992,7 +2036,14 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // 1.7.10 had a chunk with its terrain or none. A generation region also names chunks up to eight away that hold nothing yet: a generator that spreads
         // block by block until the next chunk is missing (a sheet of stone along the rock faces) went on there over the predicted terrain, which has no
         // surface, caves or reshaping of a mod, and its blocks stood in the air and the water once the real terrain was made.
-        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.madeForPopulation(region, x >> 4, z >> 4);
+        GenerationReads reads = mcc$reads;
+        if (reads != null && !reads.mine()) reads = null;
+        if (reads != null && reads.exists(x, z)) return true;
+        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
+            boolean made = org.kylebeep.legacyconnector.core.worldgen.RegionChunks.madeForPopulation(region, x >> 4, z >> 4);
+            if (made && reads != null) reads.rememberExists(x, z);
+            return made;
+        }
         return mcc$hasChunkAt(pos(x, y, z));
     }
 
@@ -2350,6 +2401,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      */
     public int getActualHeight() {
         int provided = mcc$get$provider(this).getActualHeight();
+        GenerationReads reads = mcc$reads;
+        if (reads != null && reads.mine()) return provided; // on a generation region, which has the old range; generators ask in their innermost loop
         if (mcc$legacyRange(lvl())) return provided;
         return provided >= 256 && !mcc$get$provider(this).hasNoSky ? getHeight() : provided;
     }
@@ -3432,6 +3485,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public long getTotalWorldTime() {
         var info = mcc$modInfo();
         if (info != null) return info.getWorldTotalTime();
+        if (lvl() == null) return getWorldInfo().getWorldTotalTime(); // a world a mod builds itself
         return lvl().getLevelData().getGameTime();
     }
 
@@ -3445,6 +3499,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public long mcc$levelTime() {
         var info = mcc$modInfo();
         if (info != null) return info.getWorldTime();
+        if (lvl() == null) return getWorldInfo().getWorldTime();
         return lvl().getLevelData().getDayTime();
     }
 
@@ -4822,5 +4877,19 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     /** 1.0 and 1.1 {@code setSpawnPoint(coordinates)}. */
     public void mcc125$setSpawnPoint(ChunkCoordinates spawn) {
         if (spawn != null) setSpawnLocation(spawn.posX, spawn.posY, spawn.posZ);
+    }
+
+    /**
+     * 1.7.10 worked out the chunks around the players here every tick, before it ticked them. {@link #activeChunkSet} is worked out whenever it is read and
+     * the modern light engine finds unlit places itself, so nothing is left to do; a world of a mod's own may override it.
+     */
+    protected void func_147456_g() {
+    }
+
+    /**
+     * A chunk's turn in {@link #func_147456_g}: 1.7.10 played a cave sound at a dark spot (on a server) and lit columns waiting for light. The modern game plays
+     * its cave sounds by biome and lights by itself, so a call adds none of its own; a mod's world may override it.
+     */
+    protected void func_147467_a(int x, int z, legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk chunk) {
     }
 }

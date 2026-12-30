@@ -19,6 +19,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString;
 import legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting;
 import legacyconnector.v1_12_2.net.minecraft.util.text.event.ClickEvent;
 import legacyconnector.v1_12_2.org.lwjgl.input.Keyboard;
+import org.kylebeep.legacyconnector.core.network.OldBookEdits;
 
 /**
  * The book screen for a written or writable book. Displaying it shows the modern book screen for the stack: the reading screen, or the
@@ -52,6 +53,8 @@ public class GuiScreenBook extends GuiScreen {
     private GuiButton buttonSign;
     private GuiButton buttonFinalize;
     private GuiButton buttonCancel;
+    /** The hand that held the book when the screen was opened. */
+    private net.minecraft.world.InteractionHand mcc$openedHand;
 
     public GuiScreenBook(EntityPlayer player, ItemStack bookIn, boolean isUnsigned) {
         this.editingPlayer = player;
@@ -68,6 +71,13 @@ public class GuiScreenBook extends GuiScreen {
         }
     }
 
+    /** The hand this very stack is in: a slot gives the same legacy stack as long as it holds the same thing, {@code toModern} makes a new one each time. */
+    private net.minecraft.world.InteractionHand mcc$holding() {
+        if (editingPlayer == null || book == null) return null;
+        if (editingPlayer.getHeldItemMainhand() == book) return net.minecraft.world.InteractionHand.MAIN_HAND;
+        return editingPlayer.getHeldItemOffhand() == book ? net.minecraft.world.InteractionHand.OFF_HAND : null;
+    }
+
     /** The modern book screen this one stands for (null when there is no book to show). */
     public net.minecraft.client.gui.screens.Screen mcc$modern() {
         var stack = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(book);
@@ -75,11 +85,7 @@ public class GuiScreenBook extends GuiScreen {
         var player = net.minecraft.client.Minecraft.getInstance().player;
         if (bookIsUnsigned && player != null && stack.is(net.minecraft.world.item.Items.WRITABLE_BOOK)) {
             // the book the mod gave; it is written back to the hand that holds it, else to the first one with a book and quill
-            net.minecraft.world.InteractionHand into = null;
-            for (var hand : net.minecraft.world.InteractionHand.values()) {
-                var held = player.getItemInHand(hand);
-                if (held == stack || into == null && held.is(net.minecraft.world.item.Items.WRITABLE_BOOK)) into = hand;
-            }
+            var into = OldBookEdits.writtenHand(player.getInventory(), stack, mcc$holding());
             if (into != null) return new net.minecraft.client.gui.screens.inventory.BookEditScreen(player, stack, into);
         }
         var access = net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(stack);
@@ -96,6 +102,7 @@ public class GuiScreenBook extends GuiScreen {
     public void initGui() {
         buttonList.clear();
         Keyboard.enableRepeatEvents(true);
+        if (bookIsUnsigned && mcc$openedHand == null) mcc$openedHand = mcc$holding();
         int middle = width / 2;
         if (bookIsUnsigned) {
             buttonSign = addButton(new GuiButton(3, middle - 100, 196, 98, 20, I18n.format("book.signButton")));
@@ -142,6 +149,9 @@ public class GuiScreenBook extends GuiScreen {
         List<String> pages = new ArrayList<>();
         for (int i = 0; i < bookPages.tagCount(); i++) pages.add(bookPages.getStringTagAt(i));
         String title = bookTitle.trim();
+        var game = net.minecraft.client.Minecraft.getInstance();
+        var edit = game.player == null ? null : OldBookEdits.heldPacket(game.player.getInventory(),
+                org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(book), mcc$openedHand, pages, publish ? title : null);
         if (book != null) {
             book.setTagInfo("pages", bookPages);
             if (publish) {
@@ -149,13 +159,7 @@ public class GuiScreenBook extends GuiScreen {
                 book.setTagInfo("title", new NBTTagString(title));
             }
         }
-        var game = net.minecraft.client.Minecraft.getInstance();
-        if (game.player == null || game.getConnection() == null) return;
-        boolean offHand = !game.player.getMainHandItem().is(net.minecraft.world.item.Items.WRITABLE_BOOK)
-                && game.player.getOffhandItem().is(net.minecraft.world.item.Items.WRITABLE_BOOK);
-        int slot = offHand ? net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND : game.player.getInventory().selected;
-        game.getConnection().send(new net.minecraft.network.protocol.game.ServerboundEditBookPacket(slot, pages,
-                publish ? java.util.Optional.of(title) : java.util.Optional.empty()));
+        if (edit != null && game.getConnection() != null) game.getConnection().send(edit);
     }
 
     @Override

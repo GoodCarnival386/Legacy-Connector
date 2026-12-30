@@ -59,8 +59,8 @@ public class LegacyDecorator1152 extends FeatureDecorator1171<DecoratorConfigura
     /** Whether a mod's subclass places by its own {@code getPositions}. */
     private boolean ownPositions() {
         try {
-            return Declared.publicMethod(getClass(), "getPositions", DecorationContext1171.class, java.util.Random.class,
-                    DecoratorConfiguration1171.class, BlockPos.class).getDeclaringClass() != LegacyDecorator1152.class;
+            return Declared.publicOwner(getClass(), "getPositions", DecorationContext1171.class, java.util.Random.class,
+                    DecoratorConfiguration1171.class, BlockPos.class) != LegacyDecorator1152.class;
         } catch (NoSuchMethodException | LinkageError e) {
             return false;
         }

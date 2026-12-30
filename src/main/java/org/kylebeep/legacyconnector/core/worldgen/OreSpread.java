@@ -217,6 +217,43 @@ public final class OreSpread {
         return pass != vein;
     }
 
+    /** Whether a write puts one ore in the place of another: a generator's own form of an ore it finds in the rock it lays, or a mod's ore for the game's. */
+    public static boolean swapsOre(net.minecraft.world.level.block.state.BlockState there, net.minecraft.world.level.block.state.BlockState state) {
+        var ores = net.neoforged.neoforge.common.Tags.Blocks.ORES;
+        return there.is(ores) && state.is(ores) && !state.hasBlockEntity();
+    }
+
+    /**
+     * Whether the running pass refuses such a write. While a vein is being written the swap is part of it: a layer of rock and the ores it turns into its
+     * own come from one pass, and an ore of a layer that another pass keeps stays as it is. Far from the vein every pass keeps it. A generator that
+     * has laid no rock at all only swaps ores, and may do so by chance (random places, one try each): there one pass has each ore, see
+     * {@link #swapPass}, since every pass that sees it would try again.
+     *
+     * @param min the bottom of the world
+     */
+    public static boolean refuseSwap(int x, int y, int z, int pass, int min) {
+        if (!enabled()) return false;
+        int[] a = ANCHOR.get();
+        if (a == null) {
+            int passes = deepPasses(min);
+            return pass != swapPass(x, y + (pass == 0 ? 0 : bottomOfPass(min, passes - pass)), z, passes, min);
+        }
+        if (a[4] < 0) return false;
+        boolean near = a[3] == 2 || a[3] == 1 && Math.abs(x - a[0]) <= REACH && Math.abs(y - a[1]) <= REACH && Math.abs(z - a[2]) <= REACH;
+        return near && pass != a[4];
+    }
+
+    /** The pass that may swap the single ore at a modern height: the normal one from y=0 up, below it one of the deep passes that have the block at legacy y 0 or above. */
+    static int swapPass(int x, int modernY, int z, int passes, int min) {
+        if (modernY >= 0 || passes <= 0) return 0;
+        int seen = Math.max(1, Math.min(passes, (modernY - min) / step() + 1));
+        int h = x * 73856093 ^ modernY * 19349663 ^ z * 83492791;
+        h ^= h >>> 16;
+        h *= 0x85ebca6b;
+        h ^= h >>> 13;
+        return passes - Integer.remainderUnsigned(h, seen);
+    }
+
     /** Whether an ore written past the generation region (legacy coordinates) belongs to another pass than the one with legacy y=0 at {@code shift} (0: the normal pass). */
     public static boolean farOreOfOtherPass(int x, int y, int z, int shift, int min) {
         return farOreOfOtherPass(x, y, z, shift, min, null);
