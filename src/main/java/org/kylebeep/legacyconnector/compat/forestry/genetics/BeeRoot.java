@@ -49,7 +49,7 @@ public final class BeeRoot extends IBeeRootBase {
     private final Map<ItemStack, Float> catalysts = new LinkedHashMap<>();
     private final BeeTrackers trackers = new BeeTrackers(this::resetBeekeepingMode);
     private final List<IBeekeepingMode> modes = new ArrayList<>();
-    private IBeekeepingMode mode;
+    private volatile IBeekeepingMode mode;
     private IAllele[] defaultTemplate;
 
     public BeeRoot() {
@@ -60,7 +60,6 @@ public final class BeeRoot extends IBeeRootBase {
         IClassification family = reg.createAndRegisterClassification(IClassification.EnumClassLevel.FAMILY, "apidae", "Apidae");
         order.addMemberGroup(family);
         for (String[] m : Mutations.Mode.FORESTRY_MODES) registerBeekeepingMode(new Mutations.Mode(m[0]));
-        mode = getBeekeepingMode("NORMAL");
     }
 
     // ---- identity ----
@@ -302,7 +301,7 @@ public final class BeeRoot extends IBeeRootBase {
     // ---- breeding trackers ----
 
     @Override
-    public synchronized IApiaristTracker getBreedingTracker(World world, GameProfile player) {
+    public IApiaristTracker getBreedingTracker(World world, GameProfile player) {
         return trackers.of(player);
     }
 
@@ -310,9 +309,19 @@ public final class BeeRoot extends IBeeRootBase {
 
     // ---- beekeeping modes ----
 
-    @Override public void resetBeekeepingMode() { mode = getBeekeepingMode("NORMAL"); }
+    /** The next world is asked for its own. */
+    @Override public void resetBeekeepingMode() { mode = null; }
     @Override public ArrayList getBeekeepingModes() { return new ArrayList(modes); }
-    @Override public IBeekeepingMode getBeekeepingMode(World world) { return mode; }
+
+    /** The one saved with the world; Forestry's default for a world without one. */
+    @Override
+    public IBeekeepingMode getBeekeepingMode(World world) {
+        IBeekeepingMode known = mode;
+        if (known != null) return known;
+        String name = getBreedingTracker(world, null).getModeName();
+        setBeekeepingMode(world, name == null || name.isEmpty() ? "NORMAL" : name);
+        return mode;
+    }
 
     @Override
     public IBeekeepingMode getBeekeepingMode(String name) {
@@ -321,7 +330,12 @@ public final class BeeRoot extends IBeeRootBase {
     }
 
     @Override public void registerBeekeepingMode(IBeekeepingMode m) { if (m != null) modes.add(m); }
-    @Override public void setBeekeepingMode(World world, String name) { mode = getBeekeepingMode(name); }
+
+    @Override
+    public void setBeekeepingMode(World world, String name) {
+        mode = getBeekeepingMode(name);
+        getBreedingTracker(world, null).setModeName(name);
+    }
 
     // ---- housing logic: modern Forestry's ----
 
