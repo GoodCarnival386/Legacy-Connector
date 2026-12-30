@@ -168,6 +168,17 @@ class Display18Test {
         assertFalse(Assets1122.convertDisplay18(json("{\"parent\":\"mymod:block/base\"}"), true, p -> json("{\"elements\":[]}")));
     }
 
+    @Test void aBlockModelOfTheGamesOwnHadNoTransform() {
+        // 1.8 held it at full size, today's block/block.json gives it 0.375 in the hand
+        for (String parent : new String[] {"block/cube_all", "minecraft:block/cube_all"}) {
+            var d = convert("{\"parent\":\"" + parent + "\"}");
+            assertArrayEquals(new double[] {1, 1, 1}, arr(d.getAsJsonObject("thirdperson_righthand"), "scale"), 0.001);
+            assertArrayEquals(new double[] {0.4, 0.4, 0.4}, arr(d.getAsJsonObject("firstperson_righthand"), "scale"), 0.001);
+        }
+        assertFalse(Assets1122.convertDisplay18(json("{\"parent\":\"block/own\"}"), true, p -> json("{\"elements\":[]}")), "a file of the mod's");
+        assertFalse(Assets1122.convertDisplay18(json("{\"parent\":\"item/apple\"}"), true, p -> null));
+    }
+
     @Test void otherSourceVersionsIgnoreTheOldKeys() {
         // the skateboard of #704, a 1.9.4 item with 1.8's keys left in: 1.9.4 drew it by the parent's transforms
         JsonObject m = json("{\"parent\":\"builtin/generated\",\"display\":{\"firstperson\":{\"rotation\":[0,-135,25],\"scale\":[1.7,1.7,1.7]}}}");

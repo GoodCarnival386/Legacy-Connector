@@ -42,6 +42,9 @@ public class LayerHeldItem implements LayerRenderer<EntityLivingBase> {
         GlStateManager.rotate(180.0F, 0.0F, 1.0F, 0.0F);
         boolean left = handSide == EnumHandSide.LEFT;
         GlStateManager.translate((float) (left ? -1 : 1) / 16.0F, 0.125F, -0.625F);
+        var grip = org.kylebeep.legacyconnector.v1_8_9.bridge.HeldBlockGrip189.of(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModernRead(stack),
+                left ? net.minecraft.world.entity.HumanoidArm.LEFT : net.minecraft.world.entity.HumanoidArm.RIGHT);
+        if (grip != null) GlStateManager.multMatrix(grip.get(org.lwjgl.BufferUtils.createFloatBuffer(16)));
         RenderItem.mcc$instance().renderItem(stack, entity, transform, left);
         GlStateManager.popMatrix();
     }

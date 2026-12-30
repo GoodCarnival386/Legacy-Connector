@@ -585,6 +585,14 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (old && writtenFor.get().startsWith("1.8")) convertDisplay18(json, true, parent -> readJson(modelFile(parent, "minecraft")));
     }
 
+    /** Whether the parent is one of the game's own block models: none of 1.8.9's 1080 had a transform, today's hold a block in the hands. */
+    private static boolean gamesBlock(JsonObject json, java.util.function.Function<String, JsonObject> parents) {
+        if (!json.has("parent") || !json.get("parent").isJsonPrimitive()) return false;
+        String parent = json.get("parent").getAsString();
+        String path = parent.startsWith("minecraft:") ? parent.substring(10) : parent;
+        return path.startsWith("block/") && parents.apply(parent) == null; // a mod may ship a file of that name
+    }
+
     /** A 1.8 model file with its camera transforms in 1.9+ form; the same bytes when there are none or the file cannot be read. */
     static byte[] display18(byte[] bytes, java.util.function.Function<String, JsonObject> parents) {
         try {
@@ -644,7 +652,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         Kind18 kind = flat18(json, parents) ? Kind18.FLAT : builtin18(json, parents) ? Kind18.ENTITY : Kind18.BLOCK;
         // 1.8 took a transform no model of the chain has as the identity, which the newer game draws at another size and turn: the first model of the
         // chain (1.8 allowed elements or a parent, not both) gets those written out, the models under it inherit them
-        boolean root = json.has("elements") || !json.has("parent") || json.get("parent").isJsonPrimitive() && json.get("parent").getAsString().replace("minecraft:", "").startsWith("builtin/");
+        boolean root = json.has("elements") || !json.has("parent") || json.get("parent").isJsonPrimitive() && json.get("parent").getAsString().replace("minecraft:", "").startsWith("builtin/")
+                || gamesBlock(json, parents);
         boolean changed = false;
         for (String k : new String[] {"thirdperson", "firstperson", "gui", "ground", "fixed", "head"}) {
             boolean hand = k.endsWith("person");

@@ -83,6 +83,7 @@ class HeldBlockGrip189Test {
     void everyCornerLiesWhere18HeldIt() {
         Matrix4f grip = HeldBlockGrip189.grip(false);
         same(old(new float[3], new float[3], 1, true), now(grip, "{\"parent\":\"builtin/entity\"}"));
+        same(old(new float[3], new float[3], 1, false), now(grip, "{\"parent\":\"block/cube_all\"}"));
         same(old(new float[] {10, -45, 170}, new float[] {0, 1.5F, -2.75F}, 1.7F, false),
                 now(grip, "{\"elements\":[],\"display\":{\"thirdperson\":{\"rotation\":[10,-45,170],\"translation\":[0,1.5,-2.75],\"scale\":[1.7,1.7,1.7]}}}"));
     }
@@ -139,6 +140,17 @@ class HeldBlockGrip189Test {
             mods.add(mod("newgrip", null));
             assertNotNull(HeldBlockGrip189.of(stack("oldgrip:machine", EnumBlockRenderType.ENTITYBLOCK_ANIMATED), HumanoidArm.RIGHT));
             assertNull(HeldBlockGrip189.of(stack("oldgrip:stone", EnumBlockRenderType.MODEL), HumanoidArm.RIGHT));
+            Block broken = new Machine(null) {
+                @Override
+                public EnumBlockRenderType getRenderType(IBlockState state) {
+                    if (getRegistryName() != null) throw new IllegalStateException("asks for a world");
+                    return super.getRenderType(state);
+                }
+            };
+            broken.setRegistryName("oldgrip:broken");
+            Item brokenItem = new ItemBlock(broken);
+            brokenItem.setRegistryName("oldgrip:broken");
+            assertNull(HeldBlockGrip189.of(new ItemStack(new Legacy1122Item(brokenItem, 0, new net.minecraft.world.item.Item.Properties())), HumanoidArm.RIGHT));
             assertNull(HeldBlockGrip189.of(stack("newgrip:machine", EnumBlockRenderType.ENTITYBLOCK_ANIMATED), HumanoidArm.RIGHT));
             assertNull(HeldBlockGrip189.of(new ItemStack(net.minecraft.world.item.Items.CHEST), HumanoidArm.RIGHT));
         } finally {

@@ -33,8 +33,13 @@ public final class HeldBlockGrip189 {
 
     private static boolean gripped(Item item) {
         Block block = Block.getBlockFromItem(item); // air for an item that is no block's
-        return block.getRegistryName() != null && Assets1122.source189(block.getRegistryName().getNamespace())
-                && block.getRenderType(block.getDefaultState()) == EnumBlockRenderType.ENTITYBLOCK_ANIMATED;
+        if (block.getRegistryName() == null || !Assets1122.source189(block.getRegistryName().getNamespace())) return false;
+        try {
+            return block.getRenderType(block.getDefaultState()) == EnumBlockRenderType.ENTITYBLOCK_ANIMATED;
+        } catch (RuntimeException | LinkageError e) { // the mod's own code: its block keeps the game's place
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("Render type of {} failed while it was held", block.getRegistryName(), e);
+            return false;
+        }
     }
 
     /**
