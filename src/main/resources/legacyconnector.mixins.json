@@ -1010,6 +1010,8 @@
     "LevelRendererLegacyRainMixin1710",
     "ItemRendererPerspectiveDrawMixin1122",
     "ItemRendererSlotLightMixin",
+    "ItemRendererDrawnSpritesMixin",
+    "ModelBlockRendererDrawnSpritesMixin",
     "ItemRendererHolderMixin1710",
     "CameraLegacyOverrideMixin1710",
     "ViewEntityRangeMixin1710",

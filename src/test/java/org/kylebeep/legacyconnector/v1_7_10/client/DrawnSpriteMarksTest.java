@@ -126,6 +126,51 @@ class DrawnSpriteMarksTest {
         assertEquals(List.of(), marked, "made anew without the icon");
     }
 
+    private static net.minecraft.client.renderer.block.model.BakedQuad quad(TextureAtlasSprite sprite) {
+        return new net.minecraft.client.renderer.block.model.BakedQuad(new int[32], -1, net.minecraft.core.Direction.UP, sprite, true);
+    }
+
+    @Test
+    void quadsTheGameWritesItselfMarkTheirIcons() throws ReflectiveOperationException {
+        var quads = List.of(quad(sprite("first", 3)), quad(null), quad(sprite("last", 3)));
+        AtlasUV.markDrawn(quads);
+        assertEquals(List.of("first", "last"), marked);
+        marked.clear();
+        AtlasUV.markDrawn(List.of());
+        field(RenderSystem.class, "renderThread").set(null, new Thread());
+        AtlasUV.markDrawn(quads);
+        assertEquals(List.of(), marked, "another thread draws nothing");
+        field(RenderSystem.class, "renderThread").set(null, Thread.currentThread());
+        field(AtlasUV.class, "sodiumMark").set(null, null);
+        AtlasUV.markDrawn(new java.util.AbstractList<>() {
+            @Override
+            public net.minecraft.client.renderer.block.model.BakedQuad get(int index) {
+                throw new AssertionError("without Sodium no quad is looked at");
+            }
+
+            @Override
+            public int size() {
+                throw new AssertionError("without Sodium the list is not looked at");
+            }
+        });
+        assertEquals(List.of(), marked, "without Sodium");
+    }
+
+    @Test
+    void aListRemembersTheIconsOfSuchQuads() throws ReflectiveOperationException {
+        var quads = List.of(quad(sprite("pool", 3)), quad(sprite("stone", 1)));
+        int list = DisplayLists.generate(1);
+        DisplayLists.compile(list, () -> {
+            AtlasUV.markDrawn(quads);
+            DisplayLists.record(() -> {});
+        });
+        for (int i = 0; i < 2; i++) {
+            marked.clear();
+            DisplayLists.call(list);
+            assertEquals(List.of("pool"), marked, "call " + i);
+        }
+    }
+
     /** A baked list runs none of its actions, so none of the lists it calls: it has to know their icons itself. */
     @Test
     void aListKnowsTheIconsOfTheListsItCalls() throws ReflectiveOperationException {

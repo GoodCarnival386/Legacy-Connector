@@ -29,21 +29,7 @@ public final class AtlasUV {
      */
     public static void markActive(String spriteId) {
         if (spriteId == null) return;
-        if (!sodiumChecked) {
-            synchronized (AtlasUV.class) {
-                if (!sodiumChecked) {
-                    try {
-                        Class<?> api = Class.forName("net.caffeinemc.mods.sodium.api.texture.SpriteUtil");
-                        Object instance = api.getField("INSTANCE").get(null);
-                        sodiumMark = java.lang.invoke.MethodHandles.lookup().unreflect(api.getMethod("markSpriteActive", net.minecraft.client.renderer.texture.TextureAtlasSprite.class)).bindTo(instance);
-                    } catch (ReflectiveOperationException | LinkageError e) {
-                        sodiumMark = null;
-                    }
-                    sodiumChecked = true;
-                }
-            }
-        }
-        java.lang.invoke.MethodHandle mark = sodiumMark;
+        java.lang.invoke.MethodHandle mark = sodiumMark();
         if (mark == null || !com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return;
         try {
             var sprite = ANIMATED.get(spriteId);
@@ -61,6 +47,45 @@ public final class AtlasUV {
             mark.invoke((net.minecraft.client.renderer.texture.TextureAtlasSprite) sprite);
         } catch (Throwable e) {
             // not stitched yet, or Sodium changed its API: the sprite just does not animate
+        }
+    }
+
+    /** Sodium's {@code markSpriteActive}, or null without Sodium. */
+    private static java.lang.invoke.MethodHandle sodiumMark() {
+        if (!sodiumChecked) {
+            synchronized (AtlasUV.class) {
+                if (!sodiumChecked) {
+                    try {
+                        Class<?> api = Class.forName("net.caffeinemc.mods.sodium.api.texture.SpriteUtil");
+                        Object instance = api.getField("INSTANCE").get(null);
+                        sodiumMark = java.lang.invoke.MethodHandles.lookup().unreflect(api.getMethod("markSpriteActive", net.minecraft.client.renderer.texture.TextureAtlasSprite.class)).bindTo(instance);
+                    } catch (ReflectiveOperationException | LinkageError e) {
+                        sodiumMark = null;
+                    }
+                    sodiumChecked = true;
+                }
+            }
+        }
+        return sodiumMark;
+    }
+
+    /**
+     * Quads the game itself writes. Sodium marks the sprites of the quads it writes; into a buffer it can't write to (one that changes the normals of a
+     * legacy item, a mod's own) it lets the game write them and marks none, so an animated icon only shown that way stood still.
+     */
+    public static void markDrawn(java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> quads) {
+        java.lang.invoke.MethodHandle mark = sodiumMark();
+        if (mark == null || quads.isEmpty() || !com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return;
+        boolean list = DisplayLists.notesSprites();
+        for (int i = 0, n = quads.size(); i < n; i++) {
+            var sprite = quads.get(i).getSprite();
+            if (sprite == null) continue;
+            if (list) markActive(sprite.contents().name().toString()); // the list says so again at every call
+            try {
+                mark.invoke(sprite);
+            } catch (Throwable e) {
+                return; // Sodium changed its API: the sprite just does not animate
+            }
         }
     }
 
