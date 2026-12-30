@@ -287,13 +287,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         if (((Object) mcc$key()) == org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) return org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.allIds();
         Registry<V> r = mcc$listed();
         if (r == null) return Set.of();
-        if (mcc$view() == null) {
-            var hidden = org.kylebeep.legacyconnector.v1_20_1.RegistrationWalk1201.hidden(r.key());
-            if (hidden == null) return Collections.unmodifiableSet(r.keySet());
-            Set<ResourceLocation> names = new java.util.LinkedHashSet<>(r.keySet());
-            names.removeIf(hidden);
-            return Collections.unmodifiableSet(names);
-        }
+        if (mcc$view() == null) return mcc$keysView(r);
         Set<ResourceLocation> out = new java.util.LinkedHashSet<>();
         for (var e : r.entrySet()) if (mcc$legacy(e.getValue()) != null) out.add(e.getKey().location());
         return Collections.unmodifiableSet(out);
@@ -310,6 +304,28 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         // find their own); a fresh list of the whole item registry per call froze large packs for seconds while the tabs were built
         if (mcc$view() == null) return mcc$valuesView(r);
         return r.stream().map(this::mcc$legacy).filter(java.util.Objects::nonNull).collect(Collectors.toList());
+    }
+
+    /** The names as a live read-only set, as Forge's: a set a mod keeps shows what is registered later. Walks and lookups as in {@link #mcc$valuesView}. */
+    public static Set<ResourceLocation> mcc$keysView(Registry<?> r) {
+        return Collections.unmodifiableSet(new java.util.AbstractSet<ResourceLocation>() {
+            @Override
+            public java.util.Iterator<ResourceLocation> iterator() {
+                var hidden = org.kylebeep.legacyconnector.v1_20_1.RegistrationWalk1201.hidden(r.key());
+                return hidden == null ? r.keySet().iterator() : r.keySet().stream().filter(hidden.negate()).iterator();
+            }
+
+            @Override
+            public int size() {
+                var hidden = org.kylebeep.legacyconnector.v1_20_1.RegistrationWalk1201.hidden(r.key());
+                return hidden == null ? r.keySet().size() : (int) r.keySet().stream().filter(hidden.negate()).count();
+            }
+
+            @Override
+            public boolean contains(Object o) {
+                return r.keySet().contains(o);
+            }
+        });
     }
 
     /**
