@@ -303,7 +303,7 @@ public class GL11 extends GL11Guard {
             case 3553: case 2896: case 3008: case 2912: case 2852: case 3058: case 2977: case 32826: case 2903: case 3552: case 3168: case 3169: case 3170: case 3171:
                 return true;
             default:
-                return (pname >= 0x4000 && pname <= 0x4007) || (pname >= 0x3000 && pname <= 0x3005);
+                return (pname >= 0x4000 && pname <= 0x4007) || (pname >= 0x3000 && pname <= 0x3005) || (pname >= 0x8074 && pname <= 0x8079) || pname == 0x8457 || pname == 0x845E;
         }
     }
 
@@ -316,6 +316,8 @@ public class GL11 extends GL11Guard {
             case 2852: return RenderContext.lineStipple();
             case 3058: return RenderContext.logic(); // a drawn type leaves the real one off
             case 3168: case 3169: case 3170: case 3171: return RenderContext.mcc$texGenEnabled(cap - 3168); // GL_TEXTURE_GEN_S..Q
+            case 0x8074: case 0x8075: case 0x8076: case 0x8077: case 0x8078: case 0x8079: case 0x8457: case 0x845E: // GL_VERTEX_ARRAY .. GL_EDGE_FLAG_ARRAY, fog, secondary colour
+                return org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.isEnabled(cap);
             case 2977: case 2903: case 3552:
                 return false;
             default:
@@ -1346,6 +1348,38 @@ public class GL11 extends GL11Guard {
 
     public static void glNormalPointer(int type, int stride, java.nio.ByteBuffer data) {
         org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8075, 3, type, stride, data);
+    }
+
+    public static void glInterleavedArrays(int format, int stride, long offset) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.interleaved(format, stride, offset);
+    }
+
+    public static void glInterleavedArrays(int format, int stride, java.nio.ByteBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.interleaved(format, stride, data);
+    }
+
+    public static void glInterleavedArrays(int format, int stride, java.nio.ShortBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.interleaved(format, stride, data);
+    }
+
+    public static void glInterleavedArrays(int format, int stride, java.nio.IntBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.interleaved(format, stride, data);
+    }
+
+    public static void glInterleavedArrays(int format, int stride, java.nio.FloatBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.interleaved(format, stride, data);
+    }
+
+    public static void glInterleavedArrays(int format, int stride, java.nio.DoubleBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.interleaved(format, stride, data);
+    }
+
+    public static void glPushClientAttrib(int mask) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.push(mask);
+    }
+
+    public static void glPopClientAttrib() {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.pop();
     }
 
     public static void glDrawArrays(int mode, int first, int count) {

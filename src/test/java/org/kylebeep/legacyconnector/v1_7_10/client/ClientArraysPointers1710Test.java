@@ -6,6 +6,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.DoubleBuffer;
 import java.nio.ShortBuffer;
+import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -60,6 +61,27 @@ class ClientArraysPointers1710Test {
         ClientArrays.enable(ClientArrays.TEXTURE_COORD_ARRAY, false);
         ClientArrays.clientUnit(0x84C0);
         assertEquals("uv 0.25 0.5 v uv 0.75 1.0 v ", drawn());
+    }
+
+    @Test
+    void theArraysComeBackAfterPopClientAttrib() {
+        ClientArrays.setPointer(ClientArrays.VERTEX_ARRAY, 2, SHORT, 0, ShortBuffer.wrap(new short[] {1, 2, 3, 4}));
+        ClientArrays.enable(ClientArrays.NORMAL_ARRAY, false);
+        GL11.glPushClientAttrib(-1);
+        GL11.glPushClientAttrib(1); // the pixel part only
+        int id = ClientArrays.genBuffer();
+        ClientArrays.bind(ClientArrays.GL_ARRAY_BUFFER, id);
+        GL11.glInterleavedArrays(GL11.GL_N3F_V3F, 0, 0L);
+        GL11.glPopClientAttrib();
+        assertEquals(id, ClientArrays.boundId(ClientArrays.GL_ARRAY_BUFFER));
+        assertEquals(true, ClientArrays.hasArray(ClientArrays.NORMAL_ARRAY));
+        GL11.glPopClientAttrib();
+        assertEquals(0, ClientArrays.boundId(ClientArrays.GL_ARRAY_BUFFER));
+        assertEquals(false, ClientArrays.hasArray(ClientArrays.NORMAL_ARRAY));
+        assertEquals(4.0F, ClientArrays.arrayValue(ClientArrays.VERTEX_ARRAY, 1, 1));
+        GL11.glPopClientAttrib(); // nothing left: ignored
+        assertEquals(2, ClientArrays.arraySize(ClientArrays.VERTEX_ARRAY));
+        ClientArrays.deleteBuffer(id);
     }
 
     private static String drawn() {
