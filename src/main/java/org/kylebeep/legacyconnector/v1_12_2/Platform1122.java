@@ -223,7 +223,7 @@ public final class Platform1122 implements LegacyPlatform {
             if (!"1.12.2".equals(mod.version)) continue;
             for (String part : mod.dependencies().split(";")) {
                 int colon = part.indexOf(':');
-                if (colon < 0 || !part.substring(0, colon).trim().startsWith("required-")) continue;
+                if (colon < 0 || !LegacyMods.says(part.substring(0, colon), "required") || LegacyMods.otherSide(part.substring(0, colon))) continue;
                 String target = part.substring(colon + 1).trim();
                 int at = target.indexOf('@');
                 if (at >= 0) target = target.substring(0, at).trim();

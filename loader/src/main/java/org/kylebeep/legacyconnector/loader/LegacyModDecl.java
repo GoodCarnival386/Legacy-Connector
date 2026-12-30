@@ -146,7 +146,7 @@ public final class LegacyModDecl {
      * that starts another instruction separates too (a version range's comma, {@code @[14.23,)}, does not).
      */
     public static final java.util.regex.Pattern SEPARATOR =
-            java.util.regex.Pattern.compile(";|,(?=\\s*(?:client-|server-)?(?:required-)?(?:after|before|required)\\s*:)");
+            java.util.regex.Pattern.compile(";|,(?=\\s*(?:(?:client|server|required|after|before)-?)+\\s*:)");
 
     /** Legacy ids of mods this one must load after ({@code required-after}, {@code after}). */
     public List<Dependency> parsedDependencies() {
@@ -166,8 +166,8 @@ public final class LegacyModDecl {
             }
             if (target.equals("*")) continue;
             target = LibraryBridges.alias(target);
-            boolean required = kind.startsWith("required-");
-            String ordering = kind.endsWith("before") ? "BEFORE" : kind.endsWith("after") ? "AFTER" : "NONE";
+            boolean required = LegacyDependencies.says(kind, "required");
+            String ordering = LegacyDependencies.says(kind, "before") ? "BEFORE" : LegacyDependencies.says(kind, "after") ? "AFTER" : "NONE";
             out.add(new Dependency(target, required, ordering, range));
         }
         return out;

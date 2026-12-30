@@ -101,6 +101,18 @@ public final class LegacyMods {
         BY_LEGACY_ID.put(mod.legacyId.toLowerCase(Locale.ROOT), mod);
     }
 
+    /** Whether a dependency instruction holds the word; FML 1.12.2 took them in any order ({@code after-required}, {@code required-after-client}). */
+    public static boolean says(String kind, String word) {
+        for (String w : kind.split("-")) if (w.trim().equals(word)) return true;
+        return false;
+    }
+
+    /** An instruction for the other side only, which FML passed over. */
+    public static boolean otherSide(String kind) {
+        boolean client = says(kind, "client");
+        return (client || says(kind, "server")) && client != net.neoforged.fml.loading.FMLEnvironment.dist.isClient();
+    }
+
     /**
      * All mods in dependency order. {@code after:X} / {@code required-after:X} add an edge from X to this mod;
      * {@code before:X} / {@code required-before:X} add an edge from this mod to X. The mods are walked in their stable order (coremod
@@ -135,8 +147,8 @@ public final class LegacyMods {
                 int colon = part.indexOf(':');
                 if (colon < 0) continue;
                 String kind = part.substring(0, colon).trim();
-                boolean after = kind.equals("after") || kind.equals("required-after");
-                boolean before = kind.equals("before") || kind.equals("required-before");
+                boolean after = says(kind, "after") && !otherSide(kind);
+                boolean before = says(kind, "before") && !otherSide(kind);
                 if (!after && !before) continue;
                 String target = dependencyTarget(part.substring(colon + 1));
                 if ("*".equals(target)) {
@@ -165,8 +177,8 @@ public final class LegacyMods {
                 int colon = part.indexOf(':');
                 if (colon < 0) continue;
                 String kind = part.substring(0, colon).trim();
-                boolean after = kind.equals("after") || kind.equals("required-after");
-                boolean before = kind.equals("before") || kind.equals("required-before");
+                boolean after = says(kind, "after") && !otherSide(kind);
+                boolean before = says(kind, "before") && !otherSide(kind);
                 if (!after && !before) continue;
 
                 String target = dependencyTarget(part.substring(colon + 1));
