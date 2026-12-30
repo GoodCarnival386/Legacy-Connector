@@ -245,6 +245,67 @@ class WaitingWriteMarksTest {
         }
     }
 
+    /** A tick that waits for its chunk is still there after a restart, and comes after the block it is for. */
+    @Test
+    void aWaitingTickIsSavedAndComesAfterItsBlock(@org.junit.jupiter.api.io.TempDir java.nio.file.Path saves) throws Exception {
+        var unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafeField.setAccessible(true);
+        var unsafe = (sun.misc.Unsafe) unsafeField.get(null);
+        var bricks = Blocks.BRICKS.defaultBlockState();
+        if (Block.BLOCK_STATE_REGISTRY.getId(bricks) < 0) Block.BLOCK_STATE_REGISTRY.add(bricks);
+        var pos = new net.minecraft.core.BlockPos(65, 64, 82);
+        var levels = List.of(levelOf(unsafe), levelOf(unsafe));
+        try (var access = net.minecraft.world.level.storage.LevelStorageSource.createDefault(saves).createAccess("world")) {
+            for (var level : levels) {
+                set(net.minecraft.world.level.Level.class, "dimension", level, net.minecraft.world.level.Level.OVERWORLD);
+                set(net.minecraft.server.MinecraftServer.class, "storageSource", level.getServer(), access);
+            }
+            DeferredGenWrites.tick(levels.get(0), pos, Blocks.BRICKS, 7, net.minecraft.world.ticks.TickPriority.HIGH);
+            DeferredGenWrites.tick(levels.get(0), pos.above(), net.minecraft.world.level.material.Fluids.WATER, 3, net.minecraft.world.ticks.TickPriority.NORMAL);
+            DeferredGenWrites.putBack(levels.get(0), net.minecraft.world.level.ChunkPos.asLong(4, 5), 1, 64, 2, Block.getId(bricks), 1);
+            DeferredGenWrites.save(levels.get(0));
+            var file = saves.resolve("world").resolve("data").resolve("legacyconnector_deferred.nbt");
+            var ticks = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap()).getList("ticks", 10);
+            assertEquals(2, ticks.size());
+
+            var restore = DeferredGenWrites.class.getDeclaredMethod("restoreTicks", net.minecraft.server.level.ServerLevel.class, net.minecraft.nbt.ListTag.class);
+            restore.setAccessible(true);
+            var gone = new net.minecraft.nbt.CompoundTag();
+            gone.putLong("pos", pos.asLong());
+            gone.putString("block", "a_removed_mod:block");
+            ticks.add(gone);
+            assertEquals(2, restore.invoke(null, levels.get(1), ticks), "a block that is gone has no tick");
+            DeferredGenWrites.putBack(levels.get(1), net.minecraft.world.level.ChunkPos.asLong(4, 5), 1, 64, 2, Block.getId(bricks), 1);
+
+            var seen = new java.util.ArrayList<String>();
+            var region = (net.minecraft.world.level.WorldGenLevel) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                    new Class<?>[] {net.minecraft.world.level.WorldGenLevel.class}, (proxy, method, args) -> switch (method.getName()) {
+                        case "getLevel" -> levels.get(1);
+                        case "setBlock" -> seen.add("block " + args[0]);
+                        case "scheduleTick" -> {
+                            seen.add("tick " + args[0] + " " + args[2] + " " + args[3]);
+                            yield null;
+                        }
+                        case "getBlockState" -> Blocks.AIR.defaultBlockState();
+                        case "getFluidState" -> net.minecraft.world.level.material.Fluids.EMPTY.defaultFluidState();
+                        case "getMinBuildHeight" -> 0;
+                        case "getHeight" -> 256;
+                        case "hashCode" -> 1;
+                        case "equals" -> proxy == args[0];
+                        default -> method.getReturnType() == boolean.class ? (Object) false : null;
+                    });
+            DeferredGenWrites.applyDuringGeneration(region, 4, 5);
+            assertEquals(List.of("block " + pos, "tick " + pos + " 7 HIGH", "tick " + pos.above() + " 3 NORMAL"), seen);
+            assertEquals(false, DeferredGenWrites.tickWaits(levels.get(1), pos));
+        } finally {
+            for (var level : levels) {
+                DeferredGenWrites.overwritten(level, pos);
+                DeferredGenWrites.overwritten(level, pos.above());
+                DeferredGenWrites.unloaded(level);
+            }
+        }
+    }
+
     private static boolean keeps(String field, Object level) throws Exception {
         var f = DeferredGenWrites.class.getDeclaredField(field);
         f.setAccessible(true);

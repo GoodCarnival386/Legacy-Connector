@@ -27,6 +27,31 @@ class LateRegionTest {
         if (Block.BLOCK_STATE_REGISTRY.getId(state) < 0) Block.BLOCK_STATE_REGISTRY.add(state);
     }
 
+    /** A finished chunk hands generation tick lists that take nothing: a tick asked for there was lost. */
+    @Test
+    void aTickForAChunkTheStepDoesNotHoldWaits() throws Exception {
+        var held = GenRegionForTests.empty(); // the step of chunk 0, 0
+        var region = Allocated.of(LateRegion.class);
+        Allocated.set(region, LateRegion.class, "held", held);
+        Allocated.set(region, WorldGenRegion.class, "center", held.getChunk(-1, 0));
+        Allocated.set(region, WorldGenRegion.class, "level", held.getLevel());
+        // what the game's own scheduleTick uses
+        Allocated.set(region, WorldGenRegion.class, "levelData", Allocated.of(net.minecraft.world.level.storage.PrimaryLevelData.class));
+        Allocated.set(region, WorldGenRegion.class, "subTickCount", new java.util.concurrent.atomic.AtomicLong());
+        Allocated.set(region, WorldGenRegion.class, "blockTicks",
+                new net.minecraft.world.ticks.WorldGenTickAccess<Block>(p -> held.getChunk(p.getX() >> 4, p.getZ() >> 4).getBlockTicks()));
+        BlockPos beyond = new BlockPos(-20, 70, 5), near = new BlockPos(-3, 70, 5);
+        DeferredGenWrites.dropped(() -> {
+            region.scheduleTick(near, Blocks.BRICKS, 5);
+            assertTrue(held.getChunk(-1, 0).getBlockTicks().hasScheduledTick(near, Blocks.BRICKS), "a chunk the step holds takes it at once");
+            assertFalse(DeferredGenWrites.tickWaits(held.getLevel(), near));
+            region.scheduleTick(beyond, Blocks.BRICKS, 5);
+            assertFalse(held.getChunk(-2, 0).getBlockTicks().hasScheduledTick(beyond, Blocks.BRICKS), "nothing is written into the chunk itself");
+            assertTrue(DeferredGenWrites.tickWaits(held.getLevel(), beyond));
+        });
+        assertFalse(DeferredGenWrites.tickWaits(held.getLevel(), beyond), "it goes with the step that is undone");
+    }
+
     /** What a modern feature sets in a chunk beside the populated one that the running step does not hold is not lost. */
     @Test
     void aBlockForAChunkTheStepDoesNotHoldWaits() throws Exception {

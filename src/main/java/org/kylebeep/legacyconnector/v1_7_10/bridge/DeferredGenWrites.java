@@ -8,10 +8,12 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.ticks.TickPriority;
 import org.kylebeep.legacyconnector.core.worldgen.PackedChunkWrites;
 import org.kylebeep.legacyconnector.core.worldgen.WaitingBlockReach;
 import org.slf4j.Logger;
@@ -42,9 +44,39 @@ public final class DeferredGenWrites {
      * A write that is not a plain block: a block entity to fill, a redstone update, a Beta interception write (which has a saved record of its own), or
      * a block over such a one. Plain blocks and metadata changes are packed in {@link Waiting#blocks}.
      */
-    private record Write(BlockPos pos, BlockState state, int meta, Consumer<BlockEntity> attach, boolean intercepted, long durable) {
+    private record Write(BlockPos pos, BlockState state, int meta, Consumer<BlockEntity> attach, boolean intercepted, long durable, Tick tick) {
+        Write(BlockPos pos, BlockState state, int meta, Consumer<BlockEntity> attach, boolean intercepted, long durable) {
+            this(pos, state, meta, attach, intercepted, durable, null);
+        }
+
         Write(BlockPos pos, BlockState state, int meta) {
             this(pos, state, meta, null, false, 0);
+        }
+    }
+
+    /** A tick a generator asked for, of a block or a fluid. */
+    private record Tick(Object type, int delay, TickPriority priority) {
+        void schedule(net.minecraft.world.level.LevelAccessor level, BlockPos pos) {
+            if (type instanceof net.minecraft.world.level.material.Fluid fluid) level.scheduleTick(pos, fluid, delay, priority);
+            else level.scheduleTick(pos, (net.minecraft.world.level.block.Block) type, delay, priority);
+        }
+
+        net.minecraft.nbt.CompoundTag save(BlockPos pos) {
+            var tag = new net.minecraft.nbt.CompoundTag();
+            tag.putLong("pos", pos.asLong());
+            if (type instanceof net.minecraft.world.level.material.Fluid fluid) tag.putString("fluid", BuiltInRegistries.FLUID.getKey(fluid).toString());
+            else tag.putString("block", BuiltInRegistries.BLOCK.getKey((net.minecraft.world.level.block.Block) type).toString());
+            tag.putInt("delay", delay);
+            tag.putInt("priority", priority.getValue());
+            return tag;
+        }
+
+        /** Null when the block or fluid is gone. */
+        static Tick load(net.minecraft.nbt.CompoundTag tag) {
+            var id = net.minecraft.resources.ResourceLocation.tryParse(tag.getString(tag.contains("fluid") ? "fluid" : "block"));
+            if (id == null) return null;
+            java.util.Optional<?> type = tag.contains("fluid") ? BuiltInRegistries.FLUID.getOptional(id) : BuiltInRegistries.BLOCK.getOptional(id);
+            return type.map(t -> new Tick(t, tag.getInt("delay"), TickPriority.byValue(tag.getInt("priority")))).orElse(null);
         }
     }
 
@@ -598,6 +630,57 @@ public final class DeferredGenWrites {
     /** {@link Write#meta} of a write that places nothing: the redstone block there is told to look at its power. */
     static final int REDSTONE_UPDATE = -2;
 
+    /** {@link Write#meta} of a waiting tick ({@link Write#tick}): it places nothing. */
+    private static final int SCHEDULED_TICK = -4;
+
+    /**
+     * A generator asks for a tick of a block or fluid in a chunk it cannot reach: it waits behind the block there. Put into the chunk itself it
+     * would be lost when that chunk is finished already (the game hands generation a stand-in then, whose tick lists take nothing).
+     */
+    public static void tick(ServerLevel level, BlockPos pos, Object blockOrFluid, int delay, TickPriority priority) {
+        if (level.isOutsideBuildHeight(pos)) return;
+        add(level, new Write(pos.immutable(), null, SCHEDULED_TICK, null, false, 0, new Tick(blockOrFluid, delay, priority)));
+    }
+
+    /** Whether a tick waits for the position (tests). */
+    public static boolean tickWaits(ServerLevel level, BlockPos pos) {
+        var all = new java.util.ArrayList<Waiting>();
+        Run run = RUN.get();
+        if (run != null) for (Layer layer : run.layers) all.add(layer.get(level, key(pos)));
+        Map<Long, Waiting> byChunk = PENDING.get(level);
+        if (byChunk != null) all.add(byChunk.get(key(pos)));
+        for (Waiting w : all) {
+            if (w == null) continue;
+            synchronized (w) {
+                for (Write o : w.others) if (o.tick != null && o.pos.equals(pos)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static net.minecraft.nbt.ListTag tickList(ServerLevel level) {
+        var out = new net.minecraft.nbt.ListTag();
+        Map<Long, Waiting> byChunk = PENDING.get(level);
+        if (byChunk != null) byChunk.forEach((key, w) -> {
+            synchronized (w) {
+                for (Write o : w.others) if (o.tick != null) out.add(o.tick.save(o.pos));
+            }
+        });
+        return out;
+    }
+
+    private static int restoreTicks(ServerLevel level, net.minecraft.nbt.ListTag ticks) {
+        int n = 0;
+        for (int i = 0; i < ticks.size(); i++) {
+            var tag = ticks.getCompound(i);
+            Tick tick = Tick.load(tag);
+            if (tick == null) continue;
+            tick(level, BlockPos.of(tag.getLong("pos")), tick.type, tick.delay, tick.priority);
+            n++;
+        }
+        return n;
+    }
+
     /**
      * 1.7.10's pistons, redstone torches, wire, repeaters and lamps worked out their state as generation placed them ({@code onBlockAdded});
      * a generation region runs nothing, so a structure's piston door stood open until something changed beside it (Advanced Lightsabers'
@@ -947,7 +1030,8 @@ public final class DeferredGenWrites {
             }
             var tiles = tileContents(level);
             var redstone = redstoneUpdates(level);
-            if (data.isEmpty() && told.isEmpty() && tiles.isEmpty() && redstone.length == 0) {
+            var ticks = tickList(level);
+            if (data.isEmpty() && told.isEmpty() && tiles.isEmpty() && redstone.length == 0 && ticks.isEmpty()) {
                 // a level nothing was restored or saved for (one that is unloaded already) knows nothing about the file: it stays
                 if (last != null || RESTORED.contains(level)) java.nio.file.Files.deleteIfExists(f);
                 SAVED.put(level, version);
@@ -962,6 +1046,7 @@ public final class DeferredGenWrites {
             if (!rock.isEmpty()) tag.putIntArray("rock", rock.toIntArray());
             if (!tiles.isEmpty()) tag.put("tiles", tiles);
             if (redstone.length > 0) tag.putLongArray("redstone", redstone);
+            if (!ticks.isEmpty()) tag.put("ticks", ticks);
             if (!told.isEmpty()) tag.putIntArray("told", told.toIntArray());
             java.nio.file.Files.createDirectories(f.getParent());
             net.minecraft.nbt.NbtIo.writeCompressed(tag, f);
@@ -1000,6 +1085,7 @@ public final class DeferredGenWrites {
                 add(level, new Write(BlockPos.of(at), null, REDSTONE_UPDATE));
                 n++;
             }
+            n += restoreTicks(level, tag.getList("ticks", 10));
             n += eachTold(tag.getIntArray("told"), palette, (pos, from) -> updateWhenLoaded(level, pos, from));
             SAVED.put(level, VERSION.get());
             LOG.info("Restored {} pending legacy generation writes of {}", n, level.dimension().location());
@@ -1173,6 +1259,10 @@ public final class DeferredGenWrites {
             if (w.meta == REDSTONE_UPDATE) {
                 // the chunk is not full yet: waits for its load
                 queue(level, w, key);
+                continue;
+            }
+            if (w.tick != null) {
+                w.tick.schedule(region, w.pos);
                 continue;
             }
             if(w.durable!=0){if(!applyIntercepted(level,region,w))retain(level,w,key);continue;}
@@ -1421,7 +1511,11 @@ public final class DeferredGenWrites {
                         : update ? WaitingBlockReach.of(level.getBlockState(w.pos).getBlock()) : WaitingBlockReach.LEAST;
                 if (waits.contains(w.pos) || packedWaits(level, key, w.pos) || waitsForNeighbour(level, w.pos, key, reach)) {
                     again.add(w);
-                    if (!update) waits.add(w.pos);
+                    if (!update && w.tick == null) waits.add(w.pos);
+                    continue;
+                }
+                if (w.tick != null) {
+                    w.tick.schedule(level, w.pos);
                     continue;
                 }
                 if(w.durable!=0){if(!applyIntercepted(level,level,w)){again.add(w);if(w.attach==null)waits.add(w.pos);}continue;}
