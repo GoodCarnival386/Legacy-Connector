@@ -46,8 +46,41 @@ public final class FmlChannelBridge {
         CHANNELS.put(name, channels);
     }
 
+    /** Forge's own two channels; mods write its messages into them (the registration of a dimension before a player is sent there). */
+    private static final java.util.Set<String> OWN = java.util.Set.of("FML", "FORGE");
+
+    /** Pipelines of channels FML listed that have none of their own here: message and event channels, and Forge's. Nothing arrives in them. */
+    private static final Map<String, EnumMap<Side, FMLEmbeddedChannel>> LISTED = new ConcurrentHashMap<>();
+
+    /** The channels the log was told of (once each). */
+    private static final java.util.Set<String> UNSENT = ConcurrentHashMap.newKeySet();
+
+    private static EnumMap<Side, FMLEmbeddedChannel> listed(String name) {
+        var made = new EnumMap<Side, FMLEmbeddedChannel>(Side.class);
+        for (Side side : Side.values()) made.put(side, new FMLEmbeddedChannel(name, side, new Sink()));
+        return made;
+    }
+
+    /** What no codec turned into a packet ends here; the host does the work of Forge's own messages itself. */
+    private static final class Sink extends io.netty.channel.ChannelOutboundHandlerAdapter {
+        @Override
+        public void write(io.netty.channel.ChannelHandlerContext ctx, Object msg, io.netty.channel.ChannelPromise promise) {
+            if (msg instanceof FMLProxyPacket) {
+                ctx.write(msg, promise);
+                return;
+            }
+            String name = ctx.channel().attr(legacyconnector.v1_7_10.cpw.mods.fml.common.network.NetworkRegistry.FML_CHANNEL).get();
+            if (!OWN.contains(name) && UNSENT.add(name)) {
+                LOG.warn("A mod wrote a {} straight into the pipeline of its channel {}, which only sends packets: it was not sent", msg.getClass().getName(), name);
+            }
+            io.netty.util.ReferenceCountUtil.release(msg);
+            promise.setSuccess();
+        }
+    }
+
     public static FMLEmbeddedChannel channel(String name, Side side) {
         EnumMap<Side, FMLEmbeddedChannel> channels = CHANNELS.get(name);
+        if (channels == null && has(name)) channels = LISTED.computeIfAbsent(name, FmlChannelBridge::listed);
         return channels == null ? null : channels.get(side);
     }
 
@@ -96,7 +129,7 @@ public final class FmlChannelBridge {
     }
 
     public static boolean has(String name) {
-        return CHANNELS.containsKey(name) || EVENT_CHANNELS.containsKey(name) || RAW.containsKey(name) || NetworkBridge.has(name);
+        return CHANNELS.containsKey(name) || EVENT_CHANNELS.containsKey(name) || RAW.containsKey(name) || NetworkBridge.has(name) || OWN.contains(name);
     }
 
     /** Receives the bytes of a channel as they arrived (1.6.4's {@code IPacketHandler}s: no pipeline, the handler decodes). */
