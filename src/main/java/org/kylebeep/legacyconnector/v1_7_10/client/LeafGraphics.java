@@ -1,5 +1,7 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 import legacyconnector.v1_7_10.net.minecraft.block.Block;
@@ -20,7 +22,7 @@ public final class LeafGraphics {
     /** Whether a mod block's leaf icons differ between the two levels. The flag is left as it was. */
     static boolean dependsOnGraphics(Block block) {
         if (!(block instanceof BlockLeavesBase leaves) || block.mcc$vanilla != null) return false;
-        boolean was = leaves.mcc$fancy();
+        Runnable back = flags(leaves);
         try {
             for (int meta = 0; meta < 16; meta++) {
                 try {
@@ -34,8 +36,35 @@ public final class LeafGraphics {
             }
             return false;
         } finally {
-            leaves.mcc$tellGraphics(was);
+            back.run();
         }
+    }
+
+    /**
+     * Notes the flags and numbers of these leaves; run the result to put them back. Telling the old level again would not do: leaves that nobody told
+     * stand on neither level (cut out, not opaque), and a mod's own {@code setGraphicsLevel} may keep a flag of its own.
+     */
+    static Runnable flags(BlockLeavesBase leaves) {
+        List<Runnable> back = new ArrayList<>();
+        for (Class<?> c = leaves.getClass(); c != Block.class && c != null; c = c.getSuperclass()) {
+            for (Field field : c.getDeclaredFields()) {
+                if (!field.getType().isPrimitive() || Modifier.isFinal(field.getModifiers())) continue;
+                try {
+                    field.setAccessible(true);
+                    Object was = field.get(leaves);
+                    back.add(() -> {
+                        try {
+                            if (!was.equals(field.get(leaves))) field.set(leaves, was);
+                        } catch (IllegalAccessException e) {
+                            throw new IllegalStateException(e); // it was readable a moment ago
+                        }
+                    });
+                } catch (IllegalAccessException | RuntimeException e) {
+                    // a field out of reach stays as the mod's method leaves it
+                }
+            }
+        }
+        return () -> back.forEach(Runnable::run);
     }
 
     private static boolean fancy() {
@@ -61,9 +90,8 @@ public final class LeafGraphics {
             try {
                 if (!dependsOnGraphics(block)) continue;
                 BlockLeavesBase leaves = (BlockLeavesBase) block;
-                boolean was = leaves.mcc$fancy();
+                back.add(flags(leaves));
                 leaves.mcc$tellGraphics(now);
-                back.add(() -> leaves.mcc$tellGraphics(was));
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Leaves").warn("The graphics level could not be given to {}: {}", block, e.toString());
             }

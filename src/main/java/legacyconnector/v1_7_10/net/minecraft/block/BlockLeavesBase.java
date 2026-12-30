@@ -22,11 +22,6 @@ public class BlockLeavesBase extends legacyconnector.v1_7_10.net.minecraft.block
         this.field_150121_P = p1;
     }
 
-    /** The flag as it stands, for the layer: it decides which icons a mod's leaves answer with. */
-    public boolean mcc$fancy() {
-        return field_150121_P;
-    }
-
     /** Puts the flag, as the mod's own handler would. */
     public void mcc$tellGraphics(boolean fancy) {
         this.field_150121_P = fancy;
