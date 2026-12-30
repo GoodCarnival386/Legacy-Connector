@@ -151,7 +151,7 @@ public final class LegacyBiomes1122 {
     }
 
     /** The flowers bone meal finds: BlockGrass asked the world for its biome, and the biome for a flower. */
-    static final org.kylebeep.legacyconnector.core.worldgen.LegacyFlowerFeature.Source FLOWERS = new org.kylebeep.legacyconnector.core.worldgen.LegacyFlowerFeature.Source() {
+    public static final org.kylebeep.legacyconnector.core.worldgen.LegacyFlowerFeature.Source FLOWERS = new org.kylebeep.legacyconnector.core.worldgen.LegacyFlowerFeature.Source() {
         @Override
         public boolean plant(net.minecraft.world.level.WorldGenLevel level, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome, net.minecraft.core.BlockPos pos) {
             var world = WorldBridge1122.wrap(level);
@@ -169,6 +169,7 @@ public final class LegacyBiomes1122 {
 
         @Override
         public boolean plantAdded(net.minecraft.world.level.WorldGenLevel level, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome, net.minecraft.core.BlockPos pos) {
+            if (!org.kylebeep.legacyconnector.core.worldgen.LegacyFlowerFeature.gamesOwn(biome)) return false;
             var world = WorldBridge1122.wrap(level);
             var at = BlockPos.mcc$of(pos);
             return world.getBiome(at).mcc$plantAdded(world, world.rand, at);

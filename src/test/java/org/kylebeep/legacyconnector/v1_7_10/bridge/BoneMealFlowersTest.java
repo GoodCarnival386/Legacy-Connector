@@ -110,6 +110,27 @@ class BoneMealFlowersTest {
         assertFalse(BiomeGenBase.mcc$flowersChanged());
     }
 
+    private static net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome(String id) {
+        return net.minecraft.core.Holder.Reference.createStandAlone(new net.minecraft.core.HolderOwner<>() {},
+                net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(id)));
+    }
+
+    /** A biome the old game did not have reads as the plains there; what mods gave the plains does not grow in it. */
+    @Test
+    void whatIsAddedToThePlainsStaysOutOfOtherModsBiomes() {
+        for (var added : List.of(LegacyBiomes.FLOWERS, org.kylebeep.legacyconnector.v1_12_2.bridge.LegacyBiomes1122.FLOWERS)) {
+            int[] asked = new int[1];
+            var level = (net.minecraft.world.level.WorldGenLevel) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                    new Class<?>[] {net.minecraft.world.level.WorldGenLevel.class}, (proxy, method, args) -> {
+                        asked[0]++;
+                        throw new IllegalStateException(method.getName());
+                    });
+            assertFalse(added.plantAdded(level, biome("othermod:meadow"), net.minecraft.core.BlockPos.ZERO));
+            assertEquals(0, asked[0], "the land is not even looked at");
+            org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () -> added.plantAdded(level, biome("minecraft:plains"), net.minecraft.core.BlockPos.ZERO));
+        }
+    }
+
     @Test
     void forgesGrassHasDandelionsAndPoppies() {
         for (int dice : new int[] {0, 19, 20, 29}) {

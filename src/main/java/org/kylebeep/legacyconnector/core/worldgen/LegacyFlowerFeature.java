@@ -35,6 +35,11 @@ public final class LegacyFlowerFeature extends Feature<NoneFeatureConfiguration>
         boolean plantAdded(WorldGenLevel level, Holder<Biome> biome, BlockPos pos);
     }
 
+    /** Whether a biome is one of the game's: another mod's reads as one of them to an old mod, but what was added to that one does not grow in it. */
+    public static boolean gamesOwn(Holder<Biome> biome) {
+        return biome.unwrapKey().map(k -> "minecraft".equals(k.location().getNamespace())).orElse(true);
+    }
+
     private static final List<Source> SOURCES = new CopyOnWriteArrayList<>();
 
     public static void addSource(Source source) {

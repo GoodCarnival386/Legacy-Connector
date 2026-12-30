@@ -579,9 +579,11 @@ public final class LegacyBiomes {
 
         @Override
         public boolean plantAdded(WorldGenLevel level, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome, BlockPos pos) {
+            boolean own = org.kylebeep.legacyconnector.core.worldgen.LegacyFlowerFeature.gamesOwn(biome);
+            if (!own && !legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.mcc$grassPlants()) return false;
             World world = World.mcc$wrap(level);
             return legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.mcc$plantAdded(world, pos.getX(), pos.getY(), pos.getZ())
-                    || world.getBiomeGenForCoords(pos.getX(), pos.getZ()).mcc$plantAdded(world, world.rand, pos.getX(), pos.getY(), pos.getZ());
+                    || own && world.getBiomeGenForCoords(pos.getX(), pos.getZ()).mcc$plantAdded(world, world.rand, pos.getX(), pos.getY(), pos.getZ());
         }
     };
 
