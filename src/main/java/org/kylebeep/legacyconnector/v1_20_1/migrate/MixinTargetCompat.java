@@ -865,6 +865,7 @@ public final class MixinTargetCompat {
 
     /** {@code Entity.changeDimension(ServerLevel)} became {@code changeDimension(DimensionTransition)}: the destination level the old handler was handed. */
     public static net.minecraft.server.level.ServerLevel destinationLevel(net.minecraft.world.level.portal.DimensionTransition transition) {
+        org.kylebeep.legacyconnector.core.entity.EndPortalAsks.oldModAsked();
         return transition.newLevel();
     }
 
@@ -1198,6 +1199,22 @@ public final class MixinTargetCompat {
     /** {@code Camera.getMaxZoom(double)} (1.20.1) became {@code getMaxZoom(float)}: the argument as the old double. */
     public static double floatToDouble(float value) {
         return value;
+    }
+
+    /** A camera distance answered as 1.20.1's double, for {@code Camera.getMaxZoom(float)}. */
+    public static float zoomValue(double distance) {
+        return (float) distance;
+    }
+
+    /** {@code Camera.getMaxZoom(float)} as the old call with doubles. */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Double> zoomByFloat(
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<Float> original) {
+        return a -> ((Number) original.call(a[0], ((Number) a[1]).floatValue())).doubleValue();
+    }
+
+    /** The sound of a breaking item: the one a mod's hook chose, or the stack's own when the hook answered 1.20.1's plain sound. */
+    public static net.minecraft.sounds.SoundEvent breakingSound(net.minecraft.sounds.SoundEvent chosen, net.minecraft.world.item.ItemStack stack) {
+        return chosen == net.minecraft.sounds.SoundEvents.ITEM_BREAK ? stack.getBreakingSound() : chosen;
     }
 
     /** {@code SpectatorGui.onMouseScrolled(double)} (up to 1.20.1) takes the whole steps as an {@code int}: the argument as the old double. */

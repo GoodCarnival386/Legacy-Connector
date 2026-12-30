@@ -41,13 +41,12 @@ public class ListenerList {
         List<IEventListener> out = new ArrayList<>();
         EventPriority current = null;
         for (var view : bus.mcc$listenersFor(eventType)) {
-            int ordinal = Math.max(0, Math.min(4, 4 - view.priority()));
-            EventPriority p = EventPriority.values()[ordinal];
+            EventPriority p = EventPriority.mcc$of(view.priority());
             if (p != current) {
                 out.add(p);
                 current = p;
             }
-            out.add(view.owner() instanceof IEventListener direct ? direct : new ASMEventHandler(view, p));
+            out.add(view.owner() instanceof IEventListener direct ? direct : new ASMEventHandler(view, p, bus.mcc$owner(view.owner())));
         }
         return out.toArray(new IEventListener[0]);
     }

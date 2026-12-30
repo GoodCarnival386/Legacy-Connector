@@ -26,6 +26,27 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
     private final Map mapUploadedSprites = mapRegisteredSprites;
     /** What every name the atlas does not have gives: mods compare icons with it by identity. */
     private final TextureAtlasSprite missingImage = TextureAtlasSprite.makeAtlasSprite("minecraft:missingno");
+    /** Phantom: the registered sprites that have frames (redirected to {@link #mcc$get$listAnimatedSprites}). */
+    @Deprecated
+    private java.util.List listAnimatedSprites;
+
+    public static java.util.List mcc$get$listAnimatedSprites(TextureMap map) {
+        java.util.List<Object> out = new java.util.ArrayList<>();
+        synchronized (map) {
+            for (Object o : map.mapRegisteredSprites.values()) if (o instanceof TextureAtlasSprite sprite && sprite.hasAnimationMetadata()) out.add(sprite);
+        }
+        return out;
+    }
+
+    public static void mcc$set$listAnimatedSprites(TextureMap map, java.util.List value) {
+    }
+
+    /** One tick of every sprite with frames. The game runs its atlas's own frames; a sprite whose class draws its frames itself draws the next one. */
+    public void updateAnimations() {
+        TextureUtil.bindTexture(getGlTextureId());
+        for (Object o : mcc$get$listAnimatedSprites(this)) ((TextureAtlasSprite) o).updateAnimation();
+    }
+
     protected int mipmapLevels;
     protected int anisotropicFiltering = 1;
 
@@ -89,6 +110,24 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
             }
         }
         return out;
+    }
+
+    /** Whether the mod has given this atlas to the texture manager. */
+    private volatile boolean mcc$loaded;
+
+    /**
+     * 1.7.10 loaded every texture again once all mods had started: an atlas a mod made before it registered its {@code TextureStitchEvent} handler
+     * got its icons only then.
+     */
+    public static void mcc$loadOwnAgain() {
+        for (TextureMap map : MOD_MAPS.values()) {
+            if (!map.mcc$loaded) continue;
+            try {
+                map.loadTexture(null);
+            } catch (RuntimeException | LinkageError e) {
+                logger.warn("Loading atlas {} again failed: {}", map.basePath, e.toString());
+            }
+        }
     }
 
     /** The atlas of a sprite number: a mod's own, or the item atlas as 1.7.10 used for any type but blocks. */
@@ -190,6 +229,7 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
     @Override
     public void loadTexture(legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManager manager) {
         if (textureType == 0 || textureType == 1) return;
+        mcc$loaded = true;
         var bus = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
         bus.post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.TextureStitchEvent.Pre(this));
         for (var item : org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.modItems()) {
@@ -204,6 +244,7 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
 
     @Override
     public void tick() {
+        // the game ticks its atlas
     }
 
     /** The id of the game's block atlas, which holds the sprites of every legacy atlas; 0 off the render thread or before the game made it. */

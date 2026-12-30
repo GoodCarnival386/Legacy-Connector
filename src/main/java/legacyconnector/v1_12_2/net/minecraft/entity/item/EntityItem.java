@@ -30,6 +30,9 @@ public class EntityItem extends Entity {
     public int lifespan;
     @Deprecated
     public int pickupDelay;
+    /** Phantom: 1.12's private health: what {@link #attackEntityFrom} takes from a mod's item, a modern item's own for a view of one. */
+    @Deprecated
+    private int health;
     private int mcc$localHealth = 5;
     private float mcc$localHover = (float) (Math.random() * Math.PI * 2.0D);
     private int mcc$localAge;
@@ -117,6 +120,16 @@ public class EntityItem extends Entity {
             e.mcc$localHover = v;
             e.mcc$loose = true;
         }
+    }
+
+    public static int mcc$get$health(EntityItem e) {
+        if (e.mcc$view() && org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(ItemEntity.class, e.mcc$item(), "health") instanceof Integer health) return health;
+        return e.mcc$localHealth;
+    }
+
+    public static void mcc$set$health(EntityItem e, int v) {
+        if (e.mcc$view()) org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(ItemEntity.class, e.mcc$item(), "health", v);
+        else e.mcc$localHealth = v;
     }
 
     public static int mcc$get$age(EntityItem e) {
@@ -503,7 +516,7 @@ public class EntityItem extends Entity {
     @Override
     protected void writeEntityToNBT(NBTTagCompound tag) {
         // also for a view of a modern item: mods copy an item into their own entity through this tag
-        tag.setShort("Health", (short) mcc$localHealth);
+        tag.setShort("Health", (short) mcc$get$health(this));
         tag.setShort("Age", (short) mcc$get$age(this));
         tag.setShort("PickupDelay", (short) mcc$get$pickupDelay(this));
         tag.setInteger("Lifespan", mcc$get$lifespan(this));

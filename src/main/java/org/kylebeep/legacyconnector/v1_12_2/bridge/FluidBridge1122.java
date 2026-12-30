@@ -101,10 +101,29 @@ public final class FluidBridge1122 {
         return true;
     }
 
+    /** Fluids that name no block of their own, by name, with the block that holds them. */
+    private static final Map<String, legacyconnector.v1_12_2.net.minecraft.block.Block> HOLDING = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The block that holds a fluid which names none: a block asks for its fluid by name ({@code BlockFluidBase.getFluid}), so when two mods register
+     * a fluid of one name, the second mod's block holds the first one's fluid, which does not know that block.
+     */
+    static legacyconnector.v1_12_2.net.minecraft.block.Block holding(legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid fluid, java.util.List<legacyconnector.v1_12_2.net.minecraft.block.Block> blocks) {
+        for (var block : blocks) {
+            try {
+                if (block instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.IFluidBlock holder && holder.getFluid() == fluid) return block;
+            } catch (RuntimeException | LinkageError e) {
+                // a block that cannot say yet
+            }
+        }
+        return null;
+    }
+
     /** Registers a modern fluid for every 1.12.2 fluid (call while registries are open, after the mods registered theirs). */
     public static synchronized void register() {
         int flowing = 0, buckets = 0, holders = 0;
-        for (var e : FluidRegistry.getRegisteredFluids().entrySet()) {
+        java.util.List<legacyconnector.v1_12_2.net.minecraft.block.Block> blocks = null;
+        for (var e : new java.util.ArrayList<>(FluidRegistry.getRegisteredFluids().entrySet())) {
             String name = e.getKey();
             if (MODERN.containsKey(name)) continue;
             var legacy = e.getValue();
@@ -123,6 +142,11 @@ public final class FluidBridge1122 {
                     String path = Ids.normalizePath(name).replace('/', '_');
                     ResourceLocation id = ResourceLocation.fromNamespaceAndPath(namespace, path);
                     if (BuiltInRegistries.FLUID.containsKey(id)) id = ResourceLocation.fromNamespaceAndPath("legacyconnector", "f1122_" + id.getNamespace() + "_" + id.getPath());
+                    if (block == null) {
+                        if (blocks == null) blocks = BlockBridge1122.modBlocks();
+                        block = holding(legacy, blocks);
+                        if (block != null) HOLDING.put(name, block);
+                    }
                     LegacyFluidType type = new LegacyFluidType(name, legacy);
                     LegacyRegistrar.register(net.neoforged.neoforge.registries.NeoForgeRegistries.FLUID_TYPES, id, type);
                     org.kylebeep.legacyconnector.v1_7_10.bridge.FluidBridge.formerId(net.neoforged.neoforge.registries.NeoForgeRegistries.FLUID_TYPES, id);
@@ -178,8 +202,9 @@ public final class FluidBridge1122 {
                 if (!(BlockBridge1122.modern(block) instanceof Legacy1122FluidBlock modern) || modern.mcc$fluid() != null) continue;
                 if (!(block instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.IFluidBlock holder)) continue;
                 var fluid = holder.getFluid();
-                if (fluid == null || fluid.getBlock() == null || fluid.getBlock() == block) continue;
-                if (!(BlockBridge1122.modern(fluid.getBlock()) instanceof Legacy1122FluidBlock own) || own.mcc$fluid() == null) continue;
+                var ownBlock = fluid == null ? null : fluid.getBlock() != null ? fluid.getBlock() : HOLDING.get(fluid.getName());
+                if (ownBlock == null || ownBlock == block) continue;
+                if (!(BlockBridge1122.modern(ownBlock) instanceof Legacy1122FluidBlock own) || own.mcc$fluid() == null) continue;
                 modern.mcc$bindShared(own);
                 shared++;
             } catch (RuntimeException | LinkageError e) {
@@ -192,7 +217,7 @@ public final class FluidBridge1122 {
     /** Whether the legacy fluid is lava in 1.12 terms: its block's material is {@code Material.LAVA} (what burns, slows and lights entities there). */
     static boolean isLavaLike(legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid legacy) {
         try {
-            var block = legacy.getBlock();
+            var block = legacy.getBlock() != null ? legacy.getBlock() : HOLDING.get(legacy.getName());
             return block != null && block.getMaterialLegacy() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.LAVA;
         } catch (RuntimeException | LinkageError e) {
             return false;
@@ -244,7 +269,7 @@ public final class FluidBridge1122 {
     /** Whether the legacy fluid is water in 1.12 terms: its block's material is {@code Material.WATER} (what splashes and sounds like water to a swimmer). */
     static boolean isWaterLike(legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid legacy) {
         try {
-            var block = legacy.getBlock();
+            var block = legacy.getBlock() != null ? legacy.getBlock() : HOLDING.get(legacy.getName());
             return block != null && block.getMaterialLegacy() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER;
         } catch (RuntimeException | LinkageError e) {
             return false;

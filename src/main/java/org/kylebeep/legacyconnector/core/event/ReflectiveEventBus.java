@@ -99,6 +99,10 @@ public final class ReflectiveEventBus {
 
         boolean isCanceled(Object event);
 
+        /** The listeners of this priority are next (Forge's lists had a marker before each priority's listeners, which set the event's phase). */
+        default void phase(Object event, int priority) {
+        }
+
         /** The legacy mod the code registering a listener belongs to (FML kept that mod active while it ran its handlers), or null. */
         default Object currentOwnerToken() {
             return null;
@@ -155,6 +159,8 @@ public final class ReflectiveEventBus {
         final Object ownerToken;
         /** Last event class already checked against {@link #CANCELLERS}, avoiding per-cancel String + map work on hot events. */
         volatile Class<?> lastReportedCancelClass;
+        /** The annotated method {@link #register} found; null for a listener a mod put into an event's list itself. */
+        Method method;
 
         Listener(Object owner, Class<?> eventType, int priority, boolean receiveCanceled, MethodHandle handle, String name, Class<?> generic, Object ownerToken) {
             this.owner = owner;
@@ -226,6 +232,8 @@ public final class ReflectiveEventBus {
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private final java.util.Set<Method> staticHandlers = new java.util.HashSet<>();
     private final Map<Object, List<Listener>> byOwner = new IdentityHashMap<>();
+    /** Grows with every registration and removal. */
+    private volatile long changes;
     private final Map<Class<?>, List<Listener>> dispatchCache = new ConcurrentHashMap<>();
     /** Event classes that have at least one listener (including via superclass); lets bridges skip work. */
     private final Map<Class<?>, Boolean> interest = new ConcurrentHashMap<>();
@@ -261,6 +269,7 @@ public final class ReflectiveEventBus {
             changed = true;
         }
         if (changed) {
+            changes++;
             dispatchCache.clear();
             interest.clear();
         }
@@ -300,6 +309,12 @@ public final class ReflectiveEventBus {
         return false;
     }
 
+    /** Whether the object has handlers on this bus. */
+    public synchronized boolean isRegistered(Object target) {
+        List<Listener> own = byOwner.get(target);
+        return own != null && !own.isEmpty();
+    }
+
     public synchronized void register(Object target) {
         if (byOwner.containsKey(target)) return;
         boolean statics = target instanceof Class<?>;
@@ -329,8 +344,10 @@ public final class ReflectiveEventBus {
                     m.setAccessible(true);
                     MethodHandle h = MethodHandles.lookup().unreflect(m);
                     if (!statics) h = h.bindTo(target);
-                    added.add(new Listener(target, m.getParameterTypes()[0], adapter.priority(sub), adapter.receiveCanceled(sub), h,
-                            m.getDeclaringClass().getName() + "." + m.getName(), genericOf(m), adapter.currentOwnerToken()));
+                    Listener listener = new Listener(target, m.getParameterTypes()[0], adapter.priority(sub), adapter.receiveCanceled(sub), h,
+                            m.getDeclaringClass().getName() + "." + m.getName(), genericOf(m), adapter.currentOwnerToken());
+                    listener.method = m;
+                    added.add(listener);
                 } catch (IllegalAccessException | RuntimeException e) {
                     LOG.error("[{}] Could not access event handler {}", name, m, e);
                 }
@@ -338,6 +355,7 @@ public final class ReflectiveEventBus {
         }
         listeners.addAll(added);
         byOwner.put(target, added);
+        changes++;
         dispatchCache.clear();
         interest.clear();
         IconPass pass = IconPass.ACTIVE.get();
@@ -434,6 +452,7 @@ public final class ReflectiveEventBus {
         Listener listener = new Listener(owner, eventType, priority, true, callback, owner.getClass().getName(), null, adapter.currentOwnerToken());
         listeners.add(listener);
         byOwner.computeIfAbsent(owner, key -> new ArrayList<>()).add(listener);
+        changes++;
         dispatchCache.clear();
         interest.clear();
         runDeferred(List.of(listener));
@@ -448,6 +467,7 @@ public final class ReflectiveEventBus {
             return true;
         });
         if (own.isEmpty()) byOwner.remove(owner);
+        changes++;
         dispatchCache.clear();
         interest.clear();
     }
@@ -493,6 +513,7 @@ public final class ReflectiveEventBus {
         if (!listeners.remove(l)) return;
         List<Listener> own = byOwner.get(l.owner);
         if (own != null) own.remove(l);
+        changes++;
         dispatchCache.clear();
         interest.clear();
         LOG.error("[{}] Legacy event handler {} is disabled after {} failure(s) (last: {})", name, l.name, failures, t.toString());
@@ -502,6 +523,7 @@ public final class ReflectiveEventBus {
         List<Listener> removed = byOwner.remove(target);
         if (removed != null) {
             listeners.removeAll(removed);
+            changes++;
             dispatchCache.clear();
             interest.clear();
         }
@@ -515,6 +537,7 @@ public final class ReflectiveEventBus {
             if (own != null) gone.addAll(own);
         }
         if (!gone.isEmpty()) listeners.removeIf(gone::contains);
+        changes++;
         dispatchCache.clear();
         interest.clear();
     }
@@ -586,6 +609,7 @@ public final class ReflectiveEventBus {
         for (int i = 0, count = targets.size(); i < count; i++) {
             Listener l = targets.get(i);
             int index = i;
+            if (i == 0 || targets.get(i - 1).priority != l.priority) adapter.phase(event, l.priority);
             boolean canceledBefore = adapter.isCanceled(event);
             if (!l.receiveCanceled && canceledBefore) continue;
             if (l.generic != null && !ofType(event, l.generic)) continue;
@@ -680,39 +704,59 @@ public final class ReflectiveEventBus {
     }
 
     /** One listener as legacy code sees it (Forge's listener lists): its handler's name, priority and an invoker. */
-    public record ListenerView(String name, int priority, Object owner, java.util.function.Consumer<Object> invoker) {}
+    public record ListenerView(String name, int priority, Object owner, java.util.function.Consumer<Object> invoker, Method method) {
+        public ListenerView(String name, int priority, Object owner, java.util.function.Consumer<Object> invoker) {
+            this(name, priority, owner, invoker, null);
+        }
+    }
+
+    /** An annotated handler of a registered object and the event class it takes. */
+    public record Handled(ListenerView view, Class<?> eventType) {}
+
+    private static ListenerView view(Listener l) {
+        return new ListenerView(l.name, l.priority, l.owner, event -> {
+            try {
+                l.handle.invoke(event);
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable t) {
+                throw new RuntimeException(t);
+            }
+        }, l.method);
+    }
 
     /** The listeners an event of {@code eventType} reaches, in dispatch order. */
     public List<ListenerView> listenersFor(Class<?> eventType) {
         List<ListenerView> out = new ArrayList<>();
-        for (Listener l : dispatchCache.computeIfAbsent(eventType, this::collect)) {
-            out.add(new ListenerView(l.name, l.priority, l.owner, event -> {
-                try {
-                    l.handle.invoke(event);
-                } catch (RuntimeException | Error e) {
-                    throw e;
-                } catch (Throwable t) {
-                    throw new RuntimeException(t);
-                }
-            }));
-        }
+        for (Listener l : dispatchCache.computeIfAbsent(eventType, this::collect)) out.add(view(l));
         return out;
     }
 
-    /** Every registered object (a {@link Class} for static handlers) with its listeners, in registration order: Forge's {@code listeners} map as legacy code reads it. */
-    public synchronized Map<Object, List<ListenerView>> listenersByOwner() {
-        Map<Object, List<ListenerView>> out = new java.util.LinkedHashMap<>();
-        for (Listener l : listeners) {
-            if (l.owner == null) continue;
-            out.computeIfAbsent(l.owner, k -> new ArrayList<>()).add(new ListenerView(l.name, l.priority, l.owner, event -> {
-                try {
-                    l.handle.invoke(event);
-                } catch (RuntimeException | Error e) {
-                    throw e;
-                } catch (Throwable t) {
-                    throw new RuntimeException(t);
-                }
-            }));
+    public long changes() {
+        return changes;
+    }
+
+    /**
+     * The objects registered with annotated handlers (a {@link Class} for static ones), each with a mark that is another one after the object has
+     * been unregistered and registered again.
+     */
+    public synchronized Map<Object, Object> registrations() {
+        Map<Object, Object> out = new IdentityHashMap<>();
+        byOwner.forEach((owner, own) -> {
+            for (Listener l : own) {
+                if (l.method == null) continue;
+                out.put(owner, own);
+                break;
+            }
+        });
+        return out;
+    }
+
+    /** The annotated handlers of a registered object, in registration order. */
+    public synchronized List<Handled> annotatedHandlers(Object owner) {
+        List<Handled> out = new ArrayList<>();
+        for (Listener l : byOwner.getOrDefault(owner, List.of())) {
+            if (l.method != null) out.add(new Handled(view(l), l.eventType));
         }
         return out;
     }

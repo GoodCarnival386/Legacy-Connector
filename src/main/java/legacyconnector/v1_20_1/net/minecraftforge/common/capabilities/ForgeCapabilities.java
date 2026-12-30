@@ -20,4 +20,12 @@ public final class ForgeCapabilities {
             new Capability("fluid_handler_item", null, null, Capabilities.FluidHandler.ITEM));
     public static final Capability<IEnergyStorage> ENERGY = CapabilityManager.builtin(IEnergyStorage.class.getName(),
             new Capability<>("energy", Capabilities.EnergyStorage.BLOCK, Capabilities.EnergyStorage.ENTITY, Capabilities.EnergyStorage.ITEM));
+
+    static {
+        // Forge 36 (1.16.5) and older registered each of them with a storage and a default instance; later Forge versions never ask for either
+        ITEM_HANDLER.mcc$registered(new ForgeStorages.Items(), () -> new net.neoforged.neoforge.items.ItemStackHandler(1));
+        FLUID_HANDLER.mcc$registered(new ForgeStorages.Fluids<>(), () -> new net.neoforged.neoforge.fluids.capability.templates.FluidTank(1000));
+        FLUID_HANDLER_ITEM.mcc$registered(new ForgeStorages.Fluids<>(), ForgeStorages::bucket);
+        ENERGY.mcc$registered(new ForgeStorages.Energy(), () -> new net.neoforged.neoforge.energy.EnergyStorage(1000));
+    }
 }

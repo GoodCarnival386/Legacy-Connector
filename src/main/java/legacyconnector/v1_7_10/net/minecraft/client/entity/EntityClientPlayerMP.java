@@ -59,4 +59,11 @@ public class EntityClientPlayerMP extends EntityPlayerSP {
     public void sendHorseInteraction() {
         if (mcc$player() instanceof net.minecraft.client.player.LocalPlayer local) local.sendOpenInventory();
     }
+
+    /** Closes the open container and its screen without telling the server (it closed them itself); what the cursor held is dropped from it. */
+    public void closeScreenNoPacket() {
+        inventory.setItemStack(null);
+        if (mcc$player() instanceof net.minecraft.client.player.LocalPlayer local) local.clientSideCloseContainer();
+        else super.closeScreen();
+    }
 }

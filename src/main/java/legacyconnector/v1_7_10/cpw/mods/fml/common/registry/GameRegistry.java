@@ -93,7 +93,7 @@ public class GameRegistry {
             throw new ExistingSubstitutionException(nameToSubstitute, object);
         }
         var registry = type == Type.BLOCK ? Block.blockRegistry : Item.itemRegistry;
-        Object original = registry.getObject(nameToSubstitute);
+        Object original = registry.containsKey(nameToSubstitute) ? registry.getObject(nameToSubstitute) : null;
         if (original == null) throw new NullPointerException("The replacement target is not present. This won't work");
         if (!original.getClass().isAssignableFrom(object.getClass())) {
             log.error("The substitute {} for {} (type {}) is type incompatible. This won't work", object.getClass().getName(), nameToSubstitute,

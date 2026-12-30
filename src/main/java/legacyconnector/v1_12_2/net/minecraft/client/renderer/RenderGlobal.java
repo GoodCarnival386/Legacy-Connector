@@ -24,6 +24,7 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldClient1122;
  */
 public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManagerReloadListener,
         legacyconnector.v1_12_2.net.minecraft.world.IWorldEventListener {
+    private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger();
     private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation MOON_PHASES_TEXTURES =
             new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/environment/moon_phases.png");
     private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation SUN_TEXTURES =
@@ -832,5 +833,22 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
         GlStateManager.enableAlpha();
         GlStateManager.depthMask(true);
         GlStateManager.popMatrix();
+    }
+
+    /**
+     * Phantom: the direction the view was last set up for ({@link #mcc$get$lastViewEntityYaw}): the modern renderer sets its view up for the camera of every
+     * frame. A write, with which a mod asked for a new setup, has the modern renderer look for the visible sections again.
+     */
+    @Deprecated
+    private double lastViewEntityYaw;
+
+    public static double mcc$get$lastViewEntityYaw(RenderGlobal r) {
+        var renderer = net.minecraft.client.Minecraft.getInstance().gameRenderer;
+        return renderer == null || !renderer.getMainCamera().isInitialized() ? Double.MIN_VALUE : renderer.getMainCamera().getYRot();
+    }
+
+    public static void mcc$set$lastViewEntityYaw(RenderGlobal r, double value) {
+        var renderer = net.minecraft.client.Minecraft.getInstance().levelRenderer;
+        if (renderer != null) renderer.needsUpdate();
     }
 }

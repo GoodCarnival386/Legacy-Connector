@@ -277,19 +277,20 @@ public class GameSettings {
     @Deprecated
     public java.util.List<String> resourcePacks;
 
+    /** A live view: 1.12.2 mods take names out of the list in place. */
     public static java.util.List<String> mcc$get$resourcePacks(GameSettings s) {
-        java.util.List<String> out = new java.util.ArrayList<>();
         try {
-            var repo = mc().getResourcePackRepository();
-            for (String id : mc().options.resourcePacks) {
-                var pack = repo.getPack(id);
-                if (pack != null && pack.isRequired()) continue;
-                out.add(id.startsWith("file/") ? id.substring("file/".length()) : id);
+            if (mc().options.resourcePacks != null) {
+                var repo = mc().getResourcePackRepository();
+                return new org.kylebeep.legacyconnector.v1_12_2.client.ChosenPacks1122(() -> mc().options.resourcePacks, id -> {
+                    var pack = repo.getPack(id);
+                    return pack != null && pack.isRequired();
+                }, name -> repo.getPack("file/" + name) != null ? "file/" + name : name);
             }
         } catch (RuntimeException | LinkageError e) {
             // options not available (dedicated server)
         }
-        return out;
+        return new java.util.ArrayList<>();
     }
 
     /** Sets the chosen packs by name (applied at the next resource reload, as in 1.12.2); the packs the game always loads stay. */
@@ -1056,7 +1057,15 @@ public class GameSettings {
         }
     }
 
+    /**
+     * Reads options.txt again: a mod that puts a pack's own file in place before the first start calls it so the game takes those values. While mods
+     * load the client is still being built, and the options would fail on the parts not made yet; the read then waits for the client thread.
+     */
     public void loadOptions() {
+        net.minecraft.client.Minecraft mc = mc();
+        if (mc == null) return;
+        if (!mc.isSameThread() || mc.getGpuWarnlistManager() == null || mc.getSoundManager() == null) mc.tell(() -> mc.options.load());
+        else mc.options.load();
     }
 
     public void setOptionKeyBinding(KeyBinding key, int keyCode) {

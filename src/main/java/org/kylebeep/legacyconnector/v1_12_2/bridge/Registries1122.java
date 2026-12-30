@@ -12,6 +12,8 @@ import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistry;
 import legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry;
+import org.kylebeep.legacyconnector.core.registry.AbsentNames;
+import org.kylebeep.legacyconnector.core.registry.SharedIdentityMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,6 +30,7 @@ public final class Registries1122 {
     /** Makes the items of a modern mod visible to legacy code by name (wrapped on first lookup). */
     public static void bridgeModernItems(String namespace) {
         BRIDGED_NAMESPACES.add(namespace);
+        ITEMS.mcc$namesMoved();
     }
 
     public static final Reg<Block> BLOCKS =new Reg<>(Block.class, BlockBridge1122::register);
@@ -272,7 +275,7 @@ public final class Registries1122 {
         return new legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespacedDefaultedByKey<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, V>(
                 defaultKey == null ? null : new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(defaultKey)) {
             @Override
-            public synchronized V getObject(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
+            public V getObject(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
                 V v = reg.find(name);
                 if (v != null) return v;
                 V fallback = super.getObject(name);
@@ -282,7 +285,7 @@ public final class Registries1122 {
             }
 
             @Override
-            public synchronized legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation getNameForObject(V value) {
+            public legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation getNameForObject(V value) {
                 return reg.getKey(value);
             }
 
@@ -292,12 +295,12 @@ public final class Registries1122 {
             }
 
             @Override
-            public synchronized int getIDForObject(V value) {
+            public int getIDForObject(V value) {
                 return reg.getID(value);
             }
 
             @Override
-            public synchronized V getObjectById(int id) {
+            public V getObjectById(int id) {
                 return reg.getValue(id);
             }
 
@@ -398,8 +401,50 @@ public final class Registries1122 {
 
     public static final class Reg<V extends IForgeRegistryEntry<V>> extends legacyconnector.v1_12_2.net.minecraftforge.registries.ForgeRegistry<V> {
         private Class<V> type;
-        private final Map<ResourceLocation, V> byName = new LinkedHashMap<>();
-        private final Map<V, ResourceLocation> byValue = new IdentityHashMap<>();
+        private final Map<ResourceLocation, V> byName = new LinkedHashMap<>() {
+            @Override
+            public V put(ResourceLocation key, V value) {
+                V old = super.put(key, value);
+                changed();
+                return old;
+            }
+
+            @Override
+            public V putIfAbsent(ResourceLocation key, V value) {
+                V old = super.putIfAbsent(key, value);
+                changed();
+                return old;
+            }
+
+            @Override
+            public V remove(Object key) {
+                V old = super.remove(key);
+                changed();
+                return old;
+            }
+        };
+        private final SharedIdentityMap<V, ResourceLocation> byValue = new SharedIdentityMap<>();
+
+        /** Moves on with every name this registry gets or loses; written under its lock. */
+        private volatile int changes;
+        /** Names of blocks and items {@link #find} answered since the last change, for the next who asks: threads that make the world ask all the time. */
+        private final Map<ResourceLocation, V> asked = new java.util.concurrent.ConcurrentHashMap<>();
+        private final AbsentNames<ResourceLocation> absent = new AbsentNames<>(() -> changes);
+
+        /** Under the lock, after the change: who reads {@link #asked} meanwhile has the answer from before it. */
+        private void changed() {
+            changes++;
+            asked.clear();
+        }
+
+        synchronized void mcc$namesMoved() {
+            changed();
+        }
+
+        /** Mods' own kinds of names may compare in their own way. */
+        private boolean remembers(ResourceLocation key) {
+            return (type == Block.class || type == Item.class) && key != null && key.getClass() == ResourceLocation.class;
+        }
         private final Consumer<V> onRegister;
         /** Adds the vanilla entries on first read, for registries whose vanilla objects nobody names through a constant. */
         Consumer<Reg<V>> vanilla;
@@ -520,7 +565,10 @@ public final class Registries1122 {
                     V known = byName.get(name);
                     if (known != null) return known;
                     V value = find(name);
-                    if (byName.containsKey(name)) unasked.add(name);
+                    if (byName.containsKey(name)) {
+                        unasked.add(name);
+                        changed(); // the next who asks gives it its place
+                    }
                     return value;
                 }
             }
@@ -1155,20 +1203,34 @@ public final class Registries1122 {
         public synchronized void answer(ResourceLocation key, V value) {
             answers.put(key, value);
             answered.put(value, key);
+            changed();
         }
 
         /** What is registered under the name, or null. */
         public V find(ResourceLocation key) {
+            boolean remembers = remembers(key);
+            if (remembers) {
+                V known = asked.get(key);
+                if (known != null) return known;
+                if (absent.has(key)) return null;
+            }
+            Object asking = remembers ? absent.asking() : null;
             synchronized (this) {
                 ensureVanilla();
                 V known = byName.get(key);
                 // one only the layer asked for so far gets its place now that somebody else does, in make
-                if (known != null && !unasked.contains(key) && (hidden == null || !hidden.test(known))) return known;
+                if (known != null && !unasked.contains(key) && (hidden == null || !hidden.test(known))) {
+                    if (remembers && hidden == null) asked.put(key, known);
+                    return known;
+                }
             }
             // Making a vanilla wrapper takes Vanilla1122's lock, whose own methods hold it while they take this registry's: taken in the other
             // order here, the render thread (tooltips for the search tree) and the server thread froze each other for good.
             synchronized (makersLock()) {
-                return make(key);
+                V made = make(key);
+                // an item of a bridged mod may get another name while a world loads (the game's aliases)
+                if (made == null && remembers && !BRIDGED_NAMESPACES.contains(key.getNamespace())) absent.add(key, asking);
+                return made;
             }
         }
 
@@ -1230,7 +1292,12 @@ public final class Registries1122 {
         }
 
         @Override
-        public synchronized ResourceLocation getKey(V value) {
+        public ResourceLocation getKey(V value) {
+            ResourceLocation known = AbsentNames.closed() ? byValue.published(value) : null;
+            return known != null ? known : keyOf(value);
+        }
+
+        private synchronized ResourceLocation keyOf(V value) {
             ensureVanilla();
             ResourceLocation key = byValue.get(value);
             if (key == null && value instanceof GameRecipe1122 game) return game.getRegistryName();
@@ -1274,28 +1341,103 @@ public final class Registries1122 {
             if (this == BLOCKS || this == ITEMS) org.kylebeep.legacyconnector.core.RegistryWalk.starts();
         }
 
-        @Override
-        public synchronized Set<ResourceLocation> getKeys() {
-            walked();
-            ensureVanilla();
-            java.util.Set<ResourceLocation> out = new java.util.LinkedHashSet<>();
-            for (var e : inGameOrder()) out.add(e.getKey());
-            return Collections.unmodifiableSet(out);
-        }
+        /** The entries in {@code getKeys}' order: built with {@link #valuesSnapshot} and as old as it. */
+        private java.util.List<Map.Entry<ResourceLocation, V>> entriesSnapshot;
+        /** The values of {@link #valuesSnapshot} without the second name of one that has two, and the snapshot they are of. */
+        private java.util.List<V> distinct, distinctOf;
 
-        @Override
-        public synchronized java.util.List<V> getValues() {
-            walked();
+        /** The entries as they are now, never changed afterwards: every change of the registry clears {@link #valuesSnapshot}. */
+        private synchronized java.util.List<Map.Entry<ResourceLocation, V>> entriesNow() {
             ensureVanilla();
             // one immutable snapshot per change of the registry: mods scan it per call (EntityList.getKey per entity per tick), and a copy per call
             // was a fifth of the server thread of a 1.12.2 pack
-            var s = valuesSnapshot;
-            if (s == null) {
+            if (valuesSnapshot == null) {
+                java.util.List<Map.Entry<ResourceLocation, V>> entries = new ArrayList<>(byName.size());
                 java.util.List<V> values = new ArrayList<>(byName.size());
-                for (var e : inGameOrder()) values.add(e.getValue());
-                valuesSnapshot = s = Collections.unmodifiableList(values);
+                for (var e : inGameOrder()) {
+                    entries.add(new java.util.AbstractMap.SimpleImmutableEntry<>(e.getKey(), e.getValue()));
+                    values.add(e.getValue());
+                }
+                entriesSnapshot = entries;
+                valuesSnapshot = Collections.unmodifiableList(values);
             }
-            return s;
+            return entriesSnapshot;
+        }
+
+        private synchronized java.util.List<V> distinctValues() {
+            entriesNow();
+            if (distinctOf != valuesSnapshot) {
+                distinct = new ArrayList<>(new java.util.LinkedHashSet<>(valuesSnapshot));
+                distinctOf = valuesSnapshot;
+            }
+            return distinct;
+        }
+
+        private synchronized int names() {
+            ensureVanilla();
+            return byName.size();
+        }
+
+        private synchronized boolean hasName(Object name) {
+            ensureVanilla();
+            return byName.containsKey(name);
+        }
+
+        private synchronized boolean hasEntry(Object o) {
+            ensureVanilla();
+            return o instanceof Map.Entry<?, ?> e && e.getValue() != null && e.getValue().equals(byName.get(e.getKey()));
+        }
+
+        private synchronized boolean hasValue(Object value) {
+            ensureVanilla();
+            ResourceLocation name = byValue.get(value);
+            // a value under two names may be held by the other one
+            return name != null && (byName.get(name) == value || byName.containsValue(value));
+        }
+
+        /**
+         * Forge 1.12.2's {@code getKeys}, {@code getValuesCollection} and {@code getEntries} were read-only views of its table: one a mod keeps shows what
+         * is registered later. A walk goes over the entries as they were when it began (a lookup in it may add one); size and lookup ask the table.
+         */
+        private <T> Set<T> view(java.util.function.Supplier<java.util.Iterator<T>> walk, java.util.function.IntSupplier size,
+                java.util.function.Predicate<Object> holds) {
+            return Collections.unmodifiableSet(new java.util.AbstractSet<T>() {
+                @Override
+                public java.util.Iterator<T> iterator() {
+                    walked();
+                    return walk.get();
+                }
+
+                @Override
+                public int size() {
+                    return size.getAsInt();
+                }
+
+                @Override
+                public boolean contains(Object o) {
+                    return holds.test(o);
+                }
+            });
+        }
+
+        @Override
+        public synchronized Set<ResourceLocation> getKeys() {
+            ensureVanilla();
+            return view(() -> entriesNow().stream().map(Map.Entry::getKey).iterator(), this::names, this::hasName);
+        }
+
+        /** A copy, as Forge's ({@code ImmutableList.copyOf}). */
+        @Override
+        public synchronized java.util.List<V> getValues() {
+            walked();
+            entriesNow();
+            return valuesSnapshot;
+        }
+
+        @Override
+        public synchronized java.util.Collection<V> getValuesCollection() {
+            ensureVanilla();
+            return view(() -> distinctValues().iterator(), () -> distinctValues().size(), this::hasValue);
         }
 
         @Override
@@ -1306,9 +1448,8 @@ public final class Registries1122 {
 
         @Override
         public synchronized Set<Map.Entry<ResourceLocation, V>> getEntries() {
-            walked();
             ensureVanilla();
-            return Collections.unmodifiableSet(new java.util.LinkedHashSet<>(byName.entrySet()));
+            return view(() -> entriesNow().iterator(), this::names, this::hasEntry);
         }
     }
 }

@@ -999,11 +999,16 @@ public final class EventBridge1710 {
         org.kylebeep.legacyconnector.core.LegacyArrowKnockback.register(gameBus);
 
         // ---- server lifecycle -> @Mod.EventHandler methods
-        gameBus.addListener((ServerAboutToStartEvent e) -> Platform1710.dispatchAll(m -> new FMLServerAboutToStartEvent(MinecraftServer.mcc$wrap(e.getServer()))));
-        gameBus.addListener((ServerStartingEvent e) -> Platform1710.dispatchAll(m -> new FMLServerStartingEvent(MinecraftServer.mcc$wrap(e.getServer()))));
-        gameBus.addListener((ServerStartedEvent e) -> Platform1710.dispatchAll(m -> new FMLServerStartedEvent()));
-        gameBus.addListener((ServerStoppingEvent e) -> Platform1710.dispatchAll(m -> new FMLServerStoppingEvent()));
-        gameBus.addListener((ServerStoppedEvent e) -> Platform1710.dispatchAll(m -> new FMLServerStoppedEvent()));
+        gameBus.addListener((ServerAboutToStartEvent e) -> Platform1710.dispatchServer(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.SERVER_ABOUT_TO_START,
+                () -> new FMLServerAboutToStartEvent(MinecraftServer.mcc$wrap(e.getServer()))));
+        gameBus.addListener((ServerStartingEvent e) -> Platform1710.dispatchServer(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.SERVER_STARTING,
+                () -> new FMLServerStartingEvent(MinecraftServer.mcc$wrap(e.getServer()))));
+        gameBus.addListener((ServerStartedEvent e) -> Platform1710.dispatchServer(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.SERVER_STARTED,
+                () -> new FMLServerStartedEvent()));
+        gameBus.addListener((ServerStoppingEvent e) -> Platform1710.dispatchServer(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.SERVER_STOPPING,
+                () -> new FMLServerStoppingEvent()));
+        gameBus.addListener((ServerStoppedEvent e) -> Platform1710.dispatchServer(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.SERVER_STOPPED,
+                () -> new FMLServerStoppedEvent()));
         // DragonAPI's own events, which its coremod posted from patched vanilla code (mod-specific, removable)
         org.kylebeep.legacyconnector.v1_7_10.compat.dragonapi.DragonApiEvents.register(gameBus);
         PlayerSwaps1710.register(gameBus); // a coremod's subclass of the player class: its overrides are forwarded from the modern player
@@ -1384,6 +1389,12 @@ public final class EventBridge1710 {
                 || org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.active();
     }
 
+    /** The body model of the player renderer the handlers got, or null while no handler has asked for one. */
+    public static legacyconnector.v1_7_10.net.minecraft.client.model.ModelBiped shownPlayerModel() {
+        var renderer = legacyRenderPlayer;
+        return renderer == null ? null : renderer.modelBipedMain;
+    }
+
     /** The legacy player renderer the handlers get. */
     public static legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer playerRenderer() {
         return legacyRenderPlayer();
@@ -1641,6 +1652,8 @@ public final class EventBridge1710 {
         });
         gameBus.addListener((net.neoforged.neoforge.client.event.RenderPlayerEvent.Post e) -> {
             replacedHatPlayer = null;
+            var shownModel = shownPlayerModel();
+            if (shownModel != null) shownModel.aimedBow = false; // as RenderPlayer did, before the event
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Post.class)) return;
             if (!(EntityBridge.wrap(e.getEntity()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player)) return;
             float partial = e.getPartialTick();

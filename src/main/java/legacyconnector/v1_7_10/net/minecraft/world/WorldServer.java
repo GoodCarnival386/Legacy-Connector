@@ -46,7 +46,7 @@ public class WorldServer extends World {
     }
 
     public MinecraftServer func_73046_m() {
-        return mcc$fullLevel() instanceof ServerLevel s ? MinecraftServer.mcc$wrap(s.getServer()) : null;
+        return mcc$get$mcServer(this);
     }
 
     /**
@@ -96,6 +96,13 @@ public class WorldServer extends World {
     @Deprecated private java.util.List<NextTickListEntry> pendingTickListEntriesThisTick;
     private org.kylebeep.legacyconnector.v1_7_10.bridge.ScheduledTicks1710.LiveSet mcc$tickSet;
     private org.kylebeep.legacyconnector.v1_7_10.bridge.ScheduledTicks1710.DueList mcc$dueList;
+
+    /** The spawner of this world, which mods ask for an extra pass. */
+    protected final SpawnerAnimals animalSpawner = new SpawnerAnimals();
+
+    final net.minecraft.server.level.ServerLevel mcc$spawnLevel() {
+        return mcc$tickLevel();
+    }
 
     private net.minecraft.server.level.ServerLevel mcc$tickLevel() {
         return mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level ? level : null;
@@ -267,6 +274,7 @@ public class WorldServer extends World {
     public MinecraftServer mcServer;
 
     public static MinecraftServer mcc$get$mcServer(WorldServer e) {
-        return e.mcc$fullLevel() instanceof ServerLevel s ? MinecraftServer.mcc$wrap(s.getServer()) : null;
+        // the original kept its server for good: a world left before, whose view let its level go, answers the running one
+        return e.mcc$fullLevel() instanceof ServerLevel s && s.getServer() != null ? MinecraftServer.mcc$wrap(s.getServer()) : MinecraftServer.getServer();
     }
 }

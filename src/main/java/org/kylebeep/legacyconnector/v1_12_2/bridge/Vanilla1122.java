@@ -324,7 +324,7 @@ public final class Vanilla1122 {
     private static Item wrap(net.minecraft.world.item.Item modern) {
         // Legacy mods cast the vanilla book before calling its enchantment helpers.
         if (modern != null && modern == net.minecraft.world.item.Items.ENCHANTED_BOOK)
-            return new legacyconnector.v1_12_2.net.minecraft.item.ItemEnchantedBook();
+            return new legacyconnector.v1_12_2.net.minecraft.item.ItemEnchantedBook().setMaxStackSize(1);
         Item seed = vanillaSeed(modern);
         if (seed != null) return seed;
         Item placer = blockPlacer(modern);

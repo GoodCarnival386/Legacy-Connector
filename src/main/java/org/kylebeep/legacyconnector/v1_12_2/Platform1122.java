@@ -98,21 +98,18 @@ public final class Platform1122 implements LegacyPlatform {
     }
 
     private static void dispatchAll(LoaderState state, java.util.function.Supplier<FMLEvent> event) {
-        boolean any = false;
-        for (LegacyModRecord mod : LegacyMods.ordered()) {
-            if (!running(mod)) continue;
-            if (!any) {
-                Loader.mcc$setState(state);
-                any = true;
-                Loader.mcc$postToCoreModBuses(event.get());
+        Object[] data = state == LoaderState.SERVER_ABOUT_TO_START || state == LoaderState.SERVER_STARTING
+                ? new Object[] {legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer.mcc$instance()} : new Object[0];
+        Loader.mcc$serverStep(state, () -> {
+            for (LegacyModRecord mod : LegacyMods.ordered()) {
+                if (!running(mod)) continue;
+                try {
+                    dispatch(mod, event.get());
+                } catch (Exception | LinkageError e) {
+                    LOG.error("{} failed handling a server lifecycle event", mod.legacyId, e);
+                }
             }
-            try {
-                dispatch(mod, event.get());
-            } catch (Exception | LinkageError e) {
-                LOG.error("{} failed handling a server lifecycle event", mod.legacyId, e);
-            }
-        }
-        if (any && state == LoaderState.SERVER_STOPPED) Loader.mcc$setState(LoaderState.AVAILABLE);
+        }, data);
     }
 
     @Override
@@ -129,6 +126,7 @@ public final class Platform1122 implements LegacyPlatform {
     @Override
     public java.util.List<org.kylebeep.legacyconnector.v1_12_2.bridge.Numbers1122> savedNumbers() {
         return java.util.List.of(new org.kylebeep.legacyconnector.v1_12_2.bridge.Numbers1122(event -> {
+            Loader.mcc$postToCoreModBuses(event); // the containers are first in FML's mod list
             for (LegacyModRecord mod : LegacyMods.ordered()) {
                 if (!running(mod)) continue;
                 try {
@@ -171,16 +169,19 @@ public final class Platform1122 implements LegacyPlatform {
         ClassLoader loader = Thread.currentThread().getContextClassLoader();
         org.kylebeep.legacyconnector.v1_12_2.bridge.CoreModPlugins1122.runAll(loader);
         org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.loadEffectsAndEnchantments();
+        // FML's discovery had made every mod's container before the first mod, or a coremod's container, heard of the construction
+        LegacyModContainer1122.containersFirst(LegacyMods.all());
         // FML sends the construction boundary once before constructing individual mods. Legacy
         // lifecycle mixins inspect its class loader and complete annotation index at this point.
         if (Loader.instance().getLoaderState() != LoaderState.CONSTRUCTING) {
+            Loader.mcc$activate();
             Loader.mcc$distributeState(LoaderState.CONSTRUCTING, Loader.instance().getModClassLoader(),
                     legacyconnector.v1_12_2.net.minecraftforge.fml.common.discovery.ASMDataTable.mcc$get(),
                     reverseRequiredDependencies());
         }
         Loader.mcc$loadApiPackages(loader);
-        LegacyModContainer1122 container = new LegacyModContainer1122(mod);
-        mod.platformData = container;
+        if (!(mod.platformData instanceof LegacyModContainer1122)) mod.platformData = new LegacyModContainer1122(mod);
+        LegacyModContainer1122 container = (LegacyModContainer1122) mod.platformData;
         // the active container is set before the mod class loads: static initializers ask FML which mod they belong to
         LegacyModContainer1122.setActive(container);
         org.kylebeep.legacyconnector.compat.Compat1122.beforeConstruct(mod.legacyId);
@@ -456,6 +457,7 @@ public final class Platform1122 implements LegacyPlatform {
     /** The capabilities Forge itself registers exist before any mod's preInit. */
     @Override
     public void beforePreInit() {
+        Loader.mcc$afterMods(); // every mod is constructed
         step("the vanilla structures", () -> {
             Loader.mcc$buildPackageOwners();
             org.kylebeep.legacyconnector.v1_12_2.bridge.MapGenStructures1122.provide();
@@ -522,6 +524,11 @@ public final class Platform1122 implements LegacyPlatform {
     }
 
     @Override
+    public List<LegacyModRecord> steps(List<LegacyModRecord> mods) {
+        return Loader.mcc$steps(mods, m -> m.platformData instanceof LegacyModContainer1122 c ? c : null);
+    }
+
+    @Override
     public void preInit(LegacyModRecord mod) throws Exception {
         installFills();
         var event = new FMLPreInitializationEvent(mod);
@@ -579,7 +586,8 @@ public final class Platform1122 implements LegacyPlatform {
 
     @Override
     public void interMod(LegacyModRecord mod) throws Exception {
-        Loader.mcc$setState(LoaderState.INITIALIZATION);
+        // FML 1.12 went over to this state before it posted the messages (Loader.initializeMods)
+        Loader.mcc$setState(LoaderState.POSTINITIALIZATION);
         // IMC is delivered after every mod's init and before any postInit. FML 1.12 posted the IMCEvent to every mod, messages or not
         // (Loader.initializeMods: distributeStateMessage(IMCEvent.class)); mods set themselves up in their IMC handler (1.12.2 EnderIO reads its
         // own recipe files there)
@@ -597,10 +605,16 @@ public final class Platform1122 implements LegacyPlatform {
 
     @Override
     public void coreModPhase(String phase) {
+        if ("imc".equals(phase)) {
+            Loader.mcc$setState(LoaderState.POSTINITIALIZATION); // FML went over to this state before it posted the messages
+            Loader.mcc$distributeImc();
+        }
+        if ("loadComplete".equals(phase)) Loader.mcc$distributeState(LoaderState.AVAILABLE);
         if ("postInit".equals(phase)) {
             injectItemStackHolders(); // Forge reinjects after IMC, before postInit
             Loader.mcc$distributeState(LoaderState.POSTINITIALIZATION);
         }
+        if (phase.endsWith("Done")) Loader.mcc$afterMods();
     }
 
     @Override
@@ -841,7 +855,7 @@ public final class Platform1122 implements LegacyPlatform {
     /** Each step on its own: an error one mod causes in one of them must not cost the other mods the steps after it. */
     @Override
     public void afterPostInit() {
-        Loader.mcc$distributeState(LoaderState.AVAILABLE);
+        Loader.mcc$setState(LoaderState.AVAILABLE); // its event goes out with the mods' loadComplete
         step("reading the blocks' properties again", () -> org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.refreshChanged()); // blocks set up after they were registered
         step("the 1.8 biomes", () -> legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.mcc$registerNumbered()); // 1.8 biomes, registered by number only
         // also when no mod registered an entity: one that is spawned without a registration still needs a host

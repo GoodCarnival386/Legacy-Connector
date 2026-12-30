@@ -175,6 +175,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             }
         }
         postStitch(new legacyconnector.v1_7_10.net.minecraftforge.client.event.TextureStitchEvent.Pre(items));
+        if (client) legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap.mcc$loadOwnAgain();
         // this pass's subscribers replace the copies earlier icon passes left (ReflectiveEventBus.IconPass), before Post reaches them
         pass.close();
         // As 1.7.10: every icon is registered, the atlas is stitched, then TextureStitchEvent.Post lets mods set up icons
@@ -803,11 +804,25 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         }
     }
 
+    /** Whether the block says no to both passes a chunk is drawn in: its item is drawn, the block in the world is not. */
+    static boolean noPass(Block b) {
+        try {
+            return !b.canRenderInPass(0) && !b.canRenderInPass(1);
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
     private static JsonObject model(Block b, String[] faces) {
+        return model(b, faces, false);
+    }
+
+    /** @param item the model of the block's item, which {@code renderBlockAsItem} drew whole, without asking the block for sides or passes */
+    static JsonObject model(Block b, String[] faces, boolean item) {
         JsonObject model = new JsonObject();
         JsonObject tex = new JsonObject();
         if (b.getRenderType() == 22 || b.getRenderType() == -1 || org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.drawnByNobody(b.getRenderType())
-                || noSides(b)) {
+                || !item && (noSides(b) || noPass(b))) {
             // 22: chest; -1: not drawn as a block at all (a TileEntitySpecialRenderer draws it, e.g. BiblioCraft); a standard
             // block that draws none of its sides is the same (Witchery's oven, distillery, candelabra: TESR models).
             // Chest-style: no geometry, the tile entity renderer draws it; keep the particle texture for breaking.
@@ -920,15 +935,18 @@ public final class Assets1710 implements GeneratedPack.Contributor {
      * The item's own model where the block's class gives its item a box of its own ({@code setBlockBoundsForItemRender}, which renderBlockAsItem asked
      * for the render types that are one box): a sensor that is a small bar was a full cube in slots and hands. Null: the item shows the block's model.
      */
-    private static JsonObject itemShape(Block b, int meta) {
+    static JsonObject itemShape(Block b, int meta) {
         double[] box = itemBox(b, meta);
-        if (box == null) return null;
         double[] was = bounds(b);
+        if (box == null) {
+            if (b.getRenderType() != 0 || !noSides(b) && !noPass(b)) return null;
+            box = was; // the block's own model has no faces, its item has them all
+        }
         String[] faces = new String[6];
         for (int side = 0; side < 6; side++) faces[side] = iconName(b, side, meta);
         setBounds(b, box);
         try {
-            return model(b, faces);
+            return model(b, faces, true);
         } finally {
             setBounds(b, was);
         }
@@ -1001,7 +1019,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
      * the icon then depends on the stack, not just its damage.
      */
     static boolean stackIcons(Item item) {
-        if (damageIcons(item)) return true;
+        if (damageIcons(item) || CHANGES_ICON.get(item.getClass())) return true;
         for (Class<?> c = item.getClass(); c != null && c != Item.class; c = c.getSuperclass()) {
             if (c.getName().startsWith("legacyconnector.")) continue; // shim classes forward to the damage-based icons
             try {
@@ -1029,6 +1047,24 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether a mod class gives its item another icon while the game runs (a tool whose mode is its picture sets {@code itemIcon} as it ticks): the old
+     * game read the field for every drawing. Setting it where icons are registered, or in the constructor, is the usual single icon.
+     */
+    private static final ClassValue<Boolean> CHANGES_ICON = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            if (type == null || type == Item.class || type == Object.class || type.getName().startsWith("legacyconnector.")) return false;
+            return org.kylebeep.legacyconnector.util.OwnMethods.setsField(type, java.util.Set.of("itemIcon", "iconIndex"), Assets1710::registersNoIcons)
+                    || type.getSuperclass() != null && get(type.getSuperclass());
+        }
+    };
+
+    private static boolean registersNoIcons(org.kylebeep.legacyconnector.util.OwnMethods.Sig method) {
+        for (int i = 0; i < method.count(); i++) if (method.takes(i, IIconRegister.class)) return false;
+        return true;
     }
 
     /**

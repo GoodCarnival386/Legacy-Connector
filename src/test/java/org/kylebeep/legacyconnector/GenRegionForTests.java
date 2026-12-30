@@ -122,6 +122,12 @@ public class GenRegionForTests extends WorldGenRegion {
         return this;
     }
 
+    /** Makes this a region of the same dimension as the other one. */
+    public GenRegionForTests beside(GenRegionForTests other) {
+        level = other.level;
+        return this;
+    }
+
     /** The biome everywhere; null: none is asked for. */
     public net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome;
 
@@ -164,7 +170,8 @@ public class GenRegionForTests extends WorldGenRegion {
         if (before != null && before.hasBlockEntity() && !state.hasBlockEntity()) getChunk(pos).removeBlockEntity(pos);
         // generators' reads go past the region to the chunk's sections
         ChunkAccess chunk = getChunk(pos);
-        chunk.getSection(chunk.getSectionIndex(pos.getY())).setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state, false);
+        int section = chunk.getSectionIndex(pos.getY());
+        if (section >= 0 && section < chunk.getSectionsCount()) chunk.getSection(section).setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state, false);
         return true;
     }
     @Override public boolean setBlock(BlockPos pos, BlockState state, int flags) { return setBlock(pos, state, flags, 512); }

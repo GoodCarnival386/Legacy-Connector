@@ -29,6 +29,11 @@ public final class LegacyPlacements {
         BY_BLOCK_1122.put(block, placement);
     }
 
+    /** Whether an addon replaced the placement of this block by 1.7.10 code. */
+    public static boolean replaced(BlockState state) {
+        return !BY_BLOCK.isEmpty() && BY_BLOCK.containsKey(state.getBlock());
+    }
+
     /** Whether 1.12.2 code's writes have to be asked about at all. */
     public static boolean any1122() {
         return !BY_BLOCK_1122.isEmpty();

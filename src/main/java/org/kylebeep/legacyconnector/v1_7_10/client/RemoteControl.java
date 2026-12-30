@@ -24,6 +24,7 @@ import net.minecraft.world.phys.HitResult;
  * newworld [type]   (leave the world and create a new one through the create-world screen; answers "world ready" once the player is in it)
  * button &lt;0|1|2&gt; [ticks]   (a mouse button through the game's mouse handler, input events included)
  * survey entities|blocks [mods=a,b] [only=ns:id] [skip=ns:id] [known=STATUS@ns:id] [max=n]   (every type of the mods drawn and compared: RemoteControlSurvey)
+ * player safe|mortal|falls|real   (whether the test player takes no harm and hovers where there is no ground: ServerPlayerScript)
  * js &lt;JavaScript&gt;   (the rest of the file, several lines allowed; see DevScript)
  * walk forward|back|left|right [ticks] [sprint]   jump [ticks]   sneak [ticks]   attack [ticks]   slot &lt;0-8&gt;   (play like a player)
  * </pre>
@@ -42,6 +43,7 @@ public final class RemoteControl implements java.util.function.Consumer<Minecraf
         this.out = new File(dir, "out");
         in.mkdirs();
         out.mkdirs();
+        org.kylebeep.legacyconnector.core.ServerPlayerScript.register();
     }
 
     @Override
@@ -218,6 +220,7 @@ public final class RemoteControl implements java.util.function.Consumer<Minecraf
                 mc.player.connection.sendCommand(arg.startsWith("/") ? arg.substring(1) : arg);
                 waitTicks = 20;
             }
+            case "player" -> finish("player " + org.kylebeep.legacyconnector.core.ServerPlayerScript.mode(a[0]));
             case "survey" -> survey = new RemoteControlSurvey(a, out);
             case "wait" -> waitTicks = Integer.parseInt(a[0]);
             case "shot" -> {
