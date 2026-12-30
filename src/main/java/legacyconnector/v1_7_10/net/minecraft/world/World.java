@@ -1596,6 +1596,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // same answer, but under NeoForge's block snapshot capture (bone meal, item use) it adds a snapshot and removes it again with a linear
         // search, so a generator rewriting its own blocks (a huge tree laying leaves over leaves) turned quadratic and stalled the server.
         if (!(genLevel instanceof net.minecraft.server.level.WorldGenRegion) && genLevel.getBlockState(p) == state) return false;
+        // the block that stands here is asked when the write is done, not twice
+        if (org.kylebeep.legacyconnector.core.UnloadingChunk.writing() && org.kylebeep.legacyconnector.core.UnloadingChunk.keeps(genLevel, p, state, flags)) return true;
         TileEntityBridge.beforeBlockChange(this, p);
         if (mcc$connectsToNeighbours(state)) {
             if (genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {

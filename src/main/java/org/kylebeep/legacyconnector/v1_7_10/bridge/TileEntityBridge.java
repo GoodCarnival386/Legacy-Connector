@@ -261,7 +261,8 @@ public final class TileEntityBridge {
 
     /** Whether a lookup takes what is loaded and never loads a chunk: the server stops, or a mod is told that a chunk goes. */
     private static boolean looksOnly(net.minecraft.server.level.ServerLevel level) {
-        return !org.kylebeep.legacyconnector.core.Servers.live(level.getServer()) || org.kylebeep.legacyconnector.core.UnloadingChunk.inEvent();
+        return !org.kylebeep.legacyconnector.core.Servers.live(level.getServer()) || org.kylebeep.legacyconnector.core.UnloadingChunk.inEvent()
+                || org.kylebeep.legacyconnector.core.UnloadingChunk.leavingTile();
     }
 
     /** Whether a running server's world is asked by a thread that is not the server's. Not so for generators: their level is a WorldGenRegion, so their tiles are made. */

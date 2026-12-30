@@ -273,19 +273,35 @@ public final class DeferredGenWrites {
         BlockState old = pendingState(level, pos);
         // writing the block that is already waiting there changes nothing (cave carvers line their walls again at every step)
         if (old == state) return;
+        if (old != null) endTile(level, pos, old, state);
+        if (overIntercepted(level, pos, state, fromWalls ? META_FROM_WALLS : -1)) return;
+        int id = net.minecraft.world.level.block.Block.getId(state);
+        plain(level, pos, (fromWalls ? id | FROM_WALLS : id) | (intoRock ? INTO_ROCK : 0));
+    }
+
+    /**
+     * A block that a tile entity set in its own chunk while that was unloaded ({@link org.kylebeep.legacyconnector.core.UnloadingChunk#keeps}): it is placed
+     * when the chunk is loaded again.
+     */
+    public static void whenLoadedAgain(ServerLevel level, BlockPos pos, BlockState state) {
+        BlockState old = pendingState(level, pos);
+        if (old != null) endTile(level, pos, old, state);
+        if (overIntercepted(level, pos, state, -1)) return;
+        int id = net.minecraft.world.level.block.Block.getId(state), source = source("a chunk that was unloaded");
+        queue(level, key(pos), w -> merge(w, pos.getX(), pos.getY(), pos.getZ(), id, source, true, true));
+    }
+
+    private static void endTile(ServerLevel level, BlockPos pos, BlockState old, BlockState state) {
         // another block ends the tile entity: a generator that builds over its own work (Advanced Lightsabers' Sith tomb clears and places
         // its chests twice) gets a new stand-in, copied after the new block; reusing the old one left the second chest empty, and
         // The Betweenlands' dungeon, which puts urns, rune doors and alcoves on one spot in turn, got the earlier block's tile entity
-        if (old != null && !sameBlock(old, state)) {
+        if (!sameBlock(old, state)) {
             Map<BlockPos, Object> tiles = TILES.get(level);
             if (tiles != null && tiles.remove(pos) != null) {
                 Map<BlockPos, Consumer<BlockEntity>> attaches = ATTACHES.get(level);
                 if (attaches != null) attaches.remove(pos);
             }
         }
-        if (overIntercepted(level, pos, state, fromWalls ? META_FROM_WALLS : -1)) return;
-        int id = net.minecraft.world.level.block.Block.getId(state);
-        plain(level, pos, (fromWalls ? id | FROM_WALLS : id) | (intoRock ? INTO_ROCK : 0));
     }
 
     /** A write over a waiting Beta one keeps its turn after it; false when there is none. */
