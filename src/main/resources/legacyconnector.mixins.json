@@ -801,6 +801,7 @@
     "ShaderContainmentMixin",
     "ProgramLegacyGlslMixin",
     "ProgramExpFogMixin",
+    "BufferUploaderRenderModeMixin",
     "BufferUploaderLegacyProgramMixin",
     "VertexBufferPackStateMixin",
     "RenderSystemGameLightsMixin",

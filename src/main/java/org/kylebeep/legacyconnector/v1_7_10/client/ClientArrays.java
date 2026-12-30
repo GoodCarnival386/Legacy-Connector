@@ -16,7 +16,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class ClientArrays {
     public static final int GL_ARRAY_BUFFER = 0x8892, GL_ELEMENT_ARRAY_BUFFER = 0x8893;
-    public static final int VERTEX_ARRAY = 0x8074, NORMAL_ARRAY = 0x8075, COLOR_ARRAY = 0x8076, TEXTURE_COORD_ARRAY = 0x8078;
+    public static final int VERTEX_ARRAY = 0x8074, NORMAL_ARRAY = 0x8075, COLOR_ARRAY = 0x8076, TEXTURE_COORD_ARRAY = 0x8078, EDGE_FLAG_ARRAY = 0x8079,
+            FOG_COORD_ARRAY = 0x8457, SECONDARY_COLOR_ARRAY = 0x845E;
     private static final int GL_FLOAT = 0x1406, GL_UNSIGNED_BYTE = 0x1401, GL_INT = 0x1404, GL_SHORT = 0x1402, GL_BYTE = 0x1400, GL_DOUBLE = 0x140A;
     public static final int GL_UNSIGNED_INT = 0x1405, GL_UNSIGNED_SHORT = 0x1403;
 
@@ -26,8 +27,11 @@ public final class ClientArrays {
     /** Per-thread state: GL state is per context, and legacy code uses one context. */
     private static int boundArray, boundElements;
     private static final Pointer VERTEX = new Pointer(), NORMAL = new Pointer(), TEXCOORD = new Pointer(), COLOR = new Pointer();
+    private static final Pointer EDGE = new Pointer(), FOG = new Pointer(), SECONDARY = new Pointer();
     /** The coordinates of the lightmap's unit: each vertex's own light. */
     private static final Pointer LIGHT = new Pointer();
+    /** What GL_CLIENT_VERTEX_ARRAY_BIT saves. */
+    private static final Pointer[] ALL = {VERTEX, NORMAL, TEXCOORD, COLOR, LIGHT, EDGE, FOG, SECONDARY};
     /** glClientActiveTexture: the unit {@link #TEXTURE_COORD_ARRAY} calls mean (0 the texture, 1 the lightmap). */
     private static int clientUnit;
 
@@ -285,6 +289,9 @@ public final class ClientArrays {
             case NORMAL_ARRAY -> NORMAL;
             case TEXTURE_COORD_ARRAY -> TEXCOORD;
             case COLOR_ARRAY -> COLOR;
+            case EDGE_FLAG_ARRAY -> EDGE;
+            case FOG_COORD_ARRAY -> FOG;
+            case SECONDARY_COLOR_ARRAY -> SECONDARY;
             default -> null;
         };
     }
@@ -361,30 +368,32 @@ public final class ClientArrays {
         }
     }
 
-    /** The arrays, the bound buffers and the selected unit, as {@code glPushClientAttrib} saved them; null for a push without that part. */
-    private record Saved(Pointer[] pointers, int array, int elements, int unit) {}
+    /** The arrays, the bound buffers and the selected unit, and how pixels lie in memory, as {@code glPushClientAttrib} saved them; null for a part it left out. */
+    private record Saved(Pointer[] pointers, int array, int elements, int unit, int[] store) {}
 
-    private static final java.util.ArrayDeque<java.util.Optional<Saved>> SAVED = new java.util.ArrayDeque<>();
-    private static final int CLIENT_VERTEX_ARRAY_BIT = 2, MAX_SAVED = 16;
+    private static final java.util.ArrayDeque<Saved> SAVED = new java.util.ArrayDeque<>();
+    private static final int CLIENT_PIXEL_STORE_BIT = 1, CLIENT_VERTEX_ARRAY_BIT = 2, MAX_SAVED = 16;
 
-    /** {@code glPushClientAttrib}, the part of the vertex arrays (GL_CLIENT_VERTEX_ARRAY_BIT). */
+    /** {@code glPushClientAttrib}: the vertex arrays (GL_CLIENT_VERTEX_ARRAY_BIT) and the unpack half of the pixel store (GL_CLIENT_PIXEL_STORE_BIT). */
     public static void push(int mask) {
         if (SAVED.size() >= MAX_SAVED) return;
+        int[] store = (mask & CLIENT_PIXEL_STORE_BIT) != 0 ? PixelTransfer.stored() : null;
         if ((mask & CLIENT_VERTEX_ARRAY_BIT) == 0) {
-            SAVED.push(java.util.Optional.empty());
+            SAVED.push(new Saved(null, 0, 0, 0, store));
             return;
         }
-        Pointer[] now = {VERTEX, NORMAL, TEXCOORD, COLOR, LIGHT}, kept = new Pointer[now.length];
-        for (int i = 0; i < now.length; i++) (kept[i] = new Pointer()).set(now[i]);
-        SAVED.push(java.util.Optional.of(new Saved(kept, boundArray, boundElements, clientUnit)));
+        Pointer[] kept = new Pointer[ALL.length];
+        for (int i = 0; i < ALL.length; i++) (kept[i] = new Pointer()).set(ALL[i]);
+        SAVED.push(new Saved(kept, boundArray, boundElements, clientUnit, store));
     }
 
     /** {@code glPopClientAttrib}. */
     public static void pop() {
-        Saved s = SAVED.isEmpty() ? null : SAVED.pop().orElse(null);
-        if (s == null) return;
-        Pointer[] now = {VERTEX, NORMAL, TEXCOORD, COLOR, LIGHT};
-        for (int i = 0; i < now.length; i++) now[i].set(s.pointers[i]);
+        if (SAVED.isEmpty()) return;
+        Saved s = SAVED.pop();
+        if (s.store != null) PixelTransfer.restoreStore(s.store);
+        if (s.pointers == null) return;
+        for (int i = 0; i < ALL.length; i++) ALL[i].set(s.pointers[i]);
         boundArray = alive(s.array);
         boundElements = alive(s.elements);
         clientUnit = s.unit;
@@ -406,7 +415,7 @@ public final class ClientArrays {
         int at = (int) p.offset + index * stride + component * width;
         if (at < 0 || at + width > src.limit()) return 0;
         // GL maps whole numbers of the colour and normal arrays onto -1..1 (its (2c + 1) / (2^b - 1) for signed ones); positions and texture coordinates stay as they are
-        boolean unit = p == NORMAL || p == COLOR;
+        boolean unit = p == NORMAL || p == COLOR || p == SECONDARY;
         return switch (p.type) {
             case GL_FLOAT -> src.getFloat(at);
             case GL_DOUBLE -> (float) src.getDouble(at);
@@ -470,6 +479,17 @@ public final class ClientArrays {
         drawElements(mode, view, type, out);
     }
 
+    /** {@code glArrayElement}: one vertex of the arrays, between glBegin and glEnd. */
+    public static void element(int i, Emitter out) {
+        if (VERTEX.enabled && source(VERTEX) != null) emit(i, out);
+    }
+
+    /** {@code glGetPointer} of the array {@code array}: the client memory set for it, null when it lies in a buffer object. */
+    public static ByteBuffer memory(int array) {
+        Pointer p = selected(array);
+        return p == null || p.client == null ? null : p.client.duplicate().order(p.client.order());
+    }
+
     private static void emit(int i, Emitter out) {
         if (COLOR.enabled) {
             ByteBuffer cs = source(COLOR);
@@ -481,6 +501,18 @@ public final class ClientArrays {
         if (TEXCOORD.enabled) {
             ByteBuffer ts = source(TEXCOORD);
             if (ts != null) out.texCoord(read(TEXCOORD, ts, i, 0), read(TEXCOORD, ts, i, 1));
+        }
+        if (EDGE.enabled) {
+            ByteBuffer es = source(EDGE);
+            if (es != null) out.edge(read(EDGE, es, i, 0) != 0);
+        }
+        if (SECONDARY.enabled) {
+            ByteBuffer ss = source(SECONDARY);
+            if (ss != null) out.secondary(read(SECONDARY, ss, i, 0), read(SECONDARY, ss, i, 1), read(SECONDARY, ss, i, 2));
+        }
+        if (FOG.enabled) {
+            ByteBuffer fs = source(FOG);
+            if (fs != null) out.fog(read(FOG, fs, i, 0));
         }
         if (hasLight()) out.light(lightValue(i, 0), lightValue(i, 1));
         if (NORMAL.enabled) {
@@ -503,6 +535,14 @@ public final class ClientArrays {
 
         /** The next vertex's lightmap coordinates: block and sky light, 0 to 240. */
         default void light(float block, float sky) {}
+
+        /** Whether the edge from the next vertex on is drawn when faces are drawn as lines. */
+        default void edge(boolean drawn) {}
+
+        /** The secondary colour and the fog coordinate from the next vertex on. */
+        default void secondary(float r, float g, float b) {}
+
+        default void fog(float at) {}
 
         void vertex(float x, float y, float z);
 
