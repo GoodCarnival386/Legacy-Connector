@@ -398,10 +398,13 @@ public class EntityList {
         }
     }
 
-    /** The modern type of a vanilla 1.12 entity name (renamed ids included), or null. */
+    /** The modern type of a 1.12 entity name, or null: a hosted mob's own, whatever id it got; the game's renamed ones included. */
     public static net.minecraft.world.entity.EntityType<?> mcc$modernType(ResourceLocation name) {
         if (name == null) return null;
-        String path = RENAMES.getOrDefault(name.getPath(), name.getPath());
+        EntityEntry entry = ForgeRegistries.ENTITIES.getValue(name);
+        var hosted = entry == null ? null : org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.info(entry.getEntityClass());
+        if (hosted != null) return hosted.type();
+        String path = "minecraft".equals(name.getNamespace()) ? modernVanillaPath(name.getPath()) : name.getPath();
         var id = net.minecraft.resources.ResourceLocation.tryBuild(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(name.getNamespace()), path);
         return id == null ? null : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
     }

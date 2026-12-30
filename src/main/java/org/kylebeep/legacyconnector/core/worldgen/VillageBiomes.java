@@ -24,6 +24,11 @@ public final class VillageBiomes {
     private static final Set<String> GAME = Set.of("minecraft:plains", "minecraft:meadow", "minecraft:desert", "minecraft:savanna", "minecraft:snowy_plains",
             "minecraft:taiga");
 
+    /** The game's biomes outside the overworld: the old Nether and End had no villages, whatever the list said. */
+    private static final Set<String> ELSEWHERE = Set.of("minecraft:nether_wastes", "minecraft:soul_sand_valley", "minecraft:crimson_forest", "minecraft:warped_forest",
+            "minecraft:basalt_deltas", "minecraft:the_end", "minecraft:end_highlands", "minecraft:end_midlands", "minecraft:small_end_islands", "minecraft:end_barrens",
+            "minecraft:the_void");
+
     private VillageBiomes() {}
 
     /** Whether this tag ({@code has_structure/village_plains}) is decided here. */
@@ -49,6 +54,7 @@ public final class VillageBiomes {
     public static void contribute(Map<String, Supplier<byte[]>> out, Map<String, String> templates, Collection<String> listed, Collection<String> before) {
         Map<String, Set<String>> add = new TreeMap<>(), remove = new TreeMap<>();
         for (String id : listed) {
+            if (ELSEWHERE.contains(id)) continue;
             String template = id.startsWith("minecraft:") ? GAME.contains(id) ? null : id : templates.get(id);
             if (template != null) add.computeIfAbsent(kind(template), k -> new TreeSet<>()).add(id);
         }

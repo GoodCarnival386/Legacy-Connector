@@ -50,6 +50,15 @@ class VillageBiomesTest {
         assertTrue(out.isEmpty(), "nothing without a mod's change");
     }
 
+    /** The old generators of the Nether and the End built no villages, whatever was on the list. */
+    @Test
+    void noVillagesInTheNetherOrTheEnd() {
+        Map<String, Supplier<byte[]>> out = new HashMap<>();
+        VillageBiomes.contribute(out, Map.of(), List.of("minecraft:plains", "minecraft:desert", "minecraft:savanna", "minecraft:nether_wastes", "minecraft:the_end",
+                "minecraft:the_void"), OLD);
+        assertEquals(Map.of(), read(out));
+    }
+
     /** The lists the mods changed are the ones read when the pack is built. */
     @Test
     void theListsOfBothVersionsAreRead() {
