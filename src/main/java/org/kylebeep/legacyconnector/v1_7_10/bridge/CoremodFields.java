@@ -375,6 +375,46 @@ public final class CoremodFields {
         }
     }
 
+    /** Per shim class, the stand-ins of its facade's accessors of fields each object had, by name; the accessors take the shim's object. */
+    private static final ClassValue<Map<String, Field>> OBJECT_FIELDS = new ClassValue<>() {
+        @Override
+        protected Map<String, Field> computeValue(Class<?> owner) {
+            if (!owner.getName().startsWith(SHIM_1710)) return Map.of();
+            java.lang.reflect.Method[] methods;
+            try {
+                methods = Declared.methods(Class.forName(FACADE_164 + owner.getName().substring(SHIM_1710.length()), false, owner.getClassLoader()));
+            } catch (ClassNotFoundException | LinkageError e) {
+                return Map.of(); // no facade, or a type of the other side in some signature
+            }
+            Map<String, Field> out = new HashMap<>();
+            for (java.lang.reflect.Method get : methods) {
+                if (!get.getName().startsWith("mcc$get$") || !java.lang.reflect.Modifier.isStatic(get.getModifiers()) || get.getParameterCount() != 1
+                        || get.getParameterTypes()[0] != owner) continue;
+                String name = get.getName().substring("mcc$get$".length());
+                Class<?> type = get.getReturnType();
+                Spec spec = new Spec(legacyName(owner), name, type.isPrimitive() ? type.descriptorString() : "Ljava/lang/Object;", java.lang.reflect.Modifier.PUBLIC, null, null);
+                try {
+                    Field f = Slot.class.getDeclaredField(slot(spec.desc()));
+                    get.setAccessible(true);
+                    PLACEHOLDERS.put(f, spec);
+                    LIVE.put(f, new Live(owner, false, get, null));
+                    out.put(name, f);
+                } catch (NoSuchFieldException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+            return out;
+        }
+    };
+
+    /**
+     * As {@link #facade}, for a field each object had before 1.7 ({@code NetClientHandler.netManager}): a stand-in that reads it, or null. Only its type and its
+     * value are asked for; a mod is not handed it.
+     */
+    public static Field facadeOfObject(Class<?> owner, String name) {
+        return owner == null || name == null ? null : OBJECT_FIELDS.get(owner).get(name);
+    }
+
     /** Reads and writes the value of a stand-in that {@link #constant} made. */
     private record Constant(java.util.function.Supplier<Object> read, java.util.function.Consumer<Object> write) {}
 

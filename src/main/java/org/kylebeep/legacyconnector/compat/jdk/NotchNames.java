@@ -228,6 +228,18 @@ public final class NotchNames {
         return null;
     }
 
+    /** The 1.7.10 name the forward tables of {@code version} give the field {@code name} (that version's) of {@code owner}, or null. */
+    static String forwardName(String version, Class<?> owner, String name) {
+        String rel = rel(owner);
+        if (rel == null) return null;
+        NotchNames t = of(version);
+        for (String legacy : t.legacyNamesOf(rel)) {
+            String hit = t.forwardFields.get(legacy + "." + name);
+            if (hit != null) return hit;
+        }
+        return null;
+    }
+
     /**
      * The 1.7.10 names a legacy mod's method name (its own version's MCP name, SRG id or notch name) may have on {@code owner} or a superclass,
      * through the forward M rows (any descriptor: the caller tries each with the parameter types it was given), then the 1.7.10 name of an SRG id

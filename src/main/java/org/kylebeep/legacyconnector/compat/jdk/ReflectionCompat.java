@@ -1139,6 +1139,11 @@ public final class ReflectionCompat {
         if (field != null && field.equals(THREAD_TARGET)) return threadTarget((Thread) target);
         if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(field)) return OldFieldTypes.standInRead(org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.reflectGet(field, target));
         target = orTheOne(field, target);
+        Field older = OldFieldTypes.retyped(field);
+        if (older != null) {
+            org.kylebeep.legacyconnector.core.LegacyModRecord mod = callerRecord();
+            if (mod != null && OldFieldTypes.facadeShapes(mod.version)) return OldFieldTypes.standInRead(org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.reflectGet(older, target));
+        }
         java.lang.reflect.Method getter = virtualAccessor(field, false);
         if (getter != null) return OldFieldTypes.asRead(field, invokeVirtual(getter, field, target));
         if (target instanceof FieldSync sync) sync.mcc$beforeFieldRead(field);
