@@ -176,6 +176,7 @@ public class RenderPlayer extends RendererLivingEntity {
         }
         boolean sneak = player.isSneaking();
         ModelBiped[] models = {modelArmorChestplate, modelArmor, modelBipedMain};
+        var offHand = org.kylebeep.legacyconnector.v1_7_10.client.OffHand1710.raise(player.mcc$entity, models);
         for (ModelBiped m : models) {
             if (m == null) continue;
             m.heldItemRight = heldPose;
@@ -186,6 +187,7 @@ public class RenderPlayer extends RendererLivingEntity {
         try {
             super.doRender((legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) player, x, feet, z, yaw, partialTicks);
         } finally {
+            for (ModelBiped m : offHand) m.heldItemLeft = 0;
             for (ModelBiped m : models) {
                 if (m == null) continue;
                 m.aimedBow = false;
@@ -253,6 +255,7 @@ public class RenderPlayer extends RendererLivingEntity {
         if (capeFlag.active() && capeFlag.modify(0, cape, this, player, partialTicks) instanceof Boolean answer) cape = answer;
         if (cape) mcc$renderCape(player, partialTicks);
         if (pre.renderItem && modelBipedMain != null) RenderBiped.mcc$renderHeldItem(player, modelBipedMain.bipedRightArm, null);
+        if (pre.renderItem && modelBipedMain != null) org.kylebeep.legacyconnector.v1_7_10.client.OffHand1710.render(player.mcc$entity, modelBipedMain.bipedLeftArm);
         if (bus.mcc$hasListeners(legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Post.class)) {
             bus.post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Post(player, this, partialTicks));
         }
