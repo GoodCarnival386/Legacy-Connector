@@ -432,6 +432,28 @@ public final class LegacyMods {
         return parsed;
     }
 
+    /**
+     * The version of a legacy mod by its jar, for as long as no mod is registered: the coremods run then and leave out members for a mod (or a version of
+     * one) that is not there. They have to hear what the mod's own container answers later, or the class lacks what the mod uses in the game. Null: not known.
+     */
+    public static String versionOnDisk(String id, String version) {
+        String fam = family(version), other = null;
+        for (String line : org.kylebeep.legacyconnector.core.flags.Flags.PRESENT_LEGACY_VERSIONS.get("").split("\n")) {
+            String[] row = line.split("\t", 3);
+            if (row.length < 3 || !row[1].equalsIgnoreCase(id)) continue;
+            if (row[0].isEmpty() || row[0].equals(fam)) return row[2];
+            if (other == null) other = row[2];
+        }
+        return other;
+    }
+
+    /** What a stand-in container says as the version of {@code id}: the registered mod's, else its jar's, else "1.0.0" (a library a modern mod stands for). */
+    public static String versionOrDefault(String id, String version) {
+        LegacyModRecord record = byLegacyId(id);
+        String known = record != null ? record.modVersion() : versionOnDisk(id, version);
+        return known == null || known.isBlank() ? "1.0.0" : known;
+    }
+
     /** The ids {@link #presentOnDisk} answers true for, as the loader spelled them. */
     public static List<String> presentIdsOnDisk(String version) {
         List<String> out = new ArrayList<>();

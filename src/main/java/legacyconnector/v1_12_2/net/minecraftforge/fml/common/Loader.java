@@ -194,10 +194,7 @@ public class Loader {
                 case "FML" -> "8.0.99.99";
                 case "mcp" -> "9.42";
                 case "minecraft" -> "1.12.2";
-                default -> {
-                    var record = LegacyMods.byLegacyId(k);
-                    yield record == null || record.modVersion() == null || record.modVersion().isBlank() ? "1.0.0" : record.modVersion();
-                }
+                default -> LegacyMods.versionOrDefault(k, "1.12.2");
             };
             DummyModContainer c = new DummyModContainer(md);
             c.mcc$source = org.kylebeep.legacyconnector.core.ForgeContainers.forge(); // the Coder Pack's had a file here as well
