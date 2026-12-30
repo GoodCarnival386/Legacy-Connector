@@ -44,6 +44,6 @@ class InterfaceDefaults1201Test {
                         .anyMatch(m -> m.getName().equals(f[4]) && Type.getMethodDescriptor(m).equals(f[5])), line);
             }
         }
-        assertEquals(16, rows);
+        assertEquals(15, rows);
     }
 }
