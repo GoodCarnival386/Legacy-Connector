@@ -232,11 +232,6 @@ public final class ItemStack {
         return mcc$stack;
     }
 
-    /** The item of the modern stack as it stands, before {@link #mcc$modern} looks for the subtype it may have become; null while the stack's own item is not known. */
-    public net.minecraft.world.item.Item mcc$modernItemNow() {
-        return mcc$deferredItem != null || mcc$stack == null ? null : mcc$stack.getItem();
-    }
-
     public static net.minecraft.world.item.ItemStack mcc$toModern(ItemStack legacy) {
         return legacy == null ? net.minecraft.world.item.ItemStack.EMPTY : legacy.mcc$modern();
     }

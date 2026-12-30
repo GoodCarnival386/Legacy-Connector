@@ -191,7 +191,7 @@ public class OreDictionary {
      */
     private static int[] idsOf(ItemStack stack) {
         if (stack == null || stack.getItem() == null) return new int[0];
-        net.minecraft.world.item.Item modern = OreDictBridge.tagGeneration() == 0 ? null : stack.mcc$modernItemNow();
+        net.minecraft.world.item.Item modern = OreDictBridge.tagGeneration() == 0 ? null : modernItemOf(stack);
         if (modern == null || listsChangedByMods()) return findIds(stack);
         long stamp = mcc$stamp();
         Known now = known;
@@ -203,6 +203,12 @@ public class OreDictionary {
             if (stamp == mcc$stamp()) now.ids.put(kind, ids);
         }
         return ids;
+    }
+
+    /** The item the stack's subtype has in this game, null while it has none. */
+    private static net.minecraft.world.item.Item modernItemOf(ItemStack stack) {
+        net.minecraft.world.item.ItemStack modern = stack.mcc$modern();
+        return modern == null || modern.getItem() == net.minecraft.world.item.Items.AIR ? null : modern.getItem();
     }
 
     private static boolean listsChangedByMods() {
@@ -339,27 +345,6 @@ public class OreDictionary {
      */
     public static String oreNameOf(Object list) {
         return list instanceof UnmodifiableArrayList<?> u ? u.oreName : null;
-    }
-
-    /** A recipe's ingredients with every ore name, and every list an ore name was answered with, answered as the dictionary does now; in place. */
-    static void mcc$resolve(java.util.List<Object> ingredients) {
-        for (int i = 0; i < ingredients.size(); i++) {
-            Object in = ingredients.get(i);
-            String name = in instanceof String ore ? ore : oreNameOf(in);
-            if (name != null) ingredients.set(i, getOres(name));
-        }
-    }
-
-    /** Whether a recipe's ingredients are no longer those it was made with: mods change the list or grid a recipe hands out. */
-    static boolean mcc$sameIngredients(java.util.List<Object> made, java.util.List<Object> now) {
-        if (made.size() != now.size()) return false;
-        for (int i = 0; i < made.size(); i++) {
-            Object was = made.get(i), is = now.get(i);
-            if (was == is) continue;
-            String name = was instanceof String ore ? ore : oreNameOf(was);
-            if (name == null || !name.equals(is instanceof String ore ? ore : oreNameOf(is))) return false;
-        }
-        return true;
     }
 
     /** The shared empty result for unknown names ({@link #getOres(String, boolean)} without creating the entry). */
