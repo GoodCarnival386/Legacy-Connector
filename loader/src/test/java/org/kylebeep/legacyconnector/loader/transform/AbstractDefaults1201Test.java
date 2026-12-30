@@ -644,6 +644,69 @@ class AbstractDefaults1201Test implements Opcodes {
         assertEquals(List.of(helper + "arrowSetKnockback(L" + arrow + ";I)V"), calls(m));
     }
 
+    private static final String STAIRS = "net/minecraft/world/level/block/StairBlock", TICK = "(Lnet/minecraft/world/level/block/state/BlockState;"
+            + "Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V";
+    /** Vanilla's stairs had no {@code randomTick} of their own, then one that asked the base block. */
+    private static final List<String> STAIRS_TICK = List.of("1.13.2", "1.14.4", "1.15.2"), STAIRS_ASK_THE_BASE = List.of("1.16.1", "1.16.5", "1.17.1", "1.18.1",
+            "1.18.2", "1.19.2", "1.19.3", "1.19.4", "1.20.1", "fabric-1.16.5", "fabric-1.18.2", "fabric-1.19.2", "fabric-1.20.1");
+
+    /** A stair with its own tick: random ticks came to it until 1.15.2, and to its base block from 1.16 on (StairBlock.randomTick, StairBaseCalls1201Mixin). */
+    @Test
+    void aStairsOwnTickTakesRandomTicksOnlyUntil115() {
+        for (String version : STAIRS_TICK) {
+            ClassNode stair = cls("test/Stair", STAIRS, 0);
+            method(stair, "tick", TICK, RETURN);
+            translate(stair, version);
+            MethodNode added = find(stair, "randomTick", TICK);
+            assertNotNull(added, version);
+            assertEquals("BlockTicks1201.randomTick", helper(onlyCall(added)), version);
+        }
+        for (String version : STAIRS_ASK_THE_BASE) {
+            ClassNode stair = cls("test/Stair", STAIRS, 0), child = cls("test/ChildStair", stair.name, 0), foam = cls("test/Foam", "net/minecraft/world/level/block/Block", 0);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            for (ClassNode c : List.of(stair, child, foam)) {
+                method(c, "tick", TICK, RETURN);
+                h.add(c);
+            }
+            for (ClassNode c : List.of(stair, child, foam)) Mc1201Migration.apply(c, h, Mc1201Tables.forSource(version));
+            assertNull(find(stair, "randomTick", TICK), version);
+            assertNull(find(child, "randomTick", TICK), version);
+            assertNotNull(find(foam, "randomTick", TICK), version + ": any other block's still is its tick");
+        }
+    }
+
+    /** The super call of a stair's own randomTick was its tick until 1.15.2 and reached the base block from 1.16 on, whether it writes a tick or not. */
+    @Test
+    void theSuperRandomTickOfAStairIsVanillasOfItsVersion() {
+        for (String version : STAIRS_TICK) {
+            MethodInsnNode call = onlyCall(find(tickingStair(version), "randomTick", TICK));
+            assertEquals(INVOKESTATIC, call.getOpcode(), version);
+            assertEquals("BlockTicks1201.randomTick", helper(call), version);
+        }
+        for (String version : STAIRS_ASK_THE_BASE) {
+            MethodInsnNode call = onlyCall(find(tickingStair(version), "randomTick", TICK));
+            assertEquals(INVOKESPECIAL, call.getOpcode(), version);
+            assertEquals(STAIRS + ".randomTick" + TICK, call.owner + "." + call.name + call.desc, version);
+        }
+    }
+
+    /** A stair with a tick of its own and a randomTick that calls super, translated. */
+    private static ClassNode tickingStair(String version) {
+        ClassNode c = cls("test/Stair", STAIRS, 0);
+        method(c, "tick", TICK, RETURN);
+        MethodNode m = new MethodNode(ACC_PUBLIC, "randomTick", TICK, null, null);
+        for (int i = 0; i <= 4; i++) m.visitVarInsn(ALOAD, i);
+        m.visitMethodInsn(INVOKESPECIAL, STAIRS, "randomTick", TICK, false);
+        m.visitInsn(RETURN);
+        c.methods.add(m);
+        translate(c, version);
+        return c;
+    }
+
+    private static String helper(MethodInsnNode call) {
+        return call.owner.substring(call.owner.lastIndexOf('/') + 1) + "." + call.name;
+    }
+
     private static void translate(ClassNode c, String version) {
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         h.add(c);

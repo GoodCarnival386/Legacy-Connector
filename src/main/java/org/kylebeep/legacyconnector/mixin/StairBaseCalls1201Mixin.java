@@ -67,12 +67,12 @@ public abstract class StairBaseCalls1201Mixin extends Block {
 
     @Override
     protected boolean isRandomlyTicking(BlockState state) {
-        return StairCalls1201.passesOn(this) ? StairCalls1201.ticksRandomly(this.base, state) : super.isRandomlyTicking(state);
+        return StairCalls1201.asksBaseAtRandom(this) ? StairCalls1201.ticksRandomly(this.base, state) : super.isRandomlyTicking(state);
     }
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (StairCalls1201.passesOn(this)) StairCalls1201.randomTick(this.base, state, level, pos, random);
+        if (StairCalls1201.passesOn(this)) StairCalls1201.randomTick(this, this.base, state, level, pos, random);
         else super.randomTick(state, level, pos, random);
     }
 

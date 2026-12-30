@@ -16,3 +16,5 @@ net/minecraft/world/item/ProjectileWeaponItem	getDefaultProjectileRange	()I	org/
 net/minecraft/server/packs/resources/ResourceManager	listPacks	()Ljava/util/stream/Stream;	org/kylebeep/legacyconnector/v1_15_2/migrate/Packs1152.listPacks	-
 # --- 1.15's tree decorators were made with their type
 net/minecraft/world/level/levelgen/feature/treedecorators/TreeDecorator	type	()Lnet/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType;	org/kylebeep/legacyconnector/v1_15_2/migrate/TreeDecorators1152.type	-
+# --- until 1.15.2 stairs had no randomTick of their own: it was their tick, as any block's (forward/1.20.1 leaves stairs out for 1.16 and later)
+net/minecraft/world/level/block/StairBlock	randomTick	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/BlockTicks1201.randomTick	tick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V

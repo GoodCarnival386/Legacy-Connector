@@ -3,6 +3,7 @@
 #   [TAB also: a class the class must also extend, whose chain must not implement the method either (two inherited defaults; see the end)]
 #   [TAB super helper: answers a class's own super call when the first helper looks for the class's old form, which is what made the call, or is no old body;
 #   none: such a call stays as it is]
+#   [TAB except: a game class with an old body of its own that a mixin of the layer brings back; the classes below it inherit that]
 # Applied to concrete classes only, when no ancestor below the owner implements the method. A class that has the method's 1.20.1 form gets an
 # mc-bridges.tsv bridge instead (getMapData(String), setRecipeUsed(Recipe), ...): never list the same method in both files.
 # --- fake levels (structure previews, ponder scenes, multiblock renderers): what a 1.20.1 world was like
@@ -19,8 +20,9 @@ net/minecraft/world/level/storage/ServerLevelData	setDayTimePerTick	(F)V	Abstrac
 # --- level data: 1.20.1 kept the spawn as three coordinates (getXSpawn...); setSpawn was a default method over the setters
 net/minecraft/world/level/storage/LevelData	getSpawnPos	()Lnet/minecraft/core/BlockPos;	AbstractGaps1201.getSpawnPos	getXSpawn()I
 net/minecraft/world/level/storage/WritableLevelData	setSpawn	(Lnet/minecraft/core/BlockPos;F)V	AbstractGaps1201.setSpawn	setXSpawn(I)V
-# --- blocks: a random tick was a tick unless the block said otherwise (1.14.4 to 1.20.1); 1.21.1's does nothing
-net/minecraft/world/level/block/state/BlockBehaviour	randomTick	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V	BlockTicks1201.randomTick	tick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V
+# --- blocks: a random tick was a tick unless the block said otherwise (1.14.4 to 1.20.1); 1.21.1's does nothing. From 1.16 on stairs said otherwise: they
+# asked their base block (StairBaseCalls1201Mixin; the row of older stairs is in forward/1.15.2)
+net/minecraft/world/level/block/state/BlockBehaviour	randomTick	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V	BlockTicks1201.randomTick	tick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V	-	-	net/minecraft/world/level/block/StairBlock
 # --- entities and items: the concrete 1.20.1 method of the game class
 net/minecraft/world/entity/animal/Animal	isFood	(Lnet/minecraft/world/item/ItemStack;)Z	AbstractGaps1201.isFood	-
 net/minecraft/world/item/ProjectileWeaponItem	shootProjectile	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/projectile/Projectile;IFFFLnet/minecraft/world/entity/LivingEntity;)V	AbstractGaps1201.shootProjectile	-
