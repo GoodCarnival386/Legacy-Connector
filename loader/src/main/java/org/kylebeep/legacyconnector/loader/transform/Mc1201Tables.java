@@ -104,9 +104,13 @@ public final class Mc1201Tables {
         return specialByDesc.get(name + desc);
     }
 
-    /** Methods without a type of the game in their descriptor whose names no library gives a method of its own. */
+    /**
+     * Methods without a type of the game in their descriptor whose names no library gives a method of its own, or whose helper takes any receiver
+     * ({@code getGravity}). Left out on purpose, as a library's own class may well have one: {@code FlowerBlock.getEffectDuration} and
+     * {@code MobEffect.getAttributeModifiers}, beside {@code toString}, {@code init}, {@code codec}, {@code getModelName} and {@code isCapeLoaded}.
+     */
     private static final Set<String> ONLY_THE_GAMES = Set.of("getMyRidingOffset()D", "getPassengersRidingOffset()D", "getPortalWaitTime()I", "tickLeash()V",
-            "onLeashDistance(F)V", "getCurativeItems()Ljava/util/List;", "setKnockback(I)V");
+            "onLeashDistance(F)V", "getGravity()F", "getCurativeItems()Ljava/util/List;", "setKnockback(I)V");
 
     /**
      * {@link #specialRuleFor} for a super call into a class nobody knows. The helper takes the receiver as the row's class; where name and descriptor do

@@ -140,8 +140,9 @@ class Gaps1201RowsTest implements Opcodes {
             assertEquals(INVOKESPECIAL, call.getOpcode(), c[0]);
             assertEquals("absent/library/Base", call.owner, c[0]);
         }
-        MethodInsnNode games = superThroughUnknown("getMyRidingOffset", "()D");
-        assertEquals(INVOKESTATIC, games.getOpcode(), "a method only the game has");
+        for (String[] c : new String[][] {{"getMyRidingOffset", "()D"}, {"getGravity", "()F"}}) {
+            assertEquals(INVOKESTATIC, superThroughUnknown(c[0], c[1]).getOpcode(), c[0]);
+        }
     }
 
     @Test
