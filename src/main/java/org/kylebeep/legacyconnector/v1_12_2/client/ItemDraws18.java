@@ -11,7 +11,9 @@ import org.kylebeep.legacyconnector.util.LegacyCallers;
  * ItemRenderer a solid one, at twice that; the item models of today have those steps, and the turns 1.8's own hand, slot and item frame made
  * around them, in their transforms. A mod that called RenderItem itself had made its own steps, so the game's are taken out for it.
  *
- * <p>Limit: a dropped item's model ({@code GROUND}) that a mod builds in code from the transform of a game's model lies up to 3 pixels too high.</p>
+ * <p>Limit: a dropped item's model ({@code GROUND}) that a mod builds in code from the transform of a game's model lies up to 3 pixels too high.
+ * Item transforms a mod turns into matrices itself ({@code new TRSRTransformation(ItemTransformVec3f)}, {@code PerspectiveMapWrapper.getTransforms})
+ * turn about x, y, z as in 1.12.2, not about y, x, z as in 1.8.9.</p>
  */
 public final class ItemDraws18 {
     private static final StackWalker WALKER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
@@ -61,15 +63,18 @@ public final class ItemDraws18 {
 
     /** 0: not a 1.8 mod's class calls RenderItem, 1: one does, 2: one calls it through ItemRenderer. */
     private static int caller() {
-        return WALKER.walk(frames -> {
-            int by = 1;
-            for (var i = frames.iterator(); i.hasNext(); ) {
-                Class<?> c = i.next().getDeclaringClass();
-                if (c == ItemDraws18.class || c == ITEMS) continue;
-                if (c == HANDS) by = 2;
-                else return LegacyCallers.sourceVersion(c).startsWith("1.8") ? by : 0;
-            }
-            return 0;
-        });
+        return WALKER.walk(frames -> caller(frames.<Class<?>>map(StackWalker.StackFrame::getDeclaringClass).iterator(), LegacyCallers::sourceVersion));
+    }
+
+    /** {@code writtenFor}: the Minecraft version of a hosted jar's class, empty for one that runs as what it was written for. */
+    static int caller(java.util.Iterator<Class<?>> classes, java.util.function.Function<Class<?>, String> writtenFor) {
+        int by = 1;
+        while (classes.hasNext()) {
+            Class<?> c = classes.next();
+            if (c == ItemDraws18.class || c == ITEMS) continue;
+            if (c == HANDS) by = 2;
+            else return writtenFor.apply(c).startsWith("1.8") ? by : 0;
+        }
+        return 0;
     }
 }
