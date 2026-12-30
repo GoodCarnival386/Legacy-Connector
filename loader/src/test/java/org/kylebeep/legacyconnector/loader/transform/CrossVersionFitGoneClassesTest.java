@@ -95,6 +95,23 @@ class CrossVersionFitGoneClassesTest {
         assertTrue(result.notes().stream().anyMatch(n -> n.contains("author.guide.entries.TextEntry is missing")), result.notes().toString());
     }
 
+    /** A mod whose main class lies beside its API ({@code guide.common.GuideMod}, {@code guide.api...}), and which bundles another project's. */
+    private CrossVersionFit.Result beside(String... called) throws IOException {
+        LegacyJar guide = jar("beside.jar", LegacyVersion.V1_7_10, "guide", "guide.common.GuideMod", Map.of("guide/common/GuideMod", type("guide/common/GuideMod"),
+                "guide/api/pages/Page", type("guide/api/pages/Page"), "power/api/Cell", type("power/api/Cell")));
+        LegacyJar magic = jar("caller.jar", LegacyVersion.V1_12_2, "magic", "magic.Magic", Map.of("magic/Magic", caller("magic/Magic", called)));
+        return CrossVersionFit.compute(List.of(guide, magic), null, null);
+    }
+
+    @Test
+    void aClassGoneFromTheApiBesideTheMainClassCounts() throws IOException {
+        assertEquals(Set.of("1.12.2:guide"), beside("guide/api/pages/Page").fit());
+        var result = beside("guide/api/pages/Page", "guide/api/pages/PageEvent");
+        assertEquals(Set.of(), result.fit());
+        assertEquals(Set.of("1.12.2:guide"), result.unfit());
+        assertEquals(Set.of("1.12.2:guide"), beside("guide/api/pages/Page", "power/api/Wire").fit(), "another project's API it bundles is not its own");
+    }
+
     @Test
     void aClassThatIsGoneButFilledIsNotMissing() throws IOException {
         String api = "api\t1.7.10\tauthor/guide/GuideMod\t1.12.2:guide\n", gone = "author/guide/network/Packets";

@@ -45,7 +45,7 @@ import org.objectweb.asm.tree.MethodNode;
  */
 public final class CrossVersionFit {
     /** Bump when the result format or the rules change. */
-    private static final String FORMAT = "cross-version-fit 7";
+    private static final String FORMAT = "cross-version-fit 8";
 
     /**
      * @param fit    {@code family:modId} pairs: the mod (of another family) counts as loaded for that family's mods
@@ -313,7 +313,7 @@ public final class CrossVersionFit {
                 LegacyVersion family = e.getKey();
                 Map<String, String> bad = unfit.computeIfAbsent(family, f -> new LinkedHashMap<>());
                 Set<String> used = linked.computeIfAbsent(family, f -> new HashSet<>());
-                Map<String, LegacyJar> packages = modPackages(byFamilyView, family);
+                ModPackages packages = modPackages(byFamilyView, family, owners, jarOf);
                 for (LegacyJar j : e.getValue()) {
                     bar.next(j.fileName());
                     scanJar(j, family, owners, jarOf, shapes, open, bad, used, classes, fills.getOrDefault(family, CrossFillTable.NONE), implemented, packages, all);
@@ -441,7 +441,7 @@ public final class CrossVersionFit {
     /** Checks every reference a jar of {@code family} makes to a class of another family; missing members go to {@code bad} by the owning mod ids. */
     private static void scanJar(LegacyJar j, LegacyVersion family, Map<String, LegacyVersion> owners, Map<String, LegacyJar> jarOf,
             Map<String, ClassShape> shapes, Map<LegacyJar, ZipFile> open, Map<String, String> bad, Set<String> used, Classes classes, CrossFillTable fills,
-            Set<String> implemented, Map<String, LegacyJar> packages, Set<String> all) {
+            Set<String> implemented, ModPackages packages, Set<String> all) {
         ZipFile zip = zip(j, open);
         if (zip == null) return;
         var en = zip.entries();
@@ -469,10 +469,10 @@ public final class CrossVersionFit {
                 for (LegacyModDecl mod : target.mods)
                     gap(bad, mod, reflected.replace('/', '.') + " is reached by reflection (from " + entry.getName().replace(".class", "").replace('/', '.') + ")");
             }
-            for (String gone : goneClasses(reader, bytes, buf, packages.keySet(), all)) {
+            for (String gone : goneClasses(reader, bytes, buf, packages, all)) {
                 if (fills.classFor(gone) != null || fills.fillsMembersOf(gone) && unfilledMember(reader, bytes, buf, gone, fills) == null) continue;
-                for (var p : packages.entrySet()) {
-                    if (gone.startsWith(p.getKey())) for (LegacyModDecl mod : p.getValue().mods)
+                for (LegacyJar owner : packages.of(gone)) {
+                    for (LegacyModDecl mod : owner.mods)
                         gap(bad, mod, gone.replace('/', '.') + " is missing (named by " + entry.getName().replace(".class", "").replace('/', '.') + ")");
                 }
             }
@@ -512,10 +512,51 @@ public final class CrossVersionFit {
     }
 
     /**
-     * The packages of the other families' mods (each mod class's own package), with the jar: a class named there that no jar holds was in the release the
-     * caller was written for and is gone from the installed one. {@code com.author} and one-segment packages are no mod's own and left out.
+     * The packages that are the other families' mods' own.
+     *
+     * @param trees  each main class's package, with everything below it
+     * @param single packages beside it that hold classes of the same jar ({@code thaumcraft/api/aspects/} beside {@code thaumcraft/common/})
      */
-    static Map<String, LegacyJar> modPackages(Map<LegacyVersion, List<LegacyJar>> byFamily, LegacyVersion family) {
+    record ModPackages(Map<String, LegacyJar> trees, Map<String, LegacyJar> single) {
+        /** The jars whose own package {@code name} would lie in. */
+        Set<LegacyJar> of(String name) {
+            Set<LegacyJar> out = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            for (var p : trees.entrySet()) if (name.startsWith(p.getKey())) out.add(p.getValue());
+            LegacyJar beside = single.get(name.substring(0, name.lastIndexOf('/') + 1));
+            if (beside != null) out.add(beside);
+            return out;
+        }
+
+        boolean has(String name) {
+            return single.containsKey(name.substring(0, name.lastIndexOf('/') + 1)) || trees.keySet().stream().anyMatch(name::startsWith);
+        }
+    }
+
+    /** First segments many authors share: the name below tells whose a package is. */
+    private static final Set<String> COMMON_ROOTS = Set.of("com", "net", "org", "io", "me", "mods", "mod", "info", "de", "fr", "uk", "eu", "nl", "ru", "pl",
+            "co", "it", "ch", "li", "tv", "us", "ca", "cn", "br", "jp", "se", "no", "au", "at", "be", "cz", "dk", "es", "fi", "minecraft", "forge");
+
+    /** The start of the packages the author of {@code main} uses: the first segment, or two when many authors share the first. */
+    private static String authorRoot(String main) {
+        int end = main.indexOf('/');
+        if (end > 0 && COMMON_ROOTS.contains(main.substring(0, end))) end = main.indexOf('/', end + 1);
+        return end < 0 ? null : main.substring(0, end + 1);
+    }
+
+    /**
+     * The packages of the other families' mods, with the jar: a class named there that no jar holds was in the release the caller was written for and is
+     * gone from the installed one. {@code com.author} and one-segment packages are no mod's own tree and left out.
+     */
+    static ModPackages modPackages(Map<LegacyVersion, List<LegacyJar>> byFamily, LegacyVersion family, Map<String, LegacyVersion> owners, Map<String, LegacyJar> jarOf) {
+        Map<LegacyJar, List<String>> roots = new HashMap<>();
+        Map<String, LegacyJar> single = new HashMap<>();
+        for (var e : jarOf.entrySet()) {
+            if (owners.get(e.getKey()) == family) continue;
+            for (String root : roots.computeIfAbsent(e.getValue(), j -> j.mods.stream().filter(m -> m.mainClass != null)
+                    .map(m -> authorRoot(m.mainClass.replace('.', '/'))).filter(java.util.Objects::nonNull).distinct().toList())) {
+                if (e.getKey().startsWith(root)) single.putIfAbsent(e.getKey().substring(0, e.getKey().lastIndexOf('/') + 1), e.getValue());
+            }
+        }
         Map<String, LegacyJar> out = new HashMap<>();
         for (var e : byFamily.entrySet()) {
             if (e.getKey() == family) continue;
@@ -528,11 +569,11 @@ public final class CrossVersionFit {
                 }
             }
         }
-        return out;
+        return new ModPackages(out, single);
     }
 
     /** The classes of {@code packages} the constant pool names and no jar holds. */
-    private static Set<String> goneClasses(ClassReader reader, byte[] bytes, char[] buf, Set<String> packages, Set<String> all) {
+    private static Set<String> goneClasses(ClassReader reader, byte[] bytes, char[] buf, ModPackages packages, Set<String> all) {
         Set<String> out = null;
         for (int i = 1; i < reader.getItemCount(); i++) {
             int off = reader.getItem(i);
@@ -543,7 +584,7 @@ public final class CrossVersionFit {
             } catch (RuntimeException e) {
                 continue;
             }
-            if (all.contains(n) || packages.stream().noneMatch(n::startsWith)) continue;
+            if (all.contains(n) || !packages.has(n)) continue;
             if (out == null) out = new TreeSet<>();
             out.add(n);
         }
