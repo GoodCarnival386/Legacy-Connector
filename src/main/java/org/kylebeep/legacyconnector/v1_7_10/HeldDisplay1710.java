@@ -36,10 +36,19 @@ final class HeldDisplay1710 {
     }
 
     static void block(JsonObject display, boolean first, boolean third, boolean turned) {
+        hands(display, first, third, turned);
+        display.add("head", transform(0, turned ? 180 : 90, 0, 0, 0, 0, 1));
+    }
+
+    /** The hands of {@link #block} alone. */
+    static void hands(JsonObject display, boolean turned) {
+        hands(display, true, true, turned);
+    }
+
+    private static void hands(JsonObject display, boolean first, boolean third, boolean turned) {
         // the left hand's numbers are the right one's: the game mirrors them, and a cube shows the same sides then (an icon has to be turned round instead)
         if (first) both(display, "firstperson", transform(0, turned ? 135 : 45, 0, 0, 0, 0, 0.4));
         if (third) both(display, "thirdperson", transform(70, turned ? 45 : -45, 0, 0, 2, 0, 0.375));
-        display.add("head", transform(0, turned ? 180 : 90, 0, 0, 0, 0, 1));
     }
 
     /** A block that is a flat icon, worn on the head: the icon as a hand would hold it, but at the head's own joint. Any other item was not shown there. */

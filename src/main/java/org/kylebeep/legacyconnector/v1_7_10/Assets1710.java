@@ -653,11 +653,19 @@ public final class Assets1710 implements GeneratedPack.Contributor {
 
     /**
      * The hands' places of a block drawn from its model. {@code renderBlockAsItem} turned only the types it drew as one cube; the stairs, gate and
-     * wall models of today stand a quarter turn away from its boxes ({@code ItemBlockShapes}).
+     * wall models of today stand a quarter turn away from its boxes ({@code ItemBlockShapes}). 1.2.5 turned no block in the hands; on a head it made
+     * the whole half turn itself.
      */
     static void heldBlock(JsonObject model, Block b) {
+        heldBlock(model, b, legacyconnector.v1_6_4.net.minecraft.util.Ids.madeFor125(b));
+    }
+
+    static void heldBlock(JsonObject model, Block b, boolean for125) {
         int type = b.getRenderType();
-        if (org.kylebeep.legacyconnector.v1_7_10.client.ItemBlockShapes.cube(type)) HeldDisplay1710.block(display(model), true);
+        if (org.kylebeep.legacyconnector.v1_7_10.client.ItemBlockShapes.cube(type)) {
+            HeldDisplay1710.block(display(model), true);
+            if (for125) HeldDisplay1710.hands(display(model), false);
+        }
         else if (legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks.renderItemIn3d(type)) {
             HeldDisplay1710.block(display(model), type == 10 || type == 21 || type == 32);
         }
@@ -1369,7 +1377,8 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         try {
             var stack = new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, meta);
             return legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.getItemRenderer(stack, first
-                    ? legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED_FIRST_PERSON
+                    ? legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.mcc$form(stack,
+                            legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED_FIRST_PERSON)
                     : legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED) != null;
         } catch (RuntimeException | LinkageError e) {
             return true;

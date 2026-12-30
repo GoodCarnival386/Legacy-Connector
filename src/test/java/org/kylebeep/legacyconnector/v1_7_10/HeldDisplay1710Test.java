@@ -284,6 +284,20 @@ class HeldDisplay1710Test {
                 legacyconnector.v1_7_10.net.minecraft.init.Blocks.furnace)).getAsJsonObject("display"), true);
     }
 
+    /** 1.2.5's renderBlockAsItem (vl.a(pb,int,float)) calls no glRotatef; its RenderPlayer turned a block on the head by 180 degrees, not 90. */
+    @Test
+    void aBlockOf125() {
+        JsonObject model = new JsonObject();
+        Assets1710.heldBlock(model, legacyconnector.v1_7_10.net.minecraft.init.Blocks.furnace, true);
+        JsonObject display = model.getAsJsonObject("display");
+        cubeIsHeldAsBefore(display, false);
+        assertEquals(display.getAsJsonObject("firstperson_righthand"), display.getAsJsonObject("firstperson_lefthand"));
+        JsonObject later = new JsonObject();
+        Assets1710.heldBlock(later, legacyconnector.v1_7_10.net.minecraft.init.Blocks.furnace, false);
+        cubeIsHeldAsBefore(later.getAsJsonObject("display"), true);
+        assertEquals(later.getAsJsonObject("display").get("head"), display.get("head"));
+    }
+
     /** What is filled in the hand: the boxes renderBlockAsItem drew without a turn, against the elements of the model the item has today. */
     @Test
     void shapesAreHeldAsBefore() throws Exception {

@@ -133,6 +133,17 @@ public final class Ids {
         return mod == null ? before16(content.getClass()) : java.util.Set.of("1.5.2", "1.4.7", "1.3.2", "1.2.5").contains(mod.version);
     }
 
+    /** Whether a mod for Minecraft 1.2.5 made this block or item (such a mod is hosted as 1.4.7). */
+    public static boolean madeFor125(Object content) {
+        if (SOURCE_VERSION.isEmpty()) return false;
+        Object key = spaceKey(content.getClass());
+        String own = key == null ? null : SOURCE_VERSION.get(key);
+        if (own != null) return "1.2.5".equals(own);
+        var mod = constructedBy(content);
+        if (mod == null) mod = constructedIn(content);
+        return mod != null && mod.metadata != null && mod.metadata.has("sourceVersion") && "1.2.5".equals(mod.metadata.get("sourceVersion").getAsString());
+    }
+
     /** The version of the mod a class belongs to, null for any other class (JDK frames have no class loader: the map takes no null key). */
     private static String versionOfClass(Class<?> cls) {
         Object key = spaceKey(cls);
