@@ -196,7 +196,7 @@ class OldBlocksAndTools1165Test {
         assertEquals(true, OneCall1201.virtual("1.20.1", slab, "canPlaceLiquid", LIQUID, Blocks.STONE_SLAB, null, BlockPos.ZERO, wet, Fluids.WATER), "1.20.1 said yes");
     }
 
-    /** A super call cannot go to a helper (it would come back to the override): it keeps the later stage's row. */
+    /** A super call cannot go to a helper (it would come back to the override): it reaches the game's own default, where the layer's mixin answers for an old mod's block. */
     @Test
     void aSuperCallStaysOne() throws Exception {
         ClassNode node = new ClassNode();

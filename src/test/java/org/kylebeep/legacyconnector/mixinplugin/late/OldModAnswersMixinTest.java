@@ -84,6 +84,14 @@ class OldModAnswersMixinTest {
         inOrder(calls(node, "getCapability", "(Llegacyconnector/"), "objectGetCapability");
     }
 
+    /** The question is asked before 1.21.1 answers, for a block that inherits the answer and for a super call alike. */
+    @Test
+    void aWetBlockIsAsked() throws Exception {
+        ClassNode node = PutBackHooks1165MixinTest.applied(dir, "SimpleWaterloggedBlockMixin", "net.minecraft.world.level.block.SimpleWaterloggedBlock");
+        assertTrue(node.methods.stream().anyMatch(m -> m.name.contains("oldWetBlock")));
+        assertEquals(1, calls(node, "canPlaceLiquid", "(").stream().filter(c -> String.valueOf(c).contains("oldWetBlock")).count());
+    }
+
     @Test
     void aSignIsOpened() throws Exception {
         ClassNode node = PutBackHooks1165MixinTest.applied(dir, "SignBlockEditorMixin", "net.minecraft.world.level.block.SignBlock");

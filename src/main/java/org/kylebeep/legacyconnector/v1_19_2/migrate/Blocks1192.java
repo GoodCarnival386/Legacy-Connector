@@ -153,4 +153,17 @@ public final class Blocks1192 {
                 && state.getOptionalValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED).orElse(false)) return false;
         return container.canPlaceLiquid(null, level, pos, state, fluid);
     }
+
+    /** Whether {@code state} is a waterlogged block of a mod made for 1.19.2 or older, whose block answered no to more water ({@code SimpleWaterloggedBlockMixin}). */
+    public static boolean oldWetBlock(net.minecraft.world.level.block.state.BlockState state) {
+        if (!state.getOptionalValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED).orElse(false)) return false;
+        String mod = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace();
+        return org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(mod)
+                && noMoreWater(org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(mod));
+    }
+
+    /** Read in the classes of 1.16.5, 1.18.2 and 1.19.2 (no) and 1.20.1 (yes). */
+    static boolean noMoreWater(String version) {
+        return !version.equals("1.20.1");
+    }
 }
