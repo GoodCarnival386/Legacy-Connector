@@ -601,7 +601,12 @@ public final class Vanilla1122 {
     }
 
     /** The legacy wrapper of a modern vanilla block (made on first use, named after the modern block). */
-    public static synchronized Block blockForModern(net.minecraft.world.level.block.Block modern) {
+    public static Block blockForModern(net.minecraft.world.level.block.Block modern) {
+        ensureLoaded(); // before the lock, see there
+        return blockForModernLocked(modern);
+    }
+
+    private static synchronized Block blockForModernLocked(net.minecraft.world.level.block.Block modern) {
         Block existing = BLOCK_REVERSE.get(modern);
         if (existing != null) return existing;
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(modern);
@@ -618,7 +623,12 @@ public final class Vanilla1122 {
      * An unregistered legacy block standing for a modern block 1.12.2 never had (a barrel, a modern mod's block), mapping back to it: legacy code
      * reads a solid block there instead of air. A named registry lookup may expose the same wrapper.
      */
-    public static synchronized Block standInBlock(net.minecraft.world.level.block.Block modern) {
+    public static Block standInBlock(net.minecraft.world.level.block.Block modern) {
+        ensureLoaded(); // before the lock, see there
+        return standInBlockLocked(modern);
+    }
+
+    private static synchronized Block standInBlockLocked(net.minecraft.world.level.block.Block modern) {
         Block existing = BLOCK_REVERSE.get(modern); // the registered one, once there is one
         if (existing != null || (existing = STAND_IN_BLOCKS.get(modern)) != null) return existing;
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(modern);
