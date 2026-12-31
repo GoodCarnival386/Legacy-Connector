@@ -36,6 +36,12 @@ class ForgeItemMethods1201Test {
             BothTicks.slot = slot;
         }
 
+        static ItemStack worn;
+
+        public void onArmorTick(ItemStack stack, Level level, Player player) {
+            worn = stack;
+        }
+
         public int getDefaultTooltipHideFlags(ItemStack stack) {
             return 2 | 4;
         }
@@ -57,6 +63,20 @@ class ForgeItemMethods1201Test {
         assertEquals(40, BothTicks.slot);
         InventoryTicks1201.onInventoryTick(net.minecraft.world.item.Items.STICK, ItemStack.EMPTY, null, null, 1, 0);
         assertEquals(40, BothTicks.slot);
+    }
+
+    /** A mod ticks what it found in a slot of its own (a jetpack in a Curios slot). */
+    @Test
+    void anArmorTickAModAsksForRunsTheItemsOwn() {
+        ItemStack stack = new ItemStack(both);
+        Round9Compat.stackArmorTick(stack, null, null);
+        org.junit.jupiter.api.Assertions.assertSame(stack, BothTicks.worn);
+        ItemStack other = new ItemStack(both);
+        Round9Compat.itemArmorTick(both, other, null, null);
+        org.junit.jupiter.api.Assertions.assertSame(other, BothTicks.worn);
+        Round9Compat.stackArmorTick(new ItemStack(net.minecraft.world.item.Items.IRON_HELMET), null, null);
+        Round9Compat.noArmorTick(both, stack, null, null); // super.onArmorTick
+        org.junit.jupiter.api.Assertions.assertSame(other, BothTicks.worn);
     }
 
     @Test

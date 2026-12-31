@@ -72,11 +72,15 @@ public final class Round9Compat {
     /** {@code super.onArmorTick(...)} of Forge's {@code IForgeItem}: a no-op default. */
     public static void noArmorTick(Item item, ItemStack stack, Level level, Player player) {}
 
-    /**
-     * {@code stack.onArmorTick(level, player)}: Forge's inventory ran it for the worn armour. APPROXIMATION: nothing here, the item's own override already
-     * runs every tick through the {@code inventoryTick} bridge, a second call from a mod's own hook would tick twice.
-     */
-    public static void stackArmorTick(ItemStack stack, Level level, Player player) {}
+    /** {@code item.onArmorTick(stack, level, player)} called by a mod: the item's own method (beside the tick the game gives worn armour, as in Forge). */
+    public static void itemArmorTick(Item item, ItemStack stack, Level level, Player player) {
+        InventoryTicks1201.onArmorTick(item, stack, level, player);
+    }
+
+    /** {@code stack.onArmorTick(level, player)}: that of its item. */
+    public static void stackArmorTick(ItemStack stack, Level level, Player player) {
+        InventoryTicks1201.onArmorTick(stack.getItem(), stack, level, player);
+    }
 
     /** {@code new Pack.Info(description, format, features)}: the pack is taken as compatible with this version (APPROXIMATION: the format is not compared). */
     public static net.minecraft.server.packs.repository.Pack.Metadata newPackInfo(net.minecraft.network.chat.Component description, int format,

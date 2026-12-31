@@ -27,6 +27,13 @@ public final class InventoryTicks1201 {
         }
     };
 
+    private static final ClassValue<Optional<Method>> ARMOR_TICK = new ClassValue<>() {
+        @Override
+        protected Optional<Method> computeValue(Class<?> type) {
+            return Optional.ofNullable(ShareTags1201.hosted(type, void.class, "onArmorTick", ItemStack.class, Level.class, Player.class));
+        }
+    };
+
     private InventoryTicks1201() {}
 
     public static void tick(Player player) {
@@ -40,12 +47,21 @@ public final class InventoryTicks1201 {
     /** {@code item.onInventoryTick(...)}: the item's own, else nothing. */
     public static void onInventoryTick(Item item, ItemStack stack, Level level, Player player, int slot, int selected) {
         Method own = OVERRIDE.get(item.getClass()).orElse(null);
-        if (own == null) return;
+        if (own != null) call(own, item, stack, level, player, slot, selected);
+    }
+
+    /** {@code item.onArmorTick(...)} called by a mod: the item's own, else nothing (Forge's default). */
+    static void onArmorTick(Item item, ItemStack stack, Level level, Player player) {
+        Method own = ARMOR_TICK.get(item.getClass()).orElse(null);
+        if (own != null) call(own, item, stack, level, player);
+    }
+
+    private static void call(Method own, Item item, Object... args) {
         try {
-            own.invoke(item, stack, level, player, slot, selected);
+            own.invoke(item, args);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             Throwable cause = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null ? e.getCause() : e;
-            if (FAILURES.getAndIncrement() < 5) LOG.warn("onInventoryTick of {} failed: {}", item.getClass().getName(), cause.toString());
+            if (FAILURES.getAndIncrement() < 5) LOG.warn("{} of {} failed: {}", own.getName(), item.getClass().getName(), cause.toString());
         }
     }
 

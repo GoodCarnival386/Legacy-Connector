@@ -186,7 +186,7 @@ public final class Entities1192 {
 
     private static void configure(ServerLevel level, @Nullable CompoundTag tag, @Nullable Component name, @Nullable Player player, Entity e) {
         if (name != null) e.setCustomName(name);
-        if (tag != null) EntityType.updateCustomEntityTag(level, player, e, CustomData.of(tag));
+        org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.updateCustomEntityTag(level, player, e, tag); // the stack's tag: its "EntityTag"
     }
 
     // ------------------------------------------------------------------ variant tables (static arrays until 1.19.3)

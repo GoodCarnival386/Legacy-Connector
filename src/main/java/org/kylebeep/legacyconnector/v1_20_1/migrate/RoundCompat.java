@@ -655,9 +655,15 @@ public final class RoundCompat {
         return color;
     }
 
-    /** {@code EntityType.updateCustomEntityTag(level, player, entity, tag)}: the tag is custom data now. */
+    /** {@code EntityType.updateCustomEntityTag(level, player, entity, tag)}: the stack's tag, of which only "EntityTag" is the entity's; that part is custom data now. */
     public static void updateCustomEntityTag(net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player, net.minecraft.world.entity.Entity entity, CompoundTag tag) {
-        net.minecraft.world.entity.EntityType.updateCustomEntityTag(level, player, entity, net.minecraft.world.item.component.CustomData.of(tag));
+        CompoundTag saved = entityTag(tag);
+        if (saved != null) net.minecraft.world.entity.EntityType.updateCustomEntityTag(level, player, entity, net.minecraft.world.item.component.CustomData.of(saved));
+    }
+
+    /** The entity's part of a stack's tag, null without one. */
+    static CompoundTag entityTag(CompoundTag tag) {
+        return tag != null && tag.contains("EntityTag", net.minecraft.nbt.Tag.TAG_COMPOUND) ? tag.getCompound("EntityTag") : null;
     }
 
     /** {@code GoalSelector.getRunningGoals()}. */
@@ -673,14 +679,31 @@ public final class RoundCompat {
         book.set(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS, stored.toImmutable());
     }
 
-    /** {@code SkullBlockEntity.updateGameprofile(profile, callback)}: fetched through the profile cache by id, answering the given profile when none is found. */
+    /**
+     * {@code SkullBlockEntity.updateGameprofile(profile, callback)}: looked up by its name, on the game's thread again when the answer is there; the given
+     * profile when it has no name, has its skin already, or nobody has that name.
+     */
     public static void updateGameprofile(com.mojang.authlib.GameProfile profile, java.util.function.Consumer<com.mojang.authlib.GameProfile> callback) {
-        if (profile == null || profile.getId() == null) {
+        updateGameprofile(profile, callback, net.minecraft.world.level.block.entity.SkullBlockEntity::fetchGameProfile,
+                net.minecraft.world.level.block.entity.SkullBlockEntity.CHECKED_MAIN_THREAD_EXECUTOR);
+    }
+
+    static void updateGameprofile(com.mojang.authlib.GameProfile profile, java.util.function.Consumer<com.mojang.authlib.GameProfile> callback,
+            java.util.function.Function<String, java.util.concurrent.CompletableFuture<java.util.Optional<com.mojang.authlib.GameProfile>>> byName,
+            java.util.concurrent.Executor gameThread) {
+        if (profile == null || net.minecraft.util.StringUtil.isNullOrEmpty(profile.getName()) || complete(profile) && profile.getProperties().containsKey("textures")) {
             callback.accept(profile);
             return;
         }
-        net.minecraft.world.level.block.entity.SkullBlockEntity.fetchGameProfile(profile.getId())
-                .thenAccept(found -> callback.accept(found.orElse(profile)));
+        var answer = byName.apply(profile.getName());
+        // answered at once: known, no possible name, or no world is running and there is no game thread to come back on
+        if (answer.isDone() && !answer.isCompletedExceptionally()) callback.accept(answer.join().orElse(profile));
+        else answer.exceptionally(e -> java.util.Optional.empty()).thenAcceptAsync(found -> callback.accept(found.orElse(profile)), gameThread);
+    }
+
+    /** {@code GameProfile.isComplete()}: an id and a name; the nil id stands for none ({@link Round6Compat#newGameProfile}). */
+    private static boolean complete(com.mojang.authlib.GameProfile profile) {
+        return profile.getId() != null && !profile.getId().equals(net.minecraft.Util.NIL_UUID) && !profile.getName().isBlank();
     }
 
     // ---- loot, spawning, capabilities, arrows ----

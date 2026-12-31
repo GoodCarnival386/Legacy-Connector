@@ -191,12 +191,26 @@ public final class OverrideHooks1201 {
 
     /** {@code super.canBeLeashed(player)} in a mod override: Minecraft's own answer (it must not dispatch back into the override). */
     public static boolean superCanBeLeashed(Mob mob, Player player) {
-        return !(mob instanceof Enemy);
+        if (mob instanceof net.minecraft.world.entity.animal.Dolphin || mob instanceof net.minecraft.world.entity.animal.axolotl.Axolotl) return true;
+        if (mob instanceof net.minecraft.world.entity.animal.WaterAnimal && !(mob instanceof net.minecraft.world.entity.animal.Squid)
+                || mob instanceof net.minecraft.world.entity.ambient.AmbientCreature || mob instanceof net.minecraft.world.entity.animal.Panda
+                || mob instanceof net.minecraft.world.entity.animal.Turtle || mob instanceof net.minecraft.world.entity.npc.AbstractVillager) {
+            return false;
+        }
+        if (mob.isLeashed()) return false;
+        if (mob instanceof net.minecraft.world.entity.animal.Wolf wolf) return !wolf.isAngry();
+        return !(mob instanceof Enemy) || mob instanceof net.minecraft.world.entity.TamableAnimal || mob instanceof net.minecraft.world.entity.monster.Zoglin
+                || mob instanceof net.minecraft.world.entity.monster.hoglin.Hoglin;
     }
 
-    /** {@code mob.canBeLeashed(player)} on a Minecraft type: the answer of the mob's own (possibly bridged) {@code canBeLeashed()}. */
+    /**
+     * {@code mob.canBeLeashed(player)} on a Minecraft type: a mod mob's own answer for that player, else that of {@code canBeLeashed()}, and not while it is on
+     * a lead (1.21.1 asks that apart); a dolphin and an axolotl did not look.
+     */
     public static boolean canBeLeashed(Mob mob, Player player) {
-        return mob.canBeLeashed();
+        if (mob instanceof LegacyLeashSource own) return own.canBeLeashed(player);
+        return mob.canBeLeashed() && (!mob.isLeashed() || mob instanceof net.minecraft.world.entity.animal.Dolphin
+                || mob instanceof net.minecraft.world.entity.animal.axolotl.Axolotl);
     }
 
 }
