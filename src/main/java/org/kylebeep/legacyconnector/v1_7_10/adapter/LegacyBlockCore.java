@@ -1932,9 +1932,12 @@ public final class LegacyBlockCore {
             VoxelShape met = askedByTrace(trace, pos);
             if (met != null) return met;
         }
-        if (trace == null && bound.selectedBox && level instanceof LevelAccessor acc) { // a mod's trace went by the bounds, not by the selection box
-            // IndustrialCraft 2's cables never set their block bounds (full blocks) and answer the selection box from their tile entity:
-            // 1.7.10 outlined and ray traced that box (collisionRayTrace aside), here it is the shape.
+        if (bound.selectedBox && !bound.ownRaycast && level instanceof LevelAccessor acc) {
+            VoxelShape met = tracedBounds(trace != null ? trace.world : world(acc), pos);
+            if (met != null) return met;
+        }
+        if (trace == null && bound.selectedBox && bound.ownRaycast && level instanceof LevelAccessor acc) {
+            // asked without a player, whose look the block's own trace answers above: the selection box, since such a block (a cable) may leave its bounds full
             synchronized (legacy) {
                 int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
                 try {
@@ -1942,8 +1945,6 @@ public final class LegacyBlockCore {
                     if (box != null) {
                         VoxelShape selected = Shapes.create(Math.max(0, box.minX - pos.getX()), Math.max(0, box.minY - pos.getY()), Math.max(0, box.minZ - pos.getZ()),
                                 Math.min(1, box.maxX - pos.getX()), Math.min(1, box.maxY - pos.getY()), Math.min(1, box.maxZ - pos.getZ()));
-                        // an empty selection box (Thaumcraft's aura nodes) is not drawn (see hidesOutline), but 1.7.10's ray traces (the player's
-                        // crosshair too, so a wand's right-click reaches the node) still hit the block's bounds
                         if (!selected.isEmpty()) return selected;
                     }
                 } catch (RuntimeException | LinkageError e) {
@@ -1974,6 +1975,46 @@ public final class LegacyBlockCore {
                 // tile entity; a full block is the safe answer there.
                 shapeFailure(e);
                 return Shapes.block();
+            } finally {
+                org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.leave(here);
+            }
+        }
+    }
+
+    /**
+     * What {@code Block.collisionRayTrace} met of a block with a selection box of its own: the bounds, never that box, which was only drawn. It was asked for
+     * the outline in every frame, and what it left in the bounds was there for the next trace, which first let the block set them for the position. Null when
+     * the block cannot be asked.
+     */
+    private VoxelShape tracedBounds(World world, BlockPos pos) {
+        synchronized (legacy) {
+            int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
+            try {
+                selectionBox(legacy, world, pos.getX(), pos.getY(), pos.getZ());
+                legacy.setBlockBoundsBasedOnState(world, pos.getX(), pos.getY(), pos.getZ());
+                return boundsShape();
+            } catch (RuntimeException | LinkageError e) {
+                shapeFailure(e);
+                return null;
+            } finally {
+                org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.leave(here);
+            }
+        }
+    }
+
+    /** The selection box relative to the block, however far it leaves the cell; null when there is none to see. */
+    private VoxelShape selectionShape(World world, BlockPos pos) {
+        synchronized (legacy) {
+            int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
+            try {
+                AxisAlignedBB box = selectionBox(legacy, world, pos.getX(), pos.getY(), pos.getZ());
+                if (box == null) return null;
+                double x1 = box.minX - pos.getX(), y1 = box.minY - pos.getY(), z1 = box.minZ - pos.getZ();
+                double x2 = box.maxX - pos.getX(), y2 = box.maxY - pos.getY(), z2 = box.maxZ - pos.getZ();
+                return reachable(x1, y1, z1, x2, y2, z2) ? Shapes.create(x1, y1, z1, x2, y2, z2) : null;
+            } catch (RuntimeException | LinkageError e) {
+                shapeFailure(e);
+                return null;
             } finally {
                 org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.leave(here);
             }
@@ -2091,7 +2132,10 @@ public final class LegacyBlockCore {
 
     /** See {@link org.kylebeep.legacyconnector.core.DrawnWhole}. */
     VoxelShape drawnWhole(Level level, BlockPos pos, Player player) {
-        if (!bound.ownRaycast || bound.selectedBox || legacy.getMaterial() == Material.air || legacy.getMaterial().isLiquid()) return null;
+        if (!bound.ownRaycast && !bound.selectedBox || legacy.getMaterial() == Material.air || legacy.getMaterial().isLiquid()) return null;
+        if (bound.selectedBox) {
+            return bound.ownRaycast ? null : org.kylebeep.legacyconnector.core.DrawnWhole.differing(selectionShape(world(level), pos), tracedBounds(world(level), pos));
+        }
         return org.kylebeep.legacyconnector.core.DrawnWhole.differing(targetedPart(level, pos, player, true), targetedPart(level, pos, player, false));
     }
 
@@ -2135,18 +2179,19 @@ public final class LegacyBlockCore {
                 && x2 <= 1 + SELECTION_REACH && y2 <= 1 + SELECTION_REACH && z2 <= 1 + SELECTION_REACH;
     }
 
-    /** True when the block's legacy selection box is empty: the shape stays targetable (ray traces use the bounds) but no outline is drawn. */
+    /** True when the block's legacy selection box is none or empty: the shape stays targetable (ray traces use the bounds) but no outline is drawn. */
     public boolean hidesOutline(BlockGetter level, BlockPos pos) {
         if (!bound.selectedBox || !(level instanceof LevelAccessor acc)) return false;
         synchronized (legacy) {
             int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
             try {
                 AxisAlignedBB box = selectionBox(legacy, world(acc), pos.getX(), pos.getY(), pos.getZ());
-                if (box != null && bound.ownRaycast && reachable(box.minX - pos.getX(), box.minY - pos.getY(), box.minZ - pos.getZ(),
-                        box.maxX - pos.getX(), box.maxY - pos.getY(), box.maxZ - pos.getZ())) return false; // the target itself, see wholeSelection
-                return box != null && (box.maxX - pos.getX() <= 0 || box.maxY - pos.getY() <= 0 || box.maxZ - pos.getZ() <= 0
+                if (box == null) return !bound.ownRaycast;
+                if (reachable(box.minX - pos.getX(), box.minY - pos.getY(), box.minZ - pos.getZ(),
+                        box.maxX - pos.getX(), box.maxY - pos.getY(), box.maxZ - pos.getZ())) return false; // drawn: the target itself (wholeSelection) or drawnWhole
+                return box.maxX - pos.getX() <= 0 || box.maxY - pos.getY() <= 0 || box.maxZ - pos.getZ() <= 0
                         || box.minX - pos.getX() >= 1 || box.minY - pos.getY() >= 1 || box.minZ - pos.getZ() >= 1
-                        || box.maxX <= box.minX || box.maxY <= box.minY || box.maxZ <= box.minZ);
+                        || box.maxX <= box.minX || box.maxY <= box.minY || box.maxZ <= box.minZ;
             } catch (RuntimeException | LinkageError e) {
                 LegacyCall.failed("hidesOutline", legacy, e, null);
                 return false;
@@ -2187,13 +2232,13 @@ public final class LegacyBlockCore {
 
     @HostOverride
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter getter, BlockPos pos, CollisionContext context) {
-        if (bound.ownRaycast && org.kylebeep.legacyconnector.core.TraceContext.flies(context) && getter instanceof Level flown
+        if ((bound.ownRaycast || bound.selectedBox) && org.kylebeep.legacyconnector.core.TraceContext.flies(context) && getter instanceof Level flown
                 && legacy.getMaterial() != Material.air && !legacy.getMaterial().isLiquid()) {
             Entity flying = ((net.minecraft.world.phys.shapes.EntityCollisionContext) context).getEntity();
             // only the arrow left out blocks without a collision box (EntityArrow asked func_147447_a so, EntityThrowable and EntityFireball asked for every block)
             if (flying instanceof net.minecraft.world.entity.projectile.AbstractArrow
                     && (!bound.hasCollision || bound.customCollisionBox && !hasBox(world(flown), pos))) return Shapes.empty();
-            VoxelShape met = metInFlight(flown, pos, flying);
+            VoxelShape met = bound.ownRaycast ? metInFlight(flown, pos, flying) : tracedBounds(world(flown), pos);
             if (met != null) return met;
         }
         if (!bound.hasCollision) return Shapes.empty();

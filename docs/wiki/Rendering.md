@@ -589,6 +589,8 @@ successor). Not tested in a game client.
 
 A block with its own `collisionRayTrace` and a `getSelectedBoundingBoxFromPool` that leaves its cell (a hatch of 2x3x2 cells answers one 2x2
 lid from each) is hit and outlined by that whole box where the look meets it, as in 1.7.10 (`LegacyBlockCore.wholeSelection`).
+Without a trace of its own a block is clicked and shot by its bounds (`Block.collisionRayTrace`), and `getSelectedBoundingBoxFromPool` is only drawn: larger,
+smaller or beside the cell, or nothing for an empty box (`LegacyBlockCore.tracedBounds`, `core/DrawnWhole`).
 
 ## 1.12.2 chat screens, toast stacks and the server ping (client)
 

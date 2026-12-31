@@ -3,6 +3,8 @@
 # Expected values are the original's, worked out from 1.7.10's EntityBoat, EntityFishHook, EntityItem and EntityLivingBase and the mod's own block.
 # FLOAT lines tick the entity by hand on the server thread, one game tick each, so their numbers do not depend on the speed of the computer.
 mods: 1.7.10 buildcraft-7.1.23
+mods: 1.7.10 TConstruct-1.7.10-1.8.8
+mods: 1.7.10 Mantle-1.7.10-0.3.2b
 mods: 1.12.2 Cuisine-0.5.22-build929
 mods: 1.12.2 Kiwi-1.12.2-0.5.3.32
 world: minecraft:flat
@@ -79,3 +81,14 @@ shot mw-under
 cmd /gamemode creative
 cmd /tp @s 13.5 100 -3.5 0 35
 wait 10
+# a pattern chest is clicked by its bounds, the whole cube, and outlined by its selection box, 7/8 high (Block.collisionRayTrace, RenderGlobal.drawSelectionBox)
+js lcOn(function(l){var w=lcOW.mcc$wrap(l);for(var x=-13;x<-6;x++)for(var z=-4;z<4;z++)w.setBlock(x,98,z,lcOB.stone,0,2);w.setBlock(-10,99,0,lcOB.stone,0,2);w.setBlock(-10,100,0,Java.type("tconstruct.tools.TinkerTools").toolStationWood,5,2);return "chest";})
+slot 7
+cmd /tp @s -9.5 99 -1.5 0 -12
+wait 40
+expect ^LOOK cell=-10,100,0 outline=0.875 bounds=1$ :: lcMc(function(){var h=mc.hitResult,p=new lcP(-10,100,0),st=mc.level.getBlockState(p),d=st.getBlock().mcc$drawnWhole(mc.level,p,mc.player);return "LOOK cell="+(h!=null&&(""+h.getType())=="BLOCK"?h.getBlockPos().toShortString().replace(/ /g,""):"none")+" outline="+(d==null?"as clicked":d.bounds().maxY)+" bounds="+st.getShape(mc.level,p).bounds().maxY;})
+shot mw-chest-outline
+use
+wait 20
+expect ^OPENS true$ :: lcMc(function(){return "OPENS "+(mc.screen!=null);})
+shot mw-chest-open
