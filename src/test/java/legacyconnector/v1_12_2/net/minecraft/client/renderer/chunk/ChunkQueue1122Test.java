@@ -199,6 +199,33 @@ class ChunkQueue1122Test {
         }
     }
 
+    /** 1.12: one round takes one waiting build and really builds that chunk. */
+    @Test
+    void oneRoundRebuildsTheFirstWaitingChunkOnly() throws Exception {
+        try (RunningGame game = new RunningGame()) {
+            var item = Allocated.of(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem.class);
+            var viewer = Allocated.standingFor(item, net.minecraft.core.BlockPos.ZERO);
+            Allocated.set(viewer, net.minecraft.world.entity.Entity.class, "position", new net.minecraft.world.phys.Vec3(3.0, 64.0, 5.0));
+            item.mcc$entity = viewer;
+            legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$set$renderViewEntity(null, item);
+            int[] builds = new int[2];
+            ChunkRenderDispatcher dispatcher = new ChunkRenderDispatcher();
+            for (int i = 0; i < 2; i++) {
+                int at = i;
+                dispatcher.mcc$queue().add(new ChunkCompileTaskGenerator(new RenderChunk(null, null, i) {
+                    @Override
+                    public void rebuildChunk(float x, float y, float z, ChunkCompileTaskGenerator generator) {
+                        builds[at]++;
+                        generator.setCompiledChunk(new CompiledChunk());
+                    }
+                }, ChunkCompileTaskGenerator.Type.REBUILD_CHUNK, i)); // the distance: the nearer one is first
+            }
+            dispatcher.runChunkUploads(0L);
+            assertEquals(1, builds[0]);
+            assertEquals(0, builds[1]);
+        }
+    }
+
     @Test
     void aSecondSortRequestIsLeftToTheWaitingOne() throws Exception {
         try (RunningGame game = new RunningGame()) {

@@ -52,8 +52,11 @@ class WorldRendererState1122Test {
             Allocated.set(game.minecraft, net.minecraft.client.Minecraft.class, "levelRenderer", level);
             Minecraft client = Allocated.of(Minecraft.class);
             Allocated.set(level, net.minecraft.client.renderer.LevelRenderer.class, "ticks", 41);
-            assertEquals(41, Minecraft.mcc$get$renderGlobal(client).cloudTickCounter);
+            RenderGlobal held = Minecraft.mcc$get$renderGlobal(client);
+            assertEquals(41, held.cloudTickCounter);
             Allocated.set(level, net.minecraft.client.renderer.LevelRenderer.class, "ticks", 57);
+            RenderGlobal.mcc$countClouds(); // what the client tick runs
+            assertEquals(57, held.cloudTickCounter, "a mod that kept the object sees the ticks go on");
             assertEquals(57, Minecraft.mcc$get$renderGlobal(client).cloudTickCounter);
         } finally {
             field.set(null, before);
@@ -105,6 +108,7 @@ class WorldRendererState1122Test {
             GlStateManager.disableBlend();
             GlStateManager.disableAlpha();
             GlStateManager.color(0.0F, 0.0F, 0.0F, 1.0F);
+            GlStateManager.tryBlendFuncSeparate(770, 771, 771, 770); // not the values a state starts with
             assertTrue(pose.clear());
             global.preRenderDamagedBlocks();
             try {
