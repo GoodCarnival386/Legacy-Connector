@@ -1,6 +1,7 @@
 # Botania r1.8-249 (1.7.10) with Sodium: 1.7.10 classes that redraw their icon each tick (InterpolatedIcon). Sodium leaves out the animations of textures nobody draws; these
 # icons were sent to the graphics card every tick all the same. The atlas is read back: an icon nobody draws stands still there, one in the world or in a slot moves.
 # An icon that comes into view has the picture of now before it is drawn: marked as Sodium marks it, it changes with no tick between.
+# Sodium marks none of the quads it can't write itself: drawn into a buffer of somebody else (as a legacy item in a slot is), the icon has to move too.
 # Without Sodium every icon moves all the time, as in 1.7.10: run it with Sodium.
 mods: 1.7.10 Botania+r1.8-249
 mods: 1.7.10 Baubles
@@ -40,10 +41,19 @@ wait 60
 js lcOld=lcHash(); "read"
 wait 37
 expect ^0 move$ :: lcMoved().length+" move"
-cmd /give @s botania:shimmerrock
+cmd /item replace entity @s hotbar.4 with botania:shimmerrock
 wait 60
 js lcOld=lcHash(); "read"
 wait 37
 expect ^the slot moves: botania:[a-z0-9_/]*shimmerrock[a-z0-9_/]*$ :: "the slot moves: "+lcMoved().join(" ")
 shot own-sprites-slot
+cmd /clear @s
+wait 60
+js lcVC=lcT("com.mojang.blaze3d.vertex.VertexConsumer"); lcV=new lcVC({addVertex:function(){return lcV;},setColor:function(){return lcV;},setUv:function(){return lcV;},setUv1:function(){return lcV;},setUv2:function(){return lcV;},setNormal:function(){return lcV;}}); lcBl=lcT("net.minecraft.core.registries.BuiltInRegistries").BLOCK.get(lcT("net.minecraft.resources.ResourceLocation").parse("botania:shimmerrock")).defaultBlockState(); lcMo=mc.getBlockRenderer().getBlockModel(lcBl); lcPo=new (lcT("com.mojang.blaze3d.vertex.PoseStack"))(); "buffer"
+js lcOld=lcHash(); mc.getBlockRenderer().getModelRenderer().renderModel(lcPo.last(),lcV,lcBl,lcMo,1,1,1,0,0,lcT("net.neoforged.neoforge.client.model.data.ModelData").EMPTY,null); lcNow=lcMoved().join(" "); "drawn"
+expect ^block in a foreign buffer: botania:[a-z0-9_/]*shimmerrock[a-z0-9_/]*$ :: "block in a foreign buffer: "+lcNow
+wait 40
+js lcOld=lcHash(); mc.getItemRenderer().renderModelLists(lcMo,new (lcT("net.minecraft.world.item.ItemStack"))(lcBl.getBlock()),0,0,lcPo,lcV); lcNow=lcMoved().join(" "); "drawn"
+expect ^item in a foreign buffer: botania:[a-z0-9_/]*shimmerrock[a-z0-9_/]*$ :: "item in a foreign buffer: "+lcNow
+wait 40
 logabsent failed to redraw itself

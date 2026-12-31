@@ -36,11 +36,15 @@ public class ModuleRegistrar implements IWailaRegistrar, IWailaConfigHandler {
     public final List<Registration<IWailaEntityProvider>> entityTail = new ArrayList<>();
     public final List<Registration<IWailaEntityProvider>> entityNbt = new ArrayList<>();
     private final Map<String, IWailaTooltipRenderer> renderers = new HashMap<>();
+    private final Map<Class<?>, List<IWailaBlockDecorator>> decorators = new java.util.LinkedHashMap<>();
+    private Runnable whenDecorated;
     private legacyconnector.v1_12_2.mcp.mobius.waila.api.IWailaCommonAccessor looking;
     private final Map<String, Boolean> config = new HashMap<>();
     private final Map<String, HashMap<String, String>> modules = new HashMap<>();
 
-    protected ModuleRegistrar() {}
+    protected ModuleRegistrar() {
+        config.put("general.showstates", false); // of Waila's own switches the only one that begins off
+    }
 
     public boolean isEmpty() {
         return stack.isEmpty() && head.isEmpty() && body.isEmpty() && tail.isEmpty() && entityHead.isEmpty() && entityBody.isEmpty()
@@ -146,8 +150,30 @@ public class ModuleRegistrar implements IWailaRegistrar, IWailaConfigHandler {
     }
 
     @Override
-    public void registerDecorator(IWailaBlockDecorator decorator, Class<?> block) {
-        // Jade has no block decoration hook
+    public synchronized void registerDecorator(IWailaBlockDecorator decorator, Class<?> block) {
+        if (decorator == null || block == null) return;
+        var of = decorators.computeIfAbsent(block, k -> new ArrayList<>());
+        if (of.contains(decorator)) return;
+        of.add(decorator);
+        if (whenDecorated != null) {
+            whenDecorated.run();
+            whenDecorated = null;
+        }
+    }
+
+    /** Runs {@code start} now if a decorator is registered, else with the first one: without any, nothing is drawn or asked each frame. */
+    public synchronized void mcc$whenDecorated(Runnable start) {
+        if (decorators.isEmpty()) whenDecorated = start;
+        else start.run();
+    }
+
+    /** The decorators of a block in Waila's order: by class as first registered, any class or interface the block is an instance of. */
+    public synchronized List<IWailaBlockDecorator> mcc$decorators(Object block) {
+        List<IWailaBlockDecorator> found = new ArrayList<>();
+        decorators.forEach((target, of) -> {
+            if (target.isInstance(block)) found.addAll(of);
+        });
+        return found;
     }
 
     @Override

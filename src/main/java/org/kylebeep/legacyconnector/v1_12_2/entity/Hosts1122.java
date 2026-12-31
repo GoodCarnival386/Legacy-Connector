@@ -140,7 +140,7 @@ public final class Hosts1122 {
             id = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), second);
         }
         EntityType.Builder<?> builder = builder(kind, categoryOf(cls))
-                .clientTrackingRange(Math.max(4, (entry.trackingRange + 15) / 16))
+                .clientTrackingRange(org.kylebeep.legacyconnector.core.host.TrackingRange.chunks(entry.trackingRange))
                 .updateInterval(Math.max(1, entry.updateFrequency))
                 .setShouldReceiveVelocityUpdates(entry.sendsVelocityUpdates);
         if (kindOf(cls) != Kind.ENTITY && isFireImmune(cls)) builder.fireImmune();
@@ -462,7 +462,7 @@ public final class Hosts1122 {
         return i == null ? null : i.legacyClass();
     }
 
-    static boolean isFallback(EntityType<?> type) {
+    public static boolean isFallback(EntityType<?> type) {
         return FALLBACK.containsValue(type);
     }
 
@@ -646,6 +646,11 @@ public final class Hosts1122 {
                 @Override
                 public boolean pickable() {
                     return part.canBeCollidedWith();
+                }
+
+                @Override
+                public float border() {
+                    return part.getCollisionBorderSize();
                 }
 
                 @Override

@@ -50,7 +50,7 @@ public final class DataContainment1201 {
     /** Packs translated mods added themselves ({@link #ownPack}). */
     private static final Set<String> OWN_PACKS = ConcurrentHashMap.newKeySet();
     /** The error map of the last failed registry load, as logged by {@code RegistryDataLoader.logErrors}. */
-    public static final ThreadLocal<Map<ResourceKey<?>, Exception>> LAST_ERRORS = new ThreadLocal<>();
+    public static final ThreadLocal<Map<ResourceKey<?>, Exception>> LAST_ERRORS = new org.kylebeep.legacyconnector.core.WorldLocal<>(null, true);
 
     private DataContainment1201() {}
 
@@ -258,7 +258,7 @@ public final class DataContainment1201 {
                     }
                     for (String id : optionalElementIds(text)) {
                         ResourceLocation loc = ResourceLocation.tryParse(id);
-                        if (loc == null || registry.containsKey(loc)) continue;
+                        if (loc == null || org.kylebeep.legacyconnector.core.host.HostRegistries.has(registry, loc)) continue;
                         String subject = "tags/" + rd.key().location().getPath() + "/" + tag + " -> " + id;
                         if (!COUNTED_OPTIONAL.add(subject)) continue;
                         LegacyProblems.record(LegacyProblems.Kind.DROPPED_DATA, tag.getNamespace(), subject,

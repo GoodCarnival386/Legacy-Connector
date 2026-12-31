@@ -24,6 +24,7 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldClient1122;
  */
 public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManagerReloadListener,
         legacyconnector.v1_12_2.net.minecraft.world.IWorldEventListener {
+    private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger();
     private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation MOON_PHASES_TEXTURES =
             new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/environment/moon_phases.png");
     private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation SUN_TEXTURES =
@@ -51,6 +52,8 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     private final legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.VertexFormat vertexBufferFormat =
             new legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.VertexFormat();
     private boolean vboEnabled;
+    /** What makes the render chunks of {@link #viewFrustum}; one a mod puts here is asked for the whole grid ({@link #mcc$gridOfFactory}). */
+    private legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.IRenderChunkFactory renderChunkFactory = new legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.VboChunkFactory();
     /** The renderer's age in ticks (cloud drift, animated skies). Brought up to date whenever the game's renderer is fetched, so reflective reads see it too. */
     public int cloudTickCounter;
 
@@ -265,6 +268,17 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     public void setWorldAndLoadRenderers(legacyconnector.v1_12_2.net.minecraft.client.multiplayer.WorldClient worldClientIn) {
         if (this == instance) return;
         mcc$boundWorld = worldClientIn;
+        if (worldClientIn != null) {
+            // loadRenderers made a new one when the old was gone with the last world
+            if (renderDispatcher == null) renderDispatcher = new legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.ChunkRenderDispatcher();
+            return;
+        }
+        chunksToUpdate.clear();
+        renderInfos.clear();
+        if (viewFrustum != null) viewFrustum.deleteGlResources();
+        viewFrustum = null;
+        if (renderDispatcher != null) renderDispatcher.stopWorkerThreads();
+        renderDispatcher = null;
     }
 
     /** Tile entities drawn outside their chunks (the modern renderer tracks block entities itself). */
@@ -306,7 +320,44 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
         for (int i = 0; i < icons.length; i++) icons[i] = map.getAtlasSprite("minecraft:blocks/destroy_stage_" + i);
     }
 
+    /**
+     * Draws the cracks of the blocks being broken where the caller is drawing, relative to {@code entityIn}. The game draws them in its own view itself; a
+     * mod calls this for a view of its own.
+     */
     public void drawBlockDamageTexture(Tessellator tessellatorIn, BufferBuilder bufferBuilderIn, Entity entityIn, float partialTicks) {
+        double lastX = Entity.mcc$get$lastTickPosX(entityIn), lastY = Entity.mcc$get$lastTickPosY(entityIn), lastZ = Entity.mcc$get$lastTickPosZ(entityIn);
+        double x = lastX + (Entity.mcc$get$posX(entityIn) - lastX) * partialTicks;
+        double y = lastY + (Entity.mcc$get$posY(entityIn) - lastY) * partialTicks;
+        double z = lastZ + (Entity.mcc$get$posZ(entityIn) - lastZ) * partialTicks;
+        if (damagedBlocks.isEmpty()) return;
+        var world = mcc$get$world(this);
+        if (world == null) return;
+        renderEngine.bindTexture(legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureMap.LOCATION_BLOCKS_TEXTURE);
+        preRenderDamagedBlocks();
+        bufferBuilderIn.begin(7, DefaultVertexFormats.BLOCK);
+        bufferBuilderIn.setTranslation(-x, -y, -z);
+        bufferBuilderIn.noColor();
+        var icons = mcc$get$destroyBlockIcons(this);
+        for (DestroyBlockProgress cracks : damagedBlocks.values()) {
+            BlockPos pos = cracks.getPosition();
+            var block = world.getBlockState(pos).getBlock();
+            var tile = world.getTileEntity(pos);
+            boolean drawnByTile = block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockChest
+                    || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockEnderChest
+                    || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockSign
+                    || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockSkull;
+            if (!drawnByTile) drawnByTile = tile != null && tile.canRenderBreaking();
+            double dx = pos.getX() - x, dy = pos.getY() - y, dz = pos.getZ() - z;
+            // 1.12 dropped an entry over 32 blocks away here; the entries are the game's, which drops its own
+            if (drawnByTile || dx * dx + dy * dy + dz * dz > 1024.0D) continue;
+            IBlockState state = world.getBlockState(pos);
+            if (state.getMaterial() != legacyconnector.v1_12_2.net.minecraft.block.material.Material.AIR) {
+                mc.getBlockRendererDispatcher().renderBlockDamage(state, pos, icons[cracks.getPartialBlockDamage()], world);
+            }
+        }
+        tessellatorIn.draw();
+        bufferBuilderIn.setTranslation(0.0D, 0.0D, 0.0D);
+        postRenderDamagedBlocks();
     }
 
     public boolean hasCloudFog(double x, double y, double z, float partialTicks) {
@@ -318,14 +369,57 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
         if (instance == null) {
             RenderGlobal created = new RenderGlobal(Minecraft.getMinecraft());
             ViewFrustum frustum = new ViewFrustum(null, net.minecraft.client.Minecraft.getInstance().options.getEffectiveRenderDistance(), created, null);
-            created.viewFrustum = frustum;
+            created.viewFrustum = created.mcc$gameGrid = frustum;
             // 1.12 passed every block change through the frustum: mods that hook it mark render chunks of their own
-            org.kylebeep.legacyconnector.client.SecondWorldView.addSectionDirtyListener(frustum::mcc$gameMarked);
+            org.kylebeep.legacyconnector.client.SecondWorldView.addSectionDirtyListener((x, y, z, now) -> {
+                ViewFrustum grid = created.viewFrustum;
+                (grid == null ? frustum : grid).mcc$gameMarked(x, y, z, now);
+            });
             instance = created;
         }
-        var renderer = net.minecraft.client.Minecraft.getInstance().levelRenderer;
-        if (renderer != null) instance.cloudTickCounter = renderer.getTicks();
+        mcc$countClouds();
         return instance;
+    }
+
+    /** Every client tick, as 1.12 counted: a mod may keep the object and read the field from it. */
+    public static void mcc$countClouds() {
+        RenderGlobal global = instance;
+        var renderer = global == null ? null : net.minecraft.client.Minecraft.getInstance().levelRenderer;
+        if (renderer != null) global.cloudTickCounter = renderer.getTicks();
+        if (global != null && (global.mcc$madeBy != null || !ViewFrustum.mcc$gamesOwn(global.renderChunkFactory))) global.mcc$followFactory();
+    }
+
+    /** The game's grid ({@link ViewFrustum}: a view of its sections); {@link #viewFrustum} is another one while a mod's factory makes the chunks. */
+    private ViewFrustum mcc$gameGrid;
+    /** The factory that made the grid in use, null for the game's grid. */
+    private legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.IRenderChunkFactory mcc$madeBy;
+    private int mcc$madeDistance;
+    private World mcc$madeWorld;
+
+    /** With a mod's factory in place: 1.12.2 loaded its renderers anew for each world and view distance; between them the grid follows the viewer. */
+    private void mcc$followFactory() {
+        World world = Minecraft.mcc$get$world(mc);
+        if (world == null) return;
+        int distance = net.minecraft.client.Minecraft.getInstance().options.getEffectiveRenderDistance();
+        if (mcc$madeBy != renderChunkFactory && (mcc$madeBy != null || !ViewFrustum.mcc$gamesOwn(renderChunkFactory))
+                || mcc$madeBy != null && (mcc$madeDistance != distance || mcc$madeWorld != world)) mcc$gridOfFactory(world, distance);
+        Entity viewer = mc.getRenderViewEntity();
+        if (mcc$madeBy != null && viewer != null && viewFrustum != null) viewFrustum.updateChunkPositions(Entity.mcc$get$posX(viewer), Entity.mcc$get$posZ(viewer));
+    }
+
+    /**
+     * The grid as 1.12.2's loadRenderers made it: every render chunk from the factory a mod put in {@link #renderChunkFactory}, each at its place. The
+     * terrain itself is still built by the game's section compiler (or Sodium's), which knows no such chunk: a chunk class that builds its place
+     * in another way is asked when legacy code compiles it ({@link legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.RenderChunk#mcc$compilesItself}), not for the game's picture.
+     */
+    void mcc$gridOfFactory(World world, int distance) {
+        boolean game = ViewFrustum.mcc$gamesOwn(renderChunkFactory);
+        if (game && mcc$madeBy == null) return;
+        if (mcc$madeBy != null && viewFrustum != null) viewFrustum.deleteGlResources();
+        mcc$madeBy = game ? null : renderChunkFactory;
+        mcc$madeDistance = distance;
+        mcc$madeWorld = world;
+        viewFrustum = game ? mcc$gameGrid : new ViewFrustum(world, distance, this, renderChunkFactory);
     }
 
     @Override
@@ -335,7 +429,13 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     /** Rebuilds every chunk (the modern renderer's allChanged). */
     public void loadRenderers() {
         var mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.level != null) org.kylebeep.legacyconnector.client.RendererReload.request();
+        if (mc.level == null) return;
+        if (mcc$madeBy != null || !ViewFrustum.mcc$gamesOwn(renderChunkFactory)) {
+            World world = Minecraft.mcc$get$world(this.mc);
+            if (world != null) mcc$gridOfFactory(world, mc.options.getEffectiveRenderDistance());
+            mcc$followFactory();
+        }
+        org.kylebeep.legacyconnector.client.RendererReload.request();
     }
 
     public void setDisplayListEntitiesDirty() {
@@ -630,6 +730,20 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation CLOUDS_TEXTURES =
             new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/environment/clouds.png");
 
+    /** Where the render view entity is between its last two ticks, or null without one. */
+    static double[] mcc$viewPosition(float partialTicks) {
+        var game = net.minecraft.client.Minecraft.getInstance();
+        var entity = game == null ? null : game.getCameraEntity();
+        return entity == null ? null : new double[] {net.minecraft.util.Mth.lerp(partialTicks, entity.xOld, entity.getX()),
+                net.minecraft.util.Mth.lerp(partialTicks, entity.yOld, entity.getY()), net.minecraft.util.Mth.lerp(partialTicks, entity.zOld, entity.getZ())};
+    }
+
+    /** The form of 1.8.9 to 1.10.2, which looked up the view entity's position itself. */
+    public void renderClouds(float partialTicks, int pass) {
+        double[] at = mcc$viewPosition(partialTicks);
+        if (at != null) renderClouds(partialTicks, pass, at[0], at[1], at[2]);
+    }
+
     /**
      * 1.12.2's clouds, drawn where the caller is drawing. The game's own are the modern level renderer's, so only a mod asks for these: for a sky of its
      * own seen through something. Like there, a dimension with a cloud renderer gets that one's and one that is no surface world none. {@code pass}: 2, or
@@ -817,7 +931,7 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
                 GlStateManager.DestFactor.ZERO);
         GlStateManager.enableBlend();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 0.5F);
-        GlStateManager.doPolygonOffset(-3.0F, -3.0F);
+        GlStateManager.doPolygonOffset(-1.0F, -10.0F);
         GlStateManager.enablePolygonOffset();
         GlStateManager.alphaFunc(516, 0.1F);
         GlStateManager.enableAlpha();

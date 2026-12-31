@@ -397,6 +397,8 @@ public final class LegacyVertices {
         // corners without a colour of their own take the current one (applied as they are written, see RenderContext.color)
         st.drawColor = RenderContext.argbQuiet(st) & 0xFFFFFFFFL;
         st.drawColorSet = true;
+        // a kept draw holds no lightmap coordinates of its own unless it was given them: GL's current ones at the call apply, as the colour does
+        st.drawLight = s.kept ? RenderContext.vertexLight(st) : -1;
         st.inDraw = true;
         st.shadowCache = 0;
         st.lineBuffer = null;
@@ -422,6 +424,7 @@ public final class LegacyVertices {
             st.lineBuffer = null;
             st.drawBuffer = null;
             st.drawColorSet = false;
+            st.drawLight = -1;
             st.cornerNormals = false;
             st.provoking = 3;
         }
@@ -441,8 +444,17 @@ public final class LegacyVertices {
         boolean gui = RenderContext.gui(st) != null;
         st.flatGuiQuad = !s.hasNormal && gui;
         st.noOwnNormal = !s.hasNormal;
+        st.ownNormal = s.hasNormal;
         try {
             for (int q = 0, n = corners.length / 4; q < n; q++) {
+                if (hasRawNormal(corners[q * 4]) && !st.itemBrightness.isEmpty()) {
+                    // lit by what the mod wrote, as at the first emit
+                    emitFilled(st, s, corners[q * 4], corners[q * 4 + 1], corners[q * 4 + 2], corners[q * 4 + 3]);
+                    st.flatGuiQuad = !s.hasNormal && gui;
+                    st.noOwnNormal = !s.hasNormal;
+                    st.ownNormal = s.hasNormal;
+                    continue;
+                }
                 float fx, fy, fz;
                 if (!s.hasNormal && gui) {
                     // see emitFilled: GL's default current normal, facing the viewer
@@ -465,6 +477,7 @@ public final class LegacyVertices {
         } finally {
             st.flatGuiQuad = false;
             st.noOwnNormal = false;
+            st.ownNormal = false;
         }
     }
 
@@ -774,6 +787,8 @@ public final class LegacyVertices {
             fx = (byte) p / 127.0F;
             fy = (byte) (p >> 8) / 127.0F;
             fz = (byte) (p >> 16) / 127.0F;
+            // the slot's GL_RESCALE_NORMAL only undoes the matrix: a normal written half as long is lit half as much
+            if (!st.normalizeNormals) st.normalLength = (float) Math.sqrt(fx * fx + fy * fy + fz * fz);
         } else if (!st.itemBrightness.isEmpty() && hasRawNormal(a)) {
             // Such an item is lit evenly and fully (1.7.10 had its lights relative to the item there): as a block's top face here,
             // not each face by its own direction, which left the cover darker than its block (#293)
@@ -810,11 +825,14 @@ public final class LegacyVertices {
         st.flatGuiQuad = !s.hasNormal() && gui;
         // not the items lit as a block's top face above: they keep that normal
         st.noOwnNormal = !s.hasNormal() && own == null && !hasRawNormal(a);
+        st.ownNormal = s.hasNormal();
         try {
             RenderContext.quad(st, a, b, c, d, fx, fy, fz);
         } finally {
             st.flatGuiQuad = false;
             st.noOwnNormal = false;
+            st.ownNormal = false;
+            st.normalLength = 1.0F;
         }
     }
 }

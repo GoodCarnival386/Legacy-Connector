@@ -25,16 +25,24 @@ public final class Allocated {
         long at = unsafe.objectFieldOffset(declared);
         if (declared.getType() == int.class) unsafe.putInt(object, at, (Integer) value);
         else if (declared.getType() == boolean.class) unsafe.putBoolean(object, at, (Boolean) value);
-        else if (declared.getType().isPrimitive()) throw new IllegalArgumentException(declared + ": only int and boolean");
+        else if (declared.getType() == float.class) unsafe.putFloat(object, at, (Float) value);
+        else if (declared.getType().isPrimitive()) throw new IllegalArgumentException(declared + ": only int, float and boolean");
         else unsafe.putObject(object, at, value);
+    }
+
+    /** The hit box of a multi-part entity that asks {@code face}. */
+    public static org.kylebeep.legacyconnector.core.host.LegacyPartEntity part(org.kylebeep.legacyconnector.core.host.LegacyPartEntity.Face face)
+            throws ReflectiveOperationException {
+        var part = of(org.kylebeep.legacyconnector.core.host.LegacyPartEntity.class);
+        set(part, org.kylebeep.legacyconnector.core.host.LegacyPartEntity.class, "face", face);
+        return part;
     }
 
     /** A modern entity standing at the block whose legacy view is {@code legacy}, whichever version that is. */
     public static net.minecraft.world.entity.Entity standingFor(Object legacy, net.minecraft.core.BlockPos at) throws ReflectiveOperationException {
-        var part = of(org.kylebeep.legacyconnector.core.host.LegacyPartEntity.class);
         var face = (org.kylebeep.legacyconnector.core.host.LegacyPartEntity.Face) java.lang.reflect.Proxy.newProxyInstance(Allocated.class.getClassLoader(),
                 new Class<?>[] {org.kylebeep.legacyconnector.core.host.LegacyPartEntity.Face.class}, (p, m, a) -> m.getName().equals("legacy") ? legacy : null);
-        set(part, org.kylebeep.legacyconnector.core.host.LegacyPartEntity.class, "face", face);
+        var part = part(face);
         set(part, net.minecraft.world.entity.Entity.class, "blockPosition", at);
         return part;
     }

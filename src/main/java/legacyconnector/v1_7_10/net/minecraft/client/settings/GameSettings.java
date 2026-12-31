@@ -773,7 +773,7 @@ public class GameSettings {
         try {
             return new KeyBinding(get.apply(net.minecraft.client.Minecraft.getInstance().options));
         } catch (RuntimeException | LinkageError e) {
-            return new KeyBinding(name, 0, "key.categories.misc");
+            return KeyBinding.mcc$gameKey(name);
         }
     }
 
@@ -912,8 +912,8 @@ public class GameSettings {
      */
     public void loadOptions() {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc != null && (!mc.isSameThread() || mc.getGpuWarnlistManager() == null || mc.getSoundManager() == null)) mc.tell(() -> modern().load());
-        else modern().load();
+        if (mc != null && (!mc.isSameThread() || mc.getGpuWarnlistManager() == null || mc.getSoundManager() == null)) mc.tell(() -> org.kylebeep.legacyconnector.core.client.OptionsFile.load(modern()));
+        else org.kylebeep.legacyconnector.core.client.OptionsFile.load(modern());
     }
 
     public boolean shouldRenderClouds() {

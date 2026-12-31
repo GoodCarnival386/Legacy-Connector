@@ -30,6 +30,10 @@ public abstract class RendererLivingEntity extends Render {
         this.renderPassModel = model;
     }
 
+    public ModelBase mcc$renderPassModel() {
+        return renderPassModel;
+    }
+
     @Override
     public void doRender(Entity entity, double x, double y, double z, float yaw, float partialTicks) {
         doRender((EntityLivingBase) entity, x, y, z, yaw, partialTicks);
@@ -39,7 +43,11 @@ public abstract class RendererLivingEntity extends Render {
         var start = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.LIVING_RENDER_START;
         if (start.active()) start.fire(this, entity, x, y, z, yaw, partialTicks);
         LivingEntity m = entity.mcc$entity instanceof LivingEntity l ? l : null;
-        if (m == null) return;
+        if (m == null) {
+            // made without a world, only to be drawn: what this renderer would show is what the game's shows
+            if (entity.mcc$entity == null && mcc$stock()) RenderModernEntity.INSTANCE.doRender(entity, x, y, z, yaw, partialTicks);
+            return;
+        }
         if (mcc$postsLivingEvents()) mcc$betweenLivingEvents(this, entity, x, y, z, () -> mcc$drawLiving(entity, m, x, y, z, partialTicks));
         else mcc$drawLiving(entity, m, x, y, z, partialTicks);
     }
@@ -88,6 +96,12 @@ public abstract class RendererLivingEntity extends Render {
             float bodyYaw = Mth.rotLerp(partialTicks, m.yBodyRotO, m.yBodyRot);
             float headYaw = Mth.rotLerp(partialTicks, m.yHeadRotO, m.yHeadRot);
             float pitch = Mth.lerp(partialTicks, m.xRotO, m.getXRot());
+            // 1.7.10: a seated rider's body follows its mount's, never more than 85 degrees from its head
+            if (mainModel.isRiding && m.getVehicle() instanceof LivingEntity mount) {
+                float turn = Mth.clamp(Mth.wrapDegrees(headYaw - Mth.rotLerp(partialTicks, mount.yBodyRotO, mount.yBodyRot)), -85.0F, 85.0F);
+                bodyYaw = headYaw - turn;
+                if (turn * turn > 2500.0F) bodyYaw += turn * 0.2F;
+            }
             renderLivingAt(entity, x, y, z);
             float age = handleRotationFloat(entity, partialTicks);
             rotateCorpse(entity, age, bodyYaw, partialTicks);
@@ -148,7 +162,7 @@ public abstract class RendererLivingEntity extends Render {
             func_82408_c(entity, pass, partialTicks);
             mcc$passRender(1, entity, swing, swingAmount, age, headYaw, pitch, scale);
         }
-        if ((result & 15) == 15) renderPassGlint(entity, swing, swingAmount, age, headYaw, pitch, scale);
+        if ((result & 15) == 15) renderPassGlint(entity, swing, swingAmount, age, headYaw, pitch, scale, partialTicks);
         GL11.glDisable(GL11.GL_BLEND);
         GL11.glEnable(GL11.GL_ALPHA_TEST);
     }
@@ -157,8 +171,8 @@ public abstract class RendererLivingEntity extends Render {
     private static boolean mcc$specials;
 
     /** 1.7.10's glint: the pass model drawn twice more with the scrolling enchantment texture, additive, depth EQUAL. */
-    private void renderPassGlint(EntityLivingBase entity, float swing, float swingAmount, float age, float headYaw, float pitch, float scale) {
-        float t = (entity.mcc$entity == null ? 0 : entity.mcc$entity.tickCount) + 0.0F;
+    private void renderPassGlint(EntityLivingBase entity, float swing, float swingAmount, float age, float headYaw, float pitch, float scale, float partialTicks) {
+        float t = (entity.mcc$entity == null ? 0 : entity.mcc$entity.tickCount) + partialTicks; // every frame, not 20 steps a second
         bindTexture(RES_ITEM_GLINT);
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(3042);
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.color4(org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.LIVING_COLOR[0],
@@ -240,9 +254,9 @@ public abstract class RendererLivingEntity extends Render {
         RenderContext.translate(x, y, z);
     }
 
-    /** Draws a name tag above the entity, offset (scoreboard lines under player names). */
+    /** The name over an entity that does not sneak ({@code func_96449_a}): lower over one that sleeps. The player renderer puts a score below it. */
     protected void renderOffsetLivingLabel(EntityLivingBase entity, double x, double y, double z, String text, float scale, double distance) {
-        renderLivingLabel(entity, text, x, y, z, 64);
+        renderLivingLabel(entity, text, x, entity.isPlayerSleeping() ? y - 1.5D : y, z, 64);
     }
 
     protected void rotateCorpse(EntityLivingBase entity, float age, float bodyYaw, float partialTicks) {
@@ -252,6 +266,14 @@ public abstract class RendererLivingEntity extends Render {
             float f = (deathTime + partialTicks - 1.0F) / 20.0F * 1.6F;
             f = Math.min(1.0F, (float) Math.sqrt(f));
             RenderContext.rotate(f * getDeathMaxRotation(entity), 0.0F, 0.0F, 1.0F);
+        } else {
+            // 1.7.10's name joke: upside down (a player only while showing the cape)
+            String name = legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting.getTextWithoutFormattingCodes(entity.getCommandSenderName());
+            if (("Dinnerbone".equals(name) || "Grumm".equals(name))
+                    && !(entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player && player.getHideCape())) {
+                GL11.glTranslatef(0.0F, legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$height(entity) + 0.1F, 0.0F);
+                GL11.glRotatef(180.0F, 0.0F, 0.0F, 1.0F);
+            }
         }
     }
 
@@ -325,29 +347,104 @@ public abstract class RendererLivingEntity extends Render {
     protected void preRenderCallback(EntityLivingBase entity, float partialTicks) {
     }
 
-    /** Name tags are drawn by the modern renderer, after this; the events around them are 1.7.10's (not when the game's own draw of the entity posts them). */
+    /**
+     * The step after the model: the name over the entity, between its events (neither when the game draws the entity too, with its own tag and events). The
+     * game adds no tag of its own to what is drawn here, whether {@link #canRenderName} said yes or no.
+     */
     protected void passSpecialRender(EntityLivingBase entity, double x, double y, double z) {
         mcc$specials = true;
-        if (mcc$postsLivingEvents()) mcc$tagHidden = mcc$postSpecials(this, entity, x, y, z) ? entity : null;
+        if (!mcc$postsLivingEvents()) return;
+        mcc$ownTag(entity);
+        mcc$tagHidden = mcc$specialsRefused(this, entity, x, y, z) ? entity : null;
+        if (mcc$tagHidden != null) return;
+        GL11.glAlphaFunc(GL11.GL_GREATER, 0.1F);
+        // the calls stand in this method, as in 1.7.10: a mod's mixin looks for them here
+        if (mcc$namesHere(entity) && canRenderName(entity)) {
+            RenderManager manager = renderManager != null ? renderManager : RenderManager.instance;
+            float scale = 0.016666668F * 1.6F;
+            double distance = manager.livingPlayer == null ? 0.0D : entity.getDistanceSqToEntity(manager.livingPlayer);
+            float range = entity.isSneaking() ? NAME_TAG_RANGE_SNEAK : NAME_TAG_RANGE;
+            if (distance < range * range) {
+                String name = entity.getFormattedCommandSenderName().getFormattedText();
+                if (entity.isSneaking()) mcc$faintName(manager, entity, x, y, z, name, scale);
+                else renderOffsetLivingLabel(entity, x, y, z, name, scale, distance);
+            }
+        }
+        mcc$specialsDone(this, entity, x, y, z);
+    }
+
+    /** Whether the name is drawn in this step (older player renderers had a step of its own for it). */
+    protected boolean mcc$namesHere(EntityLivingBase entity) {
+        return true;
+    }
+
+    /** Who sneaks has a faint name, a little lower and not through walls. */
+    private void mcc$faintName(RenderManager manager, EntityLivingBase entity, double x, double y, double z, String name, float scale) {
+        var font = getFontRendererFromRenderManager();
+        GL11.glPushMatrix();
+        GL11.glTranslatef((float) x, (float) y + Entity.mcc$get$height(entity) + 0.5F, (float) z);
+        GL11.glNormal3f(0.0F, 1.0F, 0.0F);
+        GL11.glRotatef(-manager.playerViewY, 0.0F, 1.0F, 0.0F);
+        GL11.glRotatef(manager.playerViewX, 1.0F, 0.0F, 0.0F);
+        GL11.glScalef(-scale, -scale, scale);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glTranslatef(0.0F, 0.25F / scale, 0.0F);
+        GL11.glDepthMask(false);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        var plate = legacyconnector.v1_7_10.net.minecraft.client.renderer.Tessellator.mcc$get$instance();
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        plate.startDrawingQuads();
+        int half = font.getStringWidth(name) / 2;
+        plate.setColorRGBA_F(0.0F, 0.0F, 0.0F, 0.25F);
+        plate.addVertex(-half - 1, -1.0D, 0.0D);
+        plate.addVertex(-half - 1, 8.0D, 0.0D);
+        plate.addVertex(half + 1, 8.0D, 0.0D);
+        plate.addVertex(half + 1, -1.0D, 0.0D);
+        plate.draw();
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glDepthMask(true);
+        font.drawString(name, -half, 0, 0x20FFFFFF);
+        GL11.glEnable(GL11.GL_LIGHTING);
+        GL11.glDisable(GL11.GL_BLEND);
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        GL11.glPopMatrix();
+    }
+
+    /** One of 1.7.10's own renderers with models of its own: it shows what the game's shows. */
+    @Override
+    public boolean mcc$stock() {
+        return super.mcc$stock() && mcc$stock(mainModel) && mcc$stock(renderPassModel);
+    }
+
+    private static boolean mcc$stock(ModelBase model) {
+        return model == null || model.getClass().getName().startsWith("legacyconnector.");
     }
 
     /** The entity last drawn here whose name tag a RenderLivingEvent.Specials.Pre handler took over (render thread only). */
     private static EntityLivingBase mcc$tagHidden;
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> mcc$tagHidden = null);
+    }
 
     /** Whether a handler hid the name tag in the draw of the entity that is under way (for the player renderer that draws its own). */
     static boolean mcc$isTagHidden(EntityLivingBase entity) {
         return mcc$tagHidden != null && mcc$tagHidden == entity;
     }
 
-    /** RenderLivingEvent.Specials.Pre, and Post unless it was cancelled; returns whether it was. */
-    static boolean mcc$postSpecials(RendererLivingEntity renderer, EntityLivingBase entity, double x, double y, double z) {
+    /** RenderLivingEvent.Specials.Pre; returns whether it was cancelled, which leaves out the step and Post. */
+    static boolean mcc$specialsRefused(RendererLivingEntity renderer, EntityLivingBase entity, double x, double y, double z) {
         var bus = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
-        if (bus.mcc$hasListeners(legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Specials.Pre.class)
-                && bus.post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Specials.Pre(entity, renderer, x, y, z))) return true;
+        return bus.mcc$hasListeners(legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Specials.Pre.class)
+                && bus.post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Specials.Pre(entity, renderer, x, y, z));
+    }
+
+    /** RenderLivingEvent.Specials.Post. */
+    private static void mcc$specialsDone(RendererLivingEntity renderer, EntityLivingBase entity, double x, double y, double z) {
+        var bus = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
         if (bus.mcc$hasListeners(legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Specials.Post.class)) {
             bus.post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Specials.Post(entity, renderer, x, y, z));
         }
-        return false;
     }
 
     /** Whether a handler hid the name tag in the draw of this entity that just ended; asked once per draw. */

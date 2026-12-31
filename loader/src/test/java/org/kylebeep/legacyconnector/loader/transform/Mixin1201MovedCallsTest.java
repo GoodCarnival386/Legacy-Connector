@@ -470,6 +470,7 @@ class Mixin1201MovedCallsTest implements Opcodes {
         assertEquals("(" + type + holder + "Lnet/minecraft/server/level/ServerPlayer;)Lnet/minecraft/network/chat/MutableComponent;", w.desc);
         assertEquals(List.of("title", "announcement"), calls(w));
         assertTrue(selector(w).startsWith("name=/^lambda"), selector(w));
+        assertEquals(type + "createAnnouncement(" + holder + "Lnet/minecraft/server/level/ServerPlayer;)Lnet/minecraft/network/chat/MutableComponent;", at(w, "target"));
     }
 
     private static void run(ClassNode n) {

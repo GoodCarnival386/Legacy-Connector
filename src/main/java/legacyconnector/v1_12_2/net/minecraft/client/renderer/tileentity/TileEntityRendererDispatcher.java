@@ -123,13 +123,23 @@ public class TileEntityRendererDispatcher {
         TileEntitySpecialRenderer renderer = getRenderer(tileEntityIn);
         if (renderer == null) return;
         try {
-            if (renderer.hasFastRenderer()) {
+            // 1.12.2 asked the tile, while the batch was open; a renderer that is fast itself opened a batch of its own otherwise
+            if (drawingBatch && tileEntityIn.hasFastRenderer() || renderer.hasFastRenderer()) {
                 var tess = legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.getInstance();
                 var buffer = tess.getBuffer();
                 if (renderEngine != null) renderEngine.bindTexture(legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureMap.LOCATION_BLOCKS_TEXTURE);
+                // the state of 1.12's batch (drawBatch, FastTESR.render): these quads carry their own light and no normals, and blend
+                legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderHelper.disableStandardItemLighting();
+                legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.blendFunc(770, 771);
+                legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.enableBlend();
+                legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.disableCull();
+                legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.shadeModel(
+                        org.kylebeep.legacyconnector.core.client.OldOptions.ambientOcclusion() != 0 ? 7425 : 7424);
                 buffer.begin(7, legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.DefaultVertexFormats.BLOCK);
                 renderer.renderTileEntityFast(tileEntityIn, x, y, z, partialTicks, destroyStage, alpha, buffer);
+                buffer.setTranslation(0.0D, 0.0D, 0.0D);
                 tess.draw();
+                legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderHelper.enableStandardItemLighting();
             } else {
                 renderer.render(tileEntityIn, x, y, z, partialTicks, destroyStage, alpha);
             }

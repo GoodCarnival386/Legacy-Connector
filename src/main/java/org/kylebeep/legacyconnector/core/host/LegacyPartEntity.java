@@ -26,6 +26,9 @@ public final class LegacyPartEntity extends PartEntity<Entity> {
 
         boolean pickable();
 
+        /** The margin the crosshair finds the part in around its box: the old getCollisionBorderSize. */
+        float border();
+
         boolean hurt(DamageSource source, float amount);
 
         /** A right click on the part; the old games called the part's own method. */
@@ -81,6 +84,12 @@ public final class LegacyPartEntity extends PartEntity<Entity> {
         return Integer.MIN_VALUE + Math.floorMod(host, 1 << 24) * MAX_PARTS + index;
     }
 
+    /** The hit box with that number of a hosted entity, which the game hits and uses in place of the legacy part; null when there is none. */
+    public static Entity of(Entity host, int index) {
+        PartEntity<?>[] parts = host == null ? null : host.getParts();
+        return parts != null && index >= 0 && index < parts.length ? parts[index] : null;
+    }
+
     static {
         PartRiding.register();
     }
@@ -121,6 +130,15 @@ public final class LegacyPartEntity extends PartEntity<Entity> {
             return !getParent().isRemoved() && face.stands() && face.pickable();
         } catch (RuntimeException | LinkageError e) {
             return false;
+        }
+    }
+
+    @Override
+    public float getPickRadius() {
+        try {
+            return face.border();
+        } catch (RuntimeException | LinkageError e) {
+            return 0.0F;
         }
     }
 

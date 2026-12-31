@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_12_2.client;
 
+import org.kylebeep.legacyconnector.client.LatePasses;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -126,6 +127,8 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> implements 
                 double z = Mth.lerp(partialTicks, entity.zOld, entity.getZ()) - origin.z;
                 // 1.12 tinted a hurt entity only in RenderLivingBase, between setBrightness and unsetBrightness, by the entity that renderer draws
                 int overlay = OverlayTexture.NO_OVERLAY;
+                boolean later = false, defer = LatePasses.defers(buffers);
+                int given = light;
                 RenderContext.beginWorld(pose, buffers, light, overlay, RenderContext.KIND_WORLD, org.kylebeep.legacyconnector.v1_12_2.compat.OrbBoomPasses1122.needed(renderer));
                 RenderContext.startCulled(); // a living entity's renderer switches it off
                 pose.pushPose();
@@ -137,7 +140,7 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> implements 
                     // 1.12 drew entities in two passes, the solid one (0) and, for those whose shouldRenderInPass(1) asked for it, the
                     // translucent one, and renderers ask MinecraftForgeClient.getRenderPass() which one it is (a renderer that draws its
                     // body in pass 0 and its glow in pass 1 drew only the glow with no pass set)
-                    for (int pass = 0; pass < 2; pass++) {
+                    for (int pass = LatePasses.running() ? 1 : 0; pass < 2; pass++) {
                         boolean inPass;
                         try {
                             inPass = legacy.shouldRenderInPass(pass);
@@ -145,8 +148,13 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> implements 
                             inPass = pass == 0;
                         }
                         if (!inPass) continue;
+                        if (pass == 1 && defer) {
+                            later = true;
+                            continue;
+                        }
                         legacyconnector.v1_12_2.net.minecraftforge.client.ForgeHooksClient.setRenderPass(pass);
                         if (pass > 0) legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.mcc$reset();
+                        if (LatePasses.running()) LatePasses.state(true);
                         renderer.doRender(legacy, x, y, z, entityYaw, partialTicks);
                     }
                     FAILURES.remove(renderer.getClass());
@@ -161,7 +169,8 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> implements 
                     pose.popPose();
                     RenderContext.end();
                 }
-                if (drawn && renderer.isMultipass()) {
+                if (later) LatePasses.add(entity, pose, (p, b) -> drawLegacy(legacy, entity, partialTicks, p, b, given));
+                if (drawn && !LatePasses.running() && renderer.isMultipass()) {
                     int passLight = light;
                     org.kylebeep.legacyconnector.client.SecondPasses.add(entity, pose, (p, b) -> secondPass(renderer, legacy, entity, partialTicks, p, b, passLight, overlay));
                 }
@@ -243,6 +252,11 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> implements 
         if (manager.options == null) {
             manager.options = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$gameSettings(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft());
         }
+    }
+
+    /** Whether the modern renderer was asked for this very entity ({@link #drawModern}); a mod's renderer that wraps it then has its turn behind it. */
+    protected static boolean drawingModern(Entity modern) {
+        return DRAWING.get() == modern;
     }
 
     /**

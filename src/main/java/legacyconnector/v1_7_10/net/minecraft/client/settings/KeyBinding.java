@@ -120,6 +120,18 @@ public class KeyBinding implements Comparable<KeyBinding> {
         mcc$listed(this);
     }
 
+    /** Whether this is a key of the game's own, not one a mod made. */
+    public boolean mcc$ofGame() {
+        return mcc$fromGame;
+    }
+
+    /** A key of the game that has no mapping to stand for (no client). */
+    static KeyBinding mcc$gameKey(String description) {
+        KeyBinding key = new KeyBinding(description, 0, "key.categories.misc");
+        key.mcc$fromGame = true;
+        return key;
+    }
+
     public static synchronized List<KeyBinding> mcc$registered() {
         return new ArrayList<>(ALL);
     }
@@ -149,15 +161,7 @@ public class KeyBinding implements Comparable<KeyBinding> {
     private static void addLate(KeyBinding key) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc == null || mc.options == null) return;
-        KeyMapping m = key.mcc$modern();
-        for (KeyMapping existing : mc.options.keyMappings) if (existing == m) return;
-        mc.options.keyMappings = org.apache.commons.lang3.ArrayUtils.add(mc.options.keyMappings, m);
-        try {
-            mc.options.load();
-        } catch (RuntimeException e) {
-            // keeps its default key
-        }
-        KeyMapping.resetMapping();
+        org.kylebeep.legacyconnector.core.client.OptionsFile.addKey(mc.options, key.mcc$modern());
     }
 
     /** The modern mapping, created on first use. */

@@ -21,6 +21,8 @@ import org.junit.jupiter.api.Test;
 class RawNormal1710Test {
     /** What Thermal Dynamics writes for a cover: (0, -64, -1), down in the item. */
     private static final int DOWN = -16384;
+    /** What RenderHelper's two lights, turned for a slot, add up to for a normal straight down: the sum of their y parts. */
+    private static final float UNDER = 1.5619F;
 
     @BeforeAll
     static void bootstrap() throws Exception {
@@ -43,6 +45,23 @@ class RawNormal1710Test {
 
     /** The normals the slot's shader gets for a quad drawn with setNormal(0, 1, 0) whose vertices then get {@code raw} (0: left alone). */
     private static List<Vector3f> drawn(boolean slot, boolean ownLights, int raw) throws Exception {
+        return drawn(slot, ownLights, () -> {
+            Tessellator t = Tessellator.mcc$get$instance();
+            t.startDrawingQuads();
+            t.setNormal(0.0F, 1.0F, 0.0F);
+            t.addVertexWithUV(0, 0, 0, 0, 0);
+            t.addVertexWithUV(1, 0, 0, 1, 0);
+            t.addVertexWithUV(1, 1, 0, 1, 1);
+            t.addVertexWithUV(0, 1, 0, 0, 1);
+            if (raw != 0) {
+                int[] buffer = Tessellator.mcc$get$rawBuffer(t);
+                for (int i = 0; i < 4; i++) buffer[i * 8 + 6] = raw;
+            }
+            t.draw();
+        });
+    }
+
+    private static List<Vector3f> drawn(boolean slot, boolean ownLights, Runnable quad) throws Exception {
         List<Vector3f> out = new ArrayList<>();
         PoseStack pose = slotPose();
         VertexConsumer recorder = (VertexConsumer) java.lang.reflect.Proxy.newProxyInstance(VertexConsumer.class.getClassLoader(), new Class<?>[] {VertexConsumer.class},
@@ -64,18 +83,7 @@ class RawNormal1710Test {
         try {
             RenderContext.bindTexture(ResourceLocation.withDefaultNamespace("textures/block/stone.png"));
             if (ownLights) RenderHelper.enableGUIStandardItemLighting();
-            Tessellator t = Tessellator.mcc$get$instance();
-            t.startDrawingQuads();
-            t.setNormal(0.0F, 1.0F, 0.0F);
-            t.addVertexWithUV(0, 0, 0, 0, 0);
-            t.addVertexWithUV(1, 0, 0, 1, 0);
-            t.addVertexWithUV(1, 1, 0, 1, 1);
-            t.addVertexWithUV(0, 1, 0, 0, 1);
-            if (raw != 0) {
-                int[] buffer = Tessellator.mcc$get$rawBuffer(t);
-                for (int i = 0; i < 4; i++) buffer[i * 8 + 6] = raw;
-            }
-            t.draw();
+            quad.run();
         } finally {
             if (slot) RenderContext.endSlotItem(before);
             RenderContext.endItem();
@@ -95,7 +103,38 @@ class RawNormal1710Test {
 
     @Test
     void theWrittenNormalIsLitByTheItemsOwnLights() throws Exception {
-        for (Vector3f n : drawn(true, true, DOWN)) assertTrue(brightness(n) > 0.85F, "brightness " + brightness(n));
+        for (Vector3f n : drawn(true, true, DOWN)) assertEquals(0.8705F, brightness(n), 0.005F);
+    }
+
+    /** GL lights by the normal's length: the mod's (0, -64, -1) is half as long as a full one, which takes the full light. */
+    @Test
+    void theWrittenLengthCounts() throws Exception {
+        for (Vector3f n : drawn(true, true, (0xFF & -127) << 8)) assertEquals(1.0F, brightness(n), 0.005F);
+        for (Vector3f n : drawn(true, true, (0xFF & -32) << 8)) assertEquals(0.4F + 0.6F * 32 / 127 * UNDER, brightness(n), 0.005F);
+        for (Vector3f n : drawn(true, true, 0x1000000)) assertEquals(0.4F, brightness(n), 0.005F); // three bytes of zero
+    }
+
+    /** A display list draws it from its compiled quads after the first time. */
+    @Test
+    void aKeptDrawIsLitAlikeEveryTime() throws Exception {
+        List<double[]> corners = new ArrayList<>();
+        double[][] at = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+        for (double[] p : at) corners.add(new double[] {p[0], p[1], 0, p[0], p[1], 0xFFFFFFFFL, 0, 0, 0, LegacyVertices.rawNormal(DOWN)});
+        var kept = new LegacyVertices.Snapshot(LegacyVertices.GL_QUADS, corners, 0.0F, 1.0F, 0.0F, true);
+        for (int call = 0; call < 3; call++) {
+            for (Vector3f n : drawn(true, true, () -> LegacyVertices.emit(kept))) assertEquals(0.8705F, brightness(n), 0.005F, "call " + call);
+        }
+    }
+
+    /** With GL_NORMALIZE every normal has a length of one. */
+    @Test
+    void normalizeMakesItFull() throws Exception {
+        RenderContext.setNormalizeNormals(true);
+        try {
+            for (Vector3f n : drawn(true, true, DOWN)) assertEquals(1.0F, brightness(n), 0.005F);
+        } finally {
+            RenderContext.setNormalizeNormals(false);
+        }
     }
 
     /** GL left the other side of the item in the ambient light: it is the written normal that counts, not a full light for all of them. */

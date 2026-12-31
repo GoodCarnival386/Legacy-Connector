@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_12_2.client;
 
+import org.kylebeep.legacyconnector.client.LatePasses;
 import com.mojang.blaze3d.vertex.PoseStack;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.OpenGlHelper;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator;
@@ -69,7 +70,7 @@ public final class LegacyBlockEntityRenderer1122 implements BlockEntityRenderer<
         MultiBufferSource buffers = BreakingCracks1122.withoutOverlay(hostBuffers, stage >= 0);
         RenderContext.beginWorld(pose, buffers, light, overlay);
         RenderContext.startCulled();
-        boolean pushed = false;
+        boolean pushed = false, later = false, defer = LatePasses.defers(buffers);
         try {
             pose.pushPose();
             pushed = true;
@@ -79,7 +80,7 @@ public final class LegacyBlockEntityRenderer1122 implements BlockEntityRenderer<
             // 1.12 drew tile entities in two passes, the solid one (0) and, for those that asked with shouldRenderInPass(1), the translucent
             // one, and renderers ask MinecraftForgeClient.getRenderPass() which one it is (Techguns' reaction chamber draws its item in pass 0
             // and its fluid and beam in pass 1; with no pass set it drew neither)
-            for (int pass = 0; pass < 2; pass++) {
+            for (int pass = LatePasses.running() ? 1 : 0; pass < 2; pass++) {
                 boolean drawn;
                 try {
                     drawn = te.shouldRenderInPass(pass);
@@ -87,17 +88,28 @@ public final class LegacyBlockEntityRenderer1122 implements BlockEntityRenderer<
                     drawn = pass == 0;
                 }
                 if (!drawn) continue;
+                if (pass == 1 && defer) {
+                    later = true;
+                    continue;
+                }
                 legacyconnector.v1_12_2.net.minecraftforge.client.ForgeHooksClient.setRenderPass(pass);
                 if (pass > 0) {
                     Tessellator.mcc$reset();
                     OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, light & 0xFFFF, light >>> 16);
                 }
+                if (LatePasses.running()) LatePasses.state(true);
                 boolean audit = org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampling(renderer.getClass());
-                long quads0 = audit ? RenderContext.quadCount() : 0;
-                dispatcher.render(te, x, y, z, partialTick, -1, 1.0F);
-                if (audit) org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampled("tile entity", renderer.getClass(), RenderContext.quadCount() - quads0, RenderContext.texture());
+                long quads0 = audit ? RenderContext.quadCount() : 0, draws0 = audit ? RenderContext.drawCount() : 0;
+                // the frame's batch, open around the tile entities of a pass: a tile that says it has a fast renderer is drawn as one
+                dispatcher.preDrawBatch();
+                try {
+                    dispatcher.render(te, x, y, z, partialTick, -1, 1.0F);
+                } finally {
+                    dispatcher.drawBatch(pass);
+                }
+                if (audit) org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampled("tile entity", renderer.getClass(), RenderContext.quadCount() - quads0, RenderContext.drawCount() - draws0, RenderContext.texture());
             }
-            if (stage >= 0 && BreakingCracks1122.drawnByRenderer(te)) {
+            if (stage >= 0 && !LatePasses.running() && BreakingCracks1122.drawnByRenderer(te)) {
                 double cx = x, cy = y, cz = z;
                 BreakingCracks1122.draw(buffers, () -> {
                     OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, light & 0xFFFF, light >>> 16);
@@ -111,6 +123,7 @@ public final class LegacyBlockEntityRenderer1122 implements BlockEntityRenderer<
             // our push: the end of the frame only pops what legacy code pushed through GL11
             if (pushed && !pose.clear()) pose.popPose();
         }
+        if (later) LatePasses.add(be, pose, (p, b) -> renderTile(be, te, partialTick, p, b, light, overlay));
     }
 
     /** Legacy renderers may draw well outside their block (vanilla checked TileEntity.getRenderBoundingBox, infinite for many). */
@@ -153,6 +166,7 @@ public final class LegacyBlockEntityRenderer1122 implements BlockEntityRenderer<
         AABB around = new AABB(p.getX() - 1, p.getY() - 1, p.getZ() - 1, p.getX() + 2, p.getY() + 2, p.getZ() + 2);
         TileEntity te = be.legacy();
         if (te == null || org.kylebeep.legacyconnector.core.VirtualLevels.isVirtual(be.getLevel())) return around;
+        if (TileEntityRendererDispatcher.instance.getRenderer(te) == null) return around; // 1.12.2 listed only tiles with a renderer: pipes and machines were not asked
         try {
             var box = te.getRenderBoundingBox();
             if (box == null) return around;

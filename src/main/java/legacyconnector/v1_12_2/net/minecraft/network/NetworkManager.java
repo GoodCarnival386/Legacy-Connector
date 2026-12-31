@@ -4,6 +4,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent;
 
 /** A connection: a view over the modern one (a fake player's is a modern connection that is never opened). */
 public class NetworkManager {
+    private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger();
     private final net.minecraft.network.Connection connection;
 
     /** The threads of the game's client connections, made on first use: the game's own groups. */
@@ -82,6 +83,7 @@ public class NetworkManager {
         @Override
         public void onDisconnect(net.minecraft.network.DisconnectionDetails details) {
             var h = manager.mcc$handler;
+            manager.mcc$told = true;
             if (h != null) h.onDisconnect(new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(details.reason().getString()));
         }
 
@@ -136,8 +138,11 @@ public class NetworkManager {
     }
 
     public io.netty.channel.Channel channel() {
-        org.kylebeep.legacyconnector.core.network.FmlPipeline.ensure(connection.channel()); // a mod asks for it to add its own handler
-        return connection.channel();
+        var channel = connection.channel();
+        org.kylebeep.legacyconnector.core.network.FmlPipeline.ensure(channel); // a mod asks for it to add its own handler
+        // or to read the dispatcher off it, as FML left it there when the connection opened
+        legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.handshake.NetworkDispatcher.mcc$attach(this, channel);
+        return channel;
     }
 
     /** Phantom: whether the connection is encrypted ({@link #mcc$get$isEncrypted}). */
@@ -227,7 +232,15 @@ public class NetworkManager {
     /** Handles a lost connection: the modern connection closes itself and tells its listener. */
     public void handleDisconnection() {
         connection.handleDisconnection();
+        // a handler a mod set on this manager is no listener of the game's connection: it is told here, once, as 1.12.2 told its one handler
+        var channel = connection.channel();
+        if (mcc$handler == null || mcc$told || channel == null || channel.isOpen()) return;
+        mcc$told = true;
+        var reason = getExitMessage();
+        mcc$handler.onDisconnect(reason != null ? reason : new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation("multiplayer.disconnect.generic"));
     }
+
+    private boolean mcc$told;
 
     /** The reason the connection ended; null while it is open or when none was given. */
     public legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent getExitMessage() {

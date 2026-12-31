@@ -40,7 +40,11 @@ public class OpenGlHelper {
             // is block light 15. Packed as it is, the value is a negative short in the vertex's light attribute and the shader's clamp
             // reads it as the darkest light, so every glow layer written that way drew black (invisible when added).
             int block = Math.max(0, Math.min(240, (int) blockLight)), sky = Math.max(0, Math.min(240, (int) skyLight));
-            RenderContext.setForcedLight(block | sky << 16);
+            int packed = block | sky << 16;
+            // glMultiTexCoord is part of a display list: a list that lights its own glow keeps doing so at every call
+            if (org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.recording()
+                    && org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.record(() -> RenderContext.setForcedLight(packed))) return;
+            RenderContext.setForcedLight(packed);
         }
     }
 
@@ -200,11 +204,13 @@ public class OpenGlHelper {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("OGH.func_153171_g", target, framebuffer);
         if (!RenderSystem.isOnRenderThread()) return;
         RenderContext.mcc$beforeTargetChange();
+        boolean own = framebuffer != 0;
         if (framebuffer == 0) {
             var main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
             if (main != null) framebuffer = main.frameBufferId;
         }
         com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(target, framebuffer);
+        if (own) org.kylebeep.legacyconnector.v1_7_10.client.TickDrawing.ownTarget();
     }
 
     public static void func_153174_h(int framebuffer) {
