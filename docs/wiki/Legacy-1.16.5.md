@@ -881,6 +881,13 @@ World generation loss rows (2026-12-18, unit tests and offline checks, not a ser
   as for the vanilla ones (`SurfaceExtensions1165`).
 - **Perlin noise with positive octaves:** `new PerlinNoise(random, octaves)` with octaves above zero builds the upper octaves from the second random
   1.16 drew from octave 0, lowest first (`Noises1165`; checked against the 1.16.5 game classes).
+- **The box of a structure start:** a start made with a box (up to 1.16) keeps it in its field `boundingBox`: the empty box at first, the box around the
+  pieces after `calculateBoundingBox()` and again after `placeInChunk`, moved with the pieces. Mods read it after the super call to fill the ground below
+  their walls, or make it larger. A box made larger than the pieces stays with the mod's start; 1.21.1's start has the box of its pieces.
+  `StandInMemberRows1201Test` checks for every version that a renamed member of a class the layer stands in for exists under the new name.
+- **Event bus:** `BusBuilder` tells its settings (`getExceptionHandler`, `getTrackPhases`, `isStartingShutdown`), a mod's exception handler gets Forge's
+  listeners, `IEventBus.shutdown()` stops a bus until `start()`, and `post(event, dispatcher)` hands each listener to the caller.
+- **Search trees:** a tree registered with the client's `SearchTreeManager` is given out for its key and refreshed on every resource reload.
 - **Processor types:** `StructureProcessorType.register(name, codec)` registers under the name as 1.16 read it (`minecraft:` without a namespace).
 - **Jigsaw piece factories:** the pieces 1.21.1 assembles for 1.16-1.18 jigsaw calls are made again through the mod's piece factory with the same
   element, position, ground level, rotation, box and junctions, so a mod's own pool piece class places and saves them.
