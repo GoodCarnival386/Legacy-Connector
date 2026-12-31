@@ -15,8 +15,9 @@ import org.kylebeep.legacyconnector.util.Declared;
 /**
  * What {@code Commands.performPrefixedCommand} and {@code performCommand} answered up to 1.20.2 (they answer nothing now): the number the command gave, how
  * many of the sources it was run for succeeded where it was forked ({@code execute as @a run ...}), 0 for a command that failed or was none, 1 for one a
- * listener of {@code CommandEvent} cancelled. The command has run when they return, as {@link CommandRuns#atOnce} explains. A function that returns no
- * number of its own counts as 0; 1.20.1 answered how many commands it held.
+ * listener of {@code CommandEvent} cancelled. The command has run when they return, as {@link CommandRuns#atOnce} explains, but for a {@code /function}
+ * inside a function: that one comes after the command at work and answers 0, as it did. A function that returns no number of its own counts as 0; 1.20.1
+ * answered how many commands it held.
  */
 public final class CommandResults1201 {
     private CommandResults1201() {}
@@ -66,14 +67,16 @@ public final class CommandResults1201 {
     }
 
     public static int performPrefixedCommand(Commands commands, CommandSourceStack source, String command) {
-        return run(source, () -> commands.performPrefixedCommand(source, command));
+        boolean behind = CommandRuns.inFunction()
+                && CommandRuns.callsFunction(commands.getDispatcher().parse(command.startsWith("/") ? command.substring(1) : command, source));
+        return run(source, behind, () -> commands.performPrefixedCommand(source, command));
     }
 
     public static int performCommand(Commands commands, ParseResults<CommandSourceStack> parsed, String command) {
-        return run(parsed.getContext().getSource(), () -> commands.performCommand(parsed, command));
+        return run(parsed.getContext().getSource(), CommandRuns.inFunction() && CommandRuns.callsFunction(parsed), () -> commands.performCommand(parsed, command));
     }
 
-    private static int run(CommandSourceStack source, Runnable command) {
+    private static int run(CommandSourceStack source, boolean behind, Runnable command) {
         listen();
         Run run = new Run();
         CommandResultCallback before = source.callback();
@@ -81,7 +84,8 @@ public final class CommandResults1201 {
         boolean set = callback(source, CommandResultCallback.chain(before, run));
         RUNNING.set(run);
         try {
-            CommandRuns.atOnce(command);
+            if (behind) CommandRuns.behind(command);
+            else CommandRuns.atOnce(command);
         } finally {
             if (run.outer == null) RUNNING.remove();
             else RUNNING.set(run.outer);

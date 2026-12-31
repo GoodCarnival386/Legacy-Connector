@@ -134,4 +134,106 @@ class CommandResults1201Test {
         assertEquals(List.of(12), heard);
         assertSame(own, source.callback());
     }
+
+    /** The game's function manager without the packs behind it. */
+    private static class Functions extends net.minecraft.server.ServerFunctionManager {
+        static CommandDispatcher<CommandSourceStack> known;
+
+        Functions() {
+            super(null, null);
+        }
+
+        @Override
+        public CommandDispatcher<CommandSourceStack> getDispatcher() {
+            return known;
+        }
+    }
+
+    private net.minecraft.commands.functions.CommandFunction<CommandSourceStack> function(String name, String... lines) {
+        return net.minecraft.commands.functions.CommandFunction.fromLines(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("test", name), dispatcher, source, List.of(lines));
+    }
+
+    /** {@code function outer} and {@code function inner} as the game's own command queues them; {@code ask} is a mod's command that runs the line {@code inner}. */
+    private void functions(String inner, java.util.Map<String, net.minecraft.commands.functions.CommandFunction<CommandSourceStack>> named) {
+        var function = Commands.literal("function");
+        for (String name : List.of("outer", "inner")) {
+            function.then(Commands.literal(name).executes((net.minecraft.commands.execution.CustomCommandExecutor.CommandAdapter<CommandSourceStack>) (src, chain, modifiers, control) -> {
+                try {
+                    control.queueNext(new net.minecraft.commands.execution.tasks.CallFunction<>(named.get(name).instantiate(null, dispatcher), CommandResultCallback.EMPTY, false).bind(src));
+                } catch (net.minecraft.commands.FunctionInstantiationException e) {
+                    throw new IllegalStateException(e);
+                }
+            }));
+        }
+        dispatcher.register(function);
+        dispatcher.register(Commands.literal("ask").executes(c -> {
+            order.add("ask");
+            order.add("answer " + CommandResults1201.performPrefixedCommand(commands, c.getSource(), inner));
+            return 1;
+        }));
+        dispatcher.register(Commands.literal("last").executes(c -> {
+            order.add("last");
+            return 1;
+        }));
+    }
+
+    /** 1.20.1's function manager took a function called while one runs behind the command at work and answered 0; any other command had run. */
+    @Test
+    void aFunctionInsideAFunctionComesAfterTheCommandThatAsked() {
+        var named = new java.util.HashMap<String, net.minecraft.commands.functions.CommandFunction<CommandSourceStack>>();
+        functions("as function inner", named);
+        named.put("inner", function("inner", "noted"));
+        named.put("outer", function("outer", "ask", "nested", "last"));
+        run("function outer");
+        assertEquals(List.of("ask", "answer 0", "inner", "before", "inner", "inner", "inner", "after 3", "last"), order);
+        order.clear();
+        run("ask");
+        assertEquals(List.of("ask", "inner"), order.subList(0, 2), "no function is at work: it has run");
+    }
+
+    /** Also through another command that a mod's command runs in between. */
+    @Test
+    void aFunctionTwoCommandsDeepComesAfterTheFunctionsCommand() {
+        var named = new java.util.HashMap<String, net.minecraft.commands.functions.CommandFunction<CommandSourceStack>>();
+        functions("function inner", named);
+        dispatcher.register(Commands.literal("deep").executes(c -> {
+            CommandResults1201.performPrefixedCommand(commands, c.getSource(), "ask");
+            order.add("deep");
+            return 1;
+        }));
+        named.put("inner", function("inner", "noted"));
+        named.put("outer", function("outer", "deep", "last"));
+        run("function outer");
+        assertEquals(List.of("ask", "answer 0", "deep", "inner", "last"), order);
+    }
+
+    /** A function that calls itself this way ended at the game's limit of commands. */
+    @Test
+    void aFunctionThatCallsItselfEndsAtTheLimit() {
+        source.getServer().getGameRules().getRule(GameRules.RULE_MAX_COMMAND_CHAIN_LENGTH).set(2000, null);
+        var named = new java.util.HashMap<String, net.minecraft.commands.functions.CommandFunction<CommandSourceStack>>();
+        functions("function outer", named);
+        named.put("outer", function("outer", "ask"));
+        run("function outer");
+        org.junit.jupiter.api.Assertions.assertTrue(order.size() > 200 && order.size() <= 4000, order.size() + " entries");
+        assertEquals(List.of("answer 0"), order.stream().filter(o -> o.startsWith("answer")).distinct().toList(), "one after the other, none inside another");
+    }
+
+    /** {@code ServerFunctionManager.execute}: at once and counted from a command, behind the command at work and 0 from a function. */
+    @Test
+    void theManagersOwnCallKeepsTheSameOrder() throws Exception {
+        var manager = Allocated.of(Functions.class);
+        Allocated.set(manager, net.minecraft.server.ServerFunctionManager.class, "server", source.getServer());
+        Functions.known = dispatcher;
+        var inner = function("inner", "noted", "noted");
+        dispatcher.register(Commands.literal("mods").executes(c -> {
+            order.add("answer " + CommandFunctionCompat.executeForResult(manager, inner, c.getSource()));
+            return 1;
+        }));
+        run("mods");
+        assertEquals(List.of("inner", "inner", "answer 2"), order);
+        order.clear();
+        assertEquals(4, CommandFunctionCompat.executeForResult(manager, function("outer", "mods"), source), "the command, the call it asked for and its two commands");
+        assertEquals(List.of("answer 0", "inner", "inner"), order);
+    }
 }
