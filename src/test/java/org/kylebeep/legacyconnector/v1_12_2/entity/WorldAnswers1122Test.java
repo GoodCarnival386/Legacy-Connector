@@ -1,4 +1,4 @@
-package org.kylebeep.legacyconnector.v1_12_2.world;
+package org.kylebeep.legacyconnector.v1_12_2.entity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -32,7 +32,6 @@ import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.core.data.TestComponents;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122;
-import org.kylebeep.legacyconnector.v1_12_2.entity.HostedMob1122;
 
 /** What 1.12.2's world, blocks and stacks answered a mod where the present game's answer another thing. */
 class WorldAnswers1122Test {
