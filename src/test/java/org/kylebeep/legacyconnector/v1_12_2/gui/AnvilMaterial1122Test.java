@@ -68,7 +68,10 @@ class AnvilMaterial1122Test {
         var asked = new java.util.ArrayList<String>();
         var menu = anvil(worn(Items.IRON_PICKAXE, 100), new ItemStack(Items.IRON_INGOT, 5));
         try (var events = new org.kylebeep.legacyconnector.GameEvents().on(net.neoforged.neoforge.event.AnvilUpdateEvent.class,
-                e -> asked.add(e.getLeft().getCount() + " " + e.getRight().getCount() + " " + e.getName()))) {
+                e -> {
+                    // Forge asked only with something in the second place, and so does what passes the event on
+                    if (!e.getRight().isEmpty()) asked.add(e.getLeft().getCount() + " " + e.getRight().getCount() + " " + e.getName());
+                })) {
             ((ContainerRepair) menu.legacy()).updateItemName("Digger");
         }
         assertEquals(java.util.List.of("1 5 Digger"), asked);
