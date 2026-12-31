@@ -537,7 +537,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     }
 
     public boolean isItemStackDamageable() {
-        if (item == null || item.getMaxDamage(this) <= 0) return false;
+        if (isEmpty() || item.getMaxDamage(this) <= 0) return false; // an empty stack takes no damage and keeps what it has
         NBTTagCompound tag = getTagCompound();
         return tag == null || !tag.getBoolean("Unbreakable");
     }
@@ -1374,7 +1374,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         if (!isEmpty()) {
             text.getStyle().setHoverEvent(new legacyconnector.v1_12_2.net.minecraft.util.text.event.HoverEvent(legacyconnector.v1_12_2.net.minecraft.util.text.event.HoverEvent.Action.SHOW_ITEM,
                     new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(writeToNBT(new NBTTagCompound()).toString())));
-            text.getStyle().setColor(getRarity().color);
+            text.getStyle().setColor(getItem().getForgeRarity(this).getColor());
         }
         return text;
     }

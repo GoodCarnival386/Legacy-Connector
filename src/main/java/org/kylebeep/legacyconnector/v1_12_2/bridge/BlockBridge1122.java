@@ -69,7 +69,13 @@ public final class BlockBridge1122 {
      * collision box alone, the whole bounding box unless its class answered another one. Hosts ask a class that does.
      */
     static void solidity(BlockBehaviour.Properties p, Block block, Material m) {
-        if (m == null || m.blocksMovement()) return;
+        if (m == null) return;
+        if (m.blocksMovement()) {
+            // the modern game goes by the size of the collision box and takes a block whose shape is asked for each time (dynamicShape) for not solid: a thin or
+            // moving block was no ground, height maps left it out, and water washed it away
+            p.forceSolidOn();
+            return;
+        }
         p.forceSolidOff();
         Class<?> state = legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class;
         Class<?> pos = legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class;
@@ -157,7 +163,11 @@ public final class BlockBridge1122 {
             p.offsetType(offset == Block.EnumOffsetType.XYZ ? BlockBehaviour.OffsetType.XYZ : BlockBehaviour.OffsetType.XZ).dynamicShape();
         }
         // a mod's own answer may change after this (a config, a resource pack): 1.12.2 asked at every position, and the shim's getOffset does
-        if (Legacy1122Block.overrides(block, "getOffsetType")) p.offsetFunction = (state, getter, pos) -> ownOffset(block, state, getter, pos);
+        // (the game refuses a block that has an offset and a collision box when its shape is not dynamic, whatever the answer is now)
+        if (Legacy1122Block.overrides(block, "getOffsetType")) {
+            p.offsetFunction = (state, getter, pos) -> ownOffset(block, state, getter, pos);
+            p.dynamicShape();
+        }
         if (Legacy1122Block.overrides(block, "getOffset", legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class,
                 legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class)) {
             // a place of its own: the renderer asked the block for it at every position

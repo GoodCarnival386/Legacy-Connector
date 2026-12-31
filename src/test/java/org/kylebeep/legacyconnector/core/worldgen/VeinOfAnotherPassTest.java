@@ -70,6 +70,13 @@ class VeinOfAnotherPassTest {
     @AfterEach
     void noPassLeft() {
         World.mcc$setOreMode(0);
+        forgetTheLastPass();
+    }
+
+    /** What a pass kept and refused stays with the thread until it is asked for; a deep pass asks before it starts, too (DeepLayer1710). */
+    private static void forgetTheLastPass() {
+        World.mcc$takeDeepKept();
+        World.mcc$takeDeepStructure();
     }
 
     /** Counts the blocks it is asked for. */
