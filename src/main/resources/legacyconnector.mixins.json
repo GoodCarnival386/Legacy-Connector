@@ -347,6 +347,7 @@
     "ItemStackSavedCountsMixin",
     "RegistryDataLoaderContainmentMixin",
     "RecipeManagerContextMixin",
+    "ConditionalChoices1201Mixin",
     "RegistryManagerLateIdsMixin",
     "RegistrySnapshotIdsAccessor",
     "RecipeManagerReloadContextMixin",

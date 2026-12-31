@@ -1676,16 +1676,37 @@ public final class DataConverter1201 {
         c.hit("forge_conditions");
     }
 
+    /** On the first file of a conditional recipe or advancement: how many branches there are (runtime {@code ConditionalChoices1201}). */
+    public static final String CHOICES_KEY = "legacyconnector:choices";
+    /** On each further file: the path of the first, whose id it gets when it is the first branch whose conditions hold. */
+    public static final String CHOICE_OF_KEY = "legacyconnector:choice_of";
+
+    /**
+     * Forge read a conditional file as its first branch whose conditions hold, under the file's own id. The branches become {@code name.json},
+     * {@code name_alt1.json}, ..., marked as belonging together: conditions are known only while the data is loaded.
+     */
+    private static void choices(String path, List<JsonObject> choices, List<Out> outs) {
+        String name = path.substring(0, path.length() - 5);
+        for (int i = 0; i < choices.size(); i++) {
+            JsonObject choice = choices.get(i);
+            if (choices.size() > 1) {
+                if (i == 0) choice.addProperty(CHOICES_KEY, choices.size());
+                else choice.addProperty(CHOICE_OF_KEY, name.substring(name.lastIndexOf('/') + 1));
+            }
+            outs.add(new Out(i == 0 ? path : name + "_alt" + i + ".json", bytes(choice)));
+        }
+    }
+
     // ---- recipes ------------------------------------------------------------------------------------------------------------------
 
     private static List<Out> recipe(String path, JsonObject o, Ctx c) {
         List<Out> outs = new ArrayList<>();
         String type = o.has("type") && o.get("type").isJsonPrimitive() ? o.get("type").getAsString() : "";
         if ((type.equals("forge:conditional") || type.equals("neoforge:conditional")) && o.has("recipes") && o.get("recipes").isJsonArray()) {
-            // 1.21 has no conditional recipe: every branch is a recipe of its own with the branch's conditions
+            // 1.21 has no conditional recipe: every branch is a recipe of its own with the branch's conditions, and the runtime takes the first that holds
             c.hit("recipe_conditional");
             JsonArray branches = o.getAsJsonArray("recipes");
-            int i = 0;
+            List<JsonObject> choices = new ArrayList<>();
             for (JsonElement b : branches) {
                 if (!b.isJsonObject() || !b.getAsJsonObject().has("recipe") || !b.getAsJsonObject().get("recipe").isJsonObject()) continue;
                 JsonObject branch = b.getAsJsonObject();
@@ -1700,10 +1721,9 @@ public final class DataConverter1201 {
                 generic(r, bc, false);
                 keepOriginal(r, original, bc);
                 c.categories.addAll(bc.categories);
-                String p = i == 0 ? path : path.substring(0, path.length() - 5) + "_alt" + i + ".json";
-                outs.add(new Out(p, bytes(r)));
-                i++;
+                choices.add(r);
             }
+            choices(path, choices, outs);
             // a conditional recipe without any usable branch is nothing at all (1.21.1 has no such serializer, so the file would fail to parse)
             return outs;
         }
@@ -2206,9 +2226,9 @@ public final class DataConverter1201 {
     private static List<Out> advancement(String path, JsonObject o, Ctx c) {
         List<Out> outs = new ArrayList<>();
         if (!o.has("criteria") && o.has("advancements") && o.get("advancements").isJsonArray()) {
-            // Forge's conditional advancement: the first branch
+            // Forge's conditional advancement: the first branch whose conditions hold
             c.hit("recipe_conditional");
-            int i = 0;
+            List<JsonObject> choices = new ArrayList<>();
             for (JsonElement b : o.getAsJsonArray("advancements")) {
                 if (!b.isJsonObject() || !b.getAsJsonObject().has("advancement") || !b.getAsJsonObject().get("advancement").isJsonObject()) continue;
                 JsonObject branch = b.getAsJsonObject();
@@ -2218,9 +2238,9 @@ public final class DataConverter1201 {
                 advancementBody(adv, bc);
                 generic(adv, bc, false);
                 c.categories.addAll(bc.categories);
-                outs.add(new Out(i == 0 ? path : path.substring(0, path.length() - 5) + "_alt" + i + ".json", bytes(adv)));
-                i++;
+                choices.add(adv);
             }
+            choices(path, choices, outs);
             if (!outs.isEmpty()) return outs;
             // no branch carries an advancement (Forge wrote the file as "no advancement when the conditions hold"): nothing for 1.21.1 to load
             c.hit("adv_conditional_empty");
