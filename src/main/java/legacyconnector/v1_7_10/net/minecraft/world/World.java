@@ -2175,7 +2175,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         GenerationReads reads = mcc$reads;
         if (reads != null && reads.mine() && MCC_OWN_ACTIVE.get() == 0 && (x != 0 || y != 0 || z != 0)) { // the origin has a rule of its own, below
             BlockState read = reads.state(x, y, z);
-            if (read != null) return read.isAir();
+            if (read != null) return mcc$isAir(read, x, y, z);
         }
         if (mcc$aboveLegacyTop(y)) return true;
         if (mcc$aboveDeepLayer(y)) return false;
@@ -2187,7 +2187,14 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (far == null && unloaded(x, z)) return true;
         BlockState offThread = far != null ? far : mcc$offThreadState(x, y, z);
         BlockState state = offThread != null ? offThread : lvl().getBlockState(pos(x, y, z));
-        return state.isAir() && !mcc$bedrockFloor(x, y, z, state);
+        return mcc$isAir(state, x, y, z) && !mcc$bedrockFloor(x, y, z, state);
+    }
+
+    /** A mod's block says itself whether it is air. */
+    private boolean mcc$isAir(BlockState state, int x, int y, int z) {
+        if (!(state.getBlock() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter)) return state.isAir();
+        Block block = BlockBridge.legacyBlock(state);
+        return block == null ? state.isAir() : block.isAir(this, x, y, z);
     }
 
     public boolean blockExists(int x, int y, int z) {
@@ -2702,6 +2709,21 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     /** Of the ticks due at one time the lower priority goes first (a repeater feeding another one, -3). */
     public void scheduleBlockUpdateWithPriority(int x, int y, int z, Block block, int delay, int priority) {
         if (mcc$level == null) return; // 1.7.10's World kept no list of ticks, only its server world did
+        // while a generator has them run at once: now, or a tick later for a block that does not want that
+        if (scheduledUpdatesAreImmediate && block != null && block.getMaterial() != legacyconnector.v1_7_10.net.minecraft.block.material.Material.air) {
+            boolean theirs = BlockBridge.modernBlock(block) instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
+            // a block of the game cannot be ticked while a chunk is made: soon after
+            if (block.requiresUpdates() && (theirs || mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel)) {
+                if (checkChunksExist(x - 8, y - 8, z - 8, x + 8, y + 8, z + 8) && getBlock(x, y, z) == block) block.updateTick(this, x, y, z, rand);
+                return;
+            }
+            delay = 1;
+        }
+        mcc$schedule(x, y, z, block, delay, priority);
+    }
+
+    private void mcc$schedule(int x, int y, int z, Block block, int delay, int priority) {
+        if (mcc$level == null) return;
         var modern = BlockBridge.modernBlock(block);
         if (priority == 0) lvl().scheduleTick(pos(x, y, z), modern, delay);
         else lvl().scheduleTick(pos(x, y, z), modern, delay, net.minecraft.world.ticks.TickPriority.byValue(priority));
@@ -4413,7 +4435,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** A scheduled update read back from a save ({@code func_147446_b}): scheduled like any other. */
     public void func_147446_b(int x, int y, int z, Block block, int delay, int priority) {
-        scheduleBlockUpdate(x, y, z, block, delay);
+        mcc$schedule(x, y, z, block, delay, priority); // a saved chunk's: never at once
     }
 
     /** Runs one tick of the entity now (1.7.10: updateEntityWithOptionalForce(entity, true)). */

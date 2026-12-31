@@ -2446,11 +2446,7 @@ public final class LegacyBlockCore {
 
     /** The legacy {@code Explosion} of a modern one: its exploder (a creeper, TNT), centre and radius as the legacy hooks read them. */
     private static legacyconnector.v1_7_10.net.minecraft.world.Explosion legacyExplosion(Level level, net.minecraft.world.level.Explosion explosion) {
-        World world = World.mcc$wrap(level);
-        var center = explosion.center();
-        var source = explosion.getDirectSourceEntity();
-        return new legacyconnector.v1_7_10.net.minecraft.world.Explosion(world, source == null ? null : EntityBridge.wrap(source), center.x, center.y, center.z,
-                explosion.radius());
+        return legacyconnector.v1_7_10.net.minecraft.world.Explosion.mcc$of(World.mcc$wrap(level), explosion);
     }
 
     /** Whether the mod says how well the block resists an explosion by the place or by who exploded (Forge's form asks the game's). */

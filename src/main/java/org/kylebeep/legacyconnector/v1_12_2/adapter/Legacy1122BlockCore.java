@@ -245,7 +245,7 @@ public final class Legacy1122BlockCore {
         Class<?> V = legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.class;
         this.tracedBoxes = collisionList && !bounds && overrides(legacy, "collisionRayTrace", S, W, P, V, V);
         this.rayTraced = !tracedBoxes && overrides(legacy, "collisionRayTrace", S, W, P, V, V);
-        this.replaceable = overrides(legacy, "isReplaceable", A, P);
+        this.replaceable = overrides(legacy, "isReplaceable", A, P) || overrides(legacy, "getMaterial", S); // Block.isReplaceable asks the state's material
         this.fertile = overrides(legacy, "isFertile", W, P);
         this.passable = overrides(legacy, "isPassable", A, P);
         this.lightValue = positionalLight(legacy);

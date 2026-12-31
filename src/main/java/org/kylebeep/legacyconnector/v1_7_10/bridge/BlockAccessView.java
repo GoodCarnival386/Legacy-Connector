@@ -226,7 +226,9 @@ public final class BlockAccessView implements IBlockAccess {
 
     @Override
     public boolean isAirBlock(int x, int y, int z) {
-        return getter.getBlockState(at(x, y, z)).isAir();
+        var state = getter.getBlockState(at(x, y, z));
+        if (!(state.getBlock() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter)) return state.isAir();
+        return getBlock(x, y, z).isAir(this, x, y, z); // a mod's block says itself whether it is air
     }
 
     @Override

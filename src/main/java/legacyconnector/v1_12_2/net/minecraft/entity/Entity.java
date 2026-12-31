@@ -2770,7 +2770,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         var m = mcc$entity;
         if (m == null) return;
         if (!m.level().isClientSide() && !m.isOnPortalCooldown() && !pos.equals(mcc$get$lastPortalPos(this))) {
-            var portal = legacyconnector.v1_12_2.net.minecraft.block.BlockPortal.createPatternHelper(mcc$get$world(this), pos);
+            var portal = legacyconnector.v1_12_2.net.minecraft.init.Blocks.PORTAL.createPatternHelper(mcc$get$world(this), pos);
             boolean alongZ = portal.getForwards().getAxis() == EnumFacing.Axis.X;
             double from = alongZ ? portal.getFrontTopLeft().getZ() : portal.getFrontTopLeft().getX();
             double at = alongZ ? mcc$get$posZ(this) : mcc$get$posX(this);

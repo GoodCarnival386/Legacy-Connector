@@ -1663,7 +1663,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         int under = mcc$underWorld(pos);
         if (under != 0) return under == 2;
-        return mcc$state(modern(pos)).isAir();
+        BlockState there = mcc$state(modern(pos));
+        if (!(there.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)) return there.isAir();
+        IBlockState state = getBlockState(pos); // a mod's block says itself whether it is air
+        return state.getBlock().isAir(state, this, pos);
     }
 
     public boolean isBlockLoaded(BlockPos pos) {
@@ -2606,29 +2609,29 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void scheduleUpdate(BlockPos pos, Block blockIn, int delay) {
-        if (acc() == null) return;
-        if (scheduledUpdatesAreImmediate) {
-            scheduleBlockUpdate(pos, blockIn, delay, 0);
-            return;
-        }
-        if (acc() instanceof ServerLevel sl && org.kylebeep.legacyconnector.v1_12_2.bridge.ScheduledTicks1122.schedule(sl, modern(pos), modernBlock(blockIn), delay)) return;
-        acc().scheduleTick(modern(pos), modernBlock(blockIn), delay);
+        updateBlockTick(pos, blockIn, delay, 0);
     }
 
     public void scheduleBlockUpdate(BlockPos pos, Block blockIn, int delay, int priority) {
         if (acc() == null) return;
-        if (scheduledUpdatesAreImmediate) {
-            IBlockState state = getBlockState(pos);
-            if (state != null && state.getBlock() != null && state.getBlock() == blockIn && state.getMaterial() != legacyconnector.v1_12_2.net.minecraft.block.material.Material.AIR) {
-                immediateBlockTick(pos, state, new Random());
-            }
-            return;
-        }
         if (acc() instanceof ServerLevel sl && org.kylebeep.legacyconnector.v1_12_2.bridge.ScheduledTicks1122.schedule(sl, modern(pos), modernBlock(blockIn), delay)) return;
         acc().scheduleTick(modern(pos), modernBlock(blockIn), delay, net.minecraft.world.ticks.TickPriority.byValue(Math.max(-3, Math.min(3, priority))));
     }
 
+    /** While {@link #scheduledUpdatesAreImmediate} is set, the update runs at once, or a tick later for a block that does not want that ({@code requiresUpdates}). */
     public void updateBlockTick(BlockPos pos, Block blockIn, int delay, int priority) {
+        if (acc() == null) return;
+        var air = legacyconnector.v1_12_2.net.minecraft.block.material.Material.AIR;
+        if (scheduledUpdatesAreImmediate && blockIn.getDefaultState().getMaterial() != air) {
+            boolean theirs = modernBlock(blockIn) instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block;
+            if (blockIn.requiresUpdates() && (theirs || acc() instanceof ServerLevel)) { // a block of the game cannot be ticked while a chunk is made: soon after
+                if (!isAreaLoaded(pos.add(-8, -8, -8), pos.add(8, 8, 8))) return;
+                IBlockState state = getBlockState(pos);
+                if (state != null && state.getMaterial() != air && state.getBlock() == blockIn) mcc$tickNow(pos, state, rand);
+                return;
+            }
+            delay = 1;
+        }
         scheduleBlockUpdate(pos, blockIn, delay, priority);
     }
 
@@ -2641,8 +2644,22 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return acc() != null && acc().getBlockTicks().willTickThisTick(modern(pos), modernBlock(blockType));
     }
 
-    /** Runs the block's tick now (1.12's scheduledUpdatesAreImmediate path): the modern block's scheduled tick. */
+    /** Runs the block's own update now; updates it schedules meanwhile run at once too. */
     public void immediateBlockTick(BlockPos pos, IBlockState state, Random random) {
+        scheduledUpdatesAreImmediate = true;
+        try {
+            mcc$tickNow(pos, state, random);
+        } finally {
+            scheduledUpdatesAreImmediate = false; // the original left it on when the update failed
+        }
+    }
+
+    /** A mod's block gets its own {@code updateTick}, one of the game its tick. */
+    private void mcc$tickNow(BlockPos pos, IBlockState state, Random random) {
+        if (StatesBridge1122.toModern(state).getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block) {
+            state.getBlock().updateTick(this, pos, state, random);
+            return;
+        }
         if (!(acc() instanceof ServerLevel sl)) return;
         var p = modern(pos);
         BlockState s = StatesBridge1122.toModern(state);

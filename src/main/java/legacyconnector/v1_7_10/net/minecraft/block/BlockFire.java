@@ -85,6 +85,11 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
         if (!mcc$supported(world, x, y, z)) world.setBlockToAir(x, y, z);
     }
 
+    @Override
+    public boolean requiresUpdates() {
+        return false;
+    }
+
     /** Lit: goes out without support, else its first update comes after {@code tickRate + 0..9} ticks (vanilla's portal check left out). */
     @Override
     public void onBlockAdded(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
