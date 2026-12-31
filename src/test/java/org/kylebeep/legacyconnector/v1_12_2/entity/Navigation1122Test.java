@@ -102,7 +102,7 @@ class Navigation1122Test {
 
     private static int visited(java.util.function.Function<NodeEvaluator, PathFinder> search) throws ReflectiveOperationException {
         var corridor = new Corridor();
-        search.apply(corridor).findPath((Region) unsafe.allocateInstance(Region.class), null, Set.of(new BlockPos(5000, 0, 0)), 4000, 0, 1);
+        search.apply(corridor).findPath((Region) unsafe.allocateInstance(Region.class), null, Set.of(new BlockPos(3900, 0, 0)), 4000, 0, 1);
         return corridor.visited;
     }
 

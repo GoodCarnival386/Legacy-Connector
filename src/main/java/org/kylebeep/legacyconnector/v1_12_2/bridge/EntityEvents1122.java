@@ -221,8 +221,8 @@ public final class EntityEvents1122 {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingKnockBackEvent.class)) return;
             EntityLivingBase target = living(e.getEntity());
             if (target == null) return;
-            var attacker = e.getEntity().getLastAttacker();
-            var legacy = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingKnockBackEvent(target, entity(attacker), e.getStrength(), e.getRatioX(), e.getRatioZ());
+            var attacker = EntityLivingBase.mcc$knocker(target, () -> entity(e.getEntity().getLastAttacker()));
+            var legacy = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingKnockBackEvent(target, attacker, e.getStrength(), e.getRatioX(), e.getRatioZ());
             if (post(legacy)) {
                 e.setCanceled(true);
                 return;

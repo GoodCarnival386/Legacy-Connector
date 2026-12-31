@@ -505,7 +505,8 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public float getBreakSpeed(Block block, boolean useTool, int meta, int x, int y, int z) {
-        return mcc$player().getDigSpeed(BlockBridge.toModern(block, meta), y == -1 ? null : new net.minecraft.core.BlockPos(x, y, z));
+        // a refused BreakSpeed event is -1, which the old method answered as 0
+        return Math.max(0.0F, mcc$player().getDigSpeed(BlockBridge.toModern(block, meta), y == -1 ? null : new net.minecraft.core.BlockPos(x, y, z)));
     }
 
     /** The icon a held stack is drawn with now: the cast rod, the bow as far as it is drawn, else what the item answers for this player's use of it. */

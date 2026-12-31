@@ -166,8 +166,8 @@ public final class WorldEvents1122 {
             if (!(e.getLevel() instanceof Level l)) return;
             EARLY.forget(l, e.getChunk().getPos().toLong());
             if (!listens(ChunkDataEvent.Load.class)) return;
-            org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(), data -> post(new ChunkDataEvent.Load(
-                    legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()), new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data))));
+            org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(), data -> ChunkCapabilities1122.during(data, () -> post(new ChunkDataEvent.Load(
+                    legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()), new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data)))));
         }));
         // a modern ChunkDataEvent.Save listener makes C2ME turn off optimizations: only hook it once a 1.12.2 mod listens
         bus().mcc$whenListened(ChunkDataEvent.Save.class, org.kylebeep.legacyconnector.core.UnchangedChunkSaves::listen);
@@ -175,8 +175,8 @@ public final class WorldEvents1122 {
             if (!listens(ChunkDataEvent.Save.class) || !(e.getLevel() instanceof Level l)) return;
             org.kylebeep.legacyconnector.core.UnchangedChunkSaves.saving(e.getChunk(), () -> org.kylebeep.legacyconnector.core.UnloadingChunk.during(l, e.getChunk(), true,
                     () -> org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(),
-                            data -> post(new ChunkDataEvent.Save(legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()),
-                                    new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data))))));
+                            data -> ChunkCapabilities1122.during(data, () -> post(new ChunkDataEvent.Save(legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()),
+                                    new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data)))))));
         }));
         // which hand a placement comes from (the second hand's click follows the first's in the same tick)
         b.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> org.kylebeep.legacyconnector.core.ClickHand.clicked(

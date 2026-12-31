@@ -671,11 +671,12 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public float getDigSpeed(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
-        return mcc$player().getDestroySpeed(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state));
+        return getDigSpeed(state, null);
     }
 
     public float getDigSpeed(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, BlockPos pos) {
-        return mcc$player().getDigSpeed(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state), pos == null ? null : pos.mcc$modern());
+        // a refused BreakSpeed event is -1, which the old method answered as 0
+        return Math.max(0.0F, mcc$player().getDigSpeed(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state), pos == null ? null : pos.mcc$modern()));
     }
 
     public boolean canHarvestBlock(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
@@ -1448,6 +1449,15 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     private boolean mcc$nearBed(BlockPos part) {
         return Math.abs(mcc$x() - part.getX()) <= 3.0D && Math.abs(mcc$y() - part.getY()) <= 2.0D && Math.abs(mcc$z() - part.getZ()) <= 3.0D;
+    }
+
+    /** A hit lets down what sits on the shoulders, at once in 1.12.2; the game waits until it has sat there for a second. */
+    @Override
+    public boolean attackEntityFrom(legacyconnector.v1_12_2.net.minecraft.util.DamageSource source, float amount) {
+        boolean hurt = super.attackEntityFrom(source, amount);
+        var p = mcc$player();
+        if (hurt && p != null && !(p.getShoulderEntityLeft().isEmpty() && p.getShoulderEntityRight().isEmpty())) spawnShoulderEntities();
+        return hurt;
     }
 
     /** Lets the entities on both shoulders (parrots) down next to the player; the modern player holds them. */

@@ -1429,7 +1429,27 @@ public abstract class EntityLivingBase extends Entity {
         return l == null || l.attackable();
     }
 
+    /** Who the {@link #knockBack} running on this thread was given, and for whom: {@code ForgeHooks.onLivingKnockBack} told the event that one. */
+    private static final ThreadLocal<Entity[]> KNOCKING = new ThreadLocal<>();
+
+    /** The source of the knock {@code target} is getting from {@link #knockBack}, or {@code otherwise} when it comes from the game. */
+    public static Entity mcc$knocker(EntityLivingBase target, java.util.function.Supplier<Entity> otherwise) {
+        Entity[] knock = KNOCKING.get();
+        return knock != null && knock[0] == target ? knock[1] : otherwise.get();
+    }
+
     public void knockBack(Entity source, float strength, double xRatio, double zRatio) {
+        Entity[] outer = KNOCKING.get();
+        KNOCKING.set(new Entity[] {this, source});
+        try {
+            mcc$knockBack(strength, xRatio, zRatio);
+        } finally {
+            if (outer == null) KNOCKING.remove();
+            else KNOCKING.set(outer);
+        }
+    }
+
+    private void mcc$knockBack(float strength, double xRatio, double zRatio) {
         var l = mcc$living();
         if (l == null) return;
         try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(l, org.kylebeep.legacyconnector.core.swap.SwapSlot.KNOCKBACK)) {
