@@ -30,8 +30,8 @@ expect ^PROVIDER (?!legacyconnector) :: nOn(function(){return 'PROVIDER '+nL().g
 expect within 900 ^OLD true :: nOn(function(){var s=nScan('old',0,0);if(s==null)return 'counting';var a=nTell(s),b=String(nJ('java.nio.file.Files').readString(nFile()));return 'OLD '+(a==b)+' '+a;})
 expect within 1800 ^NEW chunks=225 :: nOn(function(){var s=nScan('new',40,0);if(s==null)return 'counting';return 'NEW '+nTell(s);})
 expect ^ADDED chunks=225 ancient_debris=[1-9]\d+ netherrack=[1-9]\d+ blackstone=[1-9]\d* nether_gold_ore=[1-9]\d* :: nOn(function(){return 'ADDED '+nTell(nAll['new']);})
-# the monsters are those of the land's biome: the mod's own knows no piglins
-expect ^MOBS old ,[a-z_:,]+ new biomesoplenty:\S+ (?!.*,piglin,) :: nOn(function(){var p=new (nJ('net.minecraft.core.BlockPos'))(648,64,8);return 'MOBS old '+nMobs(8,64,8)+' new '+nL().getBiome(p).unwrapKey().get().location()+' '+nMobs(648,64,8);})
+# the monsters are those of the land's biome, and the game's newer ones
+expect ^MOBS old ,[a-z_:,]+ new biomesoplenty:\S+ (?=.*,piglin,) :: nOn(function(){var p=new (nJ('net.minecraft.core.BlockPos'))(648,64,8);return 'MOBS old '+nMobs(8,64,8)+' new '+nL().getBiome(p).unwrapKey().get().location()+' '+nMobs(648,64,8);})
 expect within 600 ^BASTION (at|none) :: nOn(function(){nB=nFind('minecraft:bastion_remnant');return nB==null?'BASTION none':'BASTION at '+nB.getX()+' '+nB.getZ();})
 expect ^FOUND bastion :: nOn(function(){return 'FOUND '+(nB==null?'nothing':'bastion');})
 expect within 60 ^PIECES [1-9]\d* bricks=[1-9]\d+ made true :: nOn(function(){var l=nL(),n=0,P=0,at=null,cx=nB.getX()>>4,cz=nB.getZ()>>4;for(var i=-4;i<=4;i++)for(var j=-4;j<=4;j++){var ss=l.getChunk(cx+i,cz+j).getSections();for(var k=0;k<ss.length;k++)ss[k].getStates().count(function(st,m){if(nId(st.getBlock()).indexOf('polished_blackstone')==0)n+=m;});}l.getChunk(cx,cz).getAllStarts().values().forEach(function(s){P+=s.getPieces().size();if(s.getPieces().size()>0)at=s.getPieces().get(0).getBoundingBox().getCenter();});nAt=at;return 'PIECES '+P+' bricks='+n+' made '+!nJ('org.kylebeep.legacyconnector.core.worldgen.OwnLand').isTheGames(l,nB);})
