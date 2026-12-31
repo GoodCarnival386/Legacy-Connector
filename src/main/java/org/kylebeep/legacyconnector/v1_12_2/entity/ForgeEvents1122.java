@@ -357,7 +357,6 @@ public final class ForgeEvents1122 {
         }
     }
 
-    /** Entity, spawn, sound, container, dimension, taming, sleeping, minecart and save-file events (only built when a mod listens). */
     /** The sound a legacy caller's {@code ForgeEventFactory.onPlaySoundAtEntity} is about to hand to modern listeners. */
     private static final ThreadLocal<Object[]> SOUND_TOLD = new ThreadLocal<>();
 
@@ -380,6 +379,7 @@ public final class ForgeEvents1122 {
         return true;
     }
 
+    /** Entity, spawn, sound, container, dimension, taming, sleeping, minecart and save-file events (only built when a mod listens). */
     private static void registerEntityEvents(net.neoforged.bus.api.IEventBus game) {
         game.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, ForgeEvents1122::groundRefuses);
         game.addListener((net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck e) -> {
