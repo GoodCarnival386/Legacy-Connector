@@ -683,7 +683,7 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
 
     @Override
     public boolean isPushedByFluid(net.neoforged.neoforge.fluids.FluidType type) {
-        boolean water = type == net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value();
+        boolean water = org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122.isWaterType(type);
         return !(water ? waterAnswered : waterAsked) && super.isPushedByFluid(type);
     }
 
