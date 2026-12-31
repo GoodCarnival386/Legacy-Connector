@@ -1512,9 +1512,10 @@ public class Block {
     }
 
     public boolean canBeReplacedByLeaves(IBlockAccess world, int x, int y, int z) {
-        // vanilla blocks are wrappers that do not know their shape: air and leaves are replaceable whatever isOpaqueCube says
-        return !isOpaqueCube() || this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.air || getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.air
-                || getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.leaves;
+        // 1.7.10: not a full block, a value each block stores when it is made; leaves are opaque at that moment, so leaves never replace other leaves
+        if (mcc$vanilla == null) return !isFullBlock();
+        return this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.air
+                || getMaterial() != legacyconnector.v1_7_10.net.minecraft.block.material.Material.leaves && !isOpaqueCube();
     }
 
     public boolean canSustainLeaves(IBlockAccess world, int x, int y, int z) {
