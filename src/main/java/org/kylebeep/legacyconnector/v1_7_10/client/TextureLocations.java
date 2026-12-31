@@ -31,6 +31,7 @@ public final class TextureLocations {
             Map.entry("textures/entity/chest/trapped.png", "textures/entity/legacy_chest/trapped.png"),
             Map.entry("textures/entity/chest/christmas.png", "textures/entity/legacy_chest/christmas.png"),
             Map.entry("textures/entity/chest/ender.png", "textures/entity/legacy_chest/ender.png"),
+            Map.entry("textures/entity/snowman.png", "textures/entity/snow_golem.png"),
             Map.entry("textures/entity/steve.png", "textures/entity/player/wide/steve.png"),
             Map.entry("textures/entity/alex.png", "textures/entity/player/slim/alex.png"),
             Map.entry("textures/entity/arrow.png", "textures/entity/projectiles/arrow.png"),

@@ -1183,8 +1183,11 @@ the one a mod was seen reading):
   sandstone, flowers); arrays a mod filled are kept.
 - **Entity renderers:** `RenderManager.entityRenderMap` answers 1.7.10's renderer for every vanilla entity class (all mobs,
   projectiles, items, XP orbs, paintings, leash knots, falling blocks, TNT, lightning); a mod reading one to draw, wrap or
-  subclass never gets null. They draw only for mod entities that extend a vanilla one; vanilla entities keep their modern
-  renderers.
+  subclass never gets null. Vanilla entities keep their modern renderers until a mod registers one for their class
+  (`registerEntityRenderingHandler(EntityCow.class, ...)`): then every cow is drawn by the mod's (`VanillaOverrides1710`), with
+  the class walk of 1.7.10 (a mooshroom had an entry of its own). Registering one of 1.7.10's own renderers changes nothing. The
+  name and the lead of an entity a 1.7.10 renderer draws are that renderer's steps (`canRenderName`, `func_96449_a`,
+  `func_110827_b`), so a mod can hide or replace them.
 - **Resource packs:** a pack the player chose is a `FileResourcePack` when it came from a zip and a `FolderResourcePack` when
   it came from a folder (built-in and server packs are a plain `AbstractResourcePack`), all served from the modern pack with
   1.7.10 paths mapped; the same holds for 1.12.2's repository.
