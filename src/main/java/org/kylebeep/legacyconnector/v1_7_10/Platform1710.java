@@ -411,12 +411,12 @@ public final class Platform1710 implements LegacyPlatform {
                 legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$setState(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.PREINITIALIZATION);
                 legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToContainers(new FMLPreInitializationEvent((LegacyModRecord) null));
             }
-            case "preInitDone" -> legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToMasterBus(new FMLPreInitializationEvent((LegacyModRecord) null));
+            case "preInitDone" -> legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToMasterBus(new FMLPreInitializationEvent((LegacyModRecord) null), true);
             case "postInit" -> {
                 legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$setState(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.POSTINITIALIZATION);
                 legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToContainers(new FMLPostInitializationEvent());
             }
-            case "postInitDone" -> legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToMasterBus(new FMLPostInitializationEvent());
+            case "postInitDone" -> legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToMasterBus(new FMLPostInitializationEvent(), true);
             default -> legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToCoreModBuses(new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLConstructionEvent());
         }
         // every mod's init is done: the blocks whose mods gave them an item but never registered them become real now (see registerImplicitDeclared)

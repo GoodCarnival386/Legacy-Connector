@@ -27,6 +27,10 @@ public class WorldInfo {
     private String levelName = "MpServer";
     private int saveVersion = 19133;
     private int cleanWeatherTime;
+    /* What a saved level.dat says about its last play. A running level's info has none of it. */
+    private long lastTimePlayed;
+    private long sizeOnDisk;
+    private NBTTagCompound playerTag;
     private boolean raining;
     private int rainTime;
     private boolean thundering;
@@ -65,7 +69,15 @@ public class WorldInfo {
         thundering = nbt.getBoolean("thundering");
         thunderTime = nbt.getInteger("thunderTime");
         hardcore = nbt.getBoolean("hardcore");
-        allowCommands = nbt.getBoolean("allowCommands");
+        allowCommands = nbt.hasKey("allowCommands") ? nbt.getBoolean("allowCommands") : gameType == GameType.CREATIVE;
+        lastTimePlayed = nbt.getLong("LastPlayed");
+        sizeOnDisk = nbt.getLong("SizeOnDisk");
+        cleanWeatherTime = nbt.getInteger("clearWeatherTime");
+        if (nbt.hasKey("Player", 10)) playerTag = nbt.getCompoundTag("Player");
+        if (nbt.hasKey("GameRules", 10)) {
+            gameRules = new GameRules();
+            gameRules.readFromNBT(nbt.getCompoundTag("GameRules"));
+        }
         initialized = !nbt.hasKey("initialized") || nbt.getBoolean("initialized");
         if (nbt.hasKey("Difficulty")) difficulty = EnumDifficulty.byId(nbt.getByte("Difficulty"));
         difficultyLocked = nbt.getBoolean("DifficultyLocked");
@@ -141,6 +153,9 @@ public class WorldInfo {
         gameType = o.getGameType();
         hardcore = o.isHardcoreModeEnabled();
         difficulty = o.getDifficulty();
+        lastTimePlayed = o.getLastTimePlayed();
+        sizeOnDisk = o.getSizeOnDisk();
+        playerTag = o.getPlayerNBTTagCompound();
         difficultyLocked = o.isDifficultyLocked();
         cleanWeatherTime = o.getCleanWeatherTime();
         mapFeaturesEnabled = o.isMapFeaturesEnabled();
@@ -200,11 +215,12 @@ public class WorldInfo {
     }
 
     public long getSizeOnDisk() {
-        return 0L;
+        return sizeOnDisk;
     }
 
+    /** The player saved with the world (a single player world's owner), or null. */
     public NBTTagCompound getPlayerNBTTagCompound() {
-        return null;
+        return playerTag;
     }
 
     public void setSpawnX(int x) {
@@ -257,8 +273,9 @@ public class WorldInfo {
         saveVersion = version;
     }
 
+    /** When a saved world was last played; a running one is being played now. */
     public long getLastTimePlayed() {
-        return System.currentTimeMillis();
+        return level != null ? System.currentTimeMillis() : lastTimePlayed;
     }
 
     public int getCleanWeatherTime() {
@@ -590,7 +607,8 @@ public class WorldInfo {
         tag.setLong("RandomSeed", getSeed());
         tag.setLong("Time", getWorldTotalTime());
         tag.setLong("DayTime", getWorldTime());
-        tag.setLong("LastPlayed", getLastTimePlayed());
+        tag.setLong("LastPlayed", System.currentTimeMillis()); // 1.12.2 stamped the time of the copy, not of the last play
+        tag.setLong("SizeOnDisk", getSizeOnDisk());
         tag.setBoolean("hardcore", isHardcoreModeEnabled());
         tag.setBoolean("allowCommands", areCommandsAllowed());
         tag.setString("generatorName", getTerrainType() == null ? "default" : getTerrainType().getName());
@@ -604,7 +622,8 @@ public class WorldInfo {
         tag.setDouble("BorderDamagePerBlock", getBorderDamagePerBlock());
         tag.setInteger("BorderWarningBlocks", getBorderWarningDistance());
         tag.setInteger("BorderWarningTime", getBorderWarningTime());
-        if (playerNbt != null) tag.setTag("Player", playerNbt);
+        legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound player = playerNbt != null ? playerNbt : getPlayerNBTTagCompound();
+        if (player != null) tag.setTag("Player", player);
         return tag;
     }
 }

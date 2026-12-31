@@ -24,6 +24,7 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldClient1122;
  */
 public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManagerReloadListener,
         legacyconnector.v1_12_2.net.minecraft.world.IWorldEventListener {
+    private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger();
     private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation MOON_PHASES_TEXTURES =
             new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/environment/moon_phases.png");
     private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation SUN_TEXTURES =

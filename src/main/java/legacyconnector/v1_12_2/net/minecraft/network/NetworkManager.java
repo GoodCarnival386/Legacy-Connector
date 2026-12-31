@@ -4,6 +4,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent;
 
 /** A connection: a view over the modern one (a fake player's is a modern connection that is never opened). */
 public class NetworkManager {
+    private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger();
     private final net.minecraft.network.Connection connection;
 
     /** The threads of the game's client connections, made on first use: the game's own groups. */

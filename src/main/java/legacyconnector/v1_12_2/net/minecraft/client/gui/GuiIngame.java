@@ -174,6 +174,20 @@ public class GuiIngame extends Gui {
         return Minecraft.getMinecraft();
     }
 
+    private legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderItem mcc$itemRenderer;
+
+    /** Phantom: the HUD's item renderer; the client's when asked (1.12 made its HUD after the mods' init), unless one was put here. */
+    @Deprecated
+    protected legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderItem itemRenderer;
+
+    public static legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderItem mcc$get$itemRenderer(GuiIngame g) {
+        return g.mcc$itemRenderer != null ? g.mcc$itemRenderer : Minecraft.getMinecraft().getRenderItem();
+    }
+
+    public static void mcc$set$itemRenderer(GuiIngame g, legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderItem value) {
+        g.mcc$itemRenderer = value;
+    }
+
     /** Phantom: the stack whose name the HUD shows above the hotbar after a slot change. */
     @Deprecated
     public legacyconnector.v1_12_2.net.minecraft.item.ItemStack highlightingItemStack;

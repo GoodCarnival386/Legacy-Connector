@@ -21,6 +21,11 @@ public interface LegacyPlatform {
 
     void preInit(LegacyModRecord mod) throws Exception;
 
+    /** The mods in the order of the next loading step, for a version whose mods can move themselves while they load. Every mod stays in the list. */
+    default java.util.List<LegacyModRecord> steps(java.util.List<LegacyModRecord> mods) {
+        return mods;
+    }
+
     /** Between preInit and init. 1.12 posts its {@code RegistryEvent.Register<T>} events here. */
     default void registryEvents() {}
 

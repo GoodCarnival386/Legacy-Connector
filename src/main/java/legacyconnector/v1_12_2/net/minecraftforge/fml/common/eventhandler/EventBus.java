@@ -67,6 +67,9 @@ public class EventBus implements IEventExceptionHandler {
     private final int busID = NEXT_ID.getAndIncrement();
     private final java.util.concurrent.ConcurrentHashMap<Object, java.util.ArrayList<IEventListener>> listeners = new java.util.concurrent.ConcurrentHashMap<>();
     final ReflectiveEventBus delegate;
+    /** Forge's map of the registered objects' mods, by the object (weak on both sides, as there). */
+    private final java.util.Map<Object, legacyconnector.v1_12_2.net.minecraftforge.fml.common.ModContainer> listenerOwners =
+            new com.google.common.collect.MapMaker().weakKeys().weakValues().makeMap();
 
     // Forge's fields: mods that post an event listener by listener read both
     private IEventExceptionHandler exceptionHandler = this;
@@ -136,6 +139,12 @@ public class EventBus implements IEventExceptionHandler {
     }
 
     public void register(Object target) {
+        // as in Forge: the mod whose code registers, "minecraft" without one; an object with handlers keeps its first
+        if (!delegate.isRegistered(target)) {
+            var owner = legacyconnector.v1_12_2.net.minecraftforge.fml.common.LoadController.mcc$active();
+            listenerOwners.put(target, owner != null ? owner
+                    : legacyconnector.v1_12_2.net.minecraftforge.fml.common.Loader.instance().getMinecraftModContainer());
+        }
         delegate.register(target);
     }
 
@@ -165,5 +174,11 @@ public class EventBus implements IEventExceptionHandler {
     /** Bridge helper: avoids building legacy event objects nobody listens to. */
     public boolean mcc$hasListeners(Class<? extends Event> type) {
         return delegate.hasListeners(type);
+    }
+
+    /** The mod a registered object's handlers belong to. */
+    legacyconnector.v1_12_2.net.minecraftforge.fml.common.ModContainer mcc$owner(Object target) {
+        var owner = listenerOwners.get(target);
+        return owner != null ? owner : legacyconnector.v1_12_2.net.minecraftforge.fml.common.Loader.instance().getMinecraftModContainer();
     }
 }
