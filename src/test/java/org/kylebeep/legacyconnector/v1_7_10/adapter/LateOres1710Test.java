@@ -273,7 +273,8 @@ class LateOres1710Test {
             assertTrue(tile instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest, "the generator fills it");
             assertFalse(chunk.isUnsaved(), "half of what the mod makes could be saved");
         });
-        assertNull(world.getTileEntity(X, 30, Z), "outside a tick callback");
+        // outside a tick callback the chunk is loaded for this question, as in the old game (the chunk store of this test fails when it is made to load)
+        org.junit.jupiter.api.Assertions.assertThrows(AssertionError.class, () -> world.getTileEntity(X, 30, Z));
         var made = chunk.getBlockEntities().get(at);
         assertTrue(made instanceof net.minecraft.world.level.block.entity.ChestBlockEntity && made.getLevel() == level);
         chunks.isNeeded();
