@@ -10,16 +10,18 @@ package org.kylebeep.legacyconnector.core;
  */
 public final class ServerWork {
     private static final ThreadLocal<int[]> DEPTH = ThreadLocal.withInitial(() -> new int[1]);
+    /** The threads in the middle of a legacy generator or a step of the game's generation. */
+    private static final java.util.Set<Thread> THREADS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private ServerWork() {}
 
     public static void enter() {
-        DEPTH.get()[0]++;
+        if (DEPTH.get()[0]++ == 0 && STEP.get()[0] == 0) THREADS.add(Thread.currentThread());
     }
 
     public static void exit() {
         int[] d = DEPTH.get();
-        if (d[0] > 0) d[0]--;
+        if (d[0] > 0 && --d[0] == 0 && STEP.get()[0] == 0) THREADS.remove(Thread.currentThread());
     }
 
     private static final ThreadLocal<int[]> STEP = ThreadLocal.withInitial(() -> new int[1]);
@@ -30,17 +32,22 @@ public final class ServerWork {
      */
     public static <T> T step(java.util.function.Supplier<T> work) {
         int[] depth = STEP.get();
-        depth[0]++;
+        if (depth[0]++ == 0 && !active()) THREADS.add(Thread.currentThread());
         try {
             return work.get();
         } finally {
-            depth[0]--;
+            if (--depth[0] == 0 && !active()) THREADS.remove(Thread.currentThread());
         }
     }
 
     /** Whether old mods asking for the side on this thread are on the server's: a legacy generator or a step of the game's generation runs here. */
     public static boolean serverSide() {
         return active() || STEP.get()[0] > 0;
+    }
+
+    /** The threads for which {@link #serverSide} holds now. */
+    static java.util.List<Thread> threads() {
+        return java.util.List.copyOf(THREADS);
     }
 
     /** Whether this thread is doing server work (a legacy generator) right now. */

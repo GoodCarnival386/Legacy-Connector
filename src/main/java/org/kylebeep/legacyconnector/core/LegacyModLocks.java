@@ -294,14 +294,23 @@ public final class LegacyModLocks {
      */
     public static void lending(BooleanSupplier done, Consumer<BooleanSupplier> wait) {
         Thread self = Thread.currentThread(), lentBefore = lender, closedBefore = closing;
+        boolean endsInRing = readWaits == self;
+        if (endsInRing) readWaits = null; // what runs while this one waits is somebody else's
         // found out while this thread waited for something else: now the workers can have their turns
         for (OwnedLock lock : ALL) if (lock.isHeldByCurrentThread()) lock.keptByServer = false;
         closing = null;
         lender = self;
-        long[] until = new long[1];
+        long[] until = new long[1], looked = {System.nanoTime()};
         try {
             wait.accept(() -> {
-                if (!done.getAsBoolean()) return false;
+                if (!done.getAsBoolean()) {
+                    // seldom: such a ring stays as it is until this wait ends, so it does not matter when it is seen
+                    if (!endsInRing || System.nanoTime() - looked[0] < LOOK_NANOS) return false;
+                    looked[0] = System.nanoTime();
+                    if (!generationStandsAt(self)) return false;
+                    for (OwnedLock lock : ALL) if (lock.isHeldByCurrentThread() && lock.lent.isLocked()) lock.spent = lock.lent.holder();
+                    throw IN_A_RING;
+                }
                 if (until[0] == 0) {
                     until[0] = System.nanoTime() + lentNanos;
                     closing = self;
@@ -316,6 +325,41 @@ public final class LegacyModLocks {
             lender = lentBefore;
             closing = closedBefore;
         }
+    }
+
+    private static final long LOOK_NANOS = TimeUnit.MILLISECONDS.toNanos(10);
+    /** The thread whose next chunk wait is a read's ({@link #waitForRead}). */
+    private static volatile Thread readWaits;
+    /** Ends a read's wait. */
+    private static final RuntimeException IN_A_RING = new RuntimeException("a generation worker stands at a monitor of the thread that waits for its chunk", null, false, false) {};
+
+    /**
+     * Runs {@code load}, in which the server thread waits for the chunk a mod's read asks for, and ends that wait where a thread in the middle of generation
+     * stands at a Java monitor this thread has: a mod that reads a neighbour inside a {@code synchronized} method of its own, which its structures enter as
+     * well. A monitor cannot be lent as a turn can, and it is not let go before the wait ends, so the worker never gets on; the game makes the chunks of a
+     * world one after the other, and nothing would arrive any more. (Where another mod makes several at once, or the worker makes a chunk of another dimension,
+     * this read's own chunk might have come without it. That counts all the same: the workers are shared, and enough of them at the monitor leave none.) A lock of {@code java.util.concurrent} and a class that is being initialised are no monitors: a ring through one of them is not seen.
+     *
+     * @return whether the chunk is there; false: the read finds nothing, as where a chunk is not loaded
+     */
+    public static boolean waitForRead(Runnable load) {
+        Thread before = readWaits;
+        readWaits = Thread.currentThread();
+        try {
+            load.run();
+            return true;
+        } catch (RuntimeException e) {
+            if (e == IN_A_RING) return false;
+            throw e;
+        } finally {
+            readWaits = before;
+        }
+    }
+
+    /** Whether a thread in the middle of generation stands at a Java monitor of {@code self}, itself or behind others. */
+    private static boolean generationStandsAt(Thread self) {
+        List<Thread> generating = ServerWork.threads();
+        return !generating.isEmpty() && behind(generating, self, false, self, true) == Behind.SELF;
     }
 
     /** Whether {@code thread} stands still until workers are through: it waits for a chunk they make, or for the turns it lent them. */
@@ -539,6 +583,11 @@ public final class LegacyModLocks {
      * @param lends whose own chunk wait does not count, as it lends what it has; may be null
      */
     static Behind behind(List<Thread> from, Thread self, boolean turns, Thread lends) {
+        return behind(from, self, turns, lends, false);
+    }
+
+    /** @param monitors whether of what {@code self} has only Java monitors count: they are never lent */
+    private static Behind behind(List<Thread> from, Thread self, boolean turns, Thread lends, boolean monitors) {
         Behind out = Behind.NOTHING;
         var threads = java.lang.management.ManagementFactory.getThreadMXBean();
         var seen = new java.util.HashSet<Thread>();
@@ -563,7 +612,10 @@ public final class LegacyModLocks {
                 var info = threads.getThreadInfo(id);
                 long owner = info == null ? -1 : info.getLockOwnerId();
                 if (owner == -1) break;
-                if (owner == self.threadId()) return Behind.SELF;
+                if (owner == self.threadId()) {
+                    if (monitors && info.getThreadState() != Thread.State.BLOCKED) break;
+                    return Behind.SELF;
+                }
                 id = owner;
                 if (ownerWaitsForWorkers(owner)) {
                     out = Behind.A_CHUNK_WAIT;

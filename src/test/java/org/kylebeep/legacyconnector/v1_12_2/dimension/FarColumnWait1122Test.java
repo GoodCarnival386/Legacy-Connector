@@ -79,4 +79,15 @@ class FarColumnWait1122Test {
         assertEquals(net.minecraft.world.level.block.Blocks.AIR, at10(asked[0]));
         assertSame(net.minecraft.world.level.block.Blocks.STONE, at10(self[0].getBaseColumn(32, 0, HEIGHT, null)));
     }
+
+    /** The mod's generator is the server's side, on whatever worker, and known as a thread that generates. */
+    @Test
+    void theTerrainIsTheServersWork() throws Exception {
+        var marked = new boolean[1];
+        var generator = generator(cx -> marked[0] = org.kylebeep.legacyconnector.core.ServerWork.serverSide());
+        var chunk = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.world.level.chunk.ProtoChunk.class);
+        org.kylebeep.legacyconnector.Allocated.set(chunk, net.minecraft.world.level.chunk.ChunkAccess.class, "chunkPos", new net.minecraft.world.level.ChunkPos(3, 4));
+        generator.fillFromNoise(null, null, null, chunk).handle((done, failure) -> 0).get(); // the chunk has no sections to write to
+        assertTrue(marked[0]);
+    }
 }

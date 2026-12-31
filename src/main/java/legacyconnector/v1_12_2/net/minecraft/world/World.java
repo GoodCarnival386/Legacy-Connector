@@ -969,6 +969,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return !sl.getChunkSource().hasChunk(cx, cz) || mcc$mustNotWait(sl, cx, cz);
     }
 
+    /** For a read the level waits for a chunk with: whether that chunk cannot come while this thread waits ({@code LegacyModLocks.waitForRead}); else it is there now. */
+    private boolean mcc$neverArrives(int x, int z) {
+        return acc() instanceof ServerLevel sl && sl.getServer().isSameThread() && sl.getServer().isRunning()
+                && !org.kylebeep.legacyconnector.core.LegacyChunkRead.ready(sl, x, z);
+    }
+
     /** Whether the chunk is not ready and the server thread must not wait for it now. */
     private static boolean mcc$mustNotWait(ServerLevel sl, int cx, int cz) {
         return sl.getServer().isSameThread() && !org.kylebeep.legacyconnector.core.ReadyChunks.ready(sl, cx, cz)
@@ -1669,7 +1675,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             }
             return region.getMinBuildHeight();
         }
-        if (unloaded(new net.minecraft.core.BlockPos(x, 0, z))) return 0;
+        if (unloaded(new net.minecraft.core.BlockPos(x, 0, z)) || mcc$neverArrives(x, z)) return 0;
         return acc().getHeight(type, x, z);
     }
 
@@ -1705,7 +1711,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private int mcc$walkDown(int x, int z, int y, java.util.function.BiPredicate<BlockState, net.minecraft.core.BlockPos> counts) {
         var farRegion = acc() instanceof net.minecraft.server.level.WorldGenRegion g && !shifted() && outsideRegion(new net.minecraft.core.BlockPos(x, 0, z)) ? g : null;
         boolean readable = farRegion != null || (acc() instanceof net.minecraft.server.level.WorldGenRegion region ? org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)
-                : acc() != null && !unloaded(new net.minecraft.core.BlockPos(x, 0, z)));
+                : acc() != null && !unloaded(new net.minecraft.core.BlockPos(x, 0, z)) && !mcc$neverArrives(x, z));
         if (!readable) return y;
         int min = acc().getMinBuildHeight();
         net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
@@ -1726,7 +1732,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public BlockPos getTopSolidOrLiquidBlock(BlockPos pos) {
         // 1.12 loaded (or generated) the chunk it asked: a teleporter placing a player in another dimension reads the surface of a chunk nobody has loaded yet
         if (REGIONS.get() == 0 && acc() instanceof ServerLevel sl && sl.getServer().isSameThread()
-                && org.kylebeep.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, pos.getX() >> 4, pos.getZ() >> 4)) sl.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+                && org.kylebeep.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, pos.getX() >> 4, pos.getZ() >> 4)) org.kylebeep.legacyconnector.core.LegacyChunkRead.ready(sl, pos.getX(), pos.getZ());
         // 1.12 went down to the first block that blocks movement and is no leaves: through water and lava, so under the sea the answer is
         // the water just above the floor (mods test that for liquid to keep structures off the sea, Techguns among them)
         int x = pos.getX(), z = pos.getZ();
@@ -1995,13 +2001,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (exact != null) return exact;
         try {
             boolean region = acc() instanceof net.minecraft.server.level.WorldGenRegion;
-            if (!acc().dimensionType().hasCeiling() && (region || acc().hasChunk(p.getX() >> 4, p.getZ() >> 4))) {
+            if (!acc().dimensionType().hasCeiling() && (region || acc().hasChunk(p.getX() >> 4, p.getZ() >> 4) && !mcc$neverArrives(p.getX(), p.getZ()))) {
                 p = p.atY(acc().getHeight(region ? Heightmap.Types.WORLD_SURFACE_WG : Heightmap.Types.WORLD_SURFACE, p.getX(), p.getZ()));
             }
             if (region) {
                 return org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(acc().getNoiseBiome(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2));
             }
-            return org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(acc().getBiome(p));
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(mcc$biomeAt(p));
         } catch (RuntimeException e) {
             Biome generated = mcc$generatorBiome(pos.getX(), pos.getY(), pos.getZ());
             return generated != null ? generated : legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS;
@@ -2013,7 +2019,19 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             net.minecraft.core.BlockPos p) {
         int cx = p.getX() >> 4, cz = p.getZ() >> 4;
         return level.getBiomeManager().withDifferentSource((x, y, z) -> x >> 2 == cx && z >> 2 == cz ? chunk.getNoiseBiome(x, y, z)
-                : mcc$mustNotWait(level, x >> 2, z >> 2) ? level.getUncachedNoiseBiome(x, y, z) : level.getNoiseBiome(x, y, z)).getBiome(p);
+                : mcc$biomeCell(level, x, y, z)).getBiome(p);
+    }
+
+    /** One cell for the server thread: the chunk's, or the generator's where that chunk is still being made and cannot come while this thread waits. */
+    private static net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> mcc$biomeCell(ServerLevel level, int x, int y, int z) {
+        var cell = mcc$mustNotWait(level, x >> 2, z >> 2) ? null : org.kylebeep.legacyconnector.core.LegacyChunkRead.biome(level, x, y, z);
+        return cell != null ? cell : level.getUncachedNoiseBiome(x, y, z);
+    }
+
+    /** {@code Level.getBiome}, which on the server thread never stands still ({@link #mcc$biomeCell}). */
+    private net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> mcc$biomeAt(net.minecraft.core.BlockPos p) {
+        return acc() instanceof ServerLevel sl && sl.getServer().isSameThread()
+                ? sl.getBiomeManager().withDifferentSource((x, y, z) -> mcc$biomeCell(sl, x, y, z)).getBiome(p) : acc().getBiome(p);
     }
 
     /** The biome of a column of a chunk that is here ({@code LegacyBiomeSource1122.exact}), or null when the modern chunk says it. */
@@ -2457,7 +2475,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (acc() != null && (outsideRegion(p) || waitsInRegion(p))) {
             return deferredTile(p, pos);
         }
-        if (acc() == null || unloaded(p)) return null;
+        if (acc() == null || unloaded(p) || mcc$neverArrives(p.getX(), p.getZ())) return null;
         if (acc() instanceof ServerLevel sl && !sl.getServer().isSameThread()) {
             var holder = org.kylebeep.legacyconnector.core.ReadyChunks.holder(sl, p.getX() >> 4, p.getZ() >> 4);
             var chunk = holder == null ? null : holder.getTickingChunk();
@@ -3379,7 +3397,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public boolean canBlockFreezeBody(BlockPos pos, boolean noWaterAdj) {
         if (mcc$full() == null) return false;
         var p = modern(pos);
-        return acc().getBiome(p).value().shouldFreeze(acc(), p, !noWaterAdj);
+        return mcc$biomeAt(p).value().shouldFreeze(acc(), p, !noWaterAdj);
     }
 
     public boolean canSnowAt(BlockPos pos, boolean checkLight) {
@@ -3391,7 +3409,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         var p = modern(pos);
         return org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122.worldAnswer(
                 org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122.SNOW_AT, this, pos,
-                checkLight ? acc().getBiome(p).value().shouldSnow(acc(), p) : acc().getBiome(p).value().coldEnoughToSnow(p)); // without the light: the cold alone
+                checkLight ? mcc$biomeAt(p).value().shouldSnow(acc(), p) : mcc$biomeAt(p).value().coldEnoughToSnow(p)); // without the light: the cold alone
     }
 
     /** One step of the game's own weather. */
