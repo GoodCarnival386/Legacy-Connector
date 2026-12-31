@@ -157,7 +157,7 @@ public final class CustomModels1122 {
             return model;
         } catch (Exception | LinkageError e) {
             RenderErrors1122.report("loading the model " + key, e);
-            return null;
+            return ModelLoaderRegistry.getMissingModel(); // as Forge's variant loader went on: the cube of the missing texture is drawn
         }
     }
 
@@ -659,7 +659,8 @@ public final class CustomModels1122 {
                 }
             }
             RenderErrors1122.report("loading the model " + key, e);
-            return null;
+            // 1.12.2 put the missing model under the name of an item or block whose loader failed, so the player saw that something is wrong
+            return ModelLoaderRegistry.getMissingModel();
         }
     }
 }
