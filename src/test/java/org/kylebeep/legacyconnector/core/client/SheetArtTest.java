@@ -78,6 +78,7 @@ class SheetArtTest {
         assertEquals(plain.getWidth() * scale, sheet.getWidth(), name);
         assertEquals(plain.getHeight() * scale, sheet.getHeight(), name);
         for (int y = 0; y < sheet.getHeight(); y++) for (int x = 0; x < sheet.getWidth(); x++) {
+            if ((plain.getPixelRGBA(x / scale, y / scale) | sheet.getPixelRGBA(x, y)) >>> 24 == 0) continue; // the colour of nothing
             if (plain.getPixelRGBA(x / scale, y / scale) != sheet.getPixelRGBA(x, y)) assertEquals(plain.getPixelRGBA(x / scale, y / scale), sheet.getPixelRGBA(x, y), name + " at " + x + "," + y);
         }
     }
@@ -147,13 +148,45 @@ class SheetArtTest {
         plain.values().forEach(NativeImage::close);
     }
 
+    /** What a legacy screen binds by the game's old name is made of the packs' art, and without a pack it is the sheet the layer ships. */
+    @Test
+    void screensBoundByTheirOldNameFollowThePacks() throws Exception {
+        var shipped = new java.util.HashMap<String, java.util.function.Supplier<byte[]>>();
+        org.kylebeep.legacyconnector.v1_7_10.client.LegacyScreensForTests.shipped(shipped, vanilla);
+        String[] bound = {"container/furnace", "container/brewing_stand", "container/anvil", "container/enchanting_table", "container/horse", "container/beacon",
+                "container/villager", "book", "achievement/achievement_background"};
+        Set<String> larger = Set.of("container/furnace/lit_progress", "container/brewing_stand/bubbles", "container/anvil/error", "container/enchanting_table/level_1",
+                "container/horse/saddle_slot", "container/beacon/confirm", "container/villager/out_of_stock", "widget/page_forward", "toast/advancement");
+        var plain = new java.util.HashMap<ResourceLocation, NativeImage>();
+        var large = new java.util.HashMap<ResourceLocation, NativeImage>();
+        for (var made : java.util.List.of(plain, large)) with(made == plain ? 1 : 2, made == plain ? Set.of() : larger, () -> {
+            try (AutoCloseable sheets = ComposedSheets.forTests(made::put)) {
+                for (String name : bound) {
+                    var at = org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations.modern("minecraft", "textures/gui/" + name + ".png");
+                    assertNotNull(made.get(at), name + " is made when it is bound, as " + at);
+                }
+            }
+        });
+        assertEquals(bound.length, plain.size());
+        plain.forEach((at, sheet) -> {
+            try (NativeImage own = NativeImage.read(new ByteArrayInputStream(shipped.get("assets/minecraft/" + at.getPath()).get()))) {
+                same(own, sheet, 1, at.toString());
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            same(sheet, large.get(at), 2, at.toString());
+        });
+        plain.values().forEach(NativeImage::close);
+        large.values().forEach(NativeImage::close);
+    }
+
     private static final String[] SHEETS = {"enchanting", "/gui/furnace.png", "/gui/gui.png", "/gui/icons.png"};
 
     private static NativeImage sheet(String name) throws Exception {
         if (name.equals("enchanting")) {
             var made = new NativeImage[1];
             try (AutoCloseable sheets = ComposedSheets.forTests((at, image) -> made[0] = image)) {
-                org.kylebeep.legacyconnector.v1_7_10.client.LegacyEnchantingSheet.location();
+                org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations.modern("minecraft", "textures/gui/container/enchanting_table.png");
             }
             return made[0];
         }

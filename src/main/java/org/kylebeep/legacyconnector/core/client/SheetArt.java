@@ -20,8 +20,11 @@ import net.minecraft.server.packs.PackType;
 public final class SheetArt {
     private static final int LARGEST = 4096;
 
-    /** A sprite, the size of its first frame, its place, the size the game itself gives it and how much of that is copied. */
-    private record Part(NativeImage image, GuiSpriteScaling scaling, int frameWidth, int frameHeight, int x, int y, int width, int height, int copyWidth, int copyHeight) {}
+    /**
+     * A sprite, the size of its first frame, its place, the size the game itself gives it and how much of that is copied; {@code area}, if there is one, is the
+     * part of the picture (x, y, width, height) that is spread over the copied size.
+     */
+    private record Part(NativeImage image, GuiSpriteScaling scaling, int frameWidth, int frameHeight, int x, int y, int width, int height, int copyWidth, int copyHeight, int[] area) {}
 
     /** Work on the finished sheet, all lengths times {@code scale}. */
     public interface Finish {
@@ -69,15 +72,20 @@ public final class SheetArt {
 
     /** {@link #put(String, int, int)}, no more than {@code maxWidth} x {@code maxHeight} of it. */
     public void put(String sprite, int x, int y, int maxWidth, int maxHeight) {
-        put(file(sprite), x, y, maxWidth, maxHeight);
+        put(file(sprite), x, y, maxWidth, maxHeight, null);
     }
 
     /** The same for a texture that is no sprite ({@code textures/....png}). */
     public void putTexture(String path, int x, int y) {
-        put(ResourceLocation.withDefaultNamespace(path), x, y, Integer.MAX_VALUE, Integer.MAX_VALUE);
+        put(ResourceLocation.withDefaultNamespace(path), x, y, Integer.MAX_VALUE, Integer.MAX_VALUE, null);
     }
 
-    private void put(ResourceLocation file, int x, int y, int maxWidth, int maxHeight) {
+    /** A part of such a texture, spread over {@code toWidth} x {@code toHeight}; with a {@code width} and {@code height} of 0 the colour of that one pixel. */
+    public void putArea(String path, int fromX, int fromY, int width, int height, int x, int y, int toWidth, int toHeight) {
+        put(ResourceLocation.withDefaultNamespace(path), x, y, toWidth, toHeight, new int[] {fromX, fromY, width, height});
+    }
+
+    private void put(ResourceLocation file, int x, int y, int maxWidth, int maxHeight, int[] area) {
         var resource = Minecraft.getInstance().getResourceManager() == null ? null : Minecraft.getInstance().getResourceManager().getResource(file).orElse(null);
         NativeImage image = null;
         if (resource != null) try (InputStream in = resource.open()) {
@@ -115,7 +123,8 @@ public final class SheetArt {
         }
         if (image == null) return;
         int[] size = size(file, image);
-        parts.add(new Part(image, scaling, frameWidth, frameHeight, x, y, size[0], size[1], Math.min(size[0], maxWidth), Math.min(size[1], maxHeight)));
+        parts.add(new Part(image, scaling, frameWidth, frameHeight, x, y, size[0], size[1],
+                area != null ? maxWidth : Math.min(size[0], maxWidth), area != null ? maxHeight : Math.min(size[1], maxHeight), area));
         int unit = switch (scaling) {
             case GuiSpriteScaling.NineSlice nine -> nine.width();
             case GuiSpriteScaling.Tile tile -> tile.width();
@@ -139,6 +148,11 @@ public final class SheetArt {
     /** The column ({@code across}) or row of the sprite that is drawn at {@code at} of its place, as {@code GuiGraphics.blitSprite} spreads it. */
     private int from(Part p, boolean across, int at) {
         int size = (across ? p.width : p.height) * scale, frame = across ? p.frameWidth : p.frameHeight;
+        if (p.area != null) {
+            long to = (long) (across ? p.copyWidth : p.copyHeight) * scale;
+            long unit = p.area[across ? 0 : 1] * to + (long) at * p.area[across ? 2 : 3]; // of the own size, times "to"
+            return (int) Math.min(frame - 1, unit * frame / (to * (across ? p.width : p.height)));
+        }
         switch (p.scaling) {
             case GuiSpriteScaling.NineSlice nine -> {
                 var border = nine.border();
