@@ -1968,6 +1968,11 @@ public final class RenderContext {
         return shaderLight(s, placedLights(s));
     }
 
+    /** Whether lights a mod set itself light what it draws now, as GL did; else the shader's own lights do. */
+    static boolean followsOwnLights(State s) {
+        return s.oldLights != null && shaderLight(s) != null;
+    }
+
     private static SlotLight shaderLight(State s, SlotLight.Lights placed) {
         if (gui(s) == null) return s.slotLight != null || placed == null ? s.slotLight : SlotLight.inWorld();
         return s.guiLighting && RenderSystem.isOnRenderThread() ? SlotLight.current() : null;

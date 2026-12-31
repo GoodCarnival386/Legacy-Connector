@@ -45,20 +45,22 @@ class RawNormal1710Test {
 
     /** The normals the slot's shader gets for a quad drawn with setNormal(0, 1, 0) whose vertices then get {@code raw} (0: left alone). */
     private static List<Vector3f> drawn(boolean slot, boolean ownLights, int raw) throws Exception {
-        return drawn(slot, ownLights, () -> {
-            Tessellator t = Tessellator.mcc$get$instance();
-            t.startDrawingQuads();
-            t.setNormal(0.0F, 1.0F, 0.0F);
-            t.addVertexWithUV(0, 0, 0, 0, 0);
-            t.addVertexWithUV(1, 0, 0, 1, 0);
-            t.addVertexWithUV(1, 1, 0, 1, 1);
-            t.addVertexWithUV(0, 1, 0, 0, 1);
-            if (raw != 0) {
-                int[] buffer = Tessellator.mcc$get$rawBuffer(t);
-                for (int i = 0; i < 4; i++) buffer[i * 8 + 6] = raw;
-            }
-            t.draw();
-        });
+        return drawn(slot, ownLights, () -> quad(raw));
+    }
+
+    private static void quad(int raw) {
+        Tessellator t = Tessellator.mcc$get$instance();
+        t.startDrawingQuads();
+        t.setNormal(0.0F, 1.0F, 0.0F);
+        t.addVertexWithUV(0, 0, 0, 0, 0);
+        t.addVertexWithUV(1, 0, 0, 1, 0);
+        t.addVertexWithUV(1, 1, 0, 1, 1);
+        t.addVertexWithUV(0, 1, 0, 0, 1);
+        if (raw != 0) {
+            int[] buffer = Tessellator.mcc$get$rawBuffer(t);
+            for (int i = 0; i < 4; i++) buffer[i * 8 + 6] = raw;
+        }
+        t.draw();
     }
 
     private static List<Vector3f> drawn(boolean slot, boolean ownLights, Runnable quad) throws Exception {
@@ -144,7 +146,26 @@ class RawNormal1710Test {
         for (Vector3f n : drawn(true, true, 0)) assertEquals(0.4F, brightness(n), 0.03F);
     }
 
-    /** With the slot's own lights, and outside slots, such an item keeps the light of a block's top face. */
+    /** In the world the lights the item sets are followed too, where the level's shader has its two lights. */
+    @Test
+    void inTheWorldItsOwnLightsCountToo() throws Exception {
+        Vector3f l0 = new Vector3f(0.2F, 1.0F, -0.7F).normalize(), l1 = new Vector3f(-0.2F, 1.0F, 0.7F).normalize();
+        var lights = com.mojang.blaze3d.systems.RenderSystem.shaderLightDirections;
+        Vector3f had0 = lights[0], had1 = lights[1];
+        lights[0] = new Vector3f(l0);
+        lights[1] = new Vector3f(l1);
+        try {
+            for (Vector3f n : drawn(false, true, () -> {
+                RenderContext.setRescaleNormal(true); // as the game had it around a held or dropped item
+                quad(DOWN);
+            })) assertEquals(0.8705F, SlotLight.brightness(l0, l1, n.x, n.y, n.z), 0.005F);
+        } finally {
+            lights[0] = had0;
+            lights[1] = had1;
+        }
+    }
+
+    /** With the slot's own lights, and where the item's own are not followed, such an item keeps the light of a block's top face. */
     @Test
     void withoutOwnLightsItIsLitAsATopFace() throws Exception {
         for (Vector3f n : drawn(true, false, DOWN)) assertEquals(1.0F, brightness(n), 0.03F);
