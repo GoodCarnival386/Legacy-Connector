@@ -1239,7 +1239,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** What a read at the place may ask: this world's level, the live land where a mod kept a finished generation region, or null where nothing can be read. */
     private net.minecraft.world.level.LevelReader mcc$land(BlockPos p) {
-        return mcc$readable(p) ? lvl() : lvl() instanceof net.minecraft.server.level.WorldGenRegion region ? org.kylebeep.legacyconnector.core.worldgen.KeptLand.over(region, p.getX() >> 4, p.getZ() >> 4) : null;
+        if (mcc$readable(p)) return lvl();
+        return lvl() instanceof net.minecraft.server.level.WorldGenRegion region ? org.kylebeep.legacyconnector.core.worldgen.KeptLand.over(region, p.getX() >> 4, p.getZ() >> 4)
+                : org.kylebeep.legacyconnector.core.worldgen.KeptLand.leaving(lvl(), p.getX() >> 4, p.getZ() >> 4);
     }
 
     /** {@link #mcc$hasChunkAt} for a read that loaded the chunk in 1.7.10; {@code blockExists} and its like only look. */
@@ -1476,8 +1478,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (y < level.getMinBuildHeight() || !level.getServer().isSameThread()) return null;
         var chunk = org.kylebeep.legacyconnector.core.ReadyChunks.now(level, x >> 4, z >> 4); // looked up once: the level's own read would ask for it again
         if (chunk == null) {
-            boolean loads = MCC_LOAD_ON_READ.get() == Boolean.TRUE || org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.waits(level, x >> 4, z >> 4);
-            return loads ? null : Blocks.AIR.defaultBlockState();
+            if (MCC_LOAD_ON_READ.get() == Boolean.TRUE || org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.waits(level, x >> 4, z >> 4)) return null;
+            chunk = org.kylebeep.legacyconnector.core.ReadyChunks.kept(level, x >> 4, z >> 4); // one that is on its way out and still whole is read as before
+            if (chunk == null) return Blocks.AIR.defaultBlockState();
         }
         return y >= level.getMaxBuildHeight() ? Blocks.VOID_AIR.defaultBlockState() : chunk.getBlockState(mcc$readPos(x, y, z));
     }

@@ -34,7 +34,8 @@ import org.kylebeep.legacyconnector.core.ReadyChunks;
 /**
  * The live land under a generation region a mod kept: once the region's step is over the game lets go of its chunks, and the region refuses every read with a
  * whole crash report. 1.7.10 and 1.12.2 had the live world there. It is read from threads of the mods' own, for which the server may be waiting, so only
- * chunks that are ready are read and nothing is loaded, made or waited for: a chunk that is not ready is empty.
+ * chunks that are ready are read and nothing is loaded, made or waited for: a chunk that is not ready is empty. On the server thread one that is on its way
+ * out is there too ({@link ReadyChunks#kept}).
  */
 public final class KeptLand implements LevelReader {
     private final ServerLevel level;
@@ -46,6 +47,11 @@ public final class KeptLand implements LevelReader {
     /** What answers for a chunk the region has let go of; null when it has not, when it never had the chunk, or when the level has not got it ready. */
     public static KeptLand over(LevelReader region, int cx, int cz) {
         return RegionChunks.letGo(region, cx, cz) == null ? null : new KeptLand(((WorldGenRegion) region).getLevel());
+    }
+
+    /** What answers for a chunk that is not ready any more and still whole ({@link ReadyChunks#kept}), else null. */
+    public static KeptLand leaving(LevelAccessor level, int cx, int cz) {
+        return level instanceof ServerLevel server && ReadyChunks.now(server, cx, cz) == null && ReadyChunks.kept(server, cx, cz) != null ? new KeptLand(server) : null;
     }
 
     /**
@@ -65,7 +71,7 @@ public final class KeptLand implements LevelReader {
     public static BlockState state(LevelAccessor level, BlockPos pos) {
         if (level == null || pos == null) return null;
         if (level instanceof ServerLevel server) {
-            LevelChunk chunk = ReadyChunks.now(server, pos.getX() >> 4, pos.getZ() >> 4);
+            LevelChunk chunk = ReadyChunks.whole(server, pos.getX() >> 4, pos.getZ() >> 4);
             return chunk == null ? null : server.isOutsideBuildHeight(pos) ? Blocks.AIR.defaultBlockState() : chunk.getBlockState(pos);
         }
         LevelReader land = or(level, pos.getX() >> 4, pos.getZ() >> 4);
@@ -73,12 +79,12 @@ public final class KeptLand implements LevelReader {
     }
 
     private LevelChunk ready(BlockPos pos) {
-        return ReadyChunks.now(level, pos.getX() >> 4, pos.getZ() >> 4);
+        return ReadyChunks.whole(level, pos.getX() >> 4, pos.getZ() >> 4);
     }
 
     @Override
     public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean must) {
-        LevelChunk chunk = ReadyChunks.now(level, x, z);
+        LevelChunk chunk = ReadyChunks.whole(level, x, z);
         if (chunk != null || !must) return chunk;
         var pos = new ChunkPos(x, z);
         return new EmptyLevelChunk(level, pos, getUncachedNoiseBiome(pos.getMinBlockX() >> 2, getSeaLevel() >> 2, pos.getMinBlockZ() >> 2));
@@ -86,7 +92,7 @@ public final class KeptLand implements LevelReader {
 
     @Override
     public boolean hasChunk(int x, int z) {
-        return ReadyChunks.ready(level, x, z);
+        return ReadyChunks.whole(level, x, z) != null;
     }
 
     @Override
@@ -110,7 +116,7 @@ public final class KeptLand implements LevelReader {
     /** A finished chunk has no height maps of world generation any more. */
     @Override
     public int getHeight(Heightmap.Types type, int x, int z) {
-        LevelChunk chunk = ReadyChunks.now(level, x >> 4, z >> 4);
+        LevelChunk chunk = ReadyChunks.whole(level, x >> 4, z >> 4);
         if (chunk == null) return getMinBuildHeight();
         Heightmap.Types kept = type == Heightmap.Types.WORLD_SURFACE_WG ? Heightmap.Types.WORLD_SURFACE
                 : type == Heightmap.Types.OCEAN_FLOOR_WG ? Heightmap.Types.OCEAN_FLOOR : type;
@@ -129,7 +135,7 @@ public final class KeptLand implements LevelReader {
 
     @Override
     public BlockGetter getChunkForCollisions(int x, int z) {
-        return ReadyChunks.now(level, x, z);
+        return ReadyChunks.whole(level, x, z);
     }
 
     @Override

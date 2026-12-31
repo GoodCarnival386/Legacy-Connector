@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
@@ -32,6 +31,7 @@ import testmod1122.Machines1122;
 class LeavingChunk1122Test {
     private static final int CX = LeavingChunk.X, CZ = LeavingChunk.Z;
     private static final BlockPos AT = new BlockPos(CX * 16 + 3, 30, CZ * 16 + 5);
+    private static final BlockPos LEVER = new BlockPos(CX * 16 + 9, 41, CZ * 16 + 9);
     private static java.lang.reflect.Field type;
     private static Object before;
 
@@ -50,6 +50,16 @@ class LeavingChunk1122Test {
         type.set(null, before);
     }
 
+    /** The provider asks where the world is saved. */
+    @org.junit.jupiter.api.io.TempDir
+    java.nio.file.Path saves;
+    private net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess access;
+
+    @org.junit.jupiter.api.AfterEach
+    void close() throws Exception {
+        access.close();
+    }
+
     private final Machines1122.Part part = new Machines1122.Part();
     private LeavingChunk chunks;
     private World world;
@@ -57,8 +67,10 @@ class LeavingChunk1122Test {
 
     @BeforeEach
     void aMachineInAChunk() throws Exception {
-        var level = BlocksLevel.of(Map.of()).withServer().withWorldData();
+        var level = BlocksLevel.of(LeavingChunk.blocks(AT.getX(), AT.getZ())).withServer().withWorldData();
         Allocated.set(level.getServer(), net.minecraft.server.MinecraftServer.class, "running", true);
+        access = net.minecraft.world.level.storage.LevelStorageSource.createDefault(saves).createAccess("a");
+        Allocated.set(level.getServer(), net.minecraft.server.MinecraftServer.class, "storageSource", access);
         chunks = LeavingChunk.of(level);
         var host = new Legacy1122BlockEntity(new net.minecraft.core.BlockPos(AT.getX(), AT.getY(), AT.getZ()), Blocks.STONE.defaultBlockState());
         host.setLevel(level);
@@ -93,6 +105,7 @@ class LeavingChunk1122Test {
         everybodySays(true, "on its way");
         assertSame(part, world.getTileEntity(AT));
         assertNull(world.getTileEntity(AT.up()));
+        assertNotNull(world.getTileEntity(LEVER.up()), "a note block");
         chunks.isGone();
         everybodySays(false, "gone");
         chunks.isNeeded();
@@ -107,6 +120,12 @@ class LeavingChunk1122Test {
         assertEquals(there, world.isAreaLoaded(AT, 1), "isAreaLoaded, " + when);
         assertEquals(there ? 41 : 0, world.getHeight(AT.getX(), AT.getZ()), "getHeight, " + when);
         assertFalse(provider.chunkExists(CX + 1, CZ), "the next chunk, " + when);
+        var up = legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP;
+        assertEquals(there, world.isSideSolid(AT, up, false), "isSideSolid, " + when);
+        assertEquals(!there, world.isSideSolid(AT.up(20), up, true), "isSideSolid of air, " + when);
+        assertEquals(there, world.isBlockNormalCube(AT, false), "isBlockNormalCube, " + when);
+        assertEquals(there, world.isBlockFullCube(AT), "isBlockFullCube, " + when);
+        assertEquals(there ? 15 : 0, world.getStrongPower(LEVER, up), "getStrongPower, " + when);
     }
 
     /** The game saves the chunk when it lets go of it, if it is marked, and marks it itself only while it hands it out. */

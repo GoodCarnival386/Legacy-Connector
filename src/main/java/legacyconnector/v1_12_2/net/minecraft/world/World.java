@@ -1184,7 +1184,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** Legacy generators spill past the chunk being decorated; a generation region only accepts writes within one chunk of its centre. */
     /** What a read at the place may ask: this world's level, the live land where a mod kept a finished generation region, or null where nothing can be read. */
     private net.minecraft.world.level.LevelReader mcc$land(net.minecraft.core.BlockPos p) {
-        return acc() == null ? null : org.kylebeep.legacyconnector.core.worldgen.KeptLand.or(acc(), p.getX() >> 4, p.getZ() >> 4);
+        if (acc() == null) return null;
+        var leaving = org.kylebeep.legacyconnector.core.worldgen.KeptLand.leaving(acc(), p.getX() >> 4, p.getZ() >> 4);
+        return leaving != null ? leaving : org.kylebeep.legacyconnector.core.worldgen.KeptLand.or(acc(), p.getX() >> 4, p.getZ() >> 4);
     }
 
     private boolean outsideRegion(net.minecraft.core.BlockPos p) {
@@ -2741,8 +2743,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** What is there: nothing is made in such a chunk. */
     private TileEntity mcc$keptTile(net.minecraft.core.BlockPos p) {
         var chunk = mcc$kept(p.getX(), p.getZ());
-        var be = chunk == null ? null : chunk.getBlockEntities().get(p);
-        if (be == null) return null;
+        if (chunk == null) return null;
+        var be = chunk.getBlockEntities().get(p);
+        if (be == null) return org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.blockView(this, acc(), p); // a note block, a flower pot
         // the game marks a chunk for a change of its block entity only while it hands it out: what a mod puts in now has to reach the disk too
         chunk.setUnsaved(true);
         return be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l ? l.legacy() : org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.view(this, be);

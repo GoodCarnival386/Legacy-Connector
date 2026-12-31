@@ -19,6 +19,19 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class LeavingChunk extends ServerChunkCache {
     public static final int X = 2, Z = 3;
 
+    /** Stands at 9, 41, 9 of the chunk, a note block on it. */
+    public static final BlockState LEVER = Blocks.LEVER.defaultBlockState().setValue(net.minecraft.world.level.block.LeverBlock.FACE,
+            net.minecraft.world.level.block.state.properties.AttachFace.FLOOR).setValue(net.minecraft.world.level.block.LeverBlock.POWERED, true);
+
+    /** The chunk's blocks at two places of it for the level, which is read where the game hands the chunk out: a column of stone and the lever's. */
+    public static java.util.Map<BlockPos, BlockState> blocks(int x, int z) {
+        var blocks = new HashMap<BlockPos, BlockState>();
+        for (int y = -64; y <= 40; y++) for (var at : new BlockPos[] {new BlockPos(x, y, z), new BlockPos(X * 16 + 9, y, Z * 16 + 9)}) blocks.put(at, Blocks.STONE.defaultBlockState());
+        blocks.put(new BlockPos(X * 16 + 9, 41, Z * 16 + 9), LEVER);
+        blocks.put(new BlockPos(X * 16 + 9, 42, Z * 16 + 9), Blocks.NOTE_BLOCK.defaultBlockState());
+        return blocks;
+    }
+
     private Whole chunk;
     private Holder holder;
     private boolean ready, kept;
@@ -125,6 +138,10 @@ public final class LeavingChunk extends ServerChunkCache {
 
         @Override
         public BlockState getBlockState(BlockPos pos) {
+            if ((pos.getX() & 15) == 9 && (pos.getZ() & 15) == 9) {
+                if (pos.getY() == 41) return LEVER;
+                if (pos.getY() == 42) return Blocks.NOTE_BLOCK.defaultBlockState();
+            }
             return (pos.getY() <= 40 ? Blocks.STONE : Blocks.AIR).defaultBlockState();
         }
 
