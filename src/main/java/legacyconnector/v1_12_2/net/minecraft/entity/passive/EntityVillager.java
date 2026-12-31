@@ -137,6 +137,14 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
         };
     }
 
+    /**
+     * Whether this is the number the villager reads as already, which changes nothing: a fisherman and one without work read as farmers and stay what they are.
+     * One a mod has just made is the farmer it asks for.
+     */
+    public static boolean mcc$reads(net.minecraft.world.entity.Entity villager, net.minecraft.world.entity.npc.VillagerProfession now, int id) {
+        return mcc$legacyProfession(now) == id && (now != net.minecraft.world.entity.npc.VillagerProfession.NONE || !org.kylebeep.legacyconnector.core.EntityKinds.unspawned(villager));
+    }
+
     public static int mcc$legacyProfession(net.minecraft.world.entity.npc.VillagerProfession p) {
         if (p == net.minecraft.world.entity.npc.VillagerProfession.FARMER || p == net.minecraft.world.entity.npc.VillagerProfession.FISHERMAN
                 || p == net.minecraft.world.entity.npc.VillagerProfession.SHEPHERD || p == net.minecraft.world.entity.npc.VillagerProfession.FLETCHER) return 0;
@@ -160,6 +168,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
     public void setProfession(int professionId) {
         var v = mcc$villager();
         if (v != null) {
+            if (mcc$reads(v, v.getVillagerData().getProfession(), professionId)) return;
             v.setVillagerData(v.getVillagerData().setProfession(mcc$modernProfession(professionId)));
             org.kylebeep.legacyconnector.core.entity.LegacyProfessions.keep(v);
             return;

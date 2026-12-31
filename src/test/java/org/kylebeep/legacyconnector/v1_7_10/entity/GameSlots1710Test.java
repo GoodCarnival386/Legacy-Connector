@@ -13,6 +13,7 @@ import legacyconnector.v1_7_10.net.minecraft.entity.item.EntityMinecart;
 import legacyconnector.v1_7_10.net.minecraft.entity.monster.*;
 import legacyconnector.v1_7_10.net.minecraft.entity.passive.*;
 import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.entity.animal.*;
@@ -21,12 +22,14 @@ import net.minecraft.world.entity.animal.horse.Horse;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.*;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.vehicle.Minecart;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.BlocksLevel;
+import org.kylebeep.legacyconnector.EntityState;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
 
@@ -257,5 +260,113 @@ class GameSlots1710Test {
         watcher.addObject(25, 40);
         watcher.updateObject(25, 41);
         assertEquals(41, watcher.getWatchableObjectInt(25));
+    }
+
+    /** updateObject with the value a slot has does nothing in 1.7.10, and a number can say less than the game's mob holds. */
+    @Test
+    void whatIsReadAndWrittenBackChangesNothing() {
+        var slime = new Slime(EntityType.SLIME, level);
+        slime.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).setBaseValue(7);
+        var jobless = new Villager(EntityType.VILLAGER, level);
+        var fisherman = new Villager(EntityType.VILLAGER, level);
+        fisherman.setVillagerData(fisherman.getVillagerData().setProfession(VillagerProfession.FISHERMAN));
+        var horse = new Horse(EntityType.HORSE, level);
+        var leather = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_HORSE_ARMOR);
+        leather.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("Old Friend"));
+        horse.setBodyArmorItem(leather);
+        var witch = new Witch(EntityType.WITCH, level);
+        new org.kylebeep.legacyconnector.core.entity.GameData<List<net.minecraft.core.particles.ParticleOptions>>(net.minecraft.world.entity.LivingEntity.class,
+                "DATA_EFFECT_PARTICLES").set(witch, List.of(net.minecraft.core.particles.ParticleTypes.INFESTED));
+        var enderman = new EnderMan(EntityType.ENDERMAN, level);
+        enderman.setCarriedBlock(net.minecraft.world.level.block.Blocks.OAK_FENCE.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.NORTH, true));
+        var cat = new Cat(EntityType.CAT, level);
+        cat.setVariant(net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT.getHolderOrThrow(net.minecraft.world.entity.animal.CatVariant.JELLIE));
+        List<Entity> views = List.of(new EntitySlime(slime) {}, new EntityVillager(jobless) {}, new EntityVillager(fisherman) {}, new EntityHorse(horse) {},
+                new EntityWitch(witch) {}, new EntityEnderman(enderman) {}, new EntityOcelot(cat) {});
+        for (var view : views) {
+            var modern = view.mcc$entity;
+            for (var row : GameSlots1710.of(view.getClass())) {
+                var before = EntityState.of(modern);
+                var watcher = view.getDataWatcher();
+                watcher.updateObject(row.id(), watcher.getWatchedObject(row.id()).getObject());
+                assertSame(modern, view.mcc$entity);
+                assertEquals(before, EntityState.of(modern), modern.getType() + " " + row.id());
+            }
+        }
+        assertSame(VillagerProfession.NONE, jobless.getVillagerData().getProfession());
+        assertSame(VillagerProfession.FISHERMAN, fisherman.getVillagerData().getProfession());
+        assertTrue(net.minecraft.world.item.ItemStack.matches(leather, horse.getBodyArmorItem()));
+    }
+
+    /** A rocket's own stack written back keeps what 1.7.10's tag does not say. */
+    @Test
+    void aRocketsOwnStack() {
+        var firework = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FIREWORK_ROCKET);
+        firework.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("The Big One"));
+        var rocket = new net.minecraft.world.entity.projectile.FireworkRocketEntity(level, 0, 0, 0, firework);
+        var row = GameSlots1710.of(legacyconnector.v1_7_10.net.minecraft.entity.item.EntityFireworkRocket.class).stream().filter(r -> r.id() == 8).findFirst().orElseThrow();
+        var before = EntityState.of(rocket);
+        row.write().of(null, rocket, row.read().of(null, rocket));
+        assertEquals(before, EntityState.of(rocket));
+    }
+
+    /** The same through the setters mods call. */
+    @Test
+    void whatIsReadAndSetAgainChangesNothing() {
+        var jobless = new Villager(EntityType.VILLAGER, level);
+        var villager = new EntityVillager(jobless) {};
+        villager.setProfession(villager.getProfession());
+        assertSame(VillagerProfession.NONE, jobless.getVillagerData().getProfession());
+        villager.setProfession(1);
+        assertSame(VillagerProfession.LIBRARIAN, jobless.getVillagerData().getProfession());
+        var enderman = new EnderMan(EntityType.ENDERMAN, level);
+        var fence = net.minecraft.world.level.block.Blocks.OAK_FENCE.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.NORTH, true);
+        enderman.setCarriedBlock(fence);
+        var carrier = new EntityEnderman(enderman) {};
+        carrier.setCarriedBlock(carrier.getCarriedBlock());
+        assertSame(fence, enderman.getCarriedBlock());
+        var name = Component.literal("Red").withStyle(net.minecraft.ChatFormatting.RED);
+        enderman.setCustomName(name);
+        carrier.setCustomNameTag(carrier.getCustomNameTag());
+        assertEquals(name, enderman.getCustomName());
+        carrier.getDataWatcher().updateObject(10, "Red");
+        assertEquals(name, enderman.getCustomName());
+        carrier.setCustomNameTag("Blue");
+        assertEquals(Component.literal("Blue"), enderman.getCustomName());
+    }
+
+    /** {@code new EntityVillager(world)} is a farmer in 1.7.10. */
+    @Test
+    void aVillagerAModMakesIsAFarmer() {
+        var made = new Villager(EntityType.VILLAGER, level);
+        org.kylebeep.legacyconnector.core.EntityKinds.made(made);
+        new EntityVillager(made) {}.setProfession(0);
+        assertSame(VillagerProfession.FARMER, made.getVillagerData().getProfession());
+    }
+
+    /** Slot 22 is what the horse shows; the item lies in its chest, which no write to the slot touches. */
+    @Test
+    void theArmoursNumberLeavesTheArmour() throws ReflectiveOperationException {
+        var worn = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_HORSE_ARMOR);
+        worn.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("Heirloom"));
+        var horse = new Horse(EntityType.HORSE, level);
+        horse.setBodyArmorItem(worn.copy());
+        var view = new EntityHorse(horse) {};
+        for (int number : new int[] {2, 0, 7, 3}) {
+            view.getDataWatcher().updateObject(22, number);
+            assertEquals(number, view.getDataWatcher().getWatchableObjectInt(22));
+            assertEquals(number, view.func_110241_cb());
+            assertTrue(net.minecraft.world.item.ItemStack.matches(worn, horse.getBodyArmorItem()), "after " + number);
+        }
+        var bare = new Horse(EntityType.HORSE, level);
+        var other = new EntityHorse(bare) {};
+        acts(other, 22, 0, 3, () -> bare.getBodyArmorItem().is(net.minecraft.world.item.Items.DIAMOND_HORSE_ARMOR));
+        assertEquals(0.0F, org.kylebeep.legacyconnector.util.Declared.openField(net.minecraft.world.entity.Mob.class, "bodyArmorDropChance").getFloat(bare), "nor dropped");
+        other.getDataWatcher().updateObject(22, 1);
+        assertTrue(bare.getBodyArmorItem().is(net.minecraft.world.item.Items.IRON_HORSE_ARMOR));
+        other.getDataWatcher().updateObject(22, 0);
+        assertTrue(bare.getBodyArmorItem().isEmpty(), "what a number put on goes with the number");
     }
 }

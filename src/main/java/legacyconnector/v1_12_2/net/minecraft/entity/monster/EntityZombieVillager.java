@@ -109,6 +109,7 @@ public class EntityZombieVillager extends EntityZombie {
     public void setProfession(int profession) {
         var m = mcc$self();
         if (m != null) {
+            if (legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityVillager.mcc$reads(m, m.getVillagerData().getProfession(), profession)) return;
             m.setVillagerData(m.getVillagerData().setProfession(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityVillager.mcc$modernProfession(profession)));
             return;
         }

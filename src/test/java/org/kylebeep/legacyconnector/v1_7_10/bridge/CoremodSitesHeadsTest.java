@@ -97,6 +97,11 @@ class CoremodSitesHeadsTest {
             return y == 70;
         }
 
+        public static void draws(legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.Render render, legacyconnector.v1_7_10.net.minecraft.entity.Entity entity,
+                double x, double y, double z, float yaw, float partialTicks) {
+            TOLD.add("draws " + render.getClass().getName());
+        }
+
         public static boolean fuel(ItemStack stack) {
             return stack != null;
         }
@@ -302,6 +307,23 @@ class CoremodSitesHeadsTest {
         });
         with(CoremodSitesHeads.CACTUS, "stays", "(" + WORLD + "III)Z", "answers:itself",
                 () -> assertEquals(false, CoremodSitesHeads.cactusStays(cactus, level, new BlockPos(0, 71, 0))));
+    }
+
+    /** A mob of the game whose renderer a mod replaced: the hook is asked where the mod's renderer runs, and gets that one. */
+    @Test
+    void aReplacedMobsRendererIsHandedOutWhereItRuns() throws Exception {
+        var context = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.client.renderer.entity.EntityRendererProvider.Context.class);
+        var game = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.client.renderer.entity.PigRenderer.class);
+        var old = org.kylebeep.legacyconnector.Allocated.of(org.kylebeep.legacyconnector.v1_7_10.client.LegacyEntityRenderer.class);
+        var answer = org.kylebeep.legacyconnector.client.ReplacedLivingRenderer.around(context, game, old);
+        org.junit.jupiter.api.Assertions.assertNotSame(old, answer);
+        assertFalse(CoremodSitesRender.runsAnOldOne(game), "the game's own");
+        assertTrue(CoremodSitesRender.runsAnOldOne(old));
+        assertTrue(CoremodSitesRender.runsAnOldOne(answer));
+        var pig = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.world.entity.animal.Pig.class);
+        with(CoremodSitesRender.ENTITY_RENDER, "draws", "(Lnet/minecraft/client/renderer/entity/Render;Lnet/minecraft/entity/Entity;DDDFF)V", "",
+                () -> assertFalse(CoremodSitesRender.modernEntity(answer, pig, 0, 0, 0, 0, 0, new com.mojang.blaze3d.vertex.PoseStack(), null, 0, null)));
+        assertEquals(List.of(), TOLD);
     }
 
     @Test

@@ -250,7 +250,8 @@ public class EntityZombie extends EntityMob {
         org.kylebeep.legacyconnector.core.EntityKinds.become(z, villager ? net.minecraft.world.entity.EntityType.ZOMBIE_VILLAGER
                 : net.minecraft.world.entity.EntityType.ZOMBIE, e -> {
             if (e != mcc$entity) org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.bind(this, e);
-            if (profession >= 0 && e instanceof net.minecraft.world.entity.monster.ZombieVillager v) {
+            if (profession >= 0 && e instanceof net.minecraft.world.entity.monster.ZombieVillager v
+                    && !(e == z && legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityVillager.mcc$reads(e, v.getVillagerData().getProfession(), profession))) {
                 v.setVillagerData(v.getVillagerData().setProfession(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityVillager.mcc$modernProfession(profession)));
             }
         });
