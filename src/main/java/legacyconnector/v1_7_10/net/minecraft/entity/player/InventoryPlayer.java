@@ -125,7 +125,7 @@ public class InventoryPlayer implements IInventory {
     public boolean hasItemStack(ItemStack stack) {
         if (stack == null) return false;
         // the item and its damage: a name or other data on it does not count
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 41; i++) { // the off hand too: what a player has there is with him
             ItemStack held = ItemStack.mcc$wrap(mcc$inv.getItem(i));
             if (held != null && held.isItemEqual(stack)) return true;
         }

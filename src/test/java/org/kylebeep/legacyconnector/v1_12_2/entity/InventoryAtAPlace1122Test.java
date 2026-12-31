@@ -80,6 +80,22 @@ class InventoryAtAPlace1122Test {
         assertFalse(BlockChest.mcc$joined(level, at, new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(away.getX(), away.getY(), away.getZ())));
     }
 
+    /** A mod's own cart. */
+    public static class Wagon extends legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecartChest {
+        public Wagon(legacyconnector.v1_12_2.net.minecraft.world.World world) {
+            super(world);
+        }
+    }
+
+    @Test
+    void aModsOwnCartIsAnInventory() throws ReflectiveOperationException {
+        var level = BlocksLevel.of(Map.of()).withWorldData().withServer();
+        var wagon = HostedMob1122.thing(Wagon.class, level);
+        assertTrue(legacyconnector.v1_12_2.net.minecraft.util.EntitySelectors.HAS_INVENTORY.apply(wagon));
+        wagon.mcc$entity.discard();
+        assertFalse(legacyconnector.v1_12_2.net.minecraft.util.EntitySelectors.HAS_INVENTORY.apply(wagon));
+    }
+
     @Test
     void nothingThereIsNull() throws ReflectiveOperationException {
         var level = BlocksLevel.of(Map.of()).withWorldData().withServer();

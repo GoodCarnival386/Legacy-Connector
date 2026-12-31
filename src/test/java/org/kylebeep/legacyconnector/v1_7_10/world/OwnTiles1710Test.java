@@ -200,6 +200,33 @@ class OwnTiles1710Test {
         assertNull(stand.getStackInSlot(3));
     }
 
+    @Test
+    void whatIsTakenFromTheGamesStandIsSaved() {
+        int[] saved = {0};
+        var modern = new net.minecraft.world.level.block.entity.BrewingStandBlockEntity(net.minecraft.core.BlockPos.ZERO,
+                net.minecraft.world.level.block.Blocks.BREWING_STAND.defaultBlockState()) {
+            @Override
+            public void setChanged() {
+                saved[0]++;
+            }
+        };
+        modern.setItem(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHER_WART, 5));
+        modern.setItem(4, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BLAZE_POWDER, 5));
+        var stand = new TileEntityBrewingStand(modern);
+        saved[0] = 0;
+        assertEquals(5, ItemStack.mcc$get$stackSize(stand.decrStackSize(3, 1)));
+        assertEquals(1, saved[0]);
+        assertEquals(1, ItemStack.mcc$get$stackSize(stand.decrStackSize(4, 1)));
+        assertEquals(4, modern.getItem(4).getCount());
+    }
+
+    @Test
+    void theOffHandIsPartOfTheInventory() {
+        var inventory = inventory();
+        inventory.setInventorySlotContents(40, new ItemStack(Items.coal, 1));
+        assertTrue(inventory.hasItemStack(new ItemStack(Items.coal, 1)));
+    }
+
     private static InventoryPlayer inventory() {
         return new InventoryPlayer(null);
     }
