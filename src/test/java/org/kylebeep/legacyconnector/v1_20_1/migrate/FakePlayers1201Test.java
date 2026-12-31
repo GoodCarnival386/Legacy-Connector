@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
@@ -29,7 +28,10 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 
-/** Which fake players an old mod's class gets: the ones that may sit down and open menus; and what becomes of such a menu. */
+/**
+ * Which fake players an old mod's class gets, and when a menu one opened is closed. That these players sit down and open menus is the mixin's work, which
+ * no class loaded here has: {@code FakePlayers1201MixinTest} applies it and asks the real class.
+ */
 class FakePlayers1201Test implements Opcodes {
     private static final String FAKE = "net/neoforged/neoforge/common/util/FakePlayer", LEVEL = "Lnet/minecraft/server/level/ServerLevel;", PROFILE = "Lcom/mojang/authlib/GameProfile;";
 
@@ -47,7 +49,7 @@ class FakePlayers1201Test implements Opcodes {
 
     @ParameterizedTest
     @ValueSource(strings = {"1.16.5", "1.18.2", "1.20.1"})
-    void theOnesAModAsksForAreMarked(String version) {
+    void theOnesAModAsksForAreClosing(String version) {
         ClassNode node = type("java/lang/Object");
         var m = node.visitMethod(ACC_STATIC, "run", "(" + LEVEL + PROFILE + ")V", null, null);
         m.visitCode();
@@ -93,18 +95,12 @@ class FakePlayers1201Test implements Opcodes {
         assertEquals(void.class, FakePlayer.class.getDeclaredMethod("openHorseInventory", AbstractHorse.class, Container.class).getReturnType());
     }
 
-    /** A fake player as the mixin leaves it, made without a server. */
-    private static final class Marked extends FakePlayer implements FakePlayers1201.Seated {
-        List<Boolean> marks;
+    /** Made without a server; counts how often its menu is closed. */
+    private static final class Closing extends FakePlayer {
         int closed;
 
-        private Marked() {
+        private Closing() {
             super(null, null);
-        }
-
-        @Override
-        public void legacyconnector$ofOldMod(boolean menus) {
-            marks.add(menus);
         }
 
         @Override
@@ -130,13 +126,12 @@ class FakePlayers1201Test implements Opcodes {
         }
     }
 
-    private static Marked player() throws ReflectiveOperationException {
+    private static Closing player() throws ReflectiveOperationException {
         GameForTests.boot();
         var field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
         field.setAccessible(true);
         var unsafe = (sun.misc.Unsafe) field.get(null);
-        Marked player = (Marked) unsafe.allocateInstance(Marked.class);
-        player.marks = new ArrayList<>();
+        Closing player = (Closing) unsafe.allocateInstance(Closing.class);
         var inventory = Player.class.getDeclaredField("inventoryMenu");
         inventory.setAccessible(true);
         inventory.set(player, unsafe.allocateInstance(InventoryMenu.class));
@@ -144,18 +139,9 @@ class FakePlayers1201Test implements Opcodes {
         return player;
     }
 
-    /** Forge's fake players of 1.7.10 and 1.12.2 opened nothing; the later ones did. */
-    @Test
-    void onlyTheLaterOnesOpenMenus() throws ReflectiveOperationException {
-        Marked player = player();
-        FakePlayers1201.seated(player);
-        assertSame(player, FakePlayers1201.ofOldMod(player));
-        assertEquals(List.of(false, true), player.marks);
-    }
-
     @Test
     void anOpenedMenuIsClosedAndThePlayerHasItsOwnAgain() throws ReflectiveOperationException {
-        Marked player = player();
+        Closing player = player();
         Menu menu = new Menu();
         player.containerMenu = menu;
         Runnable close = FakePlayers1201.closing(player);
@@ -171,7 +157,7 @@ class FakePlayers1201Test implements Opcodes {
     /** The next menu closes the one before by itself (ServerPlayer.openMenu); the first one's end must not take the second away. */
     @Test
     void aLaterMenuIsLeftToItsOwnEnd() throws ReflectiveOperationException {
-        Marked player = player();
+        Closing player = player();
         player.containerMenu = new Menu();
         Runnable first = FakePlayers1201.closing(player);
         Menu second = new Menu();
