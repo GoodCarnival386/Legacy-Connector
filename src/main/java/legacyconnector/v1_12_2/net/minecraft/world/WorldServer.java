@@ -330,6 +330,15 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
         return w.getPlayerChunkMap();
     }
 
+    /**
+     * 1.12's server world kept its server for good. A mod that remembers a player of the world left before asks that player's world (Erebus, every second),
+     * after the view let its level go.
+     */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer getMinecraftServer() {
+        return legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer.mcc$instance();
+    }
+
     /** Phantom: the server ({@link #getMinecraftServer()}). */
     @Deprecated
     public legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer server;
