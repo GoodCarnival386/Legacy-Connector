@@ -417,6 +417,7 @@ public final class Enchantments1710 {
 
     static float damage(Enchantment enchantment, int level, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase target) {
         java.lang.reflect.Method old = BY_TARGET.computeIfAbsent(enchantment.getClass(), Enchantments1710::byTarget).orElse(null);
+        if (old == null && legacyconnector.v1_6_4.net.minecraft.util.Ids.before16(enchantment.getClass())) return ownDamageBefore16(enchantment, level, target);
         if (old == null) return enchantment.func_152376_a(level, target.getCreatureAttribute());
         if (!old.getParameterTypes()[1].isInstance(target)) return 0.0F;
         try {
@@ -428,6 +429,24 @@ public final class Enchantments1710 {
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** {@code calcModifierLiving(level, target)} as a mod for 1.5.2 or older calls it: an enchantment's own answer, else {@link #ownDamageBefore16}. */
+    public static int damageBefore16(Enchantment enchantment, int level, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase target) {
+        if (target == null) return 0;
+        return BY_TARGET.computeIfAbsent(enchantment.getClass(), Enchantments1710::byTarget).isPresent() ? (int) damage(enchantment, level, target)
+                : ownDamageBefore16(enchantment, level, target);
+    }
+
+    /** The game's {@code calcModifierLiving} up to 1.5.2: sharpness 2.75 a level, smite and bane of arthropods 4.5, rounded down (1.6 made it 1.25 and 2.5). */
+    public static int ownDamageBefore16(Enchantment enchantment, int level, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase target) {
+        if (target == null) return 0;
+        var kind = target.getCreatureAttribute();
+        if (!(enchantment instanceof legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentDamage d)) return net.minecraft.util.Mth.floor(enchantment.func_152376_a(level, kind));
+        if (d.damageType == 0) return net.minecraft.util.Mth.floor(level * 2.75F);
+        boolean meant = d.damageType == 1 && kind == legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureAttribute.UNDEAD
+                || d.damageType == 2 && kind == legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureAttribute.ARTHROPOD;
+        return meant ? net.minecraft.util.Mth.floor(level * 4.5F) : 0;
     }
 
     /** A 1.6.4 or older mod's own {@code calcModifierLiving(int, target)}, which the 1.7.10 shim class has no method for; an int up to 1.5.2. */

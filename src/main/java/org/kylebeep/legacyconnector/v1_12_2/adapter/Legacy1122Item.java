@@ -491,6 +491,11 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
     }
 
     @Override
+    public boolean mcc$oneMore() {
+        return !org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.stackDurability(legacy);
+    }
+
+    @Override
     public Boolean mcc$wornOut(ItemStack stack) {
         return wornOut(legacy, cb(), stack);
     }

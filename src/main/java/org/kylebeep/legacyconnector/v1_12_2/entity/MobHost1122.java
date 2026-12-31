@@ -1993,7 +1993,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     /** 1.12 {@code canTriggerWalking}: false means no step sounds, trampling or step events. */
     @Override
     protected net.minecraft.world.entity.Entity.MovementEmission getMovementEmission() {
-        if (legacy != null && HookState1122.customWalking(legacy) && !legacy.mcc$canTriggerWalking()) return net.minecraft.world.entity.Entity.MovementEmission.NONE;
+        if (legacy != null && !legacy.mcc$canTriggerWalking()) return net.minecraft.world.entity.Entity.MovementEmission.NONE;
         return super.getMovementEmission();
     }
 

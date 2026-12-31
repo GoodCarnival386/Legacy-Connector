@@ -133,6 +133,30 @@ public final class Ids {
         return mod == null ? before16(content.getClass()) : java.util.Set.of("1.5.2", "1.4.7", "1.3.2", "1.2.5").contains(mod.version);
     }
 
+    private static final java.util.Set<String> BEFORE_15 = java.util.Set.of("1.4.7", "1.3.2", "1.2.5", "1.1", "1.0");
+
+    /** The version of the mod that made this block or item: its class's, for an object of the layer's own class ({@code new BlockFlower(id)}) that of the mod that constructed it; else null. */
+    private static String madeFor(Object content) {
+        if (LOADER_VERSION.isEmpty()) return null;
+        String own = versionOf(content.getClass());
+        if (own != null || !content.getClass().getName().startsWith("legacyconnector.")) return own;
+        var mod = constructedBy(content);
+        if (mod == null) mod = constructedIn(content);
+        return mod == null ? null : mod.version;
+    }
+
+    /** Whether a mod for 1.6.4 or older made this block or item (see {@link #madeFor}). Takes a lock for objects of the layer's own classes: keep the answer. */
+    public static boolean madeBefore17(Object content) {
+        String version = madeFor(content);
+        return version != null && (version.equals("1.6.4") || version.equals("1.5.2") || BEFORE_15.contains(version));
+    }
+
+    /** Whether a mod for 1.4.7 or older made this block or item. */
+    public static boolean madeBefore15(Object content) {
+        String version = madeFor(content);
+        return version != null && BEFORE_15.contains(version);
+    }
+
     /** The version of the mod a class belongs to, null for any other class (JDK frames have no class loader: the map takes no null key). */
     private static String versionOfClass(Class<?> cls) {
         Object key = spaceKey(cls);

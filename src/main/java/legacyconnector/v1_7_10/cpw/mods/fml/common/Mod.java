@@ -88,6 +88,12 @@ public @interface Mod {
     @interface ServerStopped {
     }
 
+    /** As the others, for the messages of other mods ({@code FMLInterModComms.IMCEvent}). */
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.METHOD)
+    @interface IMCCallback {
+    }
+
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.FIELD)
     @interface Instance {
