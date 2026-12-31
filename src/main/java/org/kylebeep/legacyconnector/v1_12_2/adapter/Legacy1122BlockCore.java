@@ -436,7 +436,7 @@ public final class Legacy1122BlockCore {
     }
 
     /** BlockDynamicLiquid.canFlowInto: not into its own material or lava's, nor where isBlocked says so (doors, portals, structure voids, what blocks movement). */
-    boolean mcc$fluidProof(BlockState state, net.minecraft.world.level.material.Fluid fluid) {
+    Boolean mcc$fluidProof(BlockState state, net.minecraft.world.level.material.Fluid fluid) {
         try {
             var material = state(state).getMaterial();
             return material == legacyconnector.v1_12_2.net.minecraft.block.material.Material.PORTAL
@@ -446,7 +446,7 @@ public final class Legacy1122BlockCore {
                     || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockDoor || material.blocksMovement();
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getMaterial", legacy, e, null);
-            return false;
+            return null;
         }
     }
 

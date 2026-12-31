@@ -823,9 +823,25 @@ the viewer, the depth and a boss (`FluidFog1710`, `Fluids1122`, `OldFogColor`). 
 ladders, trapdoors, signs, chests, ender chests, leaves; `LegacyWaterlogging.waterloggable`) gets a waterloggable host
 (`LegacyWaterloggedBlockAdapter`, `LegacyWaterloggedEntityBlockAdapter`: the vanilla `waterlogged` property, buckets and flowing water
 through `SimpleWaterloggedBlock`). Legacy tracks waterlog through their rail host (1.7.10 and 1.12.2, `gen_block_hosts.py`). Every other
-legacy block keeps a plain host, which flowing water washes away. Legacy writes (`World.setBlock`, `setBlockMetadataWithNotify`) set the
+legacy block keeps a plain host without that property; the next section says which of them flowing water washes away. Legacy writes (`World.setBlock`, `setBlockMetadataWithNotify`) set the
 property from the water source at the position, so a metadata change keeps the water and a generator's stairs in the sea are waterlogged,
 as modern structures place them. Blockstate files key variants by `meta` only, which matches the waterlogged states too.
+
+## What flowing water and lava wash away (1.7.10, 1.12.2)
+
+The old games asked the block's material alone (`blocksMovement`, and never into a portal or the liquid's own material). 1.21.1 goes by the collision box and
+gives many blocks an answer of their own: candles, lanterns and chains stay. For a legacy block on a plain host (`FluidProof`) the first of these that
+answers counts:
+
+1. the block tags `legacyconnector:stays_in_flowing_liquid` and `legacyconnector:washed_away_by_liquid`, both empty, for packs;
+2. a material that keeps the liquid out: the block stays;
+3. a block of a kind today's game has does as that one does, which is asked of the game itself (`WaterKinds`). The kind is told by the registered name, then
+   the class name (`water-kinds.tsv`: words, today's block), then by the vanilla class the block extends if its material is that class's. A name that tells two
+   kinds (a candle in a flower pot) tells none, and a block whose mod answers `getMaterial` or `blocksMovement` itself has no name here;
+4. every other block is washed away, as in the original.
+
+A block that is washed away gives its drops while its tile entity is still there, then its `breakBlock` runs, as in the original. Nothing happens when a world
+loads; it happens when water beside the block flows or gets a block update. A mod's own fluid (`BlockFluidBase`) asks the material alone, as Forge's did.
 
 ## 1.12.2 fluids
 

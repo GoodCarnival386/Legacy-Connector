@@ -276,6 +276,16 @@ public final class BlockBridge {
         return out;
     }
 
+    /** Today's blocks for the vanilla blocks of the vanilla class a mod's block extends, those of its own material: a mod's cable that is a log by class is no log. */
+    public static java.util.List<net.minecraft.world.level.block.Block> todayOfItsClass(Block legacy) {
+        Class<?> type = org.kylebeep.legacyconnector.core.WaterKinds.vanillaClass(legacy.getClass(), Block.class.getPackageName() + ".");
+        if (type == null) return java.util.List.of();
+        java.util.Objects.requireNonNull(legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone); // all of them are made now
+        java.util.Set<net.minecraft.world.level.block.Block> out = new java.util.LinkedHashSet<>();
+        for (Block vanilla : vanillaSlots()) if (type.isInstance(vanilla) && vanilla.getMaterial() == legacy.getMaterial()) out.addAll(vanillaModerns(vanilla));
+        return java.util.List.copyOf(out);
+    }
+
     /** The modern blocks that stand for a vanilla block (or for the mod's block that took its place), over all its metadata values. */
     static java.util.Set<net.minecraft.world.level.block.Block> vanillaModerns(Block vanilla) {
         java.util.Set<net.minecraft.world.level.block.Block> moderns = java.util.Collections.newSetFromMap(new IdentityHashMap<>());

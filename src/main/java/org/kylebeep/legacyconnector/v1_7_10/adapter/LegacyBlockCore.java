@@ -2717,17 +2717,17 @@ public final class LegacyBlockCore {
     }
 
     /** BlockDynamicLiquid.func_149809_q: not into its own material or lava's, nor (func_149807_p) into a portal's or one that blocks movement. */
-    boolean mcc$fluidProof(net.minecraft.world.level.material.Fluid fluid) {
+    Boolean mcc$fluidProof(net.minecraft.world.level.material.Fluid fluid) {
         try {
             var material = legacy.getMaterial();
-            if (material == null) return false;
+            if (material == null) return null;
             return material == legacyconnector.v1_7_10.net.minecraft.block.material.Material.portal
                     || material == legacyconnector.v1_7_10.net.minecraft.block.material.Material.lava
                     || material == legacyconnector.v1_7_10.net.minecraft.block.material.Material.water && net.minecraft.world.level.material.Fluids.WATER.isSame(fluid)
                     || material.blocksMovement();
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getMaterial", legacy, e, null);
-            return false;
+            return null;
         }
     }
 
