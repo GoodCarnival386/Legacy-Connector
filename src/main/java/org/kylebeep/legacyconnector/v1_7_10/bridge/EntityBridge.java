@@ -267,6 +267,9 @@ public final class EntityBridge {
     public static void bind(Entity legacy, net.minecraft.world.entity.Entity modern) {
         legacy.mcc$entity = modern;
         noteClass(modern, legacy);
+        if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Made made) {
+            made.calls(org.kylebeep.legacyconnector.v1_7_10.entity.PlayerCalls1710.of(legacy));
+        }
         if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Own own) own.view = legacy;
         else if (MAKING.bind(modern, legacy)) remember(modern, legacy);
     }

@@ -1199,6 +1199,11 @@ the one a mod was seen reading):
 - **Spectators:** 1.7.10 had no spectator mode, so legacy code sees a spectator as creative (`capabilities.isCreativeMode`,
   `ItemInWorldManager`, `PlayerControllerMP`): mods spare creative players their hazards (cold, heat, a dimension's curse).
 
+## Stack sizes, windows and players of 1.7.10 and 1.12.2 mods
+
+- **Windows a mod's own player opens:** a mod can make a player object of its own (a machine that acts as a player) and override
+  `displayGui`, `displayGUIChest`, `openEditSign` and their kin. The game's blocks and entities ask that object, not only the modern player behind it.
+
 ## Enchantments in a stack's NBT
 
 The modern ids of the mods' enchantments: [Name mappings](Name-Mappings.md#enchantments).
