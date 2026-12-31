@@ -129,6 +129,59 @@ class ForgeMemberMixin1201Test {
         }
     }
 
+    /** Forge's callback class is inside another one and hidden, so a mod names it by its text, and the types of the method by Forge's names. */
+    @ParameterizedTest
+    @EnumSource(value = LegacyVersion.class, names = {"V1_18_2", "V1_19_2", "V1_20_1"})
+    void aHookIntoForgesRegistryCallbacksIsMoved(LegacyVersion source, @TempDir Path dir) throws Exception {
+        String key = source == LegacyVersion.V1_18_2 ? "" : "Lnet/minecraft/resources/ResourceKey;", block = "Lnet/minecraft/world/level/block/Block;";
+        String args = "Lnet/minecraftforge/registries/IForgeRegistryInternal;Lnet/minecraftforge/registries/RegistryManager;I" + key + block + block;
+        String info = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;";
+        ClassNode n = mixin("x/None");
+        n.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT;
+        n.invisibleAnnotations = new ArrayList<>(List.of(annotation("Mixin", "targets", new ArrayList<Object>(List.of("net.minecraftforge.registries.GameData$BlockCallbacks")),
+                "remap", false)));
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "added", "(" + args + info + ")V", null, null);
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        m.visibleAnnotations = new ArrayList<>(List.of(annotation("injection/Inject", "method", new ArrayList<Object>(List.of("onAdd(" + args + ")V")),
+                "at", new ArrayList<Object>(List.of(annotation("injection/At", "value", "TAIL"))), "remap", false)));
+        n.methods.add(m);
+        ClassNode out = translate(n, source, dir);
+        String target = out.invisibleAnnotations.get(0).values.toString();
+        assertTrue(target.contains("net.neoforged.neoforge.registries.NeoForgeRegistryCallbacks$BlockCallbacks"), target);
+        MethodNode hook = null;
+        for (MethodNode x : out.methods) if (x.visibleAnnotations != null) for (AnnotationNode a : x.visibleAnnotations) {
+            if (a.desc.endsWith("/Inject;") && a.values.toString().contains("onAdd(Lnet/minecraft/core/Registry;ILnet/minecraft/resources/ResourceKey;" + block + ")V")) hook = x;
+        }
+        assertTrue(hook != null, names(out).toString());
+        assertEquals("(Lnet/minecraft/core/Registry;ILnet/minecraft/resources/ResourceKey;" + block + info + ")V", hook.desc);
+    }
+
+    /** A jar for several loaders keeps the other loader's file; one Connector would take for a Fabric mod does not. */
+    @Test
+    void theOtherLoadersFileStaysBesideAModsToml(@TempDir Path dir) throws Exception {
+        for (boolean toml : new boolean[] {true, false}) {
+            Path input = dir.resolve(toml + ".jar"), output = dir.resolve(toml + "-out.jar");
+            try (var out = new JarOutputStream(Files.newOutputStream(input))) {
+                if (toml) {
+                    out.putNextEntry(new JarEntry("META-INF/mods.toml"));
+                    out.write("modLoader=\"javafml\"\nloaderVersion=\"[47,)\"\nlicense=\"MIT\"\n[[mods]]\nmodId=\"both\"\nversion=\"1\"\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+                out.putNextEntry(new JarEntry("fabric.mod.json"));
+                out.write("{\"id\":\"both\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            LegacyJar legacy = new LegacyJar(input);
+            legacy.version = LegacyVersion.V1_20_1;
+            legacy.sourceVersion = LegacyVersion.V1_20_1;
+            Forge1201Transformer t = new Forge1201Transformer(ShimIndex.empty());
+            t.useSourceOf(legacy);
+            t.transform(legacy, output, Map.of());
+            try (var jar = new JarFile(output.toFile())) {
+                assertEquals(toml, jar.getJarEntry("META-INF/neoforge.mods.toml") != null);
+                assertEquals(toml, jar.getJarEntry("fabric.mod.json") != null);
+            }
+        }
+    }
+
     @Test
     void selectorsFollowTheRenameWithAndWithoutDescriptor() {
         Forge1201Transformer t = new Forge1201Transformer(ShimIndex.empty());

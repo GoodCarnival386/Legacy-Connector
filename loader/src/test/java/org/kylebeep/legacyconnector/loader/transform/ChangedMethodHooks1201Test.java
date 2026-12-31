@@ -62,7 +62,8 @@ class ChangedMethodHooks1201Test implements Opcodes {
             AnnotationNode mixin = new AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");
             mixin.values = new ArrayList<>(List.of("value", new ArrayList<Object>(List.of(Type.getObjectType(target)))));
             node.invisibleAnnotations = new ArrayList<>(List.of(mixin));
-            handler = new MethodNode(ACC_PRIVATE, "hook", desc, null, null);
+            boolean fixed = selector.startsWith("completeModLoading");
+            handler = new MethodNode(ACC_PRIVATE | (fixed ? ACC_STATIC : 0), "hook", desc, null, null);
             Type ret = Type.getReturnType(desc);
             if (ret.getSort() == Type.INT || ret.getSort() == Type.BOOLEAN) handler.instructions.add(new InsnNode(ICONST_0));
             else if (ret.getSort() == Type.FLOAT) handler.instructions.add(new InsnNode(FCONST_0));
@@ -225,6 +226,15 @@ class ChangedMethodHooks1201Test implements Opcodes {
         String parsed = "performCommand(Lcom/mojang/brigadier/ParseResults;Ljava/lang/String;)";
         new Hook("net/minecraft/commands/Commands", P + "ModifyVariable;", "(Ljava/lang/String;)Ljava/lang/String;", parsed + "I", Map.of("argsOnly", true), "value", "HEAD")
                 .only(P + "ModifyVariable;", parsed + "V", null);
+    }
+
+    @Test
+    void theEndOfTheLoadingIsHooked() {
+        String loader = "net/neoforged/neoforge/client/loading/ClientModLoader", now = "completeModLoading(Ljava/lang/Runnable;)Ljava/lang/Runnable;";
+        MethodNode w = new Hook(loader, P + "Inject;", "(" + CIR + ")V", "completeModLoading()Z", "value", "HEAD").only(P + "Inject;", now, null);
+        assertEquals("(Ljava/lang/Runnable;" + CIR + ")V", w.desc);
+        assertTrue(calls(w).containsAll(List.of("hasScreen", "hook", "next", "propagateValue")), calls(w).toString());
+        new Hook(loader, P + "Inject;", "(" + CIR + ")V", "completeModLoading()Z", "value", "RETURN").only(P + "Inject;", now, null);
     }
 
     @Test
