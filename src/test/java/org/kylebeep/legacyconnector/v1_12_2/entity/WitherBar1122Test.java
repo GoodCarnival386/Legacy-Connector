@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.v1_12_2.entity;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.lang.reflect.Modifier;
 import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityWither;
 import legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString;
@@ -30,9 +31,9 @@ class WitherBar1122Test {
         }
     }
 
-    /** The field as a mod's reflection reads it: through the accessor when it has one. */
+    /** The field as a mod's reflection reads it: through the accessor when it has one (the static one: the class also has an instance twin of it). */
     private static BossInfoServer bar(EntityWither wither) throws ReflectiveOperationException {
-        for (var m : EntityWither.class.getDeclaredMethods()) if (m.getName().equals("mcc$get$bossInfo")) return (BossInfoServer) m.invoke(null, wither);
+        for (var m : EntityWither.class.getDeclaredMethods()) if (m.getName().equals("mcc$get$bossInfo") && Modifier.isStatic(m.getModifiers())) return (BossInfoServer) m.invoke(null, wither);
         var field = EntityWither.class.getDeclaredField("bossInfo");
         field.setAccessible(true);
         return (BossInfoServer) field.get(wither);
@@ -40,7 +41,7 @@ class WitherBar1122Test {
 
     private static void bar(EntityWither wither, BossInfoServer bar) throws ReflectiveOperationException {
         for (var m : EntityWither.class.getDeclaredMethods()) {
-            if (!m.getName().equals("mcc$set$bossInfo")) continue;
+            if (!m.getName().equals("mcc$set$bossInfo") || !Modifier.isStatic(m.getModifiers())) continue;
             m.invoke(null, wither, bar);
             return;
         }
