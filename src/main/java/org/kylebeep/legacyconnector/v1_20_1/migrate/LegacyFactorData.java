@@ -17,6 +17,8 @@ public class LegacyFactorData {
     public int ticksActive;
     public float factorPreviousFrame;
     public boolean hadEffectLastTick;
+    /** Client: the layer took the effect for faded in, since the packet did not say ({@link FactorData1201#settle}). */
+    boolean guessed;
 
     /** 1.20.1's {@code FactorData.CODEC} (same field names as the old effect NBT). */
     public static final com.mojang.serialization.Codec<LegacyFactorData> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(

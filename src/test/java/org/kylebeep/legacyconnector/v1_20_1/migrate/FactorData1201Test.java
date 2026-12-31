@@ -110,15 +110,38 @@ class FactorData1201Test {
         assertEquals(12 / 22F, loaded.data.orElseThrow().factorCurrent);
     }
 
+    /** 1.20.1's {@code LivingEntity.forceAddEffect} put the new instance in with the data it had, fresh or given by the mod. */
+    @Test
+    void anInstancePutInOnTheServerKeepsItsOwnData() {
+        Running old = new Running(MobEffects.DARKNESS, 200);
+        for (int i = 0; i < 12; i++) FactorData1201.tick(old);
+        Running fresh = new Running(MobEffects.DARKNESS, 300);
+        FactorData1201.goOn(fresh, old);
+        assertEquals(0F, fresh.data.orElseThrow().factorCurrent);
+        Running given = new Running(MobEffects.DARKNESS, 300);
+        given.data = Optional.of(new LegacyFactorData(22, 1F, 1F, 1F, 22, 1F, true));
+        FactorData1201.goOn(given, old);
+        assertEquals(1F, given.data.orElseThrow().factorCurrent);
+    }
+
     /** The client makes a new instance for every packet: it goes on where the old one was, as the 1.20.1 packet carried the server's data. */
     @Test
     void anUpdatedEffectGoesOnFadingAndAJoiningPlayerSeesItFull() {
         Running old = new Running(MobEffects.DARKNESS, 200);
         for (int i = 0; i < 12; i++) FactorData1201.tick(old);
+        // the packet of a renewed effect says "no blending" (ServerPlayer.onEffectUpdated), then the instance takes the old one's place
         Running now = new Running(MobEffects.DARKNESS, 300);
+        FactorData1201.settle(now);
         FactorData1201.goOn(now, old);
         assertEquals(11 / 22F, now.data.orElseThrow().factorCurrent);
         assertTrue(now.data.get() != old.data.get());
+        FactorData1201.tick(now);
+        assertEquals(12 / 22F, now.data.get().factorCurrent);
+        assertEquals(11 / 22F, now.data.get().factorPreviousFrame);
+        Running again = new Running(MobEffects.DARKNESS, 400);
+        FactorData1201.settle(again);
+        FactorData1201.goOn(again, now);
+        assertEquals(12 / 22F, again.data.orElseThrow().factorCurrent, "renewed twice");
         Running joined = new Running(MobEffects.DARKNESS, 300);
         FactorData1201.settle(joined);
         FactorData1201.tick(joined);

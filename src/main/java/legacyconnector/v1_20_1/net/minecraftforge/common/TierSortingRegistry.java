@@ -157,7 +157,8 @@ public final class TierSortingRegistry {
     public static boolean isCorrectTierForDrops(Tier tier, BlockState state) {
         if (!isTierSorted(tier)) {
             // a tier of a 1.21.1 mod has no level: its own tag tells
-            return EntityCompat.declaredTierLevel(tier) >= 0 ? isCorrectTierVanilla(EntityCompat.declaredTierLevel(tier), state) : !state.is(tier.getIncorrectBlocksForDrops());
+            java.util.OptionalInt level = EntityCompat.declaredTierLevel(tier);
+            return level.isPresent() ? isCorrectTierVanilla(level.getAsInt(), state) : !state.is(tier.getIncorrectBlocksForDrops());
         }
         List<Tier> order = SORTED;
         for (int i = order.indexOf(tier) + 1; i < order.size(); i++) {

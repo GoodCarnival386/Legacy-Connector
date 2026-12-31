@@ -909,7 +909,7 @@ public final class MiscCompat {
 
     /** {@code Tier.getLevel()} had no successor: the tag of blocks the tier cannot mine drops from (vanilla levels 0 to 4). */
     public static net.minecraft.tags.TagKey<Block> incorrectBlocksForLevel(int level) {
-        return switch (level) {
+        return switch (Math.max(level, 0)) { // 1.20.1 asked whether the level was below 1, 2 and 3
             case 0 -> net.minecraft.tags.BlockTags.INCORRECT_FOR_WOODEN_TOOL;
             case 1 -> net.minecraft.tags.BlockTags.INCORRECT_FOR_STONE_TOOL;
             case 2 -> net.minecraft.tags.BlockTags.INCORRECT_FOR_IRON_TOOL;
@@ -920,7 +920,7 @@ public final class MiscCompat {
 
     /** The same for a mod's own tier class, whose {@code getLevel()} answered {@code level}: also the tier's place in Forge's order counts. */
     public static net.minecraft.tags.TagKey<Block> incorrectBlocksForTier(int level, Object tier) {
-        return tier instanceof net.minecraft.world.item.Tier own ? TierTags1201.incorrectFor(own) : incorrectBlocksForLevel(level);
+        return tier instanceof net.minecraft.world.item.Tier own ? TierTags1201.incorrectFor(own, level) : incorrectBlocksForLevel(level);
     }
 
     /** {@code ResourceLocation.isValidResourceLocation(String)}. */
