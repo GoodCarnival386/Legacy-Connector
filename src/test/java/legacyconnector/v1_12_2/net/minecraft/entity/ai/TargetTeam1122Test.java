@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityCreature;
 import legacyconnector.v1_12_2.net.minecraft.scoreboard.ScorePlayerTeam;
+import legacyconnector.v1_12_2.net.minecraft.scoreboard.Scoreboard;
 import legacyconnector.v1_12_2.net.minecraft.scoreboard.Team;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -61,7 +62,8 @@ class TargetTeam1122Test {
 
     @Test
     void theTeamsDecide() {
-        Team red = new ScorePlayerTeam(null, "red"), blue = new ScorePlayerTeam(null, "blue");
+        var board = new Scoreboard();
+        Team red = new ScorePlayerTeam(board, "red"), blue = new ScorePlayerTeam(board, "blue");
         assertFalse(continues(red, red));
         assertTrue(continues(red, blue));
         assertTrue(continues(null, null));

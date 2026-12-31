@@ -3,7 +3,6 @@ package legacyconnector.v1_12_2.net.minecraft.advancements.critereon;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.gson.JsonParser;
-import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -18,13 +17,10 @@ class ItemPredicateMetadata1122Test {
 
     @Test
     void theItemIsAsked() {
-        var item = new Item() {
-            @Override
-            public int getMetadata(ItemStack stack) {
-                return 3;
-            }
-        };
-        var stack = new ItemStack(item);
+        var stack = new ItemStack(new testmod1122.OwnMetaItems.InTag());
+        var tag = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+        tag.setInteger("kind", 3);
+        stack.setTagCompound(tag);
         assertTrue(ItemPredicate.deserialize(JsonParser.parseString("{\"data\":3}")).test(stack));
         assertFalse(ItemPredicate.deserialize(JsonParser.parseString("{\"data\":0}")).test(stack));
     }
