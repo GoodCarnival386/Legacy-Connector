@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.v1_20_1.migrate;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -14,12 +15,16 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.kylebeep.legacyconnector.core.BreakExperience;
 import org.kylebeep.legacyconnector.util.LegacyCallers;
+import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockHostBase;
+import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockHostBase;
 
 /**
  * When Forge (to 1.20.1) asked a block for its experience. A player's break: {@code getExpDrop} with the break event, while the block and its block entity were
- * still there, and {@code spawnAfterBreak} with {@code false} at the end. Every other break (an explosion's neighbour, a piston, water, a machine):
- * {@code spawnAfterBreak} with {@code true}, where the game's ores gave theirs, and no {@code getExpDrop}. NeoForge asks {@code getExpDrop} for the drops of
- * both, when the block is gone, and passes {@code false} to both. Only for blocks of translated mods that override one of the two.
+ * still there, and {@code spawnAfterBreak} with {@code false} at the end. Every other break (an explosion, a piston, water, a machine) called only
+ * {@code spawnAfterBreak}, from 1.19 on with {@code true}. In 1.20.1 the game's own method then asked the block's {@code getExpDrop}
+ * ({@code ForgeHooks.dropXpForBlock}). In the versions before, Forge had taken the experience out of the ores, the redstone ore and the spawner there, so such
+ * a break gave none unless the mod's own {@code spawnAfterBreak} did. NeoForge asks {@code getExpDrop} for the drops of both, when the block is gone, and
+ * passes {@code false} to both.
  */
 public final class BlockExperience1201 {
     private BlockExperience1201() {}
@@ -70,16 +75,46 @@ public final class BlockExperience1201 {
 
     /** The experience among a block's drops, in place of NeoForge's question. */
     public static int ofDrops(BlockState state, LevelAccessor level, BlockPos pos, BlockEntity blockEntity, Entity breaker, ItemStack tool, IntSupplier original) {
-        Class<?> block = state.getBlock().getClass();
-        if (!OWN_EXPERIENCE.get(block)) return original.getAsInt();
-        return ofDrops(breaker instanceof Player, asked(level, pos, state.getBlock()), original,
-                () -> GapCompat.gameExpDrop(state.getBlock(), state, level, pos, blockEntity, breaker, tool));
+        Block block = state.getBlock();
+        if (!(breaker instanceof Player)) return withoutAPlayer(block.getClass(), BuiltInRegistries.BLOCK.getKey(block).getNamespace(), original);
+        return mined(OWN_EXPERIENCE.get(block.getClass()) ? asked(level, pos, block) : null, original);
     }
 
-    /** {@code game}: what the game class above the mod's gave in {@code spawnAfterBreak}. */
-    static int ofDrops(boolean player, Integer asked, IntSupplier original, IntSupplier game) {
-        if (!player) return game.getAsInt();
+    /** A player's break: the answer from before it, if the block was asked. */
+    static int mined(Integer asked, IntSupplier original) {
         return asked != null ? asked : original.getAsInt();
+    }
+
+    static int withoutAPlayer(Class<?> block, String namespace, IntSupplier original) {
+        return hosted(block) ? 0 : unmined(forgeOf(block, namespace), original);
+    }
+
+    /** A block of a mod for 1.12.2 or before: only Forge's break event, which is a player's, asked it ({@code BlockEvent.BreakEvent}). */
+    private static boolean hosted(Class<?> block) {
+        return LegacyBlockHostBase.class.isAssignableFrom(block) || Legacy1122BlockHostBase.class.isAssignableFrom(block);
+    }
+
+    /** A break without a player, of a block whose mod was written with the Forge of {@code version} (empty: none of a translated mod). */
+    static int unmined(String version, IntSupplier original) {
+        return onlyForPlayers(version) ? 0 : original.getAsInt();
+    }
+
+    /** 1.13.2 to 1.19: Forge gave a block's experience to a player's break only. */
+    static boolean onlyForPlayers(String version) {
+        String[] parts = version.split("\\.");
+        if (parts.length < 2 || !parts[0].equals("1")) return false;
+        try {
+            int minor = Integer.parseInt(parts[1]);
+            return minor >= 13 && minor <= 19;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    /** The Forge the block's mod was written with; {@code new DropExperienceBlock(...)} is told by the name it is registered under. */
+    static String forgeOf(Class<?> block, String namespace) {
+        if (!block.getName().startsWith("net.minecraft.")) return LegacyCallers.forgeOf(block);
+        return namespace.equals("minecraft") ? "" : LegacyCallers.forgeOf(namespace);
     }
 
     private static final class AfterBreak {
@@ -93,7 +128,7 @@ public final class BlockExperience1201 {
         return !(breaker instanceof Player) && OWN_AFTER_BREAK.get(state.getBlock().getClass());
     }
 
-    /** Runs such a {@code spawnAfterBreak}: true when it handed on to the game's, whose experience is the one among the drops. */
+    /** Runs such a {@code spawnAfterBreak}: true when it handed on to the game's, which gave the experience that is among the drops. */
     public static boolean giving(Runnable spawnAfterBreak) {
         AfterBreak before = AFTER_BREAK.get();
         AfterBreak now = new AfterBreak();
