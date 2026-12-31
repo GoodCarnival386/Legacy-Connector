@@ -82,6 +82,7 @@ public class Scoreboard {
     }
 
     public Score getValueFromObjective(String name, ScoreObjective objective) {
+        if (objective != null) modern.getOrCreatePlayerScore(ScoreHolder.forNameOnly(name), objective.modern, true); // asked for is entered, with 0
         return new Score(this, objective, name);
     }
 

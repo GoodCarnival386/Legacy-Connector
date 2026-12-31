@@ -273,10 +273,15 @@ public abstract class EntityLiving extends EntityLivingBase {
         return table;
     }
 
-    /** 1.12: a loot table when the mod names one (the host's modern loot already rolled it), else dropFewItems. */
+    /** 1.12: the loot table when the mod names one, else dropFewItems; then the equipment. A mod's own that does not call this replaces it all. */
     @Override
     protected void dropLoot(boolean wasRecentlyHit, int lootingModifier, legacyconnector.v1_12_2.net.minecraft.util.DamageSource source) {
-        if (mcc$lootTable() == null) super.dropLoot(wasRecentlyHit, lootingModifier, source);
+        if (mcc$lootTable() == null) {
+            super.dropLoot(wasRecentlyHit, lootingModifier, source);
+            return;
+        }
+        if (mcc$host() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.LivingHost1122 h) h.mcc$superDropTable(source, wasRecentlyHit);
+        dropEquipment(wasRecentlyHit, lootingModifier);
     }
 
     public void setMoveForward(float amount) {

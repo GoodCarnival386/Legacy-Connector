@@ -831,7 +831,7 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     public final int mcc$experience() {
-        return getExperiencePoints(null);
+        return getExperiencePoints(mcc$get$attackingPlayer(this)); // onDeathUpdate hands over the player who hurt it last
     }
 
     public final String mcc$livingSound() {
