@@ -433,6 +433,7 @@
     "EntityTypeUnreadMixin",
     "BlockEntityTileData1122Mixin",
     "ItemStackForgeCapsMixin",
+    "OldForgeStackCapsMixin", "OldEffectModifiersMixin", "AttributeInstanceOldIdsMixin",
     "ItemStackDefaultHideFlags1201Mixin",
     "ItemStackLegacyViewMixin",
     "ItemStackStreamCodecCapsMixin",
@@ -1060,7 +1061,9 @@
     "BlockExplosionResistanceHook1122Mixin",
     "ClientExtensionsDuplicateMixin",
     "AddReloadListenerEventGuardMixin",
-    "ServerConfigDefaultsDropMixin"
+    "ServerConfigDefaultsDropMixin",
+    "FluidHandlerItemTag1201Mixin",
+    "FluidHandlerItemTagSimple1201Mixin"
   ],
   "injectors": {
     "defaultRequire": 1
