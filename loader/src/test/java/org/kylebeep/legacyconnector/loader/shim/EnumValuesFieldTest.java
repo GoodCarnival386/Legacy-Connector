@@ -52,7 +52,7 @@ class EnumValuesFieldTest {
     @Test
     void aModsEnumsAreOpened() throws Exception {
         ClassNode node = sample();
-        assertEquals(0, EnumLookups.apply(Map.of(node.name, node)));
+        assertEquals(1, EnumLookups.apply(Map.of(node.name, node)), "the lookup in its own valueOf, as before");
         assertFalse(isFinal(node, "$VALUES"));
     }
 }
