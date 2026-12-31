@@ -32,12 +32,21 @@ import org.kylebeep.legacyconnector.v1_7_10.client.LegacyWidgets;
 /** The old sheets with a resource pack that draws some of the sprites larger: each stays inside its own place. */
 class SheetArtTest {
     private static VanillaPackResources vanilla;
+    /** Two chosen packs, the second above the first, and which of them has a file; one that is not named is the game's. */
+    private static VanillaPackResources lower, higher;
+    private static java.util.Map<String, net.minecraft.server.packs.PackResources> from = java.util.Map.of();
+
+    private static VanillaPackResources chosen(String id) {
+        return new VanillaPackResourcesBuilder().build(new PackLocationInfo(id, Component.literal(id), PackSource.DEFAULT, Optional.empty()));
+    }
 
     @BeforeAll
     static void boot() {
         GameForTests.boot();
         vanilla = new VanillaPackResourcesBuilder().exposeNamespace("minecraft").pushJarResources()
                 .build(new PackLocationInfo("vanilla", Component.literal("vanilla"), PackSource.BUILT_IN, Optional.empty()));
+        lower = chosen("lower");
+        higher = chosen("higher");
     }
 
     private static NativeImage own(ResourceLocation file) throws IOException {
@@ -65,7 +74,7 @@ class SheetArtTest {
                 @Override
                 public Optional<Resource> getResource(ResourceLocation file) {
                     byte[] more = files.get(file.getPath());
-                    if (more != null) return Optional.of(new Resource(vanilla, () -> new ByteArrayInputStream(more)));
+                    if (more != null) return Optional.of(new Resource(from.getOrDefault(file.getPath(), vanilla), () -> new ByteArrayInputStream(more)));
                     var own = vanilla.getResource(PackType.CLIENT_RESOURCES, file);
                     if (own == null) return Optional.empty();
                     if (larger.stream().noneMatch(name -> file.getPath().equals("textures/gui/sprites/" + name + ".png"))) return Optional.of(new Resource(vanilla, own));
@@ -74,6 +83,11 @@ class SheetArtTest {
                             return new ByteArrayInputStream(big.asByteArray());
                         }
                     }));
+                }
+
+                @Override
+                public java.util.stream.Stream<net.minecraft.server.packs.PackResources> listPacks() {
+                    return java.util.stream.Stream.of(vanilla, lower, higher);
                 }
             });
             body.run();
@@ -230,6 +244,28 @@ class SheetArtTest {
             try (NativeImage plain = NativeImage.read(new ByteArrayInputStream(old)); NativeImage sheet = bound(path, java.util.Map.of(path, old))) {
                 same(plain, sheet, 1, window + " of " + size);
             }
+        }
+    }
+
+    /** A pack that has both a painted sheet and today's sprite shows the sprite, as on the game's screen; so does one above the sheet's, but not one below it. */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"lower,lower,true", "higher,higher,true", "lower,higher,true", "higher,lower,false"})
+    void aSpriteAsHighAsTheSheetIsShown(String sheets, String sprites, boolean shown) throws Exception {
+        String furnace = CONTAINER + "furnace.png", flame = SPRITES + "furnace/lit_progress.png";
+        byte[] red, green;
+        try (NativeImage image = new NativeImage(NativeImage.Format.RGBA, 256, 256, true); NativeImage own = new NativeImage(NativeImage.Format.RGBA, 14, 14, true)) {
+            image.fillRect(0, 0, 256, 256, 0xFF0000FF);
+            own.fillRect(0, 0, 14, 14, 0xFF00FF00);
+            red = image.asByteArray();
+            green = own.asByteArray();
+        }
+        from = java.util.Map.of(furnace, sheets.equals("lower") ? lower : higher, flame, sprites.equals("lower") ? lower : higher);
+        try (NativeImage sheet = bound(furnace, java.util.Map.of(furnace, red, flame, green))) {
+            assertEquals(shown ? 0xFF00FF00 : 0xFF0000FF, sheet.getPixelRGBA(180, 5), "the flame");
+            assertEquals(0xFF0000FF, sheet.getPixelRGBA(180, 20), "the arrow, which no pack has as a sprite");
+            assertEquals(0xFF0000FF, sheet.getPixelRGBA(5, 5), "the window");
+        } finally {
+            from = java.util.Map.of();
         }
     }
 

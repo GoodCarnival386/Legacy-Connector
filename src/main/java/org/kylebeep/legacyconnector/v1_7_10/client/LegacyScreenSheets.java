@@ -90,14 +90,17 @@ final class LegacyScreenSheets {
         try (NativeImage packs = layout.base == null ? null : SheetArt.image(SheetArt.textureBytes(layout.base))) {
             return SheetArt.compose(256, 256, 1, sheet -> {
                 if (layout.base != null) sheet.putTexture(layout.base, 0, 0);
-                for (Place place : layout.places) if (!drawnThere(packs, place)) sheet.put(place.sprite, place.x, place.y);
+                for (Place place : layout.places) if (!drawnThere(packs, layout.base, place)) sheet.put(place.sprite, place.x, place.y);
             });
         }
     }
 
-    /** A pack made for the old screen has the part on its sheet itself; on the game's own sheets all these places are empty. */
-    private static boolean drawnThere(NativeImage packs, Place place) {
-        if (packs == null || packs.getWidth() != packs.getHeight()) return false;
+    /**
+     * A pack made for the old screen has the part on its sheet itself; on the game's own sheets all these places are empty. A pack that brings today's sprite
+     * too, or one above it that does, shows that one on the game's screens: what is left on the sheet is not looked at there, and not here.
+     */
+    private static boolean drawnThere(NativeImage packs, String base, Place place) {
+        if (packs == null || packs.getWidth() != packs.getHeight() || SheetArt.asHighAs(place.sprite, base)) return false;
         try (NativeImage part = SheetArt.gamesOwn("textures/gui/sprites/" + place.sprite + ".png")) {
             return part != null && painted(packs, place, part);
         }

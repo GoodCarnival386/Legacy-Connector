@@ -215,6 +215,19 @@ public final class SheetArt {
         }
     }
 
+    /** Whether a chosen pack brings the sprite, and that pack is the one the texture {@code path} comes from or lies above it. */
+    public static boolean asHighAs(String sprite, String path) {
+        var manager = Minecraft.getInstance().getResourceManager();
+        var drawn = manager.getResource(file(sprite));
+        var sheet = manager.getResource(ResourceLocation.withDefaultNamespace(path));
+        var game = Minecraft.getInstance().getVanillaPackResources();
+        if (drawn.isEmpty() || sheet.isEmpty() || game != null && drawn.get().sourcePackId().equals(game.packId())) return false;
+        String its = drawn.get().sourcePackId(), other = sheet.get().sourcePackId();
+        if (its.equals(other)) return true;
+        return manager.listPacks().map(net.minecraft.server.packs.PackResources::packId).filter(id -> id.equals(its) || id.equals(other)) // the highest comes last
+                .reduce((below, above) -> above).filter(its::equals).isPresent();
+    }
+
     /** Width and height of the sprite in the game's own pack; those of {@code image} for one the game does not ship. */
     public static int[] size(String sprite, NativeImage image) {
         return size(file(sprite), image);
