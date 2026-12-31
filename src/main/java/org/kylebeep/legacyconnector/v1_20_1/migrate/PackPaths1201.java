@@ -256,6 +256,48 @@ public final class PackPaths1201 {
         return new ModernOutput(type, out);
     }
 
+    /** The {@code getResource} of a mod's pack as the mod wrote it. */
+    @FunctionalInterface
+    public interface Getter {
+        IoSupplier<InputStream> get(PackType type, ResourceLocation location);
+    }
+
+    /** The {@code listResources} of a mod's pack as the mod wrote it. */
+    @FunctionalInterface
+    public interface Lister {
+        void list(PackType type, String namespace, String path, PackResources.ResourceOutput out);
+    }
+
+    /**
+     * {@code getResource} of a mod's pack that stands on one of the game's pack classes. What it serves may come from the mod's code, which knows the
+     * 1.20.1 folders, or from files the loader has moved to the 1.21.1 ones (its own jar): asked by the old name first, then by the name the game used.
+     */
+    public static IoSupplier<InputStream> get(Getter own, PackType type, ResourceLocation asked) {
+        ResourceLocation old = location(type, asked);
+        IoSupplier<InputStream> found = own.get(type, old);
+        // under today's name the pack can only hold a file the loader has converted
+        return found != null || old.equals(asked) ? content(found, type, asked) : own.get(type, asked);
+    }
+
+    /** {@code listResources} of such a pack: the files under the old folder, then those of today's folder that were not among them. */
+    public static void list(Lister own, PackType type, String namespace, String asked, PackResources.ResourceOutput out) {
+        String old = path(type, asked);
+        if (old.equals(asked)) {
+            own.list(type, namespace, old, output(type, asked, out));
+            return;
+        }
+        java.util.Set<ResourceLocation> seen = new java.util.HashSet<>();
+        PackResources.ResourceOutput modern = output(type, out);
+        own.list(type, namespace, old, (loc, in) -> {
+            seen.add(modernLocation(type, loc));
+            modern.accept(loc, in);
+        });
+        own.list(type, namespace, asked, (loc, in) -> {
+            // a pack that compares beginnings lists recipes/ for recipe too
+            if (loc.getPath().startsWith(asked + "/") && seen.add(loc)) out.accept(loc, in);
+        });
+    }
+
     /** The listing a bridged pack hands to the caller's output: 1.20.1 locations in the 1.21.1 spelling, recipes in the 1.21.1 shape. */
     private record ModernOutput(PackType type, PackResources.ResourceOutput out) implements PackResources.ResourceOutput {
         @Override
@@ -290,7 +332,7 @@ public final class PackPaths1201 {
     }
 
     private static boolean converted(String path) {
-        return path.startsWith("recipe/") || path.startsWith("loot_table/");
+        return path.startsWith("recipe/") || path.startsWith("loot_table/") || path.startsWith("advancement/");
     }
 
     /** A recipe or loot table file the mod wrote, in the shape the loader gives those files of a jar; the bytes themselves when it cannot be converted. */
