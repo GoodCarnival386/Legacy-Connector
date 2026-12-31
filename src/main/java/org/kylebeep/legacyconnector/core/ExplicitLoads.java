@@ -182,7 +182,7 @@ public final class ExplicitLoads {
         // a chunk that was only read has a ticket of the lowest level for a full chunk
         if (holder != null && holder.getTicketLevel() < ChunkLevel.byStatus(FullChunkStatus.FULL) && ReadyChunks.ready(level, x, z)) return; // others keep it
         if (!ReadyChunks.ready(level, x, z)) asked++;
-        keep(level, x, z, false);
+        keep(level, x, z, false, false);
     }
 
     /** Keeps the chunk from now on for {@link #KEPT} ticks; with {@code again} only one that is kept already. */
