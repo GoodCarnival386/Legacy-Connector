@@ -788,8 +788,12 @@ public final class CoremodSitesWorld {
         if (!AGGRO.active() || !(mob instanceof net.minecraft.world.entity.monster.Monster) || !(mob.level() instanceof ServerLevel sl) || !ownThread(sl)) return true;
         Object legacy = EntityBridge.wrap(mob);
         if (legacy == null) return true;
-        Object[] a = AGGRO.answer(legacy, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
-        return a == null || !Boolean.FALSE.equals(a[0]);
+        return turnsOn(legacy, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
+    }
+
+    /** The attacker is recorded at the end of the method: a hook after which it returned, whatever it returned, or which jumps over that answers no. */
+    static boolean turnsOn(Object mob, Object source, float amount) {
+        return AGGRO.answersOr(said -> said ? null : false, mob, source, amount) == null;
     }
 
     /** Container.slotClick, at the start: true cancels the click. Values: container, slot, button, mode, player. */

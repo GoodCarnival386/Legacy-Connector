@@ -56,7 +56,8 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    - Instance hooks: a coremod that called a method on its own handler object (`Handler.get().method(...)`) has that method as its hook; the hook
      list's op column names the getter (`instance:<owner>.<name><desc>`, loader `CoremodHookDiscovery.INSTANCE`), and the place calls the getter for
      the receiver at every call (a handler made late is found). The diff can split such an edit where it kept an instruction of the method between
-     the getter and the call; the search goes on into the method's next edits.
+     the getter and the call; the search goes on into the method's next edits. A static field that holds the handler counts as a getter
+     (`instance:<owner>.<name>:<desc>`). What the method did on the hook's answer follows after a space, as for a static hook.
    - The fuel hook (`TileEntityFurnace.isItemFuel`) is asked by the shims' furnace and fuel slot and by the modern furnace's `canPlaceItem` / `isFuel` and
      its window. As in the old games the burn time is not part of it: an item only the hook calls fuel goes into the slot and does not burn. Unit tests only.
    - 1.7.10 collision places (`CoremodSitesCollision`), for coremods that let a block's box reach into other blocks' space (MalisisCore's chunk
@@ -174,7 +175,8 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      The connection offered is the shim's one `NetHandlerPlayClient`, which carries what the coremods added to it (generated mixins). Client
      scenario `xaero1710-net`.
   - 1.12.2 getters of the game's own classes that a coremod changed in place on the shim class (`CoremodGetters1122`): the modern game asks the jump power
-    (`getJumpUpwardsMotion`), the enchantability of its items, how many items its blocks drop (`BlockDropsEvent`; explosions and a changed `getItemDropped`
+    (`getJumpUpwardsMotion`; only `LivingEntity.jumpFromGround`, as only `EntityLivingBase.jump` did: slimes, magma cubes and jumping mounts keep numbers
+    of their own), the enchantability of its items, how many items its blocks drop (`BlockDropsEvent`; explosions and a changed `getItemDropped`
     or `damageDropped` still follow the loot table; a changed plain number also counts without Fortune, where the table of 1.12.2's drops answers for the
     other blocks) and the moon phase with the brightness that follows from it, only for classes in the loader's swap list, read once at start.
   - 1.12.2 gravity places take a hook that stands in for the number and one put right after its load, which gets the number (`#after:ldc`, as 1.7.10's
@@ -182,7 +184,9 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
     `BaseSpawner.isNearPlayer`, for spawner blocks and minecarts.
   - A hook at the head of a method that answers true or false is a condition (`if (Hooks.disabled(this)) return false;`), not the method's answer. The
     list's op column says what the method returned on it (`answers:true:0`, `answers:itself`; loader `CoremodHookDiscovery.ANSWERS`), and
-    `Site.answers(...)` gives that, or null when the method went on.
+    `Site.answers(...)` gives that, or null when the method went on. `CoremodHookAnswer` follows the patched method once for each answer, so a return of the
+    transformer's own, a jump to a return the method already has, a turned condition and the hook's answer itself read alike; both answers can be
+    listed (`answers:true:0,false:1`). A place whose hooks may use their answer in another way says what that means (`Site.answersOr`).
   - 1.12.2 methods every class of a family has, hooked at their start or end (`CoremodAsked1122`): the places are made from the hook list, one per class it
     names, and asked where the modern game asks its own object: `Container.canInteractWith` (where a player's tick or a click asks the menu),
     `Render.getEntityTexture` (`LivingEntityRenderer.getRenderType`, so the layers drawn over a mob keep their textures; a player's renderer is found by its skin model) and

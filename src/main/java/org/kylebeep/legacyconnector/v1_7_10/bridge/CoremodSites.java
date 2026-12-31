@@ -45,7 +45,10 @@ public final class CoremodSites {
     static final String RETURNS_ON_FALSE = "ifne_return";
     /** The op prefix of a hook whose answer the method returned, or returned a constant on (CoremodHookDiscovery.ANSWERS). */
     static final String ANSWERS = "answers:";
-    /** The op of an instance hook (the loader's {@code CoremodHookDiscovery.INSTANCE}): a method called on what a static getter returned. */
+    /**
+     * The op of an instance hook (the loader's {@code CoremodHookDiscovery.INSTANCE}): a method called on what a static getter returned or a static field
+     * holds, which the op names. What the patched method did on the answer follows after a space, as the op of a static hook ({@link #use}).
+     */
     static final String INSTANCE = "instance:";
     /** Operation of a mixin's handler at a method's return: it takes the result first and answers the one to return ({@code VanillaMixinHooks}). */
     static final String RESULT = "result";
@@ -175,7 +178,7 @@ public final class CoremodSites {
             "net/minecraft/network/NetHandlerPlayServer.func_147349_a(Lnet/minecraft/network/play/client/C17PacketCustomPayload;)V#head-cancel")
             .returns(boolean.class);
 
-    /** EntityPlayer.isInBed (the check that wakes a sleeper whose bed is gone), first thing: true keeps the player asleep. Value: player. */
+    /** EntityPlayer.isInBed (the check that wakes a sleeper whose bed is gone), first thing: the method returning true keeps the player asleep, false wakes it. Value: player. */
     public static final Site IN_BED = site("sleeping without a bed", new Class<?>[] {PLAYER},
             "net/minecraft/entity/player/EntityPlayer.func_71065_l()Z#after:aload 0");
 
@@ -572,7 +575,7 @@ public final class CoremodSites {
                 com.mojang.authlib.minecraft.MinecraftProfileTexture.Type.class,
                 legacyconnector.v1_7_10.net.minecraft.client.resources.SkinManager.SkinAvailableCallback.class},
                 "net/minecraft/client/resources/SkinManager.func_152789_a(Lcom/mojang/authlib/minecraft/MinecraftProfileTexture;Lcom/mojang/authlib/minecraft/MinecraftProfileTexture$Type;Lnet/minecraft/client/resources/SkinManager$SkinAvailableCallback;)Lnet/minecraft/util/ResourceLocation;#head");
-        /** PlayerControllerMP.onPlayerDestroyBlock, first thing: true leaves the block. */
+        /** PlayerControllerMP.onPlayerDestroyBlock, first thing: when the method returns there, the block is left. */
         public static final Site BLOCK_DESTRUCTION = site("block destruction", new Class<?>[0], "net/minecraft/client/multiplayer/PlayerControllerMP.func_78751_a(IIII)Z#head");
         /** EntityPlayerSP.setSprinting: true keeps the player from sprinting. Values: player, sprinting. */
         public static final Site SPRINT = site("sprinting", new Class<?>[] {PLAYER_SP, boolean.class},
@@ -620,9 +623,9 @@ public final class CoremodSites {
             return RIGHT_CLICK_DELAY.active() ? ((Number) RIGHT_CLICK_DELAY.modify(0, ticks)).intValue() : ticks;
         }
 
-        /** {@link #BLOCK_DESTRUCTION}. */
-        public static boolean blockDestruction() {
-            return BLOCK_DESTRUCTION.active() && BLOCK_DESTRUCTION.cancels();
+        /** {@link #BLOCK_DESTRUCTION}: what the method returned at its start, or null when the block is destroyed as usual. */
+        public static Boolean blockDestruction() {
+            return BLOCK_DESTRUCTION.active() ? BLOCK_DESTRUCTION.answersOr(said -> said ? false : null) : null;
         }
 
         /** {@link #SPRINT}: whether a hook keeps this entity from sprinting (only the local player is a client player). */
@@ -1787,13 +1790,20 @@ public final class CoremodSites {
          * returns on it, see {@link #ANSWERS}), or null when the method went on. The first hook that ends the method is the last one asked.
          */
         public Boolean answers(Object... values) {
+            return answersOr(said -> null, values);
+        }
+
+        /**
+         * {@link #answers} for a place that knows what its hooks mean: {@code otherwise} says what the method returned on the answer of a hook the loader lists
+         * without that (the answer is used in a way of its own, not to return), or null when it went on.
+         */
+        public Boolean answersOr(java.util.function.Function<Boolean, Boolean> otherwise, Object... values) {
             for (Bound b : bound()) {
                 if (b.apart()) continue;
                 Object[] answered = attempt(b, values);
-                if (answered == null || !(answered[0] instanceof Boolean said) || !b.op.startsWith(ANSWERS)) continue;
-                String how = b.op.substring(ANSWERS.length());
-                if (how.equals("itself")) return said;
-                if (how.startsWith(said + ":")) return how.endsWith(":1");
+                if (answered == null || !(answered[0] instanceof Boolean said)) continue;
+                Boolean ended = b.op.startsWith(ANSWERS) ? returned(b.op, said) : otherwise.apply(said);
+                if (ended != null) return ended;
             }
             return null;
         }
@@ -1997,6 +2007,21 @@ public final class CoremodSites {
         }
     }
 
+    /** What a method returned on this answer of its hook, by the hook's op ({@link #ANSWERS}), or null when it went on. */
+    static Boolean returned(String op, boolean said) {
+        if (op.endsWith(":itself")) return said;
+        String key = said ? "true:" : "false:";
+        int at = op.indexOf(key, ANSWERS.length());
+        return at < 0 ? null : op.charAt(at + key.length()) != '0';
+    }
+
+    /** What the patched method did on a hook's answer: the op, for an instance hook the part after its getter. */
+    static String use(String op) {
+        if (!op.startsWith(INSTANCE)) return op;
+        int space = op.indexOf(' ');
+        return space < 0 ? "" : op.substring(space + 1);
+    }
+
     /** The guard of a hook on its entity parameter (the one the place fills from its entity value), or null. */
     private static CoremodHookGuard guardOf(Class<?> owner, OwnMethods.Sig method, int[] from, Class<?>[] offered) {
         for (int i = 0; i < from.length; i++) {
@@ -2163,10 +2188,21 @@ public final class CoremodSites {
         }
         if (IN_BED.listed()) {
             gameBus.addListener((net.neoforged.neoforge.event.entity.player.CanContinueSleepingEvent e) -> {
-                if (e.mayContinueSleeping() || !(e.getEntity() instanceof net.minecraft.world.entity.player.Player player) || !IN_BED.active()) return;
-                if (IN_BED.cancels(EntityBridge.wrap(player))) e.setContinueSleeping(true);
+                if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player player) || !IN_BED.active()) return;
+                Boolean stays = staysAsleep(e.getProblem(), e.mayContinueSleeping(), EntityBridge.wrap(player));
+                if (stays != null) e.setContinueSleeping(stays);
             });
         }
+    }
+
+    /**
+     * {@link #IN_BED}: whether the player goes on sleeping, or null for the game's answer. 1.7.10 asked the method for a missing bed only: the daylight wakes a
+     * sleeper after that, whatever it returned.
+     */
+    static Boolean staysAsleep(net.minecraft.world.entity.player.Player.BedSleepingProblem problem, boolean stays, Object player) {
+        if (problem != null && problem != net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_POSSIBLE_HERE) return null;
+        Boolean inBed = IN_BED.answersOr(said -> said ? true : null, player);
+        return inBed == null || inBed == stays ? null : inBed;
     }
 
     private static boolean reporting;
@@ -2381,7 +2417,7 @@ public final class CoremodSites {
             for (int i = 0; i < types.length; i++) if (from[i] >= 0 && narrowed[i] == null && !types[i].isPrimitive()) narrowed[i] = types[i];
             MethodHandle handle = method.handle();
             if (instance) {
-                MethodHandle getter = getter(l.op.substring(INSTANCE.length()), owner);
+                MethodHandle getter = getter(l.op.substring(INSTANCE.length()).split(" ")[0], owner);
                 if (getter == null) {
                     LOG.debug("Coremod hook {}.{}{}: the getter {} of its receiver was not found", className, l.name, l.desc, l.op);
                     return null;
@@ -2391,7 +2427,7 @@ public final class CoremodSites {
             handle = handle.asType(handle.type().generic().changeReturnType(Object.class)).asSpreader(Object[].class, types.length)
                     .asType(MethodType.methodType(Object.class, Object[].class));
             return new Bound(className + "." + l.name + l.desc, handle, from, narrowed, fixed, combiner, owner.getClassLoader(), combiner ? null : guardOf(owner, method.sig(), from, offered),
-                    instance ? "" : l.op);
+                    use(l.op));
         } catch (LinkageError | RuntimeException e) {
             LOG.warn("Coremod hook {}.{} is not available: {}", className, l.name, e.toString());
             return null;
@@ -2437,6 +2473,7 @@ public final class CoremodSites {
     /** The static no-argument method {@code <owner>.<name>()<desc>} (owner in internal form) that answers an instance hook's receiver, or null. */
     private static MethodHandle getter(String spec, Class<?> receiver) {
         int paren = spec.indexOf('(');
+        if (paren < 0) return field(spec, receiver);
         int dot = paren < 0 ? -1 : spec.lastIndexOf('.', paren);
         if (dot <= 0 || !spec.startsWith("()", paren)) return null;
         Class<?> owner;
@@ -2450,6 +2487,19 @@ public final class CoremodSites {
             if (m.sig().isStatic() && m.type().parameterCount() == 0 && receiver.isAssignableFrom(m.type().returnType())) return m.handle();
         }
         return null;
+    }
+
+    /** A static field that holds the receiver ({@code <owner>.<name>:<desc>}), read at every call: the mod may fill it late. */
+    private static MethodHandle field(String spec, Class<?> receiver) {
+        int colon = spec.indexOf(':'), dot = spec.lastIndexOf('.', colon);
+        if (dot <= 0 || !spec.startsWith("L", colon + 1)) return null;
+        try {
+            Class<?> owner = Class.forName(spec.substring(0, dot).replace('/', '.'), true, receiver.getClassLoader());
+            Class<?> type = Class.forName(spec.substring(colon + 2, spec.length() - 1).replace('/', '.'), false, receiver.getClassLoader());
+            return MethodHandles.privateLookupIn(owner, MethodHandles.lookup()).findStaticGetter(owner, spec.substring(dot + 1, colon), type);
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
     }
 
     /** The 1.7.10 name of a translated parameter type, as descriptors spell it ({@code F}, {@code net/minecraft/entity/Entity}, {@code [I}). */
