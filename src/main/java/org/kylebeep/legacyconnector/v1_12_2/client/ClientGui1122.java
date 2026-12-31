@@ -293,6 +293,14 @@ public final class ClientGui1122 {
         };
     }
 
+    /** A mod assigned the field of the open screen. */
+    public static void assigned(GuiScreen screen) {
+        var open = Minecraft.getInstance().screen;
+        var viewed = screen instanceof ScreenEvents1122.Modern view ? view.mcc$modern() : null;
+        if (screen == null ? org.kylebeep.legacyconnector.core.client.AssignedScreen.closes(open)
+                : org.kylebeep.legacyconnector.core.client.AssignedScreen.shows(open, viewed)) display(screen);
+    }
+
     /** The legacy screen showing, or a placeholder for any other open screen (legacy code mostly asks whether one is open). */
     public static GuiScreen currentLegacyScreen() {
         if (ScreenEvents1122.openingFrom != null) return ScreenEvents1122.openingFrom;

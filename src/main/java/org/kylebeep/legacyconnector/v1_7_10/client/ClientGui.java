@@ -330,6 +330,13 @@ public final class ClientGui {
 
     private static final GuiScreen FOREIGN_SCREEN = new GuiScreen();
 
+    /** A mod assigned the field of the open screen. */
+    public static void assigned(GuiScreen screen) {
+        var open = Minecraft.getInstance().screen;
+        if (screen == null ? org.kylebeep.legacyconnector.core.client.AssignedScreen.closes(open)
+                : org.kylebeep.legacyconnector.core.client.AssignedScreen.shows(open, ModernViews1710.modernOf(screen))) display(screen);
+    }
+
     /** The last GUI the client opened by itself (handler, id, x, y, z) and when: see {@link #openFromServer}. */
     private static Object[] lastClientOnly;
     private static long lastClientOnlyAt;
