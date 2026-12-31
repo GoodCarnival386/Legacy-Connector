@@ -15,6 +15,10 @@ class OptionRowCallsTest implements Opcodes {
     private static final String EVENT = "net/neoforged/neoforge/client/event/ScreenEvent$Init";
 
     private static String called(String version, String owner, String widget) {
+        return called(version, owner, "addListener", widget);
+    }
+
+    private static String called(String version, String owner, String name, String widget) {
         ClassNode n = new ClassNode();
         n.version = V17;
         n.access = ACC_PUBLIC;
@@ -23,7 +27,7 @@ class OptionRowCallsTest implements Opcodes {
         MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "opened", "(L" + owner + ";L" + widget + ";)V", null, null);
         m.instructions.add(new VarInsnNode(ALOAD, 0));
         m.instructions.add(new VarInsnNode(ALOAD, 1));
-        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, owner, "addListener", "(L" + widget + ";)V", false));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, owner, name, "(L" + widget + ";)V", false));
         m.instructions.add(new InsnNode(RETURN));
         n.methods.add(m);
         Mc1201Hierarchy h = new Mc1201Hierarchy();
@@ -43,6 +47,7 @@ class OptionRowCallsTest implements Opcodes {
             assertEquals("InPlaceOptionRows.addUpTo1192", called("1.18.2", owner, any));
             assertEquals("InPlaceOptionRows.addUpTo1192", called("1.17.1", owner, any));
             assertEquals("Render1165.addListener", called("1.16.5", owner, "net/minecraft/client/gui/components/AbstractWidget"));
+            assertEquals("InPlaceOptionRows.addUpTo1192", called("1.13.2", owner, "addButton", "net/minecraft/client/gui/components/Button"));
         }
     }
 }
