@@ -1683,7 +1683,7 @@ public final class BlockBridge {
     public static BlockState withMeta(BlockState current, int meta) {
         if (current.getBlock() instanceof LegacyBlockAdapter a) return a.stateForMeta(meta);
         // a write keeps the block that is there: the read-as pairing only changes what legacy code reads
-        return toModern(rawLegacyBlock(current), meta);
+        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.stays(current, toModern(rawLegacyBlock(current), meta));
     }
 
     public static net.minecraft.world.level.block.Block modernBlock(Block block) {

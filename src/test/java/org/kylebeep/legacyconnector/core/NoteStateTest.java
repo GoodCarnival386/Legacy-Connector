@@ -88,4 +88,54 @@ class NoteStateTest {
         var again = (legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityNote) world.getTileEntity(pos);
         assertEquals(9, legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityNote.mcc$get$note(again));
     }
+
+    private static final BlockPos THERE = new BlockPos(8, 66, 8);
+
+    private int noteThere() {
+        return level.getBlockState(THERE).getValue(NoteBlock.NOTE);
+    }
+
+    /** A frame or a carrier takes the tile along: the block goes, stands elsewhere again and gets the tile it had. */
+    @Test
+    void aMovedTileBringsItsNote1122() {
+        level.put(AT, Blocks.NOTE_BLOCK.defaultBlockState().setValue(NoteBlock.NOTE, 9).setValue(NoteBlock.POWERED, true));
+        var world = new legacyconnector.v1_12_2.net.minecraft.world.World(level) {};
+        var tile = (legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityNote) world.getTileEntity(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(8, 64, 8));
+        level.put(AT, Blocks.AIR.defaultBlockState());
+        level.put(THERE, Blocks.NOTE_BLOCK.defaultBlockState().setValue(NoteBlock.NOTE, 3));
+        world.setTileEntity(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(8, 66, 8), tile);
+        assertEquals(9, noteThere());
+        assertTrue(level.getBlockState(THERE).getValue(NoteBlock.POWERED));
+        assertEquals(9, legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityNote.mcc$get$note(tile));
+        legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityNote.mcc$set$note(tile, (byte) 12);
+        assertEquals(12, noteThere(), "the tile is the new block's");
+    }
+
+    /** The mod names the place itself, before it hands the tile over. */
+    @Test
+    void aTileThatIsToldItsPlaceFirst1122() {
+        level.put(AT, Blocks.NOTE_BLOCK.defaultBlockState().setValue(NoteBlock.NOTE, 9));
+        level.put(THERE, Blocks.NOTE_BLOCK.defaultBlockState().setValue(NoteBlock.NOTE, 3));
+        var world = new legacyconnector.v1_12_2.net.minecraft.world.World(level) {};
+        var there = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(8, 66, 8);
+        var tile = (legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityNote) world.getTileEntity(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(8, 64, 8));
+        tile.setPos(there);
+        assertEquals(9, legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityNote.mcc$get$note(tile));
+        assertEquals(3, noteThere(), "naming a place writes nothing");
+        world.setTileEntity(there, tile);
+        assertEquals(9, noteThere());
+        assertEquals(9, note());
+    }
+
+    /** Taken to another world, at the same coordinates. */
+    @Test
+    void aTileTakenToAnotherWorldBringsItsNote1122() throws Exception {
+        level.put(AT, Blocks.NOTE_BLOCK.defaultBlockState().setValue(NoteBlock.NOTE, 9));
+        var there = BlocksLevel.of(Map.of(AT, Blocks.NOTE_BLOCK.defaultBlockState().setValue(NoteBlock.NOTE, 3))).writable().withServer();
+        var pos = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(8, 64, 8);
+        var tile = (legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityNote) new legacyconnector.v1_12_2.net.minecraft.world.World(level) {}.getTileEntity(pos);
+        new legacyconnector.v1_12_2.net.minecraft.world.World(there) {}.setTileEntity(pos, tile);
+        assertEquals(9, there.getBlockState(AT).getValue(NoteBlock.NOTE));
+        assertEquals(9, note());
+    }
 }

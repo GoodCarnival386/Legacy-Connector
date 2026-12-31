@@ -63,14 +63,22 @@ public final class TileViews1122 {
     public static boolean fill(World world, BlockEntity be, TileEntity te, net.minecraft.core.HolderLookup.Provider registries) {
         if (te.mcc$host == be) return true;
         try {
-            if (te.mcc$host != null && org.kylebeep.legacyconnector.core.MovedBlockEntities.copy(te.mcc$host, be, registries)) return true;
+            // a head's kind and a bed's or banner's colour are the block today, which the block entity does not say
+            boolean inBlock = te instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySkull || te instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBed
+                    || te instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBanner;
+            // that first, it may bring a new block entity
+            if (te.mcc$host != null && be.getLevel() != null && !be.isRemoved() && te instanceof org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock says) {
+                var now = org.kylebeep.legacyconnector.core.flatten.ToldByTile.place(be.getLevel(), be.getBlockPos(), says);
+                if (now != null && now.getType() == be.getType()) be = now;
+            }
+            if (te.mcc$host != null && org.kylebeep.legacyconnector.core.MovedBlockEntities.copy(te.mcc$host, be, registries) && !inBlock) return true;
             TileEntity view = view(world, be);
             // a class of the mod's own is no tile of this block
             if (view == null || view == te || view.getClass() != te.getClass()) return false;
             view.readFromNBT(te.writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound()));
             var p = be.getBlockPos();
-            view.mcc$bind(world, new BlockPos(p.getX(), p.getY(), p.getZ()), be);
-            org.kylebeep.legacyconnector.core.MovedBlockEntities.changed(be);
+            if (!inBlock) view.mcc$bind(world, new BlockPos(p.getX(), p.getY(), p.getZ()), be); // those may show another block's by now
+            org.kylebeep.legacyconnector.core.MovedBlockEntities.changed(be.isRemoved() && view.mcc$host != null ? view.mcc$host : be);
             return true;
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/TileEntities").warn("The contents of a legacy tile entity {} did not reach the block at {}",
@@ -80,7 +88,7 @@ public final class TileViews1122 {
     }
 
     /** A tile entity of legacy code that became the game's block entity: it is the view of it from now on. */
-    static void adopt(BlockEntity be, TileEntity tile) {
+    public static void adopt(BlockEntity be, TileEntity tile) {
         synchronized (VIEWS) {
             VIEWS.put(be, tile);
         }

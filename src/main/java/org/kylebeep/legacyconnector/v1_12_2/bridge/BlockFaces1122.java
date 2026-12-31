@@ -79,4 +79,30 @@ public final class BlockFaces1122 {
         if (b == net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK) return true;
         return state.isNormalCube();
     }
+
+    /**
+     * Whether what hangs on a side of the block asked its {@code getBlockFaceShape}. The method came with 1.12: a mod of 1.8 to 1.11 never answered it, and
+     * its game asked other questions. Leaves, trapdoors and shulker boxes are on 1.12's lists of blocks nothing is attached to and no fence, pane or wall
+     * joins, whatever their faces say.
+     */
+    public static boolean holdsByFaceShape(legacyconnector.v1_12_2.net.minecraft.block.Block block, String sourceVersion) {
+        return (sourceVersion.isEmpty() || sourceVersion.startsWith("1.12"))
+                && !(block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockLeaves)
+                && !(block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockTrapDoor)
+                && !(block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockShulkerBox);
+    }
+
+    /**
+     * Whether a side or the underside of a mod's block holds what hangs on it (torch, ladder, vine, fence, pane) in the version the mod was written for. 1.12 asks
+     * {@code getBlockFaceShape}. Up to 1.11.2 the block's box is not looked at either, but the block must call itself a full cube of an opaque material: Forge's
+     * {@code isSideSolid} says so for torches and ladders, fences and vines ask the two directly.
+     */
+    public static boolean holds(legacyconnector.v1_12_2.net.minecraft.block.Block block, String sourceVersion, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
+            legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing face) {
+        if (sourceVersion.isEmpty() || sourceVersion.startsWith("1.12")) {
+            return holdsByFaceShape(block, sourceVersion)
+                    && block.getBlockFaceShape(world, state, pos, face) == legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.SOLID;
+        }
+        return block.isSideSolid(state, world, pos, face);
+    }
 }
