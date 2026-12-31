@@ -72,6 +72,22 @@ class AskedByTheGame1710Test {
         assertTrue(org.kylebeep.legacyconnector.core.FluidProof.refuses(iron, water));
     }
 
+    /** A mod whose material fails: the liquid's tick goes on. */
+    @Test
+    void aMaterialThatFailsDoesNotStopTheLiquid() {
+        boolean[] fails = {false};
+        var state = LegacyBlockAdapter.create(new Asked1710.Of(new legacyconnector.v1_7_10.net.minecraft.block.material.Material(
+                legacyconnector.v1_7_10.net.minecraft.block.material.MapColor.airColor) {
+            @Override
+            public boolean blocksMovement() {
+                if (fails[0]) throw new IllegalStateException("no material now");
+                return false;
+            }
+        })).block().defaultBlockState();
+        fails[0] = true;
+        assertFalse(org.kylebeep.legacyconnector.core.FluidProof.refuses(state, net.minecraft.world.level.material.Fluids.WATER));
+    }
+
     @Test
     void theClientTellsTheItemAfterTheBlockWent() throws Exception {
         var registry = RegistryAsItWas.open(BuiltInRegistries.ITEM);
