@@ -92,12 +92,74 @@ class SameModernId1122Test {
         assertEquals("sameid1122:dust_fine_lc2", id(second, 0));
     }
 
+    /** Kinds with a name each. */
+    static class Named extends Kinds {
+        private final String[] names;
+
+        Named(String... names) {
+            super(names.length);
+            this.names = names;
+        }
+
+        @Override
+        public String getUnlocalizedName(ItemStack stack) {
+            return "item." + names[Math.min(stack.getMetadata(), names.length - 1)];
+        }
+    }
+
+    /** The kinds of the second item had the first one's names. */
     @Test
-    void anIdThatABlockHasIsNotHandedToTheSecondItem() {
-        net.minecraft.core.Registry.register(BuiltInRegistries.BLOCK, net.minecraft.resources.ResourceLocation.parse("sameid1122:ore_x_lc2"),
+    void theKindsOfTheSecondItemHaveTheirOwnNames() {
+        Item first = register(new Named("red_plate", "blue_plate", "green_plate"), "plate/thin");
+        Item second = register(new Named("iron_disc", "gold_disc", "tin_disc", "lead_disc"), "plate_thin");
+        assertEquals("sameid1122:plate_thin", id(first, 0));
+        assertEquals("sameid1122:blue_plate", id(first, 1));
+        assertEquals("sameid1122:green_plate", id(first, 2));
+        assertEquals("sameid1122:plate_thin_lc2", id(second, 0));
+        assertEquals("sameid1122:plate_thin_lc2_gold_disc", id(second, 1));
+        assertEquals("sameid1122:plate_thin_lc2_tin_disc", id(second, 2));
+        assertEquals("sameid1122:lead_disc", id(second, 3), "a kind the first does not have was registered before: its id stays");
+    }
+
+    @Test
+    void theKindsOfTheSecondItemWithoutNamesHaveTheirOwnNumbers() {
+        Item first = register(new Kinds(2), "bowl/a"), second = register(new Kinds(3), "bowl_a");
+        assertEquals("sameid1122:bowl_a_1", id(first, 1));
+        assertEquals("sameid1122:bowl_a_lc2", id(second, 0));
+        assertEquals("sameid1122:bowl_a_lc2_1", id(second, 1));
+        assertEquals("sameid1122:bowl_a_2", id(second, 2));
+    }
+
+    @Test
+    void anIdThatABlockHasIsNotHandedToTheSecondItem() throws Exception {
+        var block = net.minecraft.core.Registry.register(BuiltInRegistries.BLOCK, net.minecraft.resources.ResourceLocation.parse("sameid1122:ore_x_lc2"),
                 new net.minecraft.world.level.block.Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()));
-        register(new Item(), "ore/x");
-        Item second = register(new Item(), "ore_x");
-        assertEquals("sameid1122:ore_x_lc3", id(second, 0));
+        try {
+            register(new Item(), "ore/x");
+            Item second = register(new Item(), "ore_x");
+            assertEquals("sameid1122:ore_x_lc3", id(second, 0));
+        } finally {
+            forget(block);
+        }
+    }
+
+    /** Takes the block registered last out again: tests that go through every block of the game share this JVM. */
+    private static void forget(net.minecraft.world.level.block.Block block) throws ReflectiveOperationException {
+        var key = BuiltInRegistries.BLOCK.getResourceKey(block).orElseThrow();
+        var byId = (java.util.List<?>) table("byId");
+        assertSame(block, ((net.minecraft.core.Holder<?>) byId.get(byId.size() - 1)).value(), "the block registered last");
+        byId.remove(byId.size() - 1);
+        ((java.util.Map<?, ?>) table("toId")).remove(block);
+        ((java.util.Map<?, ?>) table("byLocation")).remove(key.location());
+        ((java.util.Map<?, ?>) table("byKey")).remove(key);
+        ((java.util.Map<?, ?>) table("byValue")).remove(block);
+        ((java.util.Map<?, ?>) table("registrationInfos")).remove(key);
+        assertEquals(false, BuiltInRegistries.BLOCK.containsKey(key));
+    }
+
+    private static Object table(String name) throws ReflectiveOperationException {
+        var field = MappedRegistry.class.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(BuiltInRegistries.BLOCK);
     }
 }

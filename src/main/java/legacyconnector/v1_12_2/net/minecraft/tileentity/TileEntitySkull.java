@@ -76,7 +76,7 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
         if (skullType == 3 && compound.hasKey("ExtraType", 8)) {
             String s = compound.getString("ExtraType");
             if (!s.isEmpty()) {
-                playerProfile = new GameProfile(net.minecraft.Util.NIL_UUID, s);
+                playerProfile = org.kylebeep.legacyconnector.compat.jdk.GameProfileCompat.named(s);
                 updatePlayerProfile();
             }
         }

@@ -1,17 +1,24 @@
 package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.inventory.InventoryCrafting;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
+import legacyconnector.v1_12_2.net.minecraft.item.crafting.Ingredient;
 import legacyconnector.v1_12_2.net.minecraft.util.NonNullList;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
+import legacyconnector.v1_12_2.net.minecraftforge.common.crafting.IShapedRecipe;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import org.kylebeep.legacyconnector.core.recipe.SameGridRecipes;
 
 /**
  * Legacy crafting grids against the modern recipe book: vanilla's (and modern mods') recipes are data pack recipes that the legacy
@@ -30,7 +37,49 @@ public final class Crafting1122 {
         int w = inv.getWidth(), h = inv.getHeight();
         if (w * h != items.size()) return Optional.empty();
         var positioned = CraftingInput.ofPositioned(w, h, items);
-        return level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, positioned.input(), level).map(r -> new Match(r, positioned));
+        var found = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, positioned.input(), level);
+        if (found.isPresent() && onlyTrimmed(found.get())) {
+            found = level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, positioned.input(), level).stream().filter(r -> !onlyTrimmed(r)).findFirst();
+        }
+        return found.map(r -> new Match(r, positioned));
+    }
+
+    /** The answers of {@link #onlyTrimmed}; a data pack load makes new recipes. */
+    private static final Map<CraftingRecipe, Boolean> TRIMMED = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * Whether the modern recipe is the copy of a registered one that has an empty row or column at its edge. The present game cuts that off, so the copy
+     * takes grids the mod's recipe, which is asked for itself, refuses for their place.
+     */
+    private static boolean onlyTrimmed(RecipeHolder<CraftingRecipe> holder) {
+        if (!(holder.value() instanceof ShapedRecipe copy)) return false;
+        Boolean known = TRIMMED.get(copy);
+        if (known == null) {
+            known = false;
+            for (var recipe : Registries1122.RECIPES.getValues()) {
+                if (!(recipe instanceof IShapedRecipe shaped) || recipe.getRegistryName() == null || !SameGridRecipes.ids1122(recipe.getRegistryName()).contains(holder.id())) continue;
+                known = (copy.getWidth() < shaped.getRecipeWidth() || copy.getHeight() < shaped.getRecipeHeight()) && emptyEdge(shaped);
+                break;
+            }
+            TRIMMED.put(copy, known);
+        }
+        return known;
+    }
+
+    private static boolean emptyEdge(IShapedRecipe recipe) {
+        int width = recipe.getRecipeWidth(), height = recipe.getRecipeHeight();
+        var cells = recipe.getIngredients();
+        if (width <= 0 || height <= 0 || cells.size() < width * height) return false;
+        boolean top = true, bottom = true, left = true, right = true;
+        for (int x = 0; x < width; x++) {
+            top &= cells.get(x) == Ingredient.EMPTY;
+            bottom &= cells.get(x + (height - 1) * width) == Ingredient.EMPTY;
+        }
+        for (int y = 0; y < height; y++) {
+            left &= cells.get(y * width) == Ingredient.EMPTY;
+            right &= cells.get(y * width + width - 1) == Ingredient.EMPTY;
+        }
+        return top || bottom || left || right;
     }
 
     /** The result of the grid by the modern recipes, or empty. */

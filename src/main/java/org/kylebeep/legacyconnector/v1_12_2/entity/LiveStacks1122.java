@@ -459,7 +459,10 @@ public final class LiveStacks1122 {
                 int target = Math.max(0, e.legacy.getCount());
                 int now = untouched ? target : current.getCount() + (target - e.count);
                 if (now <= 0) e.slot.set(net.minecraft.world.item.ItemStack.EMPTY);
-                else current.setCount(Math.min(now, current.getMaxStackSize()));
+                else current.setCount(now); // also above a full stack: 1.12.2 kept what a click or a mod put there (the saved form takes it too)
+                // both changed it: the legacy stack shows the sum as well, not only its own part
+                var backing = e.legacy.mcc$backing();
+                if (now > 0 && !untouched && (backing == null || backing == current) && refresh(e, current)) return;
             } else if (untouched) {
                 var replacement = Stacks1122.toModern(e.legacy);
                 e.slot.set(replacement);

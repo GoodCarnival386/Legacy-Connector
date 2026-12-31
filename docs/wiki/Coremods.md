@@ -48,6 +48,11 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      list's op column names the getter (`instance:<owner>.<name><desc>`, loader `CoremodHookDiscovery.INSTANCE`), and the place calls the getter for
      the receiver at every call (a handler made late is found). The diff can split such an edit where it kept an instruction of the method between
      the getter and the call; the search goes on into the method's next edits.
+   - A hook that ends a method returning a boolean (`if (hook(x)) return true;`): the hook list's ninth column says what the method then returns
+     (`true=true`, `false=false`, ..., or `value` for the hook's own answer; loader `CoremodHookDiscovery.Hook.answer`), and `Site.ends` gives a place that
+     value. First user: `TileEntityFurnace.isItemFuel` -> `FURNACE_FUEL` (1.7.10 and 1.12.2), asked by the shims' furnace and fuel slot and by the
+     modern furnace's `canPlaceItem` / `isFuel` and its window. As in the old games the burn time is not part of it: an item only the hook calls fuel goes into the
+     slot and does not burn. Unit tests only.
    - 1.7.10 collision places (`CoremodSitesCollision`), for coremods that let a block's box reach into other blocks' space (MalisisCore's chunk
      collision): `World.rayTraceBlocks` (start and returns) -> the end of `BlockGetter.clip` on a level, asked once for the game's hit (a miss
      offered as none); the boxes added after the blocks' own in `getCollidingBoundingBoxes` -> appended to `getBlockCollisions` during an

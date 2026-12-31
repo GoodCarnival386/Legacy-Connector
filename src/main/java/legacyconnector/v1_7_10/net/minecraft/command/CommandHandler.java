@@ -76,7 +76,14 @@ public class CommandHandler implements ICommandManager {
             return org.kylebeep.legacyconnector.v1_7_10.bridge.OldCommands1710.run(mcc$server, sender,
                     c instanceof CommandToggleDownfall t ? t.mcc$line(new String[0]) : line.trim());
         }
-        if (c == null || !c.canCommandSenderUseCommand(sender)) {
+        boolean allowed;
+        try {
+            allowed = c != null && c.canCommandSenderUseCommand(sender);
+        } catch (Throwable e) { // told like an error of the command, as in 1.7.10
+            mcc$tell(sender, CommandBridge1710.failure(c, e));
+            return 0;
+        }
+        if (!allowed) {
             mcc$tell(sender, net.minecraft.network.chat.Component.translatable(c == null ? "commands.generic.notFound" : "commands.generic.permission"));
             return 0;
         }
