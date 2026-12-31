@@ -15,17 +15,6 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class ClickResult1165 {
     private static final ThreadLocal<ItemStack[]> RECORDING = new ThreadLocal<>();
-    private static final VarHandle QUICKCRAFT_STATUS;
-
-    static {
-        VarHandle h = null;
-        try {
-            h = MethodHandles.privateLookupIn(AbstractContainerMenu.class, MethodHandles.lookup()).findVarHandle(AbstractContainerMenu.class, "quickcraftStatus", int.class);
-        } catch (ReflectiveOperationException e) {
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("AbstractContainerMenu layout changed: a click during a drag is answered as without one", e);
-        }
-        QUICKCRAFT_STATUS = h;
-    }
 
     private ClickResult1165() {}
 
@@ -72,7 +61,22 @@ public final class ClickResult1165 {
         if (last != null) last[0] = moved.copy();
     }
 
+    /** Apart: the loader may start this class before the game's classes can load, and only a click needs the field. */
+    private static final class Drag {
+        private static final VarHandle QUICKCRAFT_STATUS;
+
+        static {
+            VarHandle h = null;
+            try {
+                h = MethodHandles.privateLookupIn(AbstractContainerMenu.class, MethodHandles.lookup()).findVarHandle(AbstractContainerMenu.class, "quickcraftStatus", int.class);
+            } catch (ReflectiveOperationException e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("AbstractContainerMenu layout changed: a click during a drag is answered as without one", e);
+            }
+            QUICKCRAFT_STATUS = h;
+        }
+    }
+
     private static boolean dragging(AbstractContainerMenu menu) {
-        return QUICKCRAFT_STATUS != null && (int) QUICKCRAFT_STATUS.get(menu) != 0;
+        return Drag.QUICKCRAFT_STATUS != null && (int) Drag.QUICKCRAFT_STATUS.get(menu) != 0;
     }
 }
