@@ -46,7 +46,7 @@ public class DimensionManager {
         if (id >= 0) USED.add(id);
         NUMBERS.registered(id);
         org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.registered(id, type.getId());
-        ON_NUMBERS.forEach(Runnable::run); // a modern dimension may have had this number
+        ON_NUMBERS.forEach(action -> action.accept(true)); // a modern dimension may have had this number
     }
 
     public static synchronized void unregisterDimension(int id) {
@@ -155,7 +155,8 @@ public class DimensionManager {
         NUMBERS.clear();
         mcc$used(null); // also the world's: the server joined next counts without them
         mcc$servers = java.util.Set.of();
-        ON_NUMBERS.forEach(Runnable::run);
+        // the stopping server still answers here (NeoForge forgets it after the event): a listener that asked would number its dimensions for the next world
+        ON_NUMBERS.forEach(action -> action.accept(false));
     }
 
     /** A dimension of a 1.12.2 mod, known by the number its mod gave it. */
@@ -166,7 +167,7 @@ public class DimensionManager {
     /** The numbers of modern dimensions saved with the world that opens. */
     public static synchronized void mcc$modernNumbers(Map<String, Integer> saved) {
         NUMBERS.remember(saved);
-        ON_NUMBERS.forEach(Runnable::run);
+        ON_NUMBERS.forEach(action -> action.accept(true));
     }
 
     public static synchronized Map<String, Integer> mcc$modernNumbers() {
@@ -190,14 +191,17 @@ public class DimensionManager {
     public static synchronized void mcc$serversNumbers(Map<String, Integer> sent) {
         NUMBERS.fromServer(sent);
         mcc$servers = java.util.Set.copyOf(sent.values());
-        ON_NUMBERS.forEach(Runnable::run);
+        ON_NUMBERS.forEach(action -> action.accept(true));
     }
 
-    /** Asked again whenever the numbers of modern dimensions become known, may have changed, or are forgotten; no mod's code. */
-    private static final java.util.List<Runnable> ON_NUMBERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /**
+     * Asked again whenever the numbers of modern dimensions become known or may have changed (true), or are forgotten (false: there is no world, and none may
+     * be asked for a number); no mod's code.
+     */
+    private static final java.util.List<java.util.function.Consumer<Boolean>> ON_NUMBERS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
-    public static void mcc$onNumbers(Runnable action) {
-        ((java.util.concurrent.CopyOnWriteArrayList<Runnable>) ON_NUMBERS).addIfAbsent(action);
+    public static void mcc$onNumbers(java.util.function.Consumer<Boolean> action) {
+        ((java.util.concurrent.CopyOnWriteArrayList<java.util.function.Consumer<Boolean>>) ON_NUMBERS).addIfAbsent(action);
     }
 
     /** The number of a dimension that the running server, or the one joined, has; null if it has none of that name, and outside a world. */

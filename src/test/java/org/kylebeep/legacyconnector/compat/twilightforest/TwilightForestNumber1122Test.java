@@ -83,6 +83,19 @@ class TwilightForestNumber1122Test {
         assertEquals(WorldBridge1122.formerId(FOREST), config.dimensionID, "a world without the forest");
     }
 
+    /** NeoForge posts the stop before it forgets the server, so the closed world's dimensions are still listed while the numbers are cleared. */
+    @Test
+    void theNextWorldStartsWithoutTheClosedWorldsNumbers() {
+        open(FOREST.location());
+        int first = config.dimensionID;
+        WorldStateReset.serverStopped();
+        assertEquals(WorldBridge1122.formerId(FOREST), config.dimensionID, "outside a world");
+        open(ALPHA, FOREST.location());
+        assertEquals(first, DimensionManager.mcc$idOf(ResourceKey.create(Registries.DIMENSION, ALPHA)), "the first free number, as in a fresh session");
+        assertNotEquals(first, DimensionManager.mcc$modernNumbers().get(FOREST.location().toString()), "saved with the new world");
+        anAddOnRecognisesTheForest();
+    }
+
     @Test
     void itFollowsWhenAModTakesTheNumber() {
         open(FOREST.location());

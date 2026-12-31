@@ -32,20 +32,21 @@ public final class TwilightForestNative1122 {
 
     /** {@code TFConfig.dimension}, whose {@code dimensionID} add-ons read. */
     private static volatile Object config;
-    private static final Runnable REFRESH = TwilightForestNative1122::refresh;
+    private static final java.util.function.Consumer<Boolean> REFRESH = TwilightForestNative1122::refresh;
 
     /** The config has been made, at startup: its number is that of the world being played, set again whenever that changes. */
     public static void config(Object dimension) {
         config = dimension;
         DimensionManager.mcc$onNumbers(REFRESH);
-        refresh();
+        refresh(true);
     }
 
-    private static void refresh() {
+    /** Without a world the server is not asked: one that is stopping would still answer, and number its dimensions again. */
+    private static void refresh(boolean world) {
         Object made = config;
         if (made == null) return;
         try {
-            made.getClass().getField("dimensionID").setInt(made, dimensionId());
+            made.getClass().getField("dimensionID").setInt(made, world ? dimensionId() : formerId());
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             LoggerFactory.getLogger("LegacyConnector/1.12.2").warn("The Twilight Forest config's dimension id could not be set", e);
         }
@@ -58,10 +59,14 @@ public final class TwilightForestNative1122 {
     public static int dimensionId() {
         try {
             Integer number = DimensionManager.mcc$worldsNumber(DIMENSION);
-            return number != null ? number : org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.formerId(DIMENSION);
+            return number != null ? number : formerId();
         } catch (RuntimeException | LinkageError e) {
             return 7;
         }
+    }
+
+    private static int formerId() {
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.formerId(DIMENSION);
     }
 
     /** Client classes stay out of the dedicated server. */
