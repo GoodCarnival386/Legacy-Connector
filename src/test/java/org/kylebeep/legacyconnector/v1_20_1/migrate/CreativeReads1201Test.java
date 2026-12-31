@@ -77,6 +77,31 @@ class CreativeReads1201Test {
     }
 
     @Test
+    void theHooksAnswerDecidesWhetherTheMilkIsUsedUp() throws ReflectiveOperationException {
+        ServerPlayer survival = player(false), creative = player(true);
+        int[] calls = {0};
+        Operation<ItemStack> game = args -> {
+            calls[0]++;
+            if (args[1] == creative) return (ItemStack) args[0]; // (the game also hands out a bucket, for which this player has no inventory)
+            return net.minecraft.world.item.ItemUtils.createFilledResult((ItemStack) args[0], (Player) args[1], (ItemStack) args[2], (Boolean) args[3]);
+        };
+        ItemStack milk = new ItemStack(Items.MILK_BUCKET), bucket = new ItemStack(Items.BUCKET);
+        assertSame(milk, CreativeReads1201.filled(true, milk, survival, bucket, false));
+        assertSame(milk, CreativeReads1201.filled(true, milk, survival, bucket, false, game));
+        assertEquals(1, milk.getCount(), "the hook makes the milk endless");
+        assertEquals(0, calls[0]);
+        assertSame(milk, CreativeReads1201.filled(true, milk, creative, bucket, false, game));
+        assertEquals(1, milk.getCount());
+        assertEquals(1, calls[0], "the answer the game would give: its own call");
+        assertSame(bucket, CreativeReads1201.filled(false, milk, creative, bucket, false, game));
+        assertTrue(milk.isEmpty(), "used up in creative mode");
+        assertSame(bucket, CreativeReads1201.filled(false, new ItemStack(Items.MILK_BUCKET), survival, bucket, false, game));
+        assertEquals(2, calls[0]);
+        assertTrue(CreativeReads1201.byPlayer(survival) && CreativeReads1201.player(survival));
+        assertFalse(CreativeReads1201.byPlayer(null) || CreativeReads1201.player(Items.BUCKET));
+    }
+
+    @Test
     void theOtherShapesKeepTheirValues() {
         CompoundTag tag = new CompoundTag();
         assertSame(tag, MixinShapes1201.loadedTag(Optional.of(tag)));
@@ -104,25 +129,29 @@ class CreativeReads1201Test {
             try (InputStream in = getClass().getResourceAsStream("/" + f[0] + ".class")) {
                 new ClassReader(in).accept(node, ClassReader.SKIP_FRAMES);
             }
-            int consumes = -1, asks = -1, reads = -1;
+            int consumes = -1, asks = -1, reads = -1, fills = -1;
             for (MethodNode m : node.methods) {
                 if (!m.name.equals(f[1]) || (m.access & org.objectweb.asm.Opcodes.ACC_SYNTHETIC) != 0) continue;
-                int c = 0, a = 0, r = 0;
+                int c = 0, a = 0, r = 0, u = 0;
                 for (AbstractInsnNode i : m.instructions) {
                     if (i instanceof MethodInsnNode call && call.name.equals("consume") && call.owner.equals("net/minecraft/world/item/ItemStack")
                             && call.desc.equals("(ILnet/minecraft/world/entity/LivingEntity;)V")) c++;
                     if (i instanceof MethodInsnNode call && call.name.equals("hasInfiniteMaterials") && call.owner.equals(f[4])) a++;
+                    if (i instanceof MethodInsnNode call && call.name.equals("createFilledResult") && call.owner.equals("net/minecraft/world/item/ItemUtils")
+                            && call.desc.endsWith("Z)Lnet/minecraft/world/item/ItemStack;")) u++;
                     if (i instanceof FieldInsnNode read && read.name.equals("instabuild")) r++;
                 }
                 consumes = Math.max(consumes, c);
                 asks = Math.max(asks, a);
                 reads = Math.max(reads, r);
+                fills = Math.max(fills, u);
             }
             for (String place : (f[2] + "," + f[3]).split(",")) {
                 if (place.equals("-")) continue;
                 int n = Integer.parseInt(place.substring(1)), have = switch (place.charAt(0)) {
                     case 'C' -> consumes;
                     case 'I' -> asks;
+                    case 'F' -> fills;
                     default -> reads;
                 };
                 if (n >= have) wrong.add(f[0] + "." + f[1] + " " + place + " of " + have);

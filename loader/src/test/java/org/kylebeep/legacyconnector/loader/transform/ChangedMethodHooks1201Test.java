@@ -40,6 +40,7 @@ class ChangedMethodHooks1201Test implements Opcodes {
     private static final String USE = "use(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResultHolder;";
     private static final String RELEASE = "releaseUsing(" + STACK + "Lnet/minecraft/world/level/Level;" + LIVING + "I)V";
     private static final String SHOOT = "shootProjectile(" + LIVING + "Lnet/minecraft/world/entity/projectile/Projectile;IFFF" + LIVING + ")V";
+    private static final String DRAW = "Lnet/minecraft/world/item/BowItem;draw(" + STACK + STACK + LIVING + ")Ljava/util/List;";
     private static final String ARROW = "Lnet/minecraft/world/entity/projectile/AbstractArrow;";
     private static final String ARROW_SHOT = ARROW + "shootFromRotation(Lnet/minecraft/world/entity/Entity;FFFFF)V";
     private static final String SHOT = "Lnet/minecraft/world/entity/projectile/Projectile;shootFromRotation(Lnet/minecraft/world/entity/Entity;FFFFF)V";
@@ -65,6 +66,17 @@ class ChangedMethodHooks1201Test implements Opcodes {
             boolean fixed = selector.startsWith("completeModLoading");
             handler = new MethodNode(ACC_PRIVATE | (fixed ? ACC_STATIC : 0), "hook", desc, null, null);
             Type ret = Type.getReturnType(desc);
+            // what a handler takes after the Operation it reads: one it does not read is taken out of it, and there is nothing to make for it then
+            int read = 1;
+            boolean after = false;
+            for (Type t : Type.getArgumentTypes(desc)) {
+                if (after) {
+                    handler.instructions.add(new VarInsnNode(t.getOpcode(ILOAD), read));
+                    handler.instructions.add(new InsnNode(t.getSize() == 2 ? POP2 : POP));
+                }
+                after |= t.getDescriptor().equals(OPERATION);
+                read += t.getSize();
+            }
             if (ret.getSort() == Type.INT || ret.getSort() == Type.BOOLEAN) handler.instructions.add(new InsnNode(ICONST_0));
             else if (ret.getSort() == Type.FLOAT) handler.instructions.add(new InsnNode(FCONST_0));
             else if (ret.getSort() >= Type.ARRAY) handler.instructions.add(new VarInsnNode(ALOAD, 1));
@@ -148,7 +160,7 @@ class ChangedMethodHooks1201Test implements Opcodes {
         MethodNode w = new Hook("net/minecraft/world/item/SnowballItem", X + "ModifyExpressionValue;", "(Z)Z", USE, "value", "FIELD", "target", READ)
                 .only(X + "wrapoperation/WrapOperation;", USE, CONSUME);
         assertEquals("(" + STACK + "I" + LIVING + OPERATION + ")V", w.desc);
-        assertEquals(List.of("creative", "hook", "take"), calls(w));
+        assertEquals(List.of("noPlayer", "take", "creative", "hook", "take"), calls(w));
         w = new Hook("net/minecraft/world/item/SnowballItem", X + "wrapoperation/WrapOperation;", "(" + ABILITIES + OPERATION + ")Z", USE, "value", "FIELD", "target", READ)
                 .only(X + "wrapoperation/WrapOperation;", USE, CONSUME);
         assertTrue(calls(w).containsAll(List.of("noPlayer", "read", "hook", "take")), calls(w).toString());
@@ -200,7 +212,72 @@ class ChangedMethodHooks1201Test implements Opcodes {
         MethodNode m = new Hook("net/minecraft/world/item/BowItem", P + "ModifyArg;", "(F)F", RELEASE, Map.of("index", 4), "value", "INVOKE", "target", ARROW_SHOT)
                 .only(P + "ModifyArg;", SHOOT, SHOT);
         assertEquals("hook", m.name);
-        new Hook("net/minecraft/world/item/BowItem", P + "Inject;", "(" + CI + ")V", RELEASE, "value", "INVOKE", "target", ARROW_SHOT).only(P + "Inject;", SHOOT, SHOT);
+    }
+
+    /** A handler that cancels ends releaseUsing before the arrow is taken; on the client, which never shot, it is not asked. */
+    @Test
+    void aHookBeforeTheBowsShotCanCallTheWholeShotOff() {
+        Hook h = new Hook("net/minecraft/world/item/BowItem", P + "Inject;", "(" + CI + ")V", RELEASE, "value", "INVOKE", "target", ARROW_SHOT);
+        assertEquals(List.of("onServer", "hook"), calls(h.only(P + "Inject;", RELEASE, DRAW)));
+        MethodNode w = new Hook("net/minecraft/world/item/BowItem", P + "Inject;", "(" + STACK + "Lnet/minecraft/world/level/Level;" + LIVING + "I" + CI + ")V", RELEASE,
+                "value", "INVOKE", "target", ARROW_SHOT, "shift", new String[] {P + "At$Shift;", "AFTER"}).only(P + "Inject;", RELEASE, DRAW);
+        assertEquals(List.of("onServer", "hook"), calls(w));
+    }
+
+    /** What the handler takes of releaseUsing after the call's own values comes from the shooter; a mixin with a parameter Mixin does not find is refused whole. */
+    @Test
+    void aHookOfTheBowsShotStillGetsTheOldMethodsArguments() {
+        String level = "Lnet/minecraft/world/level/Level;", shot = ARROW + "Lnet/minecraft/world/entity/Entity;FFFFF", now = "Lnet/minecraft/world/entity/projectile/Projectile;";
+        String shoot = LIVING + now + "IFFF" + LIVING, operands = now + "Lnet/minecraft/world/entity/Entity;FFFFF";
+        MethodNode w = new Hook("net/minecraft/world/item/BowItem", P + "Redirect;", "(" + shot + STACK + level + LIVING + "I)V", RELEASE, "value", "INVOKE", "target", ARROW_SHOT)
+                .only(P + "Redirect;", SHOOT, SHOT);
+        assertEquals("(" + operands + shoot + ")V", w.desc);
+        assertTrue(calls(w).containsAll(List.of("notArrow", "weapon", "shooterLevel", "timeLeft", "hook")), calls(w).toString());
+        w = new Hook("net/minecraft/world/item/BowItem", X + "wrapoperation/WrapOperation;", "(" + shot + OPERATION + STACK + ")V", RELEASE, "value", "INVOKE", "target", ARROW_SHOT)
+                .only(X + "wrapoperation/WrapOperation;", SHOOT, SHOT);
+        assertEquals("(" + operands + OPERATION + shoot + ")V", w.desc);
+        assertTrue(calls(w).containsAll(List.of("weapon", "hook")), calls(w).toString());
+        // the arrow is the second value of the handler, no parameter of the old method
+        Hook wrong = new Hook("net/minecraft/world/item/BowItem", P + "Redirect;", "(" + shot + LIVING + ")V", RELEASE, "value", "INVOKE", "target", ARROW_SHOT);
+        assertEquals(0, wrong.hooks().stream().filter(o -> SHOOT.equals(method((AnnotationNode) o[1]))).count(), "not moved with a parameter that is none");
+        // whether the call is made: a shot of something that is no arrow is, without the handler
+        w = new Hook("net/minecraft/world/item/BowItem", X + "v2/WrapWithCondition;", "(" + shot + ")Z", RELEASE, "value", "INVOKE", "target", ARROW_SHOT)
+                .only(X + "v2/WrapWithCondition;", SHOOT, SHOT);
+        assertEquals(List.of("notArrow", "hook"), calls(w).stream().filter(c -> c.equals("notArrow") || c.equals("hook")).toList());
+    }
+
+    @Test
+    void theQuestionAboutThePlayersMilkIsAskedWhereItIsUsedUp() {
+        String finish = "finishUsingItem(" + STACK + "Lnet/minecraft/world/level/Level;" + LIVING + ")" + STACK, player = "Lnet/minecraft/world/entity/player/Player;";
+        String filled = "Lnet/minecraft/world/item/ItemUtils;createFilledResult(" + STACK + player + STACK + "Z)" + STACK, milk = "net/minecraft/world/item/MilkBucketItem";
+        MethodNode w = new Hook(milk, P + "Redirect;", "(" + ABILITIES + ")Z", finish, "value", "FIELD", "target", READ, "opcode", GETFIELD).only(P + "Redirect;", finish, filled);
+        assertEquals("(" + STACK + player + STACK + "Z)" + STACK, w.desc);
+        assertEquals(List.of("abilities", "hook", "filled"), calls(w));
+        w = new Hook(milk, X + "ModifyExpressionValue;", "(Z)Z", finish, "value", "FIELD", "target", READ).only(X + "wrapoperation/WrapOperation;", finish, filled);
+        assertEquals(List.of("creative", "hook", "filled"), calls(w));
+        w = new Hook(milk, X + "wrapoperation/WrapOperation;", "(" + ABILITIES + OPERATION + ")Z", finish, "value", "FIELD", "target", READ).only(X + "wrapoperation/WrapOperation;", finish, filled);
+        assertTrue(calls(w).containsAll(List.of("read", "hook", "filled")), calls(w).toString());
+        new Hook(milk, P + "Inject;", "(" + CIR + ")V", finish, "value", "FIELD", "target", READ).only(P + "Inject;", finish, filled);
+    }
+
+    /** 1.20.1 asked only a player; 1.21.1 comes to the call for a fox that eats and a dispenser that places a block too. */
+    @Test
+    void aHookOfTheQuestionStaysWithPlayersWhereTheCallIsForAll() {
+        String level = "Lnet/minecraft/world/level/Level;", eat = "eat(" + level + STACK + ")" + STACK, now = "eat(" + level + STACK + "Lnet/minecraft/world/food/FoodProperties;)" + STACK;
+        MethodNode w = new Hook("net/minecraft/world/entity/LivingEntity", P + "Inject;", "(" + CIR + ")V", eat, "value", "FIELD", "target", READ, "shift", new String[] {P + "At$Shift;", "AFTER"})
+                .only(P + "Inject;", now, CONSUME);
+        assertEquals(List.of("player", "hook"), calls(w));
+        w = new Hook("net/minecraft/world/entity/LivingEntity", P + "Inject;", "(" + level + STACK + CIR + ")V", eat, "value", "FIELD", "target", READ).only(P + "Inject;", now, CONSUME);
+        assertEquals(List.of("player", "hook"), calls(w));
+        w = new Hook("net/minecraft/world/entity/LivingEntity", X + "ModifyExpressionValue;", "(Z)Z", eat, "value", "FIELD", "target", READ).only(X + "wrapoperation/WrapOperation;", now, CONSUME);
+        assertEquals(List.of("noPlayer", "take", "creative", "hook", "take"), calls(w));
+        w = new Hook("net/minecraft/world/entity/LivingEntity", P + "ModifyVariable;", "(" + STACK + ")" + STACK, eat, Map.of("argsOnly", true), "value", "FIELD", "target", READ)
+                .only(P + "ModifyVariable;", now, CONSUME);
+        assertEquals(List.of("player", "hook"), calls(w));
+        String place = "place(Lnet/minecraft/world/item/context/BlockPlaceContext;)Lnet/minecraft/world/InteractionResult;";
+        w = new Hook("net/minecraft/world/item/BlockItem", P + "Inject;", "(Lnet/minecraft/world/item/context/BlockPlaceContext;" + CIR + ")V", place, "value", "FIELD", "target", READ)
+                .only(P + "Inject;", place, CONSUME);
+        assertEquals(List.of("placer", "hook"), calls(w));
     }
 
     @Test

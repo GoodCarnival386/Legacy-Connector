@@ -33,6 +33,20 @@ public final class MixinShapes1201 {
         return !(shot instanceof AbstractArrow);
     }
 
+    /** The bow in {@code releaseUsing}: the item its user is still using. */
+    public static net.minecraft.world.item.ItemStack weapon(net.minecraft.world.entity.LivingEntity shooter) {
+        return shooter.getUseItem();
+    }
+
+    /** The {@code timeLeft} it was called with. */
+    public static int timeLeft(net.minecraft.world.entity.LivingEntity shooter) {
+        return shooter.getUseItemRemainingTicks();
+    }
+
+    public static boolean onServer(net.minecraft.world.level.Level level) {
+        return !level.isClientSide;
+    }
+
     public static Operation<Void> sameShot(Operation<Void> original) {
         return original;
     }

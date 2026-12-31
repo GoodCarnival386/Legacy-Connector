@@ -773,6 +773,19 @@ public final class InjectionRepair {
             if (atProof(it.a, handler, id, idx, counts, hosts)) changed = true;
             if (isDeadByAt(it.a)) dead.add(it.a);
             TargetRemap.Entry re = remaps.get(it.a);
+            // the point is reached where the old one was not: the wrapper asks first
+            TargetRemap.Entry guard = dead.contains(it.a) ? null : TargetRemap.guard(it.a);
+            if (guard != null && re != null) re = re.onlyIfToo(guard.onlyIf());
+            else if (guard != null) {
+                changed = true;
+                if (it.methods.size() != 1 || !TargetRemap.wrap(node, handler, it.a, guard)) {
+                    String reason = "1.21.1 comes to this point where the old game did not, and the handler " + handler.name + " cannot be wrapped to ask";
+                    counts.dropped++;
+                    counts.notes.add("Mixin " + id + ": injection into " + kept + " dropped: " + reason);
+                    counts.droppedTargets.add("method\t" + kept.get(0) + "\t" + reason + "\t" + it.a.desc.substring(it.a.desc.lastIndexOf('/') + 1));
+                    dead.add(it.a);
+                }
+            }
             if (re != null && !dead.contains(it.a) && (it.methods.size() != 1
                     || !TargetRemap.wrap(node, handler, it.a, re))) {
                 // the selector moved but no wrapper fits the handler (parameters after the callback the row does not carry, or an annotation that names
@@ -1128,7 +1141,7 @@ public final class InjectionRepair {
                 List<String> hs = hints.getOrDefault(a, List.of());
                 String hint = hs.size() == 1 ? hs.get(0) : null;
                 // into a method the layer puts back (scopedCall), else a @Redirect into another method 1.21.1 itself makes the call in (scopedRedirect)
-                changed |= scopedCall(handler, a, hosts, hint, id, counts) || (REDIRECT.equals(a.desc) || !MODIFY_EXPRESSION.equals(a.desc) && !readsOldParameters(handler)) && scopedRedirect(handler, a, hosts, hint, id, counts)
+                changed |= scopedCall(handler, a, hosts, hint, id, counts) || !MODIFY_EXPRESSION.equals(a.desc) && scopedRedirect(handler, a, hosts, hint, id, counts)
                         || MODIFY_EXPRESSION.equals(a.desc) && scopedValue(handler, a, hosts, hint, id, counts);
                 continue;
             }
@@ -1171,7 +1184,8 @@ public final class InjectionRepair {
                 // rows of one call per game version: the one of this jar's
                 if (s != null && !TargetRemap.holds(s, counts.source, false)) s = TargetRemap.scopedAll(owner, m.group(2), desc, target, intValue(at, "ordinal")).stream()
                         .filter(r -> TargetRemap.holds(r, counts.source, false)).findFirst().orElse(null);
-                if (s == null) continue;
+                // (the new method has other parameters and other variables than the ones a @Local names)
+                if (s == null || TargetRemap.argumentsOf(s) != null && takesLocals(handler)) continue;
                 // (a row of the same method: the name-only selector still names it)
                 if (m.group(3) == null && !s.anyLambda() && !s.newName().equals(m.group(2)) && !TargetRemap.emulated(owner, s.newName()).contains(s.newDesc())
                         && !hostDeclares(owner, s.newName())) continue;
@@ -1356,6 +1370,12 @@ public final class InjectionRepair {
         return false;
     }
 
+    /** Whether the handler has a {@code @Local} parameter of any kind. */
+    private static boolean takesLocals(MethodNode handler) {
+        for (int p = 0; p < Type.getArgumentTypes(handler.desc).length; p++) if (paramAnnotation(handler, p, SUGAR_LOCAL) != null) return true;
+        return false;
+    }
+
     private static AnnotationNode paramAnnotation(MethodNode m, int p, String desc) {
         for (List<AnnotationNode>[] all : Arrays.asList(m.invisibleParameterAnnotations, m.visibleParameterAnnotations)) {
             if (all == null || p >= all.length || all[p] == null) continue;
@@ -1398,6 +1418,13 @@ public final class InjectionRepair {
             // a handler that takes nothing but the call's operands does not see what became of the method's parameters
             int operands = target.indexOf('(') < 0 ? 0 : Type.getArgumentTypes(target.substring(target.indexOf('('))).length;
             int own = Type.getArgumentTypes(handler.desc).length - operands - (WRAP_OPERATION.equals(a.desc) ? 1 : 0);
+            TargetRemap.Entry arguments = TargetRemap.argumentsOf(s);
+            if (arguments == null && !REDIRECT.equals(a.desc) && readsOldParameters(handler)) continue;
+            if (arguments != null && own > 1) {
+                // what the handler takes of the old method, which Mixin would look for in the new one and refuse the whole mixin
+                if (TargetRemap.movedSources(handler, Type.getArgumentTypes(handler.desc).length - own + 1, arguments) == null) continue;
+                TargetRemap.moveArguments(a, arguments);
+            }
             String newDesc = own <= 1 ? declaredDesc(owner, s) : s.newDesc();
             String prefix = m.group(1) == null ? "" : m.group(1);
             setList(a, "method", new ArrayList<>(List.of(s.anyLambda() ? s.lambdaSelector() : prefix + s.newName() + newDesc)));
@@ -1568,6 +1595,8 @@ public final class InjectionRepair {
             }
             if (points.length > 1) addPoints(a, at, points);
             MOVED_POINT.put(a, points[0]);
+            TargetRemap.Entry guard = TargetRemap.guardOf(s);
+            if (guard != null) TargetRemap.guard(a, guard);
             TargetRemap.captureAt(a, s);
             if (s.fromParams() != null && !s.fromParams().isEmpty()) dropLocals(a); // the wrapper makes them from the parameters
             boolean toCall = "FIELD".equals(string(at, "value")) && s.atNew().contains("(");

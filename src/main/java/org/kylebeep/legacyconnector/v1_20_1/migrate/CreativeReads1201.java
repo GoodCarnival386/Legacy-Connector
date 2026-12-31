@@ -22,6 +22,19 @@ public final class CreativeReads1201 {
         return player == null;
     }
 
+    /** The entity whose method it is, {@code instanceof Player} as the game asked. */
+    public static boolean player(Object self) {
+        return self instanceof Player;
+    }
+
+    public static boolean byPlayer(LivingEntity entity) {
+        return entity instanceof Player;
+    }
+
+    public static boolean placer(net.minecraft.world.item.context.BlockPlaceContext context) {
+        return context.getPlayer() != null;
+    }
+
     /** The old shrink was not reached: the player keeps what they use. */
     public static boolean spared(LivingEntity entity) {
         return entity != null && entity.hasInfiniteMaterials();
@@ -61,6 +74,21 @@ public final class CreativeReads1201 {
     public static void take(boolean answer, ItemStack stack, int count, LivingEntity entity, Operation<Void> consume) {
         if (!(entity instanceof Player) || answer == entity.hasInfiniteMaterials()) consume.call(stack, count, entity);
         else if (!answer) stack.shrink(count);
+    }
+
+    /** {@code if (!answer) stack.shrink(1); return stack.isEmpty() ? left : stack}, or the game's own way where that says the same. */
+    public static ItemStack filled(boolean answer, ItemStack stack, Player player, ItemStack left, boolean once) {
+        return answer == player.hasInfiniteMaterials() ? net.minecraft.world.item.ItemUtils.createFilledResult(stack, player, left, once) : used(answer, stack, left);
+    }
+
+    /** The same through the wrapped call, so that other hooks of it run. */
+    public static ItemStack filled(boolean answer, ItemStack stack, Player player, ItemStack left, boolean once, Operation<ItemStack> original) {
+        return answer == player.hasInfiniteMaterials() ? original.call(stack, player, left, once) : used(answer, stack, left);
+    }
+
+    private static ItemStack used(boolean answer, ItemStack stack, ItemStack left) {
+        if (!answer) stack.shrink(1);
+        return stack.isEmpty() ? left : stack;
     }
 
     /** {@code stack.shrink(count)} as the wrapped consume does it. */

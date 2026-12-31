@@ -60,7 +60,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * The flag {@code oldStatic}: the old call was a static one, its operands are its arguments alone. The flag {@code ordinal=N}: only the Nth call of the
  * new target in the method stands for the old one (1.20.1's {@code EnchantmentHelper.getSweepingDamageRatio(entity)} is the second
  * {@code getAttributeValue} of {@code Player.attack}). The flag {@code unless=Helper.method@8+9}: a {@code @Redirect} or
- * {@code @WrapOperation} is left out for a call whose named operands the helper ({@code (operands) -> boolean}) says the old game had no such thing for;
+ * {@code @WrapOperation} (a {@code @WrapWithCondition} too) is left out for a call whose named operands the helper ({@code (operands) -> boolean}) says the old game had no such thing for;
  * the new call runs, other mods' hooks of it included. A {@code ret=} helper of a primitive result is {@code (old return) -> new return}.
  */
 public final class CallShape1201 {
@@ -263,6 +263,15 @@ public final class CallShape1201 {
         // passed on unchanged
         List<Type> trailing = List.of(ha).subList(expected, ha.length);
         if (!trailing.isEmpty() && !row.params().isEmpty()) return false;
+        // an S row moved the hook to a method with other parameters: the wrapper takes those and makes the old ones the handler took
+        TargetRemap.Entry args = trailing.isEmpty() ? null : TargetRemap.movedArguments(annotation);
+        int[] moved = args == null ? null : TargetRemap.movedSources(handler, expected, args);
+        if (args != null && moved == null) return false;
+        List<Type> passed = trailing;
+        if (moved != null) {
+            passed = new ArrayList<>(List.of(Type.getArgumentTypes(args.newDesc())));
+            for (int i = 0; i < moved.length; i++) if (moved[i] < 0) passed.add(trailing.get(i));
+        }
         for (int i = 0; i < oldOps.size(); i++) {
             if (ha[i].equals(oldOps.get(i))) continue;
             // the annotation names the old class, the handler takes the layer's class for it (Enchantment: LegacyEnchantment)
@@ -289,7 +298,7 @@ public final class CallShape1201 {
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
         List<Type> wrapperArgs = new ArrayList<>(newOps);
         if (wrapOp) wrapperArgs.add(Type.getObjectType(OPERATION));
-        wrapperArgs.addAll(trailing);
+        wrapperArgs.addAll(passed);
         for (String p : row.params()) wrapperArgs.add(Type.getType(p));
         String desc = Type.getMethodDescriptor(fluent || receiver ? newOps.get(0) : primitive || heldAnswer || row.combine() != null ? newRet
                 : Type.getReturnType(handler.desc), wrapperArgs.toArray(new Type[0]));
@@ -302,7 +311,13 @@ public final class CallShape1201 {
             slot += wrapperArgs.get(i).getSize();
         }
         MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC | (isStatic ? Opcodes.ACC_STATIC : 0), name, desc, null, null);
-        if (row.unless() != null && !condition && !receiver) {
+        if (row.unless() != null && condition) {
+            // whether the call is made: it is, and the handler is not asked
+            org.objectweb.asm.tree.LabelNode run = unless(w.instructions, row, newOps, slots);
+            w.instructions.add(new InsnNode(Opcodes.ICONST_1));
+            w.instructions.add(new InsnNode(Opcodes.IRETURN));
+            w.instructions.add(run);
+        } else if (row.unless() != null && !receiver) {
             if (!newRet.equals(Type.getReturnType(desc)) || newRet.getSort() != Type.VOID && newRet.getSort() != Type.BOOLEAN && newRet.getSort() < Type.ARRAY) return false;
             leaveOut(w.instructions, row, newOps, slots, wrapOp);
         }
@@ -358,7 +373,7 @@ public final class CallShape1201 {
             w.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(!held ? String.join(",", row.operands())
                     : String.join(",", row.operands()).replace(HELD_VALUE + "@", "h") + (heldAnswer ? ">h" : "")));
             w.instructions.add(helper(held ? "HeldCalls1201.operation" : "GainedCalls1201.operation", "(L" + OPERATION + ";[Ljava/lang/Object;Ljava/lang/String;)L" + OPERATION + ";"));
-            for (int i = 0; i < trailing.size(); i++) w.instructions.add(new VarInsnNode(trailing.get(i).getOpcode(Opcodes.ILOAD), slots[newOps.size() + 1 + i]));
+            if (!trailing(w.instructions, trailing, args, moved, slots, newOps.size() + 1, isStatic)) return false;
         } else if (wrapOp) {
             String tok = row.operation().trim();
             int at = tok.indexOf('@');
@@ -371,10 +386,8 @@ public final class CallShape1201 {
             }
             hd.append(")L").append(OPERATION).append(';');
             w.instructions.add(helper(at < 0 ? tok : tok.substring(0, at), hd.toString()));
-            for (int i = 0; i < trailing.size(); i++) w.instructions.add(new VarInsnNode(trailing.get(i).getOpcode(Opcodes.ILOAD), slots[newOps.size() + 1 + i]));
-        } else {
-            for (int i = 0; i < trailing.size(); i++) w.instructions.add(new VarInsnNode(trailing.get(i).getOpcode(Opcodes.ILOAD), slots[newOps.size() + i]));
-        }
+            if (!trailing(w.instructions, trailing, args, moved, slots, newOps.size() + 1, isStatic)) return false;
+        } else if (!trailing(w.instructions, trailing, args, moved, slots, newOps.size(), isStatic)) return false;
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         w.instructions.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
         if (receiver) {
@@ -401,7 +414,7 @@ public final class CallShape1201 {
         // the annotation moves to the wrapper, aimed at the new call
         for (List<AnnotationNode> l : java.util.Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) if (l != null) l.remove(annotation);
         // a @Share or @Local argument is marked on the method Mixin calls
-        if (!trailing.isEmpty()) TargetRemap.moveSugar(handler, expected - 1, w, wrapperArgs.size() - trailing.size());
+        if (!trailing.isEmpty()) TargetRemap.moveSugar(handler, expected - 1, w, wrapperArgs.size() - (moved == null ? trailing.size() : (int) java.util.Arrays.stream(moved).filter(i -> i < 0).count()), moved);
         TargetRemap.retire(handler);
         setTarget(annotation, row.target());
         if (ordinal != null) for (AnnotationNode a : ats(annotation)) set(a, "ordinal", ordinal);
@@ -411,8 +424,19 @@ public final class CallShape1201 {
         return true;
     }
 
-    /** {@code unless=}: the new call itself (a wrap's own operation) with its own arguments, when the row's helper says so. */
-    private static void leaveOut(InsnList il, Row row, List<Type> newOps, int[] slots, boolean wrapOp) {
+    /** Loads what the handler takes after the operands from the wrapper's arguments, which start at {@code base}: as they are, or made from the new method's parameters. */
+    private static boolean trailing(InsnList il, List<Type> trailing, TargetRemap.Entry args, int[] from, int[] slots, int base, boolean isStatic) {
+        Type[] params = args == null ? new Type[0] : Type.getArgumentTypes(args.newDesc());
+        int next = base + params.length;
+        for (int i = 0; i < trailing.size(); i++) {
+            if (from == null || from[i] < 0) il.add(new VarInsnNode(trailing.get(i).getOpcode(Opcodes.ILOAD), slots[next++]));
+            else if (!TargetRemap.loadOld(il, args.argMap().get(from[i]).trim(), trailing.get(i), params, slots, base, isStatic, false)) return false;
+        }
+        return true;
+    }
+
+    /** Asks the row's {@code unless=} helper and jumps to a new label, which the caller places, when it says no. */
+    private static org.objectweb.asm.tree.LabelNode unless(InsnList il, Row row, List<Type> newOps, int[] slots) {
         String tok = row.unless();
         int at = tok.indexOf('@');
         StringBuilder desc = new StringBuilder("(");
@@ -424,6 +448,12 @@ public final class CallShape1201 {
         org.objectweb.asm.tree.LabelNode run = new org.objectweb.asm.tree.LabelNode();
         il.add(helper(tok.substring(0, at), desc.append(")Z").toString()));
         il.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFEQ, run));
+        return run;
+    }
+
+    /** {@code unless=}: the new call itself (a wrap's own operation) with its own arguments, when the row's helper says so. */
+    private static void leaveOut(InsnList il, Row row, List<Type> newOps, int[] slots, boolean wrapOp) {
+        org.objectweb.asm.tree.LabelNode run = unless(il, row, newOps, slots);
         Type ret = Type.getReturnType(row.newDesc());
         if (wrapOp) {
             il.add(new VarInsnNode(Opcodes.ALOAD, slots[newOps.size()]));
