@@ -181,6 +181,7 @@ public final class OriginalForgeItemsRun {
         line("modifier doubled by an earlier build", OriginalForgeItemsRun::doubled);
         line("modifier added unasked", OriginalForgeItemsRun::unasked);
         line("modifier of worn equipment", OriginalForgeItemsRun::worn);
+        line("block state", OriginalForgeItemsRun::blockState);
         System.exit(0);
     }
 
@@ -510,6 +511,19 @@ public final class OriginalForgeItemsRun {
         String answer = value(health);
         health.addOrUpdateTransientModifier(HolderCompat.newModifier(BONUS, "A bonus", 7, ADD));
         return answer + " " + value(health);
+    }
+
+    /** A full and an empty cauldron as 1.16.5 wrote them into a mod's own data. */
+    private static String blockState() throws Exception {
+        StringBuilder line = new StringBuilder();
+        for (int level : new int[] {3, 0}) {
+            var state = net.minecraft.nbt.NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(),
+                    net.minecraft.nbt.TagParser.parseTag("{Name:\"minecraft:cauldron\",Properties:{level:\"" + level + "\"}}"));
+            var water = net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL;
+            line.append(line.isEmpty() ? "" : " ").append(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+            if (level > 0) line.append(' ').append(state.hasProperty(water) ? state.getValue(water) : "-");
+        }
+        return line.toString();
     }
 
     /** The game takes the modifier of a stack away by the id the stack has, whoever asked for it in between. */

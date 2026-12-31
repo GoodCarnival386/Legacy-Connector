@@ -20,6 +20,7 @@ class OriginalForgeItemsMixinTest {
         {"AttributeInstanceOldIdsMixin", "net.minecraft.world.entity.ai.attributes.AttributeInstance"},
         {"FluidHandlerItemTag1201Mixin", TANKS + "FluidHandlerItemStack"},
         {"FluidHandlerItemTagSimple1201Mixin", TANKS + "FluidHandlerItemStackSimple"},
+        {"NbtUtilsSavedStatesMixin", "net.minecraft.nbt.NbtUtils"},
     };
 
     /** Both versions' lines, in the order the run prints them. */
@@ -62,7 +63,8 @@ class OriginalForgeItemsMixinTest {
                 "another mod's handler: read none filled lava 300 tag minecraft:water 750",
                 "modifier doubled by an earlier build: 26/1",
                 "modifier added unasked: 26/1 27/1",
-                "modifier of worn equipment: 24/1 found true taken off 20/0")));
+                "modifier of worn equipment: 24/1 found true taken off 20/0",
+                "block state: minecraft:water_cauldron 3 minecraft:cauldron")));
         assertEquals(String.join("\n", expected), run(dir, root));
     }
 
@@ -92,7 +94,8 @@ class OriginalForgeItemsMixinTest {
                 "another mod's handler: read none filled lava 300 tag minecraft:water 750",
                 "modifier doubled by an earlier build: 30/2",
                 "modifier added unasked: 30/2 31/2",
-                "modifier of worn equipment: 24/1 found false taken off 20/0")));
+                "modifier of worn equipment: 24/1 found false taken off 20/0",
+                "block state: minecraft:cauldron - minecraft:cauldron")));
         assertEquals(String.join("\n", expected), run(dir, Files.createDirectory(dir.resolve("game"))));
     }
 
