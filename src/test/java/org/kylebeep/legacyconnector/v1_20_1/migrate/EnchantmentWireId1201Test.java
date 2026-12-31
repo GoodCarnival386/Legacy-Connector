@@ -63,6 +63,25 @@ class EnchantmentWireId1201Test {
         return new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
     }
 
+    /** {@code BuiltInRegistries.ENCHANTMENT.wrapAsHolder(e).is(tag)}: the registry's holder knows its tags, one made for the wrapper has none. */
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void theHolderOfAnEnchantmentIsTheRegistrysOwn() {
+        MigrateContext.remember(world);
+        var tag = net.minecraft.tags.TagKey.create(Registries.ENCHANTMENT, ResourceLocation.fromNamespaceAndPath("test", "sharp"));
+        var real = world.registryOrThrow(Registries.ENCHANTMENT);
+        real.bindTags(Map.of(tag, List.of(real.getHolderOrThrow(ResourceKey.create(Registries.ENCHANTMENT, ResourceLocation.withDefaultNamespace("fortune"))))));
+        try {
+            net.minecraft.core.Registry registry = HolderCompat.enchantmentRegistry();
+            net.minecraft.core.Holder fortune = registry.wrapAsHolder(named("fortune"));
+            assertTrue(fortune.is(tag));
+            assertEquals(named("fortune"), fortune.value());
+            org.junit.jupiter.api.Assertions.assertFalse(registry.wrapAsHolder(named("protection")).is(tag));
+        } finally {
+            real.resetTags();
+        }
+    }
+
     @Test
     void everyFormReadsBackTheEnchantmentItWrote() {
         MigrateContext.remember(world);
