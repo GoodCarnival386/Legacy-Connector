@@ -3253,3 +3253,9 @@ org/lwjgl/opengl/GL46	glVertexAttribPointer	(IIIZIJ)V	org/kylebeep/legacyconnect
 net/minecraft/world/level/biome/Biome	getBiomeCategory	()Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;	org/kylebeep/legacyconnector/v1_16_5/world/BiomeMembers1165	categoryOf1165	(Lnet/minecraft/world/level/biome/Biome;)Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;
 net/minecraft/world/level/biome/Biome	$get$biomeCategory	()Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;	org/kylebeep/legacyconnector/v1_16_5/world/BiomeMembers1165	categoryOf1165	(Lnet/minecraft/world/level/biome/Biome;)Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;
 org/kylebeep/legacyconnector/v1_18_2/world/BiomeLoading1182	getCategory	()Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;	org/kylebeep/legacyconnector/v1_16_5/world/BiomeMembers1165	loadingCategory1165	(Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeLoading1182;)Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;
+# HoeItem.TILLABLES written (its reads: mc-fields.tsv)
+net/minecraft/world/item/HoeItem	$put$TILLABLES	(Ljava/util/Map;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/Harvest1165	setTillables	-
+# the player who may write on a sign: the player itself up to 1.16.5, the id since 1.17
+net/minecraft/world/level/block/entity/SignBlockEntity	getPlayerWhoMayEdit	()Lnet/minecraft/world/entity/player/Player;	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	getPlayerWhoMayEdit	-
+# Forge 36 named a capability by its type's class name (with dots), later Forge by the internal name
+legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability	getName	()Ljava/lang/String;	org/kylebeep/legacyconnector/v1_16_5/migrate/CapabilityInject1165	name	-

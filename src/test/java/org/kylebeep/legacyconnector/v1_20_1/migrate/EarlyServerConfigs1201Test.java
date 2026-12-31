@@ -46,6 +46,35 @@ class EarlyServerConfigs1201Test {
         ConfigTracker.INSTANCE.unloadConfigs(ModConfig.Type.SERVER);
     }
 
+    /** Forge kept a server config in the world; the world gets its file before NeoForge looks where to read. */
+    @Test
+    void theWorldGetsTheFilesOfLegacyMods(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        java.nio.file.Path configs = java.nio.file.Files.createDirectories(dir.resolve("config")), first = dir.resolve("first/serverconfig"), second = dir.resolve("second/serverconfig");
+        ModConfig config = null;
+        for (String id : new String[] {"lcworldcfgtest", "amodernmod"}) {
+            ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+            b.defineInRange("range", 7, 0, 64);
+            ConfigTracker.INSTANCE.registerConfig(ModConfig.Type.SERVER, b.build(), container(id), id + "/rules-server.toml");
+            if (config == null) config = FacadeCompat.configSets(null).get(ModConfig.Type.SERVER).stream().filter(c -> c.getModId().equals(id)).findFirst().orElseThrow();
+        }
+        var base = ConfigTracker.class.getDeclaredMethod("resolveBasePath", ModConfig.class, java.nio.file.Path.class, java.nio.file.Path.class);
+        base.setAccessible(true);
+        assertEquals(configs, base.invoke(null, config, configs, first), "NeoForge alone reads the config folder");
+        EarlyServerConfigs1201.intoWorld(configs, first, Set.of("lcworldcfgtest"));
+        java.nio.file.Path file = first.resolve("lcworldcfgtest/rules-server.toml");
+        assertEquals(true, java.nio.file.Files.readString(file).contains("range = 7"));
+        assertEquals(first, base.invoke(null, config, configs, first));
+        assertEquals(false, java.nio.file.Files.exists(first.resolve("amodernmod")), "a modern mod's stays where NeoForge has it");
+        // settings made in the config folder come along, and a world's own file is never written over
+        java.nio.file.Files.createDirectories(configs.resolve("lcworldcfgtest"));
+        java.nio.file.Files.writeString(configs.resolve("lcworldcfgtest/rules-server.toml"), "range = 9");
+        java.nio.file.Files.writeString(file, "range = 3");
+        EarlyServerConfigs1201.intoWorld(configs, first, Set.of("lcworldcfgtest"));
+        EarlyServerConfigs1201.intoWorld(configs, second, Set.of("lcworldcfgtest"));
+        assertEquals("range = 3", java.nio.file.Files.readString(file));
+        assertEquals("range = 9", java.nio.file.Files.readString(second.resolve("lcworldcfgtest/rules-server.toml")));
+    }
+
     private static ModContainer container(String id) {
         IModInfo info = (IModInfo) Proxy.newProxyInstance(IModInfo.class.getClassLoader(), new Class<?>[] {IModInfo.class}, (p, m, a) -> switch (m.getName()) {
             case "getModId", "getNamespace", "getDisplayName" -> id;

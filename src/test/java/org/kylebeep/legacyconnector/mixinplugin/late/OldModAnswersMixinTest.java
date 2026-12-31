@@ -76,4 +76,24 @@ class OldModAnswersMixinTest {
         ClassNode node = PutBackHooks1165MixinTest.applied(dir, "ButtonRenderBg1165Mixin", "net.minecraft.client.gui.components.AbstractButton");
         inOrder(calls(node, "renderWidget", "("), "ownRow", "blitSprite", "renderBg", "renderString");
     }
+
+    @Test
+    void theLevelIsACapabilityProvider() throws Exception {
+        ClassNode node = PutBackHooks1165MixinTest.applied(dir, "LevelForgeCapsMixin", "net.minecraft.world.level.Level");
+        assertTrue(node.interfaces.contains("legacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ICapabilityProvider"));
+        inOrder(calls(node, "getCapability", "(Llegacyconnector/"), "objectGetCapability");
+    }
+
+    @Test
+    void aSignIsOpened() throws Exception {
+        ClassNode node = PutBackHooks1165MixinTest.applied(dir, "SignBlockEditorMixin", "net.minecraft.world.level.block.SignBlock");
+        inOrder(calls(node, "openTextEdit", "("), "rememberEditor", "setAllowedPlayerEditor");
+    }
+
+    @Test
+    void theWorldsServerConfigs() throws Exception {
+        ClassNode node = PutBackHooks1165MixinTest.applied(dir, "ServerConfigDefaultsDropMixin", "net.neoforged.neoforge.server.ServerLifecycleHooks");
+        inOrder(calls(node, "handleServerAboutToStart", "("), "dropDefaults", "loadConfigs");
+        inOrder(calls(node, node.methods.stream().filter(m -> m.name.contains("dropDefaults")).findFirst().orElseThrow().name, "("), "beforeWorldConfigs", "intoWorld");
+    }
 }

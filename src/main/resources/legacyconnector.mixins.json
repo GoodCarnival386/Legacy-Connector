@@ -454,6 +454,7 @@
     "ItemStackStreamCodecCapsMixin",
     "LevelChunkForgeCapsMixin",
     "LevelForgeCapsMixin",
+    "SignBlockEditorMixin",
     "ItemStackSaveHolderMixin",
     "ItemStackStreamHolderMixin",
     "LevelChunkSetBlockHookMixin",

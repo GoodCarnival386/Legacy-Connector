@@ -142,4 +142,15 @@ public final class Blocks1192 {
     public static net.minecraft.resources.ResourceKey mushroomFeature(java.util.function.Supplier supplier) {
         return LateFeatures1192.placeholder(supplier);
     }
+
+    /**
+     * {@code container.canPlaceLiquid(level, pos, state, fluid)} asked by a mod's code: up to 1.19.2 a waterlogged block had no room for more water, where
+     * 1.21.1 says yes and then places none, so a machine that emptied its tank on that word lost the water.
+     */
+    public static boolean canPlaceLiquid(net.minecraft.world.level.block.LiquidBlockContainer container, net.minecraft.world.level.BlockGetter level,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.material.Fluid fluid) {
+        if (container instanceof net.minecraft.world.level.block.SimpleWaterloggedBlock && fluid == net.minecraft.world.level.material.Fluids.WATER
+                && state.getOptionalValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED).orElse(false)) return false;
+        return container.canPlaceLiquid(null, level, pos, state, fluid);
+    }
 }

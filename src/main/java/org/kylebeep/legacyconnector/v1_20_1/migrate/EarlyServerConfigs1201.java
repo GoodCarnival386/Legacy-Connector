@@ -99,6 +99,39 @@ public final class EarlyServerConfigs1201 {
         }
     }
 
+    /**
+     * Forge kept server configs in the world ({@code <world>/serverconfig}, to 1.20.1); NeoForge opens them in the config folder and takes the world's file only
+     * when there is one. So the world gets the file of each legacy mod's server config before NeoForge looks: a copy of the config folder's when one is there
+     * (settings made while it was the file in use), else what Forge made, from the default configs or the spec's defaults. NeoForge opens it as always.
+     */
+    public static void intoWorld(java.nio.file.Path world) {
+        intoWorld(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get(), world, org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.modIds());
+    }
+
+    static void intoWorld(java.nio.file.Path configs, java.nio.file.Path world, Set<String> legacyModIds) {
+        Set<ModConfig> server = FacadeCompat.configSets(null).get(ModConfig.Type.SERVER);
+        if (server == null || legacyModIds.isEmpty()) return;
+        for (ModConfig c : server) {
+            if (!legacyModIds.contains(c.getModId())) continue;
+            java.nio.file.Path file = world.resolve(c.getFileName());
+            if (java.nio.file.Files.exists(file)) continue;
+            java.nio.file.Path used = configs.resolve(c.getFileName());
+            try {
+                if (java.nio.file.Files.exists(used)) {
+                    java.nio.file.Files.createDirectories(file.getParent());
+                    java.nio.file.Files.copy(used, file);
+                    LOG.info("Server config {} is copied into the world, where its settings are read from now on", c.getFileName());
+                } else {
+                    java.lang.reflect.Method make = ConfigTracker.class.getDeclaredMethod("setupConfigFile", ModConfig.class, java.nio.file.Path.class);
+                    make.setAccessible(true);
+                    make.invoke(null, c, file);
+                }
+            } catch (java.io.IOException | ReflectiveOperationException | RuntimeException e) {
+                LOG.warn("Could not make the world's file of server config {}; the config folder's is used", c.getFileName(), e);
+            }
+        }
+    }
+
     static synchronized void afterWorldConfigs() {
         for (ModConfigSpec spec : PRELOADED) {
             try {
