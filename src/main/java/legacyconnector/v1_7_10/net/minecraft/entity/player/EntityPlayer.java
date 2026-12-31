@@ -419,9 +419,10 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         mcc$player().setScore(score);
     }
 
-    /** Whether the spawn point of that dimension holds without a bed (a server player only); a player has one spawn point now, in one dimension. */
+    /** Whether the spawn point of that dimension holds without a bed (a server player only). */
     public boolean isSpawnForced(int dimension) {
-        return mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp && sp.isRespawnForced() && dimension == mcc$spawnDimension();
+        var point = mcc$spawnPoint(dimension);
+        return point != null && point.forced();
     }
 
     /** The angle (degrees) the view is turned to while sleeping: the bed's side the head lies on (0 when not in bed). */
@@ -443,7 +444,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     public void displayGUIWorkbench(int x, int y, int z) {
         if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
         net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(x, y, z);
-        sp.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, p) -> new net.minecraft.world.inventory.CraftingMenu(id, inventory,
+        org.kylebeep.legacyconnector.core.PlayerCalls.Asked.open(sp, new net.minecraft.world.SimpleMenuProvider((id, inventory, p) -> new net.minecraft.world.inventory.CraftingMenu(id, inventory,
                 net.minecraft.world.inventory.ContainerLevelAccess.create(sp.level(), pos)), net.minecraft.network.chat.Component.translatable("container.crafting")));
     }
 
@@ -451,7 +452,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     public void displayGUIAnvil(int x, int y, int z) {
         if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
         net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(x, y, z);
-        sp.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, p) -> new net.minecraft.world.inventory.AnvilMenu(id, inventory,
+        org.kylebeep.legacyconnector.core.PlayerCalls.Asked.open(sp, new net.minecraft.world.SimpleMenuProvider((id, inventory, p) -> new net.minecraft.world.inventory.AnvilMenu(id, inventory,
                 net.minecraft.world.inventory.ContainerLevelAccess.create(sp.level(), pos)) {
             @Override
             public boolean stillValid(net.minecraft.world.entity.player.Player player) {
@@ -518,7 +519,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public ItemStack getItemInUse() {
-        return mcc$player().isUsingItem() ? ItemStack.mcc$wrap(mcc$player().getUseItem()) : null;
+        return org.kylebeep.legacyconnector.client.ItemUseFrame.using(mcc$player()) ? ItemStack.mcc$wrap(mcc$player().getUseItem()) : null;
     }
 
     /** Phantom: the ticks left of the item use. */
@@ -553,7 +554,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public boolean isUsingItem() {
-        return mcc$player().isUsingItem();
+        return org.kylebeep.legacyconnector.client.ItemUseFrame.using(mcc$player());
     }
 
     public int getItemInUseDuration() {
@@ -624,6 +625,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     /** Throws one item of the held stack, or all of it, and returns the item entity (null with an empty hand, when the item refuses or when a mod cancels it). */
     public EntityItem dropOneItem(boolean wholeStack) {
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.dropRefused(this, wholeStack)) return null;
         var inventory = mcc$player().getInventory();
         var held = inventory.getSelected();
         if (held.isEmpty() || !held.onDroppedByPlayer(mcc$player())) return null;
@@ -658,7 +660,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         String name = inventory.getInventoryName();
         net.minecraft.network.chat.Component title = name == null ? net.minecraft.network.chat.Component.empty()
                 : net.minecraft.network.chat.Component.translatableWithFallback(name, name);
-        sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
+        org.kylebeep.legacyconnector.core.PlayerCalls.Asked.open(sp, new net.minecraft.world.SimpleMenuProvider(
                 (windowId, inv, p) -> new net.minecraft.world.inventory.ChestMenu(type, windowId, inv, view, rows), title));
     }
 
@@ -676,7 +678,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         String name = tile.getInventoryName();
         net.minecraft.network.chat.Component title = name == null ? net.minecraft.network.chat.Component.empty()
                 : net.minecraft.network.chat.Component.translatableWithFallback(name, name);
-        sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
+        org.kylebeep.legacyconnector.core.PlayerCalls.Asked.open(sp, new net.minecraft.world.SimpleMenuProvider(
                 (windowId, inv, p) -> new net.minecraft.world.inventory.DispenserMenu(windowId, inv, view), title));
     }
 
@@ -725,27 +727,27 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     public void displayGUIHopperMinecart(legacyconnector.v1_7_10.net.minecraft.entity.item.EntityMinecartHopper cart) {
         if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || cart == null) return;
         if (cart.mcc$entity instanceof net.minecraft.world.entity.vehicle.MinecartHopper modern) {
-            sp.openMenu(modern);
+            org.kylebeep.legacyconnector.core.PlayerCalls.Asked.open(sp, modern);
             return;
         }
         var view = org.kylebeep.legacyconnector.v1_7_10.gui.LegacyInventoryContainer.of(cart);
         String name = cart.getInventoryName();
         net.minecraft.network.chat.Component title = net.minecraft.network.chat.Component.translatableWithFallback(name, name);
-        sp.openMenu(new net.minecraft.world.SimpleMenuProvider((windowId, inv, p) -> new net.minecraft.world.inventory.HopperMenu(windowId, inv, view), title));
+        org.kylebeep.legacyconnector.core.PlayerCalls.Asked.open(sp, new net.minecraft.world.SimpleMenuProvider((windowId, inv, p) -> new net.minecraft.world.inventory.HopperMenu(windowId, inv, view), title));
     }
 
     /** {@code func_146093_a}: shows a hopper's window (a vanilla one opens its own menu). */
     public void func_146093_a(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityHopper hopper) {
         if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || hopper == null) return;
         if (hopper.mcc$modernHopper() != null) {
-            sp.openMenu(hopper.mcc$modernHopper());
+            org.kylebeep.legacyconnector.core.PlayerCalls.Asked.open(sp, hopper.mcc$modernHopper());
             return;
         }
         var view = org.kylebeep.legacyconnector.v1_7_10.gui.LegacyInventoryContainer.of(hopper);
         String name = hopper.getInventoryName();
         net.minecraft.network.chat.Component title = hopper.hasCustomInventoryName() ? net.minecraft.network.chat.Component.literal(name)
                 : net.minecraft.network.chat.Component.translatable(name);
-        sp.openMenu(new net.minecraft.world.SimpleMenuProvider((windowId, inv, p) -> new net.minecraft.world.inventory.HopperMenu(windowId, inv, view), title));
+        org.kylebeep.legacyconnector.core.PlayerCalls.Asked.open(sp, new net.minecraft.world.SimpleMenuProvider((windowId, inv, p) -> new net.minecraft.world.inventory.HopperMenu(windowId, inv, view), title));
     }
 
     /** Spawns an item entity in this player's world (Forge: captured drops are joined to the world, as plain spawns). */
@@ -765,7 +767,10 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         var level = sign.worldObj.mcc$liveLevel();
         if (level == null) return;
         if (level.getBlockEntity(new net.minecraft.core.BlockPos(sign.xCoord, sign.yCoord, sign.zCoord)) instanceof net.minecraft.world.level.block.entity.SignBlockEntity modern) {
-            sp.openTextEdit(modern, true);
+            org.kylebeep.legacyconnector.core.PlayerCalls.Asked.own(sp, org.kylebeep.legacyconnector.core.PlayerCalls.Asked.SIGN, () -> {
+                sp.openTextEdit(modern, true);
+                return null;
+            });
         }
     }
 
@@ -897,11 +902,11 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         return PlayerCapabilities.mcc$get$disableDamage(capabilities) ? 0 : 80;
     }
 
+    /** The spawn point of that dimension alone; null takes it away. */
     public void setSpawnChunk(ChunkCoordinates coordinates, boolean forced, int dimension) {
-        if (coordinates == null || !(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
-        var target = org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionBridge.level(sp.server, dimension);
-        var key = target == null ? sp.level().dimension() : target.dimension();
-        if (key != null) sp.setRespawnPosition(key, new BlockPos(coordinates.posX, coordinates.posY, coordinates.posZ), 0.0F, forced, false);
+        if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
+        var level = org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionBridge.level(sp.server, dimension);
+        if (level != null) org.kylebeep.legacyconnector.core.SpawnPoints.set(sp, level.dimension(), coordinates == null ? null : new BlockPos(coordinates.posX, coordinates.posY, coordinates.posZ), forced);
     }
 
     public void mcc$addStat(String name) {
@@ -1048,7 +1053,8 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     /** Right-clicks an entity with the held item (the entity's own interaction first, then the item's). */
     public boolean interactWith(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
         if (entity == null || entity.mcc$target() == null) return false;
-        return mcc$player().interactOn(entity.mcc$target(), net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction();
+        return org.kylebeep.legacyconnector.core.PlayerCalls.Asked.clicking(entity.mcc$target(),
+                () -> mcc$player().interactOn(entity.mcc$target(), net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction());
     }
 
     /** Attacks an entity with the held item (criticals, sweeping, knockback and enchantments included); a fake player's hit always has its full strength. */
@@ -1058,7 +1064,10 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     /** Opens the trading screen of a merchant (a villager or a mod's trader). */
     public void displayGUIMerchant(legacyconnector.v1_7_10.net.minecraft.entity.IMerchant merchant, String name) {
-        org.kylebeep.legacyconnector.v1_7_10.bridge.MerchantBridge.open(this, merchant, name);
+        org.kylebeep.legacyconnector.core.PlayerCalls.Asked.own(mcc$player(), org.kylebeep.legacyconnector.core.PlayerCalls.Asked.WINDOW, () -> {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.MerchantBridge.open(this, merchant, name);
+            return null;
+        });
     }
 
     /** Client: the command block editor; the base player has no screen to show (the client player's own class opens it). */
@@ -1124,15 +1133,15 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         if (mcc$entity != null && target != null && target.mcc$entity != null) mcc$player().magicCrit(target.mcc$entity);
     }
 
-    /** The player's spawn point in that dimension; the modern player has one, so none in the others. */
+    /** The player's spawn point in that dimension, or null. */
     public legacyconnector.v1_7_10.net.minecraft.util.ChunkCoordinates getBedLocation(int dimension) {
-        if (mcc$entity instanceof net.minecraft.server.level.ServerPlayer sp && sp.getRespawnPosition() != null) {
-            var level = org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionBridge.loaded(sp.server, dimension);
-            if (level == null || level.dimension() != sp.getRespawnDimension()) return null;
-            var pos = sp.getRespawnPosition();
-            return new legacyconnector.v1_7_10.net.minecraft.util.ChunkCoordinates(pos.getX(), pos.getY(), pos.getZ());
-        }
-        return null;
+        var point = mcc$spawnPoint(dimension);
+        return point == null ? null : new legacyconnector.v1_7_10.net.minecraft.util.ChunkCoordinates(point.pos().getX(), point.pos().getY(), point.pos().getZ());
+    }
+
+    private org.kylebeep.legacyconnector.core.SpawnPoints.Point mcc$spawnPoint(int dimension) {
+        return mcc$entity instanceof net.minecraft.server.level.ServerPlayer sp
+                ? org.kylebeep.legacyconnector.core.SpawnPoints.of(sp, dimension, legacyconnector.v1_7_10.net.minecraft.world.WorldProvider::dimensionId) : null;
     }
 
     /** The particles of a critical hit around the target. */
@@ -1411,7 +1420,6 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         tag.setInteger("XpLevel", mcc$get$experienceLevel(this));
         tag.setInteger("XpTotal", mcc$get$experienceTotal(this));
         tag.setInteger("Score", getScore());
-        // the modern player has one spawn point, in one dimension
         if (getBedLocation(0) != null) {
             var home = getBedLocation(0);
             tag.setInteger("SpawnX", home.posX);
@@ -1420,8 +1428,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
             tag.setBoolean("SpawnForced", isSpawnForced(0));
         }
         var spawns = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList();
-        int away = mcc$spawnDimension();
-        if (away != 0 && getBedLocation(away) != null) {
+        for (int away : mcc$spawnDimensions()) {
             var home = getBedLocation(away);
             var spawn = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
             spawn.setInteger("Dim", away);
@@ -1449,7 +1456,6 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         mcc$set$experienceTotal(this, tag.getInteger("XpTotal"));
         setScore(tag.getInteger("Score"));
         if (tag.getBoolean("Sleeping")) wakeUpPlayer(true, true, false); // whoever was asleep wakes, there as here
-        // the modern player keeps one spawn point: the last set here, so the overworld's comes after the others
         var spawns = tag.getTagList("Spawns", 10);
         for (int i = 0; i < spawns.tagCount(); i++) {
             var spawn = spawns.getCompoundTagAt(i);
@@ -1463,10 +1469,15 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         if (tag.hasKey("EnderItems", 9)) getInventoryEnderChest().loadInventoryFromNBT(tag.getTagList("EnderItems", 10));
     }
 
-    private int mcc$spawnDimension() {
-        if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || sp.getRespawnPosition() == null) return 0;
-        var home = sp.server.getLevel(sp.getRespawnDimension());
-        return home == null ? 0 : legacyconnector.v1_7_10.net.minecraft.world.WorldProvider.dimensionId(home.dimension());
+    /** The dimensions other than the overworld the player has a spawn point in. */
+    private java.util.Set<Integer> mcc$spawnDimensions() {
+        var out = new java.util.TreeSet<Integer>();
+        if (mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+            for (var key : org.kylebeep.legacyconnector.core.SpawnPoints.dimensions(sp)) out.add(legacyconnector.v1_7_10.net.minecraft.world.WorldProvider.dimensionId(key));
+        }
+        out.remove(0);
+        out.removeIf(away -> getBedLocation(away) == null);
+        return out;
     }
 
     /** The worn armour takes its share of a hit (mods that work out their own damage call it). */
@@ -1517,6 +1528,6 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     public static ItemStack mcc$get$itemInUse(EntityPlayer e) {
         var m = e.mcc$player();
-        return m != null && m.isUsingItem() ? ItemStack.mcc$wrap(m.getUseItem()) : null;
+        return m != null && org.kylebeep.legacyconnector.client.ItemUseFrame.using(m) ? ItemStack.mcc$wrap(m.getUseItem()) : null;
     }
 }

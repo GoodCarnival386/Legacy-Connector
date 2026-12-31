@@ -406,6 +406,19 @@ public final class Caps1201 {
         }
     }
 
+    /** Gives what the stack's {@code forge_caps} component holds to the providers attached to it already (those attached later read it then). */
+    public static void readAgain(ItemStack stack) {
+        Attached a = stack == null || stack.isEmpty() ? null : state(stack);
+        net.minecraft.nbt.CompoundTag caps = a == null || a.saved == null ? null : stack.get(org.kylebeep.legacyconnector.core.data.CompatComponents.FORGE_CAPS.get());
+        if (caps == null) return;
+        try {
+            Throwable failed = a.saved.mcc$load(caps.copy());
+            if (failed != null) CapsSave1201.warn("load", stack, failed);
+        } catch (RuntimeException | LinkageError e) {
+            CapsSave1201.warn("load", stack, e);
+        }
+    }
+
     /**
      * Whether two stacks of one item are the same as Forge 1.16.5 to 1.20.1 saw it ({@code isSameItemSameTags}, {@code ItemEntity.areMergable}): the same
      * data, and attached providers that would save the same now. The {@code forge_caps} component only holds what was last written, so two stacks whose

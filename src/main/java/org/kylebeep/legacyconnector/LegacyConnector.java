@@ -308,6 +308,7 @@ public final class LegacyConnector {
         NeoForge.EVENT_BUS.addListener(org.kylebeep.legacyconnector.core.scripts.ScriptEntityDrops::onLivingDrops);
         modBus.addListener(org.kylebeep.legacyconnector.v1_12_2.adapter.CauldronWash1122::onCommonSetup);
         modBus.addListener(org.kylebeep.legacyconnector.v1_7_10.adapter.CauldronWash1710::onCommonSetup);
+        modBus.addListener(org.kylebeep.legacyconnector.core.LavaOnOldWater::onCommonSetup);
         modBus.addListener(org.kylebeep.legacyconnector.v1_16_5.migrate.CauldronWash1165::onCommonSetup);
         NeoForge.EVENT_BUS.addListener(org.kylebeep.legacyconnector.core.scripts.ScriptTooltips::onDatapackSync);
         // every legacy version: one recipe the network codec cannot write disconnected every joining player (was registered by the 1.7.10 platform only)
@@ -389,6 +390,7 @@ public final class LegacyConnector {
             org.kylebeep.legacyconnector.client.FaintParticles.register(modBus);
         }
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.client.LegacyConnectorClient.register(container);
+        if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.pack.PictureLibrary.keepInMemory();
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.pack.ModernizedTextures.register();
         // the old GUI icon sheet (textures/gui/icons.png, split into sprites in 1.20.2) that legacy mods still bind
         if (FMLEnvironment.dist.isClient()) {

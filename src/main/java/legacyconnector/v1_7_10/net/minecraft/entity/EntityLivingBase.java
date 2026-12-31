@@ -769,7 +769,11 @@ public abstract class EntityLivingBase extends Entity {
 
     public void addPotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect effect) {
         org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, e -> ((EntityLivingBase) e).addPotionEffect(effect));
-        if (mcc$entity != null && effect != null) mcc$living().addEffect(effect.mcc$modern());
+        if (mcc$entity == null || effect == null) return;
+        // a mod's own class behind one of the game's entities (a machine's player) may refuse it; a host asks its mob by itself
+        if (!mcc$hosted() && org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(getClass(), "isPotionApplicable",
+                legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.class) && !isPotionApplicable(effect)) return;
+        mcc$living().addEffect(effect.mcc$modern());
     }
 
     public boolean attackEntityAsMob(Entity target) {

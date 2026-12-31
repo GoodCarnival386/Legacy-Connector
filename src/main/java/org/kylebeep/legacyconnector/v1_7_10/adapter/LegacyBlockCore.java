@@ -609,6 +609,8 @@ public final class LegacyBlockCore {
             p.noCollission();
             if (waterPlant) p.forceSolidOn();
         }
+        // the material alone said so: a carpet or a circuit with a collision box of the mod's own still gives way to water and is no ground
+        else if (!material.blocksMovement() && !waterPlant) p.forceSolidOff();
         // 1.7.10 flowing liquids displaced only blocks whose material does not block movement (BlockDynamicLiquid.isBlockSolid); the modern
         // fluid spreads into every block whose collision shape is smaller than ~73% of a cube (blocksMotion), which washed away
         // Traincraft's thin rails (material iron) and the trains' tracks. Blocks that block movement are solid for fluids.
@@ -2716,9 +2718,29 @@ public final class LegacyBlockCore {
         }
     }
 
-    /** BlockDynamicLiquid.func_149807_p: a block of the portals' material kept liquids out. */
-    boolean mcc$fluidProof() {
-        return legacy.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.portal;
+    /** BlockDynamicLiquid.func_149809_q: not into its own material or lava's, nor (func_149807_p) into a portal's or one that blocks movement. */
+    boolean mcc$fluidProof(net.minecraft.world.level.material.Fluid fluid) {
+        try {
+            var material = legacy.getMaterial();
+            if (material == null) return false;
+            return material == legacyconnector.v1_7_10.net.minecraft.block.material.Material.portal
+                    || material == legacyconnector.v1_7_10.net.minecraft.block.material.Material.lava
+                    || material == legacyconnector.v1_7_10.net.minecraft.block.material.Material.water && net.minecraft.world.level.material.Fluids.WATER.isSame(fluid)
+                    || material.blocksMovement();
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getMaterial", legacy, e, null);
+            return false;
+        }
+    }
+
+    /** What BlockLiquid.func_149805_n and BlockDynamicLiquid.updateTick ask of the block beside or below lava. */
+    boolean mcc$waterMaterial() {
+        try {
+            return legacy.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.water;
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getMaterial", legacy, e, null);
+            return false;
+        }
     }
 
     /** Whether a ray trace goes through the block, by its own canCollideCheck. */

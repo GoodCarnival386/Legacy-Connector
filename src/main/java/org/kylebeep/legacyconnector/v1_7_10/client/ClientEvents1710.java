@@ -71,6 +71,7 @@ public final class ClientEvents1710 {
         bus.addListener(ClientEvents1710::onFog);
         bus.addListener(VoidFog1710::tick);
         org.kylebeep.legacyconnector.client.OldFogColor.register(bus);
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true, net.neoforged.neoforge.client.event.ViewportEvent.RenderFog.class, LegacyFog::settled);
         org.kylebeep.legacyconnector.client.OldMobView.register(bus);
         org.kylebeep.legacyconnector.core.client.RidersSneak.register(bus);
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, LegacyFog::keepFogColor);
@@ -88,6 +89,7 @@ public final class ClientEvents1710 {
             org.kylebeep.legacyconnector.core.client.ReplacedInput.drain(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().mcc$replacedTasks());
             if (net.minecraft.client.Minecraft.getInstance().player != null) tickEquipped();
         });
+        bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> tickRenderer());
         bus.addListener(ClientEvents1710::onItemInFrame);
         org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
             var mc = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
@@ -99,6 +101,15 @@ public final class ClientEvents1710 {
     }
 
     // ---------------------------------------------------------------- fog and camera
+
+    /** {@code EntityRenderer.updateRenderer}, which ran each tick a world was there and the game not paused. */
+    private static void tickRenderer() {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (!org.kylebeep.legacyconnector.core.LegacyMods.hasFamily("1.7.10") || mc.level == null || mc.isPaused() || mc.getCameraEntity() == null) return;
+        var renderer = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().entityRenderer;
+        if (renderer == null) return;
+        renderer.mcc$tick(mc.gameRenderer);
+    }
 
     /**
      * Applies 1.7.10 {@code EntityPlayerSP.getFOVMultiplier()} on a custom camera entity and

@@ -897,6 +897,7 @@ once started, `1.12.2 advancements loaded by the server: X of N`.
   vanilla conditions (logged). `InventoryChangeTrigger.listeners` and `Listeners.listeners` are a read-only snapshot of the legacy listeners.
 - A coremod that replaces `PlayerAdvancements.shouldBeVisible` (BNBGamingCore) is applied to the shim class in place (`CoremodInPlaceSwaps`), so it
   is no hook site: the modern visibility check then asks the legacy view's `shouldBeVisible`, which runs the coremod's body.
+- `Item.getByNameOrId`, `Item.REGISTRY` and object holders find the blocks and items of today's mods by name too: the object a stack of the item holds.
 - The recipe registry (`CraftingManager.REGISTRY`, `ForgeRegistries.RECIPES`) finds the game's own recipes by name, as 1.12 held vanilla's
   (`GameRecipe1122`: name, result, ingredients, grid size; crafting stays the game's). A vanilla 1.12 recipe named after an item 1.21 renamed
   (`speckled_melon`) is the recipe of the modern item, here and in converted `recipe_unlocked` conditions. The recipes are those of the current
@@ -1220,6 +1221,16 @@ the one a mod was seen reading):
   keeps its drops drops that mob's modern loot table, as 1.7.10 dropped the vanilla mob's items.
 - **Spectators:** 1.7.10 had no spectator mode, so legacy code sees a spectator as creative (`capabilities.isCreativeMode`,
   `ItemInWorldManager`, `PlayerControllerMP`): mods spare creative players their hazards (cold, heat, a dimension's curse).
+
+## Stack sizes, windows and players of 1.7.10 and 1.12.2 mods
+
+- **Stacks over 64:** a mod's item may ask for more than 64 per stack, up to 99. 1.12.2 took any number in `setMaxStackSize`; the modern game
+  stores the number in the `max_stack_size` component, whose own range ends at 99, and it neither saves nor sends a larger stack. A larger number
+  is therefore cut to 99.
+- **Windows a mod's own player opens:** a mod can make a player object of its own (a machine that acts as a player) and override
+  `displayGui`, `displayGUIChest`, `openEditSign` and their kin. The game's blocks and entities ask that object, not only the modern player behind it.
+- **Locked slots:** a coremod's question at the start of `Container.slotClick` or `EntityPlayer.dropItem(boolean)` is asked for every window, the
+  player's inventory included, and for the drop key (`CoremodSitesClicks`).
 
 ## Enchantments in a stack's NBT
 

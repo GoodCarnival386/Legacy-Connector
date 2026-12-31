@@ -224,6 +224,7 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> implements org.
         RenderManager.renderPosX = origin.x;
         RenderManager.renderPosY = origin.y;
         RenderManager.renderPosZ = origin.z;
+        rm.field_147941_i = mc.crosshairPickEntity == null ? null : EntityBridge.wrap(mc.crosshairPickEntity);
         if (mc.level != null) rm.worldObj = World.mcc$wrap(mc.level);
         if (mc.player != null && EntityBridge.wrap(mc.player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase p) rm.livingPlayer = p;
         // renderers read the view settings through it (Fisk's Heroes' web lines start at the hand in first person)
