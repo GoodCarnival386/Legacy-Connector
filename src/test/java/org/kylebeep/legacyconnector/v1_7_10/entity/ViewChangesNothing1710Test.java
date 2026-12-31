@@ -72,7 +72,14 @@ class ViewChangesNothing1710Test {
             }
         }
         all.put("data", String.valueOf(entity.getEntityData().getNonDefaultValues()));
-        if (entity instanceof LivingEntity living) all.put("attributes", String.valueOf(living.getAttributes().save()));
+        if (entity instanceof LivingEntity living) {
+            // by value: the game makes the attribute itself when it is first asked for
+            for (var attribute : BuiltInRegistries.ATTRIBUTE.holders().toList()) {
+                if (living.getAttributes().hasAttribute(attribute)) {
+                    all.put(attribute.key().location().getPath(), living.getAttributes().getBaseValue(attribute) + " " + living.getAttributes().getValue(attribute));
+                }
+            }
+        }
         if (entity instanceof Mob mob) {
             var to = mob.getMoveControl();
             all.put("moves", to.hasWanted() + " " + to.getWantedX() + " " + to.getWantedY() + " " + to.getWantedZ() + " " + to.getSpeedModifier());
