@@ -1436,7 +1436,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
             for (var key : org.kylebeep.legacyconnector.core.SpawnPoints.dimensions(sp)) out.add(legacyconnector.v1_7_10.net.minecraft.world.WorldProvider.dimensionId(key));
         }
         out.remove(0);
-        out.removeIf(dimension -> getBedLocation(dimension) == null);
+        out.removeIf(away -> getBedLocation(away) == null);
         return out;
     }
 

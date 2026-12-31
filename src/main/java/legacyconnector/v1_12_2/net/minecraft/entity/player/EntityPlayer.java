@@ -1520,7 +1520,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
             for (var key : org.kylebeep.legacyconnector.core.SpawnPoints.dimensions(sp)) out.add(org.kylebeep.legacyconnector.v1_12_2.bridge.DimensionHooks1122.number(sp.server, key));
         }
         out.remove(0);
-        out.removeIf(dimension -> getBedLocation(dimension) == null);
+        out.removeIf(away -> getBedLocation(away) == null);
         return out;
     }
 
