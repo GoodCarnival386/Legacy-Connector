@@ -99,7 +99,7 @@ class LeavingChunk1122Test {
     }
 
     @Test
-    void everyQuestionAgreesWithWhatAReadFinds() {
+    void everyQuestionAgreesWithWhatAReadFinds() throws Exception {
         everybodySays(true, "needed");
         chunks.isOnItsWay();
         everybodySays(true, "on its way");
