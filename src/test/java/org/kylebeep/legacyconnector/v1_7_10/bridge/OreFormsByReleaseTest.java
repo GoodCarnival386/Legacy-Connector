@@ -28,12 +28,15 @@ import legacyconnector.v1_7_10.net.minecraftforge.oredict.ShapedOreRecipe;
 import legacyconnector.v1_7_10.net.minecraftforge.oredict.ShapelessOreRecipe;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.NumberTablesReset;
 
 /**
  * Which of the game's recipes a mod finds as ore recipes, by the release it is for. Read from {@code OreDictionary.initVanillaEntries} of Forge 9.11.1.1345
  * (1.6.4), 7.8.1.738 (1.5.2) and 6.6.2.534 (1.4.7); 4.2.5.303 (1.3.2) and 3.4.9.171 (1.2.5) have no such step.
  */
+@ExtendWith(NumberTablesReset.class)
 class OreFormsByReleaseTest {
     private static final Map<String, Function<CraftingManager, List<?>>> CALLERS = new HashMap<>();
 
