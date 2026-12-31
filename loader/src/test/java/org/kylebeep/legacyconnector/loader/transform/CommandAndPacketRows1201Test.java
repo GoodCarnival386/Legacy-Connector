@@ -62,6 +62,29 @@ class CommandAndPacketRows1201Test implements Opcodes {
     }
 
     @Test
+    void theItemArgumentsOfAModsCommandReadADataTag() {
+        String context = "Lnet/minecraft/commands/CommandBuildContext;";
+        for (String[] kind : new String[][] {{"net/minecraft/commands/arguments/item/ItemArgument", "item"}, {ARG, "itemPredicate"}}) {
+            MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "argument", "(" + context + ")V", null, null);
+            m.instructions.add(new VarInsnNode(ALOAD, 0));
+            m.instructions.add(new MethodInsnNode(INVOKESTATIC, kind[0], kind[1], "(" + context + ")L" + kind[0] + ";", false));
+            m.instructions.add(new InsnNode(POP));
+            m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(NEW, kind[0]));
+            m.instructions.add(new InsnNode(DUP));
+            m.instructions.add(new VarInsnNode(ALOAD, 0));
+            m.instructions.add(new MethodInsnNode(INVOKESPECIAL, kind[0], "<init>", "(" + context + ")V", false));
+            m.instructions.add(new InsnNode(POP));
+            m.instructions.add(new InsnNode(RETURN));
+            m.maxStack = 3;
+            m.maxLocals = 1;
+            List<String> calls = apply(cls("test/Commands", "java/lang/Object"), m).stream().filter(i -> i instanceof MethodInsnNode)
+                    .map(i -> ((MethodInsnNode) i).owner + "." + ((MethodInsnNode) i).name + ((MethodInsnNode) i).desc).toList();
+            String made = "org/kylebeep/legacyconnector/v1_20_1/migrate/OldItemArguments1201." + kind[1] + "(" + context + ")L" + kind[0] + ";";
+            assertEquals(List.of(made, made), calls);
+        }
+    }
+
+    @Test
     void aMethodReferenceNoLongerNamesTheOldDescriptor() {
         MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "ref", "()Ljava/lang/Object;", null, null);
         Handle bsm = new Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",

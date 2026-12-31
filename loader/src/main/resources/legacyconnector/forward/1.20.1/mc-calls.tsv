@@ -784,6 +784,11 @@ net/minecraft/advancements/critereon/MinMaxBounds$Doubles	fromJson	(Lcom/google/
 net/minecraft/advancements/critereon/MinMaxBounds$Ints	fromJson	(Lcom/google/gson/JsonElement;)Lnet/minecraft/advancements/critereon/MinMaxBounds$Ints;	RoundCompat	intsFromJson	-
 net/minecraft/commands/arguments/item/ItemParser	parseForItem	(Lnet/minecraft/core/HolderLookup;Lcom/mojang/brigadier/StringReader;)Lnet/minecraft/commands/arguments/item/ItemParser$ItemResult;	ItemStackNbt	parseForItem	-
 net/minecraft/commands/arguments/item/ItemParser$ItemResult	nbt	()Lnet/minecraft/nbt/CompoundTag;	ItemStackNbt	itemResultNbt	-
+# the item arguments of mods' own commands read a data tag (stick{Damage:3}) as well as today's components
+net/minecraft/commands/arguments/item/ItemArgument	item	(Lnet/minecraft/commands/CommandBuildContext;)Lnet/minecraft/commands/arguments/item/ItemArgument;	OldItemArguments1201	item	-
+net/minecraft/commands/arguments/item/ItemArgument	<init>	(Lnet/minecraft/commands/CommandBuildContext;)V	OldItemArguments1201	item	(Lnet/minecraft/commands/CommandBuildContext;)Lnet/minecraft/commands/arguments/item/ItemArgument;
+net/minecraft/commands/arguments/item/ItemPredicateArgument	itemPredicate	(Lnet/minecraft/commands/CommandBuildContext;)Lnet/minecraft/commands/arguments/item/ItemPredicateArgument;	OldItemArguments1201	itemPredicate	-
+net/minecraft/commands/arguments/item/ItemPredicateArgument	<init>	(Lnet/minecraft/commands/CommandBuildContext;)V	OldItemArguments1201	itemPredicate	(Lnet/minecraft/commands/CommandBuildContext;)Lnet/minecraft/commands/arguments/item/ItemPredicateArgument;
 # 1.20.1 command functions: generic source erasure changed to ExecutionCommandSource<T> in 1.21.1.
 net/minecraft/commands/functions/CommandFunction	fromLines	(Lnet/minecraft/resources/ResourceLocation;Lcom/mojang/brigadier/CommandDispatcher;Lnet/minecraft/commands/CommandSourceStack;Ljava/util/List;)Lnet/minecraft/commands/functions/CommandFunction;	CommandFunctionCompat	fromLines	(Lnet/minecraft/resources/ResourceLocation;Lcom/mojang/brigadier/CommandDispatcher;Lnet/minecraft/commands/CommandSourceStack;Ljava/util/List;)Lnet/minecraft/commands/functions/CommandFunction;
 # The 1.20.1 execute call returned an immediate command count; 1.21.1 queues execution and returns void.
