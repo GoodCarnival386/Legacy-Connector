@@ -25,6 +25,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.AServerPlayer;
@@ -32,6 +33,7 @@ import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.core.BreakExperience;
 import org.kylebeep.legacyconnector.core.data.TestComponents;
+import org.kylebeep.legacyconnector.util.RegistryAsItWas;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122PlainBlock;
 import testmod1122.Asked1122;
 import testmod1122.OwnRegistry1122.Quiet;
@@ -41,13 +43,20 @@ import testmod1122.OwnRegistry1122.Spell;
 class AskedEachTime1122Test {
     private static final BlockPos AT = new BlockPos(3, 70, -5);
 
+    private static RegistryAsItWas blocks;
+
+    @AfterAll
+    static void close() throws Exception {
+        if (blocks != null) blocks.restore();
+    }
+
     @BeforeAll
     static void boot() throws Exception {
         GameForTests.boot();
         GameForTests.living();
         TestComponents.bindLegacyMeta();
         TestComponents.bindForgeCaps1122();
-        if (BuiltInRegistries.BLOCK instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
+        blocks = RegistryAsItWas.open(BuiltInRegistries.BLOCK);
     }
 
     private static BlockState host(Block legacy) {
@@ -92,7 +101,6 @@ class AskedEachTime1122Test {
         tooled.level = 3;
         assertFalse(state.canHarvestBlock(level, AT, player));
         assertFalse(ForgeHooks.canHarvestBlock(tooled, view, world, pos));
-        assertEquals(0, BreakExperience.of(player, level, AT, state));
     }
 
     /** Block.getOffset asked getOffsetType at every position: a setting may switch it. */

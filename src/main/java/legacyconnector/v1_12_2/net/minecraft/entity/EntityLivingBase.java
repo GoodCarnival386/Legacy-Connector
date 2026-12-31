@@ -1595,9 +1595,12 @@ public abstract class EntityLivingBase extends Entity {
         mcc$modernStep("updateSwingTime");
     }
 
+    /** 1.12.2 played the sound for everybody, which only the server's world does (the holder's client hears it from there), and threw the particles, which only a client's does. */
     public void renderBrokenItemStack(ItemStack stack) {
         var l = mcc$living();
-        if (l != null && stack != null && !stack.isEmpty()) l.playSound(net.minecraft.sounds.SoundEvents.ITEM_BREAK, 0.8F, 0.8F + l.level().random.nextFloat() * 0.4F);
+        if (l == null || stack == null || stack.isEmpty()) return;
+        if (l.level().isClientSide) org.kylebeep.legacyconnector.core.BrokenOnClient.particles(l, org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModernLive(stack));
+        else l.level().playSound(null, l.getX(), l.getY(), l.getZ(), net.minecraft.sounds.SoundEvents.ITEM_BREAK, l.getSoundSource(), 0.8F, 0.8F + l.level().random.nextFloat() * 0.4F);
     }
 
     public void setJumping(boolean jumping) {

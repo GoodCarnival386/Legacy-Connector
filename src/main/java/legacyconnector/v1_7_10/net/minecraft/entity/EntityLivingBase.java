@@ -690,8 +690,12 @@ public abstract class EntityLivingBase extends Entity {
         }
     }
 
+    /** 1.7.10's server played a player's sound for everybody but that player, whose client played it itself, with the particles. */
     public void renderBrokenItemStack(ItemStack stack) {
-        if (mcc$entity != null && stack != null) mcc$living().playSound(net.minecraft.sounds.SoundEvents.ITEM_BREAK, 0.8F, 0.8F);
+        if (mcc$entity == null || stack == null) return;
+        var l = mcc$living();
+        l.playSound(net.minecraft.sounds.SoundEvents.ITEM_BREAK, 0.8F, 0.8F + l.level().random.nextFloat() * 0.4F);
+        org.kylebeep.legacyconnector.core.BrokenOnClient.particles(l, stack.mcc$modern());
     }
 
     /** Phantom field: the active effects by potion id; accesses are redirected to {@code mcc$get$activePotionsMap}. */

@@ -21,10 +21,12 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.ChunkRenderTypeSet;
 import net.neoforged.neoforge.client.model.data.ModelData;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.util.RegistryAsItWas;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122PlainBlock;
 import testmod1122.Asked1122;
 
@@ -32,10 +34,17 @@ import testmod1122.Asked1122;
 class AskedPerMesh1122Test {
     private static final BlockPos AT = new BlockPos(3, 70, -5);
 
+    private static RegistryAsItWas blocks;
+
+    @AfterAll
+    static void close() throws Exception {
+        if (blocks != null) blocks.restore();
+    }
+
     @BeforeAll
-    static void boot() {
+    static void boot() throws Exception {
         GameForTests.boot();
-        if (BuiltInRegistries.BLOCK instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
+        blocks = RegistryAsItWas.open(BuiltInRegistries.BLOCK);
     }
 
     private record Plain(ChunkRenderTypeSet types) implements BakedModel {
@@ -80,6 +89,31 @@ class AskedPerMesh1122Test {
         var model = AskedPerMesh1122.of(new Plain(both), layered, block.defaultBlockState(), true, false, false);
         layered.layer = BlockRenderLayer.TRANSLUCENT;
         assertEquals(both.asList(), model.getRenderTypes(block.defaultBlockState(), RandomSource.create(0), ModelData.EMPTY).asList());
+    }
+
+    /** A model of parts gives a layer only the parts of that layer: the block that moved to another one was not drawn until the models were made again. */
+    @Test
+    void aModelOfPartsIsDrawnInTheNewLayer() {
+        var layered = new Asked1122.Layered();
+        var block = new Legacy1122PlainBlock(layered, BlockBehaviour.Properties.of());
+        layered.mcc$modern = block;
+        var state = block.defaultBlockState();
+        var quad = new BakedQuad(new int[32], -1, Direction.UP, null, false);
+        BakedModel part = new net.neoforged.neoforge.client.model.BakedModelWrapper<BakedModel>(new Plain(ChunkRenderTypeSet.of(RenderType.solid()))) {
+            @Override
+            public List<BakedQuad> getQuads(BlockState s, Direction side, RandomSource rand, ModelData data, RenderType type) {
+                return List.of(quad);
+            }
+        };
+        java.util.function.Predicate<BlockState> always = s -> true;
+        var parts = new net.minecraft.client.resources.model.MultiPartBakedModel(List.of(org.apache.commons.lang3.tuple.Pair.of(always, part)));
+        var rand = RandomSource.create(0);
+        assertEquals(0, parts.getQuads(state, null, rand, ModelData.EMPTY, RenderType.translucent()).size(), "why it was invisible");
+        var model = AskedPerMesh1122.of(parts, layered, state, true, false, false);
+        layered.layer = BlockRenderLayer.TRANSLUCENT;
+        assertEquals(List.of(RenderType.translucent()), model.getRenderTypes(state, rand, ModelData.EMPTY).asList());
+        assertEquals(1, model.getQuads(state, null, rand, ModelData.EMPTY, RenderType.translucent()).size());
+        assertEquals(1, model.getQuads(state, null, rand, ModelData.EMPTY, null).size());
     }
 
     @Test

@@ -1073,7 +1073,9 @@
     "VanillaSwapClientBreak1710Mixin",
     "EntityRendererNullTypeMixin",
     "EntityRendererOneLead1122Mixin",
-    "BlockEntityRendererNullTypeMixin"
+    "BlockEntityRendererNullTypeMixin",
+    "ClientLevelBrokenItemsMixin",
+    "LocalPlayerBrokenItemMixin"
   ],
   "legacyconnector_guarded": [
     "ConfigValueUnloadedMixin",

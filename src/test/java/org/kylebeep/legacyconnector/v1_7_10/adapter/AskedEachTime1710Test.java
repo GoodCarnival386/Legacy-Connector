@@ -14,24 +14,33 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockState;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.AServerPlayer;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.core.BreakExperience;
+import org.kylebeep.legacyconnector.util.RegistryAsItWas;
 import testmod1710.Asked1710;
 
 /** What Forge 1.7.10 asked a mod's block at every break. */
 class AskedEachTime1710Test {
     private static final BlockPos AT = new BlockPos(3, 70, -5);
 
+    private static RegistryAsItWas blocks;
+
+    @AfterAll
+    static void close() throws Exception {
+        if (blocks != null) blocks.restore();
+    }
+
     @BeforeAll
-    static void boot() {
+    static void boot() throws Exception {
         GameForTests.boot();
         GameForTests.living();
         org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
-        if (BuiltInRegistries.BLOCK instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
+        blocks = RegistryAsItWas.open(BuiltInRegistries.BLOCK);
     }
 
     private static BlockState host(Block legacy) {

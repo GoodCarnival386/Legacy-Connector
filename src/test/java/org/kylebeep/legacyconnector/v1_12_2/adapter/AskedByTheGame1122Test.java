@@ -36,7 +36,7 @@ import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.core.MinedOnClient;
 import org.kylebeep.legacyconnector.core.RayPassed;
 import org.kylebeep.legacyconnector.core.data.TestComponents;
-import org.kylebeep.legacyconnector.util.OpenItemRegistry;
+import org.kylebeep.legacyconnector.util.RegistryAsItWas;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.SneakBypass1122;
@@ -46,7 +46,8 @@ import testmod1122.OwnRegistry1122.Spell;
 /** What the mixins ask for the game's code: rays, faces, clicks, broken blocks and shields of 1.12.2 mods. */
 class AskedByTheGame1122Test {
     private static final BlockPos AT = new BlockPos(3, 70, -5);
-    private static OpenItemRegistry items;
+    private static RegistryAsItWas items;
+    private static RegistryAsItWas blocks;
     private static Asked1122.Breaker breaker;
     private static Legacy1122Item breakerItem;
 
@@ -56,8 +57,8 @@ class AskedByTheGame1122Test {
         GameForTests.living();
         TestComponents.bindLegacyMeta();
         TestComponents.bindForgeCaps1122();
-        if (BuiltInRegistries.BLOCK instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
-        items = OpenItemRegistry.open();
+        blocks = RegistryAsItWas.open(BuiltInRegistries.BLOCK);
+        items = RegistryAsItWas.open(BuiltInRegistries.ITEM);
         breaker = new Asked1122.Breaker();
         breakerItem = new Legacy1122Item(breaker, 0, new net.minecraft.world.item.Item.Properties());
         variants().put(breaker, Map.of(0, breakerItem));
@@ -73,6 +74,7 @@ class AskedByTheGame1122Test {
     @AfterAll
     static void close() throws Exception {
         if (items != null) items.restore();
+        if (blocks != null) blocks.restore();
         if (breaker != null) variants().remove(breaker);
     }
 

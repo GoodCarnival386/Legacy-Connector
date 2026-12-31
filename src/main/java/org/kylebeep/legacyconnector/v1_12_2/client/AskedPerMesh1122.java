@@ -8,10 +8,12 @@ import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer;
 import legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
@@ -121,6 +123,17 @@ final class AskedPerMesh1122 {
                 }
             }
             return super.getModelData(level, pos, state, modelData);
+        }
+
+        /** A model made of parts gives only those of the asked layer, and knows its own alone: another layer than that one gets the quads of it. */
+        @Override
+        public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType type) {
+            if (baked >= 0 && state != null && type != null) {
+                // a random of its own: the caller's picks the variants
+                List<RenderType> own = super.getRenderTypes(state, RandomSource.create(42L), data).asList();
+                if (own.size() == 1) type = own.get(0);
+            }
+            return super.getQuads(state, side, rand, data, type);
         }
 
         @Override

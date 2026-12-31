@@ -90,6 +90,13 @@ public final class Asked1710 {
         }
     }
 
+    /** A pickaxe like the game's: the base class does the wear. */
+    public static class Pick extends legacyconnector.v1_7_10.net.minecraft.item.ItemPickaxe {
+        public Pick() {
+            super(Item.ToolMaterial.IRON);
+        }
+    }
+
     /** What nearly every mod's provider says to the question. */
     public static class Idle implements IChunkProvider {
         @Override

@@ -178,6 +178,13 @@ public final class Asked1122 {
         }
     }
 
+    /** A pickaxe like the game's: the base class does the wear. */
+    public static class Pick extends legacyconnector.v1_12_2.net.minecraft.item.ItemPickaxe {
+        public Pick() {
+            super(Item.ToolMaterial.IRON);
+        }
+    }
+
     /** Damage from a place. */
     public static class Beam extends DamageSource {
         public Vec3d from;
