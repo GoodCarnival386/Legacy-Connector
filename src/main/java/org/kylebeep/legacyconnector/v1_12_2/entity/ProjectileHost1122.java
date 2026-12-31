@@ -239,6 +239,12 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
     }
 
     @Override
+    public void checkBelowWorld() {
+        if (legacy == null) super.checkBelowWorld();
+        else if (org.kylebeep.legacyconnector.core.OldVoid.below(getY(), level().getMinBuildHeight())) onBelowWorld();
+    }
+
+    @Override
     protected void onBelowWorld() {
         if (legacy == null) super.onBelowWorld();
         else legacy.mcc$outOfWorld();

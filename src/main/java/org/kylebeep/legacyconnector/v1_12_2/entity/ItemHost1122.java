@@ -273,6 +273,12 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
     }
 
     @Override
+    public void checkBelowWorld() {
+        if (legacy == null) super.checkBelowWorld();
+        else if (org.kylebeep.legacyconnector.core.OldVoid.below(getY(), level().getMinBuildHeight())) onBelowWorld();
+    }
+
+    @Override
     protected void onBelowWorld() {
         if (legacy == null) super.onBelowWorld();
         else legacy.mcc$outOfWorld();
