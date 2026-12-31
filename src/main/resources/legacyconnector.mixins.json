@@ -673,6 +673,7 @@
     "LivingEntityDeathSound1201Mixin",
     "MobDeathLooting1201Mixin",
     "ContainerClickResult1165Mixin",
+    "ItemStackBreakConsumer1201Mixin",
     "BowItemLegacyLooseMixin",
     "ItemEntityPartPickup1122Mixin",
     "ProjectileWeaponLegacyArrow1122Mixin",

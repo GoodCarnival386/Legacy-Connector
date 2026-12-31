@@ -592,6 +592,10 @@ Suite `mc1161` (server: 8 mods load, blocks placed), client scenario `mc1161-con
   (`Structures1171.setSettings`, `$get$`/`$set$settings` rows in forward/1.17.1 mc-calls.tsv), and as in 1.16's `createStructures` a 1.16/1.17
   structure does not start in a dimension whose generator's own settings leave its feature out (`ConfiguredStructureFeature1171.findGenerationPoint`).
   Their grids do not change that dimension's structure sets. Unit test (`GeneratorSettings1171Test`); not seen in a world.
+  A noise generator's `getSettings()` is one object for each noise settings object, as in 1.16 (before, all generators shared one): a mod that writes
+  a map without its structure into one dimension's settings at world load takes the structure out of the dimensions with these noise settings only
+  (`Structures1171.settings`). A spacing written there for one dimension, and vanilla structures taken out there, are not covered. Unit test; not
+  seen in a world.
 - A superflat world's 1.16 structures. 1.16 built the flat biome with the configured structure (`FlatLevelGeneratorSettings.STRUCTURE_FEATURES`) of
   each feature the world's settings listed, and mods added theirs at world load (Structure Gel replaces the map with a copy holding its structure,
   then adds its structures to every superflat world's settings). A write of the map now reaches the layer's superflat map (`$put$STRUCTURE_FEATURES`,
@@ -654,7 +658,10 @@ Suite `mc1161` (server: 8 mods load, blocks placed), client scenario `mc1161-con
   that shares those effects, as in 1.16 (vanilla 1.16 kept one `DimensionRenderInfo` per effects id, so a handler set on it applied to all of them).
   Effects a mod puts into `DimensionRenderInfo.EFFECTS` (by access transformer or accessor) for its dimension's id are that id's effects
   (`DimensionEffects1165`: NeoForge's effects manager answers them too), so a handler set on them draws that dimension only, as in 1.16.
+  Reflection on the field, and a mixin's shadow of it, reach the same map (`FieldAccessRows1201.REKEYED`, `Mixin1201.REKEYED_FIELDS`).
   Not checked in a client.
+- `Item.damageItem(stack, amount, entity, onBroken)` (1.14.4 to 1.20.1): an override may tell the callback the entity, as Forge's took it, when the
+  game wears the item (`BreakConsumer1201`); it threw a `ClassCastException`. Unit test with the mixed game class; not seen in a game.
 - `ProjectileImpactEvent.Arrow/Fireball/Throwable` are posted after NeoForge's event, so a listener of the base event sees the impact first.
 - Login payloads (`GatherLoginPayloadsEvent`, a `SimpleChannel`'s login messages) travel in NeoForge's configuration phase, wrapped with their index
   as Forge's login wrapper did (`LoginExchange`); the server waits for the answers it asked for, as Forge's handshake did, and a client that has
