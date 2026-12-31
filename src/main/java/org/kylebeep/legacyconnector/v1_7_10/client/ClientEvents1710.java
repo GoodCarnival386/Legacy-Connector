@@ -143,7 +143,8 @@ public final class ClientEvents1710 {
         var er = mc == null ? null : mc.entityRenderer;
         if (er == null) return;
         float roll = er.prevCamRoll + (er.camRoll - er.prevCamRoll) * (float) e.getPartialTick();
-        if (roll != 0.0F && Float.isFinite(roll)) e.setRoll(e.getRoll() + roll);
+        // the first turn of orientCamera, before the half turn of the view from the front, which 1.21.1 answers with the opposite roll
+        if (roll != 0.0F && Float.isFinite(roll)) e.setRoll(e.getRoll() + (CoremodClientSites.seenFromTheFront() ? -roll : roll));
     }
 
     /**
