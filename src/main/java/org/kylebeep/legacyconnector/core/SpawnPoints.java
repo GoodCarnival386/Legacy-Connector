@@ -184,6 +184,7 @@ public final class SpawnPoints {
         boolean missing = spot == null;
         if (missing) {
             BlockPos free = world.apply(level, player);
+            if (free == null) free = ground(level, level.getSharedSpawnPos());
             if (free == null) free = player.adjustSpawnLocation(level, level.getSharedSpawnPos());
             spot = Vec3.atBottomCenterOf(free);
         }
@@ -192,6 +193,57 @@ public final class SpawnPoints {
         // the overworld's point was not asked
         e.setCopyOriginalSpawnPosition(true);
         return true;
+    }
+
+    /**
+     * Makes the player anew in that dimension: at the point kept for it, else at its spawn place. A point of another dimension is neither used nor
+     * taken away.
+     */
+    public static void bringTo(PlayerRespawnPositionEvent e, ServerLevel level, BiFunction<ServerLevel, ServerPlayer, BlockPos> world) {
+        if (!(e.getEntity() instanceof ServerPlayer player) || place(e, level, world)) return;
+        var game = e.getOriginalDimensionTransition();
+        // the overworld: the game asked its point itself
+        if (level == game.newLevel()) return;
+        BlockPos free = world.apply(level, player);
+        if (free == null) free = ground(level, level.getSharedSpawnPos());
+        if (free == null) return;
+        e.setDimensionTransition(new DimensionTransition(level, Vec3.atBottomCenterOf(free), Vec3.ZERO, level.getSharedSpawnAngle(), 0.0F, false,
+                game.postDimensionTransition()));
+        e.setCopyOriginalSpawnPosition(true);
+    }
+
+    /** The nearest place a player can stand at, in that column or one up to 16 blocks away; null where there is no ground, as in a void world. */
+    static BlockPos ground(ServerLevel level, BlockPos near) {
+        for (int ring = 0; ring <= 16; ring += 4) {
+            for (int x = -ring; x <= ring; x += 4) {
+                for (int z = -ring; z <= ring; z += 4) {
+                    if (Math.max(Math.abs(x), Math.abs(z)) != ring) continue;
+                    BlockPos found = column(level, near.offset(x, 0, z));
+                    if (found != null) return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static BlockPos column(ServerLevel level, BlockPos at) {
+        int low = level.getMinBuildHeight() + 1, high = level.getMaxBuildHeight() - 2;
+        int from = Math.max(low, Math.min(high, at.getY()));
+        for (int y = from; y <= high; y++) if (stands(level, at.atY(y))) return at.atY(y);
+        for (int y = from - 1; y >= low; y--) if (stands(level, at.atY(y))) return at.atY(y);
+        return null;
+    }
+
+    /** Two free, dry blocks over a solid one or over water. */
+    private static boolean stands(ServerLevel level, BlockPos pos) {
+        if (!empty(level, pos) || !empty(level, pos.above())) return false;
+        var below = level.getBlockState(pos.below());
+        return !below.getCollisionShape(level, pos.below()).isEmpty() || below.getFluidState().is(net.minecraft.tags.FluidTags.WATER);
+    }
+
+    private static boolean empty(ServerLevel level, BlockPos pos) {
+        var state = level.getBlockState(pos);
+        return state.getFluidState().isEmpty() && state.getCollisionShape(level, pos).isEmpty();
     }
 
     /** {@code EntityPlayer.getBedSpawnLocation}: beside the bed, or at a forced point with room for a player; null else. */

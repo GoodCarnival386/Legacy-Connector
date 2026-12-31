@@ -67,7 +67,7 @@ public final class DimensionHooks1122 {
                 level != null ? level : server.overworld(), LegacySpawn1122::playerSpot);
     }
 
-    /** The old game read the spawn point of the dimension the player is made anew in; true when one is kept for it ({@link org.kylebeep.legacyconnector.core.SpawnPoints}). */
+    /** The old game made a player who died in a mod's dimension anew where its provider says, never asking for a bed elsewhere; true for such a dimension ({@link org.kylebeep.legacyconnector.core.SpawnPoints}). */
     private static boolean ownPoint(PlayerRespawnPositionEvent e, ServerPlayer sp) {
         ServerLevel died = sp.serverLevel();
         if (org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.idOf(died.dimension().location()) == null || !(WorldBridge1122.wrap(died) instanceof WorldServer ws)) return false;
@@ -78,7 +78,9 @@ public final class DimensionHooks1122 {
             int dim = EntityBridge1122.wrap(sp) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP mp ? provider.getRespawnDimension(mp) : 0;
             target = WorldBridge1122.levelOf(died.getServer(), dim);
         }
-        return target != null && org.kylebeep.legacyconnector.core.SpawnPoints.place(e, target, LegacySpawn1122::playerSpot);
+        // no such world: the overworld
+        org.kylebeep.legacyconnector.core.SpawnPoints.bringTo(e, target != null ? target : died.getServer().overworld(), LegacySpawn1122::playerSpot);
+        return true;
     }
 
     /** The number 1.12.2 mods know a dimension by. */

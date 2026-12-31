@@ -100,6 +100,53 @@ class SpawnPointsTest {
         assertFalse(nether.isCanceled());
     }
 
+    private static BlocksLevel level(ResourceKey<Level> dimension, Map<BlockPos, BlockState> blocks) throws ReflectiveOperationException {
+        var level = BlocksLevel.of(blocks).withWorldData();
+        org.kylebeep.legacyconnector.Allocated.set(level, Level.class, "dimension", dimension);
+        return level;
+    }
+
+    private static net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent death(ServerPlayer player, BlocksLevel home) {
+        var bed = new net.minecraft.world.level.portal.DimensionTransition(home, HOME.getBottomCenter(), net.minecraft.world.phys.Vec3.ZERO, 0.0F, 0.0F,
+                net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING);
+        return new net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent(player, bed, false);
+    }
+
+    /** The original asks no bed of another dimension, and takes none away. */
+    @Test
+    void whoDiesThereComesBackThere() throws ReflectiveOperationException {
+        var player = player();
+        player.setRespawnPosition(Level.OVERWORLD, HOME, 0.0F, false, false);
+        var home = level(Level.OVERWORLD, Map.of());
+        var land = level(LAND, Map.of());
+        var event = death(player, home);
+        SpawnPoints.bringTo(event, land, (at, who) -> AWAY);
+        assertEquals(land, event.getDimensionTransition().newLevel());
+        assertEquals(AWAY.getBottomCenter(), event.getDimensionTransition().pos());
+        assertFalse(event.getDimensionTransition().missingRespawnBlock());
+        assertTrue(event.copyOriginalSpawnPosition());
+        // its own point goes before the spawn place
+        SpawnPoints.set(player, LAND, HOME, true);
+        event = death(player, home);
+        SpawnPoints.bringTo(event, land, (at, who) -> AWAY);
+        assertEquals(HOME.getX() + 0.5D, event.getDimensionTransition().pos().x, 1.0E-9D);
+        // the provider names the overworld: the bed at home, as the game found it
+        event = death(player, home);
+        SpawnPoints.bringTo(event, home, (at, who) -> AWAY);
+        assertEquals(HOME.getBottomCenter(), event.getDimensionTransition().pos());
+    }
+
+    @Test
+    void thePlaceIsNeitherRockNorWaterNorTheVoid() throws ReflectiveOperationException {
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        for (int y = 60; y <= 66; y++) blocks.put(new BlockPos(1, y, 1), Blocks.STONE.defaultBlockState());
+        assertEquals(new BlockPos(1, 67, 1), SpawnPoints.ground(level(LAND, blocks), HOME));
+        for (int y = 67; y <= 69; y++) blocks.put(new BlockPos(1, y, 1), Blocks.WATER.defaultBlockState());
+        assertEquals(new BlockPos(1, 70, 1), SpawnPoints.ground(level(LAND, blocks), HOME));
+        assertEquals(new BlockPos(9, 81, 1), SpawnPoints.ground(level(LAND, Map.of(new BlockPos(9, 80, 1), Blocks.STONE.defaultBlockState())), HOME));
+        assertNull(SpawnPoints.ground(level(LAND, Map.of()), HOME));
+    }
+
     @Test
     void aForcedPointNeedsRoomAndAnyOtherABed() throws ReflectiveOperationException {
         Map<BlockPos, BlockState> blocks = new HashMap<>();
