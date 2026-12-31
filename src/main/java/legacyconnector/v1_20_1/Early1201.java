@@ -35,7 +35,7 @@ public final class Early1201 {
     private static Object fluidHolder(Object fluid) {
         try {
             return Declared.publicMethod(fluid.getClass(), "builtInRegistryHolder").invoke(fluid);
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return fluid;
         }
     }
