@@ -198,7 +198,7 @@ for now and the game makes it. 1.12.2's call answers null for such a chunk, as i
 chunks of a dimension at a time (`core/ExplicitLoads`): the game itself would let go of it at once, and a mod that calls every tick would have it read again each time.
 A mod's handler of `FMLServerAboutToStartEvent`, `FMLServerStartingEvent` or `FMLServerStartedEvent` is one explicit action (`LegacySearches.starting`, 1.7.10 and 1.12.2): it runs once, on
 the server thread, before the first tick. Each mod's handler may load 700 chunks, by number and never by a clock, so what one mod loads is not taken from the next; writes are not
-counted. About-to-start comes before the worlds are loaded, there as here. A dedicated server's watchdog runs from the end of the world's loading and takes everything up to the first
+counted. The log names a mod at its hundredth chunk, while it goes on, and says at the end how many there were. About-to-start comes before the worlds are loaded, there as here. A dedicated server's watchdog runs from the end of the world's loading and takes everything up to the first
 tick as one tick, so its time starts anew with each chunk that came (`core/TickClock`). What a chunk's own load event reads meanwhile, and what a thread of the mod reads, is still not
 loaded. Other event handlers are not such an action: LOTR's chunk-unwatch handler, which reads the chunk a flying player leaves behind, stood the server
 still until the watchdog killed it when that read waited for the chunk. With C2ME

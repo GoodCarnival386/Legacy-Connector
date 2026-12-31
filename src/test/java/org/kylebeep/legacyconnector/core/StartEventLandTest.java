@@ -375,6 +375,44 @@ class StartEventLandTest {
         assertEquals(1L, level.getServer().getNextTickTime(), "a command in a tick");
     }
 
+    /** While it goes on, not only afterwards: whoever waits for the server can see which mod makes the land. */
+    @Test
+    void theLogNamesAModThatMakesMuchLand() {
+        var log = (org.apache.logging.log4j.core.Logger) org.apache.logging.log4j.LogManager.getLogger("LegacyConnector/Structures");
+        var before = log.getLevel();
+        var lines = new ArrayList<String>();
+        var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("startland", null, null, false,
+                org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
+            @Override
+            public void append(org.apache.logging.log4j.core.LogEvent event) {
+                String line = event.getMessage().getFormattedMessage();
+                if (line.contains(" uses much land ")) lines.add(line.substring(0, line.indexOf(" loaded or made")));
+            }
+        };
+        appender.start();
+        log.addAppender(appender);
+        log.setLevel(org.apache.logging.log4j.Level.INFO);
+        try {
+            var during = new ArrayList<Integer>();
+            DOES.put("landfirst", e -> {
+                for (int i = 0; i < 50; i++) stone1710(i, 70);
+                for (int i = 0; i < 49; i++) write1710(i, 71);
+                during.add(lines.size());
+                write1710(49, 71);
+                during.add(lines.size());
+                for (int i = 0; i < 150; i++) stone1710(i, 72);
+            });
+            step1710("SERVER_STARTED");
+            assertEquals(250, land.loads.size());
+            assertEquals(List.of(0, 1), during);
+            assertEquals(List.of("landfirsta uses much land nobody had loaded while the server starts: 100 chunks"), lines, "once");
+        } finally {
+            log.removeAppender(appender);
+            log.setLevel(before);
+            appender.stop();
+        }
+    }
+
     @Test
     void aCoremodsContainerReadsFarLandToo() throws Exception {
         stone(60, 60);
