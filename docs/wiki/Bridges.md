@@ -1172,7 +1172,9 @@ start (`NameMappings.aliasRenamedSubtypes`), so stacks saved under it load. A fo
 content holds now, cannot be aliased and is logged as lost. A name in the file belongs to its subtype: another subtype that calls itself the
 same (every tool part of a material does) never takes it, whatever is registered first. Where files of earlier builds give one name to several
 subtypes, it stays with the one that had it on the last start (`names.txt`), the others keep the ids they had then. 1.12.2 subtypes are named
-the same way (`ItemBridge1122.subtypeId`, English name from the generated translations). Two unregistered 1.6.4 blocks or items with the same
+the same way (`ItemBridge1122.subtypeId`, English name from the generated translations). A 1.12.2 block item's subtypes are taken in the order of their
+metadata, not of the mod's list; without a metadata 0 the lowest one has the block's own id, and the name and number it had before lead there
+(`NameMappings.plainSubtype`). Two unregistered 1.6.4 blocks or items with the same
 name get the class name as suffix (`_v2` only when that is taken too).
 
 1.12.2 is not flattened yet: there an `ItemBlock` is one modern item (no per-subtype items), so the flattening would first
