@@ -65,7 +65,7 @@ public class EventBus implements IEventExceptionHandler {
     private static final java.util.concurrent.atomic.AtomicInteger NEXT_ID = new java.util.concurrent.atomic.AtomicInteger();
     // Forge exposes these fields to coremods which install prebuilt IEventListeners.
     private final int busID = NEXT_ID.getAndIncrement();
-    private final java.util.concurrent.ConcurrentHashMap<Object, java.util.ArrayList<IEventListener>> listeners = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.ConcurrentHashMap<Object, java.util.ArrayList<IEventListener>> listeners;
     final ReflectiveEventBus delegate;
     /** Forge's map of the registered objects' mods, by the object (weak on both sides, as there). */
     private final java.util.Map<Object, legacyconnector.v1_12_2.net.minecraftforge.fml.common.ModContainer> listenerOwners =
@@ -80,7 +80,7 @@ public class EventBus implements IEventExceptionHandler {
     }
 
     void mcc$clear() {
-        listeners.clear();
+        ((org.kylebeep.legacyconnector.core.event.ForgeListenersMap<IEventListener>) listeners).reset();
         delegate.clear(null);
     }
 
@@ -91,7 +91,15 @@ public class EventBus implements IEventExceptionHandler {
     public EventBus(String name) {
         delegate = new ReflectiveEventBus(name, ADAPTER);
         delegate.onFailure(this::mcc$failed);
+        listeners = new org.kylebeep.legacyconnector.core.event.ForgeListenersMap<>(delegate, this::mcc$entry);
         BUSES.put(busID, this);
+    }
+
+    /** A handler's entry in {@link #listeners}. */
+    private IEventListener mcc$entry(ReflectiveEventBus.Handled handled) {
+        var view = handled.view();
+        return ASMEventHandler.mcc$of(view.owner(), view.name(), handled.eventType(), mcc$owner(view.owner()), view.invoker(),
+                EventPriority.values()[Math.max(0, Math.min(4, 4 - view.priority()))]);
     }
 
     /** A bus whose listeners' failures go to {@code handler}, then to the poster. */
@@ -149,7 +157,9 @@ public class EventBus implements IEventExceptionHandler {
     }
 
     public void unregister(Object target) {
-        var direct = listeners.remove(target);
+        var map = (org.kylebeep.legacyconnector.core.event.ForgeListenersMap<IEventListener>) listeners;
+        if (map.isTakenOut(target)) return;
+        var direct = map.take(target);
         if (direct != null) direct.forEach(delegate::unregister);
         delegate.unregister(target);
     }

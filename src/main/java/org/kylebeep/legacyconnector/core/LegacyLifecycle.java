@@ -296,7 +296,9 @@ public final class LegacyLifecycle {
         phase(steps(mods), "init", m -> LegacyMods.platform(m.version).init(m));
         eachPlatform("the coremods' init after the mods", p -> p.coreModPhase("initDone"));
         org.kylebeep.legacyconnector.api.internal.AddonHost.enter(org.kylebeep.legacyconnector.api.LegacyPhase.INTER_MOD); // addons send their messages before delivery
+        eachPlatform("the coremods' messages", p -> p.coreModPhase("imc"));
         phase(steps(mods), "imc", m -> LegacyMods.platform(m.version).interMod(m));
+        eachPlatform("the coremods' messages after the mods", p -> p.coreModPhase("imcDone"));
         eachPlatform("the coremods' postInit", p -> p.coreModPhase("postInit"));
         DEFERRED.clear();
         Set<String> called = nativeCalled();
@@ -355,7 +357,9 @@ public final class LegacyLifecycle {
         if (!LOAD_COMPLETE_STARTED.compareAndSet(false, true)) return;
         List<LegacyModRecord> now = new ArrayList<>(LegacyMods.ordered());
         now.removeAll(DEFERRED);
+        eachPlatform("the coremods' loadComplete", p -> p.coreModPhase("loadComplete"));
         phase(steps(now), "loadComplete", m -> LegacyMods.platform(m.version).loadComplete(m));
+        eachPlatform("the coremods' loadComplete after the mods", p -> p.coreModPhase("loadCompleteDone"));
         if (!LegacyMods.isEmpty() || !org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.modIds().isEmpty()) org.kylebeep.legacyconnector.api.internal.AddonHost.enter(org.kylebeep.legacyconnector.api.LegacyPhase.LOAD_COMPLETE);
     }
 

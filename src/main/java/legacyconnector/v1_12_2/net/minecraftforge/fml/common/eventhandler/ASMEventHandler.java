@@ -23,6 +23,8 @@ public class ASMEventHandler implements IEventListener {
     private String readable;
     private java.lang.reflect.Type filter;
     private final EventPriority priority;
+    /** The bus's own handler behind this entry; null for one a mod made. */
+    final java.util.function.Consumer<Object> mcc$handler;
 
     /** What the method itself says, read once per object and handler. */
     private record Info(SubscribeEvent subInfo, String readable, java.lang.reflect.Type filter) {}
@@ -52,10 +54,12 @@ public class ASMEventHandler implements IEventListener {
         this.readable = "ASM: " + target + " " + method.getName() + org.objectweb.asm.Type.getMethodDescriptor(method);
         this.filter = isGeneric ? filterOf(method) : null;
         this.priority = subInfo == null ? EventPriority.NORMAL : subInfo.priority();
+        this.mcc$handler = null;
     }
 
-    private ASMEventHandler(IEventListener handler, Info info, ModContainer owner, EventPriority priority) {
-        this.handler = handler;
+    private ASMEventHandler(java.util.function.Consumer<Object> handler, Info info, ModContainer owner, EventPriority priority) {
+        this.handler = handler::accept;
+        this.mcc$handler = handler;
         this.subInfo = info.subInfo();
         this.filter = info.filter();
         this.owner = owner;
@@ -69,7 +73,8 @@ public class ASMEventHandler implements IEventListener {
      * @param name the declaring class and the method, joined by a dot
      * @param eventType the event whose list is read
      */
-    static ASMEventHandler mcc$of(Object target, String name, Class<?> eventType, ModContainer owner, IEventListener call, EventPriority priority) {
+    static ASMEventHandler mcc$of(Object target, String name, Class<?> eventType, ModContainer owner, java.util.function.Consumer<Object> call,
+            EventPriority priority) {
         Info info = INFOS.computeIfAbsent(target, t -> new ConcurrentHashMap<>())
                 .computeIfAbsent(name + " " + eventType.getName(), k -> read(target, name, eventType));
         return new ASMEventHandler(call, info, owner, priority);

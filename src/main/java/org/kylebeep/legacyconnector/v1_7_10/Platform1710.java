@@ -39,6 +39,8 @@ public final class Platform1710 implements LegacyPlatform {
     }
 
     private static boolean coreModsConstructed;
+    /** The construction event has yet to reach what listens on FML's bus for the base event. */
+    private boolean constructionUnfinished;
 
     @Override
     public void construct(LegacyModRecord mod) throws Exception {
@@ -352,7 +354,20 @@ public final class Platform1710 implements LegacyPlatform {
         return out;
     }
 
-    /** Dispatches a server lifecycle event to every 1.7.10 mod. */
+    /**
+     * One of FML's server steps: the event goes to what listens on FML's bus, the coremods' containers and the mods, and the loader enters the state
+     * afterwards ({@code Loader.serverStarting} and its like: distributeStateMessage, then transition).
+     */
+    public static void dispatchServer(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState state, java.util.function.Supplier<FMLEvent> event) {
+        legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToContainers(event.get());
+        dispatchAll(mod -> event.get());
+        legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToMasterBus(event.get(), true);
+        // the stopped state is left at once
+        legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$setState(state == legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.SERVER_STOPPED
+                ? legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.AVAILABLE : state);
+    }
+
+    /** Dispatches an event to every 1.7.10 mod. */
     public static void dispatchAll(Function<LegacyModRecord, FMLEvent> factory) {
         for (LegacyModRecord mod : LegacyMods.ordered()) {
             if (!LegacyMods.family(mod.version).equals("1.7.10") || mod.instance == null || org.kylebeep.legacyconnector.core.LegacyLifecycle.hasFailed(mod)) continue;
@@ -373,7 +388,10 @@ public final class Platform1710 implements LegacyPlatform {
     @Override
     public java.util.List<? extends org.kylebeep.legacyconnector.core.numbers.SavedNumbers.Lane> savedNumbers() {
         java.util.List<org.kylebeep.legacyconnector.core.numbers.SavedNumbers.Lane> out = new java.util.ArrayList<>();
-        out.add(new org.kylebeep.legacyconnector.v1_7_10.bridge.Numbers1710(event -> dispatchAll(mod -> event)));
+        out.add(new org.kylebeep.legacyconnector.v1_7_10.bridge.Numbers1710(event -> {
+            legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToContainerBuses(event); // the containers are first in FML's mod list
+            dispatchAll(mod -> event);
+        }));
         // the older versions' mods have number tables of their own
         for (String version : legacyconnector.v1_6_4.net.minecraft.util.Ids.versions()) out.add(new org.kylebeep.legacyconnector.v1_7_10.bridge.NumbersIdEra(version));
         return out;
@@ -407,7 +425,16 @@ public final class Platform1710 implements LegacyPlatform {
         }
         // FML entered a state before it posted the state's event: who listens may ask the loader for it
         switch (phase) {
+            case "construct" -> {
+                legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToContainers(new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLConstructionEvent());
+                constructionUnfinished = true;
+            }
             case "preInit" -> {
+                // every mod is constructed: now what listens on FML's bus for the base event hears of it
+                if (constructionUnfinished) {
+                    constructionUnfinished = false;
+                    legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToMasterBus(new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLConstructionEvent(), true);
+                }
                 legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$setState(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.PREINITIALIZATION);
                 legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToContainers(new FMLPreInitializationEvent((LegacyModRecord) null));
             }
@@ -417,7 +444,17 @@ public final class Platform1710 implements LegacyPlatform {
                 legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToContainers(new FMLPostInitializationEvent());
             }
             case "postInitDone" -> legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToMasterBus(new FMLPostInitializationEvent(), true);
-            default -> legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToCoreModBuses(new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLConstructionEvent());
+            case "imc" -> {
+                legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$setState(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.POSTINITIALIZATION);
+                legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postImc();
+            }
+            case "imcDone" -> legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToMasterBus(new FMLInterModComms.IMCEvent(java.util.List.of()), true);
+            case "loadComplete" -> {
+                legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$setState(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.AVAILABLE);
+                legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToContainers(new FMLLoadCompleteEvent());
+            }
+            case "loadCompleteDone" -> legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToMasterBus(new FMLLoadCompleteEvent(), true);
+            default -> { }
         }
         // every mod's init is done: the blocks whose mods gave them an item but never registered them become real now (see registerImplicitDeclared)
         if (phase.equals("postInit")) BlockBridge.registerImplicitDeclared();
