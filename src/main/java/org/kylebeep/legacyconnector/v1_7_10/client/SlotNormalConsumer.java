@@ -2,9 +2,6 @@ package org.kylebeep.legacyconnector.v1_7_10.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 /** Surfaces of a legacy item in a slot: every vertex gets the normal that takes the brightness the old slot lights gave its own ({@link SlotLight}). */
 final class SlotNormalConsumer implements VertexConsumer {
@@ -18,15 +15,21 @@ final class SlotNormalConsumer implements VertexConsumer {
         this(delegate, light, lit, SlotLight.OLD);
     }
 
-    /** In the world: the matrices the draw is under, to give normals GL's length ({@link SlotLight#glNormal}); in a slot null. */
+    /** In the world: the matrices the draw is under, to light it as GL did ({@link GlNormals}); in a slot null. */
     private final PoseStack world;
     private final boolean rescale, normalize;
+    private GlNormals gl;
 
     SlotNormalConsumer(VertexConsumer delegate, SlotLight light, boolean lit, SlotLight.Lights old) {
         this(delegate, light, lit, old, null, false, false);
     }
 
-    SlotNormalConsumer(VertexConsumer delegate, SlotLight light, boolean lit, SlotLight.Lights old, PoseStack world, boolean rescale, boolean normalize) {
+    /** A lit draw in the world. */
+    SlotNormalConsumer(VertexConsumer delegate, SlotLight light, SlotLight.Lights old, PoseStack world, boolean rescale, boolean normalize) {
+        this(delegate, light, true, old, world, rescale, normalize);
+    }
+
+    private SlotNormalConsumer(VertexConsumer delegate, SlotLight light, boolean lit, SlotLight.Lights old, PoseStack world, boolean rescale, boolean normalize) {
         this.world = world;
         this.rescale = rescale;
         this.normalize = normalize;
@@ -71,10 +74,9 @@ final class SlotNormalConsumer implements VertexConsumer {
         if (!lit) light.unlit(delegate);
         else if (world == null) light.lit(delegate, old, x, y, z);
         else {
-            // the game's normal is already turned, at a length of its own: back to the model's, then GL's way
-            Matrix4f pose = world.last().pose();
-            Vector3f model = pose.get3x3(new Matrix3f()).transpose().transform(new Vector3f(x, y, z)).normalize();
-            light.litByGl(delegate, old, SlotLight.glNormal(pose, rescale, normalize, model));
+            PoseStack.Pose pose = world.last(); // the caller may go on turning it between two boxes
+            if (gl == null || !gl.fits(pose, old, rescale, normalize)) gl = GlNormals.of(pose, old, rescale, normalize);
+            light.put(delegate, gl.brightness(x, y, z));
         }
         return this;
     }

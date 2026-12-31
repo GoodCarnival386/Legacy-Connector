@@ -6,7 +6,6 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.kylebeep.legacyconnector.api.LegacyVersion;
@@ -50,18 +49,6 @@ public final class SlotLight {
             if (overflowing != null && overflowing.dot(x, y, z) > 0.999F * len) return SlotLight.brightness(a, b, litBy.x, litBy.y, litBy.z);
             return SlotLight.brightness(a, b, x / len, y / len, z / len);
         }
-    }
-
-    /**
-     * The normal GL fixed function lit by: the inverse transpose of the matrix, its length kept unless GL_NORMALIZE or GL_RESCALE_NORMAL was on. A
-     * matrix flattened along z (a slot icon on a block's face) makes it long, and the faces go to full or ambient light.
-     */
-    static Vector3f glNormal(Matrix4f pose, boolean rescale, boolean normalize, Vector3f n) {
-        Matrix3f m = pose.normal(new Matrix3f());
-        Vector3f out = m.transform(n, new Vector3f());
-        if (normalize) out.normalize();
-        else if (rescale) out.div(m.getColumn(2, new Vector3f()).length());
-        return out.isFinite() ? out : new Vector3f(n);
     }
 
     /** The lights of slots from 1.0 to 1.14.4, and Beta 1.7.3's (GuiContainer and GuiIngame: {@code glRotatef(120, 1, 0, 0)} before RenderHelper's). */
@@ -112,6 +99,19 @@ public final class SlotLight {
         return new SlotLight(sum, side.normalize(), cos);
     }
 
+    /** The world's lights as RenderHelper set them: where the shader has them in the world, except in a dimension with light from below. */
+    static final Lights WORLD = new Lights(LEVEL0, LEVEL1);
+
+    /** The lights the shader has in the world now, also those of a dimension lit from below too (one light opposite the other). */
+    static SlotLight inWorld() {
+        SlotLight now = current();
+        if (now != null) return now;
+        Vector3f[] shader = RenderSystem.shaderLightDirections;
+        if (shader == null || shader.length < 2 || shader[0] == null || shader[1] == null || new Vector3f(shader[0]).add(shader[1]).lengthSquared() > 1.0E-6F) return null;
+        Vector3f a = new Vector3f(shader[0]).normalize();
+        return new SlotLight(a, new Vector3f(a).orthogonalize(a), 0.5F); // one of the two lights a surface at a time
+    }
+
     /** The brightness 1.7.10 to 1.14.4 gave a surface in a slot, for its normal in the slot's space (y down, z to the viewer). */
     static float legacyBrightness(float x, float y, float z) {
         return OLD.brightness(x, y, z);
@@ -140,11 +140,6 @@ public final class SlotLight {
 
     void lit(VertexConsumer vertex, Lights old, float x, float y, float z) {
         put(vertex, old.brightness(x, y, z));
-    }
-
-    /** A lit surface by the normal as GL had it ({@link #glNormal}), whatever its length. */
-    void litByGl(VertexConsumer vertex, Lights old, Vector3f n) {
-        put(vertex, brightness(old.a, old.b, n.x, n.y, n.z));
     }
 
     // ------------------------------------------------------------------ the item being drawn

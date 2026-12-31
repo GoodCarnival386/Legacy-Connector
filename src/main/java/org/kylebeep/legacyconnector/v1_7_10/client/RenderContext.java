@@ -210,14 +210,18 @@ public final class RenderContext {
         boolean lighting = true;
         /** GL_RESCALE_NORMAL, and a glNormal shorter than one set while it is on (x, y, z, length 0..1), else null: see {@link #currentNormal}. */
         boolean rescaleNormal;
+        /** A slot icon is being drawn in the world ({@link #guiItemInWorld}). */
+        boolean guiItemInWorld;
         float[] shortNormal;
         /** GL_NORMALIZE. */
         boolean normalizeNormals;
+        /** The last matrix a corner was lit under by {@link #placedLights}, kept for the next corner. */
+        GlNormals glNormals;
         /** Legacy code set the GUI lights while drawing in the world (a slot icon on a block's face): {@link #oldLights} holds them. */
         boolean worldGuiLights;
         /** In a slot: the lights it is drawn with (see {@link #beginSlotItem}), else null. */
         SlotLight slotLight;
-        /** The old lights as RenderHelper set them under a matrix of the item or screen being drawn; null: those of the item's slot. */
+        /** The old lights as RenderHelper set them under a matrix of the item or screen being drawn; null: those of the item's slot, in the world the level's. */
         SlotLight.Lights oldLights;
         /** Legacy code switched GL lighting on or off in this screen; until then the flag says nothing (screens began with it off). */
         boolean guiLighting;
@@ -1759,24 +1763,31 @@ public final class RenderContext {
 
     /** The lights the shader has where the old game had others: in slots, and in screens whose code set the lighting; else null. */
     private static SlotLight shaderLight(State s) {
-        if (gui(s) == null) return s.slotLight != null || !inWorldGuiLights(s) ? s.slotLight : SlotLight.current();
+        return shaderLight(s, placedLights(s));
+    }
+
+    private static SlotLight shaderLight(State s, SlotLight.Lights placed) {
+        if (gui(s) == null) return s.slotLight != null || placed == null ? s.slotLight : SlotLight.inWorld();
         return s.guiLighting && RenderSystem.isOnRenderThread() ? SlotLight.current() : null;
     }
 
-    /** Lit surfaces of a world draw take the GUI lights legacy code set, not the level's. */
-    private static boolean inWorldGuiLights(State s) {
-        return s.worldGuiLights && s.lighting && s.capture == null && gui(s) == null && s.slotLight == null;
+    /**
+     * The lights a lit surface of a world draw takes as GL gave them ({@link GlNormals}), not as the level's shader does: the GUI lights legacy code set, under
+     * any matrix; and for a slot icon under a flattened matrix those the mod set there, else the level's. Null for all other draws.
+     */
+    private static SlotLight.Lights placedLights(State s) {
+        if (!s.lighting || !s.worldGuiLights && !s.guiItemInWorld || s.capture != null || gui(s) != null || s.slotLight != null) return null;
+        if (s.worldGuiLights) return oldLights(s);
+        PoseStack p = pose(s);
+        if (p == null || !GlNormals.stretched(p.last())) return null;
+        return s.oldLights != null ? s.oldLights : SlotLight.WORLD;
     }
 
-    /** Whether legacy code has the GUI lights on in the world. */
-    public static boolean worldGuiLights() {
-        return st().worldGuiLights;
-    }
-
-    /** In the world under GUI lights, GL lit by normals of the matrix's own length: the consumer works them out from the matrix. */
+    /** In the world under {@link #placedLights} GL lit by normals of the matrix's own length: the consumer works them out from the matrix. */
     private static VertexConsumer slotNormals(State s, VertexConsumer buffer, SlotLight slot) {
-        return new SlotNormalConsumer(buffer, slot, s.lighting, oldLights(s), inWorldGuiLights(s) ? s.frames.peek().pose : null,
-                s.rescaleNormal, s.normalizeNormals);
+        SlotLight.Lights placed = placedLights(s);
+        return placed == null ? new SlotNormalConsumer(buffer, slot, s.lighting, oldLights(s))
+                : new SlotNormalConsumer(buffer, slot, placed, pose(s), s.rescaleNormal, s.normalizeNormals);
     }
 
     /**
@@ -1791,6 +1802,18 @@ public final class RenderContext {
         SlotLight slot = shaderLight(s);
         if (slot != null) return slotNormals(s, buffer, slot);
         return s.lighting || gui(s) != null ? buffer : new UnlitNormalConsumer(buffer, unlitNormal(s));
+    }
+
+    /** Draws a slot icon with the world's renderer ({@code RenderItem.renderItemIntoGUI} outside a screen): under a flattened matrix it is lit as GL lit it. */
+    public static void guiItemInWorld(Runnable item) {
+        State s = st();
+        boolean before = s.guiItemInWorld;
+        s.guiItemInWorld = true;
+        try {
+            item.run();
+        } finally {
+            s.guiItemInWorld = before;
+        }
     }
 
     /** {@link #buffers} through {@link #legacyLit}. */
@@ -1822,11 +1845,12 @@ public final class RenderContext {
         setLighting(true);
         State s = st();
         s.smooth = false; // the original ends with glShadeModel(GL_FLAT)
-        boolean world = gui(s) == null && s.slotLight == null;
         PoseStack p = pose(s);
-        s.worldGuiLights = world && slotLights && p != null;
-        if (world && !s.worldGuiLights) {
-            s.oldLights = null;
+        if (gui(s) == null && s.slotLight == null) {
+            s.worldGuiLights = slotLights && p != null;
+            // the standard lights are the level's own, but under a flattened matrix a mod puts them where they suit the icon it draws next
+            s.oldLights = p == null ? null : slotLights ? SlotLight.Lights.underGui(p.last().pose())
+                    : GlNormals.stretched(p.last()) ? SlotLight.Lights.under(p.last().pose()) : null;
             return;
         }
         if (p == null) return;
@@ -2730,7 +2754,8 @@ public final class RenderContext {
     private static void emitCorner(State s, VertexConsumer buffer, PoseStack.Pose last, boolean entity, int overlay, double[] x, float nx, float ny, float nz) {
         int argb = (int) (s.flat ? s.flatColor : color(s, x));
         // the sky types have the entity format but no light: nothing was cut off that the colour would have to make up for
-        if (entity && s.lighting && !inSky(s) && LitTint.tinted(argb) && gui(s) == null && s.slotLight == null && !s.worldGuiLights) {
+        SlotLight.Lights placed = entity ? placedLights(s) : null;
+        if (entity && s.lighting && !inSky(s) && LitTint.tinted(argb) && gui(s) == null && s.slotLight == null && !s.worldGuiLights && placed == null) {
             org.joml.Vector3f[] lights = tintLights(s);
             if (lights != null) {
                 org.joml.Vector3f n = last.transformNormal(nx, ny, nz, new org.joml.Vector3f());
@@ -2747,13 +2772,15 @@ public final class RenderContext {
             // In a slot the item lights (flat or 3D) are neither the world's nor 1.7.10's: SlotLight finds the normal that takes the old
             // brightness, full for an unlit draw (straight up it took only the ambient light: Reika's sprite-sheet items at 40 %).
             // Lit without a normal of its own: GL's current normal, facing the viewer (0.84; ChromatiCraft's info fragments).
-            SlotLight slot = shaderLight(s);
+            SlotLight slot = shaderLight(s, placed);
             if (slot != null) {
                 if (!s.lighting) slot.unlit(vc);
-                else if (inWorldGuiLights(s)) {
+                else if (placed != null) {
+                    if (s.glNormals == null || !s.glNormals.fits(last, placed, s.rescaleNormal, s.normalizeNormals)) {
+                        s.glNormals = GlNormals.of(last, placed, s.rescaleNormal, s.normalizeNormals);
+                    }
                     // without a normal of its own: GL's current normal at its start, (0, 0, 1)
-                    org.joml.Vector3f n = s.noOwnNormal ? new org.joml.Vector3f(0.0F, 0.0F, 1.0F) : new org.joml.Vector3f(nx, ny, nz);
-                    slot.litByGl(vc, oldLights(s), SlotLight.glNormal(last.pose(), s.rescaleNormal, s.normalizeNormals, n));
+                    slot.put(vc, s.noOwnNormal ? s.glNormals.ofModel(0.0F, 0.0F, 1.0F) : s.glNormals.ofModel(nx, ny, nz));
                 }
                 else if (s.noOwnNormal) slot.lit(vc, oldLights(s), 0.0F, 0.0F, 1.0F);
                 else {
@@ -3278,7 +3305,7 @@ public final class RenderContext {
         Frame f = s.frames.peek();
         int no = f == null ? 1 : f.gui != null ? 2 : f.buffers == null || s.armorGlint != null ? 3 : s.capture != null ? 4 : s.projection != null ? 5
                 : s.textureMatrix != null && !projected(s) ? 6 : s.texGenMask != 0 && !projected(s) || s.lineStipple || s.logic ? 7 : s.bounds != null ? 8 : s.matrixMode != GL_MODELVIEW ? 9
-                : s.activeUnit != 0 ? 10 : s.immediate.isDrawing() ? 11 : !s.itemBrightness.isEmpty() || s.slotLight != null || s.worldGuiLights ? 12 : s.frames.size() > 4 ? 13
+                : s.activeUnit != 0 ? 10 : s.immediate.isDrawing() ? 11 : !s.itemBrightness.isEmpty() || s.slotLight != null || s.worldGuiLights || s.guiItemInWorld && f.pose != null && GlNormals.stretched(f.pose.last()) ? 12 : s.frames.size() > 4 ? 13
                 : IrisState.compatShadowPass() ? 14 : 0;
         if (no != 0) {
             NOT_ELIGIBLE[no]++;
