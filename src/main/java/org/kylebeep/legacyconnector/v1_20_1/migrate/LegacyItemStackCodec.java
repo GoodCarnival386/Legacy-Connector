@@ -11,10 +11,8 @@ import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.RegistryOps;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import org.kylebeep.legacyconnector.core.host.HostRegistries;
 
 /**
  * 1.20.1's {@code ItemStack.CODEC} as a translated mod reads it ({@code mc-fields.tsv}). It named its fields {@code id}, {@code Count} and an optional
@@ -23,27 +21,24 @@ import org.kylebeep.legacyconnector.core.host.HostRegistries;
  * <p>
  * Reading takes both forms (the old one when the map has {@code Count} or {@code tag}). Writing gives the old one, which the mod may look into; a stack with
  * something the old form has no place for (a newer mod's component) gets 1.21.1's {@code components} beside it, and is read from them with the old
- * {@code Count} and {@code tag} as they are then. An empty stack is allowed both ways, as 1.20.1 allowed air.
+ * {@code Count} and {@code tag} as they are then. An empty stack is allowed both ways, as 1.20.1 allowed air. An item
+ * that was never registered is an error to write, as it was: under the name of air it would replace what the mod had saved before.
  */
 public final class LegacyItemStackCodec {
     private LegacyItemStackCodec() {}
 
     /** Built on first use: a mod may read the codec while mixins are still being prepared, and this class must not load the registries then. */
     private static final class Codecs {
-        /** An item by the id it was saved under, which the game may have renamed since. */
-        private static final Codec<Item> ITEM = ResourceLocation.CODEC.comapFlatMap(id -> HostRegistries.has(BuiltInRegistries.ITEM, id)
-                ? DataResult.success(HostRegistries.get(BuiltInRegistries.ITEM, id)) : DataResult.error(() -> "Unknown item " + id), BuiltInRegistries.ITEM::getKey);
-
         /** The 1.20.1 record: {@code {id, Count, tag?}}. */
         private static final Decoder<ItemStack> OLD = RecordCodecBuilder.<ItemStack>create(i -> i.group(
-                ITEM.fieldOf("id").forGetter(ItemStack::getItem),
+                BuiltInRegistries.ITEM.byNameCodec().fieldOf("id").forGetter(ItemStack::getItem),
                 Codec.INT.optionalFieldOf("Count", 1).forGetter(ItemStack::getCount),
                 CompoundTag.CODEC.optionalFieldOf("tag").forGetter(s -> Optional.ofNullable(ItemStackNbt.getTag(s)))
         ).apply(i, LegacyItemStackCodec::stack));
 
         /** As 1.20.1 wrote it: {@code Count} always. */
         private static final Codec<ItemStack> WRITTEN = RecordCodecBuilder.create(i -> i.group(
-                ITEM.fieldOf("id").forGetter(ItemStack::getItem),
+                BuiltInRegistries.ITEM.byNameCodec().fieldOf("id").forGetter(ItemStack::getItem),
                 Codec.INT.fieldOf("Count").forGetter(ItemStack::getCount),
                 CompoundTag.CODEC.optionalFieldOf("tag").forGetter(LegacyItemStackCodec::tag)
         ).apply(i, LegacyItemStackCodec::stack));
@@ -51,6 +46,9 @@ public final class LegacyItemStackCodec {
         private static final Codec<ItemStack> CODEC = Codec.of(new Encoder<>() {
             @Override
             public <T> DataResult<T> encode(ItemStack stack, DynamicOps<T> ops, T prefix) {
+                // only here: the game saves chunks, memories and villagers by the registries' own codec, where one error would cost all the rest
+                if (!stack.isEmpty() && BuiltInRegistries.ITEM.getResourceKey(stack.getItem()).isEmpty())
+                    return DataResult.error(() -> "Unregistered item " + stack.getItem().getClass().getName());
                 DataResult<T> old = WRITTEN.encode(stack, ops, prefix);
                 if (stack.isEmpty() || ItemStack.isSameItemSameComponents(stack, stack(stack.getItem(), 1, tag(stack)))) return old;
                 DynamicOps<T> today = withRegistries(ops);

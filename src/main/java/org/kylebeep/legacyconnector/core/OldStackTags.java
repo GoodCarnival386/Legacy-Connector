@@ -46,7 +46,9 @@ public final class OldStackTags {
             var read = org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.readLegacyNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(tag.copy()));
             return read == null ? null : read.mcc$modern();
         }
-        if (tag.contains("Damage")) return !own.equals("1.12.2") && tag.contains(Stacks1122.COMPONENTS) ? of1122(tag) : null;
+        // beside the tag for a mod's item, in it for one of the game's; with a number for a name it is what a mod of 1.7.10 wrote itself
+        boolean marked = tag.contains(Stacks1122.COMPONENTS) || tag.contains("id", Tag.TAG_STRING) && tag.getCompound("tag").contains(Stacks1122.COMPONENTS);
+        if (tag.contains("Damage")) return !own.equals("1.12.2") && marked ? of1122(tag) : null;
         if (own.equals("1.20.1") || !tag.contains("count") && !tag.contains("components")) return null;
         return org.kylebeep.legacyconnector.v1_20_1.migrate.ItemStackNbt.of(tag);
     }
