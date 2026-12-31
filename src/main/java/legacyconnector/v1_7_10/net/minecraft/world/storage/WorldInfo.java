@@ -86,7 +86,7 @@ public class WorldInfo {
     }
 
     private Level level() {
-        return world == null ? null : world.mcc$levelObject();
+        return world == null ? null : world.mcc$homeLevel();
     }
 
     /** The info of a server's other dimension: 1.7.10's DerivedWorldInfo, whose setters do nothing (one server has one spawn, game type and world type). */
@@ -185,7 +185,7 @@ public class WorldInfo {
 
     private void weather(java.util.function.Consumer<net.minecraft.server.level.ServerLevel> change) {
         Level level = level();
-        if (level instanceof net.minecraft.server.level.ServerLevel server) change.accept(server);
+        if (level instanceof net.minecraft.server.level.ServerLevel server && !org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.late(server, () -> change.accept(server))) change.accept(server);
     }
 
     /**

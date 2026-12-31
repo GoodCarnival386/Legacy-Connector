@@ -476,6 +476,7 @@ public abstract class EntityLivingBase extends Entity {
 
 
     public void setHealth(float health) {
+        org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, e -> ((EntityLivingBase) e).setHealth(health));
         if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superSetHealth(health);
         else if (mcc$entity != null) mcc$living().setHealth(health);
     }
@@ -505,6 +506,7 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public void heal(float amount) {
+        org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, e -> ((EntityLivingBase) e).heal(amount));
         if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superHeal(amount);
         else if (mcc$entity != null) mcc$living().heal(amount);
     }
@@ -743,10 +745,12 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public void removePotionEffect(int potionId) {
+        org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, e -> ((EntityLivingBase) e).removePotionEffect(potionId));
         if (mcc$entity != null) org.kylebeep.legacyconnector.v1_7_10.bridge.PotionBridge.remove(mcc$living(), potionId);
     }
 
     public void clearActivePotions() {
+        org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, e -> ((EntityLivingBase) e).clearActivePotions());
         if (mcc$entity != null) mcc$living().removeAllEffects();
     }
 
@@ -756,6 +760,7 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public void addPotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect effect) {
+        org.kylebeep.legacyconnector.v1_6_4.bridge.OneWorld125.change(this, e -> ((EntityLivingBase) e).addPotionEffect(effect));
         if (mcc$entity != null && effect != null) mcc$living().addEffect(effect.mcc$modern());
     }
 
