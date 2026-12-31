@@ -10,7 +10,6 @@ import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult;
 import legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d;
-import legacyconnector.v1_12_2.net.minecraft.world.World;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -24,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122;
 import testmod1122.OwnTrace1122;
 
 /** 1.12.2's {@code World.rayTraceBlocks} went on to the next cell where a block's {@code collisionRayTrace} answered null, and gave back the first answer as it was. */
@@ -52,7 +52,7 @@ class OwnTrace1122Test {
     private static RayTraceResult trace(double from, double to, boolean onlyBoxes) throws ReflectiveOperationException {
         var level = BlocksLevel.of(Map.of(new BlockPos(3, 70, 5), state(oneWay), new BlockPos(3, 70, 7), state(wall), new BlockPos(3, 70, 3), state(wall)))
                 .withWorldData().withServer();
-        return World.mcc$wrap(level).rayTraceBlocks(new Vec3d(3.5, 70.5, from), new Vec3d(3.5, 70.5, to), false, onlyBoxes, false);
+        return WorldBridge1122.wrap((net.minecraft.world.level.Level) level).rayTraceBlocks(new Vec3d(3.5, 70.5, from), new Vec3d(3.5, 70.5, to), false, onlyBoxes, false);
     }
 
     @Test

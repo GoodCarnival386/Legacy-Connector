@@ -4060,6 +4060,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return new legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult(at, side, pos);
     }
 
+    /** Not read any more (RayContext1122 keeps its own state). It stays because the build widens it, so mods can link to it. */
+    private static final ThreadLocal<Boolean> OWN_RAY_TRACE = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
     /** The server's loot tables (one manager for all worlds, as in 1.12); null on a client or detached world. */
     public legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableManager getLootTableManager() {
         return mcc$full() == null || mcc$full().getServer() == null ? null

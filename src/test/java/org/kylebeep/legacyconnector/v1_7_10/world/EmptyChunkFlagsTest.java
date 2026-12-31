@@ -27,7 +27,7 @@ class EmptyChunkFlagsTest {
 
     @Test
     void nothingIsPopulatedIn1122() throws ReflectiveOperationException {
-        var world = legacyconnector.v1_12_2.net.minecraft.world.World.mcc$wrap(BlocksLevel.of(Map.of()).withWorldData().withServer());
+        var world = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap((net.minecraft.world.level.Level) BlocksLevel.of(Map.of()).withWorldData().withServer());
         var chunk = new legacyconnector.v1_12_2.net.minecraft.world.chunk.EmptyChunk(world, 2, 3);
         assertTrue(chunk.isEmpty());
         assertFalse(chunk.isTerrainPopulated());
