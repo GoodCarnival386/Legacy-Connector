@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.v1_12_2.bridge;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -12,11 +13,16 @@ import java.util.function.LongSupplier;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.IWorldGenerator;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.GenRegionForTests;
@@ -24,9 +30,19 @@ import testmod1122.Seeded1122;
 
 /** Forge's GameRegistry.generateWorld starts every chunk from World.getSeed(), which asks the dimension's provider: not from the level's seed. */
 class DimensionSeed1122Test {
+    @TempDir
+    static Path saves;
+    private static LevelStorageSource.LevelStorageAccess access;
+
     @BeforeAll
-    static void boot() {
+    static void boot() throws Exception {
         GameForTests.boot();
+        access = LevelStorageSource.createDefault(saves).createAccess("a");
+    }
+
+    @AfterAll
+    static void close() throws Exception {
+        access.close();
     }
 
     private List<IWorldGenerator> before;
@@ -44,7 +60,9 @@ class DimensionSeed1122Test {
         before = List.copyOf(generators());
         generators().clear();
         GameRegistry.registerWorldGenerator(generator, 0);
-        region = GenRegionForTests.empty().in(BlocksLevel.of(Map.of()).withServer().withWorldData());
+        var level = BlocksLevel.of(Map.of()).withServer().withWorldData();
+        Allocated.set(level.getServer(), MinecraftServer.class, "storageSource", access); // the generators get the chunk provider, which has a folder
+        region = GenRegionForTests.empty().in(level);
         // the layer tells a mod's class from its own by the package
         World.mcc$set$provider(WorldBridge1122.wrap(region.getLevel()), new Seeded1122(() -> seed.getAsLong()));
     }

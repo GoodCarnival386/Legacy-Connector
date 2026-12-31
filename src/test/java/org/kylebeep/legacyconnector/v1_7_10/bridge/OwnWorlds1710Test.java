@@ -111,7 +111,7 @@ class OwnWorlds1710Test {
         chest.setInventorySlotContents(3, new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(Blocks.stone, 5));
         assertSame(chest, world.getTileEntity(1, 5, 1));
         assertSame(world, chest.getWorldObj());
-        assertEquals(5, ((legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest) world.getTileEntity(1, 5, 1)).getStackInSlot(3).stackSize);
+        assertEquals(5, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$get$stackSize(chest.getStackInSlot(3)));
         world.setBlock(2, 5, 1, Blocks.mob_spawner, 0, 2);
         assertNotNull(world.getTileEntity(2, 5, 1));
         assertNull(world.getTileEntity(3, 5, 1));
