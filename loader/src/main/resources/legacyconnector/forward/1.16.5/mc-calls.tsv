@@ -3241,3 +3241,7 @@ org/lwjgl/opengl/GL45	glVertexAttribPointer	(IIIZIJ)V	org/kylebeep/legacyconnect
 org/lwjgl/opengl/GL46	glEnableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glEnableVertexAttribArray	-
 org/lwjgl/opengl/GL46	glDisableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glDisableVertexAttribArray	-
 org/lwjgl/opengl/GL46	glVertexAttribPointer	(IIIZIJ)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glVertexAttribPointer	-
+# 1.16.5 had no category MOUNTAIN (1.18 took its peaks and meadows out of EXTREME_HILLS)
+net/minecraft/world/level/biome/Biome	getBiomeCategory	()Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;	org/kylebeep/legacyconnector/v1_16_5/world/BiomeMembers1165	categoryOf1165	(Lnet/minecraft/world/level/biome/Biome;)Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;
+net/minecraft/world/level/biome/Biome	$get$biomeCategory	()Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;	org/kylebeep/legacyconnector/v1_16_5/world/BiomeMembers1165	categoryOf1165	(Lnet/minecraft/world/level/biome/Biome;)Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;
+org/kylebeep/legacyconnector/v1_18_2/world/BiomeLoading1182	getCategory	()Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;	org/kylebeep/legacyconnector/v1_16_5/world/BiomeMembers1165	loadingCategory1165	(Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeLoading1182;)Lorg/kylebeep/legacyconnector/v1_18_2/world/BiomeCategory1182;
