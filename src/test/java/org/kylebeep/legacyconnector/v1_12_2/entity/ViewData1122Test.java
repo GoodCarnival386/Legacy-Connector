@@ -58,7 +58,7 @@ class ViewData1122Test {
     void theEntityHearsOfEachValueTakenOver() throws ReflectiveOperationException {
         var heard = new java.util.ArrayList<Object>();
         var old = EntityBridge1122.wrap(cow());
-        var next = new EntityCow(null) {
+        var next = new EntityCow((legacyconnector.v1_12_2.net.minecraft.world.World) null) {
             @Override
             public void notifyDataManagerChange(legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter<?> changed) {
                 heard.add(changed);
