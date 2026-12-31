@@ -61,7 +61,6 @@ public final class Mc1201Migration {
         int fields;
         int bridges;
         int providerCalls;
-        int selectionListPositionCalls;
         int widgetNarrationOverrides;
         /** Classes (names in this jar) generated as the 1.20.1-shaped {@code ItemPredicate} base of the jar's subclasses of it. */
         final java.util.Set<String> itemPredicateStandIns = new java.util.TreeSet<>();
@@ -72,7 +71,7 @@ public final class Mc1201Migration {
         final java.util.List<MethodNode> trampolines = new java.util.ArrayList<>();
 
         int total() {
-            return calls + constructors + fields + bridges + providerCalls + selectionListPositionCalls
+            return calls + constructors + fields + bridges + providerCalls
                     + widgetNarrationOverrides;
         }
 
@@ -82,7 +81,6 @@ public final class Mc1201Migration {
             fields += o.fields;
             bridges += o.bridges;
             providerCalls += o.providerCalls;
-            selectionListPositionCalls += o.selectionListPositionCalls;
             widgetNarrationOverrides += o.widgetNarrationOverrides;
             itemPredicateStandIns.addAll(o.itemPredicateStandIns);
             recordStandIns.putAll(o.recordStandIns);
@@ -91,7 +89,6 @@ public final class Mc1201Migration {
         @Override
         public String toString() {
             return calls + " call(s) redirected to helpers, "
-                    + selectionListPositionCalls + " selection-list position call(s) renamed to setX, "
                     + widgetNarrationOverrides + " AbstractWidget narration override(s) renamed to updateWidgetNarration, "
                     + constructors + " constructor(s) made factory calls, "
                     + fields + " static field read(s) converted, "
@@ -1396,33 +1393,6 @@ public final class Mc1201Migration {
 
     // ------------------------------------------------------------------ calls and fields
 
-    private static final String ABSTRACT_SELECTION_LIST =
-            "net/minecraft/client/gui/components/AbstractSelectionList";
-    private static final String OBJECT_SELECTION_LIST =
-            "net/minecraft/client/gui/components/ObjectSelectionList";
-
-    /**
-     * Minecraft 1.20.1's AbstractSelectionList.setLeftPos(int) only moved the
-     * widget's left edge. In 1.21.1 the list inherits AbstractWidget.setX(int),
-     * with width and row bounds derived from the widget geometry. Redirect
-     * calls on any known selection-list subclass to that equivalent setter.
-     */
-    private static boolean rewriteSelectionListPosition(MethodInsnNode call, Mc1201Hierarchy hierarchy) {
-        if ((call.getOpcode() != Opcodes.INVOKEVIRTUAL && call.getOpcode() != Opcodes.INVOKEINTERFACE)
-                || !"setLeftPos".equals(call.name)
-                || !"(I)V".equals(call.desc)) {
-            return false;
-        }
-        if (!hierarchy.isSubclassOf(call.owner, ABSTRACT_SELECTION_LIST)
-                && !hierarchy.isSubclassOf(call.owner, OBJECT_SELECTION_LIST)) {
-            return false;
-        }
-        // a list with a setLeftPos of its own (a grid that moves its buttons along) keeps the call; its super call has its own row
-        if (hierarchy.declaredIn(call.owner, call.name, call.desc) == Origin.MOD) return false;
-        call.name = "setX";
-        return true;
-    }
-
     private static AbstractInsnNode nextOpcode(AbstractInsnNode instruction) {
         AbstractInsnNode next = instruction.getNext();
         while (next != null && next.getOpcode() < 0) next = next.getNext();
@@ -1536,9 +1506,6 @@ public final class Mc1201Migration {
                 c.calls++;
             } else if (in instanceof MethodInsnNode call) {
                 if (sizesEquipmentSlotSwitchTable(m, call)) continue;
-                if (rewriteSelectionListPosition(call, h)) {
-                    c.selectionListPositionCalls++;
-                }
                 if (!call.name.equals("<init>")
                         && (h.isMinecraft(call.owner)
                                 || (h.isMod(call.owner) && h.declaredIn(call.owner, call.name, call.desc) != Origin.MOD))) {
