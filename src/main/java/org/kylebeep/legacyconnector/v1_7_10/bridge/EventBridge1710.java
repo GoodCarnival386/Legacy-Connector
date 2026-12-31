@@ -1694,10 +1694,10 @@ public final class EventBridge1710 {
             if (legacy != null) postInWorld(legacy, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at, shift);
         });
         gameBus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Pre e) -> {
-            if (wants(fml(), TickEvent.ClientTickEvent.class)) fml().post(new TickEvent.ClientTickEvent(TickEvent.Phase.START));
+            if (wants(fml(), TickEvent.ClientTickEvent.class)) org.kylebeep.legacyconnector.v1_7_10.client.TickDrawing.during(() -> fml().post(new TickEvent.ClientTickEvent(TickEvent.Phase.START)));
         });
         gameBus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> {
-            if (wants(fml(), TickEvent.ClientTickEvent.class)) fml().post(new TickEvent.ClientTickEvent(TickEvent.Phase.END));
+            if (wants(fml(), TickEvent.ClientTickEvent.class)) org.kylebeep.legacyconnector.v1_7_10.client.TickDrawing.during(() -> fml().post(new TickEvent.ClientTickEvent(TickEvent.Phase.END)));
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> {
             if (!wants(forge(), ItemTooltipEvent.class) || e.getItemStack().isEmpty()) return;
