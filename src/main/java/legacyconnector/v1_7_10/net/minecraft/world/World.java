@@ -3091,9 +3091,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             var level = lvl();
             net.minecraft.world.level.chunk.ChunkAccess chunk;
             if (level instanceof net.minecraft.server.level.WorldGenRegion region) {
-                // only the centre chunk is safe to read; its biomes are the same at every height as long as it is being made
-                if (region.getCenter().x != x >> 4 || region.getCenter().z != z >> 4) return null;
-                return region.getChunk(x >> 4, z >> 4).getNoiseBiome(x >> 2, region.getSeaLevel() >> 2, z >> 2);
+                // the chunks its step may read (a population asks for the next one's); the biomes are the same at every height as long as a chunk is being made
+                if (!org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)) return null;
+                chunk = region.getChunk(x >> 4, z >> 4);
+                if (!chunk.getHighestGeneratedStatus().isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.BIOMES)) return null; // far ones have none yet
+                return chunk.getNoiseBiome(x >> 2, region.getSeaLevel() >> 2, z >> 2);
             }
             if (level == null || level instanceof ServerLevel sl && !sl.getServer().isSameThread()) return null;
             chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
