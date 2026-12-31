@@ -176,7 +176,8 @@ ran and notes ScalableLux, whose lighting runs no legacy code):
 that needed, for any mod that does the same:
 
 - The layer's work around a step runs once and on the worker that makes the step. The accelerator sends a feature or structure step back through the game's own method on its worker, so an
-  outermost wrapper of that method ran twice; the work now hangs on the game's own call (`ChunkStatusTasksLegacy1201Mixin`, `ChunkStatusTasksLegacyGuardMixin`, `LegacyChunkStatus1201`).
+  outermost wrapper of that method ran twice; the work now hangs on the game's own call (`ChunkStatusTasksLegacy1201Mixin`, `ChunkStatusTasksLegacyGuardMixin`, `LegacyChunkStatus1201`). The question to 1.20.1 mods that hook a
+  stage comes after the accelerator's own head (`order`), so it is asked on the worker only.
 - The layer's own features take their turn themselves (`core/worldgen/OwnTurnFeature`), so the accelerator does not put its one lock for features with shared fields around them. A thread that
   waits for that lock with a mod's lock in its hand, while the holder wants the mod's lock, would stand still.
 - A decoration that holds a legacy turn does not wait for chunks further away (`core/worldgen/GenerationHolds`).

@@ -17,12 +17,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Each generation stage asks its status's put-back {@code generate(...)} first, where 1.20.1's {@code ChunkStatus.generate} ran, and runs through the
  * put-back of its old lambda when a mod hooks that ({@link LegacyChunkStatus1201}). Injected at the head and not wrapped around the methods: a mod that
  * hands the stage to another thread answers at the head too and calls the method again there, and a wrapper would run the old hooks both times.
+ * For the same reason the question comes after the other heads (their {@code order} is 1000): in front of them it was asked on both threads.
  * Surface and carvers run their lambda around the generator's call ({@code ChunkStatusTasksLegacyGuardMixin}), which is all of them that moves to
- * another thread.
+ * another thread. Their question stays in front, so a priority for the whole mixin is not the way: what stands behind the other mod's head there counts as
+ * a change of its step.
  */
 @Mixin(ChunkStatusTasks.class)
 public abstract class ChunkStatusTasksLegacy1201Mixin {
-    @Inject(method = {"generateStructureStarts", "generateStructureReferences", "generateBiomes", "generateNoise", "generateFeatures", "initializeLight",
+    @Inject(order = 2000, method = {"generateStructureStarts", "generateStructureReferences", "generateBiomes", "generateNoise", "generateFeatures", "initializeLight",
             "light", "generateSpawn"}, at = @At("HEAD"), cancellable = true, require = 0)
     private static void legacyconnector$stage(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> cache, ChunkAccess chunk,
                                               CallbackInfoReturnable<CompletableFuture<ChunkAccess>> cir) {

@@ -72,8 +72,11 @@ public final class LegacyChunkStatus1201 {
         return org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.active() && Hooked.STAGES;
     }
 
-    /** The chunk whose stage {@link #begin} is running again on this thread, past the head it came from. */
-    private static final ThreadLocal<ChunkAccess> AGAIN = new ThreadLocal<>();
+    /** A chunk's stage that {@link #begin} is running again, past the head it came from. */
+    private record Again(ChunkAccess chunk, ChunkStatus status) {}
+
+    /** Not kept by thread: a mod that hands stages to other threads may take the second call, though it left the first one here. */
+    private static final java.util.Set<Again> AGAIN = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
      * The head of a generation task: {@link #enter}, then the stage through the put-back of its old lambda when a mod hooks one.
@@ -81,25 +84,27 @@ public final class LegacyChunkStatus1201 {
      * @return what the task answers, null when it goes on as the game has it
      */
     public static CompletableFuture<ChunkAccess> begin(ChunkStep step, WorldGenContext context, StaticCache2D<GenerationChunkHolder> cache, ChunkAccess chunk) {
-        if (!org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.active() || again(chunk)) return null;
+        if (!org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.active() || again(chunk, step.targetStatus())) return null;
         enter(step, context, cache, chunk);
         if (!stagesHooked()) return null;
-        return ServerWork.step(() -> stage(step, context, cache, chunk, () -> rerun(chunk, () -> step.task().doWork(context, step, cache, chunk))));
+        return ServerWork.step(() -> stage(step, context, cache, chunk, () -> rerun(chunk, step.targetStatus(), () -> step.task().doWork(context, step, cache, chunk))));
     }
 
     /** Whether the task was called by {@link #rerun} for this chunk: it runs once more, without the hooks. */
-    static boolean again(ChunkAccess chunk) {
-        if (chunk == null || AGAIN.get() != chunk) return false;
-        AGAIN.remove();
-        return true;
+    static boolean again(ChunkAccess chunk, ChunkStatus status) {
+        return chunk != null && !AGAIN.isEmpty() && AGAIN.remove(new Again(chunk, status));
     }
 
-    static <T> T rerun(ChunkAccess chunk, Supplier<T> task) {
-        AGAIN.set(chunk);
+    static CompletableFuture<ChunkAccess> rerun(ChunkAccess chunk, ChunkStatus status, Supplier<CompletableFuture<ChunkAccess>> task) {
+        Again mark = new Again(chunk, status);
+        AGAIN.add(mark);
+        CompletableFuture<ChunkAccess> done = null;
         try {
-            return task.get();
+            return done = task.get();
         } finally {
-            AGAIN.remove();
+            // it may come to its head on another thread only after this
+            if (done == null || done.isDone()) AGAIN.remove(mark);
+            else done.whenComplete((c, failure) -> AGAIN.remove(mark));
         }
     }
 
