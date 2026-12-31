@@ -499,6 +499,7 @@ public final class Registries1122 {
                     if (name != null) own.add(name);
                 }
             }
+            if (value instanceof Block block) Block.mcc$askStates(block);
             super.mcc$added(value);
         }
 
