@@ -1301,6 +1301,19 @@ public final class Registries1122 {
                 var modern = id == null ? java.util.Optional.<net.minecraft.world.item.Item>empty() : net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id);
                 if (modern.isPresent()) v = (V) Vanilla1122.itemForModern(modern.get());
             }
+            if (v == null && key != null && type == Item.class && !"minecraft".equals(key.getNamespace())) {
+                // an item of any other mod of today, as its blocks above: the object a stack of it has
+                var id = net.minecraft.resources.ResourceLocation.tryBuild(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(key.getNamespace()), key.getPath());
+                var host = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+                var modern = id == null || !host.containsKey(id) ? null : org.kylebeep.legacyconnector.core.host.HostRegistries.get(host, id);
+                if (modern != null && !Numbers1122.hosts(modern) && org.kylebeep.legacyconnector.core.crossversion.CrossVersion.foreignBase("1.12.2", modern) == modern) {
+                    Object[] variant = Vanilla1122.legacyVariant(modern);
+                    // not registered: who walks the registry sees what it saw before
+                    if (variant == null) v = (V) Vanilla1122.standIn(modern);
+                    else if (Integer.valueOf(0).equals(variant[1])) v = (V) variant[0];
+                    if (v != null && hidden == null && remembers(key)) asked.put(key, v);
+                }
+            }
             if (v == null && key != null && type == legacyconnector.v1_12_2.net.minecraft.item.crafting.IRecipe.class) {
                 // a recipe of the game (vanilla's were in 1.12's registry): its view, not registered (the recipes change with every reload)
                 v = (V) GameRecipe1122.byName(key);

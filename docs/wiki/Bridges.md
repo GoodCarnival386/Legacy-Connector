@@ -888,6 +888,7 @@ once started, `1.12.2 advancements loaded by the server: X of N`.
   vanilla conditions (logged). `InventoryChangeTrigger.listeners` and `Listeners.listeners` are a read-only snapshot of the legacy listeners.
 - A coremod that replaces `PlayerAdvancements.shouldBeVisible` (BNBGamingCore) is applied to the shim class in place (`CoremodInPlaceSwaps`), so it
   is no hook site: the modern visibility check then asks the legacy view's `shouldBeVisible`, which runs the coremod's body.
+- `Item.getByNameOrId`, `Item.REGISTRY` and object holders find the blocks and items of today's mods by name too: the object a stack of the item holds.
 - The recipe registry (`CraftingManager.REGISTRY`, `ForgeRegistries.RECIPES`) finds the game's own recipes by name, as 1.12 held vanilla's
   (`GameRecipe1122`: name, result, ingredients, grid size; crafting stays the game's). A vanilla 1.12 recipe named after an item 1.21 renamed
   (`speckled_melon`) is the recipe of the modern item, here and in converted `recipe_unlocked` conditions. The recipes are those of the current
