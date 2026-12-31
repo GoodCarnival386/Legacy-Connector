@@ -46,8 +46,63 @@ public final class LegacyFog {
     private static float worldEnd = Float.NaN;
     private static float worldDensity = Float.NaN;
     private static int worldMode = -1;
+    /** The fog colour a legacy renderer worked out for a view of its own ({@code updateFogColor}), until the outermost legacy context ends. */
+    private static float[] viewColor;
+
+    public static void viewColor(float r, float g, float b) {
+        viewColor = new float[] {r, g, b, 1.0F};
+    }
+
+    /** The colour of the legacy view's fog, or null: the frame's. */
+    public static float[] viewColor() {
+        return viewColor;
+    }
+
+    /** Sets the range the game's fog renderer answers ({@code RenderSystem}'s fog start and end) with the calls 1.12.2's {@code setupFog} made. */
+    public static void setRange(float start, float end) {
+        boolean exp2 = start == org.kylebeep.legacyconnector.core.glsl.ExpFogSource.MARK_EXP2;
+        if ((exp2 || start == org.kylebeep.legacyconnector.core.glsl.ExpFogSource.MARK_EXP) && end > 0.0F) {
+            fog(GL_FOG_MODE, exp2 ? GL_EXP2 : GL_EXP);
+            fog(GL_FOG_DENSITY, (exp2 ? org.kylebeep.legacyconnector.core.glsl.ExpFogSource.END_EXP2 : org.kylebeep.legacyconnector.core.glsl.ExpFogSource.END_EXP) / end);
+            return;
+        }
+        fog(GL_FOG_MODE, 0x2601); // GL_LINEAR
+        fog(GL_FOG_START, start);
+        fog(GL_FOG_END, end);
+    }
+
+    /** Runs what the game's own renderer draws for legacy code under the fog that code has set ({@link #worldFog}); the frame's fog comes back after. */
+    public static void under(Runnable draw) {
+        WorldFog own = worldFog();
+        if (own == null) {
+            draw.run();
+            return;
+        }
+        float start = com.mojang.blaze3d.systems.RenderSystem.getShaderFogStart(), end = com.mojang.blaze3d.systems.RenderSystem.getShaderFogEnd();
+        float[] c = com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor().clone();
+        var shape = com.mojang.blaze3d.systems.RenderSystem.getShaderFogShape();
+        try {
+            if (own.mode() == 3) {
+                if (!Float.isNaN(own.start())) com.mojang.blaze3d.systems.RenderSystem.setShaderFogStart(own.start());
+                if (!Float.isNaN(own.end())) com.mojang.blaze3d.systems.RenderSystem.setShaderFogEnd(own.end());
+            } else {
+                float[] range = org.kylebeep.legacyconnector.core.glsl.ExpFogSource.range(own.mode() == 5, Float.isNaN(own.density()) ? 1.0F : own.density());
+                com.mojang.blaze3d.systems.RenderSystem.setShaderFogStart(range[0]);
+                com.mojang.blaze3d.systems.RenderSystem.setShaderFogEnd(range[1]);
+                com.mojang.blaze3d.systems.RenderSystem.setShaderFogShape(com.mojang.blaze3d.shaders.FogShape.SPHERE);
+            }
+            if (!Float.isNaN(own.r())) com.mojang.blaze3d.systems.RenderSystem.setShaderFogColor(own.r(), own.g(), own.b(), 1.0F);
+            draw.run();
+        } finally {
+            com.mojang.blaze3d.systems.RenderSystem.setShaderFogStart(start);
+            com.mojang.blaze3d.systems.RenderSystem.setShaderFogEnd(end);
+            com.mojang.blaze3d.systems.RenderSystem.setShaderFogColor(c[0], c[1], c[2], c[3]);
+            com.mojang.blaze3d.systems.RenderSystem.setShaderFogShape(shape);
+        }
+    }
 
     public static void resetWorld() {
+        viewColor = null;
         worldColor = null;
         worldStart = worldEnd = worldDensity = Float.NaN;
         worldMode = -1;

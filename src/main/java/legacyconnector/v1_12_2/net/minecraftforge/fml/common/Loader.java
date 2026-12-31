@@ -199,7 +199,14 @@ public class Loader {
                     yield record == null || record.modVersion() == null || record.modVersion().isBlank() ? "1.0.0" : record.modVersion();
                 }
             };
-            DummyModContainer c = new DummyModContainer(md);
+            DummyModContainer c = !org.kylebeep.legacyconnector.core.LegacyMods.isOnlyApi(k, "1.12.2") ? new DummyModContainer(md) : new DummyModContainer(md) {
+                /** An API's file is the jar that has its package. Asked for late: the list is made before the game has read the jars. */
+                @Override
+                public File getSource() {
+                    ModContainer api = net.neoforged.fml.ModList.get() == null ? null : ModAPIManager.INSTANCE.mcc$container(k);
+                    return api == null ? super.getSource() : api.getSource();
+                }
+            };
             c.mcc$source = org.kylebeep.legacyconnector.core.ForgeContainers.forge(); // the Coder Pack's had a file here as well
             return c;
         });

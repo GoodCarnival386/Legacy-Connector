@@ -179,6 +179,7 @@ public final class Platform1122 implements LegacyPlatform {
                     reverseRequiredDependencies());
         }
         Loader.mcc$loadApiPackages(loader);
+        declareConfigs();
         LegacyModContainer1122 container = new LegacyModContainer1122(mod);
         mod.platformData = container;
         // the active container is set before the mod class loads: static initializers ask FML which mod they belong to
@@ -365,6 +366,20 @@ public final class Platform1122 implements LegacyPlatform {
                     legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityManager.INSTANCE.mcc$addInjection(t.getClassName(), target);
             } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
                 LOG.warn("Cannot prepare capability injection {}.{}: {}", a.getClassName(), a.getObjectName(), e.toString());
+            }
+        }
+    }
+
+    private static boolean configsDeclared;
+
+    /** The mod ids of every mod's {@code @Config} classes, before the first mod is made ({@code ConfigManager.loadData}). */
+    private static synchronized void declareConfigs() {
+        if (configsDeclared) return;
+        configsDeclared = true;
+        for (var config : legacyconnector.v1_12_2.net.minecraftforge.fml.common.discovery.ASMDataTable.mcc$get()
+                .getAll(legacyconnector.v1_12_2.net.minecraftforge.common.config.Config.class.getName())) {
+            if (config.getAnnotationInfo().get("modid") instanceof String modid) {
+                legacyconnector.v1_12_2.net.minecraftforge.common.config.ConfigManager.mcc$declare(modid);
             }
         }
     }

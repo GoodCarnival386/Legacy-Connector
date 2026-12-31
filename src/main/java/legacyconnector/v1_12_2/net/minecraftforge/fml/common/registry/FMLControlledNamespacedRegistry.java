@@ -124,7 +124,7 @@ public class FMLControlledNamespacedRegistry<I extends IForgeRegistryEntry<I>> i
 
     public ResourceLocation getNameForObject(I value) {
         if (value == null) return null;
-        ResourceLocation key = registry.getKey(value);
+        ResourceLocation key = registry instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.Reg<I> own ? own.mcc$name(value) : registry.getKey(value);
         return key != null ? key : value.getRegistryName();
     }
 

@@ -204,7 +204,7 @@ public final class ItemBridge1122 {
 
     static synchronized void register(Item item) {
         if (!flushingPending && item instanceof ItemBlock ib && ib.getBlock() != null && BlockBridge1122.modern(ib.getBlock()) == null
-                && Registries1122.BLOCKS.getKey(ib.getBlock()) == null) {
+                && Registries1122.BLOCKS.mcc$name(ib.getBlock()) == null) {
             PENDING_BLOCK_ITEMS.computeIfAbsent(ib.getBlock(), k -> new java.util.ArrayList<>()).add(item);
             PENDING_ORDER.add(item);
             return;
