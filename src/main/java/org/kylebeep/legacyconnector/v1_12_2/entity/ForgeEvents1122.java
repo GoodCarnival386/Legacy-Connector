@@ -381,7 +381,7 @@ public final class ForgeEvents1122 {
             if (!org.kylebeep.legacyconnector.core.SpawnAsk.due(e.getSpawnType()) || !wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn.class)) return;
             if (!(entity(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving mob)) return;
             var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn(mob, WorldBridge1122.wrap(e.getLevel()),
-                    (float) e.getX(), (float) e.getY(), (float) e.getZ(), e.getSpawner() != null);
+                    (float) e.getX(), (float) e.getY(), (float) e.getZ(), Spawners1122.logic(e.getSpawner()));
             post(event);
             if (event.getResult() == Event.Result.ALLOW) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.SUCCEED);
             else if (event.getResult() == Event.Result.DENY) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.FAIL);
@@ -398,7 +398,7 @@ public final class ForgeEvents1122 {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingSpawnEvent.SpecialSpawn.class)) return;
             if (!(entity(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving mob)) return;
             var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingSpawnEvent.SpecialSpawn(mob, WorldBridge1122.wrap(e.getLevel()),
-                    (float) e.getX(), (float) e.getY(), (float) e.getZ(), null);
+                    (float) e.getX(), (float) e.getY(), (float) e.getZ(), Spawners1122.ofOwner(e.getSpawner()));
             if (post(event)) e.setCanceled(true);
         });
         game.addListener((net.neoforged.neoforge.event.entity.living.MobDespawnEvent e) -> {

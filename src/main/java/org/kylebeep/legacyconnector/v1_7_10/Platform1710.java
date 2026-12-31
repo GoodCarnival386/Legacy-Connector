@@ -112,6 +112,8 @@ public final class Platform1710 implements LegacyPlatform {
             } else {
                 mod.instance = create(mod.mainClass);
             }
+            checkFingerprint(mod, loader); // as FML: the mod is made, its proxies are not
+            LegacyModContainer1710.setActive(container);
             injectInstanceAndMetadata(mod, container);
             injectProxies(mod, loader, adapter);
             if (adapter != null) adapter.setInternalProxies(container, FMLEnvironment.dist.isClient()
@@ -124,6 +126,40 @@ public final class Platform1710 implements LegacyPlatform {
         dispatch(mod, new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLConstructionEvent());
         // the mod list's Config button opens the mod's @Mod(guiFactory) screen
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_7_10.client.LegacyConfigScreens.register(mod);
+    }
+
+    /** FML's check of the jar's signature, asked of the jar as the user installed it; the event FML posted, or null. It was posted to a mod that asks for no fingerprint too. */
+    static legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLFingerprintViolationEvent fingerprintViolation(String modId, String asked, java.nio.file.Path source, String mainClass) {
+        java.util.List<String> found = new java.util.ArrayList<>();
+        try {
+            for (var certificate : org.kylebeep.legacyconnector.core.OriginalSignature.of(source, mainClass.replace('.', '/') + ".class")) {
+                found.add(legacyconnector.v1_7_10.cpw.mods.fml.common.CertificateHelper.getFingerprint(certificate));
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            LOG.warn("{}: the signature of {} could not be read: {}", modId, source.getFileName(), e.toString());
+            return null;
+        }
+        boolean directory = java.nio.file.Files.isDirectory(source);
+        if (!asked.isEmpty()) {
+            if (found.contains(asked)) return null;
+            if (!directory) LOG.error("The mod {} is expecting signature {} for source {}, however there is no signature matching that description", modId, asked, source.getFileName());
+        }
+        return new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLFingerprintViolationEvent(directory, source.toFile(), com.google.common.collect.ImmutableSet.copyOf(found),
+                asked.isEmpty() ? null : asked);
+    }
+
+    /** Only a mod that asks for a fingerprint or listens has its jar read. */
+    private static void checkFingerprint(LegacyModRecord mod, ClassLoader loader) throws Exception {
+        Mod annotation = mod.mainClass.getAnnotation(Mod.class);
+        if (annotation == null) annotation = Class.forName(mod.mainClassName, false, loader).getAnnotation(Mod.class);
+        if (annotation == null) return;
+        boolean listens = false;
+        for (Method m : handlers(mod.mainClass)) {
+            listens |= m.getParameterTypes()[0].isAssignableFrom(legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLFingerprintViolationEvent.class);
+        }
+        if (!listens && annotation.certificateFingerprint().isEmpty()) return;
+        var event = fingerprintViolation(mod.legacyId, annotation.certificateFingerprint(), mod.originalFile(), mod.mainClassName);
+        if (event != null && listens) dispatch(mod, event);
     }
 
     /** FML's discovery had made every mod's container before it constructed the first one: a coremod's container asks there which mod an annotated class is of. */

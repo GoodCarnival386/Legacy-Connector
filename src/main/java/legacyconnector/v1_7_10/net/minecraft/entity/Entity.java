@@ -2553,7 +2553,7 @@ public abstract class Entity implements ICommandSender {
         boolean own = !mcc$hosted() && mcc$hasExtended()
                 && org.kylebeep.legacyconnector.core.EntityLegacyData.Reading.of(mcc$entity, EntityBridge.EXTENDED_KEY) == null;
         try (var reading = own ? new org.kylebeep.legacyconnector.core.EntityLegacyData.Reading(mcc$entity, EntityBridge.EXTENDED_KEY, tag.mcc$modern()) : null) {
-            var present = org.kylebeep.legacyconnector.core.SavedName.present(tag.mcc$modern(), mcc$entity.registryAccess());
+            var present = org.kylebeep.legacyconnector.core.SavedName.present(org.kylebeep.legacyconnector.v1_7_10.bridge.PlayerTags1710.take(tag.mcc$modern()), mcc$entity.registryAccess());
             mcc$entity.load(mcc$hosted() ? present : org.kylebeep.legacyconnector.core.OldStackTags.present(mcc$entity, present,
                     old -> legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.loadItemStackFromNBT(new NBTTagCompound(old))),
                     old -> org.kylebeep.legacyconnector.v1_7_10.bridge.MerchantBridge.offers(new legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList(new NBTTagCompound(old)))));

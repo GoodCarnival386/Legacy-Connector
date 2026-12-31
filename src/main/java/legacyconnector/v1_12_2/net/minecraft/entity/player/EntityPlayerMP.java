@@ -277,9 +277,19 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
         return (net.minecraft.server.level.ServerPlayer) mcc$entity;
     }
 
+    /** Null for a player without a client until a mod makes a handler for it, as in 1.12.2: mods tell fake players by it. */
     public static legacyconnector.v1_12_2.net.minecraft.network.NetHandlerPlayServer mcc$get$connection(EntityPlayerMP p) {
-        if (p.mcc$connection == null) p.mcc$connection = new legacyconnector.v1_12_2.net.minecraft.network.NetHandlerPlayServer(p);
+        if (p.mcc$connection == null && !p.mcc$noClient()) p.mcc$connection = new legacyconnector.v1_12_2.net.minecraft.network.NetHandlerPlayServer(p);
         return p.mcc$connection;
+    }
+
+    private boolean mcc$noClient() {
+        return mcc$entity instanceof net.neoforged.neoforge.common.util.FakePlayer;
+    }
+
+    /** The handler a mod gave to a player without a client: nobody else hears what the game would send. */
+    public legacyconnector.v1_12_2.net.minecraft.network.NetHandlerPlayServer mcc$ownHandler() {
+        return mcc$noClient() ? mcc$connection : null;
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer mcc$get$server(EntityPlayerMP p) {
@@ -386,6 +396,12 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
     @Override
     public void sendAllContents(legacyconnector.v1_12_2.net.minecraft.inventory.Container container,
             legacyconnector.v1_12_2.net.minecraft.util.NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> items) {
+        var own = mcc$ownHandler();
+        if (own != null) {
+            own.sendPacket(new legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketWindowItems(container.windowId, items));
+            own.sendPacket(new legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketSetSlot(-1, -1, EntityPlayer.mcc$get$inventory(this).getItemStack()));
+            return;
+        }
         org.kylebeep.legacyconnector.v1_12_2.bridge.GuiBridge1122.sendAllContents(mcc$serverPlayer(), container);
     }
 
@@ -455,6 +471,10 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
 
     /** Resends the whole container (slots, carried stack and properties) to the client. */
     public void sendContainerToPlayer(legacyconnector.v1_12_2.net.minecraft.inventory.Container container) {
+        if (container != null && mcc$ownHandler() != null) {
+            sendAllContents(container, container.getInventory());
+            return;
+        }
         var menu = org.kylebeep.legacyconnector.v1_12_2.entity.MenuView1122.modern(container);
         if (menu != null) menu.sendAllDataToRemote();
         else if (container != null) mcc$serverPlayer().containerMenu.sendAllDataToRemote();

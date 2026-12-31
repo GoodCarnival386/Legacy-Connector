@@ -3607,7 +3607,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      */
     public void playSoundEffect(double x, double y, double z, String name, float volume, float pitch) {
         Level level = mcc$liveLevel();
-        if (level != null && !level.isClientSide()) SoundBridge.play(level, null, x, y, z, name, volume, pitch);
+        if (level != null && !level.isClientSide()
+                && org.kylebeep.legacyconnector.core.LevelTells.playing(name, () -> SoundBridge.play(level, null, x, y, z, name, volume, pitch))) return;
         mcc$tell(l -> l.playSound(name, x, y, z, volume, pitch));
     }
 
@@ -3615,8 +3616,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         String name = org.kylebeep.legacyconnector.v1_7_10.bridge.EntitySounds1710.asked(entity, asked, volume, pitch);
         if (entity == null || name == null) return;
         Level level = mcc$liveLevel();
-        if (level != null && !level.isClientSide()) SoundBridge.play(level, null, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), name, volume, pitch,
-                entity.mcc$entity != null ? entity.mcc$entity.getSoundSource() : net.minecraft.sounds.SoundSource.NEUTRAL);
+        // the event was asked above; the level tells the listeners, what it does not play they hear at once
+        if (level != null && !level.isClientSide() && org.kylebeep.legacyconnector.core.LevelTells.playing(name,
+                () -> SoundBridge.play(level, null, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), name, volume, pitch,
+                        entity.mcc$entity != null ? entity.mcc$entity.getSoundSource() : net.minecraft.sounds.SoundSource.NEUTRAL))) return;
         mcc$tell(l -> l.playSound(name, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), volume, pitch));
     }
 
@@ -3629,7 +3632,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         String name = org.kylebeep.legacyconnector.v1_7_10.bridge.EntitySounds1710.asked(player, asked, volume, pitch);
         if (player == null || name == null) return;
         Level level = mcc$liveLevel();
-        if (level != null && !level.isClientSide()) SoundBridge.play(level, player.mcc$player(), player.mcc$x(), player.mcc$y(), player.mcc$z(), name, volume, pitch);
+        if (level != null && !level.isClientSide() && org.kylebeep.legacyconnector.core.LevelTells.playing(name,
+                () -> SoundBridge.play(level, player.mcc$player(), player.mcc$x(), player.mcc$y(), player.mcc$z(), name, volume, pitch))) return;
         mcc$tell(l -> l.playSoundToNearExcept(player, name, player.mcc$x(), player.mcc$y(), player.mcc$z(), volume, pitch));
     }
 
@@ -3645,6 +3649,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     public void playAuxSFXAtEntity(EntityPlayer player, int type, int x, int y, int z, int data) {
         mcc$tell(l -> l.playAuxSFX(player, type, x, y, z, data));
+        org.kylebeep.legacyconnector.core.LevelTells.told(org.kylebeep.legacyconnector.v1_7_10.bridge.LevelTells1710.LISTENERS, () -> mcc$effect(player, type, x, y, z, data));
+    }
+
+    private void mcc$effect(EntityPlayer player, int type, int x, int y, int z, int data) {
         if (type == 1003 && playToggleSound(x, y, z)) return;
         int[] modern = org.kylebeep.legacyconnector.v1_7_10.bridge.LevelEvents1710.toModern(lvl(), pos(x, y, z), type, data);
         if (modern == null) return;
@@ -3781,6 +3789,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         mcc$anyListener = true;
         if (isRemote) org.kylebeep.legacyconnector.v1_12_2.client.LightSets1122.listening = true;
         org.kylebeep.legacyconnector.core.BlockChangeTells.listen(MCC_BLOCK_CHANGES);
+        org.kylebeep.legacyconnector.core.LevelTells.listen(org.kylebeep.legacyconnector.v1_7_10.bridge.LevelTells1710.LISTENERS);
         worldAccesses.add(access);
     }
 
@@ -3800,7 +3809,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      * Tells every listener. 1.7.10's renderer was one of them and drew the particle; here the world has drawn it already, so a listener
      * that hands the call on to {@code RenderGlobal} must not draw it twice: that one asks {@link #mcc$telling}.
      */
-    private void mcc$tell(java.util.function.Consumer<IWorldAccess> event) {
+    public void mcc$tell(java.util.function.Consumer<IWorldAccess> event) {
         if (!mcc$hasListeners()) return;
         int[] depth = MCC_TELLING.get();
         depth[0]++;
@@ -3995,7 +4004,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public void playBroadcastSound(int type, int x, int y, int z, int data) {
         Level level = mcc$liveLevel();
         int modern = org.kylebeep.legacyconnector.v1_7_10.bridge.LevelEvents1710.broadcast(type);
-        if (level != null && modern >= 0) level.globalLevelEvent(modern, pos(x, y, z), data);
+        if (level != null && modern >= 0) org.kylebeep.legacyconnector.core.LevelTells.told(org.kylebeep.legacyconnector.v1_7_10.bridge.LevelTells1710.LISTENERS,
+                () -> level.globalLevelEvent(modern, pos(x, y, z), data));
         mcc$tell(l -> l.broadcastSound(type, x, y, z, data));
     }
 
@@ -4933,7 +4943,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     /** Shows the cracks of a block being broken (progress 0-9, anything else takes them away) to everyone near but the breaker with that entity id. */
     public void destroyBlockInWorldPartially(int breakerId, int x, int y, int z, int progress) {
         Level level = mcc$liveLevel();
-        if (level != null) level.destroyBlockProgress(breakerId, pos(x, y, z), progress);
+        if (level != null) org.kylebeep.legacyconnector.core.LevelTells.told(org.kylebeep.legacyconnector.v1_7_10.bridge.LevelTells1710.LISTENERS,
+                () -> level.destroyBlockProgress(breakerId, pos(x, y, z), progress));
         mcc$tell(l -> l.destroyBlockPartially(breakerId, x, y, z, progress));
     }
 

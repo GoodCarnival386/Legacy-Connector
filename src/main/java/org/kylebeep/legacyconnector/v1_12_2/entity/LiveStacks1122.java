@@ -381,7 +381,7 @@ public final class LiveStacks1122 {
                 return;
             }
             var now = slot.get();
-            if (backing != null) follow(stack, now);
+            follow(stack, now); // what the game does to the slot's stack shows on the one the mod holds
             side.track(owner, key, new Entry(slot, stack, now));
             stack.mcc$shareCaps(now);
         } finally {

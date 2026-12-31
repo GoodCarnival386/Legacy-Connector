@@ -29,6 +29,7 @@ public final class NetworkBridge1122 {
 
     static {
         LegacyNetwork.registerReceiver(VERSION, NetworkBridge1122::receive);
+        org.kylebeep.legacyconnector.core.network.FmlPipeline.form(VERSION, true, FmlChannelBridge1122.FORM);
     }
 
     private NetworkBridge1122() {}

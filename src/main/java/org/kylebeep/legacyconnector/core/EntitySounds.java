@@ -34,6 +34,10 @@ public final class EntitySounds {
         lanes = next;
     }
 
+    static synchronized void remove(Lane lane) {
+        lanes = java.util.Arrays.stream(lanes).filter(l -> l != lane).toArray(Lane[]::new);
+    }
+
     static synchronized void clear() {
         lanes = NONE;
     }
@@ -50,9 +54,15 @@ public final class EntitySounds {
         else noted(new Note(null, lane), play);
     }
 
+    /** Runs what may play sounds of its own while an entity's is being played. */
+    static void aside(Runnable others) {
+        if (NOTE.get() == null) others.run();
+        else noted(null, others);
+    }
+
     private static void noted(Note note, Runnable play) {
         Note outer = NOTE.get();
-        NOTE.set(note);
+        restore(note);
         try {
             play.run();
         } finally {
