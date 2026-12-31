@@ -14,7 +14,7 @@ public final class ClientCompat {
      */
     public static void registerItemColor(net.minecraft.client.color.item.ItemColors colors, net.minecraft.client.color.item.ItemColor handler,
                                          net.minecraft.world.level.ItemLike... items) {
-        colors.register(handler == null ? null : (stack, tint) -> handler.getColor(stack, tint) | 0xFF000000, items);
+        colors.register(ClientItemTints1201.opaque(handler), items);
     }
 
     public static void registerItemColor(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event,
@@ -59,8 +59,13 @@ public final class ClientCompat {
     }
 
     /** {@code ItemColors.itemColors} as Forge 1.20.1 had it, keyed by the item's delegate (see {@link #blockColorsByHolder}). */
-    @SuppressWarnings("unchecked")
     public static java.util.Map<Object, net.minecraft.client.color.item.ItemColor> itemColorsByHolder(net.minecraft.client.color.item.ItemColors colors) {
+        return new HolderKeyedMap<>(ClientItemTints1201.asWritten(itemColors(colors)), net.minecraft.world.item.Item::builtInRegistryHolder);
+    }
+
+    /** The game's own map. */
+    @SuppressWarnings("unchecked")
+    static java.util.Map<net.minecraft.world.item.Item, net.minecraft.client.color.item.ItemColor> itemColors(net.minecraft.client.color.item.ItemColors colors) {
         try {
             java.lang.reflect.Field f = itemColorsField;
             if (f == null) {
@@ -68,8 +73,7 @@ public final class ClientCompat {
                 f.setAccessible(true);
                 itemColorsField = f;
             }
-            return new HolderKeyedMap<>((java.util.Map<net.minecraft.world.item.Item, net.minecraft.client.color.item.ItemColor>) f.get(colors),
-                    net.minecraft.world.item.Item::builtInRegistryHolder);
+            return (java.util.Map<net.minecraft.world.item.Item, net.minecraft.client.color.item.ItemColor>) f.get(colors);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("ItemColors.itemColors", e);
         }
