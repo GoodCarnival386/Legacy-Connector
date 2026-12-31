@@ -1025,6 +1025,7 @@
     "PlayerInfoPendingTextures1201Mixin",
     "GeometryLoaderContainMixin",
     "PerspectiveTransformMixin",
+    "PerspectivePartsBakeMixin",
     "ObjLoaderEarlyAssetMixin",
     "GeometryParentsContainMixin",
     "GeometryBakeContainMixin",
