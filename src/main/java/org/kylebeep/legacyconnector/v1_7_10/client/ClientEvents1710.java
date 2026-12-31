@@ -82,6 +82,7 @@ public final class ClientEvents1710 {
         bus.addListener(ClientEvents1710::onCameraAngles);
         bus.addListener(ClientEvents1710::onBlockOverlay);
         bus.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> frame++);
+        org.kylebeep.legacyconnector.core.client.MouseMotion.register(bus);
         bus.addListener(ClientEvents1710::onHand);
         bus.addListener(ClientEvents1710::onArm);
         bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.client.event.ClientTickEvent.Pre e) -> {
@@ -155,7 +156,8 @@ public final class ClientEvents1710 {
         var er = mc == null ? null : mc.entityRenderer;
         if (er == null) return;
         float roll = er.prevCamRoll + (er.camRoll - er.prevCamRoll) * (float) e.getPartialTick();
-        if (roll != 0.0F && Float.isFinite(roll)) e.setRoll(e.getRoll() + roll);
+        // the first turn of orientCamera, before the half turn of the view from the front, which 1.21.1 answers with the opposite roll
+        if (roll != 0.0F && Float.isFinite(roll)) e.setRoll(e.getRoll() + (CoremodClientSites.seenFromTheFront() ? -roll : roll));
     }
 
     /**

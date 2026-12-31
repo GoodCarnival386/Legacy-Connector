@@ -997,7 +997,7 @@
     "ItemOverridesSourceMixin",
     "GeometryHelperBakeContainMixin",
     "MinecraftTestWindowAttackMixin",
-    "EntityRendererShadowAccess", "MouseHandlerTestWindowMixin",
+    "EntityRendererShadowAccess", "MouseHandlerTestWindowMixin", "MouseMotionStartMixin",
     "WindowTestHiddenMixin",
     "AdvancementToastAchievementMixin",
     "KeyboardCharacterPostMixin",
