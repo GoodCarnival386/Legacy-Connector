@@ -38,6 +38,10 @@ public final class CoremodSitesMore1122 {
     private static final Class<?> BIOME = legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.class;
 
     private static final String MC = "net/minecraft/";
+    private static final String SET_BLOCK_STATE = MC + "world/World.func_180501_a(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;I)Z";
+    private static final String ITEM_HURT = MC + "entity/item/EntityItem.func_70097_a(Lnet/minecraft/util/DamageSource;F)Z";
+    private static final String PLAYER_UPDATE = MC + "entity/player/EntityPlayer.func_70071_h_()V";
+    private static final String PLAYER_EYES = MC + "entity/player/EntityPlayer.func_70047_e()F";
     private static final Class<?> SPAWNER = legacyconnector.v1_12_2.net.minecraft.tileentity.MobSpawnerBaseLogic.class;
     private static final String SPAWNER_ACTIVE_KEY = MC + "tileentity/MobSpawnerBaseLogic.func_98279_f()Z#";
 
@@ -225,6 +229,17 @@ public final class CoremodSitesMore1122 {
 
     private static final ThreadLocal<Boolean> IN_BLOCK_CHANGED = new ThreadLocal<>();
 
+    /** World.setBlockState, first thing: the block still stands as it was. Values: world, position, the new state, the update flags. */
+    public static final Site BLOCK_CHANGING = CoremodSites.site("block about to change in the world", new Class<?>[] {WORLD, BLOCK_POS, STATE, int.class},
+            SET_BLOCK_STATE + "#head", SET_BLOCK_STATE + "#after:aload 0", SET_BLOCK_STATE + "#after:aload 1").returns(void.class);
+
+    /** {@link #BLOCK_CHANGING}. A hook that sets a block itself comes back here, as it did in 1.12.2. */
+    public static void blockChanging(Level level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state, int flags) {
+        if (!BLOCK_CHANGING.active()) return;
+        BLOCK_CHANGING.fire(WorldBridge1122.wrap(level), legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos.immutable()),
+                StatesBridge1122.toLegacy(state), flags);
+    }
+
     public static void blockChanged(Level level, BlockPos pos) {
         if (!BLOCK_CHANGED.active() || IN_BLOCK_CHANGED.get() != null) return;
         IN_BLOCK_CHANGED.set(Boolean.TRUE);
@@ -353,7 +368,7 @@ public final class CoremodSitesMore1122 {
 
     /** EntityItem.attackEntityFrom, first thing: true cancels the damage. Values: the item entity, source, amount. */
     public static final Site ITEM_ENTITY_HURT = CoremodSites.site("item entity damaged", new Class<?>[] {ENTITY_ITEM, DAMAGE, float.class},
-            MC + "entity/item/EntityItem.func_70097_a(Lnet/minecraft/util/DamageSource;F)Z#after:aload 1").returns(boolean.class);
+            ITEM_HURT + "#after:aload 1", ITEM_HURT + "#after:aload 0", ITEM_HURT + "#head").returns(boolean.class);
 
     public static boolean itemEntityHurtCancelled(net.minecraft.world.entity.item.ItemEntity item, net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (!ITEM_ENTITY_HURT.listed() || !ITEM_ENTITY_HURT.active()) return false;
@@ -644,6 +659,48 @@ public final class CoremodSitesMore1122 {
         return TICK_START;
     }
 
+    /** EntityPlayer.onUpdate, first thing (before Forge's player tick event). Value: the player. */
+    public static final Site PLAYER_TICK_START = CoremodSites.site("player tick (start)", new Class<?>[] {PLAYER}, PLAYER_UPDATE + "#head").returns(void.class);
+    /** EntityPlayer.updateSize, last thing; onUpdate calls it last. Value: the player. */
+    public static final Site PLAYER_SIZE_UPDATED = CoremodSites.site("player size updated", new Class<?>[] {PLAYER},
+            MC + "entity/player/EntityPlayer.func_184808_cD()V#tail").returns(void.class);
+    /** EntityPlayer.onUpdate, last thing. Value: the player. */
+    public static final Site PLAYER_TICK_END = CoremodSites.site("player tick (end)", new Class<?>[] {PLAYER}, PLAYER_UPDATE + "#tail").returns(void.class);
+
+    /** EntityPlayer.getEyeHeight, first thing: an answer other than null is the eye height. Value: the player. */
+    public static final Site PLAYER_EYE_HEIGHT = CoremodSites.site("player eye height (given)", new Class<?>[] {PLAYER},
+            PLAYER_EYES + "#after:aload 0", PLAYER_EYES + "#head").returns(Float.class);
+    /** EntityPlayer.getEyeHeight, last thing: the hooks change the height. Values: the player, the height. */
+    public static final Site PLAYER_EYE_HEIGHT_CHANGED = CoremodSites.site("player eye height (changed)", new Class<?>[] {PLAYER, float.class},
+            PLAYER_EYES + "#tail").returns(float.class);
+    private static final ThreadLocal<Boolean> IN_EYE_HEIGHT = new ThreadLocal<>();
+
+    /** Whether a hook answers a player's eye height. */
+    public static boolean eyeHeightListed() {
+        return PLAYER_EYE_HEIGHT.listed() || PLAYER_EYE_HEIGHT_CHANGED.listed();
+    }
+
+    /**
+     * {@link #PLAYER_EYE_HEIGHT}, {@link #PLAYER_EYE_HEIGHT_CHANGED}: the eye height of a player in a world, or {@code height}. A hook that asks for the
+     * eye height itself gets the game's.
+     */
+    public static float playerEyeHeight(Entity entity, float height) {
+        if (!(entity instanceof net.minecraft.world.entity.player.Player) || !entity.isAddedToLevel() || IN_EYE_HEIGHT.get() != null) return height;
+        boolean given = PLAYER_EYE_HEIGHT.active();
+        boolean changed = PLAYER_EYE_HEIGHT_CHANGED.active();
+        if (!given && !changed) return height;
+        IN_EYE_HEIGHT.set(Boolean.TRUE);
+        try {
+            Object legacy = EntityBridge1122.wrap(entity);
+            if (legacy == null) return height;
+            Object[] answer = given ? PLAYER_EYE_HEIGHT.answer(legacy) : null;
+            if (answer != null && answer[0] instanceof Float f) return Float.isFinite(f) ? f : height; // the patched method returned here
+            return changed && PLAYER_EYE_HEIGHT_CHANGED.modify(1, legacy, height) instanceof Float f && Float.isFinite(f) ? f : height;
+        } finally {
+            IN_EYE_HEIGHT.remove();
+        }
+    }
+
     /** Wiring of the places that are an event of the modern game (called from {@link CoremodSites1122#register}). */
     static void register(net.neoforged.bus.api.IEventBus gameBus) {
         if (ENTITY_UPDATE_START.listed()) gameBus.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Pre e) -> {
@@ -653,6 +710,15 @@ public final class CoremodSitesMore1122 {
             gameBus.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Pre e) -> {
                 Site site = tickStartOf(e.getEntity());
                 if (site.listed() && site.active()) entityFires(site, e.getEntity());
+            });
+        }
+        if (PLAYER_TICK_START.listed()) {
+            gameBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.tick.PlayerTickEvent.Pre e) -> entityFires(PLAYER_TICK_START, e.getEntity()));
+        }
+        if (PLAYER_SIZE_UPDATED.listed() || PLAYER_TICK_END.listed()) {
+            gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e) -> {
+                if (PLAYER_SIZE_UPDATED.listed()) entityFires(PLAYER_SIZE_UPDATED, e.getEntity());
+                if (PLAYER_TICK_END.listed()) entityFires(PLAYER_TICK_END, e.getEntity());
             });
         }
         if (ENTITY_UPDATE_END.listed()) gameBus.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Post e) -> entityFires(ENTITY_UPDATE_END, e.getEntity()));

@@ -155,6 +155,12 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
     or `damageDropped` still follow the loot table) and the moon phase, only for classes in the loader's swap list, read once at start.
   - 1.12.2 gravity places take a hook that stands in for the number and one put right after its load, which gets the number (`#after:ldc`, as 1.7.10's
     `GRAVITY`). `MobSpawnerBaseLogic.isActivated`: `SPAWNER_ACTIVE`, on `BaseSpawner.isNearPlayer`, for spawner blocks and minecarts.
+  - 1.12.2 starts and ends of methods many coremods patch (`CoremodSitesMore1122`): `World.setBlockState` (`BLOCK_CHANGING`, on `Level.setBlock`; blocks
+    placed by world generation go through the generation region and do not ask it), `EntityPlayer.onUpdate` and `updateSize` (`PLAYER_TICK_START`,
+    `PLAYER_SIZE_UPDATED`, `PLAYER_TICK_END`, on NeoForge's player tick events), `EntityPlayer.getEyeHeight` (`PLAYER_EYE_HEIGHT` for a hook that gives the
+    height or null, `PLAYER_EYE_HEIGHT_CHANGED` for one that changes it; the mixin on `Entity.getEyeHeight` and `getEyeY` is applied only with such a hook),
+    `EntityItem.attackEntityFrom` (`ITEM_ENTITY_HURT`, wherever at its start). `ModelBiped.setRotationAngles`: `BIPED_ANGLES` also takes hooks put before or
+    inside the last statement; `RenderItem.renderItem` right after the quads: `ITEM_QUADS_DRAWN`.
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.

@@ -254,6 +254,7 @@
     "BiomeWeatherHook1122Mixin",
     "BiomeColorEventsMixin",
     "LevelHook1122Mixin",
+    "EntityEyeHeightHook1122Mixin",
     "EatBlockGoalHook1122Mixin",
     "HarvestFarmlandHook1122Mixin",
     "RabbitRaidGardenHook1122Mixin",
