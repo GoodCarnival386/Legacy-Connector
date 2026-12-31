@@ -684,6 +684,7 @@ public final class Mc1201Migration {
         String standIn, ctorDesc;
         // the pack translates Create itself (no Create 6 installed): its classes and its addons keep Create's own recipe base
         if (Mc1201Tables.ofFallbackLibrary(pkg)) return;
+        swapNewProcessingSerializer(node, pkg, mig);
         if ((pkg + "ProcessingRecipe").equals(node.superName)) {
             standIn = mig + "LegacyProcessingRecipe";
             ctorDesc = "(Lcom/simibubi/create/foundation/recipe/IRecipeTypeInfo;L" + pkg + "ProcessingRecipeParams;)V";
@@ -706,6 +707,34 @@ public final class Mc1201Migration {
             }
         }
         node.superName = standIn;
+    }
+
+    /**
+     * {@code new ProcessingRecipeSerializer<>(factory)} (also as a constructor reference): an addon makes one for each recipe class of its own. Create 6's
+     * serializer knows the standard fields only; the layer's also lets the recipe class read and write its own ({@code readAdditional}).
+     */
+    private static void swapNewProcessingSerializer(ClassNode node, String pkg, String mig) {
+        String standIn = mig + "LegacyProcessingRecipeSerializer", desc = "(L" + pkg + "StandardProcessingRecipe$Factory;)V";
+        java.util.Set<String> names = java.util.Set.of(pkg + "ProcessingRecipeSerializer", pkg + "StandardProcessingRecipe$Serializer");
+        for (MethodNode m : node.methods) {
+            // the superclass constructor call of a subclass is not one of these: swapProcessingRecipeSuper moves it
+            boolean made = false;
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in.getOpcode() == Opcodes.NEW && names.contains(((org.objectweb.asm.tree.TypeInsnNode) in).desc)) {
+                    ((org.objectweb.asm.tree.TypeInsnNode) in).desc = standIn;
+                    made = true;
+                } else if (made && in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.name.equals("<init>") && names.contains(call.owner)) {
+                    call.owner = standIn;
+                    call.desc = desc;
+                } else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
+                    for (int i = 0; i < indy.bsmArgs.length; i++) {
+                        if (indy.bsmArgs[i] instanceof org.objectweb.asm.Handle h && h.getTag() == Opcodes.H_NEWINVOKESPECIAL && names.contains(h.getOwner())) {
+                            indy.bsmArgs[i] = new org.objectweb.asm.Handle(Opcodes.H_NEWINVOKESPECIAL, standIn, "<init>", desc, false);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /**
