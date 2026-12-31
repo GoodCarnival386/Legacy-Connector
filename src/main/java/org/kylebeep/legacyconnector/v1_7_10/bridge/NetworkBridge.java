@@ -46,6 +46,11 @@ public final class NetworkBridge {
         return CHANNELS.computeIfAbsent(name, Channel::new);
     }
 
+    /** Whether a mod made a message channel of this name. */
+    public static boolean has(String name) {
+        return CHANNELS.containsKey(name);
+    }
+
     /**
      * A channel message a tile's description packet carried ({@code getDescriptionPacket} returning {@code wrapper.getPacketFrom(message)}: OpenModularTurrets'
      * turret bases, Minechem's decomposer): handled by the channel's client handler on the client thread, as FML did when that packet arrived. No reply.

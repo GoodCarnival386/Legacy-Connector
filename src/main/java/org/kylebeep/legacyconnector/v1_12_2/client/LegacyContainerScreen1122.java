@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_12_2.client;
 
+import org.kylebeep.legacyconnector.util.MergedHandlers;
 import legacyconnector.v1_12_2.net.minecraft.client.Minecraft;
 import legacyconnector.v1_12_2.net.minecraft.client.gui.GuiButton;
 import legacyconnector.v1_12_2.net.minecraft.client.gui.inventory.GuiContainer;
@@ -26,6 +27,8 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
     /** The GUI overrides drawSlot: slots are drawn through it, as 1.12's drawScreen drew them. */
     private final boolean customSlotDraw;
     private boolean slotDrawFailed;
+    /** The GUI (or a mixin into GuiContainer) says itself which slot is under the mouse. */
+    private final boolean customSlotHover;
     private GuiGraphics slotGraphics;
     private net.minecraft.world.inventory.Slot drawingSlot;
 
@@ -33,6 +36,8 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
         super(menu, inventory, title);
         this.legacy = menu.clientGui() instanceof GuiContainer gc ? gc : null;
         this.customKeys = legacy != null && readsKeys(legacy.getClass());
+        this.customSlotHover = legacy != null && (LegacyMenu1122.overrides(legacy, "isMouseOverSlot",
+                legacyconnector.v1_12_2.net.minecraft.inventory.Slot.class, int.class, int.class) || MergedHandlers.in(GuiContainer.class));
         this.customSlotDraw = legacy != null && LegacyMenu1122.overrides(legacy, "drawSlot", legacyconnector.v1_12_2.net.minecraft.inventory.Slot.class);
         if (legacy != null) legacy.mcc$attach(this);
     }
@@ -157,6 +162,14 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
     @Override
     public void mcc$renderTooltip(int mouseX, int mouseY) {
         if (graphics != null) renderTooltip(graphics, mouseX, mouseY);
+    }
+
+    /** The legacy screen's answer whether the mouse is over the slot; null when it has no say and the game's 16x16 test applies. */
+    public Boolean mcc$overSlot(net.minecraft.world.inventory.Slot slot, double x, double y) {
+        if (!customSlotHover || failed || !(slot instanceof LegacySlot1122 ls)) return null;
+        boolean[] over = {false};
+        guard(() -> over[0] = legacy.mcc$overSlot(ls.legacy(), (int) x, (int) y));
+        return failed ? null : over[0];
     }
 
     @Override

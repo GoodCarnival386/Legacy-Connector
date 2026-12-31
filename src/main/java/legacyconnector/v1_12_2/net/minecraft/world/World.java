@@ -817,6 +817,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             long clientKey = mcc$tickKey(w.mcc$full());
             if (w.mcc$tileList == null || w.mcc$tileListKey != clientKey) {
                 w.mcc$tileList = org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$loadedOnClient(w.mcc$full());
+                if (w.mcc$tileList != null) w.mcc$tileList.removeIf(te -> te.mcc$unlisted);
                 w.mcc$tileListKey = clientKey;
             }
             return w.mcc$tileList;
@@ -828,7 +829,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         List<TileEntity> out = new ArrayList<>();
         java.util.function.Consumer<net.minecraft.world.level.chunk.LevelChunk> add = chunk -> {
             for (var be : chunk.getBlockEntities().values()) {
-                if (be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l && l.legacy() != null) out.add(l.legacy());
+                if (be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l && l.legacy() != null && !l.legacy().mcc$unlisted) out.add(l.legacy());
             }
         };
         for (var holder : w.serverLevel().getChunkSource().chunkMap.getChunks()) {
@@ -923,8 +924,16 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public static legacyconnector.v1_12_2.net.minecraft.scoreboard.Scoreboard mcc$get$worldScoreboard(World w) {
         if (w.mcc$ownScoreboard != null) return w.mcc$ownScoreboard;
-        return w.mcc$full() == null ? null : legacyconnector.v1_12_2.net.minecraft.scoreboard.Scoreboard.mcc$of(w.mcc$full().getScoreboard());
+        if (w.mcc$full() == null) return null;
+        var modern = w.mcc$full().getScoreboard();
+        if (w.mcc$scoreboard == null || w.mcc$scoreboard.mcc$modern() != modern) {
+            w.mcc$scoreboard = legacyconnector.v1_12_2.net.minecraft.scoreboard.Scoreboard.mcc$of(modern);
+        }
+        return w.mcc$scoreboard;
     }
+
+    /** The one view of the level's scoreboard: mods compare the object and keep it. */
+    private legacyconnector.v1_12_2.net.minecraft.scoreboard.Scoreboard mcc$scoreboard;
 
     public static void mcc$set$worldScoreboard(World w, legacyconnector.v1_12_2.net.minecraft.scoreboard.Scoreboard scoreboard) {
         w.mcc$ownScoreboard = scoreboard;
@@ -2178,7 +2187,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean checkLightFor(EnumSkyBlock type, BlockPos pos) {
-        if (pos == null || acc() == null) return false;
+        if (pos == null || acc() == null || !isAreaLoaded(pos, 16, false)) return false;
         var p = modern(pos);
         if (outsideRegion(p)) return false;
         LevelAccessor a = acc();
@@ -2590,6 +2599,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         var be = acc().getBlockEntity(p);
         if (be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity host) {
             tileEntity.setPos(pos);
+            mcc$listed(tileEntity); // also the one that stands there already
             host.mcc$setLegacy(tileEntity);
             org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.TILE_ATTACHED);
         } else if (be != null && org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.fill(this, be, tileEntity, acc().registryAccess())) {
@@ -2601,9 +2611,17 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public boolean addTileEntity(TileEntity tile) {
         if (tile == null || tile.getPos() == null) return false;
+        mcc$listed(tile); // before it is told onLoad, where some take themselves off the ticked ones
         setTileEntity(tile.getPos(), tile);
         mcc$tileListKey = Long.MIN_VALUE;
         return true;
+    }
+
+    /** 1.12.2's addTileEntity put it on the lists of the loaded and of the ticked ones, a marked and dropped one ({@link #mcc$dropMarked}) again. */
+    private void mcc$listed(TileEntity tile) {
+        if (!tile.mcc$unlisted && !tile.mcc$untickable) return;
+        tile.mcc$unlisted = tile.mcc$untickable = false;
+        mcc$tileListKey = Long.MIN_VALUE;
     }
 
     public void addTileEntities(java.util.Collection<TileEntity> tiles) {
@@ -2619,11 +2637,22 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         else acc().getChunk(p).removeBlockEntity(p);
     }
 
+    /** The tile entity ticks no more and leaves the world's lists after this tick, told {@code onChunkUnload}; its chunk keeps and saves it, as in 1.12.2. */
     public void markTileEntityForRemoval(TileEntity tile) {
-        if (tile != null && tile.getPos() != null) removeTileEntity(tile.getPos());
+        if (tile != null) mcc$get$tileEntitiesToBeRemoved(this).add(tile);
     }
 
-    /** Forge: the chunk's tile entities all go. */
+    /** What {@link #updateEntities} did with the marked tile entities; the level's tick asks for it. */
+    public final void mcc$dropMarked() {
+        if (mcc$removals == null || mcc$removals.isEmpty()) return;
+        var marked = new ArrayList<>(mcc$removals);
+        for (TileEntity tile : marked) if (tile != null) tile.onChunkUnload();
+        for (TileEntity tile : marked) if (tile != null) tile.mcc$unlisted = tile.mcc$untickable = true;
+        mcc$removals.clear();
+        mcc$tileListKey = Long.MIN_VALUE;
+    }
+
+    /** Forge: every tile entity of the chunk is marked, see {@link #markTileEntityForRemoval}. */
     @Deprecated
     public void markTileEntitiesInChunkForRemoval(legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk chunk) {
         for (TileEntity tile : new ArrayList<>(chunk.getTileEntityMap().values())) markTileEntityForRemoval(tile);
@@ -2797,10 +2826,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void updateEntityWithOptionalForce(Entity entity, boolean forceUpdate) {
-        if (entity != null) org.kylebeep.legacyconnector.core.EntityUpdates.tick(entity.mcc$entity, forceUpdate);
+        if (entity != null) org.kylebeep.legacyconnector.core.EntityUpdates.tick(entity.mcc$entity, forceUpdate, entity.updateBlocked);
     }
 
+    /** The level ticks its entities and tile entities itself; only the marked ones are left to do. */
     public void updateEntities() {
+        mcc$dropMarked();
     }
 
     public void setEntityState(Entity entity, byte state) {
@@ -4152,35 +4183,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         };
     }
 
-    /** Phantom: redirected to {@link #mcc$get$tileEntitiesToBeRemoved}: tile entities a mod adds are removed from the world. */
+    /** Phantom: redirected to {@link #mcc$get$tileEntitiesToBeRemoved}: the tile entities to drop after this tick. */
     @Deprecated
     public List<TileEntity> tileEntitiesToBeRemoved;
     private List<TileEntity> mcc$removals;
 
     public static List<TileEntity> mcc$get$tileEntitiesToBeRemoved(World w) {
-        if (w.mcc$removals == null) w.mcc$removals = new RemovalQueue(w);
+        if (w.mcc$removals == null) w.mcc$removals = new ArrayList<>();
         return w.mcc$removals;
-    }
-
-    /** 1.12's list of tile entities to remove after the tick: adding one removes it from the world at once (the modern game has no deferred list). */
-    private static final class RemovalQueue extends ArrayList<TileEntity> {
-        private final World world;
-
-        RemovalQueue(World world) {
-            this.world = world;
-        }
-
-        @Override
-        public boolean add(TileEntity tile) {
-            if (tile != null) world.markTileEntityForRemoval(tile);
-            return tile != null;
-        }
-
-        @Override
-        public boolean addAll(java.util.Collection<? extends TileEntity> tiles) {
-            for (TileEntity t : tiles) add(t);
-            return !tiles.isEmpty();
-        }
     }
 
     // ------------------------------------------------------------------ 1.8 forms

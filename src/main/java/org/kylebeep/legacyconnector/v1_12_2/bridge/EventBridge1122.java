@@ -644,6 +644,7 @@ public final class EventBridge1122 {
     /** 1.12.2 posted WorldTickEvent for server worlds (the client had ClientTickEvent). */
     private static void worldTick(net.minecraft.world.level.Level level, TickEvent.Phase phase) {
         if (!level.isClientSide() && phase == TickEvent.Phase.END && level instanceof net.minecraft.server.level.ServerLevel && org.kylebeep.legacyconnector.core.WorldRuns.now(level)) {
+            WorldBridge1122.wrap(level).mcc$dropMarked();
             // 1.12 (Forge) ran WorldProvider.onWorldUpdateEntities every world tick: the End's provider ticks its dragon fight there (a mod's own End)
             try {
                 var world = WorldBridge1122.wrap(level);
@@ -653,6 +654,7 @@ public final class EventBridge1122 {
                 if (WARNED_PROVIDER_TICK.compareAndSet(false, true)) LOG.warn("A world provider's onWorldUpdateEntities failed: {}", e.toString());
             }
         }
+        if (level.isClientSide() && phase == TickEvent.Phase.END) WorldBridge1122.wrap(level).mcc$dropMarked();
         // 1.12.2's World.updateWeather asked the provider on the client too (the server: WeatherStep)
         if (phase == TickEvent.Phase.START && level.isClientSide() && org.kylebeep.legacyconnector.core.WorldRuns.now(level)) org.kylebeep.legacyconnector.v1_12_2.dimension.DimensionTime1122.weather(level, false);
         if (level.isClientSide() || !wants(TickEvent.WorldTickEvent.class)) return;

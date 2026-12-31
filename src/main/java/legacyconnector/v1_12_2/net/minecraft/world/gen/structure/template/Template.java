@@ -446,6 +446,8 @@ public class Template {
         nbt.setTag("size", intList(size.getX(), size.getY(), size.getZ()));
         nbt.setString("author", author);
         nbt.setInteger("DataVersion", 1343);
+        var fixer = legacyconnector.v1_12_2.net.minecraftforge.common.util.CompoundDataFixer.INSTANCE;
+        if (fixer.mcc$active()) fixer.writeVersionData(nbt);
         return nbt;
     }
 

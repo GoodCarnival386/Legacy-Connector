@@ -204,6 +204,8 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             }
             org.kylebeep.legacyconnector.v1_7_10.client.LegacyWater.contribute(out);
             org.kylebeep.legacyconnector.v1_7_10.client.LegacyMapIcon.contribute(out);
+            org.kylebeep.legacyconnector.v1_7_10.client.LegacySkullIcons.contribute(out);
+            org.kylebeep.legacyconnector.v1_7_10.client.LegacyMapIconSheet.contribute(out);
             org.kylebeep.legacyconnector.v1_7_10.client.LegacyGuiTextures.contribute(out);
         }
     }

@@ -57,7 +57,17 @@ public class GuiIngame extends Gui {
     public void renderHorseJumpBar(ScaledResolution resolution, int x) {
         var player = net.minecraft.client.Minecraft.getInstance().player;
         var ridden = player == null ? null : player.jumpableVehicle();
-        if (ridden != null) drawKeepingBlend("renderJumpMeter", ridden, x);
+        if (ridden != null) {
+            drawKeepingBlend("renderJumpMeter", ridden, x);
+            return;
+        }
+        // 1.12.2 asked for no mount: a mod that draws the bar itself gets it empty, or filled by the jump power the player has
+        var self = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$player(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft());
+        if (self == null) return;
+        legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getTextureManager().bindTexture(ICONS);
+        int filled = (int) (self.getHorseJumpPower() * 183.0F), y = resolution.getScaledHeight() - 32 + 3;
+        drawTexturedModalRect(x, y, 0, 84, 182, 5);
+        if (filled > 0) drawTexturedModalRect(x, y, 0, 89, filled, 5);
     }
 
     /** The experience bar and the level above it. */
@@ -301,11 +311,11 @@ public class GuiIngame extends Gui {
     protected String displayedTitle;
 
     public static String mcc$get$displayedTitle(GuiIngame g) {
-        return mcc$text("title");
+        return mcc$titles[0].read("title");
     }
 
     public static void mcc$set$displayedTitle(GuiIngame g, String value) {
-        setField("title", value == null || value.isEmpty() ? null : net.minecraft.network.chat.Component.literal(value));
+        setField("title", mcc$titles[0].write(value));
     }
 
     /** Phantom: the line below the title. */
@@ -313,12 +323,30 @@ public class GuiIngame extends Gui {
     protected String displayedSubTitle;
 
     public static String mcc$get$displayedSubTitle(GuiIngame g) {
-        return mcc$text("subtitle");
+        return mcc$titles[1].read("subtitle");
     }
 
     public static void mcc$set$displayedSubTitle(GuiIngame g, String value) {
-        setField("subtitle", value == null || value.isEmpty() ? null : net.minecraft.network.chat.Component.literal(value));
+        setField("subtitle", mcc$titles[1].write(value));
     }
+
+    /** A title line a mod wrote reads back as the string it wrote; one the server sent as its formatted text. */
+    private static final class TitleLine {
+        private String written = "";
+        private net.minecraft.network.chat.Component shown;
+
+        net.minecraft.network.chat.Component write(String value) {
+            written = value;
+            return shown = value == null || value.isEmpty() ? null : net.minecraft.network.chat.Component.literal(value);
+        }
+
+        String read(String field) {
+            Object now = org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(hudClass(), hud(), field);
+            return now != null && now == shown ? written : mcc$text(field);
+        }
+    }
+
+    private static final TitleLine[] mcc$titles = {new TitleLine(), new TitleLine()};
 
     private static String mcc$text(String field) {
         Object text = org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(hudClass(), hud(), field);
@@ -410,9 +438,10 @@ public class GuiIngame extends Gui {
             h.clear();
             return;
         }
-        if (title != null) h.setTitle(net.minecraft.network.chat.Component.literal(title));
-        if (subTitle != null) h.setSubtitle(net.minecraft.network.chat.Component.literal(subTitle));
-        if (timeFadeIn >= 0 || displayTime >= 0 || timeFadeOut >= 0) h.setTimes(timeFadeIn, displayTime, timeFadeOut);
+        // one thing a call, as in 1.12.2: the title, else the subtitle, else the times
+        if (title != null) h.setTitle(title.isEmpty() ? net.minecraft.network.chat.Component.empty() : mcc$titles[0].write(title));
+        else if (subTitle != null) h.setSubtitle(subTitle.isEmpty() ? net.minecraft.network.chat.Component.empty() : mcc$titles[1].write(subTitle));
+        else h.setTimes(timeFadeIn, displayTime, timeFadeOut);
     }
 
     /** The boss bars (area R2b). */

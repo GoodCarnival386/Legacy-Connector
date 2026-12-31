@@ -1870,6 +1870,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     /** Moves the entity and tells the clients (players: a teleport). */
     public void setPositionAndUpdate(double x, double y, double z) {
+        mcc$positionDirty = true;
         var m = mcc$entity;
         if (m != null) m.teleportTo(x, y, z);
         else setPosition(x, y, z);
@@ -3620,14 +3621,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         }
     }
 
-    /** Moves the position to the bottom centre of the bounding box without marking the entity as teleported; true when it moved. */
+    /** Set by {@link #setPositionAndUpdate}: the entity was put somewhere and its place has to be told at once. */
+    private boolean mcc$positionDirty;
+
+    /** Whether the entity was put somewhere with {@link #setPositionAndUpdate} since this was asked last. */
     public boolean setPositionNonDirty() {
-        AxisAlignedBB box = getEntityBoundingBox();
-        double x = (box.minX + box.maxX) / 2.0D;
-        double z = (box.minZ + box.maxZ) / 2.0D;
-        boolean moved = x != mcc$local_posX || box.minY != mcc$local_posY || z != mcc$local_posZ;
-        if (moved) setPosition(x, box.minY, z);
-        return moved;
+        boolean dirty = mcc$positionDirty;
+        mcc$positionDirty = false;
+        return dirty;
     }
 
     private legacyconnector.v1_12_2.net.minecraft.command.CommandResultStats mcc$cmdResultStats;

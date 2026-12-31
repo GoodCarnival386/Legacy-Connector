@@ -87,6 +87,10 @@ public final class Platform1122 implements LegacyPlatform {
                 legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLServerStoppingEvent::new));
         bus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> dispatchAll(LoaderState.SERVER_STOPPED,
                 legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLServerStoppedEvent::new));
+        org.kylebeep.legacyconnector.core.original.OriginalIds.onDataFixes(
+                () -> legacyconnector.v1_12_2.net.minecraftforge.common.util.CompoundDataFixer.INSTANCE.mcc$active());
+        // where Forge wrote the data versions of the mods' fixers: the root of a saved chunk
+        bus.addListener(net.neoforged.neoforge.event.level.ChunkDataEvent.Save.class, e -> org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.stamp(e.getData()));
         // after the mods' own handlers, which may still ask the stopped server
         org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer::mcc$stopped);
     }
@@ -667,7 +671,8 @@ public final class Platform1122 implements LegacyPlatform {
         // them, and replace or remove what is in their way.
         injectObjectHolders(); // recipe code reads the potion, sound and enchantment holders
         step("the vanilla recipes", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.RECIPES.mcc$fill());
-        step("the mods' recipe files", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.JsonRecipes1122.load());
+        step("the mods' recipe files", () -> legacyconnector.v1_12_2.net.minecraftforge.common.crafting.CraftingHelper.loadRecipes(false));
+        step("the mods' recipe files, after a failed step before them", () -> legacyconnector.v1_12_2.net.minecraftforge.common.crafting.CraftingHelper.mcc$readRecipeFiles());
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.RECIPES));
         MISSING_HOLDERS.clear();
         injectObjectHolders();

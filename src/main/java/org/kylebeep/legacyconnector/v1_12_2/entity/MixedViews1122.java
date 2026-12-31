@@ -143,14 +143,18 @@ public final class MixedViews1122 {
         CompoundTag saved = modern.getPersistentData().getCompound(NBT_KEY);
         if (saved.isEmpty()) return;
         // what it could not read stays as saved: the half-read view is not written over it
-        if (!forward(view, "reading the NBT of", () -> view.mcc$readEntityFromNBT(new NBTTagCompound(saved.copy())))) UNREAD.add(view);
+        if (!forward(view, "reading the NBT of", () -> view.mcc$readEntityFromNBT(new NBTTagCompound(
+                org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.entity(saved, view).copy())))) UNREAD.add(view);
     }
 
     private static void save(net.minecraft.world.entity.Entity modern, Entity view) {
         if (modern.level().isClientSide() || UNREAD.contains(view)) return;
         NBTTagCompound tag = new NBTTagCompound();
         forward(view, "writing the NBT of", () -> view.mcc$writeEntityToNBT(tag));
-        if (!tag.mcc$modern().isEmpty()) modern.getPersistentData().put(NBT_KEY, tag.mcc$modern());
+        if (!tag.mcc$modern().isEmpty()) {
+            org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.stamp(tag.mcc$modern(), view);
+            modern.getPersistentData().put(NBT_KEY, tag.mcc$modern());
+        }
     }
 
     private static void saveAll() {

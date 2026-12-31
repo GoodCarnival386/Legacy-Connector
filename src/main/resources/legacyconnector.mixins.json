@@ -503,6 +503,7 @@
     "EntityMoveHookMixin",
     "FoodDataHookMixin1122",
     "LevelDatLegacyKeysMixin1122",
+    "PlayerDataVersions1122Mixin",
     "PlayerFoodOwnerMixin",
     "PlayerExhaustionHookMixin",
     "BlockHarvestExhaustionHookMixin",
@@ -693,6 +694,7 @@
     "LivingAttackEvent1201Mixin", "PlayerAttackEvent1201Mixin"
   ],
   "client": [
+    "LegacySlotHover1122Mixin",
     "ClientPassengerTickMixin", "NativeImageOtherFormatsMixin", "ResourcePackPictureMixin",
     "ScreenCloseLegacyMixin", "GlStateManagerDepthBlitMixin",
     "EmptyHandClickMixin",

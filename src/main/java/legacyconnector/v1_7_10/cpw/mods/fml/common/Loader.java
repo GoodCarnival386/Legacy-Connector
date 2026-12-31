@@ -367,6 +367,44 @@ public class Loader {
         return out;
     }
 
+    /**
+     * Sorts a {@code @Mod(dependencies = "required-after:x@[1.0,);before:y")} string into the three lists.
+     *
+     * @throws LoaderException for a string it cannot read, after the parts it could
+     */
+    public void computeDependencies(String dependencyString, java.util.Set<legacyconnector.v1_7_10.cpw.mods.fml.common.versioning.ArtifactVersion> requirements,
+            List<legacyconnector.v1_7_10.cpw.mods.fml.common.versioning.ArtifactVersion> dependencies,
+            List<legacyconnector.v1_7_10.cpw.mods.fml.common.versioning.ArtifactVersion> dependants) {
+        if (dependencyString == null || dependencyString.isEmpty()) return;
+        boolean wrong = false;
+        for (String dep : dependencyString.split(";")) {
+            if (dep.isBlank()) continue;
+            var parts = new ArrayList<String>();
+            for (String part : dep.split(":")) if (!part.isBlank()) parts.add(part.trim());
+            if (parts.size() != 2) {
+                wrong = true;
+                continue;
+            }
+            String instruction = parts.get(0);
+            String target = parts.get(1);
+            boolean all = target.startsWith("*");
+            boolean required = instruction.equals("required-before") || instruction.equals("required-after");
+            if (all && (target.length() > 1 || required)) {
+                wrong = true;
+                continue;
+            }
+            if (required) requirements.add(legacyconnector.v1_7_10.cpw.mods.fml.common.versioning.VersionParser.parseVersionReference(target));
+            if (instruction.equals("required-before") || instruction.equals("before")) {
+                dependants.add(legacyconnector.v1_7_10.cpw.mods.fml.common.versioning.VersionParser.parseVersionReference(target));
+            } else if (instruction.equals("required-after") || instruction.equals("after")) {
+                dependencies.add(legacyconnector.v1_7_10.cpw.mods.fml.common.versioning.VersionParser.parseVersionReference(target));
+            } else {
+                wrong = true;
+            }
+        }
+        if (wrong) throw new LoaderException("Unable to parse dependency string " + dependencyString);
+    }
+
     public ModContainer activeModContainer() {
         ModContainer active = LegacyModContainer1710.active();
         return active != null ? active : mcc$otherVersionActive();

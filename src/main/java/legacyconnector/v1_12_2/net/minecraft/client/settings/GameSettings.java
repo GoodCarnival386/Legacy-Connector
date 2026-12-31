@@ -14,7 +14,7 @@ public class GameSettings {
     public int thirdPersonView;
     @Deprecated
     /** Whether usage statistics are sent (the layer never sends any: the setting only reads back what was set). */
-    public boolean snooperEnabled;
+    public boolean snooperEnabled = true;
     /** 1.12's free debug camera switch (the F3+C view): kept for mods that read it. */
     public boolean debugCamEnable;
     public boolean fancyGraphics;
@@ -277,7 +277,12 @@ public class GameSettings {
     @Deprecated
     public java.util.List<String> resourcePacks;
 
+    /** The live list: mods add their pack to it before they save the options. */
     public static java.util.List<String> mcc$get$resourcePacks(GameSettings s) {
+        return new org.kylebeep.legacyconnector.core.LiveList<>(() -> mcc$packNames(), names -> mcc$set$resourcePacks(s, names));
+    }
+
+    private static java.util.List<String> mcc$packNames() {
         java.util.List<String> out = new java.util.ArrayList<>();
         try {
             var repo = mc().getResourcePackRepository();
@@ -302,9 +307,11 @@ public class GameSettings {
                 if (pack != null && pack.isRequired()) ids.add(id);
             }
             if (names != null) {
+                var always = java.util.Set.copyOf(ids);
                 for (String name : names) {
                     String id = repo.getPack("file/" + name) != null ? "file/" + name : name;
-                    if (!ids.contains(id)) ids.add(id);
+                    // a name may be there twice for a moment: two entries change places one after the other
+                    if (!always.contains(id)) ids.add(id);
                 }
             }
             mc().options.resourcePacks = ids;
@@ -1023,14 +1030,17 @@ public class GameSettings {
         }
     }
 
-    /** Phantom: the volume per sound category, read from and written to the modern options (a map a mod changes in place is not seen). */
+    /** Phantom: the volume per sound category, read from and written to the modern options (a map a mod changes in place is seen as well). */
     @Deprecated
     private java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.SoundCategory, Float> soundLevels;
 
     public static java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.SoundCategory, Float> mcc$get$soundLevels(GameSettings g) {
-        var out = new java.util.EnumMap<legacyconnector.v1_12_2.net.minecraft.util.SoundCategory, Float>(legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.class);
-        for (var c : legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.values()) out.put(c, g.getSoundLevel(c));
-        return out;
+        return org.kylebeep.legacyconnector.core.LiveMaps.map(() -> {
+            java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.SoundCategory, Float> out =
+                    new java.util.EnumMap<>(legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.class);
+            for (var c : legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.values()) out.put(c, g.getSoundLevel(c));
+            return out;
+        }, (c, volume) -> g.setSoundLevel(c, volume), c -> g.setSoundLevel(c, 1.0F)); // a category without an entry was at full volume
     }
 
     public static void mcc$set$soundLevels(GameSettings g, java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.SoundCategory, Float> levels) {

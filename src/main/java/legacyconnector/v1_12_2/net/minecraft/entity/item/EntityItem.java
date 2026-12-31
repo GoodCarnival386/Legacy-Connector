@@ -70,6 +70,15 @@ public class EntityItem extends Entity {
         super(modern);
     }
 
+    /**
+     * Someone took the whole stack. A mod's own item entity leaves the world only at the end of the tick, and the game asks whether an entity has left,
+     * not whether it is dead: with an empty stack no hopper, mob or other item takes the same one again.
+     */
+    public void mcc$taken() {
+        setDead();
+        if (mcc$entity instanceof ItemEntity i && !i.isRemoved()) i.setItem(net.minecraft.world.item.ItemStack.EMPTY);
+    }
+
     private ItemEntity mcc$item() {
         if (!(mcc$entity instanceof ItemEntity i)) return null;
         if (mcc$loose) {

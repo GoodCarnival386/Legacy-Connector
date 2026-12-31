@@ -101,11 +101,12 @@ public class ItemMonsterPlacer extends Item {
     }
 
     /**
-     * Creates the named entity at a position and spawns it (a living one with a random facing and its initial-spawn setup). Null when the name is
-     * unknown or the entity cannot be created.
+     * Creates the entity of a spawn egg; a living one is put at the position with a random facing, set up and spawned, another kind is only made. Null for a
+     * name without an egg, and when a mod forbids the spawn.
      */
     public static legacyconnector.v1_12_2.net.minecraft.entity.Entity spawnCreature(legacyconnector.v1_12_2.net.minecraft.world.World world,
             ResourceLocation id, double x, double y, double z) {
+        if (id == null || !EntityList.ENTITY_EGGS.containsKey(id)) return null;
         legacyconnector.v1_12_2.net.minecraft.entity.Entity entity = legacyconnector.v1_12_2.net.minecraft.entity.EntityList.createEntityByIDFromName(id, world);
         if (entity == null) return null;
         if (entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving living) {
@@ -113,12 +114,10 @@ public class ItemMonsterPlacer extends Item {
             living.setLocationAndAngles(x, y, z, yaw, 0.0F);
             legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.mcc$set$rotationYawHead(living, yaw);
             legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.mcc$set$renderYawOffset(living, yaw);
+            if (legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.doSpecialSpawn(living, world, (float) x, (float) y, (float) z, null)) return null;
             living.onInitialSpawn(world.getDifficultyForLocation(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(x, y, z)), null);
             world.spawnEntity(living);
             living.playLivingSound();
-        } else {
-            entity.setLocationAndAngles(x, y, z, 0.0F, 0.0F);
-            world.spawnEntity(entity);
         }
         return entity;
     }
@@ -160,7 +159,7 @@ public class ItemMonsterPlacer extends Item {
 
     public static void applyEntityIdToItemStack(ItemStack stack, ResourceLocation entityId) {
         NBTTagCompound tag = stack.hasTagCompound() ? stack.getTagCompound() : new NBTTagCompound();
-        NBTTagCompound entityTag = tag.hasKey("EntityTag", 10) ? tag.getCompoundTag("EntityTag") : new NBTTagCompound();
+        NBTTagCompound entityTag = new NBTTagCompound(); // the data of the entity named before goes with it
         entityTag.setString("id", entityId.toString());
         tag.setTag("EntityTag", entityTag);
         stack.setTagCompound(tag);
@@ -171,7 +170,12 @@ public class ItemMonsterPlacer extends Item {
         NBTTagCompound tag = stack.getTagCompound();
         if (tag != null && tag.hasKey("EntityTag", 10)) {
             NBTTagCompound entityTag = tag.getCompoundTag("EntityTag");
-            if (entityTag.hasKey("id", 8)) return new ResourceLocation(entityTag.getString("id"));
+            if (entityTag.hasKey("id", 8)) {
+                String name = entityTag.getString("id");
+                ResourceLocation id = new ResourceLocation(name);
+                if (!name.contains(":")) entityTag.setString("id", id.toString());
+                return id;
+            }
         }
         if (stack.getItem() instanceof ItemMonsterPlacer egg) {
             net.minecraft.resources.ResourceLocation id = egg.mcc$namedEntity();

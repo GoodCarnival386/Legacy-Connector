@@ -365,9 +365,8 @@ public class CraftingHelper {
         return true;
     }
 
-    public static java.util.function.BooleanSupplier getCondition(com.google.gson.JsonObject json, JsonContext context) {
-        String type = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(json, "type");
-        if (type.indexOf(':') < 0 && context != null && context.getModId() != null) type = context.getModId() + ":" + type;
+    /** Forge's own condition types, asked before the registered factories; null for any other type. */
+    private static java.util.function.BooleanSupplier mcc$builtin(String type, com.google.gson.JsonObject json, JsonContext context) {
         switch (type) {
             case "forge:mod_loaded":
                 String modid = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(json, "modid");
@@ -392,8 +391,47 @@ public class CraftingHelper {
             case "forge:false":
                 return () -> false;
             default:
-                break;
+                return null;
         }
+    }
+
+    /**
+     * Forge's {@code init}: it registered Forge's own factories through {@link #register}, where mods' injections saw each of them. Here only the
+     * conditions are; Forge's recipe and ingredient types are answered by the reader itself. Forge also emptied the three maps; the layer keeps them,
+     * so what a mod registered before this stays.
+     */
+    public static void init() {
+        for (String name : new String[] {"forge:mod_loaded", "minecraft:item_exists", "forge:not", "forge:or", "forge:and", "forge:false"}) {
+            var key = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(name);
+            if (!conditions.containsKey(key)) register(key, (IConditionFactory) (context, json) -> mcc$builtin(name, json, context));
+        }
+    }
+
+    private static boolean mcc$recipeFilesRead;
+
+    /**
+     * Forge's {@code loadRecipes}: the factories, then every mod's recipe files. It runs once: the layer cannot revert the recipe registry
+     * ({@code revertFrozenRegistries}), so a later call does nothing rather than register every recipe a second time.
+     */
+    public static void loadRecipes(boolean revertFrozenRegistries) {
+        if (mcc$recipeFilesRead) return;
+        init();
+        legacyconnector.v1_12_2.net.minecraftforge.fml.common.Loader.instance().setActiveModContainer(null);
+        mcc$readRecipeFiles();
+    }
+
+    /** The reading alone, once; the platform's fallback when a mod's injection into {@link #loadRecipes} failed before it. */
+    public static void mcc$readRecipeFiles() {
+        if (mcc$recipeFilesRead) return;
+        mcc$recipeFilesRead = true;
+        org.kylebeep.legacyconnector.v1_12_2.bridge.JsonRecipes1122.load();
+    }
+
+    public static java.util.function.BooleanSupplier getCondition(com.google.gson.JsonObject json, JsonContext context) {
+        String type = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(json, "type");
+        if (type.indexOf(':') < 0 && context != null && context.getModId() != null) type = context.getModId() + ":" + type;
+        java.util.function.BooleanSupplier builtin = mcc$builtin(type, json, context);
+        if (builtin != null) return builtin;
         IConditionFactory factory = conditions.get(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(type));
         if (factory == null && customFactory(context, type, "conditions") instanceof IConditionFactory f) factory = f;
         if (factory == null) throw new com.google.gson.JsonSyntaxException("Unknown condition type: " + type);

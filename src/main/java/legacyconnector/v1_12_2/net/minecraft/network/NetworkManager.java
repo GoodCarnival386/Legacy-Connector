@@ -82,6 +82,7 @@ public class NetworkManager {
         @Override
         public void onDisconnect(net.minecraft.network.DisconnectionDetails details) {
             var h = manager.mcc$handler;
+            manager.mcc$told = true;
             if (h != null) h.onDisconnect(new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(details.reason().getString()));
         }
 
@@ -230,7 +231,15 @@ public class NetworkManager {
     /** Handles a lost connection: the modern connection closes itself and tells its listener. */
     public void handleDisconnection() {
         connection.handleDisconnection();
+        // a handler a mod set on this manager is no listener of the game's connection: it is told here, once, as 1.12.2 told its one handler
+        var channel = connection.channel();
+        if (mcc$handler == null || mcc$told || channel == null || channel.isOpen()) return;
+        mcc$told = true;
+        var reason = getExitMessage();
+        mcc$handler.onDisconnect(reason != null ? reason : new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation("multiplayer.disconnect.generic"));
     }
+
+    private boolean mcc$told;
 
     /** The reason the connection ended; null while it is open or when none was given. */
     public legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent getExitMessage() {
