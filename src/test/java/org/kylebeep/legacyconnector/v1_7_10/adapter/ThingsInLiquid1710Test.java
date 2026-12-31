@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_7_10.adapter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Map;
@@ -49,6 +50,7 @@ class ThingsInLiquid1710Test {
     @BeforeAll
     static void boot() {
         GameForTests.entities();
+        GameForTests.living();
         if (net.minecraft.core.registries.BuiltInRegistries.BLOCK instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
         water = hosted(new Pool("thingswater", Material.water));
         lava = hosted(new Pool("thingslava", Material.lava));
@@ -195,6 +197,49 @@ class ThingsInLiquid1710Test {
         moves(0.1, -0.2 * 0.95 / 2 + 0.007 + 0.04, 0.3, at(level, 70.3, new net.minecraft.world.entity.vehicle.Boat(EntityType.BOAT, level)));
         // three of five in the water
         moves(0.1, -0.2 * 0.95 + 0.04 * (0.6 * 2 - 1) + 0.04, 0.3, at(level, 70.85, new net.minecraft.world.entity.vehicle.Boat(EntityType.BOAT, level)));
+    }
+
+    /** moveEntityWithHeading: 0.8 (lava 0.5) of the motion and a fall of 0.02; what the game's air does to it next (LivingEntity.travel) comes on top of nothing. */
+    @Test
+    void aLivingThingHasTheLiquidsMotionOnly() throws ReflectiveOperationException {
+        var level = level(water);
+        var pig = at(level, 70.3, new net.minecraft.world.entity.animal.Pig(EntityType.PIG, level));
+        assertEquals(-0.2 * 0.8 - 0.02, (pig.getDeltaMovement().y - pig.getGravity()) * 0.98, 1e-6);
+        assertEquals(0.1 * 0.8, pig.getDeltaMovement().x * 0.91, 1e-6);
+        assertEquals(0.3 * 0.8, pig.getDeltaMovement().z * 0.91, 1e-6);
+        var swims = new net.minecraft.world.entity.animal.Pig(EntityType.PIG, level);
+        swims.setJumping(true);
+        assertEquals(-0.2 * 0.8 - 0.02 + 0.04, (at(level, 70.3, swims).getDeltaMovement().y - swims.getGravity()) * 0.98, 1e-6);
+    }
+
+    /** EntityFlying.moveEntityWithHeading: 0.8 of the motion and no fall, so no lift against one either (it rose out of every mod's water). */
+    @Test
+    void aFlyingMobIsSlowedAndNotLifted() throws ReflectiveOperationException {
+        var level = level(water);
+        var ghast = at(level, 70.3, new net.minecraft.world.entity.monster.Ghast(EntityType.GHAST, level));
+        assertEquals(-0.2 * 0.8, ghast.getDeltaMovement().y * 0.91, 1e-6);
+        assertEquals(0.1 * 0.8, ghast.getDeltaMovement().x * 0.91, 1e-6);
+    }
+
+    /** The old lift leaves room for the game's fall only, so the game's own lift has to stay out wherever the old one works, and nowhere else. */
+    @Test
+    void theGamesOwnLiftStaysOutOfAModsWater() throws ReflectiveOperationException {
+        var level = level(water);
+        var boat = new net.minecraft.world.entity.vehicle.Boat(EntityType.BOAT, level);
+        for (double y : new double[] {70.3, 70.85}) {
+            boat.setPos(3.5, y, 5.5);
+            assertTrue(org.kylebeep.legacyconnector.v1_7_10.bridge.BoatWater1710.moves(boat), "in the water at " + y);
+        }
+        boat.setPos(3.5, 71.0, 5.5);
+        assertFalse(org.kylebeep.legacyconnector.v1_7_10.bridge.BoatWater1710.moves(boat), "above it");
+        var plain = BlocksLevel.of(Map.of(AT, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState()));
+        var other = new net.minecraft.world.entity.vehicle.Boat(EntityType.BOAT, plain);
+        other.setPos(3.5, 70.3, 5.5);
+        assertFalse(org.kylebeep.legacyconnector.v1_7_10.bridge.BoatWater1710.moves(other), "the game's water lifts it itself");
+        // what the mixin names
+        assertEquals(void.class, net.minecraft.world.entity.vehicle.Boat.class.getDeclaredMethod("floatBoat").getReturnType());
+        for (String field : new String[] {"status", "oldStatus"})
+            assertEquals(net.minecraft.world.entity.vehicle.Boat.Status.class, net.minecraft.world.entity.vehicle.Boat.class.getDeclaredField(field).getType());
     }
 
     /** EntityFishHook.onUpdate: lifted by the slices in the water, 0.8 of the fall, 0.9 of all; the game's hook goes on with 0.92 and a fall of 0.03. */
