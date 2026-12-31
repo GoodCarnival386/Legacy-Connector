@@ -64,9 +64,9 @@ class BoundTextureCallsTest {
                     .filter(m -> m.name.equals("updateDynamicTexture")).findFirst().orElseThrow();
             List<String> calls = new ArrayList<>();
             for (var insn : method.instructions) {
-                if (insn instanceof MethodInsnNode call && (call.name.equals("show") || call.name.equals("mcc$boundById"))) calls.add(call.name);
+                if (insn instanceof MethodInsnNode call && (call.name.equals("show") || call.name.equals("uploaded") || call.name.equals("mcc$boundById"))) calls.add(call.name);
             }
-            assertEquals(List.of("show", "mcc$boundById"), calls, version);
+            assertEquals(List.of("show", "uploaded", "mcc$boundById"), calls, version);
         }
     }
 }
