@@ -227,7 +227,7 @@ public class OreDictionary {
         if (input.isEmpty() && !target.isEmpty() || !input.isEmpty() && target.isEmpty()) return false;
         if (target.getItem() != input.getItem()) return false;
         int wanted = target.getMetadata(), given = input.getMetadata(); // Forge asked the items
-        return wanted == WILDCARD_VALUE || wanted == given || given == WILDCARD_VALUE && !strict;
+        return wanted == given || wanted == WILDCARD_VALUE && !strict;
     }
 
     public static boolean containsMatch(boolean strict, List<ItemStack> inputs, ItemStack... targets) {

@@ -28,10 +28,9 @@ public class WorldProvider {
         this.mcc$name = getClass().getSimpleName();
     }
 
-    /** Whether it is day here (dimensions without a day cycle override it). */
-    /** Whether the void shows particles below the world: only overworld-like dimensions with a sky and a normal world type. */
+    /** Whether the bottom of the world has dark particles and close fog: with a sky, and as the world type says. Asked for mods' dimensions (VoidFog1710). */
     public boolean getWorldHasVoidParticles() {
-        return !hasNoSky;
+        return (terrainType == null ? WorldType.DEFAULT : terrainType).hasVoidParticles(hasNoSky);
     }
 
     /** The world's spawn point. */
@@ -307,7 +306,7 @@ public class WorldProvider {
     }
 
     public double getVoidFogYFactor() {
-        return terrainType == WorldType.FLAT ? 1.0D : 0.03125D;
+        return (terrainType == null ? WorldType.DEFAULT : terrainType).voidFadeMagnitude();
     }
 
     public String getSaveFolder() {

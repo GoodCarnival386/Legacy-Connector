@@ -123,7 +123,7 @@ public class SaveHandler implements ISaveHandler, IPlayerFileData {
                 }
                 modern.load(tag);
                 net.neoforged.neoforge.event.EventHooks.firePlayerLoadingEvent(modern, dir, modern.getStringUUID());
-                return new NBTTagCompound(tag);
+                return new NBTTagCompound(org.kylebeep.legacyconnector.v1_7_10.bridge.PlayerTags1710.give(tag));
             } catch (Exception e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/SaveHandler").warn("Failed to load player data for {}", modern.getName().getString());
             }

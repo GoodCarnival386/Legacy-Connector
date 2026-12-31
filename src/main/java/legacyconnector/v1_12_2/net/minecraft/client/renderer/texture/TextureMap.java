@@ -120,7 +120,10 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
     public void updateAnimations() {
         for (TextureAtlasSprite sprite : new java.util.ArrayList<>(listAnimatedSprites)) {
             var atlas = Sprites1122.blockAtlas();
-            if (atlas != null) atlas.bind(); // anew for each: a sprite may have bound something else
+            if (atlas != null) {
+                atlas.bind(); // anew for each: a sprite may have bound something else
+                org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$boundById(atlas.getId()); // for a class that uploads through GL11 itself
+            }
             try {
                 var sight = OwnSpriteUploads.sight(sprite, atlas, () -> Sprites1122.modernName(sprite.getIconName()));
                 OwnSpriteUploads.tick(sprite, sight, sprite.getIconWidth(), sprite.getIconHeight(), sprite.getOriginX(), sprite.getOriginY(), sprite::updateAnimation,

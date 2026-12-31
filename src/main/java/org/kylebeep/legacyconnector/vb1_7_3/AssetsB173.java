@@ -563,7 +563,7 @@ public final class AssetsB173 implements GeneratedPack.Contributor {
 
     private static final String[] FACES = {"down", "up", "north", "south", "west", "east"};
 
-    /** A box with the texture on each side as Beta laid it: see {@link #faceUv}. */
+    /** A box with the texture on each side as Beta laid it: see {@link org.kylebeep.legacyconnector.core.pack.OldTexels}. */
     static JsonObject boxElement(double[] box, boolean tinted) {
         JsonObject element = new JsonObject();
         element.add("from", vec(box[0], box[1], box[2]));
@@ -572,29 +572,12 @@ public final class AssetsB173 implements GeneratedPack.Contributor {
         for (int side = 0; side < 6; side++) {
             JsonObject face = new JsonObject();
             face.addProperty("texture", "#" + FACES[side]);
-            face.add("uv", faceUv(side, box));
+            face.add("uv", org.kylebeep.legacyconnector.core.pack.OldTexels.uv(side, box));
             if (tinted) face.addProperty("tintindex", 0);
             faces.add(FACES[side], face);
         }
         element.add("faces", faces);
         return element;
-    }
-
-    /**
-     * The texels Beta put on a face: those of the block's own bounds, on sides 2 and 5 mirrored within them, on the bottom running the same way as on the
-     * top; the whole tile along an axis where the bounds leave the block. A model without uv takes the opposite end of the tile on sides 2 and 5 and turns the bottom.
-     */
-    private static JsonArray faceUv(int side, double[] box) {
-        int across = side < 4 ? 0 : 2;
-        double[] u = texels(box[across], box[across + 3]), v = side < 2 ? texels(box[2], box[5]) : texels(box[1], box[4]);
-        double top = side < 2 ? v[0] : 16 - v[1], bottom = side < 2 ? v[1] : 16 - v[0];
-        JsonArray uv = new JsonArray();
-        for (double d : new double[] {u[0], side == 0 ? bottom : top, u[1], side == 0 ? top : bottom}) uv.add(Math.round(d * 100) / 100.0);
-        return uv;
-    }
-
-    private static double[] texels(double min, double max) {
-        return min < 0 || max > 1 ? new double[] {0, 16} : new double[] {min * 16, max * 16};
     }
 
     private static JsonObject blockModel(Block block,int renderType,String[] tex,boolean opaque,int layer,int meta) {

@@ -11,7 +11,7 @@ import legacyconnector.v1_7_10.net.minecraft.world.chunk.IChunkProvider;
 /**
  * The chunk provider of a server world, what {@code world.getChunkProvider()} returns. Mods cast it
  * ({@code (ChunkProviderServer) world.getChunkProvider()}) to read the loaded chunks; the chunks themselves are managed by
- * the modern chunk cache, so the lists here are empty and the operations answer through the world.
+ * the modern chunk cache, so the lists here are read from it and the operations answer through the world.
  */
 public class ChunkProviderServer implements IChunkProvider {
     /** 1.7.10: the server's provider passed the lookup to the generator; here the world asks the mod's own provider when it has one. */
@@ -88,6 +88,21 @@ public class ChunkProviderServer implements IChunkProvider {
         p.mcc$generator = generator;
     }
 
+    /**
+     * 1.7.10 passed the question on to the generator. A mod's own answers for its dimension; where the game generates, and its stand-in has no lists of its
+     * own, the biome's list is the answer 1.7.10's generators gave (inside a witch hut or a fortress they named that structure's mobs, which are not known here).
+     */
+    @Override
+    public List getPossibleCreatures(legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType type, int x, int y, int z) {
+        IChunkProvider generator = mcc$get$currentChunkProvider(this);
+        List list = generator == null || generator == this ? null : generator.getPossibleCreatures(type, x, y, z);
+        if (list != null) return list;
+        String name = generator == null ? "legacyconnector." : generator.getClass().getName();
+        if (!name.startsWith("legacyconnector.") && !name.startsWith("org.kylebeep.")) return null;
+        var biome = mcc$world.getBiomeGenForCoords(x, z);
+        return biome == null ? null : biome.getSpawnableList(type);
+    }
+
     /** The generator set so far, without creating one (the legacy dimension's generator installs its own while none is set). */
     public IChunkProvider mcc$generatorIfSet() {
         return mcc$generator;
@@ -114,8 +129,30 @@ public class ChunkProviderServer implements IChunkProvider {
         return provideChunk(x, z);
     }
 
+    /** The list of {@link #mcc$get$loadedChunks} and the tick and chunk count it was made at. */
+    private List<Chunk> mcc$loaded;
+    private long mcc$loadedAt;
+
+    /**
+     * 1.7.10's list of the loaded chunks (mods walk it every few ticks, and may read the field once per step of a loop, so it is made
+     * again only in a new tick or when the number of chunks changed). Taking a chunk out of it unloads nothing.
+     */
     public static List mcc$get$loadedChunks(ChunkProviderServer p) {
-        return new ArrayList();
+        if (!(p.mcc$world.mcc$fullLevel() instanceof net.minecraft.server.level.ServerLevel level) || !level.getServer().isSameThread()) return new ArrayList();
+        var source = level.getChunkSource();
+        long at = (long) level.getServer().getTickCount() << 32 | source.getLoadedChunksCount();
+        if (p.mcc$loaded == null || at != p.mcc$loadedAt) {
+            List<Chunk> out = new ArrayList<>();
+            for (var holder : source.chunkMap.getChunks()) {
+                var pos = holder.getPos();
+                if (source.getChunkNow(pos.x, pos.z) == null) continue;
+                Chunk chunk = p.mcc$world.mcc$chunkOrNull(pos.x, pos.z);
+                if (chunk != null) out.add(chunk);
+            }
+            p.mcc$loaded = out;
+            p.mcc$loadedAt = at;
+        }
+        return p.mcc$loaded;
     }
 
     public List func_152380_a() {

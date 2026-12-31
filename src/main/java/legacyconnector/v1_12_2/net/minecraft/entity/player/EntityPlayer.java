@@ -103,7 +103,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
         GameProfile who = profile != null ? profile : new GameProfile(java.util.UUID.randomUUID(), "[Legacy]");
         try {
             Player stand = null;
-            if (level instanceof net.minecraft.server.level.ServerLevel sl) stand = org.kylebeep.legacyconnector.core.LegacyFakePlayers.get(sl, who);
+            if (level instanceof net.minecraft.server.level.ServerLevel sl) stand = org.kylebeep.legacyconnector.core.LegacyFakePlayers.own(sl, who);
             else if (level.isClientSide) stand = org.kylebeep.legacyconnector.v1_12_2.client.Players1122.remote(level, who);
             if (stand != null) org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.bind(this, stand);
         } catch (RuntimeException | LinkageError e) {
@@ -497,14 +497,17 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return mcc$get$inventory(this).addItemStackToInventory(stack);
     }
 
+    /** Throws one item of the held stack, or all of it, with the toss event; null with an empty hand, when the item refuses or when a mod cancels it. */
     public EntityItem dropItem(boolean dropAll) {
         var p = mcc$player();
-        var dropped = p.drop(p.getInventory().removeFromSelected(dropAll), false, true);
-        return dropped == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(dropped) instanceof EntityItem e ? e : null;
+        var held = p.getInventory().getSelected();
+        if (held.isEmpty() || !held.onDroppedByPlayer(p)) return null;
+        return legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onPlayerTossEvent(this, Stacks1122.view(p.getInventory().removeFromSelected(dropAll)), true);
     }
 
+    /** Throws the stack out, with the toss event. */
     public EntityItem dropItem(ItemStack stack, boolean unused) {
-        return dropItem(stack, false, unused);
+        return legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onPlayerTossEvent(this, stack, false);
     }
 
     public EntityItem dropItem(ItemStack stack, boolean dropAround, boolean traceItem) {
@@ -626,15 +629,15 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     public void attackTargetEntityWithCurrentItem(Entity target) {
         // coremod hook site (no-op unless listed): the sweep check of the game's attack (PlayerGame1122Mixin, CoremodSitesGame1122.SWEEPS)
-        if (target != null && target.mcc$entity != null) mcc$player().attack(target.mcc$entity);
+        if (target != null && target.mcc$target() != null) mcc$player().attack(target.mcc$target());
     }
 
     public void onCriticalHit(Entity target) {
-        if (target != null && target.mcc$entity != null) mcc$player().crit(target.mcc$entity);
+        if (target != null && target.mcc$target() != null) mcc$player().crit(target.mcc$target());
     }
 
     public void onEnchantmentCritical(Entity target) {
-        if (target != null && target.mcc$entity != null) mcc$player().magicCrit(target.mcc$entity);
+        if (target != null && target.mcc$target() != null) mcc$player().magicCrit(target.mcc$target());
     }
 
     public void spawnSweepParticles() {
@@ -654,8 +657,8 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult interactOn(Entity entity, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
-        if (entity == null || entity.mcc$entity == null) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
-        var r = mcc$player().interactOn(entity.mcc$entity, mcc$hand(hand));
+        if (entity == null || entity.mcc$target() == null) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
+        var r = mcc$player().interactOn(entity.mcc$target(), mcc$hand(hand));
         return r.consumesAction() ? legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS
                 : r == net.minecraft.world.InteractionResult.FAIL ? legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL
                 : legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
@@ -670,7 +673,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public boolean canHarvestBlock(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
-        return mcc$player().hasCorrectToolForDrops(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state));
+        return legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.doPlayerHarvestCheck(this, state, mcc$get$inventory(this).canHarvestBlock(state));
     }
 
     // ------------------------------------------------------------------ sleeping and spawn
@@ -1018,7 +1021,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     /** Lies down in the bed at {@code pos} (server: the modern sleep rules and Forge's sleep events); the 1.12 result. */
     public SleepResult trySleep(BlockPos pos) {
         if (pos == null) return SleepResult.OTHER_PROBLEM;
-        var result = mcc$player().startSleepInBed(pos.mcc$modern());
+        var result = org.kylebeep.legacyconnector.core.HostedBeds.asked(() -> mcc$player().startSleepInBed(pos.mcc$modern()));
         return result.right().isPresent() ? SleepResult.OK : switch (result.left().get()) {
             case NOT_POSSIBLE_HERE -> SleepResult.NOT_POSSIBLE_HERE;
             case NOT_POSSIBLE_NOW -> SleepResult.NOT_POSSIBLE_NOW;
@@ -1067,29 +1070,24 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return free ? pos : null;
     }
 
-    /** The 1.12 dimension id of the player's respawn point. */
+    /** Where {@link #setSpawnDimension} is kept: in the player's own data, so it is saved with the player and gone with a new one after death, as in 1.12. */
+    private static final String MCC$SPAWN_DIMENSION = "legacyconnector:spawn_dimension";
+
+    /** Forge: the dimension a mod chose for the player to come back in where nobody can respawn; the overworld when none was chosen. */
     public int getSpawnDimension() {
-        if (mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) {
-            var level = sp.server.getLevel(sp.getRespawnDimension());
-            return level == null ? 0 : org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.dimensionId(level);
-        }
-        return 0;
+        return hasSpawnDimension() ? mcc$player().getPersistentData().getInt(MCC$SPAWN_DIMENSION) : 0;
     }
 
-    /** Whether the player respawns in another dimension than the one it is bed-bound in at all: true when it has a respawn point. */
+    /** Whether a mod chose a dimension with {@link #setSpawnDimension}; a bed does not. */
     public boolean hasSpawnDimension() {
-        return mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp && sp.getRespawnPosition() != null;
+        return mcc$player() != null && mcc$player().getPersistentData().contains(MCC$SPAWN_DIMENSION, 3);
     }
 
-    /**
-     * Moves the dimension of the player's respawn point (null: the overworld), keeping its position, angle and forced flag. A player without a
-     * respawn point has none to move.
-     */
+    /** Chooses the dimension {@link #getSpawnDimension} answers; null takes the choice back. The player's beds stay as they are. */
     public void setSpawnDimension(Integer dimension) {
-        if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || sp.getRespawnPosition() == null) return;
-        var target = org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.level(sp.server, dimension == null ? 0 : dimension);
-        if (target == null) return;
-        sp.setRespawnPosition(target.dimension(), sp.getRespawnPosition(), sp.getRespawnAngle(), sp.isRespawnForced(), false);
+        if (mcc$player() == null) return;
+        if (dimension == null) mcc$player().getPersistentData().remove(MCC$SPAWN_DIMENSION);
+        else mcc$player().getPersistentData().putInt(MCC$SPAWN_DIMENSION, dimension);
     }
 
     /** Whether the player is on this scoreboard team. */
@@ -1116,7 +1114,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     private void mcc$setShoulder(java.lang.reflect.Method setter, legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
         if (setter == null) return;
         try {
-            setter.invoke(mcc$player(), tag == null ? new net.minecraft.nbt.CompoundTag() : tag.mcc$modern().copy());
+            setter.invoke(mcc$player(), tag == null ? new net.minecraft.nbt.CompoundTag() : org.kylebeep.legacyconnector.v1_12_2.entity.SavedName1122.toModern(tag.mcc$modern()));
         } catch (ReflectiveOperationException e) {
             // keeps the current shoulder entity
         }
@@ -1132,11 +1130,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound getLeftShoulderEntity() {
-        return new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(mcc$player().getShoulderEntityLeft().copy());
+        return new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(org.kylebeep.legacyconnector.v1_12_2.entity.SavedName1122.toLegacy(mcc$player().getShoulderEntityLeft(), mcc$player().registryAccess()));
     }
 
     public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound getRightShoulderEntity() {
-        return new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(mcc$player().getShoulderEntityRight().copy());
+        return new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(org.kylebeep.legacyconnector.v1_12_2.entity.SavedName1122.toLegacy(mcc$player().getShoulderEntityRight(), mcc$player().registryAccess()));
     }
 
     public void setGameType(legacyconnector.v1_12_2.net.minecraft.world.GameType type) {
@@ -1148,16 +1146,16 @@ public abstract class EntityPlayer extends EntityLivingBase {
         var p = mcc$player();
         if (p == null || isRiding()) return;
         int cm = Math.round((float) Math.sqrt(dx * dx + dz * dz) * 100.0F);
+        int far = Math.round((float) Math.sqrt(dx * dx + dy * dy + dz * dz) * 100.0F); // with the height: under water and gliding
         if (p.isEyeInFluid(net.minecraft.tags.FluidTags.WATER)) {
-            if (cm > 0) {
-                p.awardStat(net.minecraft.stats.Stats.WALK_UNDER_WATER_ONE_CM, cm);
-                p.causeFoodExhaustion(0.01F * cm * 0.01F);
+            if (far > 0) {
+                p.awardStat(net.minecraft.stats.Stats.WALK_UNDER_WATER_ONE_CM, far);
+                p.causeFoodExhaustion(0.01F * far * 0.01F);
             }
         } else if (p.isInWater()) {
-            int swum = Math.round((float) Math.sqrt(dx * dx + dy * dy + dz * dz) * 100.0F);
-            if (swum > 0) {
-                p.awardStat(net.minecraft.stats.Stats.SWIM_ONE_CM, swum);
-                p.causeFoodExhaustion(0.01F * swum * 0.01F);
+            if (cm > 0) {
+                p.awardStat(net.minecraft.stats.Stats.SWIM_ONE_CM, cm);
+                p.causeFoodExhaustion(0.01F * cm * 0.01F);
             }
         } else if (p.onClimbable()) {
             if (dy > 0.0D) p.awardStat(net.minecraft.stats.Stats.CLIMB_ONE_CM, (int) Math.round(dy * 100.0D));
@@ -1168,7 +1166,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
                 p.causeFoodExhaustion((p.isSprinting() ? 0.1F : 0.0F) * cm * 0.01F);
             }
         } else if (p.isFallFlying()) {
-            p.awardStat(net.minecraft.stats.Stats.AVIATE_ONE_CM, cm);
+            p.awardStat(net.minecraft.stats.Stats.AVIATE_ONE_CM, far);
         } else if (cm > 25) {
             p.awardStat(net.minecraft.stats.Stats.FLY_ONE_CM, cm);
         }
@@ -1487,6 +1485,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
         var inv = mcc$get$inventory(this);
         inv.readFromNBT(tag.getTagList("Inventory", 10));
         InventoryPlayer.mcc$set$currentItem(inv, tag.getInteger("SelectedItemSlot"));
+        setSpawnDimension(tag.getBoolean("HasSpawnDimensionSet") ? tag.getInteger("SpawnDimension") : null);
         mcc$set$experience(this, tag.getFloat("XpP"));
         mcc$set$experienceLevel(this, tag.getInteger("XpLevel"));
         mcc$set$experienceTotal(this, tag.getInteger("XpTotal"));

@@ -65,4 +65,9 @@ public class IconFlipped implements IIcon {
     public String mcc$modernName() {
         return baseIcon.mcc$modernName();
     }
+
+    @Override
+    public String mcc$modernName(boolean block) {
+        return baseIcon.mcc$modernName(block);
+    }
 }

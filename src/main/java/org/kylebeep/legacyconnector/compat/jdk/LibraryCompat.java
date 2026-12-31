@@ -75,7 +75,7 @@ public final class LibraryCompat {
     }
 
     public static boolean isComplete(GameProfile profile) {
-        return profile.getId() != null && profile.getName() != null && !profile.getName().isBlank();
+        return GameProfileCompat.getId(profile) != null && profile.getName() != null && !profile.getName().isBlank();
     }
 
     /** Properties are filled by the modern skin pipeline; legacy callers just get the profile back. */

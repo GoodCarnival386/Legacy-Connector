@@ -10,12 +10,14 @@ import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP;
 public class FakePlayer extends EntityPlayerMP {
     public FakePlayer(legacyconnector.v1_12_2.net.minecraft.world.World world, GameProfile profile) {
         super(mcc$create(world, profile));
+        org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.bind(this, mcc$entity); // what the game answers for it is this object
         mcc$fireConstructing(); // the original posted it for every entity constructed; the bridge does for the views it makes
     }
 
     /** The 1.12.2 constructor (a server world). */
     public FakePlayer(legacyconnector.v1_12_2.net.minecraft.world.WorldServer world, GameProfile profile) {
         super(mcc$create(world, profile));
+        org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.bind(this, mcc$entity); // what the game answers for it is this object
         mcc$fireConstructing(); // the original posted it for every entity constructed; the bridge does for the views it makes
     }
 

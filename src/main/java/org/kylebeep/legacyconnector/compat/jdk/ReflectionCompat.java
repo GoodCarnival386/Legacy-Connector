@@ -386,6 +386,8 @@ public final class ReflectionCompat {
             if (name != null && caller != null && name.startsWith(caller.getPackageName().split("\\.")[0] + ".")) throw absent;
             throw e;
         } catch (ClassNotFoundException e) {
+            Class<?> modLoader = modLoaderClass(name, initialize, caller);
+            if (modLoader != null) return modLoader;
             if (name != null && isLegacyRoot(name)) {
                 for (String prefix : legacyApiOf(caller)) {
                     try {
@@ -395,7 +397,61 @@ public final class ReflectionCompat {
                     }
                 }
             }
+            Class<?> moved = moved(name, initialize, caller);
+            if (moved != null) return moved;
             throw e;
+        }
+    }
+
+    /** Package of the game's or a library's in which a mod jar has classes of its own -> the packages the translation moved those to. */
+    private static final class Moved {
+        static final java.util.Map<String, java.util.List<String>> PACKAGES = movedPackages(ReflectionCompat.class.getModule().getLayer() == null
+                ? java.util.stream.Stream.empty()
+                : ReflectionCompat.class.getModule().getLayer().modules().stream().flatMap(m -> m.getPackages().stream()));
+    }
+
+    /** From {@code legacyconnector_extra.<mod>.<package in the jar>}; classes that had no package are in {@code root}. */
+    static java.util.Map<String, java.util.List<String>> movedPackages(java.util.stream.Stream<String> packages) {
+        java.util.Map<String, java.util.List<String>> out = new java.util.HashMap<>();
+        String extra = "legacyconnector_extra.";
+        packages.filter(p -> p.startsWith(extra)).sorted().forEach(p -> {
+            int mod = p.indexOf('.', extra.length());
+            if (mod > 0) out.computeIfAbsent(p.substring(mod + 1), k -> new java.util.ArrayList<>()).add(p);
+        });
+        return out;
+    }
+
+    /** A class some mod's jar has in a package of the game or a library, asked for by a name put together at run time: the caller's own jar first. */
+    private static Class<?> moved(String name, boolean initialize, Class<?> caller) throws ClassNotFoundException {
+        int dot = name == null ? -1 : name.lastIndexOf('.');
+        java.util.List<String> in = dot <= 0 ? null : Moved.PACKAGES.get(name.substring(0, dot));
+        if (in == null) return null;
+        java.util.List<String> order = new java.util.ArrayList<>(in);
+        if (caller != null) order.sort(java.util.Comparator.comparing(p -> !caller.getModule().getPackages().contains(p)));
+        for (String p : order) {
+            try {
+                return Class.forName(p + name.substring(dot), initialize, ReflectionCompat.class.getClassLoader());
+            } catch (ClassNotFoundException ignored) {
+                // another jar's
+            }
+        }
+        return null;
+    }
+
+    /** The ModLoader classes Forge up to 1.6.4 brought along. They had no package; a mod asks for one by name to see whether ModLoader is there. */
+    private static final java.util.Set<String> MODLOADER = java.util.Set.of("ModLoader", "BaseMod", "MLProp", "EntityRendererProxy", "TradeEntry");
+    /** Those that were gone with the texture system of 1.5. */
+    private static final java.util.Set<String> MODLOADER_147 = java.util.Set.of("ModTextureAnimation", "ModTextureStatic");
+
+    /** The class of that name for a mod of 1.6.4 or older, else null. */
+    private static Class<?> modLoaderClass(String name, boolean initialize, Class<?> caller) {
+        if (name == null || caller == null) return null;
+        if (MODLOADER_147.contains(name) ? !"1.4.7".equals(legacyconnector.v1_6_4.net.minecraft.util.Ids.versionOf(caller))
+                : !MODLOADER.contains(name) || !legacyconnector.v1_6_4.net.minecraft.util.Ids.idEraClass(caller)) return null;
+        try {
+            return Class.forName("legacyconnector.v1_6_4.net.minecraft.src." + name, initialize, ReflectionCompat.class.getClassLoader());
+        } catch (ClassNotFoundException | LinkageError e) {
+            return null;
         }
     }
 
@@ -405,7 +461,7 @@ public final class ReflectionCompat {
     }
 
     /** The package roots of the legacy API the calling mod class was translated against (none for a version that keeps Minecraft's own names). */
-    private static String[] legacyApiOf(Class<?> caller) {
+    static String[] legacyApiOf(Class<?> caller) {
         String family = null;
         boolean has1710 = false, has1122 = false;
         java.security.CodeSource source = caller == null ? null : caller.getProtectionDomain().getCodeSource();
