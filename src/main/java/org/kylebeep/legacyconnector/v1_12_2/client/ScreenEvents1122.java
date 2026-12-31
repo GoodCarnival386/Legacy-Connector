@@ -624,6 +624,7 @@ public final class ScreenEvents1122 {
 
     /** The screen's last event, then the end of the render tick: runGameLoop called that after updateCameraAndRender had drawn the screen. */
     private static void onRenderPost(ScreenEvent.Render.Post e) {
+        boolean last = e.getScreen() == net.minecraft.client.Minecraft.getInstance().screen; // a handler of the event may open another one
         if (!legacyHost(e.getScreen()) && wants(GuiScreenEvent.DrawScreenEvent.Post.class)) {
             RenderContext.beginGui(e.getGuiGraphics());
             try {
@@ -632,7 +633,7 @@ public final class ScreenEvents1122 {
                 RenderContext.end();
             }
         }
-        if (e.getScreen() == net.minecraft.client.Minecraft.getInstance().screen) {
+        if (last) {
             RenderContext.beginGui(e.getGuiGraphics());
             try {
                 org.kylebeep.legacyconnector.v1_12_2.bridge.EventBridge1122.renderTickEnd(e.getPartialTick());
