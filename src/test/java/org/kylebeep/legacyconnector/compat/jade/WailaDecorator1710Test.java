@@ -56,6 +56,7 @@ class WailaDecorator1710Test {
                     case "getBlockState" -> state;
                     case "getPosition" -> hit.getBlockPos();
                     case "getHitResult" -> hit;
+                    case "getSide" -> hit.getDirection();
                     case "getPickedResult" -> new ItemStack(state.getBlock());
                     default -> null;
                 });

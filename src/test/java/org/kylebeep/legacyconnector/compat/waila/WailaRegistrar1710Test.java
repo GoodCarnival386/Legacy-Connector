@@ -133,8 +133,8 @@ class WailaRegistrar1710Test {
 
     @Test
     void anOptionCanBeSentAsAMessage() {
-        FMLInterModComms.sendMessage("Waila", "addconfig", "A 1.7.10 Mod$$a_1710_mod.option$$An option");
-        FMLInterModComms.sendMessage("Waila", "addconfig", "A 1.7.10 Mod$$no text");
+        FMLInterModComms.mcc$receive("Waila", "addconfig", "A 1.7.10 Mod$$a_1710_mod.option$$An option", "test");
+        FMLInterModComms.mcc$receive("Waila", "addconfig", "A 1.7.10 Mod$$no text", "test");
         WailaBridge.processRegistrations();
         assertEquals(java.util.Map.of("a_1710_mod.option", "An option"), WailaBridge.INSTANCE.getConfigKeys("A 1.7.10 Mod"));
     }
