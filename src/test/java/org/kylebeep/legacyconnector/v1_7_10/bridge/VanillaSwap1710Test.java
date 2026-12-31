@@ -393,7 +393,7 @@ class VanillaSwap1710Test {
             assertEquals(0.125, maker.shape(state, level, at).bounds().maxZ, 1e-6);
             assertEquals(0.125, maker.collision(state, level, at, net.minecraft.world.phys.shapes.CollisionContext.empty()).bounds().maxZ, 1e-6);
             assertNull(maker.shape(state, net.minecraft.world.level.EmptyBlockGetter.INSTANCE, at), "no world to ask in");
-            var saved = host.saveWithFullMetadata(level.registryAccess());
+            var saved = host.saveWithoutMetadata(level.registryAccess()); // the test's type has no name
             assertTrue(saved.contains("legacy"));
         } finally {
             type.set(null, before);

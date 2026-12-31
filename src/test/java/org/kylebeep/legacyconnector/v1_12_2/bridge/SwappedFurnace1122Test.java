@@ -140,9 +140,12 @@ class SwappedFurnace1122Test {
     void theGamesFurnaceDataGoOnInTheModsTile() throws Exception {
         var level = BlocksLevel.withTiles(Map.of(AT, state(false)), false);
         var game = new FurnaceBlockEntity(AT, state(false));
-        game.setItem(0, new ItemStack(Items.IRON_ORE, 40));
-        game.setItem(1, new ItemStack(Items.COAL, 7));
         var tag = game.saveWithFullMetadata(level.registryAccess());
+        // written as the furnace writes them: putting an ore in asks the level for its recipes
+        var items = net.minecraft.core.NonNullList.withSize(3, ItemStack.EMPTY);
+        items.set(0, new ItemStack(Items.IRON_ORE, 40));
+        items.set(1, new ItemStack(Items.COAL, 7));
+        net.minecraft.world.ContainerHelper.saveAllItems(tag, items, level.registryAccess());
         tag.putShort("BurnTime", (short) 300);
         tag.putString("CustomName", net.minecraft.network.chat.Component.Serializer.toJson(net.minecraft.network.chat.Component.literal("Forge One"), level.registryAccess()));
         var host = assertInstanceOf(Legacy1122BlockEntity.class, SwappedTiles.load(SwappedTiles.of(state(false)), AT, state(false), tag, level.registryAccess()));
