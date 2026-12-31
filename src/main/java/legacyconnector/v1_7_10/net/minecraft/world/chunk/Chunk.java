@@ -960,8 +960,9 @@ public class Chunk {
         mcc$loaded = false;
     }
 
+    /** Only {@code EmptyChunk} is: a chunk a mod or its generator made counts as one with blocks. */
     public boolean isEmpty() {
-        return modern == null;
+        return false;
     }
 
     public BlockPos mcc$pos(int x, int y, int z) {
