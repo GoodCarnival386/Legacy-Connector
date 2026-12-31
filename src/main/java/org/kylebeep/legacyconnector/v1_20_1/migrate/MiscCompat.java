@@ -1619,12 +1619,6 @@ public final class MiscCompat {
 
     // ------------------------------------------------------------------ other signature changes
 
-    /** {@code Commands.performPrefixedCommand(source, command)} returned the result; it returns nothing now. */
-    public static int performPrefixedCommand(net.minecraft.commands.Commands commands, net.minecraft.commands.CommandSourceStack source, String command) {
-        commands.performPrefixedCommand(source, command);
-        return 1;
-    }
-
     /**
      * {@code ItemStack.getAttributeModifiers(slot)}: the layer's put-back of the method ({@link LegacyAttributeSlots}), so legacy mods' injections into it
      * apply to their own calls as on Forge: the stack's modifiers in that slot, {@code ItemAttributeModifierEvent} included.

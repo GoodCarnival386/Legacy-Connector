@@ -58,9 +58,10 @@ public final class NativeCommands {
             return 0;
         }
         int[] done = {0};
-        server.getCommands().performPrefixedCommand(source.withCallback((success, result) -> {
+        // also from inside a command: the old handler had run the line when it answered
+        CommandRuns.atOnce(() -> server.getCommands().performPrefixedCommand(source.withCallback((success, result) -> {
             if (success) done[0]++;
-        }), "/" + line);
+        }), "/" + line));
         return done[0];
     }
 

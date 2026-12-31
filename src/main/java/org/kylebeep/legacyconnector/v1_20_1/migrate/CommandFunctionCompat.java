@@ -45,7 +45,7 @@ public final class CommandFunctionCompat {
             ServerFunctionManager manager,
             CommandFunction<CommandSourceStack> function,
             CommandSourceStack source) {
-        if (running()) {
+        if (org.kylebeep.legacyconnector.core.commands.CommandRuns.running()) {
             manager.execute(function, source);
             return 0;
         }
@@ -108,23 +108,6 @@ public final class CommandFunctionCompat {
     static int chainLimit(CommandSourceStack source) {
         net.minecraft.server.MinecraftServer server = source.getServer();
         return server == null ? 65536 : Math.max(1, server.getGameRules().getInt(net.minecraft.world.level.GameRules.RULE_MAX_COMMAND_CHAIN_LENGTH));
-    }
-
-    private static volatile java.lang.reflect.Field currentContext;
-
-    /** A function run is in progress on this thread (1.21.1's {@code Commands.CURRENT_EXECUTION_CONTEXT}). */
-    static boolean running() {
-        try {
-            java.lang.reflect.Field f = currentContext;
-            if (f == null) {
-                f = Commands.class.getDeclaredField("CURRENT_EXECUTION_CONTEXT");
-                f.setAccessible(true);
-                currentContext = f;
-            }
-            return ((ThreadLocal<?>) f.get(null)).get() != null;
-        } catch (ReflectiveOperationException e) {
-            return false;
-        }
     }
 
     /**

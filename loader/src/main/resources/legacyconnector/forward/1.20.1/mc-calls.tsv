@@ -217,7 +217,8 @@ net/minecraft/core/dispenser/BlockSource	x	()D	MiscCompat	sourceX	-
 net/minecraft/core/dispenser/BlockSource	y	()D	MiscCompat	sourceY	-
 net/minecraft/core/dispenser/BlockSource	z	()D	MiscCompat	sourceZ	-
 net/minecraft/world/item/crafting/Recipe	getId	()Lnet/minecraft/resources/ResourceLocation;	RecipeCompat	getId	-
-net/minecraft/commands/Commands	performPrefixedCommand	(Lnet/minecraft/commands/CommandSourceStack;Ljava/lang/String;)I	MiscCompat	performPrefixedCommand	-
+net/minecraft/commands/Commands	performPrefixedCommand	(Lnet/minecraft/commands/CommandSourceStack;Ljava/lang/String;)I	CommandResults1201	performPrefixedCommand	-
+net/minecraft/commands/Commands	performCommand	(Lcom/mojang/brigadier/ParseResults;Ljava/lang/String;)I	CommandResults1201	performCommand	-
 net/minecraft/world/item/ItemStack	getAttributeModifiers	(Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;	MiscCompat	getAttributeModifiers	-
 net/minecraft/world/item/EnchantedBookItem	getEnchantments	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/nbt/ListTag;	MiscCompat	getBookEnchantments	-
 net/minecraft/world/entity/Entity	getTeam	()Lnet/minecraft/world/scores/Team;	MiscCompat	getTeam	-
