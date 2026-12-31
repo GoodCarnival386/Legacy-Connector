@@ -69,7 +69,7 @@ class CommandAndPacketRows1201Test implements Opcodes {
             m.instructions.add(new VarInsnNode(ALOAD, 0));
             m.instructions.add(new MethodInsnNode(INVOKESTATIC, kind[0], kind[1], "(" + context + ")L" + kind[0] + ";", false));
             m.instructions.add(new InsnNode(POP));
-            m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(NEW, kind[0]));
+            m.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.NEW, kind[0]));
             m.instructions.add(new InsnNode(DUP));
             m.instructions.add(new VarInsnNode(ALOAD, 0));
             m.instructions.add(new MethodInsnNode(INVOKESPECIAL, kind[0], "<init>", "(" + context + ")V", false));
