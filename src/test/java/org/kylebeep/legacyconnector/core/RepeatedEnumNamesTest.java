@@ -113,6 +113,23 @@ class RepeatedEnumNamesTest {
                 legacyconnector.v1_12_2.net.minecraftforge.common.EnumPlantType.getPlantType("lctest_plant"));
     }
 
+    /** Java builds a static final field into the code it compiles: a values() in much use kept answering the array from before. */
+    @Test
+    void anEnumInMuchUseShowsWhatIsAdded() throws Exception {
+        for (Class<?> type : new Class<?>[] {Item.ToolMaterial.class, ItemArmor.ArmorMaterial.class, legacyconnector.v1_7_10.net.minecraft.item.EnumAction.class,
+                EnumEnchantmentType.class, EnumRarity.class, legacyconnector.v1_12_2.net.minecraft.item.Item.ToolMaterial.class}) {
+            assertFalse(java.lang.reflect.Modifier.isFinal(type.getDeclaredField("$VALUES").getModifiers()), type.getName());
+        }
+        long seen = 0;
+        for (int i = 0; i < 200_000; i++) seen += EnumEnchantmentType.values().length;
+        assertTrue(seen > 0);
+        Thread.sleep(300); // the compiler works beside the test
+        int before = EnumEnchantmentType.values().length;
+        var added = legacyconnector.v1_12_2.net.minecraftforge.common.util.EnumHelper.addEnchantmentType("LCTEST_HOT", i -> true);
+        assertEquals(before + 1, EnumEnchantmentType.values().length);
+        assertSame(added, EnumEnchantmentType.values()[before]);
+    }
+
     @Test
     void theInPlaceVersionsCreate() {
         // the extender of these versions writes a loop over values() into create: a name that is there, in any case, answers its constant

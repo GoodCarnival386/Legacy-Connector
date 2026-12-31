@@ -421,7 +421,7 @@ public final class ShimAccessWidener {
     }
 
     static boolean widen(ClassNode node) {
-        boolean changed = false;
+        boolean changed = EnumValuesField.open(node);
         int a = publicNonFinal(node.access, true);
         if (a != node.access) {
             node.access = a;
