@@ -82,7 +82,7 @@ public final class DimensionHooks1710 {
                 level != null ? level : server.overworld(), LegacySpawn1710::playerSpot);
     }
 
-    /** The old game made a player who died in a mod's dimension anew where its provider says, never asking for a bed elsewhere; true for such a dimension ({@link org.kylebeep.legacyconnector.core.SpawnPoints}). */
+    /** Where the game found no valid bed, anchor or other point: the old game made a player who died in a mod's dimension anew where its provider says; true for such a dimension ({@link org.kylebeep.legacyconnector.core.SpawnPoints}). */
     static boolean ownPoint(PlayerRespawnPositionEvent e, ServerPlayer sp) {
         ServerLevel died = sp.serverLevel();
         if (org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions.idOf(died.dimension().location()) == null || !(World.mcc$wrap(died) instanceof WorldServer ws)) return false;
@@ -98,7 +98,7 @@ public final class DimensionHooks1710 {
         return true;
     }
 
-    private static void onRespawnPosition(PlayerRespawnPositionEvent e) {
+    static void onRespawnPosition(PlayerRespawnPositionEvent e) {
         try {
             if (!(e.getEntity() instanceof ServerPlayer sp) || e.isFromEndFight()) return;
             DimensionTransition original = e.getDimensionTransition();
@@ -107,9 +107,9 @@ public final class DimensionHooks1710 {
                         sp.serverLevel().dimension().location(), original.newLevel().dimension().location(), original.missingRespawnBlock(), sp.getRespawnPosition(),
                         sp.getRespawnDimension().location(), sp.isRespawnForced());
             }
-            if (ownPoint(e, sp)) return;
-            // a valid bed (or anchor) decides, as the stored bed of the dimension did (without a stored one the transition is not marked as missing)
+            // a valid bed (or anchor) decides, wherever it is; 1.7.10 asked only the bed of the dimension (without a stored one the transition is not marked as missing)
             if (sp.getRespawnPosition() != null && !original.missingRespawnBlock()) return;
+            if (ownPoint(e, sp)) return;
             ServerLevel died = sp.serverLevel();
             if (died.dimension() == Level.OVERWORLD || !(World.mcc$wrap(died) instanceof WorldServer ws)) return;
             WorldProvider provider = World.mcc$get$provider(ws);

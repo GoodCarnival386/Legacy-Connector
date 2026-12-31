@@ -26,9 +26,10 @@ import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent;
 
 /**
- * Forge up to 1.12.2 kept one spawn point per dimension (EntityPlayer.spawnChunkMap and spawnForcedMap) and read the one of the dimension a player was
- * made anew in; the game keeps one in all, so a point set in a mod's dimension took the bed at home away. The game's own stays the overworld's (and that
- * of modern mods' dimensions); those of the old mods' dimensions, the Nether and the End lie in the part of the player's data that survives death.
+ * Forge up to 1.12.2 kept one spawn point per dimension (EntityPlayer.spawnChunkMap and spawnForcedMap); the game keeps one in all: the bed slept in, the
+ * anchor or the command's point set last, in whatever dimension. That one decides first after a death. The others lie in the part of the player's data that
+ * survives death: those old mods set for their dimensions, the Nether and the End, and the beds the game's one point has moved on from. They answer the old
+ * mods' questions, and are used where an old mod's dimension decides because the game found no valid point.
  */
 public final class SpawnPoints {
     private static final String KEY = "legacyconnector:spawn_points";
@@ -49,9 +50,6 @@ public final class SpawnPoints {
 
     static void listen(IEventBus game) {
         game.addListener(EventPriority.LOWEST, SpawnPoints::onSet);
-        game.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer player) keepSaved(player);
-        });
     }
 
     static void old(Predicate<ResourceLocation> old) {
@@ -63,21 +61,21 @@ public final class SpawnPoints {
         return false;
     }
 
-    /** Whether the points of that dimension lie here. */
+    /** Whether the points a mod sets for that dimension lie here. */
     static boolean apart(ResourceKey<Level> dimension) {
         return Level.NETHER.equals(dimension) || Level.END.equals(dimension) || oldMods(dimension);
     }
 
-    /** A bed slept in in an old mod's dimension: that dimension's point, the game's own stays. Asked last, so every other listener has heard of it. */
+    /** The game's one point moves on. Asked last, so no other listener refuses it any more. */
     static void onSet(PlayerSetSpawnEvent e) {
-        if (e.getNewSpawn() == null || !oldMods(e.getSpawnLevel()) || !(e.getEntity() instanceof ServerPlayer player)) return;
-        Point before = get(player.getPersistentData(), e.getSpawnLevel());
-        put(player.getPersistentData(), e.getSpawnLevel(), e.getNewSpawn(), e.isForced());
-        e.setCanceled(true);
-        // the game's own line for a bed, which it says after the event
-        if (!e.isForced() && asking != player && (before == null || !before.pos().equals(e.getNewSpawn()))) {
-            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("block.minecraft.set_spawn"));
-        }
+        if (e.getNewSpawn() == null || !(e.getEntity() instanceof ServerPlayer player) || asking == player) return;
+        moveOn(player, player.getRespawnDimension(), player.getRespawnPosition(), player.isRespawnForced(), e.getSpawnLevel());
+    }
+
+    /** The point the game leaves stays that dimension's, as each dimension had its own; the one it takes up lies here no longer. */
+    private static void moveOn(ServerPlayer player, ResourceKey<Level> from, BlockPos pos, boolean forced, ResourceKey<Level> to) {
+        if (pos != null && from != null && !from.equals(to) && (Level.OVERWORLD.equals(from) || oldMods(from))) put(player.getPersistentData(), from, pos, forced);
+        put(player.getPersistentData(), to, null, false);
     }
 
     /** The player a mod sets a point for, without a bed. */
@@ -89,7 +87,7 @@ public final class SpawnPoints {
      */
     public static boolean refused(ServerPlayer player, BlockPos pos, boolean forced) {
         var dimension = player.level().dimension();
-        if (!apart(dimension) && (pos != null || holds(player, dimension))) return false;
+        if (games(player, dimension, pos, forced)) return false;
         asking = player;
         try {
             return net.neoforged.neoforge.event.EventHooks.onPlayerSpawnSet(player, dimension, pos, forced);
@@ -148,17 +146,7 @@ public final class SpawnPoints {
         return new Point(new BlockPos(point.getInt("x"), point.getInt("y"), point.getInt("z")), point.getBoolean("forced"));
     }
 
-    /** The one point of a world saved before the points were kept apart: from now on the point of the dimension it was set in. */
-    static void keepSaved(ServerPlayer player) {
-        var dimension = player.getRespawnDimension();
-        if (player.getRespawnPosition() == null || dimension == null || !oldMods(dimension)) return;
-        if (get(player.getPersistentData(), dimension) == null) {
-            put(player.getPersistentData(), dimension, player.getRespawnPosition(), player.isRespawnForced());
-        }
-        letGo(player);
-    }
-
-    /** The player whose point is only moved, not taken away. */
+    /** The player whose bed at home becomes the game's point again. */
     private static ServerPlayer moving;
 
     /** Whether the event under way comes from moving a point: nothing a mod is told of. */
@@ -166,13 +154,33 @@ public final class SpawnPoints {
         return moving != null && e.getEntity() == moving;
     }
 
-    private static void letGo(ServerPlayer player) {
+    /** Takes the game's own point away; the bed at home, if there is one, is its point again. */
+    private static void takeAway(ServerPlayer player) {
+        boolean home = Level.OVERWORLD.equals(player.getRespawnDimension());
+        player.setRespawnPosition(Level.OVERWORLD, null, 0.0F, false, false);
+        Point bed = home || player.getRespawnPosition() != null ? null : get(player.getPersistentData(), Level.OVERWORLD);
+        if (bed == null) return;
         moving = player;
         try {
-            player.setRespawnPosition(Level.OVERWORLD, null, 0.0F, false, false);
+            player.setRespawnPosition(Level.OVERWORLD, bed.pos(), 0.0F, bed.forced(), false);
         } finally {
             moving = null;
         }
+        if (holds(player, Level.OVERWORLD)) put(player.getPersistentData(), Level.OVERWORLD, null, false);
+    }
+
+    /**
+     * Whether a point a mod sets is the game's own: it replaces that one, it is one of the overworld or of a modern dimension, or the player stands by the
+     * bed it names (a mod's own bed, whose code sets the point itself). Any other is a mod's rule for its dimension.
+     */
+    private static boolean games(ServerPlayer player, ResourceKey<Level> dimension, BlockPos pos, boolean forced) {
+        return holds(player, dimension) || pos != null && (!apart(dimension) || !forced && bed(player, dimension, pos));
+    }
+
+    private static boolean bed(ServerPlayer player, ResourceKey<Level> dimension, BlockPos pos) {
+        if (!oldMods(dimension) || !dimension.equals(player.level().dimension())) return false;
+        var level = player.serverLevel();
+        return BedBlock.canSetSpawn(level) && spot(level, new Point(pos, false)) != null;
     }
 
     private static boolean holds(ServerPlayer player, ResourceKey<Level> dimension) {
@@ -181,9 +189,7 @@ public final class SpawnPoints {
 
     /** The player's point of that dimension, or null. */
     public static Point of(ServerPlayer player, ResourceKey<Level> dimension) {
-        Point kept = get(player.getPersistentData(), dimension);
-        if (kept != null) return kept;
-        return holds(player, dimension) ? new Point(player.getRespawnPosition(), player.isRespawnForced()) : null;
+        return holds(player, dimension) ? new Point(player.getRespawnPosition(), player.isRespawnForced()) : get(player.getPersistentData(), dimension);
     }
 
     /** The dimensions the player has a point in. */
@@ -205,59 +211,58 @@ public final class SpawnPoints {
 
     /** {@code EntityPlayer.setSpawnChunk}: the point of that dimension alone; a null position takes it away. */
     public static void set(ServerPlayer player, ResourceKey<Level> dimension, BlockPos pos, boolean forced) {
-        if (apart(dimension)) {
+        if (!games(player, dimension, pos, forced)) {
             put(player.getPersistentData(), dimension, pos, forced);
-            // an earlier version of the layer put it into the game's one point
-            if (holds(player, dimension)) letGo(player);
-        } else if (pos != null) {
-            var before = player.getRespawnDimension();
-            if (player.getRespawnPosition() != null && before != null && oldMods(before) && get(player.getPersistentData(), before) == null) {
-                put(player.getPersistentData(), before, player.getRespawnPosition(), player.isRespawnForced());
-            }
+        } else if (pos == null) {
+            takeAway(player);
+        } else {
+            var from = player.getRespawnDimension();
+            var before = player.getRespawnPosition();
+            boolean held = player.isRespawnForced();
             player.setRespawnPosition(dimension, pos, 0.0F, forced, false);
-        } else if (holds(player, dimension)) {
-            player.setRespawnPosition(Level.OVERWORLD, null, 0.0F, false, false);
+            if (holds(player, dimension) && pos.equals(player.getRespawnPosition())) moveOn(player, from, before, held, dimension);
         }
     }
 
     /**
-     * Puts a player who is made anew in that dimension at the point kept for it, or, when the bed is gone, where the dimension's {@code world} rule says.
-     * False when no point is kept there.
+     * Puts a player whom a mod makes anew in that dimension at the point kept for it, or, when the bed is gone, where the dimension's {@code world} rule
+     * says. False when no point is kept there.
      */
     public static boolean place(PlayerRespawnPositionEvent e, ServerLevel level, BiFunction<ServerLevel, ServerPlayer, BlockPos> world) {
         if (!(e.getEntity() instanceof ServerPlayer player)) return false;
         Point kept = get(player.getPersistentData(), level.dimension());
         if (kept == null) return false;
         Vec3 spot = spot(level, kept);
-        boolean missing = spot == null;
-        if (missing) {
-            BlockPos free = world.apply(level, player);
-            if (free == null) free = ground(level, level.getSharedSpawnPos());
-            if (free == null) free = player.adjustSpawnLocation(level, level.getSharedSpawnPos());
-            spot = Vec3.atBottomCenterOf(free);
-        }
-        send(e, new DimensionTransition(level, spot, Vec3.ZERO, level.getSharedSpawnAngle(), 0.0F, missing,
-                e.getOriginalDimensionTransition().postDimensionTransition()));
-        // the overworld's point was not asked
+        send(e, to(e, level, spot != null ? spot : free(level, player, world), spot == null));
+        // the game's own point was not asked
         e.setCopyOriginalSpawnPosition(true);
         return true;
     }
 
     /**
-     * Makes the player anew in that dimension: at the point kept for it, else at its spawn place. A point of another dimension is neither used nor
-     * taken away.
+     * Makes a player for whom the game found no valid point anew in that dimension: at the point kept for it, else at its spawn place. The game's word that
+     * the bed is missing or blocked is still said.
      */
     public static void bringTo(PlayerRespawnPositionEvent e, ServerLevel level, BiFunction<ServerLevel, ServerPlayer, BlockPos> world) {
-        if (!(e.getEntity() instanceof ServerPlayer player) || place(e, level, world)) return;
+        if (!(e.getEntity() instanceof ServerPlayer player)) return;
         var game = e.getOriginalDimensionTransition();
-        // the overworld: the game asked its point itself
-        if (level == game.newLevel()) return;
+        Point kept = get(player.getPersistentData(), level.dimension());
+        // the world spawn, where the game sends him
+        if (kept == null && level == game.newLevel()) return;
+        Vec3 spot = kept == null ? null : spot(level, kept);
+        boolean gone = kept != null && spot == null;
+        e.setDimensionTransition(to(e, level, spot != null ? spot : free(level, player, world), gone || game.missingRespawnBlock()));
+    }
+
+    private static DimensionTransition to(PlayerRespawnPositionEvent e, ServerLevel level, Vec3 spot, boolean missing) {
+        return new DimensionTransition(level, spot, Vec3.ZERO, level.getSharedSpawnAngle(), 0.0F, missing, e.getOriginalDimensionTransition().postDimensionTransition());
+    }
+
+    private static Vec3 free(ServerLevel level, ServerPlayer player, BiFunction<ServerLevel, ServerPlayer, BlockPos> world) {
         BlockPos free = world.apply(level, player);
         if (free == null) free = ground(level, level.getSharedSpawnPos());
-        if (free == null) return;
-        send(e, new DimensionTransition(level, Vec3.atBottomCenterOf(free), Vec3.ZERO, level.getSharedSpawnAngle(), 0.0F, false,
-                game.postDimensionTransition()));
-        e.setCopyOriginalSpawnPosition(true);
+        if (free == null) free = player.adjustSpawnLocation(level, level.getSharedSpawnPos());
+        return Vec3.atBottomCenterOf(free);
     }
 
     /** The nearest place a player can stand at, in that column or one up to 16 blocks away; null where there is no ground, as in a void world. */

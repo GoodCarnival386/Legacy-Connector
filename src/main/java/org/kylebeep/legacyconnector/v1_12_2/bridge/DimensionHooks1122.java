@@ -67,7 +67,7 @@ public final class DimensionHooks1122 {
                 level != null ? level : server.overworld(), LegacySpawn1122::playerSpot);
     }
 
-    /** The old game made a player who died in a mod's dimension anew where its provider says, never asking for a bed elsewhere; true for such a dimension ({@link org.kylebeep.legacyconnector.core.SpawnPoints}). */
+    /** Where the game found no valid bed, anchor or other point: the old game made a player who died in a mod's dimension anew where its provider says; true for such a dimension ({@link org.kylebeep.legacyconnector.core.SpawnPoints}). */
     static boolean ownPoint(PlayerRespawnPositionEvent e, ServerPlayer sp) {
         ServerLevel died = sp.serverLevel();
         if (org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.idOf(died.dimension().location()) == null || !(WorldBridge1122.wrap(died) instanceof WorldServer ws)) return false;
@@ -92,12 +92,12 @@ public final class DimensionHooks1122 {
         return id == null ? Integer.MIN_VALUE : id;
     }
 
-    private static void onRespawnPosition(PlayerRespawnPositionEvent e) {
+    static void onRespawnPosition(PlayerRespawnPositionEvent e) {
         try {
             if (!(e.getEntity() instanceof ServerPlayer sp) || e.isFromEndFight()) return;
-            if (ownPoint(e, sp)) return;
             DimensionTransition original = e.getDimensionTransition();
             if (sp.getRespawnPosition() != null && !original.missingRespawnBlock()) return;
+            if (ownPoint(e, sp)) return;
             ServerLevel died = sp.serverLevel();
             if (died.dimension() == Level.OVERWORLD || !(WorldBridge1122.wrap(died) instanceof WorldServer ws)) return;
             WorldProvider provider = World.mcc$get$provider(ws);

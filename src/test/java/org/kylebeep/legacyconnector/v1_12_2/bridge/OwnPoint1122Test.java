@@ -117,6 +117,68 @@ class OwnPoint1122Test {
         assertSame(event.getOriginalDimensionTransition(), event.getDimensionTransition());
     }
 
+    private PlayerRespawnPositionEvent death(ServerPlayer player, ResourceKey<Level> to, boolean blocked, boolean afterTheEnd) {
+        return new PlayerRespawnPositionEvent(player, new DimensionTransition(levels.get(to), HOME.getBottomCenter(), Vec3.ZERO, 0.0F, 0.0F, blocked,
+                DimensionTransition.DO_NOTHING), afterTheEnd);
+    }
+
+    /** The modern way first: a valid point counts wherever it is, also where the provider says otherwise and where the dimension has a point of its own. */
+    @Test
+    void aValidBedGoesFirst() throws ReflectiveOperationException {
+        for (boolean here : new boolean[] {true, false}) {
+            for (var bed : java.util.List.of(Level.OVERWORLD, Level.NETHER, EIGHT)) {
+                var player = player(SEVEN);
+                old(player);
+                rules(SEVEN, here, 8);
+                SpawnPoints.set(player, SEVEN, AWAY, true);
+                player.setRespawnPosition(bed, HOME, 0.0F, false, false);
+                var event = death(player, bed, false, false);
+                DimensionHooks1122.onRespawnPosition(event);
+                assertSame(event.getOriginalDimensionTransition(), event.getDimensionTransition(), bed + " " + here);
+                assertTrue(event.copyOriginalSpawnPosition());
+            }
+        }
+    }
+
+    /** Then the old rule: no bed, or one that is missing or blocked, of which the game still tells. */
+    @Test
+    void withoutAValidBedTheProviderDecides() throws ReflectiveOperationException {
+        for (boolean blocked : new boolean[] {false, true}) {
+            for (boolean here : new boolean[] {true, false}) {
+                var player = player(SEVEN);
+                old(player);
+                rules(SEVEN, here, 8);
+                SpawnPoints.set(player, here ? SEVEN : EIGHT, AWAY, true);
+                if (blocked) player.setRespawnPosition(Level.OVERWORLD, HOME, 0.0F, false, false);
+                var event = death(player, Level.OVERWORLD, blocked, false);
+                DimensionHooks1122.onRespawnPosition(event);
+                assertSame(levels.get(here ? SEVEN : EIGHT), event.getDimensionTransition().newLevel());
+                assertEquals(AWAY.getX() + 0.5D, event.getDimensionTransition().pos().x, 1.0E-9D);
+                assertEquals(blocked, event.getDimensionTransition().missingRespawnBlock());
+                assertEquals(!blocked, event.copyOriginalSpawnPosition());
+            }
+        }
+    }
+
+    /** The way back through the End's portal is no death, and a modern mod's dimension has no old rule. */
+    @Test
+    void theEndsPortalAndModernDimensionsAreTheGames() throws ReflectiveOperationException {
+        for (boolean blocked : new boolean[] {false, true}) {
+            var player = player(SEVEN);
+            old(player);
+            rules(SEVEN, true, 0);
+            SpawnPoints.set(player, SEVEN, AWAY, true);
+            var event = death(player, Level.OVERWORLD, blocked, true);
+            DimensionHooks1122.onRespawnPosition(event);
+            assertSame(event.getOriginalDimensionTransition(), event.getDimensionTransition());
+            player = player(MODERN);
+            old(player);
+            event = death(player, Level.OVERWORLD, blocked, false);
+            DimensionHooks1122.onRespawnPosition(event);
+            assertSame(event.getOriginalDimensionTransition(), event.getDimensionTransition());
+        }
+    }
+
     @Test
     void otherDimensionsKeepTheGamesRules() throws ReflectiveOperationException {
         for (var key : java.util.List.of(Level.OVERWORLD, Level.NETHER, MODERN)) {

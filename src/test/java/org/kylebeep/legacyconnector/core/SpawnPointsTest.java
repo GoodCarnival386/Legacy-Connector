@@ -25,7 +25,7 @@ import org.kylebeep.legacyconnector.AServerPlayer;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 
-/** Up to 1.12.2 each dimension had its own spawn point, and the one of the dimension respawned in decided. */
+/** The game's one spawn point decides first; those the old mods keep by dimension, as up to 1.12.2, only without a valid one. */
 class SpawnPointsTest {
     private static final ResourceKey<Level> LAND = land("land"), OTHER = land("other");
     private static final BlockPos HOME = new BlockPos(1, 64, 1), AWAY = new BlockPos(9, 70, 9);
@@ -61,18 +61,54 @@ class SpawnPointsTest {
         assertNull(player.getRespawnPosition());
     }
 
+    /** The bed slept in last is the game's one point, wherever it stands; the one at home stays the overworld's for the old mods. */
     @Test
-    void aWorldSavedBeforeKeepsItsPoint() throws ReflectiveOperationException {
+    void theBedSleptInLastIsTheGames() throws ReflectiveOperationException {
         var player = player();
-        player.setRespawnPosition(LAND, AWAY, 0.0F, true, false);
-        assertEquals(LAND, player.getRespawnDimension());
-        SpawnPoints.keepSaved(player);
-        assertNull(player.getRespawnPosition());
-        assertEquals(new SpawnPoints.Point(AWAY, true), SpawnPoints.of(player, LAND));
-        // the bed at home is not touched
         player.setRespawnPosition(Level.OVERWORLD, HOME, 0.0F, false, false);
-        SpawnPoints.keepSaved(player);
+        sleep(player, LAND, AWAY);
+        assertEquals(LAND, player.getRespawnDimension());
+        assertEquals(AWAY, player.getRespawnPosition());
+        assertEquals(new SpawnPoints.Point(AWAY, false), SpawnPoints.of(player, LAND));
+        assertEquals(new SpawnPoints.Point(HOME, false), SpawnPoints.of(player, Level.OVERWORLD));
+        assertEquals(Set.of(LAND, Level.OVERWORLD), SpawnPoints.dimensions(player));
+        // a mod takes the dimension's point away: the bed at home is the game's again
+        SpawnPoints.set(player, LAND, null, false);
+        assertNull(SpawnPoints.of(player, LAND));
+        assertEquals(Level.OVERWORLD, player.getRespawnDimension());
         assertEquals(HOME, player.getRespawnPosition());
+        assertNull(SpawnPoints.get(player.getPersistentData(), Level.OVERWORLD));
+        // back home after a night there
+        sleep(player, LAND, AWAY);
+        sleep(player, Level.OVERWORLD, HOME);
+        assertEquals(HOME, player.getRespawnPosition());
+        assertEquals(new SpawnPoints.Point(AWAY, false), SpawnPoints.of(player, LAND));
+    }
+
+    /** The game's own setter: the event, then its fields. */
+    private static void sleep(ServerPlayer player, ResourceKey<Level> dimension, BlockPos pos) {
+        var event = new PlayerSetSpawnEvent(player, dimension, pos, false);
+        SpawnPoints.onSet(event);
+        assertFalse(event.isCanceled());
+        player.setRespawnPosition(dimension, pos, 0.0F, false, false);
+    }
+
+    /** A mod's own bed sets the point by the old call; a mod that names a place without a bed sets its dimension's rule. */
+    @Test
+    void aModsOwnBedIsABed() throws ReflectiveOperationException {
+        var player = AServerPlayer.of(level(LAND, Map.of(AWAY, Blocks.RED_BED.defaultBlockState(), AWAY.below(), Blocks.STONE.defaultBlockState(),
+                AWAY.below().east(), Blocks.STONE.defaultBlockState(), AWAY.below().west(), Blocks.STONE.defaultBlockState())), GameType.SURVIVAL);
+        player.setRespawnPosition(Level.OVERWORLD, HOME, 0.0F, false, false);
+        SpawnPoints.set(player, LAND, HOME, false);
+        assertEquals(Level.OVERWORLD, player.getRespawnDimension());
+        SpawnPoints.set(player, LAND, AWAY, false);
+        assertEquals(LAND, player.getRespawnDimension());
+        assertEquals(AWAY, player.getRespawnPosition());
+        assertEquals(new SpawnPoints.Point(HOME, false), SpawnPoints.of(player, Level.OVERWORLD));
+        // while that one is the game's, a mod's new point there replaces it
+        SpawnPoints.set(player, LAND, HOME, true);
+        assertEquals(new SpawnPoints.Point(HOME, true), SpawnPoints.of(player, LAND));
+        assertEquals(LAND, player.getRespawnDimension());
     }
 
     /** The game copies only this part of a player's own data to the player made after a death. */
@@ -87,24 +123,6 @@ class SpawnPointsTest {
         assertEquals(new SpawnPoints.Point(HOME, true), SpawnPoints.get(data, OTHER));
     }
 
-    @Test
-    void aBedSleptInThereIsThatDimensionsToo() throws ReflectiveOperationException {
-        var player = player();
-        var there = new PlayerSetSpawnEvent(player, LAND, AWAY, false);
-        SpawnPoints.onSet(there);
-        assertTrue(there.isCanceled());
-        assertEquals(new SpawnPoints.Point(AWAY, false), SpawnPoints.of(player, LAND));
-        var told = ((AServerPlayer) player).told;
-        assertEquals(java.util.List.of(net.minecraft.network.chat.Component.translatable("block.minecraft.set_spawn")), told);
-        SpawnPoints.onSet(new PlayerSetSpawnEvent(player, LAND, AWAY, false)); // the same bed again
-        SpawnPoints.onSet(new PlayerSetSpawnEvent(player, LAND, HOME, true)); // a command's
-        assertEquals(1, told.size());
-        // a respawn anchor in the Nether stays the game's own
-        var nether = new PlayerSetSpawnEvent(player, Level.NETHER, AWAY, false);
-        SpawnPoints.onSet(nether);
-        assertFalse(nether.isCanceled());
-    }
-
     private static BlocksLevel level(ResourceKey<Level> dimension, Map<BlockPos, BlockState> blocks) throws ReflectiveOperationException {
         var level = BlocksLevel.of(blocks).withWorldData();
         org.kylebeep.legacyconnector.Allocated.set(level, Level.class, "dimension", dimension);
@@ -112,7 +130,11 @@ class SpawnPointsTest {
     }
 
     private static net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent death(ServerPlayer player, BlocksLevel home) {
-        var bed = new net.minecraft.world.level.portal.DimensionTransition(home, HOME.getBottomCenter(), net.minecraft.world.phys.Vec3.ZERO, 0.0F, 0.0F,
+        return death(player, home, false);
+    }
+
+    private static net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent death(ServerPlayer player, BlocksLevel home, boolean blocked) {
+        var bed = new net.minecraft.world.level.portal.DimensionTransition(home, HOME.getBottomCenter(), net.minecraft.world.phys.Vec3.ZERO, 0.0F, 0.0F, blocked,
                 net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING);
         return new net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent(player, bed, false);
     }
@@ -125,56 +147,51 @@ class SpawnPointsTest {
         player.setRespawnPosition(Level.NETHER, HOME, 0.0F, false, false);
         var nether = level(Level.NETHER, Map.of(HOME, Blocks.RESPAWN_ANCHOR.defaultBlockState().setValue(charge, 2))).writable();
         var land = level(LAND, Map.of());
+        SpawnPoints.set(player, LAND, AWAY, true);
         var event = death(player, nether);
-        SpawnPoints.bringTo(event, nether, (at, who) -> AWAY);
-        assertEquals(2, nether.getBlockState(HOME).getValue(charge)); // used
-        SpawnPoints.bringTo(event, land, (at, who) -> AWAY);
-        SpawnPoints.bringTo(event, land, (at, who) -> HOME);
+        assertTrue(SpawnPoints.place(event, land, (at, who) -> HOME));
+        assertTrue(event.copyOriginalSpawnPosition());
+        SpawnPoints.place(event, land, (at, who) -> HOME);
         assertEquals(3, nether.getBlockState(HOME).getValue(charge)); // once
         SpawnPoints.send(event, event.getOriginalDimensionTransition());
         assertEquals(2, nether.getBlockState(HOME).getValue(charge)); // used after all
         // after the End nothing is taken, nor for a forced point
-        SpawnPoints.bringTo(new net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent(player, event.getOriginalDimensionTransition(), true), land,
+        SpawnPoints.place(new net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent(player, event.getOriginalDimensionTransition(), true), land,
                 (at, who) -> AWAY);
         player.setRespawnPosition(Level.NETHER, HOME, 0.0F, true, false);
-        SpawnPoints.bringTo(death(player, nether), land, (at, who) -> AWAY);
+        SpawnPoints.place(death(player, nether), land, (at, who) -> AWAY);
         assertEquals(2, nether.getBlockState(HOME).getValue(charge));
     }
 
+    /** The game found no valid point: the dimension's own point, then its spawn place; the word about a blocked bed is kept. */
     @Test
-    void aPlayerWhoComesInHasTheOldSavesPointMoved() throws ReflectiveOperationException {
+    void withoutAPointTheOldDimensionDecides() throws ReflectiveOperationException {
         var player = player();
-        player.setRespawnPosition(LAND, AWAY, 0.0F, true, false);
-        var bus = net.neoforged.bus.api.BusBuilder.builder().build();
-        SpawnPoints.listen(bus);
-        bus.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(player));
-        assertNull(player.getRespawnPosition());
-        assertEquals(new SpawnPoints.Point(AWAY, true), SpawnPoints.of(player, LAND));
-        assertTrue(bus.post(new PlayerSetSpawnEvent(player, LAND, HOME, false)).isCanceled());
-    }
-
-    /** The original asks no bed of another dimension, and takes none away. */
-    @Test
-    void whoDiesThereComesBackThere() throws ReflectiveOperationException {
-        var player = player();
-        player.setRespawnPosition(Level.OVERWORLD, HOME, 0.0F, false, false);
         var home = level(Level.OVERWORLD, Map.of());
         var land = level(LAND, Map.of());
-        var event = death(player, home);
-        SpawnPoints.bringTo(event, land, (at, who) -> AWAY);
-        assertEquals(land, event.getDimensionTransition().newLevel());
-        assertEquals(AWAY.getBottomCenter(), event.getDimensionTransition().pos());
-        assertFalse(event.getDimensionTransition().missingRespawnBlock());
-        assertTrue(event.copyOriginalSpawnPosition());
-        // its own point goes before the spawn place
+        for (boolean blocked : new boolean[] {false, true}) {
+            var event = death(player, home, blocked);
+            SpawnPoints.bringTo(event, land, (at, who) -> AWAY);
+            assertEquals(land, event.getDimensionTransition().newLevel());
+            assertEquals(AWAY.getBottomCenter(), event.getDimensionTransition().pos());
+            assertEquals(blocked, event.getDimensionTransition().missingRespawnBlock());
+            assertEquals(!blocked, event.copyOriginalSpawnPosition());
+            // the overworld: as the game found it
+            event = death(player, home, blocked);
+            SpawnPoints.bringTo(event, home, (at, who) -> AWAY);
+            assertEquals(event.getOriginalDimensionTransition(), event.getDimensionTransition());
+        }
         SpawnPoints.set(player, LAND, HOME, true);
-        event = death(player, home);
+        var event = death(player, home, true);
         SpawnPoints.bringTo(event, land, (at, who) -> AWAY);
         assertEquals(HOME.getX() + 0.5D, event.getDimensionTransition().pos().x, 1.0E-9D);
-        // the provider names the overworld: the bed at home, as the game found it
-        event = death(player, home);
-        SpawnPoints.bringTo(event, home, (at, who) -> AWAY);
-        assertEquals(HOME.getBottomCenter(), event.getDimensionTransition().pos());
+        assertTrue(event.getDimensionTransition().missingRespawnBlock());
+        // a bed that is gone there is told of as well
+        SpawnPoints.set(player, LAND, HOME, false);
+        event = death(player, home, false);
+        SpawnPoints.bringTo(event, land, (at, who) -> AWAY);
+        assertEquals(AWAY.getBottomCenter(), event.getDimensionTransition().pos());
+        assertTrue(event.getDimensionTransition().missingRespawnBlock());
     }
 
     @Test
