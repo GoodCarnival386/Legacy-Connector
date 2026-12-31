@@ -33,6 +33,33 @@ class ShotAndCatch1122Test {
         }
     }
 
+    public static final class Refuses {
+        @SubscribeEvent
+        public void caught(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.ItemFishedEvent event) {
+            event.damageRodBy(4);
+            event.setCanceled(true);
+        }
+    }
+
+    /** ItemFishedEvent: a mod that keeps the catch still says how much the rod wears. */
+    @Test
+    void aRefusedCatchWearsTheRodAsTheModSays() throws ReflectiveOperationException {
+        var level = BlocksLevel.of(Map.of()).withServer().withWorldData();
+        var hook = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.world.entity.projectile.FishingHook.class);
+        org.kylebeep.legacyconnector.Allocated.set(hook, net.minecraft.world.entity.Entity.class, "level", level);
+        org.kylebeep.legacyconnector.Allocated.set(hook, net.minecraft.world.entity.projectile.Projectile.class, "cachedOwner", AServerPlayer.source(level));
+        var mod = new Refuses();
+        MinecraftForge.EVENT_BUS.register(mod);
+        try (var events = new GameEvents().through(ForgeEvents1122::register, net.neoforged.neoforge.event.entity.player.ItemFishedEvent.class)) {
+            var fished = new net.neoforged.neoforge.event.entity.player.ItemFishedEvent(List.of(), 1, hook);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(fished);
+            assertEquals(true, fished.isCanceled());
+            assertEquals(4, fished.getRodDamage());
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(mod);
+        }
+    }
+
     @BeforeAll
     static void boot() {
         GameForTests.living();
