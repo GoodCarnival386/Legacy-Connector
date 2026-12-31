@@ -861,7 +861,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     public void mcc$superPush(net.minecraft.world.entity.Entity other) {
-        org.kylebeep.legacyconnector.core.LegacyMobRules.push(this, other, legacy == null ? 0.0F : legacy.entityCollisionReduction, () -> super.push(other));
+        org.kylebeep.legacyconnector.core.LegacyMobRules.collide(this, other, legacy == null ? 0.0F : legacy.entityCollisionReduction, false);
     }
 
     @Override

@@ -21,21 +21,22 @@ public final class LegacyMobRules {
         return cost == type.getMalus() || cost < 0.0F && swims ? 0.0F : cost;
     }
 
-    /** {@code applyEntityCollision}: the pushed one's {@code entityCollisionReduction} takes its share from both pushes (1: neither moves). */
-    public static void push(Entity pushed, Entity other, float reduction, Runnable push) {
-        if (reduction == 0.0F) {
-            push.run();
-            return;
-        }
-        Vec3 before = pushed.getDeltaMovement();
-        Vec3 otherBefore = other.getDeltaMovement();
-        push.run();
-        pushed.setDeltaMovement(reduced(before, pushed.getDeltaMovement(), reduction));
-        other.setDeltaMovement(reduced(otherBefore, other.getDeltaMovement(), reduction));
-    }
-
-    static Vec3 reduced(Vec3 before, Vec3 after, float reduction) {
-        return before.add(after.subtract(before).scale(1.0D - reduction));
+    /**
+     * {@code Entity.applyEntityCollision}: two that touch move apart, whatever they are (1.21.1 asks both whether they can be pushed, which a mod's plain
+     * entity cannot). The pushed one's {@code entityCollisionReduction} takes its share from both pushes (1: neither moves). Since 1.9 one that carries
+     * somebody stays where it is, and nothing happens between riders of one mount or with one that passes through blocks.
+     */
+    public static void collide(Entity pushed, Entity other, float reduction, boolean since19) {
+        if (since19 ? pushed.isPassengerOfSameVehicle(other) || pushed.noPhysics || other.noPhysics
+                : pushed.getVehicle() == other || other.getVehicle() == pushed || other.isSpectator()) return;
+        double x = other.getX() - pushed.getX();
+        double z = other.getZ() - pushed.getZ();
+        double far = Math.max(Math.abs(x), Math.abs(z));
+        if (far < 0.009999999776482582D) return;
+        far = (float) Math.sqrt(far);
+        double share = Math.min(1.0D, 1.0D / far) / far * 0.05000000074505806D * (1.0F - reduction);
+        if (!since19 || !pushed.isVehicle()) pushed.push(-x * share, 0.0D, -z * share);
+        if (!since19 || !other.isVehicle()) other.push(x * share, 0.0D, z * share);
     }
 
     /** Damage left after armour up to 1.8.9: each point takes a twenty-fifth, however hard the blow. */

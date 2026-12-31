@@ -1437,7 +1437,10 @@ public abstract class EntityLivingBase extends Entity {
 
     public boolean canEntityBeSeen(Entity other) {
         var l = mcc$living();
-        return l != null && other != null && other.mcc$entity != null && l.hasLineOfSight(other.mcc$entity);
+        if (l == null || other == null || other.mcc$entity == null || l.level() != other.mcc$entity.level()) return false;
+        // no limit to the distance, as in 1.12.2 (the present game sees 128 blocks far)
+        return mcc$world().rayTraceBlocks(legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.mcc$of(l.getEyePosition()),
+                legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.mcc$of(other.mcc$entity.getEyePosition()), false, true, false) == null;
     }
 
     public EntityLivingBase getRevengeTarget() {

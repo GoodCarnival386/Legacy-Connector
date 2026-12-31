@@ -1948,7 +1948,9 @@ public abstract class Entity implements ICommandSender {
     public Vec3 getLook(float partialTick) {
         if (mcc$entity == null) return Vec3.createVectorHelper(0, 0, 1);
         var v = org.kylebeep.legacyconnector.core.ClickAim.look(mcc$entity);
-        if (v == null) v = mcc$entity.getViewVector(partialTick);
+        // where the body points: 1.7.10 did not ask the head
+        if (v == null) v = partialTick == 1.0F ? mcc$entity.getLookAngle() : net.minecraft.world.phys.Vec3.directionFromRotation(
+                net.minecraft.util.Mth.lerp(partialTick, mcc$entity.xRotO, mcc$entity.getXRot()), net.minecraft.util.Mth.lerp(partialTick, mcc$entity.yRotO, mcc$entity.getYRot()));
         return Vec3.createVectorHelper(v.x, v.y, v.z);
     }
 
@@ -2931,7 +2933,13 @@ public abstract class Entity implements ICommandSender {
         var level = mcc$entity.level();
         var pos = new net.minecraft.core.BlockPos(x, y, z);
         var above = level.getBlockState(pos.above());
-        var state = above.is(net.minecraft.world.level.block.Blocks.SNOW) ? above : level.getBlockState(pos);
+        boolean snow = above.is(net.minecraft.world.level.block.Blocks.SNOW);
+        if (!snow && block != null && block.stepSound != null && mcc$world().getBlock(x, y, z) != block) {
+            // a mod names another block than the one there: that one's sound
+            if (!block.getMaterial().isLiquid()) playSound(block.stepSound.getStepResourcePath(), block.stepSound.getVolume() * 0.15F, block.stepSound.getPitch());
+            return;
+        }
+        var state = snow ? above : level.getBlockState(pos);
         if (!state.liquid()) {
             var sound = state.getSoundType(level, pos, mcc$entity);
             mcc$entity.playSound(sound.getStepSound(), sound.getVolume() * 0.15F, sound.getPitch());

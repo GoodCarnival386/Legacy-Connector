@@ -323,7 +323,9 @@ public class DamageSource {
         if (magicDamage) return directModern != null ? sources.indirectMagic(directModern, attacker) : sources.magic();
         if (explosion) return sources.explosion(directModern, attacker);
         if (fireDamage) return unblockable ? sources.onFire() : sources.inFire();
-        if (projectile && directModern != null) return sources.thrown(directModern, attacker);
+        if (projectile && directModern != null) {
+            return "arrow".equals(damageType) ? sources.source(net.minecraft.world.damagesource.DamageTypes.ARROW, directModern, attacker) : sources.thrown(directModern, attacker);
+        }
         // modern generic() bypasses armor; a mod's own type that never asked to bypass it must be reduced by armor and wear it
         return unblockable || isDamageAbsolute() ? sources.generic() : sources.cactus();
     }
