@@ -21,11 +21,15 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
 /** What a 1.12.2 mod adds to the data manager of one of the game's mobs goes to the clients. */
 @org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class ViewData1122Test {
+    private static legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter<Integer> key;
+
     @BeforeAll
-    static void boot() {
+    static void boot() throws ReflectiveOperationException {
         GameForTests.boot();
         GameForTests.living();
         org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
+        assertNotNull(EntityBridge1122.wrap(cow())); // the cow's own keys come first
+        key = EntityDataManager.createKey(EntityCow.class, DataSerializers.VARINT);
     }
 
     private static Entity cow() throws ReflectiveOperationException {
@@ -34,7 +38,6 @@ class ViewData1122Test {
 
     @Test
     void aChangeReachesTheClientsCopy() throws ReflectiveOperationException {
-        var key = EntityDataManager.createKey(EntityCow.class, DataSerializers.VARINT);
         var server = EntityBridge1122.wrap(cow());
         var client = EntityBridge1122.wrap(cow());
         assertFalse(server.getDataManager().mcc$foreign());
@@ -52,7 +55,6 @@ class ViewData1122Test {
 
     @Test
     void theNextPlayerKeepsTheValues() throws ReflectiveOperationException {
-        var key = EntityDataManager.createKey(EntityCow.class, DataSerializers.VARINT);
         var before = cow();
         var now = cow();
         EntityBridge1122.wrap(before).getDataManager().register(key, 5);
