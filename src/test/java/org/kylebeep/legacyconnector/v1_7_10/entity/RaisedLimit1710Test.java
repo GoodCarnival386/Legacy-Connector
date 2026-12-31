@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Map;
 import legacyconnector.v1_7_10.net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.BlocksLevel;
@@ -45,6 +47,7 @@ class RaisedLimit1710Test {
         } finally {
             maximum(2048.0);
             most();
+            net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(RangedAttribute.class, (RangedAttribute) Attributes.FOLLOW_RANGE.value(), 2048.0, "maxValue");
         }
         assertEquals(2048.0, most());
     }

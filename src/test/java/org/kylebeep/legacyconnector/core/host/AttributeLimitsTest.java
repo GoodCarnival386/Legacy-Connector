@@ -22,6 +22,11 @@ class AttributeLimitsTest {
         f.setDouble(attribute, value);
     }
 
+    /** The limits as the game has them: nothing the layer does brings them back. */
+    private static void restore(RangedAttribute modern, double max) {
+        net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(RangedAttribute.class, modern, max, "maxValue");
+    }
+
     @Test
     void of1122() throws ReflectiveOperationException {
         var old = legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.ARMOR;
@@ -35,11 +40,15 @@ class AttributeLimitsTest {
             assertEquals(500.0, modern.getMaxValue());
             assertEquals(400.0, modern.sanitizeValue(400.0));
             assertEquals(0.0, modern.getMinValue());
+            restore(modern, 5000.0); // another mod
+            write(old, "maximumValue", 1000.0);
+            legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.mcc$carryLimits();
+            assertEquals(5000.0, modern.getMaxValue(), "what another mod raised further stays");
         } finally {
             write(old, "maximumValue", max);
             legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.mcc$carryLimits();
+            restore(modern, max);
         }
-        assertEquals(max, modern.getMaxValue());
     }
 
     @Test
@@ -50,10 +59,14 @@ class AttributeLimitsTest {
             write(old, "maximumValue", 4096.0);
             legacyconnector.v1_7_10.net.minecraft.entity.SharedMonsterAttributes.mcc$carryLimits();
             assertEquals(4096.0, modern.getMaxValue());
+            restore(modern, 9000.0); // another mod
+            write(old, "maximumValue", 5000.0);
+            legacyconnector.v1_7_10.net.minecraft.entity.SharedMonsterAttributes.mcc$carryLimits();
+            assertEquals(9000.0, modern.getMaxValue(), "what another mod raised further stays");
         } finally {
             write(old, "maximumValue", 2048.0);
             legacyconnector.v1_7_10.net.minecraft.entity.SharedMonsterAttributes.mcc$carryLimits();
+            restore(modern, 2048.0);
         }
-        assertEquals(2048.0, modern.getMaxValue());
     }
 }

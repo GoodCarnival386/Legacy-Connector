@@ -15,12 +15,15 @@ public final class AttributeLimits {
         static final Field MAX = ObfuscationReflectionHelper.findField(RangedAttribute.class, "maxValue");
     }
 
-    /** Only the limit the mod changed: the modern game's own limits are not all the old ones. */
+    /**
+     * Only the limit the mod changed: the modern game's own limits are not all the old ones. The range only ever grows: another mod may have widened it
+     * further, and its mobs keep that.
+     */
     public static void carry(Holder<Attribute> modern, boolean minChanged, double min, boolean maxChanged, double max) {
         if (modern == null || !(modern.value() instanceof RangedAttribute ranged)) return;
         try {
-            if (minChanged) Fields.MIN.setDouble(ranged, min);
-            if (maxChanged) Fields.MAX.setDouble(ranged, max);
+            if (minChanged && min < ranged.getMinValue()) Fields.MIN.setDouble(ranged, min);
+            if (maxChanged && max > ranged.getMaxValue()) Fields.MAX.setDouble(ranged, max);
         } catch (IllegalAccessException | RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Could not give {} the limits {} to {} a mod set: {}", modern, min, max, e.toString());
         }
