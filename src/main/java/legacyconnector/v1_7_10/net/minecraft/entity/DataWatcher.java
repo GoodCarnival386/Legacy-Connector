@@ -123,7 +123,8 @@ public class DataWatcher {
     public void addObject(int id, Object value) {
         int type = typeOf(value);
         if (type < 0) throw new IllegalArgumentException("Unknown data type: " + (value == null ? "null" : value.getClass()));
-        if (id > 31) throw new IllegalArgumentException("Data value id is too big with " + id + "! (Max is 31)");
+        int last = org.kylebeep.legacyconnector.v1_7_10.compat.ids.WideIds1710.LAST_WATCHED;
+        if (id > last) throw new IllegalArgumentException("Data value id is too big with " + id + "! (Max is " + last + ")");
         if (mcc$gamesOwn(id, type)) return;
         // 1.7.10 living entities register slot 7 (the potion colour, never read here); 1.5.2 and 1.6.4 mods that extend EntityLiving use it for their own data
         // (Mystcraft's linkbook entity), so their registration replaces the shim's instead of failing the construction.
@@ -144,7 +145,7 @@ public class DataWatcher {
 
     /** Whether this is the shim's class registering the slot the modern entity holds, which is there already. */
     private boolean mcc$gamesOwn(int id, int type) {
-        if (mcc$ownDone || id < 0) return false;
+        if (mcc$ownDone || id < 0 || id > 31) return false;
         WatchableObject game = slot(id);
         boolean first = (mcc$registered & 1 << id) == 0;
         mcc$registered |= 1 << id;
@@ -155,10 +156,10 @@ public class DataWatcher {
 
     /** Whether the entity has registered its own values: what comes later is a mod's. */
     private boolean mcc$ownDone;
-    /** The ids (a bit each) of a game's entity that a client seeing it anew needs, and those changed since they were last sent. */
-    private int mcc$foreign, mcc$unsent;
+    /** The ids of a game's entity that a client seeing it anew needs, and those changed since they were last sent (above 31 where a pack has wider ids). */
+    private final java.util.Set<Integer> mcc$foreign = new java.util.HashSet<>(), mcc$unsent = new java.util.HashSet<>();
     /** The ids added since the last sending: they go with the next change, as a new value of 1.7.10 did. */
-    private int mcc$new;
+    private final java.util.Set<Integer> mcc$new = new java.util.HashSet<>();
 
     /** The entity is made; mods may add to it now. */
     public void mcc$ownDone() {
@@ -167,20 +168,22 @@ public class DataWatcher {
 
     private void mcc$added(int id) {
         if (!mcc$ownDone || id < 0) return;
-        mcc$foreign |= 1 << id;
-        mcc$new |= 1 << id;
+        mcc$foreign.add(id);
+        mcc$new.add(id);
         // nobody else would send a player its own: the game's changes, which took a new value along, go another way today
         if (modern() instanceof net.minecraft.server.level.ServerPlayer player) {
-            mcc$unsent |= 1 << id;
+            mcc$unsent.add(id);
             org.kylebeep.legacyconnector.core.ForeignData.changed(player);
         }
     }
 
     /** Server: the values of a game's entity changed since the last call, null when there are none. */
     public CompoundTag mcc$takeUnsent() {
-        if (mcc$unsent == 0) return null;
-        int ids = mcc$unsent | mcc$new;
-        mcc$unsent = mcc$new = 0;
+        if (mcc$unsent.isEmpty()) return null;
+        java.util.Set<Integer> ids = new java.util.HashSet<>(mcc$unsent);
+        ids.addAll(mcc$new);
+        mcc$unsent.clear();
+        mcc$new.clear();
         return mcc$some(ids);
     }
 
@@ -189,13 +192,12 @@ public class DataWatcher {
         return mcc$some(mcc$foreign);
     }
 
-    private CompoundTag mcc$some(int ids) {
-        if (ids == 0) return null;
+    private CompoundTag mcc$some(java.util.Set<Integer> ids) {
+        if (ids.isEmpty()) return null;
         CompoundTag tag = mcc$toTag(), looks = tag.getCompound(LOOK);
         for (String key : List.copyOf(tag.getAllKeys())) {
             if (key.equals(LOOK)) continue;
-            int id = Integer.parseInt(key);
-            if (id >= 0 && (ids & 1 << id) != 0) continue;
+            if (ids.contains(Integer.parseInt(key))) continue;
             tag.remove(key);
             looks.remove(key);
         }
@@ -338,7 +340,7 @@ public class DataWatcher {
             // the game sends what its entity holds; the rest goes the way of a mod's own values
             if (!kept && !game.keeps()) return;
             mcc$push(id);
-            if (!game.keeps()) mcc$foreign &= ~(1 << id);
+            if (!game.keeps()) mcc$foreign.remove(id);
             return;
         } else if (java.util.Objects.equals(o.object, value)) {
             return;
@@ -419,8 +421,8 @@ public class DataWatcher {
     private void mcc$push(int id) {
         var m = modern();
         if (m != null && !(m instanceof LegacyHost) && id >= 0) {
-            mcc$unsent |= 1 << id;
-            mcc$foreign |= 1 << id;
+            mcc$unsent.add(id);
+            mcc$foreign.add(id);
             org.kylebeep.legacyconnector.core.ForeignData.changed(m);
             return;
         }

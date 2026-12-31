@@ -350,7 +350,8 @@ public final class LegacyCoreModTransformers {
                 byte[] transformed = HookReplacerChecks.lenient(
                         CoremodPresenceProbe.rewrite(forwardRenames(modernizeApi(DependencyLoaderStubs.applyToBytes(b)), renameVersion)));
                 if (captureMixinRequests && captureClass.test(new ClassReader(transformed).getClassName())) transformed = StagedMixinRegistrations.redirect(transformed);
-                return api == LegacyVersion.V1_12_2 ? MixinQueue.answers(CoremodMixinBootstrap.quiet(transformed)) : transformed;
+                transformed = CoremodMixinBootstrap.quiet(transformed);
+                return api == LegacyVersion.V1_12_2 ? MixinQueue.answers(transformed) : transformed;
             });
             CoremodStatics statics = new CoremodStatics();
             lclClass.getField("mcc$marker").set(null, (UnaryOperator<byte[]>) CoremodStatics::mark);

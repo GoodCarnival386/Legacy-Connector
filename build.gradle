@@ -418,6 +418,10 @@ dependencies {
                  'com.typesafe:config:1.2.1', 'com.typesafe.akka:akka-actor_2.11:2.3.3',
                  // Java 8 had javax.activation (removed from the JDK in 11); 1.12.2 mods use it for MIME types (Silent Lib, Scaling Health).
                  'com.sun.activation:jakarta.activation:1.2.2',
+                 // Java 8 had JAXB (javax.xml.bind, removed from the JDK in 11); mods read and write their XML configs with it (Too Much Loot, GregTech 5).
+                 // The last 2.x line keeps the javax package; its implementation needs txw2 and istack.
+                 'jakarta.xml.bind:jakarta.xml.bind-api:2.3.3', 'org.glassfish.jaxb:jaxb-runtime:2.3.9', 'org.glassfish.jaxb:txw2:2.3.9',
+                 'com.sun.istack:istack-commons-runtime:3.0.12',
                  // Minecraft 1.6.4's launcher libraries included argo (JSON; 3.x keeps the 2.x argo.jdom API, whose 2.25 pom Gradle cannot parse); CodeChickenCore's DepLoader reads its dependency list with it.
                  'net.sourceforge.argo:argo:3.5',
                  // Forge 1.7.10 / 1.6.4 shipped lzma:lzma:0.0.1 (LZMA.LzmaInputStream); mods use it to read compressed model data.
