@@ -158,8 +158,8 @@ public final class LegacyConfig {
 
             # New land of such a Nether also gets what the mod's version of the game did not have yet: ancient debris, blackstone, nether gold ore, bastions,
             # ruined portals, its newer mobs (piglins, striders), and the ores, structures and mobs that modern mods add to the Nether. false: only what the mod's generator and the
-            # generators of old mods make. Land that exists stays as it is, and land of a 1.12.2 mod that has the game's own Nether biome keeps that
-            # biome's mobs of today (piglins, striders) either way.
+            # generators of old mods make. The blocks of land that exists stay as they are; the mobs come in all land the mod's generator made, also in what
+            # it made earlier. Land of a 1.12.2 mod that has the game's own Nether biome keeps that biome's mobs of today (piglins, striders) either way.
             dimensions.replacedNetherAdditions =\s""" + REPLACED_NETHER_ADDITIONS + """
 
 
