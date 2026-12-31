@@ -137,10 +137,15 @@ public class ChunkProviderServer implements IChunkProvider {
         return mcc$get$loadedChunks(this);
     }
 
+    /**
+     * 1.7.10 had one table of chunks behind this question, {@code World.chunkExists} and every block read, so they agreed: a chunk whose terrain is made but
+     * which the game has not finished reads as air and is not there. Only a mod that tidies what it keeps per chunk is told that the chunk stays in memory.
+     */
     @Override
     public boolean chunkExists(int x, int z) {
         return mcc$world.chunkExists(x, z)
-                || org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.generatedInMemory(mcc$world.mcc$levelObject(), x, z);
+                || org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.generatedInMemory(mcc$world.mcc$levelObject(), x, z)
+                && org.kylebeep.legacyconnector.v1_7_10.bridge.ChunkRecords1710.askedByTheirKeeper();
     }
 
     @Override

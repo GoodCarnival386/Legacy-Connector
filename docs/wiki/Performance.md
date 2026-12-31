@@ -119,7 +119,7 @@ comparison comes from object layout, not from a Forge heap dump.
 - The legacy `previousEquipment` copy that follows every `LivingUpdateEvent` wraps only equipment slots whose modern stack
   changed.
 - On a server level, a 1.7.10 existence check (`blockExists`, `chunkExists`, `checkChunksExist`, `activeChunkSet`, the
-  `isSideSolid`/freeze/snow guards) is true only for a chunk that is fully loaded now (`World.mcc$chunkReady`). The game's
+  `isSideSolid`/freeze/snow guards) is true only for a chunk that is fully loaded now (`World.mcc$chunkReady`). `Chunk.isTerrainPopulated` follows the same rule. The game's
   `hasChunk` is also true for a chunk that is still generating, and the legacy read that followed then waited on the server thread
   for its whole generation: Gany's Surface's snow tick, which reads the height of every active chunk, held ticks of up to 25 s next to
   a moving player. The height of a chunk that is not ready reads as sea level, without waiting, except inside one explicit action

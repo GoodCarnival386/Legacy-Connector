@@ -25,7 +25,11 @@ public class Chunk {
     public boolean isChunkLoaded;
     /** What {@code isChunkLoaded} was set to on a chunk that stands for none of the world: false until something loads it, as in the original. */
     private boolean mcc$loaded;
-    public boolean isTerrainPopulated = true;
+    /** Phantom: redirected to {@link #mcc$get$isTerrainPopulated}/{@link #mcc$set$isTerrainPopulated} (a chunk the game is still making is not populated). */
+    @Deprecated
+    public boolean isTerrainPopulated;
+    /** What {@code isTerrainPopulated} was set to; null while nobody has set it. */
+    private Boolean mcc$populated;
     public boolean isLightPopulated = true;
     /** Phantom: redirected to {@link #mcc$get$isModified}/{@link #mcc$set$isModified} (setting it saves edited biomes). */
     @Deprecated
@@ -272,6 +276,25 @@ public class Chunk {
         c.mcc$loaded = loaded;
     }
 
+    /**
+     * 1.7.10 populated a chunk of its world as soon as the neighbours were there, all on the server thread: whoever read the flag of a chunk could read the
+     * chunk. The game makes its chunks on other threads and in steps, and {@code World.getBlock} answers air for one that is not finished: such a
+     * chunk is not populated then. Inside a generation step the chunks within its reach are, as a generator reads them. The empty chunk and a
+     * chunk that a mod builds are not populated until somebody says so (the original's constructor left the flag alone).
+     */
+    public static boolean mcc$get$isTerrainPopulated(Chunk c) {
+        boolean step = c.worldObj != null && c.worldObj.mcc$level() != null && !(c.worldObj.mcc$level() instanceof net.minecraft.world.level.Level);
+        if (!step && c.modern instanceof net.minecraft.world.level.chunk.ProtoChunk && !(c.modern instanceof net.minecraft.world.level.chunk.ImposterProtoChunk)
+                && !(c.worldObj != null && c.worldObj.mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel level
+                        && World.mcc$chunkReady(level, c.xPosition, c.zPosition))) return false;
+        if (c.mcc$populated != null) return c.mcc$populated;
+        return c.mcc$blocks == null && (c.modern != null || step);
+    }
+
+    public static void mcc$set$isTerrainPopulated(Chunk c, boolean populated) {
+        c.mcc$populated = populated;
+    }
+
     public static boolean mcc$get$isModified(Chunk c) {
         return c.mcc$modified;
     }
@@ -301,7 +324,6 @@ public class Chunk {
             this.mcc$blocks = new Block[65536];
             this.mcc$meta = new byte[65536];
             this.mcc$height = 256;
-            this.isTerrainPopulated = false;
             this.isLightPopulated = false;
         }
     }
@@ -404,7 +426,6 @@ public class Chunk {
         // ... and only what is not air: a generator's leftover metadata at air never reached the chunk
         for (int i = 0; meta != null && i < mcc$meta.length && i < blocks.length; i++)
             if (mcc$meta[i] != 0 && (blocks[i] == null || blocks[i] == legacyconnector.v1_7_10.net.minecraft.init.Blocks.air)) mcc$meta[i] = 0;
-        this.isTerrainPopulated = false;
         this.isLightPopulated = false;
     }
 
@@ -838,7 +859,7 @@ public class Chunk {
     public void populateChunk(legacyconnector.v1_7_10.net.minecraft.world.chunk.IChunkProvider provider,
             legacyconnector.v1_7_10.net.minecraft.world.chunk.IChunkProvider generator, int x, int z) {
         if (provider == null || generator == null) return;
-        if (!isTerrainPopulated && provider.chunkExists(x + 1, z + 1) && provider.chunkExists(x, z + 1) && provider.chunkExists(x + 1, z)) {
+        if (!mcc$get$isTerrainPopulated(this) && provider.chunkExists(x + 1, z + 1) && provider.chunkExists(x, z + 1) && provider.chunkExists(x + 1, z)) {
             provider.populate(generator, x, z);
         }
         if (provider.chunkExists(x - 1, z) && !populated(provider, x - 1, z) && provider.chunkExists(x - 1, z + 1) && provider.chunkExists(x, z + 1)
@@ -855,15 +876,16 @@ public class Chunk {
 
     private static boolean populated(legacyconnector.v1_7_10.net.minecraft.world.chunk.IChunkProvider provider, int x, int z) {
         Chunk c = provider.provideChunk(x, z);
-        return c == null || c.isTerrainPopulated;
+        return c == null || mcc$get$isTerrainPopulated(c);
     }
 
     /**
      * {@code func_150809_p} (MCP {@code checkLight}): works out the chunk's light. The host's own light engine lights every
-     * chunk it loads, so a populated chunk counts as lit as soon as this runs.
+     * chunk it loads, so the chunk counts as lit as soon as this runs. The original noted here, before the generator's {@code populate}, that the chunk is populated.
      */
     public void func_150809_p() {
-        if (isTerrainPopulated) isLightPopulated = true;
+        mcc$set$isTerrainPopulated(this, true);
+        isLightPopulated = true;
     }
 
     /**
@@ -871,7 +893,7 @@ public class Chunk {
      * chunk whose light was still pending. The argument asks to skip the deferred relight work, which the host's engine does anyway.
      */
     public void func_150804_b(boolean skipRecheck) {
-        if (isTerrainPopulated && !isLightPopulated) func_150809_p();
+        if (mcc$get$isTerrainPopulated(this) && !isLightPopulated) func_150809_p();
     }
 
     /** Adds to {@code out} the entities of the type inside the box that stand in this chunk and pass the selector (null accepts all). */
@@ -902,7 +924,7 @@ public class Chunk {
 
     /** Whether the chunk is fully generated: populated and lit. */
     public boolean func_150802_k() {
-        return isTerrainPopulated && isLightPopulated;
+        return mcc$get$isTerrainPopulated(this) && isLightPopulated;
     }
 
     /**

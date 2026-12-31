@@ -67,9 +67,8 @@ public class LegacyChunkGenerator extends ChunkGenerator
     }
 
     /**
-     * Whether a chunk of a legacy-generated level is in memory with its legacy terrain, full or not. 1.7.10 had no unfinished
-     * chunks: once {@code provideChunk} ran, the chunk existed and was saved with the mods' data (LOTR keeps per-chunk biome
-     * variants it drops for chunks that do not exist).
+     * Whether a chunk of a legacy-generated level is in memory with its legacy terrain, full or not: once {@code provideChunk} ran, what a mod noted
+     * for the chunk belongs to it and is saved with it. Not whether the chunk can be read, which {@code World.chunkExists} says.
      */
     public static boolean generatedInMemory(net.minecraft.world.level.Level level, int chunkX, int chunkZ) {
         if (!(level instanceof net.minecraft.server.level.ServerLevel server) || !isLegacy(server)) return false;
