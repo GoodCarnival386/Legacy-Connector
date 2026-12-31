@@ -198,6 +198,15 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
         private OfBlocks chunk;
         private java.util.List<BlockPos> changed;
+        private java.util.Set<net.minecraft.world.level.ChunkPos> notReady;
+
+        private boolean ready(int x, int z) {
+            return notReady == null || !notReady.contains(new net.minecraft.world.level.ChunkPos(x, z));
+        }
+
+        private void needed(int x, int z) {
+            if (!ready(x, z)) throw new AssertionError("the server thread would wait for chunk " + x + "," + z);
+        }
 
         @Override
         public void blockChanged(BlockPos pos) {
@@ -222,11 +231,14 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
         @Override
         public net.minecraft.world.level.chunk.LevelChunk getChunkNow(int x, int z) {
+            if (!ready(x, z)) return null;
             return chunk;
         }
 
         @Override
         public net.minecraft.world.level.chunk.ChunkAccess getChunk(int x, int z, net.minecraft.world.level.chunk.status.ChunkStatus status, boolean load) {
+            if (!load && !ready(x, z)) return null;
+            needed(x, z);
             return chunk;
         }
     }
@@ -385,8 +397,24 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     /** The block entities of the blocks in the level, made when they are asked for; null for the ones of its chunks. */
     public Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> madeTiles;
 
+    /** See {@link #asking}. A test with a chunk store of its own sets it, and the level's "thread"; the store says what is not ready. */
+    public boolean asksItsChunks;
+
+    /**
+     * From here on a block or a block entity is asked of its chunk, as in the game, and these chunks are not ready: the game says that they are there
+     * ({@code hasChunk}) and would load them and wait, so such a question fails the test. Without this the level answers for every place.
+     */
+    public BlocksLevel asking(net.minecraft.world.level.ChunkPos... notReady) throws ReflectiveOperationException {
+        Allocated.set(this, net.minecraft.world.level.Level.class, "thread", Thread.currentThread());
+        ((Chunks) chunks).notReady = java.util.Set.of(notReady);
+        asksItsChunks = true;
+        return this;
+    }
+
     @Override
     public BlockState getBlockState(BlockPos pos) {
+        if (asksItsChunks && !(chunks instanceof Chunks)) return super.getBlockState(pos);
+        if (asksItsChunks) ((Chunks) chunks).needed(pos.getX() >> 4, pos.getZ() >> 4);
         return blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState());
     }
 
@@ -510,6 +538,8 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
     @Override
     public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos) {
+        if (asksItsChunks && !(chunks instanceof Chunks)) return super.getBlockEntity(pos);
+        if (asksItsChunks) ((Chunks) chunks).needed(pos.getX() >> 4, pos.getZ() >> 4);
         if (madeTiles != null) {
             BlockState state = getBlockState(pos);
             var tile = madeTiles.computeIfAbsent(pos.immutable(), p -> state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock b ? b.newBlockEntity(p, state) : null);
