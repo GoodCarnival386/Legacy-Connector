@@ -1410,6 +1410,7 @@ public final class ClientEvents1122 {
 
     /** On the mod bus (SoundEngineLoadEvent is a mod-bus event; the game bus refuses it). */
     static void onSoundEngineLoad(net.neoforged.neoforge.client.event.sound.SoundEngineLoadEvent e) {
+        legacyconnector.v1_12_2.net.minecraft.client.audio.SoundManager.mcc$INSTANCE.mcc$setUp();
         if (!wants(legacyconnector.v1_12_2.net.minecraftforge.client.event.sound.SoundLoadEvent.class)) return;
         post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.sound.SoundLoadEvent(legacyconnector.v1_12_2.net.minecraft.client.audio.SoundManager.mcc$INSTANCE),
                 "sound load");
