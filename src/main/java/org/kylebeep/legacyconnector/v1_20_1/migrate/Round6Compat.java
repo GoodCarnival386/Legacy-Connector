@@ -617,11 +617,15 @@ public final class Round6Compat {
 
     /**
      * Forge's {@code PartialNBTIngredient.nbt} (read through a mod's accessor; the class maps onto Ingredient): the data a stack must contain. A
-     * 1.20.1 subclass keeps its own; the partial data-component ingredient this layer makes answers its components as 1.20.1 data, the custom data
+     * 1.20.1 subclass keeps its own, and so does the layer's partial ingredient ({@link PartialNbtIngredient1201}); a partial data-component ingredient answers its components as 1.20.1 data, the custom data
      * component's contents at the top level as Forge's tag held them. Any other ingredient: an empty tag.
      */
     public static net.minecraft.nbt.CompoundTag partialIngredientNbt(Object ingredient) {
         if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.LegacyPartialNBTIngredient l) return l.legacyconnector$nbt() == null ? new net.minecraft.nbt.CompoundTag() : l.legacyconnector$nbt().copy();
+        if (ingredient instanceof net.minecraft.world.item.crafting.Ingredient i && i.getCustomIngredient() instanceof PartialNbtIngredient1201 p) {
+            net.minecraft.nbt.CompoundTag nbt = p.nbt();
+            return nbt == null ? new net.minecraft.nbt.CompoundTag() : nbt;
+        }
         if (ingredient instanceof net.minecraft.world.item.crafting.Ingredient i
                 && i.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.DataComponentIngredient d) {
             net.minecraft.nbt.CompoundTag out = new net.minecraft.nbt.CompoundTag();
@@ -651,7 +655,9 @@ public final class Round6Compat {
         if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.LegacyPartialNBTIngredient l) return l.legacyconnector$items();
         java.util.Set<net.minecraft.world.item.Item> out = new java.util.LinkedHashSet<>();
         if (ingredient instanceof net.minecraft.world.item.crafting.Ingredient i) {
-            if (i.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.DataComponentIngredient d) {
+            if (i.getCustomIngredient() instanceof PartialNbtIngredient1201 p) {
+                out.addAll(p.items());
+            } else if (i.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.DataComponentIngredient d) {
                 for (net.minecraft.core.Holder<net.minecraft.world.item.Item> h : d.items()) out.add(h.value());
             } else {
                 for (net.minecraft.world.item.ItemStack s : i.getItems()) out.add(s.getItem());
@@ -666,8 +672,8 @@ public final class Round6Compat {
      */
     public static boolean isPartialIngredient(Object ingredient) {
         if (ingredient instanceof legacyconnector.v1_20_1.net.minecraftforge.common.crafting.LegacyPartialNBTIngredient) return true;
-        return ingredient instanceof net.minecraft.world.item.crafting.Ingredient i
-                && i.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.DataComponentIngredient d && !d.isStrict();
+        return ingredient instanceof net.minecraft.world.item.crafting.Ingredient i && (i.getCustomIngredient() instanceof PartialNbtIngredient1201
+                || i.getCustomIngredient() instanceof net.neoforged.neoforge.common.crafting.DataComponentIngredient d && !d.isStrict());
     }
 
     /** {@code PlayerTabOverlay.visibilityId} (gone since 1.20.2): when the player list was last opened. */

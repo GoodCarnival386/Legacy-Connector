@@ -557,6 +557,7 @@
     "LivingEntitySlipperinessHookMixin",
     "InventoryDropAllHookMixin",
     "InventorySetItemHookMixin",
+    "InventoryTickSlot1201Mixin",
     "InventoryLentHandMixin",
     "SlimePredicateHostMixin",
     "TrunkPlacerGroundHookMixin",

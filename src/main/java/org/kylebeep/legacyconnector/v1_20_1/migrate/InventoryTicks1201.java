@@ -3,11 +3,13 @@ package org.kylebeep.legacyconnector.v1_20_1.migrate;
 import java.lang.reflect.Method;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import org.kylebeep.legacyconnector.core.InventorySlots;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,7 +29,24 @@ public final class InventoryTicks1201 {
         }
     };
 
+    /** A hosted item class with an {@code inventoryTick} of its own, or one the layer made from its {@code onArmorTick} ({@code mc-bridges.tsv}). */
+    private static final ClassValue<Boolean> TICKS = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return ShareTags1201.hosted(type, void.class, "inventoryTick", ItemStack.class, Level.class, Entity.class, int.class, boolean.class) != null;
+        }
+    };
+
     private InventoryTicks1201() {}
+
+    /**
+     * The slot 1.20.1 handed {@code inventoryTick}: the place inside the stack's own list (Forge's {@code IForgeItem.onInventoryTick}: the armour slots are 0
+     * to 3 and the off hand is 0), where 1.21.1 counts on over the whole inventory (36 to 39 and 40). A stack that 1.20.1 told apart by its slot, and the
+     * worn armour's {@code onArmorTick} ({@link Round9Compat#wornBy}), were never found. Any other item keeps the slot of 1.21.1.
+     */
+    public static int listSlot(Inventory inventory, ItemStack stack, int slot) {
+        return slot >= inventory.items.size() && TICKS.get(stack.getItem().getClass()) ? InventorySlots.inList(inventory, slot) : slot;
+    }
 
     public static void tick(Player player) {
         Inventory inventory = player.getInventory();

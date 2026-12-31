@@ -3380,7 +3380,7 @@ public final class InjectionRepair {
         boolean condition = CallShape1201.WRAP_WITH_CONDITION.contains(injector);
         if (gone != null && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || MODIFY_ARGS.equals(injector) || MODIFY_ARG.equals(injector) || condition
                 || CallShape1201.MODIFY_RECEIVER.equals(injector))
-                && callShapeNatural(injector, at, name) >= 0) gone = null;
+                && callShapeNatural(injector, at, name, idx) >= 0) gone = null;
         if (gone != null) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the call " + gone + " the injector hooks is not made there");
         int natural = switch (injector) {
             case MODIFY_CONSTANT, MODIFY_ARGS, MODIFY_EXPRESSION, MODIFY_RETURN -> 1;
@@ -3393,7 +3393,7 @@ public final class InjectionRepair {
             default -> -1;
         };
         if (natural < 0 && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || condition || CallShape1201.MODIFY_RECEIVER.equals(injector)))
-            natural = callShapeNatural(injector, at, name);
+            natural = callShapeNatural(injector, at, name, idx);
         // a condition's wrapper hands over the call's own values only
         if (condition && ha.length != natural) return null;
         if (natural < 0 && WRAP_OPERATION.equals(injector)) natural = bareNewNatural(idx, at, ha);
@@ -4133,6 +4133,11 @@ public final class InjectionRepair {
         }
         if (row == null && idx != null && (CallShape1201.WRAP_OPERATION.equals(injector.desc) || CallShape1201.REDIRECT.equals(injector.desc)
                 || CallShape1201.WRAP_WITH_CONDITION.contains(injector.desc))) row = gainedParameters(m.group(1), m.group(2), oldDesc, idx);
+        if (idx != null && (row == null || row.scope() != null && !inScope(injector, row.scope())) && atCall(at)) {
+            row = heldRow(m.group(1), m.group(2), m.group(3), idx);
+            oldDesc = standInDescriptor(m.group(3), idx);
+            if (row != null && CallShape1201.MODIFY_ARG.equals(injector.desc)) nameArgument(injector, handler, oldDesc);
+        }
         if (row == null || row.scope() != null && !inScope(injector, row.scope())) return false;
         if (!CallShape1201.wrap(node, handler, injector, m.group(1), oldDesc, row)) return false;
         counts.atRepaired++;
@@ -4152,8 +4157,7 @@ public final class InjectionRepair {
         if (lk == null || lk.gone() || lk.chain().contains(oldDesc) || !lk.chainComplete()) return null;
         List<String> now = additions(oldDesc, lk.chain());
         if (now.size() != 1) return null;
-        Boolean isStatic = idx.isStatic(owner, name, now.get(0));
-        for (Iterator<String> up = idx.allSupers(owner).iterator(); isStatic == null && up.hasNext(); ) isStatic = idx.isStatic(up.next(), name, now.get(0));
+        Boolean isStatic = isStatic(idx, owner, name, now.get(0));
         if (isStatic == null) return null;
         List<ParamAlignment.Insert> added = ParamAlignment.pureInsertions(oldDesc, now.get(0));
         if (added == null) return null;
@@ -4166,6 +4170,80 @@ public final class InjectionRepair {
             operands.add(String.valueOf(receiver + p + before));
         }
         return CallShape1201.Row.gained(owner, name, now.get(0), operands, isStatic);
+    }
+
+    private static Boolean isStatic(HostIndex idx, String owner, String name, String desc) {
+        Boolean isStatic = idx.isStatic(owner, name, desc);
+        for (Iterator<String> up = idx.allSupers(owner).iterator(); isStatic == null && up.hasNext(); ) isStatic = idx.isStatic(up.next(), name, desc);
+        return isStatic;
+    }
+
+    private static boolean atCall(AnnotationNode at) {
+        String kind = string(at, "value");
+        return "INVOKE".equals(kind) || "INVOKE_ASSIGN".equals(kind);
+    }
+
+    /**
+     * The registry objects 1.20.1's methods took and answered themselves where 1.21.1's have them in a {@code Holder}, and the layer's classes for some of them.
+     * Not every holder is one: a loot table's id or a wolf's texture became a {@code Holder} too, whose value is something else.
+     */
+    private static final Set<String> HELD_TYPES = Set.of("net/minecraft/world/entity/ai/attributes/Attribute", "net/minecraft/world/effect/MobEffect",
+            "net/minecraft/world/item/enchantment/Enchantment", "net/minecraft/world/level/gameevent/GameEvent", "net/minecraft/sounds/SoundEvent",
+            "net/minecraft/world/item/alchemy/Potion", "net/minecraft/world/item/ArmorMaterial", "net/minecraft/world/item/Item",
+            "net/minecraft/world/entity/animal/CatVariant", "net/minecraft/world/entity/animal/FrogVariant", "net/minecraft/network/chat/ChatType",
+            "net/minecraft/world/level/saveddata/maps/MapDecoration$Type", "org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment",
+            "org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial", "org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType");
+
+    private static boolean held(Type was, Type now) {
+        return now.equals(CallShape1201.HOLDER) && was.getSort() == Type.OBJECT && HELD_TYPES.contains(was.getInternalName());
+    }
+
+    /** The one overload that differs from {@code old} only in a {@link #HELD_TYPES registry object} being in a {@code Holder}, taken or answered; or null. */
+    static String heldOverload(String old, List<String> chain) {
+        Type[] was = Type.getArgumentTypes(old);
+        String found = null;
+        for (String d : new LinkedHashSet<>(chain)) {
+            Type[] now = Type.getArgumentTypes(d);
+            Type is = Type.getReturnType(d), did = Type.getReturnType(old);
+            if (now.length != was.length || d.equals(old) || !is.equals(did) && !held(did, is)) continue;
+            boolean fits = true;
+            for (int i = 0; fits && i < now.length; i++) fits = now[i].equals(was[i]) || held(was[i], now[i]);
+            if (!fits) continue;
+            if (found != null) return null;
+            found = d;
+        }
+        return found;
+    }
+
+    /**
+     * The {@code W} row of a call no table names that only has its registry objects (attribute, effect, enchantment, sound, game event, armour material...) in
+     * a {@code Holder} now: the handler gets and answers the objects. Null when the old call still exists or the new one is not that clear.
+     */
+    private static CallShape1201.Row heldRow(String owner, String name, String oldDesc, HostIndex idx) {
+        if (!oldDesc.startsWith("(") || !owner.startsWith("net/minecraft/") && !owner.startsWith("com/mojang/blaze3d/") && !owner.startsWith("net/neoforged/neoforge/")) return null;
+        if (unmappedOrSynthetic(name) || TargetRemap.standInCall(owner, name, oldDesc) != null) return null;
+        HostIndex.Lookup lk = idx.methods(owner, name);
+        if (lk == null || lk.gone() || lk.chain().contains(oldDesc) || !lk.chainComplete()) return null;
+        String now = heldOverload(oldDesc, lk.chain());
+        String row = TargetRemap.at(owner, name, oldDesc);
+        if (now == null || row != null && !(row.equals(name + now) && TargetRemap.atOwner(owner, name, oldDesc).equals(owner))) return null;
+        Boolean isStatic = isStatic(idx, owner, name, now);
+        if (isStatic == null) return null;
+        List<String> operands = new ArrayList<>();
+        int receiver = isStatic ? 0 : 1;
+        if (!isStatic) operands.add("0");
+        Type[] was = Type.getArgumentTypes(oldDesc), is = Type.getArgumentTypes(now);
+        for (int p = 0; p < was.length; p++) operands.add(was[p].equals(is[p]) ? String.valueOf(receiver + p) : CallShape1201.HELD_VALUE + "@" + (receiver + p));
+        return CallShape1201.Row.held(owner, name, now, operands, isStatic, !Type.getReturnType(oldDesc).equals(Type.getReturnType(now)));
+    }
+
+    /** Writes the {@code index} Mixin finds by itself for a {@code @ModifyArg} without one: the only argument of the type the handler answers. */
+    private static void nameArgument(AnnotationNode injector, MethodNode handler, String oldDesc) {
+        for (int i = 0; i + 1 < injector.values.size(); i += 2) if ("index".equals(injector.values.get(i))) return;
+        int only = soleArgument(oldDesc, Type.getReturnType(handler.desc));
+        if (only < 0) return;
+        injector.values.add("index");
+        injector.values.add(only);
     }
 
     /** True when every method the injector names is one of {@code scope} (a W row limited to those methods, joined by {@code +}). */
@@ -4183,12 +4261,14 @@ public final class InjectionRepair {
      * The operands a {@code @Redirect}, {@code @WrapOperation} or {@code @WrapWithCondition} handler gets from a call with a W row (an instance call by
      * the row: receiver and arguments, and the {@code Operation} of a wrap), when the index cannot tell (the call's owner is not a game class); else -1.
      */
-    private static int callShapeNatural(String injector, AnnotationNode at, String scopeMethod) {
+    private static int callShapeNatural(String injector, AnnotationNode at, String scopeMethod, HostIndex idx) {
         String target = at == null ? null : string(at, "target");
         Matcher m = target == null ? null : AT_TARGET.matcher(target);
         if (m == null || !m.matches() || m.group(3) == null) return -1;
         CallShape1201.Row row = TargetRemap.callShape(m.group(1), m.group(2), m.group(3));
-        if (row == null || row.scope() != null && (scopeMethod == null || !List.of(row.scope().split("\\+")).contains(scopeMethod))) return -1;
+        if (row == null || row.scope() != null && (scopeMethod == null || !List.of(row.scope().split("\\+")).contains(scopeMethod)))
+            row = idx != null && atCall(at) ? heldRow(m.group(1), m.group(2), m.group(3), idx) : null;
+        if (row == null) return -1;
         if (!CallShape1201.serves(injector, m.group(3), row)) return -1;
         int n = (row.oldStatic() ? 0 : 1) + (m.group(3).startsWith(":") ? 0 : Type.getArgumentTypes(m.group(3)).length);
         return WRAP_OPERATION.equals(injector) ? n + 1 : n;
@@ -4305,6 +4385,9 @@ public final class InjectionRepair {
             counts.notes.add("Mixin " + id + ": @At target repaired for 1.21.1: " + o.selector);
             setString(at, "target", o.selector);
             changed = true;
+        } else if (o.kind == Kind.DEAD) {
+            // the injector keeps its only point, which finds nothing: say so
+            counts.notes.add("Mixin " + id + ": injection point finds nothing: " + o.reason);
         }
         return changed;
     }
@@ -4508,6 +4591,8 @@ public final class InjectionRepair {
         if (row != null && lk.chain().contains(row.newDesc())) return Outcome.repair("L" + owner + ";" + name + row.newDesc(), List.of());
         // an injector that only stands at the call or takes its value: a registry value the call passes in a Holder now (gameEvent, hasEffect) moves nothing
         String held = AT_SELECTOR_ONLY.contains(injector) ? holderOverload(rest, lk.chain()) : null;
+        // one that does not take the call's value stands at a call that answers a holder now as well (getEffect, getAttribute)
+        if (held == null && (INJECT.equals(injector) || MODIFY_VARIABLE.equals(injector))) held = heldOverload(rest, lk.chain());
         if (held != null) return Outcome.repair("L" + owner + ";" + name + held, List.of());
         List<String> c = additions(rest, lk.chain());
         if (c.size() != 1) return Outcome.dead("call " + name + rest + " has another signature in 1.21.1 and no overload is the old one with parameters added");

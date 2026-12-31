@@ -249,13 +249,47 @@ public final class GapCompat {
         return !source.isDirect();
     }
 
-    /** {@code SimpleContainer.createTag()}: the registry provider is an argument now. */
+    /** Whether a container's class has its own {@code createTag} / {@code fromTag} (a mod's override of the old one is bridged to 1.21.1's). */
+    private record OwnTags(boolean create, boolean from) {}
+
+    private static final ClassValue<OwnTags> OWN_TAGS = new ClassValue<>() {
+        @Override
+        protected OwnTags computeValue(Class<?> type) {
+            var provider = net.minecraft.core.HolderLookup.Provider.class;
+            return new OwnTags(own(type, "createTag", provider), own(type, "fromTag", net.minecraft.nbt.ListTag.class, provider));
+        }
+
+        private boolean own(Class<?> type, String name, Class<?>... args) {
+            try {
+                return type.getMethod(name, args).getDeclaringClass() != net.minecraft.world.SimpleContainer.class;
+            } catch (NoSuchMethodException | LinkageError e) {
+                return true;
+            }
+        }
+    };
+
+    /** {@code SimpleContainer.createTag()}: the stacks as {@link ItemStackNbt#save} writes them (1.20.1's keys, 1.21.1's beside them); a class with its own method is asked. */
     public static net.minecraft.nbt.ListTag containerCreateTag(net.minecraft.world.SimpleContainer container) {
-        return container.createTag(MigrateContext.provider());
+        if (OWN_TAGS.get(container.getClass()).create()) return container.createTag(MigrateContext.provider());
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        for (int i = 0; i < container.getContainerSize(); i++) {
+            ItemStack stack = container.getItem(i);
+            if (!stack.isEmpty()) list.add(ItemStackNbt.save(stack, new net.minecraft.nbt.CompoundTag()));
+        }
+        return list;
     }
 
+    /** {@code SimpleContainer.fromTag(list)}: stacks in either form; 1.21.1's own method read a 1.20.1 world's as one item each, without their data. */
     public static void containerFromTag(net.minecraft.world.SimpleContainer container, net.minecraft.nbt.ListTag tag) {
-        container.fromTag(tag, MigrateContext.provider());
+        if (OWN_TAGS.get(container.getClass()).from()) {
+            container.fromTag(tag, MigrateContext.provider());
+            return;
+        }
+        container.clearContent();
+        for (int i = 0; i < tag.size(); i++) {
+            ItemStack stack = ItemStackNbt.of(tag.getCompound(i));
+            if (!stack.isEmpty()) container.addItem(stack);
+        }
     }
 
     /** The state 1.21.1's {@code CropBlock.getGrowthSpeed} reads where 1.20.1 took the block. */

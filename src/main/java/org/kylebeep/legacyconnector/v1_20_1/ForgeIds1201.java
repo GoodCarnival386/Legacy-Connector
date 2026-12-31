@@ -27,8 +27,8 @@ import org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat;
  * {@code forge:entity_gravity}, {@code forge:nametag_distance}): aliases of the vanilla / NeoForge attribute that took their place.</li>
  * <li>Forge's loot condition {@code forge:loot_table_id}: an alias of NeoForge's.</li>
  * <li>Forge's NBT ingredients ({@code forge:nbt}, {@code forge:partial_nbt}, and the {@code neoforge:} spelling the id mapping writes): ingredient
- * types of the layer, decoded as the data converter decodes them ({@link MiscCompat#legacyNbtIngredient}, a data component ingredient), so the
- * decoded ingredient is a NeoForge one and encodes and syncs as such.</li>
+ * types of the layer. The partial one is Forge's own test ({@link org.kylebeep.legacyconnector.v1_20_1.migrate.PartialNbtIngredient1201}); the strict one is
+ * decoded into a data component ingredient ({@link MiscCompat#legacyNbtIngredient}), a NeoForge one, and encodes and syncs as such.</li>
  * </ul>
  * <p>The same for vanilla's own ids that a version after 1.13.2 renamed ({@link #VANILLA}): Forge and the game resolved them in the version the mod was made
  * for, in recipes, loot, tags and a lookup by name alike. 1.13.2's {@code minecraft:stone_slab} (today's smooth stone slab) is not among them: the name is
@@ -72,7 +72,7 @@ public final class ForgeIds1201 {
             "forge:partial_nbt", PARTIAL_NBT, "neoforge:partial_nbt", PARTIAL_NBT);
 
     static final IngredientType<ICustomIngredient> STRICT_TYPE = new IngredientType<>(nbtCodec("forge:nbt"));
-    static final IngredientType<ICustomIngredient> PARTIAL_TYPE = new IngredientType<>(nbtCodec("forge:partial_nbt"));
+    static final IngredientType<?> PARTIAL_TYPE = org.kylebeep.legacyconnector.v1_20_1.migrate.PartialNbtIngredient1201.TYPE;
 
     /** Mod bus listener. */
     public static void onRegister(RegisterEvent event) {

@@ -2060,7 +2060,37 @@ public final class DataConverter1201 {
         return e;
     }
 
+    /** The Minecraft keys whose component holds that one number and nothing else, so an equal component is what a tag containing the key was. */
+    private static final Set<String> ONE_NUMBER = Set.of("Damage", "RepairCost", "CustomModelData");
+
+    /**
+     * Whether Forge's own NBT ingredient has to stay: a data component ingredient has no place for a mod's own keys ({@code strict_nbt} compares them as a whole),
+     * and one for a list or a composite component (enchantments, a potion with colour) would ask for the very same value where Forge asked for its part.
+     * The layer registers Forge's ingredient types ({@code ForgeIds1201}), so the ingredient is read as it is.
+     */
+    private static boolean keepsNbt(String type, JsonObject o) {
+        if (!o.has("nbt") || !(o.get("item") instanceof JsonPrimitive || o.has("items"))) return false;
+        Snbt1201.Compound tag = Snbt1201.parseField(o.get("nbt"));
+        if (type.equals("forge:partial_nbt")) {
+            if (tag == null || tag.entries().isEmpty()) return true;
+            for (var e : tag.entries().entrySet()) {
+                // a zero has no component: {Damage:0} asks for an undamaged tool, and would become any
+                if (!ONE_NUMBER.contains(e.getKey()) || !(e.getValue() instanceof Snbt1201.Num n) || n.asLong() == null || n.asLong() <= 0) return true;
+            }
+            return false;
+        }
+        // forge:nbt is Forge's strict ingredient: its own keys are the point of it
+        ItemComponents1201.Split split = tag == null || !type.equals("forge:nbt") ? null
+                : ItemComponents1201.split(o.get("item") instanceof JsonPrimitive item ? item.getAsString() : null, tag);
+        return type.equals("forge:nbt") && (split == null || !split.customData().entries().isEmpty() || split.components().size() == 0);
+    }
+
     public static JsonElement ingredient(JsonElement e, Ctx c) {
+        return ingredient(e, c, true);
+    }
+
+    /** {@code forgeTypes}: whether the reader of the result knows Forge's ingredient types. */
+    private static JsonElement ingredient(JsonElement e, Ctx c, boolean forgeTypes) {
         if (e.isJsonArray()) {
             JsonArray a = new JsonArray();
             for (JsonElement x : e.getAsJsonArray()) a.add(ingredient(x, c));
@@ -2074,6 +2104,12 @@ public final class DataConverter1201 {
             return o;
         }
         String type = o.has("type") && o.get("type").isJsonPrimitive() ? o.get("type").getAsString() : "";
+        // converted before, or by the mapping of Forge's ids: the same types under NeoForge's name
+        if (type.equals("neoforge:nbt") || type.equals("neoforge:partial_nbt") || type.equals("neoforge:strict_nbt")) return o;
+        if (forgeTypes && keepsNbt(type, o)) {
+            c.hit("recipe_nbt");
+            return o;
+        }
         if (type.equals("forge:nbt") || type.equals("forge:partial_nbt") || type.equals("forge:strict_nbt")) {
             JsonObject comps = o.has("nbt") ? components(o.get("nbt"), c, o.has("item") && o.get("item").isJsonPrimitive() ? o.get("item").getAsString() : o.has("items") && o.get("items").isJsonPrimitive() ? o.get("items").getAsString() : null, type.equals("forge:strict_nbt")) : new JsonObject();
             c.hit("recipe_nbt");
@@ -2128,7 +2164,7 @@ public final class DataConverter1201 {
         if (b.has("item")) forge.add("item", b.get("item"));
         else forge.addProperty("items", "#" + b.get("tag").getAsString());
         forge.add("nbt", o.get("nbt"));
-        JsonElement converted = ingredient(forge, c);
+        JsonElement converted = ingredient(forge, c, false);
         if (converted instanceof JsonObject r && r.get("type") instanceof JsonPrimitive t && t.getAsString().equals("neoforge:components")) return r;
         Snbt1201.Compound tag = Snbt1201.parseField(o.get("nbt"));
         if (strict || tag == null || tag.entries().isEmpty()) return b;

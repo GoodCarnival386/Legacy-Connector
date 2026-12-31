@@ -258,8 +258,8 @@ public final class ItemCallbacks {
         if (entity instanceof net.minecraft.world.entity.player.Player player) {
             var inv = player.getInventory();
             if (slot < 0 || slot >= inv.items.size() || inv.items.get(slot) != stack) {
-                if (slot >= 0 && slot < inv.offhand.size() && inv.offhand.get(slot) == stack) {
-                    slot = 40 + slot;
+                if (org.kylebeep.legacyconnector.core.InventorySlots.offhand(inv, stack, slot)) {
+                    if (slot < 40) slot = 40 + slot;
                     selected = false;
                 } else {
                     return; // worn armor (onArmorTick) or a stack no longer in its slot

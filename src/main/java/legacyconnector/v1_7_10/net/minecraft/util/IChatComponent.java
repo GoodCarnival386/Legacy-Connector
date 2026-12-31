@@ -124,7 +124,24 @@ public interface IChatComponent extends Iterable<IChatComponent> {
         }
 
         public static String componentToJson(IChatComponent component) {
-            return Component.Serializer.toJson(component.mcc$toModern(), org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries());
+            String json = Component.Serializer.toJson(component.mcc$toModern(), org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries());
+            if (!json.contains("\"hoverEvent\"")) return json;
+            return new com.google.gson.GsonBuilder().disableHtmlEscaping().create().toJson(mcc$asWritten(com.google.gson.JsonParser.parseString(json)));
+        }
+
+        /** 1.7.10 wrote the text of a hover event as its {@code value}; the modern game calls it {@code contents} (and reads both). */
+        private static com.google.gson.JsonElement mcc$asWritten(com.google.gson.JsonElement json) {
+            if (json.isJsonArray()) {
+                com.google.gson.JsonArray out = new com.google.gson.JsonArray();
+                for (var e : json.getAsJsonArray()) out.add(mcc$asWritten(e));
+                return out;
+            }
+            if (!json.isJsonObject()) return json;
+            com.google.gson.JsonObject from = json.getAsJsonObject(), out = new com.google.gson.JsonObject();
+            boolean text = from.has("contents") && from.get("action") instanceof com.google.gson.JsonPrimitive a && a.getAsString().equals("show_text");
+            if (text) out.add("action", from.get("action"));
+            for (var e : from.entrySet()) out.add(text && e.getKey().equals("contents") ? "value" : e.getKey(), mcc$asWritten(e.getValue()));
+            return out;
         }
     }
 }

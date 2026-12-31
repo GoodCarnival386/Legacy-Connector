@@ -61,8 +61,8 @@ public final class Round9Compat {
     // ---- onArmorTick(ItemStack, Level, Player) ---------------------------------------------------------------------------------------------
 
     /**
-     * The player wearing {@code stack} when {@code Item.inventoryTick} runs for one of the four armour slots, else null. 1.21.1's inventory ticks the armour
-     * list with the index inside that list, so an armour slot is told from a hotbar slot by the identity of the stack there.
+     * The player wearing {@code stack} when {@code Item.inventoryTick} runs for one of the four armour slots, else null. The slot is the index
+     * inside the armour list, as 1.20.1 passed it ({@link InventoryTicks1201#listSlot}); an armour slot is told from a hotbar slot by the identity of the stack there.
      */
     public static Player wornBy(Entity entity, int slot, ItemStack stack) {
         if (entity instanceof Player player && slot >= 0 && slot < 4 && player.getInventory().armor.get(slot) == stack) return player;

@@ -1044,7 +1044,47 @@ public final class ForgeApi1201 {
             holder = registerLate(register, id, entry, late);
         }
         org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.record(register.getRegistryKey(), id, entry);
-        return holder.getClass() == DeferredHolder.class ? new EarlyHolder1201(holder.getKey(), entry) : holder;
+        if (holder.getClass() == DeferredHolder.class) {
+            EarlyHolder1201 early = new EarlyHolder1201(holder.getKey(), entry);
+            listed(register, holder, early);
+            return early;
+        }
+        listed(register, holder, holder);
+        return holder;
+    }
+
+    private static final class RegisterEntries {
+        static final java.lang.reflect.Field FIELD = field();
+
+        private static java.lang.reflect.Field field() {
+            try {
+                java.lang.reflect.Field f = DeferredRegister.class.getDeclaredField("entries");
+                f.setAccessible(true);
+                return f;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Registry").warn("Legacy Connector: DeferredRegister.getEntries() holds other holder objects than register() returned", e);
+                return null;
+            }
+        }
+    }
+
+    /**
+     * {@code register.getEntries()} holds the very object {@code register(name, supplier)} returned, as Forge 1.20.1's did: a mod filters its creative tab
+     * with {@code entry != ITEM}. {@code made} is the holder NeoForge's register filed; the entry keeps its place in the order when it is the last one.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void listed(DeferredRegister register, DeferredHolder made, DeferredHolder returned) {
+        if (RegisterEntries.FIELD == null) return;
+        try {
+            java.util.Map entries = (java.util.Map) RegisterEntries.FIELD.get(register);
+            Supplier supplier = (Supplier) entries.get(made);
+            if (made == returned && supplier != null) return;
+            entries.remove(made);
+            // an entry that came after the registry event has gone out was put into the registry already
+            entries.put(returned, supplier != null ? supplier : (Supplier) returned::get);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /**
