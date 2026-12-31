@@ -834,6 +834,11 @@ public final class LegacyResourceConverter {
         return JsonParser.parseReader(new com.google.gson.stream.JsonReader(new java.io.StringReader(text)));
     }
 
+    /** A model of a pack that a mod adds while the game runs, as the models of the mods' files are written for the game (the runtime calls this by its name). */
+    public static String addedModel(String json) {
+        return new String(dropForgeModelLoader(lowercaseResourceRefs(json.getBytes(StandardCharsets.UTF_8))), StandardCharsets.UTF_8);
+    }
+
     /** Model/blockstate JSON written for 1.7.10-1.12 may reference textures and parents with upper case. */
     static byte[] lowercaseResourceRefs(byte[] data) {
         String text = new String(data, StandardCharsets.UTF_8);
