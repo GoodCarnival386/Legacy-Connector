@@ -18,7 +18,29 @@ import net.neoforged.neoforge.event.level.ChunkDataEvent;
 public final class UnfinishedChunks {
     private static final String TOLD = "legacyconnector:unfinished_";
 
+    private static final java.util.List<java.util.function.BiConsumer<ServerLevel, ChunkAccess>> LEFT = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     private UnfinishedChunks() {}
+
+    /** {@code tell} hears of every chunk the game lets go of, on the server thread: of one that was in the world after its unload event. */
+    public static void whenLeft(java.util.function.BiConsumer<ServerLevel, ChunkAccess> tell) {
+        LEFT.add(tell);
+    }
+
+    /**
+     * The game lets go of a chunk. Up to 1.12.2 every chunk had its unload event then, decorated or not; the game posts one only for a chunk that was in the
+     * world. An unfinished chunk has its level as the measure of its height.
+     */
+    public static void left(ChunkAccess chunk) {
+        beforeSave(chunk);
+        var level = chunk instanceof LevelChunk whole ? whole.getLevel() : chunk.levelHeightAccessor;
+        if (level instanceof ServerLevel server) for (var tell : LEFT) tell.accept(server, chunk);
+    }
+
+    /** The game is about to save a chunk it lets go of. Up to 1.12.2 it did so with every chunk, whether it was changed or not. */
+    public static void beforeSave(ChunkAccess chunk) {
+        UnchangedChunkSaves.leaving(chunk);
+    }
 
     /** Whether the old games had this chunk already. The generator of a 1.7.10 or 1.12.2 mod makes the caves with the land, the game's in a step of their own. */
     public static boolean made(ChunkAccess chunk, boolean modsLand) {
@@ -33,6 +55,12 @@ public final class UnfinishedChunks {
     /** Whether the mods of this version were given the chunk when it was saved. */
     public static boolean wasTold(ChunkDataEvent.Load e, String version) {
         return e.getData().getBoolean(TOLD + version);
+    }
+
+    /** Whether somebody wrote into the saved chunk what the game does not. */
+    public static boolean hasMore(ChunkDataEvent.Load e) {
+        for (String key : e.getData().getAllKeys()) if (!OldChunkFormat.TODAYS.contains(key) && !key.startsWith("legacyconnector:")) return true;
+        return false;
     }
 
     /**

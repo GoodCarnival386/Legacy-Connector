@@ -62,6 +62,17 @@ class UnfinishedChunkNotes1122Test {
         return listener.saved + " " + listener.read;
     }
 
+    /** A saved chunk as the game writes it, with a mark of this layer's own. */
+    private static net.minecraft.nbt.CompoundTag gamesOwn() {
+        var data = new net.minecraft.nbt.CompoundTag();
+        for (String key : new String[] {"DataVersion", "xPos", "yPos", "zPos", "LastUpdate"}) data.putInt(key, 1);
+        data.putString("Status", "minecraft:carvers");
+        for (String key : new String[] {"structures", "Heightmaps", "CarvingMasks", "UpgradeData", "neoforge:attachments"}) data.put(key, new net.minecraft.nbt.CompoundTag());
+        for (String key : new String[] {"sections", "block_entities", "PostProcessing", "entities", "neoforge:aux_lights"}) data.put(key, new net.minecraft.nbt.ListTag());
+        data.putBoolean("legacyconnector:unfinished_1.7.10", true);
+        return data;
+    }
+
     /** The old game saved every chunk that had its land with the mods' data, decorated or not. */
     @Test
     void whatAModSavesWithAChunkOfTheGamesLandComesBack() throws Exception {
@@ -74,15 +85,21 @@ class UnfinishedChunkNotes1122Test {
         assertEquals("1 [-2 3 7 true]", savedAndRead(Allocated.of(LegacyChunkGenerator1122.class), ChunkStatus.NOISE));
     }
 
-    /** An earlier build left no mark: the chunk stays with the game, whatever a mod wrote into it then, until this build has saved it. */
+    /** An earlier build left no mark. What a mod wrote into the chunk then comes back, as the next save would write the chunk without it. */
     @Test
-    void aChunkOfAnEarlierBuildComesOnceItWasSavedAgain() throws Exception {
+    void whatAModWroteWithAnEarlierBuildIsNotLost() throws Exception {
+        assertEquals(List.of("-2 3 7 true"), read(null, ChunkStatus.CARVERS));
+    }
+
+    /** One without anything of a mod in it stays with the game until this build has saved it. */
+    @Test
+    void anEmptyChunkOfAnEarlierBuildComesOnceItWasSavedAgain() throws Exception {
         var listener = new Listener();
         MinecraftForge.EVENT_BUS.register(listener);
         try {
             var level = UnfinishedChunk.level(null);
-            WorldEvents1122.chunkRead(UnfinishedChunk.read(level, ChunkStatus.CARVERS));
-            assertEquals(List.of(), listener.read, "it has the mod's note and no mark");
+            WorldEvents1122.chunkRead(UnfinishedChunk.read(level, ChunkStatus.CARVERS, gamesOwn()));
+            assertEquals(List.of(), listener.read, "nothing of a mod and no mark");
             var save = UnfinishedChunk.saved(level, ChunkStatus.CARVERS);
             WorldEvents1122.chunkSaved(save);
             WorldEvents1122.chunkRead(UnfinishedChunk.read(level, ChunkStatus.CARVERS, save.getData()));
@@ -112,7 +129,15 @@ class UnfinishedChunkNotes1122Test {
     /** The steps that follow still make it: a mod that finds no note would decorate it a second time. */
     @Test
     void aChunkThatIsNotDecoratedYetComesLater() throws Exception {
-        assertEquals(List.of(), read(null, ChunkStatus.CARVERS), "the game's land");
+        var listener = new Listener();
+        MinecraftForge.EVENT_BUS.register(listener);
+        try {
+            WorldEvents1122.chunkRead(UnfinishedChunk.read(UnfinishedChunk.level(null), ChunkStatus.CARVERS, gamesOwn()));
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(listener);
+        }
+        assertEquals(List.of(), listener.read, "the game's land");
+        assertEquals(List.of(), read(null, ChunkStatus.SURFACE), "no land yet");
         assertEquals(List.of(), read(Allocated.of(LegacyChunkGenerator1122.class), ChunkStatus.BIOMES), "before the mod's land");
     }
 }

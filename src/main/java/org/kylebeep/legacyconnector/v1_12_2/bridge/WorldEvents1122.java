@@ -36,6 +36,7 @@ public final class WorldEvents1122 {
         if (l == null || !madeIn1122(l, e)) return;
         EARLY.forget(l, e.getChunk().getPos().toLong());
         if (!listens(ChunkDataEvent.Load.class)) return;
+        EARLY.know(l, e.getChunk().getPos().toLong());
         org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(), data -> post(new ChunkDataEvent.Load(
                 legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()), new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data))));
     }
@@ -55,12 +56,23 @@ public final class WorldEvents1122 {
 
     /**
      * Whether the mods had this chunk when it was saved. Before that was noted in the save every unfinished chunk went to them; of those come back the ones that
-     * are decorated, and those whose land a mod's generator made. Which mods were there then is not known, and an earlier chunk is still to be decorated.
+     * are decorated, those whose land a mod's generator made, and those of the game's land in which something was written: the next save would write the chunk
+     * without it. One with nothing in it was saved without the mods and is still to be decorated.
      */
     private static boolean madeIn1122(Level l, net.neoforged.neoforge.event.level.ChunkDataEvent.Load e) {
         return e.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk || org.kylebeep.legacyconnector.core.UnfinishedChunks.wasTold(e, "1.12.2")
                 || e.getChunk().getPersistedStatus().isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES)
-                || modsLand(l) && org.kylebeep.legacyconnector.core.UnfinishedChunks.made(e.getChunk(), true);
+                || org.kylebeep.legacyconnector.core.UnfinishedChunks.made(e.getChunk(), modsLand(l)) && (modsLand(l) || org.kylebeep.legacyconnector.core.UnfinishedChunks.hasMore(e));
+    }
+
+    /**
+     * A chunk goes that had no unload event, because it was never in the world: the mods that know it, from its load event ({@link #earlyLoad}) or their saved data, get its
+     * unload event. ChunkProviderServer.tick posted it for every chunk, before it was saved.
+     */
+    static void chunkLeft(net.minecraft.server.level.ServerLevel level, net.minecraft.world.level.chunk.ChunkAccess access) {
+        if (!EARLY.gone(level, access.getPos().toLong()) || !listens(ChunkEvent.Unload.class)) return;
+        var chunk = legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(level), access);
+        org.kylebeep.legacyconnector.core.UnloadingChunk.during(level, access, false, () -> org.kylebeep.legacyconnector.core.event.ReflectiveEventBus.withModLocks(false, () -> post(new ChunkEvent.Unload(chunk))));
     }
 
     /** Whether a 1.12.2 mod's generator makes this level's land. */
@@ -132,7 +144,8 @@ public final class WorldEvents1122 {
      */
     public static void earlyLoad(net.minecraft.world.level.WorldGenLevel region, int cx, int cz) {
         if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.preview(region)) return; // no chunk of the level is loaded by it
-        if ("false".equals(org.kylebeep.legacyconnector.core.flags.Flags.EARLY_CHUNK_LOAD.get()) || !(listens(ChunkEvent.Load.class) || ChunkCapabilities1122.listened())) return;
+        if ("false".equals(org.kylebeep.legacyconnector.core.flags.Flags.EARLY_CHUNK_LOAD.get())
+                || !(listens(ChunkEvent.Load.class) || listens(ChunkEvent.Unload.class) || ChunkCapabilities1122.listened())) return;
         Level level = region.getLevel();
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
@@ -185,6 +198,7 @@ public final class WorldEvents1122 {
                 legacyconnector.v1_12_2.net.minecraft.world.World.mcc$inChunkLoad.remove();
             }
         });
+        org.kylebeep.legacyconnector.core.UnfinishedChunks.whenLeft(WorldEvents1122::chunkLeft);
         b.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload e) -> {
             if (e.getLevel() instanceof Level ul) EARLY.consume(ul, e.getChunk().getPos().toLong());
             if (!listens(ChunkEvent.Unload.class) || !(e.getLevel() instanceof Level l)) return;
