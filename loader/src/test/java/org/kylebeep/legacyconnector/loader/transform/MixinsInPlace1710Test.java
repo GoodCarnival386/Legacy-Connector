@@ -35,12 +35,16 @@ public class MixinsInPlace1710Test implements Opcodes {
     private static final String CI = "org/spongepowered/asm/mixin/injection/callback/CallbackInfo";
     private static final String COW = "legacyconnector/v1_7_10/net/minecraft/entity/passive/EntityCow", MIXIN = "mod/mixins/CowMixin", CONFIG = "mixins.mod.json";
 
+    private static final String NBT = "Llegacyconnector/v1_7_10/net/minecraft/nbt/NBTTagCompound;";
+
     private final ClassNode mixin = new ClassNode();
     private final LegacyJar jar = new LegacyJar(Path.of("mod.jar"));
     private final MixinsInPlace1710.Result result = new MixinsInPlace1710.Result();
     private MixinQueue.Decisions own;
     private String extra = "";
     private boolean secondConstructor;
+    /** The mod's classes beside the mixin. */
+    private final Map<String, ClassNode> others = new HashMap<>();
 
     {
         jar.version = LegacyVersion.V1_7_10;
@@ -90,6 +94,8 @@ public class MixinsInPlace1710Test implements Opcodes {
         for (String m : List.of("<init>()V", "getLivingSound()Ljava/lang/String;", "getMaxSafePointTries()I", "heal(F)V", "interact(I)Z", "interact(J)Z", "<clinit>()V")) cow.methods.put(m, ACC_PUBLIC);
         cow.methods.put("count()I", ACC_PUBLIC | ACC_STATIC);
         cow.fields.put("udder:Ljava/lang/Object;", ACC_PUBLIC);
+        cow.methods.put("readFromNBT(" + NBT + ")V", ACC_PUBLIC);
+        cow.methods.put("writeToNBT(" + NBT + ")V", ACC_PUBLIC);
         if (secondConstructor) cow.methods.put("<init>(I)V", ACC_PUBLIC);
         cow.methods.put("feed()V", ACC_PUBLIC | ACC_ABSTRACT);
         cow.fields.put("milk:I", ACC_PUBLIC);
@@ -99,7 +105,9 @@ public class MixinsInPlace1710Test implements Opcodes {
         Map<String, byte[]> files = new HashMap<>();
         files.put(CONFIG, ("{" + extra + "\"package\":\"mod.mixins\",\"mixins\":[\"CowMixin\"]}").getBytes(StandardCharsets.UTF_8));
         Set<String> reduced = new HashSet<>();
-        LegacyMixinConfigs.apply(jar, files, new HashMap<>(Map.of(MIXIN, mixin)), h, new HashSet<>(), UnaryOperator.identity(), LegacyModSet.of(id -> false, List.of(), "1.7.10"), own, reduced, result);
+        Map<String, ClassNode> nodes = new HashMap<>(others);
+        nodes.put(MIXIN, mixin);
+        LegacyMixinConfigs.apply(jar, files, nodes, h, new HashSet<>(), UnaryOperator.identity(), LegacyModSet.of(id -> false, List.of(), "1.7.10"), own, reduced, result);
         // (a class whose changes were all taken back at the end stays in the config and changes nothing)
         if (!result.applied.isEmpty()) assertTrue(reduced.contains(MIXIN), "a changed mixin class is written anew");
         assertEquals(reduced.contains(MIXIN), !jar.mixinConfigResources.isEmpty());
@@ -318,6 +326,92 @@ public class MixinsInPlace1710Test implements Opcodes {
             assertEquals(1, t.jar.mixinConfigResources.size(), lists);
             String written = new String(files.get(t.jar.mixinConfigResources.iterator().next()), StandardCharsets.UTF_8);
             assertTrue(written.contains("\"CowMixin\""), written);
+        }
+    }
+
+    /** A class of the mod with one static method; its code comes from {@code next}: another such method, or the one behind it. */
+    private MethodNode helper(String name, String desc) {
+        ClassNode c = new ClassNode();
+        c.version = V1_8;
+        c.name = name;
+        c.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "help", desc, null, null);
+        c.methods.add(m);
+        others.put(name, c);
+        return m;
+    }
+
+    private MethodNode calling(String name, String helper) {
+        MethodNode m = method(ACC_PRIVATE, name, "(L" + CI + ";)V", on(M + "injection/Inject;", "heal", new ArrayList<>(List.of(at("HEAD")))));
+        m.visitVarInsn(ALOAD, 0);
+        m.visitMethodInsn(INVOKESTATIC, helper, "help", "(Ljava/lang/Object;)V", false);
+        m.visitInsn(RETURN);
+        return m;
+    }
+
+    /** The helpers call each other in a circle, and only the second one reaches the field through the interface the mixin adds. */
+    @Test
+    void aFieldReachedThroughTheModsHelperClassesIsSharedToo() {
+        for (boolean filled : new boolean[] {true, false}) {
+            MixinsInPlace1710Test t = new MixinsInPlace1710Test();
+            t.mixin.fields.add(new FieldNode(ACC_PRIVATE, "slot", "I", null, null));
+            t.mixin.interfaces = new ArrayList<>(List.of("mod/Hook"));
+            MethodNode slot = t.method(ACC_PUBLIC, "mod$slot", "()I", null);
+            slot.visitVarInsn(ALOAD, 0);
+            slot.visitFieldInsn(GETFIELD, MIXIN, "slot", "I");
+            slot.visitInsn(IRETURN);
+            t.using("fills", PUTFIELD, "slot", on(M + "injection/Inject;", "heal", new ArrayList<>(List.of(filled ? at("HEAD") : at("INVOKE", "target", "La;b()V")))));
+            t.calling("asks", "mod/First");
+            MethodNode first = t.helper("mod/First", "(Ljava/lang/Object;)V"), second = t.helper("mod/Second", "(Ljava/lang/Object;)V");
+            first.visitVarInsn(ALOAD, 0);
+            first.visitMethodInsn(INVOKESTATIC, "mod/Second", "help", "(Ljava/lang/Object;)V", false);
+            first.visitInsn(RETURN);
+            second.visitVarInsn(ALOAD, 0);
+            second.visitMethodInsn(INVOKESTATIC, "mod/First", "help", "(Ljava/lang/Object;)V", false);
+            second.visitVarInsn(ALOAD, 0);
+            second.visitTypeInsn(CHECKCAST, "mod/Hook");
+            second.visitMethodInsn(INVOKEINTERFACE, "mod/Hook", "mod$slot", "()I", true);
+            second.visitInsn(POP);
+            second.visitInsn(RETURN);
+            t.apply();
+            if (filled) t.assertApplied("fills", "asks");
+            else t.assertApplied();
+            assertEquals(filled ? "applied" : "it shares the field slot with a change that is not applied", t.verdict("asks"));
+        }
+    }
+
+    @Test
+    void throwingAndEmptyingInAHelperClassCountsToo() {
+        MethodNode stop = helper("mod/Stop", "(Ljava/lang/Object;)V");
+        stop.visitInsn(ACONST_NULL);
+        stop.visitInsn(ATHROW);
+        calling("guard", "mod/Stop");
+        MethodNode empty = helper("mod/Empty", "(Ljava/lang/Object;)V");
+        empty.visitVarInsn(ALOAD, 0);
+        empty.visitTypeInsn(CHECKCAST, COW);
+        empty.visitInsn(ACONST_NULL);
+        empty.visitFieldInsn(PUTFIELD, COW, "udder", "Ljava/lang/Object;");
+        empty.visitInsn(RETURN);
+        MethodNode born = calling("born", "mod/Empty");
+        born.visibleAnnotations = new ArrayList<>(List.of(on(M + "injection/Inject;", "<init>", new ArrayList<>(List.of(at("RETURN"))))));
+        apply();
+        assertApplied();
+        assertTrue(verdict("guard").startsWith("it only throws"), verdict("guard"));
+        assertTrue(verdict("born").contains("empties the field udder"), verdict("born"));
+    }
+
+    /** What is written in a form that nothing reads, or the other way round, is lost at the next start. */
+    @Test
+    void savingAndLoadingAreAppliedTogetherOrNotAtAll() {
+        for (boolean both : new boolean[] {true, false}) {
+            MixinsInPlace1710Test t = new MixinsInPlace1710Test();
+            String inject = M + "injection/Inject;", desc = "(" + NBT + "L" + CI + ";)V";
+            t.handler("saves", desc, on(inject, "writeToNBT(" + NBT + ")V", new ArrayList<>(List.of(at("RETURN")))));
+            t.handler("loads", desc, on(inject, "readFromNBT(" + NBT + ")V", new ArrayList<>(List.of(both ? at("RETURN") : at("RETURN", "ordinal", 1)))));
+            t.apply();
+            if (both) t.assertApplied("saves", "loads");
+            else t.assertApplied();
+            assertEquals(both ? "applied" : "it saves or loads in a form whose other half is not applied", t.verdict("saves"));
         }
     }
 

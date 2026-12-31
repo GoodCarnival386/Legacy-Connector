@@ -113,9 +113,10 @@ final class MixinsInPlace1710 {
             if (a == null) continue;
             boolean there = placed.test(m.name);
             String why = there ? "at a place of the run time" : refused != null ? refused : (mixin.access & Opcodes.ACC_INTERFACE) != 0 ? "a mixin interface"
-                    : MixinState1710.alwaysThrows(mixin, m) ? "it only throws, and the layer's own code calls such methods" : unfit(mixin, m, a, targets, hierarchy);
+                    : result.state.alwaysThrows(mixin, m) ? "it only throws, and the layer's own code calls such methods" : unfit(mixin, m, a, targets, hierarchy, result.state);
             result.verdict(mixin, m, why == null ? "applied" : why);
-            result.state.change(mixin, m, there, constructors, VanillaMixinHooks.list(VanillaMixinHooks.value(a, "method")));
+            result.state.change(mixin, m, there, constructors,
+                    a.desc.equals(OVERWRITE) ? List.of(m.name + m.desc) : VanillaMixinHooks.list(VanillaMixinHooks.value(a, "method")));
             if (there) continue;
             if (why == null) out.add(m);
             else if (!reported || a.desc.equals(OVERWRITE)) result.lost.put(label(mixin, m), why);
@@ -164,7 +165,7 @@ final class MixinsInPlace1710 {
     }
 
     /** Why the change does not carry over to the layer's class, or null (its annotation is made exact then). */
-    private static String unfit(ClassNode mixin, MethodNode m, AnnotationNode a, List<ClassInfo> targets, Hierarchy hierarchy) {
+    private static String unfit(ClassNode mixin, MethodNode m, AnnotationNode a, List<ClassInfo> targets, Hierarchy hierarchy, MixinState1710 shared) {
         for (ClassInfo t : targets) if ((t.access & Opcodes.ACC_INTERFACE) != 0) return "a method of an interface";
         if (a.desc.equals(OVERWRITE)) return overwrite(mixin, m, targets, hierarchy);
         boolean inject = a.desc.equals(INJECT), variable = a.desc.equals(VARIABLE), returned = a.desc.equals(RETURNED);
@@ -225,7 +226,7 @@ final class MixinsInPlace1710 {
         }
         if (targets.size() > 1 && exact.size() > named.size()) return "methods with different parameters";
         if (exact.stream().anyMatch(k -> String.valueOf(k).startsWith("<init>("))) {
-            String emptied = emptied(mixin, m);
+            String emptied = shared.emptied(mixin, m, Set.copyOf(targets.stream().map(t -> t.name).toList()));
             if (emptied != null) return "it empties the field " + emptied + ", which the layer's class uses";
         }
         // the last return of the layer's method is not that of the game's: every return is the end of the method
@@ -281,17 +282,6 @@ final class MixinsInPlace1710 {
                     for (MethodNode n : mixin.methods) if (n.name.equals(c.name) && n.desc.equals(c.desc) && seen.add(n)) todo.add(n);
                 }
             }
-        }
-        return null;
-    }
-
-    /** A field of the target that the handler sets to null: a mod that keeps the content somewhere else does so when the object is made. */
-    private static String emptied(ClassNode mixin, MethodNode m) {
-        for (AbstractInsnNode i : m.instructions) {
-            if (!(i instanceof FieldInsnNode f) || f.getOpcode() != Opcodes.PUTFIELD || !f.owner.equals(mixin.name) || !shadowed(mixin, f)) continue;
-            AbstractInsnNode before = i.getPrevious();
-            while (before != null && before.getOpcode() < 0) before = before.getPrevious();
-            if (before != null && before.getOpcode() == Opcodes.ACONST_NULL) return f.name;
         }
         return null;
     }

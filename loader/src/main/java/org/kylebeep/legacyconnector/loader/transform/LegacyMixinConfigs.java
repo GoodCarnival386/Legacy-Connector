@@ -86,6 +86,7 @@ final class LegacyMixinConfigs {
     /** As above; {@code inPlace}: takes what of the mixins on 1.7.10's own classes is applied to the layer's classes, and what is not. */
     static List<String> apply(LegacyJar jar, Map<String, byte[]> other, Map<String, ClassNode> nodes, Hierarchy hierarchy, java.util.Set<String> droppedOut,
             java.util.function.UnaryOperator<String> classMap, LegacyModSet mods, MixinQueue.Decisions own, java.util.Set<String> reducedOut, MixinsInPlace1710.Result inPlace) {
+        inPlace.state.classes(nodes);
         // 1.7.10 itself, not the versions hosted on it: their mixins name other methods
         boolean gameClasses = jar.version == org.kylebeep.legacyconnector.loader.LegacyVersion.V1_7_10 && (jar.sourceVersion == null || jar.sourceVersion == jar.version);
         java.util.Set<String> placed = gameClasses ? VanillaMixinHooks.placed(jar.mixinHooks, hierarchy.shim().places(), classMap) : java.util.Set.of();
