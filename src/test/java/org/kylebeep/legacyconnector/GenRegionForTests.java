@@ -106,6 +106,13 @@ public class GenRegionForTests extends WorldGenRegion {
         return this;
     }
 
+    /** A region of {@code live}, asked for its sea level and its generator as in the game. */
+    public GenRegionForTests in(ServerLevel live) throws ReflectiveOperationException {
+        level = live;
+        Allocated.set(this, WorldGenRegion.class, "level", live);
+        return this;
+    }
+
     private boolean over;
 
     /** From here on its middle chunk holds block entities, and as in the game a block without one takes away what stood in its place. */
