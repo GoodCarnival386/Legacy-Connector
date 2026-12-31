@@ -333,6 +333,18 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
         return net.minecraft.client.renderer.FogRenderer.fogBlue;
     }
 
+    public static void mcc$set$fogColorRed(EntityRenderer e, float value) {
+        net.minecraft.client.renderer.FogRenderer.fogRed = value;
+    }
+
+    public static void mcc$set$fogColorGreen(EntityRenderer e, float value) {
+        net.minecraft.client.renderer.FogRenderer.fogGreen = value;
+    }
+
+    public static void mcc$set$fogColorBlue(EntityRenderer e, float value) {
+        net.minecraft.client.renderer.FogRenderer.fogBlue = value;
+    }
+
     private legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture mcc$lightmapTexture;
 
     /** Phantom: a lightmap of its own, all bright: the modern game draws with one of its own that is not in an array. */
