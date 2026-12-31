@@ -1665,6 +1665,8 @@ public final class CoremodSites {
     public static final class Site {
         private final String label;
         private final Class<?>[] offered;
+        /** The keys the place asks for. */
+        private final String[] keys;
         private final List<Listed> listed = new ArrayList<>();
         /** The hooks of {@link #listed} this place reached only through their earlier key (see {@link CoremodHookIndex}). */
         private final java.util.Set<Listed> viaFallback = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
@@ -1693,6 +1695,7 @@ public final class CoremodSites {
         private Site(String label, Class<?>[] offered, String[] keys) {
             this.label = label;
             this.offered = offered;
+            this.keys = keys;
             listed.addAll(INDEX.take(keys, viaFallback));
             this.any = !listed.isEmpty();
         }

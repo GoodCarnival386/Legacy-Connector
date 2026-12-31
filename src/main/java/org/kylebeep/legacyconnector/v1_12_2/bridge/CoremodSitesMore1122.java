@@ -42,7 +42,7 @@ public final class CoremodSitesMore1122 {
     // ---- gravity constants: a hook answers the number in place of the constant; the modern gravity is scaled by answer / constant
 
     private static Site gravity(String label, String key) {
-        return CoremodSites.site(label, new Class<?>[] {ENTITY}, key).returns(double.class);
+        return CoremodSites.site(label, new Class<?>[] {ENTITY, double.class}, key, key.replace("#const:", "#after:ldc ")).returns(double.class);
     }
 
     // the item entity constant is CoremodSites1122.GRAVITY_ITEM
@@ -55,8 +55,9 @@ public final class CoremodSitesMore1122 {
     public static final Site GRAVITY_SHULKER_BULLET = gravity("shulker bullet gravity constant", MC + "entity/projectile/EntityShulkerBullet.func_70071_h_()V#const:0.04");
     public static final Site GRAVITY_BOAT = gravity("boat gravity constant", MC + "entity/item/EntityBoat.func_184450_w()V#const:-0.03999999910593033");
     /** EntityThrowable.getGravityVelocity: a float constant, only in throwables that keep 0.03 (snowballs, eggs, ender pearls). */
-    public static final Site GRAVITY_THROWABLE = CoremodSites.site("throwable gravity constant", new Class<?>[] {ENTITY},
-            CoremodSites.withSwapped(MC + "entity/projectile/EntityThrowable.func_70185_h()F#const:0.03")).returns(float.class);
+    public static final Site GRAVITY_THROWABLE = CoremodSites.site("throwable gravity constant", new Class<?>[] {ENTITY, float.class},
+            CoremodSites.withSwapped(MC + "entity/projectile/EntityThrowable.func_70185_h()F#const:0.03",
+                    MC + "entity/projectile/EntityThrowable.func_70185_h()F#after:ldc 0.03", MC + "entity/projectile/EntityThrowable.func_70185_h()F#tail")).returns(float.class);
 
     /** EntityItem.onUpdate, in place of {@code motionY -= 0.04}: a hook that applies the gravity itself (to the entity's live motion). */
     public static final Site ITEM_GRAVITY_APPLIED = CoremodSites.site("item entity gravity applied", new Class<?>[] {ENTITY},
@@ -89,7 +90,8 @@ public final class CoremodSitesMore1122 {
         if (!site.listed() || !site.active()) return gravity;
         Object legacy = EntityBridge1122.wrap(entity);
         if (legacy == null) return gravity;
-        return site.replace(null, legacy) instanceof Number n ? gravity * (n.doubleValue() / constant) : gravity;
+        Object number = site == GRAVITY_THROWABLE ? (Object) (float) constant : (Object) constant;
+        return site.replace(null, legacy, number) instanceof Number n ? gravity * (n.doubleValue() / constant) : gravity;
     }
 
     /** {@link #ITEM_GRAVITY_APPLIED}: true when a hook applied the gravity of this item entity (the game's own step is then left out). */
