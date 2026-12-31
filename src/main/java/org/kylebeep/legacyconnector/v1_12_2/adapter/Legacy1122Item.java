@@ -5,7 +5,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /** The modern item for one metadata variant of a 1.12.2 item. */
-public class Legacy1122Item extends net.minecraft.world.item.Item implements CustomUseAction1122, OwnWear1122, org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted, org.kylebeep.legacyconnector.core.CodeNames.Named {
+public class Legacy1122Item extends net.minecraft.world.item.Item implements org.kylebeep.legacyconnector.core.MinedOnClient, CustomUseAction1122, OwnWear1122, org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted, org.kylebeep.legacyconnector.core.CodeNames.Named, org.kylebeep.legacyconnector.core.MobGear.Weighed {
+    @Override
+    public org.kylebeep.legacyconnector.core.MobGear mcc$gear() {
+        return switch (legacy) {
+            case legacyconnector.v1_12_2.net.minecraft.item.ItemSword sword -> org.kylebeep.legacyconnector.core.MobGear.sword(sword.getAttackDamage());
+            case legacyconnector.v1_12_2.net.minecraft.item.ItemArmor armor -> org.kylebeep.legacyconnector.core.MobGear.armor(armor.damageReduceAmount);
+            case legacyconnector.v1_12_2.net.minecraft.item.ItemBow bow -> org.kylebeep.legacyconnector.core.MobGear.BOW;
+            case null, default -> org.kylebeep.legacyconnector.core.MobGear.OTHER;
+        };
+    }
+
     /** Volatile: a registry override rebinds it ({@link #mcc$rebind}). */
     private volatile Item legacy;
     private final int meta;
@@ -375,6 +385,16 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
     }
 
     @Override
+    public When mcc$minedOnClient() {
+        return cb().destroyed ? When.BEFORE_REMOVAL : When.NEVER;
+    }
+
+    /** The legacy item has a doesSneakBypassUse of its own. */
+    public boolean mcc$ownSneakBypass() {
+        return cb().sneakBypass;
+    }
+
+    @Override
     public boolean mineBlock(ItemStack stack, net.minecraft.world.level.Level level, net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.core.BlockPos pos, net.minecraft.world.entity.LivingEntity entity) {
         return cb().destroyed ? cb().destroyed(stack, level, state, pos, entity) : super.mineBlock(stack, level, state, pos, entity);
@@ -488,6 +508,11 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
     @Override
     public boolean mcc$damageable(ItemStack stack) {
         return damageable(legacy, stack);
+    }
+
+    @Override
+    public boolean mcc$oneMore() {
+        return !org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.stackDurability(legacy);
     }
 
     @Override

@@ -43,12 +43,22 @@ public final class CoremodSites {
     /** A discovered hook call: where, and the static method. */
     /** The loader's op column for a head hook that returns on false (CoremodHookDiscovery.RETURNS_ON_FALSE). */
     static final String RETURNS_ON_FALSE = "ifne_return";
+    /** The op prefix of a hook whose answer the method returned, or returned a constant on (CoremodHookDiscovery.ANSWERS). */
+    static final String ANSWERS = "answers:";
     /** The op of an instance hook (the loader's {@code CoremodHookDiscovery.INSTANCE}): a method called on what a static getter returned. */
     static final String INSTANCE = "instance:";
     /** Operation of a mixin's handler at a method's return: it takes the result first and answers the one to return ({@code VanillaMixinHooks}). */
     static final String RESULT = "result";
 
-    record Listed(String site, String owner, String name, String desc, String op) {}
+    /**
+     * {@code pushed}: the constants the transformer passes for the hook's last parameters, as the loader writes them (separated by a space, strings as
+     * {@code "} and the URL-encoded text), or "".
+     */
+    record Listed(String site, String owner, String name, String desc, String op, String pushed) {
+        Listed(String site, String owner, String name, String desc, String op) {
+            this(site, owner, name, desc, op, "");
+        }
+    }
 
     /**
      * The key prefix the loader gives a hook whose method a coremod replaced and the shim class swaps in place (the loader's CoremodInPlaceSwaps): the swap
@@ -1665,6 +1675,8 @@ public final class CoremodSites {
     public static final class Site {
         private final String label;
         private final Class<?>[] offered;
+        /** The keys the place asks for. */
+        private final String[] keys;
         private final List<Listed> listed = new ArrayList<>();
         /** The hooks of {@link #listed} this place reached only through their earlier key (see {@link CoremodHookIndex}). */
         private final java.util.Set<Listed> viaFallback = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
@@ -1693,6 +1705,7 @@ public final class CoremodSites {
         private Site(String label, Class<?>[] offered, String[] keys) {
             this.label = label;
             this.offered = offered;
+            this.keys = keys;
             listed.addAll(INDEX.take(keys, viaFallback));
             this.any = !listed.isEmpty();
         }
@@ -1756,6 +1769,28 @@ public final class CoremodSites {
             return cancel;
         }
 
+        /** Whether a hook here takes offered value {@code index}: one that is dear to make is made only then. */
+        public boolean wants(int index) {
+            for (Bound b : bound()) if (CoremodSites.takes(b, index)) return true;
+            return false;
+        }
+
+        /**
+         * For a head hook in a method that answers true or false: what the method returned because of the hook (its own answer, or the constant the transformer
+         * returns on it, see {@link #ANSWERS}), or null when the method went on. The first hook that ends the method is the last one asked.
+         */
+        public Boolean answers(Object... values) {
+            for (Bound b : bound()) {
+                if (b.apart()) continue;
+                Object[] answered = attempt(b, values);
+                if (answered == null || !(answered[0] instanceof Boolean said) || !b.op.startsWith(ANSWERS)) continue;
+                String how = b.op.substring(ANSWERS.length());
+                if (how.equals("itself")) return said;
+                if (how.startsWith(said + ":")) return how.endsWith(":1");
+            }
+            return null;
+        }
+
         /** Calls every hook; true when one answered false (a hook after which the patched method gave up: "may this happen" asked of the mod). */
         public boolean vetoes(Object... values) {
             boolean veto = false;
@@ -1807,7 +1842,7 @@ public final class CoremodSites {
                 Object r = call(b, values);
                 if (r == null) continue;
                 boolean duplicated = b.op.endsWith("_dup");
-                String op = RETURNS_ON_FALSE.equals(b.op) ? "" : duplicated ? b.op.substring(0, b.op.length() - 4) : b.op;
+                String op = RETURNS_ON_FALSE.equals(b.op) || b.op.startsWith(ANSWERS) ? "" : duplicated ? b.op.substring(0, b.op.length() - 4) : b.op;
                 boolean useOp = !op.isEmpty() && (duplicated || !takes(b, index));
                 Bound combine = takes(b, index) || useOp ? null : combiner(all, b);
                 if (useOp && values[index] instanceof Boolean v && r instanceof Boolean n) {
@@ -1940,7 +1975,7 @@ public final class CoremodSites {
                 // a hook this place has only by its earlier key runs at the place that asks for its real key, when there is one, never at both
                 // (the start report makes every place and resolves such places again)
                 if (!INDEX.usable(l, viaFallback) || !INDEX.applies(l, CoreModPlugins::listsMixin)) continue;
-                Class<?> joins = plain || l.op.startsWith(INSTANCE) || l.op.equals(RESULT) ? null : combines(l.desc);
+                Class<?> joins = plain || l.op.startsWith(INSTANCE) || l.op.equals(RESULT) || !l.pushed.isEmpty() ? null : combines(l.desc);
                 Bound b = joins != null ? bind(l, new Class<?>[] {joins, joins}, true, null, null) : bind(l, offered, false, result, constant);
                 if (b != null) out.add(b);
             }
@@ -2012,6 +2047,11 @@ public final class CoremodSites {
         Site s = new Site(label, offered, keys);
         SITES.add(s);
         return s;
+    }
+
+    /** The keys the loader listed hooks under (without the {@code @n} of repeats), for places made from the list. */
+    public static java.util.Set<String> listedKeys() {
+        return java.util.Collections.unmodifiableSet(LISTED.keySet());
     }
 
     /** Whether the loader listed any hook at all (cheap; false in a pack without coremods that patch Minecraft). */
@@ -2132,6 +2172,7 @@ public final class CoremodSites {
             CoremodSitesClientGui.touch();
             CoremodSitesShader.touch();
             CoremodSitesSprite.touch();
+            CoremodSitesHeads.Client.touch();
             org.kylebeep.legacyconnector.v1_12_2.client.CoremodLightmap1122.touch(); // the lightmap places, shared with 1.12.2
         } // registers the client places too (their classes initialise on first use)
         CoremodSitesWorld.touch(); // the second part of the catalog
@@ -2139,6 +2180,7 @@ public final class CoremodSites {
         CoremodSitesGen.touch(); // generation and block updates
         CoremodSitesPlants.touch(); // the random tick of the vanilla plants
         CoremodSitesFood.touch(); // hunger, eating, the peaceful heal
+        CoremodSitesHeads.touch(); // the heads of short methods, for both versions
         CoremodSitesCollision.touch(); // block ray trace, extra collision boxes, placement and block change vetoes
         CoremodSitesServer.touch(); // biome mutation, zombie data, server loop, crafting table
         CoremodSitesNet.touch(); // the play connection: world info, join, close, block and chunk packets, respawn, model parts
@@ -2252,7 +2294,13 @@ public final class CoremodSites {
             Class<?>[] narrowed = new Class<?>[types.length];
             Object[] fixed = new Object[types.length];
             boolean[] taken = new boolean[offered.length];
+            Object[] pushed = pushed(l.pushed, types);
             for (int i = 0; i < types.length; i++) {
+                if (i >= types.length - pushed.length) { // the transformer passes a constant here, whatever the place offers
+                    fixed[i] = pushed[i - types.length + pushed.length];
+                    from[i] = -1;
+                    continue;
+                }
                 int pick = -1;
                 for (int o = 0; o < offered.length && pick < 0; o++) if (!taken[o] && types[i].isAssignableFrom(offered[o])) pick = o;
                 for (int o = 0; o < offered.length && pick < 0; o++) {
@@ -2295,6 +2343,28 @@ public final class CoremodSites {
             LOG.warn("Coremod hook {}.{} is not available: {}", className, l.name, e.toString());
             return null;
         }
+    }
+
+    /** The constants of {@link Listed#pushed} as values of the last parameters' types. */
+    static Object[] pushed(String constants, Class<?>[] types) {
+        if (constants.isEmpty()) return new Object[0];
+        String[] texts = constants.split(" ");
+        if (texts.length > types.length) throw new IllegalArgumentException("more constants than parameters: " + constants);
+        Object[] out = new Object[texts.length];
+        for (int k = 0; k < texts.length; k++) {
+            String text = texts[k];
+            Class<?> type = types[types.length - texts.length + k];
+            if (text.startsWith("\"")) out[k] = java.net.URLDecoder.decode(text.substring(1), java.nio.charset.StandardCharsets.UTF_8);
+            else if (type == boolean.class) out[k] = !text.equals("0");
+            else if (type == float.class) out[k] = Float.parseFloat(text);
+            else if (type == double.class) out[k] = Double.parseDouble(text);
+            else if (type == long.class) out[k] = Long.parseLong(text);
+            else if (type == byte.class) out[k] = (byte) Integer.parseInt(text);
+            else if (type == short.class) out[k] = (short) Integer.parseInt(text);
+            else if (type == char.class) out[k] = (char) Integer.parseInt(text);
+            else out[k] = Integer.parseInt(text);
+        }
+        return out;
     }
 
     /**

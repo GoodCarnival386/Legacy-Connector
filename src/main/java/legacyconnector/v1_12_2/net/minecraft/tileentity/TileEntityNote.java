@@ -1,11 +1,15 @@
 package legacyconnector.v1_12_2.net.minecraft.tileentity;
 
+import legacyconnector.v1_12_2.net.minecraft.block.Block;
+import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
+import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
+import legacyconnector.v1_12_2.net.minecraft.init.Blocks;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 
 /** 1.12.2's note block tile entity: the note (0-24) and playing it with the instrument of the block below (mods' note blocks extend it). */
-public class TileEntityNote extends TileEntity implements org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.Refreshable {
+public class TileEntityNote extends TileEntity implements org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.Refreshable, org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock {
     /** Phantom: redirected to {@link #mcc$get$note}/{@link #mcc$set$note}. */
     @Deprecated
     public byte note;
@@ -14,29 +18,44 @@ public class TileEntityNote extends TileEntity implements org.kylebeep.legacycon
     public boolean previousRedstoneState;
     private byte mcc$note;
     private boolean mcc$powered;
-    /** Handed out for a note block of the game, which keeps both in its state. */
-    private boolean mcc$ofBlock;
+    /** Where the note block of the game is that this was handed out for, which keeps both in its state; null for a tile of its own. */
+    private net.minecraft.core.BlockPos mcc$block;
 
     public static byte mcc$get$note(TileEntityNote e) {
-        return e.mcc$ofBlock && e.world != null ? org.kylebeep.legacyconnector.core.NoteState.note(e.world.mcc$access(), mcc$at(e), e.mcc$note) : e.mcc$note;
+        return e.mcc$block != null && e.world != null ? org.kylebeep.legacyconnector.core.NoteState.note(e.world.mcc$access(), e.mcc$block, e.mcc$note) : e.mcc$note;
     }
 
     public static void mcc$set$note(TileEntityNote e, byte value) {
         e.mcc$note = value;
-        if (e.mcc$ofBlock && e.world != null) org.kylebeep.legacyconnector.core.NoteState.setNote(e.world.mcc$access(), mcc$at(e), value);
+        if (e.mcc$block != null && e.world != null) org.kylebeep.legacyconnector.core.NoteState.setNote(e.world.mcc$access(), e.mcc$block, value);
     }
 
     public static boolean mcc$get$previousRedstoneState(TileEntityNote e) {
-        return e.mcc$ofBlock && e.world != null ? org.kylebeep.legacyconnector.core.NoteState.powered(e.world.mcc$access(), mcc$at(e), e.mcc$powered) : e.mcc$powered;
+        return e.mcc$block != null && e.world != null ? org.kylebeep.legacyconnector.core.NoteState.powered(e.world.mcc$access(), e.mcc$block, e.mcc$powered) : e.mcc$powered;
     }
 
     public static void mcc$set$previousRedstoneState(TileEntityNote e, boolean value) {
         e.mcc$powered = value;
-        if (e.mcc$ofBlock && e.world != null) org.kylebeep.legacyconnector.core.NoteState.setPowered(e.world.mcc$access(), mcc$at(e), value);
+        if (e.mcc$block != null && e.world != null) org.kylebeep.legacyconnector.core.NoteState.setPowered(e.world.mcc$access(), e.mcc$block, value);
     }
 
-    private static net.minecraft.core.BlockPos mcc$at(TileEntityNote e) {
-        return e.pos == null ? null : new net.minecraft.core.BlockPos(e.pos.getX(), e.pos.getY(), e.pos.getZ());
+    /** A mod takes the tile to another place: it carries its note there, and what the block there says is not its own. */
+    @Override
+    public void setPos(BlockPos pos) {
+        if (mcc$block != null && (pos.getX() != mcc$block.getX() || pos.getY() != mcc$block.getY() || pos.getZ() != mcc$block.getZ())) mcc$letGo();
+        super.setPos(pos);
+    }
+
+    @Override
+    public void setWorld(World world) {
+        if (mcc$block != null && this.world != null && (world == null || world.mcc$access() != this.world.mcc$access())) mcc$letGo();
+        super.setWorld(world);
+    }
+
+    private void mcc$letGo() {
+        mcc$note = mcc$get$note(this);
+        mcc$powered = mcc$get$previousRedstoneState(this);
+        mcc$block = null;
     }
 
     @Override
@@ -60,11 +79,23 @@ public class TileEntityNote extends TileEntity implements org.kylebeep.legacycon
         // through the accessor: during generation that is the generation region (a worker must never read the real level)
         var level = world == null ? null : world.mcc$access();
         if (level == null || pos == null) return;
-        var state = level.getBlockState(new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
-        mcc$ofBlock = state.hasProperty(net.minecraft.world.level.block.NoteBlock.NOTE);
-        if (!mcc$ofBlock) return;
+        var at = new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ());
+        var state = org.kylebeep.legacyconnector.core.worldgen.KeptLand.state(level, at);
+        if (state == null) return; // nobody can say: it keeps what it last saw
+        mcc$block = state.hasProperty(net.minecraft.world.level.block.NoteBlock.NOTE) ? at : null;
+        if (mcc$block == null) return;
         mcc$note = state.getValue(net.minecraft.world.level.block.NoteBlock.NOTE).byteValue();
         mcc$powered = state.getValue(net.minecraft.world.level.block.NoteBlock.POWERED);
+    }
+
+    @Override
+    public void mcc$from(net.minecraft.world.level.block.state.BlockState state) {
+        if (state.hasProperty(net.minecraft.world.level.block.NoteBlock.NOTE)) mcc$note = state.getValue(net.minecraft.world.level.block.NoteBlock.NOTE).byteValue();
+    }
+
+    @Override
+    public net.minecraft.world.level.block.state.BlockState mcc$told(net.minecraft.world.level.block.state.BlockState now) {
+        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.note(now, mcc$get$note(this));
     }
 
     /** One note higher (24 wraps to 0), unless a mod's handler of the change says no or names another. */
@@ -75,18 +106,38 @@ public class TileEntityNote extends TileEntity implements org.kylebeep.legacycon
         markDirty();
     }
 
-    /** Plays the note when the block above is air: the instrument of the block below, the pitch of the note, and a note particle. */
+    /**
+     * Sends the note block's event when the block above is air, the instrument by the block below. The event is the game's note block's: the server
+     * gives it to no other block, so a mod's own note block stays silent here, as in 1.12.2.
+     */
     public void triggerNote(World worldIn, BlockPos posIn) {
-        var level = worldIn == null ? null : worldIn.mcc$liveLevel(); // no sound while a chunk generates
-        if (level == null) return;
-        var p = new net.minecraft.core.BlockPos(posIn.getX(), posIn.getY(), posIn.getZ());
-        if (!level.getBlockState(p.above()).isAir()) return;
-        var instrument = level.getBlockState(p.below()).instrument();
+        if (worldIn == null || worldIn.getBlockState(posIn.up()).getMaterial() != Material.AIR) return;
+        IBlockState below = worldIn.getBlockState(posIn.down());
+        Material material = below.getMaterial();
+        Block block = below.getBlock();
+        int instrument = 0;
+        if (material == Material.ROCK) instrument = 1;
+        if (material == Material.SAND) instrument = 2;
+        if (material == Material.GLASS) instrument = 3;
+        if (material == Material.WOOD) instrument = 4;
+        if (block == Blocks.CLAY) instrument = 5;
+        if (block == Blocks.GOLD_BLOCK) instrument = 6;
+        if (block == Blocks.WOOL) instrument = 7;
+        if (block == Blocks.PACKED_ICE) instrument = 8;
+        if (block == Blocks.BONE_BLOCK) instrument = 9;
+        mcc$tune(worldIn, posIn);
+        worldIn.addBlockEvent(posIn, Blocks.NOTEBLOCK, instrument, mcc$get$note(this));
+    }
+
+    /** The modern note block plays the note of its state, not the event's: a note a mod set here goes into the state first. */
+    private void mcc$tune(World worldIn, BlockPos posIn) {
+        var level = worldIn.mcc$liveLevel();
         byte note = mcc$get$note(this);
-        float pitch = net.minecraft.world.level.block.NoteBlock.getPitchFromNote(note);
-        level.playSound(null, p, instrument.getSoundEvent().value(), net.minecraft.sounds.SoundSource.RECORDS, 3.0F, pitch);
-        if (level instanceof net.minecraft.server.level.ServerLevel server) {
-            server.sendParticles(net.minecraft.core.particles.ParticleTypes.NOTE, p.getX() + 0.5D, p.getY() + 1.2D, p.getZ() + 0.5D, 0, (double) note / 24.0D, 0.0D, 0.0D, 1.0D);
+        if (level == null || note < 0 || note > 24) return;
+        var p = new net.minecraft.core.BlockPos(posIn.getX(), posIn.getY(), posIn.getZ());
+        var state = level.getBlockState(p);
+        if (state.getBlock() instanceof net.minecraft.world.level.block.NoteBlock && state.getValue(net.minecraft.world.level.block.NoteBlock.NOTE) != note) {
+            level.setBlock(p, state.setValue(net.minecraft.world.level.block.NoteBlock.NOTE, (int) note), 2 | 16); // the look only, no updates
         }
     }
 }

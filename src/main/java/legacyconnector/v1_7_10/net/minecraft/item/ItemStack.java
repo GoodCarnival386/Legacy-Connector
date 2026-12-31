@@ -891,9 +891,73 @@ public final class ItemStack {
 
     public List<String> getTooltip(EntityPlayer player, boolean advanced) {
         List<String> list = new ArrayList<>();
-        list.add(getDisplayName());
+        String name = getDisplayName();
+        if (hasDisplayName()) name = "\u00a7o" + name + "\u00a7r";
+        if (advanced) {
+            String end = "";
+            if (!name.isEmpty()) {
+                name += " (";
+                end = ")";
+            }
+            int id = Item.getIdFromItem(mcc$item);
+            name += getHasSubtypes() ? String.format("#%04d/%d%s", id, getItemDamage(), end) : String.format("#%04d%s", id, end);
+        } else if (!hasDisplayName() && mcc$item != null && mcc$item == legacyconnector.v1_7_10.net.minecraft.init.Items.filled_map) {
+            name += " #" + getItemDamage();
+        }
+        list.add(name);
         if (mcc$item != null) mcc$item.addInformation(this, player, list, advanced);
+        NBTTagCompound tag = getTagCompound();
+        if (tag != null) mcc$tagLines(tag, list, advanced);
+        mcc$modifierLines(list);
+        if (tag != null && tag.getBoolean("Unbreakable")) list.add("\u00a79" + mcc$text("item.unbreakable"));
+        if (advanced && isItemDamaged()) list.add("Durability: " + (getMaxDamage() - getItemDamageForDisplay()) + " / " + getMaxDamage());
+        legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.onItemTooltip(this, player, list, advanced);
         return list;
+    }
+
+    private static String mcc$text(String key, Object... values) {
+        return values.length == 0 ? legacyconnector.v1_7_10.net.minecraft.util.StatCollector.translateToLocal(key)
+                : legacyconnector.v1_7_10.net.minecraft.util.StatCollector.translateToLocalFormatted(key, values);
+    }
+
+    /** What 1.7.10's tooltip read from the tag: enchantments, the dye and the lore. */
+    private void mcc$tagLines(NBTTagCompound tag, List<String> list, boolean advanced) {
+        NBTTagList enchantments = getEnchantmentTagList();
+        for (int i = 0; enchantments != null && i < enchantments.tagCount(); i++) {
+            NBTTagCompound entry = enchantments.getCompoundTagAt(i);
+            int id = entry.getShort("id");
+            var known = legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.enchantmentsList;
+            if (id >= 0 && id < known.length && known[id] != null) list.add(known[id].getTranslatedName(entry.getShort("lvl")));
+        }
+        if (!tag.hasKey("display", 10)) return;
+        NBTTagCompound display = tag.getCompoundTag("display");
+        if (display.hasKey("color", 3)) {
+            list.add(advanced ? "Color: #" + Integer.toHexString(display.getInteger("color")).toUpperCase() : "\u00a7o" + mcc$text("item.dyed"));
+        }
+        if (!display.hasKey("Lore", 9)) return;
+        NBTTagList lore = display.getTagList("Lore", 8);
+        for (int i = 0; i < lore.tagCount(); i++) list.add("\u00a75\u00a7o" + lore.getStringTagAt(i));
+    }
+
+    /** What the stack changes on the one who holds it. */
+    @SuppressWarnings("unchecked")
+    private void mcc$modifierLines(List<String> list) {
+        var modifiers = (com.google.common.collect.Multimap<String, Object>) getAttributeModifiers();
+        if (modifiers.isEmpty()) return;
+        list.add("");
+        for (var entry : modifiers.entries()) {
+            var modifier = (legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.AttributeModifier) entry.getValue();
+            double amount = modifier.getAmount();
+            if (modifier.getID().equals(Item.itemModifierUUID)) {
+                amount += legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.func_152377_a(this,
+                        legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureAttribute.UNDEFINED);
+            }
+            if (amount == 0.0D) continue;
+            int operation = modifier.getOperation();
+            double shown = Math.abs(operation == 1 || operation == 2 ? amount * 100.0D : amount);
+            list.add((amount > 0.0D ? "\u00a79" : "\u00a7c") + mcc$text((amount > 0.0D ? "attribute.modifier.plus." : "attribute.modifier.take.") + operation,
+                    field_111284_a.format(shown), mcc$text("attribute.name." + entry.getKey())));
+        }
     }
 
     public int getRepairCost() {
@@ -1010,8 +1074,10 @@ public final class ItemStack {
     }
 
     public ItemStack splitStack(int amount) {
-        net.minecraft.world.item.ItemStack split = mcc$stack.copyWithCount(Math.min(amount, Math.max(mcc$count(), 0)));
-        mcc$setCount(mcc$count() - split.getCount());
+        // less than none grows this stack, as in 1.7.10 (a click on a slot over its limit); the modern part would answer 0 for it
+        int count = Math.min(amount, Math.max(mcc$count(), 0));
+        net.minecraft.world.item.ItemStack split = mcc$stack.copyWithCount(count);
+        mcc$setCount(mcc$count() - count);
         ItemStack part = new ItemStack(split, mcc$item);
         part.mcc$enchantmentsWait = mcc$enchantmentsWait;
         part.mcc$shownAsOre = mcc$shownAsOre;

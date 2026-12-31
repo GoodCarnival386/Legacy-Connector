@@ -132,7 +132,7 @@ public class EntityItem extends Entity {
         }
         // the level as an object only (entity construction; a generator's region view is allowed), and no draw from the level's random,
         // which throws when a generation thread shares it with the server thread
-        return org.kylebeep.legacyconnector.core.worldgen.GenerationSafe.itemEntity(world.mcc$levelObject(), x, y, z, stack);
+        return org.kylebeep.legacyconnector.core.worldgen.GenerationSafe.itemEntity(world.mcc$homeLevel(), x, y, z, stack);
     }
 
     /**
@@ -543,7 +543,7 @@ public class EntityItem extends Entity {
     /** An item is only pushed by water: it stays on fire in it. */
     @Override
     public boolean handleWaterMovement() {
-        return mcc$entity != null && mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D);
+        return mcc$entity != null && mcc$inWaterBlocks();
     }
 
     @Override

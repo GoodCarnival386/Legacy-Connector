@@ -351,6 +351,7 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
                     : org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.drawnInstead(renderBlocks, block, pos.getX() - ox, pos.getY(), pos.getZ() - oz, type);
             if (drawn == null) {
                 if (handler == VanillaBlockRenderers.DISPATCH) return NOBODY;
+                if (handler == VanillaBlockRenderers.OTHER_ICONS && !StateShapes1710.otherIcons(block, access, pos.getX() - ox, pos.getY(), pos.getZ() - oz)) return NOBODY;
                 handler.renderWorldBlock(access, pos.getX() - ox, pos.getY(), pos.getZ() - oz, block, type, renderBlocks);
             }
             if (leavesBounds) org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.settleBounds(block);

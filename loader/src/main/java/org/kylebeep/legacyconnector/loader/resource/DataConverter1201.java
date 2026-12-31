@@ -2069,20 +2069,16 @@ public final class DataConverter1201 {
      * The layer registers Forge's ingredient types ({@code ForgeIds1201}), so the ingredient is read as it is.
      */
     private static boolean keepsNbt(String type, JsonObject o) {
-        if (!o.has("nbt") || !(o.get("item") instanceof JsonPrimitive || o.has("items"))) return false;
+        // Forge's strict ingredient compares the whole tag, and that there is none
+        if (type.equals("forge:nbt")) return o.get("item") instanceof JsonPrimitive || o.has("items");
+        if (!type.equals("forge:partial_nbt") || !o.has("nbt") || !(o.get("item") instanceof JsonPrimitive || o.has("items"))) return false;
         Snbt1201.Compound tag = Snbt1201.parseField(o.get("nbt"));
-        if (type.equals("forge:partial_nbt")) {
-            if (tag == null || tag.entries().isEmpty()) return true;
-            for (var e : tag.entries().entrySet()) {
-                // a zero has no component: {Damage:0} asks for an undamaged tool, and would become any
-                if (!ONE_NUMBER.contains(e.getKey()) || !(e.getValue() instanceof Snbt1201.Num n) || n.asLong() == null || n.asLong() <= 0) return true;
-            }
-            return false;
+        if (tag == null || tag.entries().isEmpty()) return true;
+        for (var e : tag.entries().entrySet()) {
+            // a zero has no component: {Damage:0} asks for an undamaged tool, and would become any
+            if (!ONE_NUMBER.contains(e.getKey()) || !(e.getValue() instanceof Snbt1201.Num n) || n.asLong() == null || n.asLong() <= 0) return true;
         }
-        // forge:nbt is Forge's strict ingredient: its own keys are the point of it
-        ItemComponents1201.Split split = tag == null || !type.equals("forge:nbt") ? null
-                : ItemComponents1201.split(o.get("item") instanceof JsonPrimitive item ? item.getAsString() : null, tag);
-        return type.equals("forge:nbt") && (split == null || !split.customData().entries().isEmpty() || split.components().size() == 0);
+        return false;
     }
 
     public static JsonElement ingredient(JsonElement e, Ctx c) {
@@ -2664,6 +2660,59 @@ public final class DataConverter1201 {
         if (changed) {
             if (preds.size() > 0) o.add("predicates", preds);
             c.hit("item_predicate");
+        }
+    }
+
+    /**
+     * One predicate of 1.20.1 and older that a mod's own code reads ({@code ItemPredicate.fromJson} and its siblings, in a trigger, loot condition or
+     * recipe of its own), converted as the ones in data files are; one already in 1.21.1's shape comes back as it was. The runtime reaches this by name.
+     *
+     * @param kind item, entity, location, damage or block
+     */
+    public static String legacyPredicate(String kind, String json) {
+        JsonElement e = com.google.gson.JsonParser.parseString(json);
+        Ctx c = new Ctx();
+        presentNames(e, c);
+        if (e.isJsonArray()) { // an entity predicate as a list of loot conditions
+            for (JsonElement x : e.getAsJsonArray()) if (x.isJsonObject() && isString(x.getAsJsonObject().get("condition"))) lootCondition(x.getAsJsonObject(), c);
+            itemPredicates(e, c);
+            return e.toString();
+        }
+        if (!e.isJsonObject()) return json;
+        JsonObject o = e.getAsJsonObject();
+        switch (kind) {
+            case "item" -> itemPredicate(o, c);
+            case "location" -> locationPredicate(o, c);
+            case "block" -> holderPredicate(o, "block", "blocks", c);
+            case "entity" -> {
+                entityPredicate(o, c);
+                itemPredicates(o, c);
+            }
+            case "damage" -> {
+                damageSourcePredicate(o, c);
+                itemPredicates(o, c);
+            }
+            default -> {
+            }
+        }
+        return o.toString();
+    }
+
+    /** The {@code forge:} tags and renamed ids among the values, as {@link #generic} has them in a data file. */
+    private static void presentNames(JsonElement e, Ctx c) {
+        if (e.isJsonArray()) {
+            var list = e.getAsJsonArray();
+            for (int i = 0; i < list.size(); i++) {
+                if (isString(list.get(i))) list.set(i, new com.google.gson.JsonPrimitive(mapValue(list.get(i).getAsString(), c)));
+                else presentNames(list.get(i), c);
+            }
+        } else if (e.isJsonObject()) {
+            JsonObject o = e.getAsJsonObject();
+            for (String k : new ArrayList<>(o.keySet())) {
+                JsonElement v = o.get(k);
+                if (isString(v)) o.addProperty(k, k.equals("tag") && v.getAsString().startsWith("forge:") ? mapTag(v.getAsString()) : mapValue(v.getAsString(), c));
+                else presentNames(v, c);
+            }
         }
     }
 

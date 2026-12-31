@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 
-/** FML 1.7.10's client gave an {@code IThrowableEntity} its thrower with {@code setThrower}, before {@code readSpawnData}. */
+/** FML 1.7.10's client gave an {@code IThrowableEntity} its thrower with {@code setThrower} and an entity its watched values, both before {@code readSpawnData}. */
 class ThrowerOfSpawnData1710Test {
     public static class Shooter extends EntityMob {
         public Shooter(World world) {
@@ -100,6 +100,42 @@ class ThrowerOfSpawnData1710Test {
         send(sent, got);
         assertEquals(List.of("thrower", "data 12345"), got.calls);
         assertSame(shooter, got.thrower);
+    }
+
+    /** An entity with a value of its own in the watcher, which it looks at while it reads its data. */
+    public static class Beacon extends EntityMob implements IEntityAdditionalSpawnData {
+        List<Integer> seen = new ArrayList<>();
+
+        public Beacon(World world) {
+            super(world);
+        }
+
+        @Override
+        public void entityInit() {
+            super.entityInit();
+            getDataWatcher().addObject(20, 1);
+        }
+
+        @Override
+        public void writeSpawnData(ByteBuf buf) {
+            buf.writeInt(7);
+        }
+
+        @Override
+        public void readSpawnData(ByteBuf buf) {
+            seen.add(buf.readInt());
+            seen.add(getDataWatcher().getWatchableObjectInt(20));
+        }
+    }
+
+    @Test
+    void theWatchedValuesAreThereBeforeTheModsOwnData() throws Exception {
+        var sent = bolt(Beacon.class);
+        sent.getDataWatcher().updateObject(20, 42);
+        var got = bolt(Beacon.class);
+        assertEquals(1, got.getDataWatcher().getWatchableObjectInt(20));
+        send(sent, got);
+        assertEquals(List.of(7, 42), got.seen);
     }
 
     @Test

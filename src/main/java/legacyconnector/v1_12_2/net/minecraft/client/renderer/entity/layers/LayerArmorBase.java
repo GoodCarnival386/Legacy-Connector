@@ -33,6 +33,9 @@ public abstract class LayerArmorBase<T extends ModelBase> implements LayerRender
     private static final Map<Class<?>, Method> TEXTURE_HOOKS = new ConcurrentHashMap<>();
     private static final Method NONE = noneMethod();
 
+    /** The wearer whose vanilla armour the game's renderer draws while legacy layers run over it, else null (render thread). */
+    public static EntityLivingBase mcc$armoredByTheGame;
+
     public LayerArmorBase(RenderLivingBase<?> rendererIn) {
         this.renderer = rendererIn;
         initArmor();
@@ -57,8 +60,10 @@ public abstract class LayerArmorBase<T extends ModelBase> implements LayerRender
         if (pieceSite.listed() && pieceSite.active()) pieceSite.fire(entity, slotIn);
         ItemStack stack = entity.getItemStackFromSlot(slotIn);
         if (!(stack.getItem() instanceof ItemArmor armor) || armor.getEquipmentSlot() != slotIn) return;
-        // vanilla armour is drawn by the modern renderer's own armour layer
-        if (armor instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaArmor) return;
+        // over a modern renderer its armour layer has drawn the game's own pieces; a wearer drawn by a legacy renderer has no other layer
+        if (entity == mcc$armoredByTheGame && armor.mcc$vanillaModern instanceof net.minecraft.world.item.ArmorItem) return;
+        // a modern mod's armour whose material has no layers is drawn by its own renderer or not at all
+        if (armor instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaArmor later && later.mcc$texture(isLegSlot(slotIn), false) == null) return;
         T model = getModelFromSlot(slotIn);
         model = getArmorModelHook(entity, stack, slotIn, model);
         if (model == null) return;
@@ -69,8 +74,13 @@ public abstract class LayerArmorBase<T extends ModelBase> implements LayerRender
         // the armor takes the wearer's modern pose: animation mods, modern crouching, slim arms (LegacyArmorPose)
         if (model instanceof legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped biped) {
             var wearer = entity.mcc$modern();
-            org.kylebeep.legacyconnector.client.LegacyArmorPose.begin(wearer, org.kylebeep.legacyconnector.client.LegacyArmorPose.modelOf(wearer), biped.bipedHead,
+            var worn = org.kylebeep.legacyconnector.client.LegacyArmorPose.modelOf(wearer);
+            org.kylebeep.legacyconnector.client.LegacyArmorPose.begin(wearer, worn, biped.bipedHead,
                     biped.bipedBody, biped.bipedRightArm, biped.bipedLeftArm, biped.bipedRightLeg, biped.bipedLeftLeg);
+            // ModelBiped.render moves a sneaking wearer 0.2 down (not a child); today's crouching parts stand that much lower already
+            if (worn != null && worn.crouching && !biped.isChild && org.kylebeep.legacyconnector.v1_12_2.client.EntityPose1122.sneaking(entity)) {
+                org.kylebeep.legacyconnector.client.LegacyArmorPose.lowered(3.2F);
+            }
         }
         try {
         int color = mcc$dyeColor(armor, stack);
@@ -185,7 +195,9 @@ public abstract class LayerArmorBase<T extends ModelBase> implements LayerRender
             texture = texture.substring(idx + 1);
         }
         // for every piece of every wearer in every frame: no String.format
-        String custom = mcc$itemTexture(item, stack, entity, slot, type);
+        // the game's later armour (netherite, turtle, a modern mod's) has a 1.12 material only for its numbers
+        String custom = item instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaArmor later
+                ? later.mcc$texture(isLegSlot(slot), type != null) : mcc$itemTexture(item, stack, entity, slot, type);
         String path = custom != null ? custom
                 : domain + ":textures/models/armor/" + texture + (isLegSlot(slot) ? "_layer_2" : "_layer_1") + (type == null ? "" : "_" + type) + ".png";
         ResourceLocation location = ARMOR_TEXTURE_RES_MAP.get(path);

@@ -457,7 +457,7 @@ public final class BotaniaFills {
     public static boolean isGhost(Object block) {
         try {
             return (Boolean) CrossReflect.call(block, "isGhost", ((Block) block).getDefaultState(), null, null);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | NoClassDefFoundError e) {
             return true;
         }
     }

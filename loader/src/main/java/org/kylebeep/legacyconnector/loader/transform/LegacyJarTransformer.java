@@ -233,7 +233,7 @@ public final class LegacyJarTransformer {
         if (patcher == null) return;
         for (String name : names) {
             seen.run();
-            // multi-release copies (META-INF/versions/N/...) never reached LaunchWrapper's coremods, and the translated jar is not multi-release
+            // a multi-release jar's copy for this Java is here under the class's own name (MultiReleaseCopies), as a class loader hands it to a coremod
             if (!name.startsWith("META-INF/")) c.classes.computeIfPresent(name, (n, bytes) -> patcher.patch(jar, n, bytes));
         }
     }
@@ -354,6 +354,7 @@ public final class LegacyJarTransformer {
         Map<String, byte[]> other = new LinkedHashMap<>();
         Manifest manifest = null;
         try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
+            MultiReleaseCopies copies = MultiReleaseCopies.of(zip);
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry e = entries.nextElement();
@@ -365,11 +366,13 @@ public final class LegacyJarTransformer {
                 String name = e.getName();
                 if (name.matches("(?i)(.*/)?(lib|libs|libraries)/[^/]+\\.jar")) {
                     // A library bundled inside the mod (IC2's EJML): its classes join the mod's own, as if it had
-                    // been put on the classpath by the mod's coremod.
+                    // been put on the classpath by the mod's coremod. The file itself stays: a mod may open or unpack it.
+                    other.put(name, data);
+                    MultiReleaseCopies its = MultiReleaseCopies.of(data);
                     try (java.util.zip.ZipInputStream nested = new java.util.zip.ZipInputStream(new ByteArrayInputStream(data))) {
                         for (ZipEntry n; (n = nested.getNextEntry()) != null; ) {
-                            String nn = n.getName();
-                            if (n.isDirectory() || nn.startsWith("META-INF/") && !nn.startsWith("META-INF/services/")) continue;
+                            String nn = its.nameOf(n.getName());
+                            if (nn == null || n.isDirectory() || nn.startsWith("META-INF/") && !nn.startsWith("META-INF/services/")) continue;
                             byte[] bytes = nested.readAllBytes();
                             if (nn.endsWith(".class") && ClassRefs.isClassFile(bytes)) classes.putIfAbsent(nn.substring(0, nn.length() - 6), bytes);
                             else if (nn.startsWith(SERVICES)) other.merge(nn, bytes, LegacyJarTransformer::joinProviders);
@@ -378,6 +381,10 @@ public final class LegacyJarTransformer {
                     }
                     continue;
                 }
+                // every copy for a later Java stays a file; the one this Java takes is the class, instead of the file outside the folder
+                if (MultiReleaseCopies.isCopy(name)) other.put(name, data);
+                name = copies.nameOf(name);
+                if (name == null) continue;
                 if (name.equals(JarFile.MANIFEST_NAME)) {
                     manifest = new Manifest(new ByteArrayInputStream(data));
                 } else if (name.endsWith(".class") && name.startsWith("java/")) {
@@ -491,6 +498,48 @@ public final class LegacyJarTransformer {
         return out;
     }
 
+    /** Libraries that are more than annotations, each with a class every release of it has. */
+    private static final Map<String, String> LIBRARY_MARKS = Map.ofEntries(Map.entry("it/unimi/dsi/fastutil/", "it/unimi/dsi/fastutil/Hash"),
+            Map.entry("com/google/common/", "com/google/common/base/Preconditions"), Map.entry("com/google/gson/", "com/google/gson/Gson"),
+            Map.entry("org/slf4j/", "org/slf4j/Logger"), Map.entry("org/apache/logging/", "org/apache/logging/log4j/Logger"),
+            Map.entry("io/netty/", "io/netty/channel/Channel"), Map.entry("org/joml/", "org/joml/Vector3f"),
+            Map.entry("org/apache/commons/lang3/", "org/apache/commons/lang3/StringUtils"), Map.entry("org/apache/commons/io/", "org/apache/commons/io/IOUtils"),
+            Map.entry("org/apache/commons/codec/", "org/apache/commons/codec/DecoderException"));
+
+    /**
+     * The bundled classes of a library the game ships that the game's release of it does not have and the mod's code names, itself or through another such
+     * class: on 1.7.10's class path they loaded beside the library. A whole bundled library also holds inner parts the game's release did without; nobody
+     * asks for those, and one the layer has another class for is that class ({@link LegacyRemapper#standIn}): its calls lead there. Empty where the game's
+     * copy cannot be looked at.
+     */
+    private java.util.Set<String> missingFromTheGame(Map<String, byte[]> classes, LegacyRemapper remapper) {
+        java.util.Set<String> missing = new java.util.HashSet<>();
+        Map<String, Boolean> visible = new java.util.HashMap<>();
+        for (String name : classes.keySet()) {
+            if (!isProvidedLibrary(name)) continue;
+            String other = remapper.standIn(name);
+            if (other != null && (!isProvidedLibrary(other) || gameHas(other))) continue;
+            for (var mark : LIBRARY_MARKS.entrySet()) {
+                if (name.startsWith(mark.getKey()) && visible.computeIfAbsent(mark.getValue(), this::gameHas) && !gameHas(name)) missing.add(name);
+            }
+        }
+        if (missing.isEmpty()) return missing;
+        java.util.Set<String> named = new java.util.HashSet<>();
+        java.util.ArrayDeque<String> ask = new java.util.ArrayDeque<>();
+        for (String name : classes.keySet()) if (!isProvidedLibrary(name)) ask.add(name);
+        while (!ask.isEmpty()) {
+            for (String text : ConstantPoolTexts.of(classes.get(ask.remove()))) {
+                for (String name : ConstantPoolTexts.classesIn(text)) if (missing.contains(name) && named.add(name)) ask.add(name);
+            }
+        }
+        return named;
+    }
+
+    private boolean gameHas(String name) {
+        ClassLoader loader = libraries != null ? libraries : LegacyJarTransformer.class.getClassLoader();
+        return loader != null && loader.getResource(name + ".class") != null;
+    }
+
     /** A ModLoader API class (or a nested one) in the default package of a 1.4.7 or 1.5.2 jar, which the shim provides. */
     private boolean shippedModLoaderCopy(LegacyVersion version, String name) {
         if (name.indexOf('/') >= 0 || version != LegacyVersion.V1_4_7 && version != LegacyVersion.V1_5_2) return false;
@@ -510,7 +559,13 @@ public final class LegacyJarTransformer {
         // patches one in com.typesafe.config.impl) would split the package with that module: its few classes go, a full shaded copy stays.
         // (Any legacy version: OpenComputers 1.7.10 patches it the same way.) The loader puts the dropped ones into its library copy (BundledLibraries).
         List<String> partial = partialLibraryCopies(classes.keySet());
+        java.util.Set<String> missingFromTheGame = missingFromTheGame(classes, remapper);
         for (String name : List.copyOf(classes.keySet())) {
+            if (missingFromTheGame.contains(name)) {
+                // in a package of the jar's own: the library's packages are the game's module's
+                remapper.override(name, privateRoot + name);
+                continue;
+            }
             if (partial.stream().anyMatch(name::startsWith)) {
                 classes.remove(name);
                 dropped++;
@@ -614,21 +669,28 @@ public final class LegacyJarTransformer {
     private static java.util.Set<String> classNames(LegacyJar jar) throws IOException {
         java.util.Set<String> names = new java.util.HashSet<>();
         try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
+            MultiReleaseCopies copies = MultiReleaseCopies.of(zip);
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry e = entries.nextElement();
                 if (e.isDirectory()) continue;
                 String name = e.getName();
                 if (name.matches("(?i)(.*/)?(lib|libs|libraries)/[^/]+\\.jar")) {
-                    try (InputStream in = zip.getInputStream(e); java.util.zip.ZipInputStream nested = new java.util.zip.ZipInputStream(in)) {
+                    byte[] library;
+                    try (InputStream in = zip.getInputStream(e)) {
+                        library = in.readAllBytes();
+                    }
+                    MultiReleaseCopies its = MultiReleaseCopies.of(library);
+                    try (java.util.zip.ZipInputStream nested = new java.util.zip.ZipInputStream(new ByteArrayInputStream(library))) {
                         for (ZipEntry n; (n = nested.getNextEntry()) != null; ) {
-                            String nn = n.getName();
-                            if (!n.isDirectory() && nn.endsWith(".class") && !nn.startsWith("META-INF/")) names.add(nn.substring(0, nn.length() - 6));
+                            String nn = its.nameOf(n.getName());
+                            if (nn != null && !n.isDirectory() && nn.endsWith(".class") && !nn.startsWith("META-INF/")) names.add(nn.substring(0, nn.length() - 6));
                         }
                     }
                     continue;
                 }
-                if (!name.endsWith(".class") || name.startsWith("java/")) continue;
+                name = copies.nameOf(name);
+                if (name == null || !name.endsWith(".class") || name.startsWith("java/")) continue;
                 if (name.startsWith("assets/") || name.startsWith("data/")) {
                     byte[] data;
                     try (InputStream in = zip.getInputStream(e)) {
@@ -1007,8 +1069,9 @@ public final class LegacyJarTransformer {
         beforeLocals.removeAll(classes.keySet());
         if (!beforeLocals.isEmpty()) result.notes.add(leftOutNote(beforeLocals, org.kylebeep.legacyconnector.loader.mapping.NotchNames.get(version.id())::mcpClass));
         result.droppedShimDuplicates = relocateBundled(jar, classes, remapper);
-        // another jar's default-package classes (ModLoader mods share a base mod: mod_bspkrsCore) moved into a package of theirs: this jar names them by the old name
-        for (String[] peer : set.defaultPackage()) if (!classes.containsKey(peer[0])) remapper.peerDefaultPackage(peer[0], peer[1]);
+        // another jar's default-package classes (ModLoader mods share a base mod: mod_bspkrsCore) moved into a package of theirs, as did those it has in the
+        // game's or a library's packages: this jar names them by the old name
+        for (String[] peer : set.moved()) if (!classes.containsKey(peer[0])) remapper.peerMoved(peer[0], peer[1]);
         preventCollisions(classes, remapper);
         if (result.droppedShimDuplicates > 0) {
             result.notes.add("Dropped " + result.droppedShimDuplicates + " bundled copies of Minecraft/Forge classes (the shim provides them)");
@@ -1228,7 +1291,7 @@ public final class LegacyJarTransformer {
             if (ModsFolderListing.handles(version)) result.compatRedirects += ModsFolderListing.apply(node, (jar.sourceVersion != null ? jar.sourceVersion : version).id());
             int superWrappers = SuperWrappers.apply(node);
             if (superWrappers > 0) result.notes.add(superWrappers + " SuperWrapper placeholder(s) in " + node.name.replace('/', '.') + " call the target class's own method");
-            if (jar.sourceVersion != null && jar.sourceVersion.isPre13()) result.compatRedirects += SingleWorldRemote.apply(node);
+            if (jar.sourceVersion != null && jar.sourceVersion.isPre13()) result.compatRedirects += SingleWorldRemote.apply(node) + Pre13Drops.apply(node, hierarchy);
             // a 1.11.2 jar reads the tables of its own source version on top of the 1.12.2 pipeline
             LegacyVersion tables = jar.sourceVersion != null && jar.sourceVersion.isSourceOn1122() && version == LegacyVersion.V1_12_2 ? jar.sourceVersion : version;
             if (jar.sourceVersion == LegacyVersion.V1_7_2) result.compatRedirects += Mc172Calls.apply(node);
@@ -1349,6 +1412,8 @@ public final class LegacyJarTransformer {
             if (version == LegacyVersion.V1_12_2) {
                 String structure = org.kylebeep.legacyconnector.loader.resource.StructureFiles1122.modernPath(name);
                 if (structure != null && !other.containsKey(structure)) outResources.put(structure, e.getValue());
+                String ownName = org.kylebeep.legacyconnector.loader.resource.StructureFiles1122.ownName(name);
+                if (ownName != null) outResources.put(ownName, e.getValue());
             }
             if (resources.accept(name, e.getValue())) continue;
             outResources.put(name, e.getValue());
@@ -1608,7 +1673,8 @@ public final class LegacyJarTransformer {
         if (in != null) {
             for (var e : in.getMainAttributes().entrySet()) {
                 String key = e.getKey().toString();
-                // Legacy loader hooks are meaningless (and some actively harmful) on modern FML.
+                // Legacy loader hooks are meaningless (and some actively harmful) on modern FML. Multi-Release: the copy for this Java already is the
+                // class (MultiReleaseCopies); with the line the game would take the untranslated file over it.
                 if (key.startsWith("FML") || key.equals("TweakClass") || key.equals("TweakOrder") || key.equals("MixinConfigs")
                         || key.equals("Main-Class") || key.equals("Class-Path") || key.equals("ContainedDeps")
                         || key.equals("Automatic-Module-Name") || key.equals("Multi-Release")) {

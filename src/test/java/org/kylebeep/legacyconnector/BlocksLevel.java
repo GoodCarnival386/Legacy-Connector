@@ -54,8 +54,26 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     }
 
     /** Puts a block into the level, without telling anything about it. */
+    /** Where the world spawn was last put; the game's own method also tells the players and moves a chunk ticket. */
+    public BlockPos spawn;
+
+    @Override
+    public void setDefaultSpawnPos(BlockPos pos, float angle) {
+        spawn = pos;
+    }
+
     public void put(BlockPos pos, BlockState state) {
         blocks.put(pos.immutable(), state);
+    }
+
+    private net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome;
+
+    /** Its chunks have this biome everywhere, and no light at all. After {@link #withServer}. */
+    public BlocksLevel dark(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) throws ReflectiveOperationException {
+        this.biome = biome;
+        Allocated.set(this, net.minecraft.world.level.Level.class, "biomeManager", new net.minecraft.world.level.biome.BiomeManager(this, 0L));
+        Allocated.set(chunks, net.minecraft.server.level.ServerChunkCache.class, "lightEngine", Allocated.of(net.minecraft.server.level.ThreadedLevelLightEngine.class));
+        return this;
     }
 
     private boolean writable;
@@ -75,6 +93,24 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         if (changed && captureBlockSnapshots) capturedBlockSnapshots.add(net.neoforged.neoforge.common.util.BlockSnapshot.create(dimension(), this, pos, flags));
         put(pos, state);
         return changed;
+    }
+
+    /** What was destroyed and whether it was to drop its items, once {@link #notingBreaks} was asked for. */
+    public Map<BlockPos, Boolean> broken;
+
+    /** Notes a destroyed block and takes it away, without its items: their event asks the running client for its registries, and a unit test has none. */
+    public BlocksLevel notingBreaks() {
+        broken = new HashMap<>();
+        return this;
+    }
+
+    @Override
+    public boolean destroyBlock(BlockPos pos, boolean drop, net.minecraft.world.entity.Entity by, int limit) {
+        if (broken == null) return super.destroyBlock(pos, drop, by, limit);
+        var state = getBlockState(pos);
+        if (state.isAir()) return false;
+        broken.put(pos.immutable(), drop);
+        return setBlock(pos, state.getFluidState().createLegacyBlock(), 3, limit);
     }
 
     @Override
@@ -130,6 +166,9 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         return this;
     }
 
+    /** The generator the level's chunks come from. */
+    public net.minecraft.world.level.chunk.ChunkGenerator generator;
+
     private static final class Chunks extends net.minecraft.server.level.ServerChunkCache {
         private Chunks() {
             super(null, null, null, null, null, null, 0, 0, false, null, null, null);
@@ -141,6 +180,19 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         }
 
         private OfBlocks chunk;
+        private java.util.List<BlockPos> changed;
+
+        @Override
+        public void blockChanged(BlockPos pos) {
+            if (changed != null) changed.add(pos.immutable());
+            if (chunk != null) chunk.in.told.add(pos.immutable());
+        }
+
+        /** None unless the test gives one: the land is what the test put there. */
+        @Override
+        public net.minecraft.world.level.chunk.ChunkGenerator getGenerator() {
+            return chunk == null ? null : chunk.in.generator;
+        }
 
         @Override
         public net.minecraft.server.level.ChunkHolder getVisibleChunkIfPresent(long pos) {
@@ -150,11 +202,6 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         /** Nobody watches. */
         @Override
         public void broadcast(net.minecraft.world.entity.Entity entity, net.minecraft.network.protocol.Packet<?> packet) {}
-
-        @Override
-        public void blockChanged(BlockPos pos) {
-            chunk.in.told.add(pos.immutable());
-        }
 
         @Override
         public net.minecraft.world.level.chunk.LevelChunk getChunkNow(int x, int z) {
@@ -185,6 +232,21 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
             return in;
         }
 
+        /** No height maps are kept: the column is read, as the game does to fill one. */
+        @Override
+        public int getHeight(net.minecraft.world.level.levelgen.Heightmap.Types type, int x, int z) {
+            BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, 0, z);
+            for (int y = in.getMaxBuildHeight() - 1; y >= in.getMinBuildHeight(); y--) {
+                if (type.isOpaque().test(getBlockState(at.setY(y)))) return y;
+            }
+            return in.getMinBuildHeight() - 1;
+        }
+
+        @Override
+        public net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> getNoiseBiome(int x, int y, int z) {
+            return in.biome != null ? in.biome : super.getNoiseBiome(x, y, z);
+        }
+
         @Override
         public long getInhabitedTime() {
             return 0L;
@@ -192,7 +254,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
         @Override
         public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos, EntityCreationType type) {
-            return in.writes ? null : super.getBlockEntity(pos, type);
+            return in.madeTiles != null ? in.getBlockEntity(pos) : in.writes ? null : super.getBlockEntity(pos, type);
         }
     }
 
@@ -204,6 +266,11 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     @Override
     public net.minecraft.server.level.ServerChunkCache getChunkSource() {
         return chunks != null ? chunks : super.getChunkSource(); // a test may set its own
+    }
+
+    /** The positions the clients are told of from now on (see {@link #withServer}). */
+    public java.util.List<BlockPos> changes() {
+        return ((Chunks) chunks).changed = new java.util.ArrayList<>();
     }
 
     /** The list of portals and the builder of new ones, for tests that need them. */
@@ -256,10 +323,15 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         return net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS;
     }
 
+    /** The names of the sounds played at a place; null: not kept. */
+    public java.util.List<String> heard;
+
     /** Nobody hears it: there is no server to send it. */
     @Override
     public void playSeededSound(net.minecraft.world.entity.player.Player except, double x, double y, double z, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
-            net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {}
+            net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {
+        if (heard != null) heard.add(sound.value().getLocation().toString());
+    }
 
     @Override
     public void playSeededSound(net.minecraft.world.entity.player.Player except, net.minecraft.world.entity.Entity at, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
@@ -315,6 +387,11 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     @SuppressWarnings("deprecation")
     public boolean hasChunksAt(int fromX, int fromY, int fromZ, int toX, int toY, int toZ) {
         return true;
+    }
+
+    @Override
+    public Iterable<net.minecraft.world.entity.Entity> getAllEntities() {
+        return entities.stream().filter(e -> !e.isRemoved()).toList();
     }
 
     @Override
@@ -393,7 +470,9 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
     @Override
     public void playSound(net.minecraft.world.entity.player.Player except, double x, double y, double z, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
-            net.minecraft.sounds.SoundSource source, float volume, float pitch) {}
+            net.minecraft.sounds.SoundSource source, float volume, float pitch) {
+        if (heard != null) heard.add(sound.value().getLocation().toString());
+    }
 
     /** Whether {@link #setBlock} writes, and asks the old and the new block in the order {@code LevelChunk.setBlockState} does; the only block entities are {@link #tiles} then. */
     public boolean writes;
@@ -416,9 +495,29 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos) {
         if (madeTiles != null) {
             BlockState state = getBlockState(pos);
-            return madeTiles.computeIfAbsent(pos.immutable(), p -> state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock b ? b.newBlockEntity(p, state) : null);
+            var tile = madeTiles.computeIfAbsent(pos.immutable(), p -> state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock b ? b.newBlockEntity(p, state) : null);
+            if (tile != null && tile.getLevel() == null) tile.setLevel(this); // as a loaded chunk does
+            return tile;
         }
         return writes ? tiles == null ? null : tiles.get(pos) : super.getBlockEntity(pos);
+    }
+
+    /** A level that makes a new block entity for another block, or, as a chunk that is generated, keeps the old one's. */
+    public static BlocksLevel withTiles(Map<BlockPos, BlockState> blocks, boolean keeps) throws ReflectiveOperationException {
+        var level = of(blocks).writable().withServer();
+        Allocated.set(level.getServer(), net.minecraft.server.MinecraftServer.class, "running", true); // one that stops makes no tile entities
+        level.madeTiles = new java.util.HashMap<>() {
+            @Override
+            public net.minecraft.world.level.block.entity.BlockEntity computeIfAbsent(BlockPos pos,
+                    java.util.function.Function<? super BlockPos, ? extends net.minecraft.world.level.block.entity.BlockEntity> make) {
+                var now = level.getBlockState(pos);
+                var old = get(pos);
+                if (!(now.getBlock() instanceof net.minecraft.world.level.block.EntityBlock)) return null;
+                if (old == null || !keeps && !old.getBlockState().is(now.getBlock())) put(pos, make.apply(pos));
+                return get(pos);
+            }
+        };
+        return level;
     }
 
     /** Every chunk is there: an item frame tells the comparators beside it when it is turned. */

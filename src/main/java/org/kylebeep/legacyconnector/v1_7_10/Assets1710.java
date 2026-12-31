@@ -59,6 +59,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
     public void contribute(PackType type, Map<String, Supplier<byte[]>> out) {
         if (type != PackType.CLIENT_RESOURCES) return;
         org.kylebeep.legacyconnector.v1_7_10.entity.LegacySpawnEggs.contributeModels(out);
+        org.kylebeep.legacyconnector.v1_7_10.bridge.Paintings1710.assets(out);
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_7_10.client.LegacyFontPages.contribute(out);
         var blocks = new legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap(0, "textures/blocks");
         var items = new legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap(1, "textures/items");
@@ -204,6 +205,8 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             }
             org.kylebeep.legacyconnector.v1_7_10.client.LegacyWater.contribute(out);
             org.kylebeep.legacyconnector.v1_7_10.client.LegacyMapIcon.contribute(out);
+            org.kylebeep.legacyconnector.v1_7_10.client.LegacySkullIcons.contribute(out);
+            org.kylebeep.legacyconnector.v1_7_10.client.LegacyMapIconSheet.contribute(out);
             org.kylebeep.legacyconnector.v1_7_10.client.LegacyGuiTextures.contribute(out);
         }
     }
@@ -488,6 +491,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                     model.add("textures", tex);
                 } else {
                     model.addProperty("parent", blockModel(deep.getNamespace() + ":block/" + deep.getPath() + "_m" + t.blockMeta()));
+                    heldBlock(model, b);
                 }
                 put(out, "assets/" + item.getNamespace() + "/models/item/" + item.getPath() + ".json", model);
             }
@@ -514,7 +518,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             // a mod slab's box depends on the metadata (upper half: bit 8), which the block's bounds alone do not show
             if (b instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockSlab slab) slab.mcc$modelBounds(meta);
             JsonObject model = stairs ? stairsModel(faces) : torch ? torchModel(faces[0], (meta & 7) >= 1 && (meta & 7) <= 4)
-                    : b.getRenderType() == 20 ? vineModel(b, faces[0], meta) : model(b, faces);
+                    : b.getRenderType() == 20 ? vineModel(b, faces[0], meta) : model(b, faces, false, stateBox(b, meta));
             String path = "block/" + id.getPath() + "_m" + meta;
             String same = written == null ? null : written.putIfAbsent(model.toString(), path);
             if (same != null) {
@@ -645,6 +649,35 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             int rt = b.getRenderType();
             var h = legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$blockHandler(rt);
             return h != null && h.shouldRender3DInInventory(rt);
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /**
+     * The hands' places of a block drawn from its model. {@code renderBlockAsItem} turned only the types it drew as one cube; the stairs, gate and
+     * wall models of today stand a quarter turn away from its boxes ({@code ItemBlockShapes}). 1.2.5 turned no block in the hands; on a head it made
+     * the whole half turn itself.
+     */
+    static void heldBlock(JsonObject model, Block b) {
+        heldBlock(model, b, legacyconnector.v1_6_4.net.minecraft.util.Ids.madeFor125(b));
+    }
+
+    static void heldBlock(JsonObject model, Block b, boolean for125) {
+        int type = b.getRenderType();
+        if (org.kylebeep.legacyconnector.v1_7_10.client.ItemBlockShapes.cube(type)) {
+            HeldDisplay1710.block(display(model), true);
+            if (for125) HeldDisplay1710.hands(display(model), false);
+        }
+        else if (legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks.renderItemIn3d(type)) {
+            HeldDisplay1710.block(display(model), type == 10 || type == 21 || type == 32);
+        }
+    }
+
+    /** ItemRenderer.renderItem's test for holding one of the game's own block shapes as a block. */
+    private static boolean heldIn3d(Item item, Block b) {
+        try {
+            return item.getSpriteNumber() == 0 && legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks.renderItemIn3d(b.getRenderType());
         } catch (RuntimeException | LinkageError e) {
             return false;
         }
@@ -828,12 +861,25 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         }
     }
 
-    private static JsonObject model(Block b, String[] faces) {
-        return model(b, faces, false);
-    }
-
     /** @param item the model of the block's item, which {@code renderBlockAsItem} drew whole, without asking the block for sides or passes */
     static JsonObject model(Block b, String[] faces, boolean item) {
+        return model(b, faces, item, null);
+    }
+
+    /**
+     * The box of a metadata value where the game's class of the block sets it (an open trapdoor, a pressed button), or null: the block's bounds. A slab's are
+     * set around the model instead.
+     */
+    private static double[] stateBox(Block b, int meta) {
+        if (b instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockSlab || b.getRenderType() != 0) return null;
+        return org.kylebeep.legacyconnector.v1_7_10.client.StateShapes1710.box(b, meta);
+    }
+
+    private static JsonObject model(Block b, String[] faces) {
+        return model(b, faces, false, null);
+    }
+
+    private static JsonObject model(Block b, String[] faces, boolean item, double[] stateBox) {
         JsonObject model = new JsonObject();
         JsonObject tex = new JsonObject();
         if (b.getRenderType() == 22 || b.getRenderType() == -1 || org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.drawnByNobody(b.getRenderType())
@@ -878,8 +924,8 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                     legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$blockHandler(rt) != null);
             String[] names = {"down", "up", "north", "south", "west", "east"};
             for (int i = 0; i < 6; i++) tex.addProperty(names[i], faces[i]);
-            double x1 = b.getBlockBoundsMinX(), y1 = b.getBlockBoundsMinY(), z1 = b.getBlockBoundsMinZ();
-            double x2 = b.getBlockBoundsMaxX(), y2 = b.getBlockBoundsMaxY(), z2 = b.getBlockBoundsMaxZ();
+            double[] box = stateBox != null ? stateBox : bounds(b);
+            double x1 = box[0], y1 = box[1], z1 = box[2], x2 = box[3], y2 = box[4], z2 = box[5];
             boolean full = x1 <= 0 && y1 <= 0 && z1 <= 0 && x2 >= 1 && y2 >= 1 && z2 >= 1;
             if (full && !tinted(b)) {
                 model.addProperty("parent", "minecraft:block/cube");
@@ -890,9 +936,11 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 el.add("to", vec(x2, y2, z2));
                 JsonObject f = new JsonObject();
                 boolean tint = tinted(b);
-                for (String n : names) {
+                for (int side = 0; side < 6; side++) {
+                    String n = names[side];
                     JsonObject face = new JsonObject();
                     face.addProperty("texture", "#" + n);
+                    if (stateBox != null) face.add("uv", org.kylebeep.legacyconnector.core.pack.OldTexels.uv(side, box));
                     // a face on the block's boundary is hidden by an opaque neighbour, as in 1.7.10
                     String cull = boundary(n, x1, y1, z1, x2, y2, z2);
                     if (cull != null) face.addProperty("cullface", cull);
@@ -947,6 +995,14 @@ public final class Assets1710 implements GeneratedPack.Contributor {
     }
 
     /**
+     * Stairs, walls and fence gates: the slot views of today's own models of them show stairs and walls the other way round than 1.7.10's boxes did, and
+     * a gate a quarter larger. A fence's looks as it did.
+     */
+    static boolean slotTurned(int renderType) {
+        return renderType == 10 || renderType == 32 || renderType == 21;
+    }
+
+    /**
      * The item's own model where the block's class gives its item a box of its own ({@code setBlockBoundsForItemRender}, which renderBlockAsItem asked
      * for the render types that are one box): a sensor that is a small bar was a full cube in slots and hands. Null: the item shows the block's model.
      */
@@ -973,7 +1029,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         double[] was = bounds(b);
         try {
             if (b instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockSlab slab) slab.mcc$modelBounds(meta); // the model's box, see writeBlockModels
-            double[] shown = bounds(b);
+            double[] state = stateBox(b, meta), shown = state != null ? state : bounds(b);
             b.setBlockBoundsForItemRender();
             double[] box = bounds(b);
             return java.util.Arrays.equals(shown, box) ? null : box;
@@ -1175,7 +1231,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         return found;
     }
 
-    private static void itemModels(Item item, boolean tabIconWithoutVariant, Map<String, Supplier<byte[]>> out) {
+    static void itemModels(Item item, boolean tabIconWithoutVariant, Map<String, Supplier<byte[]>> out) {
         boolean first = true;
         for (var e : item.mcc$variants.entrySet()) {
             int meta = e.getKey();
@@ -1211,7 +1267,12 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 model.addProperty("parent", "minecraft:builtin/entity");
                 // a block drawn by its rendering handler is a cube in hands and as a drop (Thaumcraft's double slabs were 3 times too large)
                 model.add("display", builtinDisplay(item instanceof ItemBlock ib0 && isbrhIn3d(ib0.mcc$block()),
-                        drawsHeld(item, meta), full3d(item)));
+                        draws(item, meta, true), draws(item, meta, false), full3d(item), turned(item)));
+                if (item instanceof ItemBlock ib1 && !isbrhIn3d(ib1.mcc$block())) {
+                    // where the renderer declines the hand it holds the block itself (LegacyItemRenderer), turned by renderBlockAsItem
+                    if (heldIn3d(item, ib1.mcc$block())) HeldDisplay1710.block(display(model), !draws(item, meta, true), !draws(item, meta, false), false);
+                    else HeldDisplay1710.headIcon(display(model));
+                }
                 // flat sprites are lit from the front in slots, as item/generated is (side lighting left them dim)
                 // (an item renderer that draws a 3D block in slots keeps the side lighting; the icon it falls back to is flat)
                 if (!inventoryBlockRenderer(item, meta)) model.addProperty("gui_light", "front");
@@ -1222,6 +1283,8 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 // 1.7.10's RenderItem drew an ItemBlock in 3D only from the block atlas (getSpriteNumber 0); a block that names an item icon
                 // (doors, beds) is that flat icon in slots and hands, whatever its block render type (LOTR's doors have a rendering handler)
                 model.addProperty("parent", "minecraft:item/generated");
+                HeldDisplay1710.icon(display(model), true, true, full3d(item), turned(item));
+                HeldDisplay1710.headIcon(display(model));
                 JsonObject tex = new JsonObject();
                 tex.addProperty("layer0", nameOf(icon, item));
                 passLayers(item, meta, tex);
@@ -1239,6 +1302,8 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 // 1.7.10 drew blocks without a block model as their 2D icon (renderItemIn3d is false for -1 and for any other negative
                 // type without a rendering handler).
                 model.addProperty("parent", "minecraft:item/generated");
+                HeldDisplay1710.icon(display(model), true, true, full3d(item), turned(item));
+                HeldDisplay1710.headIcon(display(model));
                 JsonObject tex = new JsonObject();
                 tex.addProperty("layer0", icon != null ? nameOf(icon, item) : iconName(ib.mcc$block(), 1, item.getMetadata(meta) & 15));
                 passLayers(item, meta, tex);
@@ -1253,6 +1318,8 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 // 1.7.10 drew an ItemBlock as a block only for the render types RenderBlocks.renderItemIn3d lists (and block
                 // renderers that ask for it); the others (panes, bars, torches, plants, rails) were their flat icon.
                 model.addProperty("parent", "minecraft:item/generated");
+                HeldDisplay1710.icon(display(model), true, true, full3d(item), turned(item));
+                HeldDisplay1710.headIcon(display(model));
                 JsonObject tex = new JsonObject();
                 tex.addProperty("layer0", nameOf(icon, item));
                 passLayers(item, meta, tex);
@@ -1264,9 +1331,11 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 JsonObject own = itemShape(block, blockMeta);
                 if (own != null) model = own;
                 else model.addProperty("parent", blockModel(bid.getNamespace() + ":block/" + bid.getPath() + "_m" + blockMeta));
-                if (own != null || sidesDiffer(block, blockMeta)) model.add("display", slotDisplay());
+                if (own != null || slotTurned(block.getRenderType()) || sidesDiffer(block, blockMeta)) model.add("display", slotDisplay());
+                heldBlock(model, block);
             } else {
                 model.addProperty("parent", item.isFull3D() ? "minecraft:item/handheld" : "minecraft:item/generated");
+                HeldDisplay1710.icon(display(model), true, true, full3d(item), turned(item));
                 JsonObject tex = new JsonObject();
                 tex.addProperty("layer0", nameOf(icon, item));
                 passLayers(item, meta, tex);
@@ -1304,14 +1373,19 @@ public final class Assets1710 implements GeneratedPack.Contributor {
     /** minecraft:block/block's display transforms for blocks the legacy renderer draws as 0..1 cubes (the slot is posed by the renderer). */
     private static final JsonObject BLOCK_DISPLAY = com.google.gson.JsonParser.parseString("""
             {"ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.25, 0.25, 0.25]},
-             "head": {"rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [1, 1, 1]},
-             "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.375, 0.375, 0.375]},
-             "thirdperson_lefthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.375, 0.375, 0.375]},
-             "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.4, 0.4, 0.4]},
-             "firstperson_lefthand": {"rotation": [0, 225, 0], "scale": [0.4, 0.4, 0.4]},
              "fixed": {"rotation": [0, 180, 0], "scale": [0.5, 0.5, 0.5]},
              "gui": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]}}
             """).getAsJsonObject();
+
+    static {
+        HeldDisplay1710.block(BLOCK_DISPLAY, false); // the block's renderer turns it itself
+    }
+
+    /** The model's own display transforms, made when it has none yet; the contexts they leave out are its parent's. */
+    private static JsonObject display(JsonObject model) {
+        if (!model.has("display")) model.add("display", new JsonObject());
+        return model.getAsJsonObject("display");
+    }
 
     /**
      * The display transforms of a builtin/entity item model: a cube for a block drawn by its rendering handler; item/handheld's for a tool
@@ -1319,30 +1393,36 @@ public final class Assets1710 implements GeneratedPack.Contributor {
      * tool, upright: Redstone Arsenal's flux tools, whose icon follows the stack's charge, were held flat like a stick); item/generated's otherwise.
      * An item renderer poses held items itself (ThirdPersonPose/FirstPersonPose).
      */
-    static JsonObject builtinDisplay(boolean isbrhCube, boolean itemRenderer, boolean full3d) {
+    static JsonObject builtinDisplay(boolean isbrhCube, boolean drawsFirst, boolean drawsThird, boolean full3d, boolean turned) {
         if (isbrhCube) return BLOCK_DISPLAY.deepCopy();
-        if (full3d && !itemRenderer) return HANDHELD_DISPLAY.deepCopy();
-        return GENERATED_DISPLAY.deepCopy();
+        JsonObject display = (full3d && !drawsThird ? HANDHELD_DISPLAY : GENERATED_DISPLAY).deepCopy();
+        HeldDisplay1710.icon(display, !drawsFirst, !drawsThird, full3d, turned);
+        return display;
     }
 
     /**
-     * Whether the item's IItemRenderer draws the item in hands or as a drop (EQUIPPED, EQUIPPED_FIRST_PERSON, ENTITY). A renderer for the slot
-     * only (Caveworld's tools add their base tool and level to the icon) leaves the held item to the plain icon, which 1.7.10 posed by
-     * isFull3D like any tool: such an item must get item/handheld's transforms, not the flat ones of an item posing itself.
+     * Whether the item's IItemRenderer draws the item in the first or the third person. A renderer for the slot only (Caveworld's tools add
+     * their base tool and level to the icon) leaves the held item to the plain icon, which 1.7.10 posed like any other: such an item must get
+     * the icon's transforms, not the ones an item posing itself starts from.
      */
-    private static boolean drawsHeld(Item item, int meta) {
+    private static boolean draws(Item item, int meta, boolean first) {
         if (!legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.mcc$hasRenderer(item)) return false;
         try {
             var stack = new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, meta);
-            for (var type : new legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType[] {
-                    legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED,
-                    legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED_FIRST_PERSON,
-                    legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.ENTITY}) {
-                if (legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.getItemRenderer(stack, type) != null) return true;
-            }
-            return false;
+            return legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.getItemRenderer(stack, first
+                    ? legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.mcc$form(stack,
+                            legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED_FIRST_PERSON)
+                    : legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED) != null;
         } catch (RuntimeException | LinkageError e) {
             return true;
+        }
+    }
+
+    private static boolean turned(Item item) {
+        try {
+            return item.shouldRotateAroundWhenRendering();
+        } catch (RuntimeException | LinkageError e) {
+            return false;
         }
     }
 

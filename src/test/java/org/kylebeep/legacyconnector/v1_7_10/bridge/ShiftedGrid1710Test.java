@@ -108,6 +108,31 @@ class ShiftedGrid1710Test {
         asRegistered(world(new ShapedOreRecipe(new ItemStack(Items.diamond, 2), "II ", " I ", 'I', Items.iron_ingot)));
     }
 
+    /** 1.7.10 walked the very list: a recipe a mod takes out is gone at once, whatever the game holds until its data packs load again. */
+    @Test
+    void aRecipeTakenOutOfTheListCraftsNoMore() throws ReflectiveOperationException {
+        World world = world(new ShapedOreRecipe(new ItemStack(Items.diamond, 2), "II", " I", 'I', Items.iron_ingot));
+        assertNotNull(craft(world, 0, 1, 4));
+        CraftingManager.getInstance().getRecipeList().remove(added);
+        assertNull(craft(world, 0, 1, 4));
+    }
+
+    /** The same for one of the game's own recipes. */
+    @Test
+    void aVanillaRecipeTakenOutOfTheListCraftsNoMore() throws ReflectiveOperationException {
+        World world = world();
+        assertNotNull(craft(world, 0, 1, 4));
+        var f = VanillaRecipes1710.class.getDeclaredField("REMOVED");
+        f.setAccessible(true);
+        @SuppressWarnings("unchecked") var removed = (Set<ResourceLocation>) f.get(null);
+        removed.add(ID);
+        try {
+            assertNull(craft(world, 0, 1, 4));
+        } finally {
+            removed.remove(ID);
+        }
+    }
+
     /** A recipe only the present game has (its own, a data pack's) keeps its rule. */
     @Test
     void aRecipeOfTheGameFitsAnywhere() throws ReflectiveOperationException {

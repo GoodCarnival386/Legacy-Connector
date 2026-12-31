@@ -114,6 +114,9 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     static final String[][] ONLY_WITH_HOOK = {
         {"BlockFaceCoremodHookMixin", "net/minecraft/block/Block.func_149646_a("},
         {"SodiumOcclusionSideMixin", "net/minecraft/block/Block.func_149646_a("},
+        {"BiomeTemperatureHook1122Mixin", "net/minecraft/world/biome/Biome.func_180626_a("},
+        {"EntityTextureHook1122Mixin", ".func_110775_a("},
+        {"EntityEyeHeightHook1122Mixin", "net/minecraft/entity/player/EntityPlayer.func_70047_e()F"},
     };
 
     /** The ids of the translated Forge mods ({@code Flags.FORGE1201_MODS}; a plain property for the same reason as the next one). */
@@ -319,6 +322,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         {"ClientExtensionsDuplicateMixin", "net.neoforged.neoforge.client.extensions.common.ClientExtensionsManager"},
         {"AddReloadListenerEventGuardMixin", "net.neoforged.neoforge.event.AddReloadListenerEvent"},
         {"ServerConfigDefaultsDropMixin", "net.neoforged.neoforge.server.ServerLifecycleHooks"},
+        {"FakePlayers1201Mixin", "net.neoforged.neoforge.common.util.FakePlayer"},
+        {"BonemealEventAsksLater1201Mixin", "net.neoforged.neoforge.event.entity.player.BonemealEvent"},
     };
 
     static boolean isLoaded(String className) {

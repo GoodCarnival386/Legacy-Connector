@@ -1,0 +1,4 @@
+# Vanilla methods a legacy JavaScript coremod patches that hold other code in 1.21.1 (columns: forward/1.18.2/coremod-targets.tsv; the seventh names an
+# adapter of JsCoremods1201).
+# damage = getDamageAfterArmorAbsorb(source, damage) became the armour's reduction in a DamageContainer.
+net/minecraft/world/entity/player/Player	actuallyHurt	(Lnet/minecraft/world/damagesource/DamageSource;F)V	net/minecraft/world/entity/player/Player	actuallyHurt	(Lnet/minecraft/world/damagesource/DamageSource;F)V	armor-absorb

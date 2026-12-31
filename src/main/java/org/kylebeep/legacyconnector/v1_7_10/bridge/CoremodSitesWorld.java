@@ -110,7 +110,8 @@ public final class CoremodSitesWorld {
 
     /** MobSpawnerBaseLogic.isActivated, the player range check: true activates the spawner. Value: spawner. */
     public static final Site SPAWNER_PLAYER = CoremodSites.site("spawner: a player is near", new Class<?>[] {SPAWNER},
-            "net/minecraft/tileentity/MobSpawnerBaseLogic.func_98279_f()Z#replace:func_98271_a()Lnet/minecraft/world/World;").returns(boolean.class);
+            // also where the coremod replaced the whole method: the game's own spawner never calls the shim's
+            CoremodSites.withSwapped("net/minecraft/tileentity/MobSpawnerBaseLogic.func_98279_f()Z#replace:func_98271_a()Lnet/minecraft/world/World;")).returns(boolean.class);
 
     /** The places that are game events rather than code (tilling and trampling come with NeoForge events of their own). */
     static void register(net.neoforged.bus.api.IEventBus gameBus) {
@@ -1077,12 +1078,13 @@ public final class CoremodSitesWorld {
     /** {@link #VILLAGE_PIECES} for the village whose start is at that chunk, or null without an answer. */
     public static java.util.List<?> villagePieces(java.util.Random rand, int chunkX, int chunkZ) {
         if (!VILLAGE_PIECES.active()) return null;
+        long started = VILLAGE_LIST.generation();
         long key = net.minecraft.world.level.ChunkPos.asLong(chunkX, chunkZ);
         Object[] cached = VILLAGE_LIST.get();
         if (cached != null && (long) cached[0] == key && cached[1] == rand) return (java.util.List<?>) cached[2];
         Object[] a = VILLAGE_PIECES.answer(rand, 0, new legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenVillage.Start(null, rand, chunkX, chunkZ, 0));
         java.util.List<?> list = a != null && a[0] instanceof java.util.List<?> l ? l : null;
-        VILLAGE_LIST.set(new Object[] {key, rand, list});
+        VILLAGE_LIST.setIfCurrent(started, new Object[] {key, rand, list});
         return list;
     }
 

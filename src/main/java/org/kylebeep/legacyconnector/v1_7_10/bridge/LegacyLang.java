@@ -22,9 +22,17 @@ public final class LegacyLang {
     private static final java.util.Map<String, java.util.function.Supplier<java.util.List<String>>> ALIASES = new java.util.concurrent.ConcurrentHashMap<>();
     private static final ThreadLocal<Boolean> IN_ALIAS = new ThreadLocal<>();
 
+    /**
+     * Whether {@code key} is the placeholder all blocks or items without a name share ({@code tile.null.name}). It is nobody's: a text given to it
+     * for one block would name all the others.
+     */
+    public static boolean placeholder(String key) {
+        return "tile.null.name".equals(key) || "item.null.name".equals(key);
+    }
+
     /** Lets a missing {@code key} show the text of the first of {@code candidates} the language has (the first registration of a key wins). */
     public static void alias(String key, java.util.function.Supplier<java.util.List<String>> candidates) {
-        if (key != null && candidates != null) ALIASES.putIfAbsent(key, candidates);
+        if (key != null && candidates != null && !placeholder(key)) ALIASES.putIfAbsent(key, candidates);
     }
 
     /** Text shown for a key when neither the languages nor its aliases have any (a technical block the mod never named). */
@@ -32,7 +40,7 @@ public final class LegacyLang {
 
     /** Lets a {@code key} that nothing translates show {@code text} rather than the raw key. */
     public static void fallbackText(String key, String text) {
-        if (key != null && text != null && !text.isEmpty()) FALLBACK_TEXT.putIfAbsent(key, text);
+        if (key != null && text != null && !text.isEmpty() && !placeholder(key)) FALLBACK_TEXT.putIfAbsent(key, text);
     }
 
     /** Names put together when asked ("Hedge Spider Spawn Egg" from the mob's own name). */
@@ -44,7 +52,7 @@ public final class LegacyLang {
      * {@code getName}): lists that go by the description key alone (item viewers, inspectors) show the same name.
      */
     public static void computed(String key, java.util.function.Supplier<String> text) {
-        if (key != null && text != null) COMPUTED.putIfAbsent(key, text);
+        if (key != null && text != null && !placeholder(key)) COMPUTED.putIfAbsent(key, text);
     }
 
     private static String computed(String key) {

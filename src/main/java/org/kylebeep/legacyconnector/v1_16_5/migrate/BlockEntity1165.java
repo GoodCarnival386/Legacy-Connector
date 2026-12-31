@@ -371,6 +371,17 @@ public final class BlockEntity1165 {
         return null;
     }
 
+    /** {@code super.getUpdateTag()}: up to 1.16.5 the tag also names the kind and the place (1.18 answers an empty one). */
+    public static CompoundTag updateTagSuper(BlockEntity be) {
+        CompoundTag tag = org.kylebeep.legacyconnector.v1_20_1.migrate.MiddleCompat.getUpdateTagSuper(be);
+        net.minecraft.resources.ResourceLocation id = BlockEntityType.getKey(be.getType());
+        if (id != null) tag.putString("id", id.toString());
+        tag.putInt("x", be.getBlockPos().getX());
+        tag.putInt("y", be.getBlockPos().getY());
+        tag.putInt("z", be.getBlockPos().getZ());
+        return tag;
+    }
+
     /** 1.16 {@code PistonMovingBlockEntity.moveByPositionAndProgress(box)}: the box at the moving block's place (1.17 made it a private static method). */
     public static net.minecraft.world.phys.AABB moveByPositionAndProgress(net.minecraft.world.level.block.piston.PistonMovingBlockEntity piston,
             net.minecraft.world.phys.AABB box) {

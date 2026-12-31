@@ -618,6 +618,8 @@ public final class NameMappings {
             try {
                 if (items.containsKey(now)) items.addAlias(former, now);
                 if (blocks.containsKey(now)) blocks.addAlias(former, now);
+                TwinNames.aliasFormer(items, former);
+                TwinNames.aliasFormer(blocks, former);
                 aliased++;
             } catch (IllegalArgumentException ex) {
                 if (LOST_RENAMES.add(former)) LOG.warn("Could not alias the former id {} of {}: {}", former, now, ex.getMessage());
@@ -645,6 +647,13 @@ public final class NameMappings {
         if (c == null || c.equals(base.getPath())) return null;
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(base.getNamespace(), c);
         return OWN_IDS.contains(id) || taken != null && taken.test(id) ? null : id;
+    }
+
+    /** Keeps an id from every other content of this start ({@link #reserved}). */
+    public static void reserve(ResourceLocation id) {
+        synchronized (ALIASES) {
+            OWN_IDS.add(id);
+        }
     }
 
     /**

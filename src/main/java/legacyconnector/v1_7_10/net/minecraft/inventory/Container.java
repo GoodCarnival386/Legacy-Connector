@@ -512,6 +512,6 @@ public abstract class Container {
     public Object mcc$menu;
 
     public static boolean isValidDragMode(int mode) {
-        return mode == 0 || mode == 1 || mode == 2;
+        return mode == 0 || mode == 1;
     }
 }

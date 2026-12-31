@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.renderer.FogRenderer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ class WorldPassParts1122Test {
         return f;
     }
     private float[] colour;
+    private float[] level;
 
     @BeforeEach
     void frame() throws Exception {
@@ -35,6 +37,9 @@ class WorldPassParts1122Test {
         RenderSystem.setShaderFogStart(100.0F);
         RenderSystem.setShaderFogEnd(128.0F);
         RenderSystem.setShaderFogColor(0.5F, 0.5F, 0.5F, 1.0F);
+        // the colour of the frame's fog, which the game works out once per frame and 1.12.2 kept in fogColorRed and the two others
+        level = new float[] {FogRenderer.fogRed, FogRenderer.fogGreen, FogRenderer.fogBlue};
+        FogRenderer.fogRed = FogRenderer.fogGreen = FogRenderer.fogBlue = 0.5F;
         LegacyFog.resetWorld();
     }
 
@@ -44,6 +49,9 @@ class WorldPassParts1122Test {
         RenderSystem.setShaderFogStart(start);
         RenderSystem.setShaderFogEnd(end);
         RenderSystem.setShaderFogColor(colour[0], colour[1], colour[2], colour[3]);
+        FogRenderer.fogRed = level[0];
+        FogRenderer.fogGreen = level[1];
+        FogRenderer.fogBlue = level[2];
         renderThread().set(null, thread);
     }
 
@@ -67,6 +75,30 @@ class WorldPassParts1122Test {
         LegacyFog.setRange(12.0F, 48.0F);
         LegacyFog.under(() -> assertArrayEquals(new float[] {12.0F, 48.0F}, new float[] {RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd()}));
         assertArrayEquals(new float[] {100.0F, 128.0F}, new float[] {RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd()});
+    }
+
+    private static float get(int name) {
+        return legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glGetFloat(name);
+    }
+
+    @Test
+    void aModReadsTheFogOfTheFluidItIsInAndPutsItBack() {
+        for (boolean exp2 : new boolean[] {false, true}) {
+            float[] range = ExpFogSource.range(exp2, 0.1F);
+            RenderSystem.setShaderFogStart(range[0]);
+            RenderSystem.setShaderFogEnd(range[1]);
+            float density = get(LegacyFog.GL_FOG_DENSITY), mode = get(LegacyFog.GL_FOG_MODE);
+            assertEquals(0.1F, density, 1.0E-5F);
+            assertEquals(exp2 ? LegacyFog.GL_EXP2 : LegacyFog.GL_EXP, mode);
+            LegacyFog.fog(LegacyFog.GL_FOG_DENSITY, 0.5F);
+            assertEquals(0.5F, LegacyFog.worldFog().density(), 1.0E-4F);
+            assertEquals(exp2 ? 5 : 4, LegacyFog.worldFog().mode(), "the mode it left as it was");
+            LegacyFog.fog(LegacyFog.GL_FOG_DENSITY, density);
+            LegacyFog.fog(LegacyFog.GL_FOG_MODE, mode);
+            assertNull(LegacyFog.worldFog(), "the frame's fog again");
+        }
+        RenderSystem.setShaderFogStart(100.0F);
+        assertEquals(1.0F, get(LegacyFog.GL_FOG_DENSITY), "the plain fog has GL's own");
     }
 
     @Test
@@ -99,5 +131,24 @@ class WorldPassParts1122Test {
         assertEquals(0.5F, RenderSystem.getShaderFogColor()[2], "the frame's own colour");
         LegacyFog.resetWorld();
         assertEquals(0.5F, EntityRenderer.mcc$get$fogColorRed(null), "the next frame has its own again");
+    }
+
+    @Test
+    void theFormsOfTheVersionsBeforeAreThere() throws Exception {
+        assertNotNull(EntityRenderer.class.getDeclaredMethod("renderCloudsCheck", RenderGlobal.class, float.class, int.class));
+        assertNotNull(RenderGlobal.class.getMethod("renderClouds", float.class, int.class));
+    }
+
+    /** EntityRenderer.setupFogColor wrote GL_FOG_COLOR every time: a colour the mod had set before is gone then. */
+    @Test
+    void theWorldsColourComesBackAfterOneOfTheModsOwn() throws Exception {
+        var unsafe = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafe.setAccessible(true);
+        var renderer = (EntityRenderer) ((sun.misc.Unsafe) unsafe.get(null)).allocateInstance(EntityRenderer.class);
+        GlStateManager.glFog(2918, java.nio.FloatBuffer.wrap(new float[] {1.0F, 0.0F, 0.0F, 1.0F}));
+        assertEquals(1.0F, LegacyFog.worldFog().r());
+        renderer.setupFogColor(false);
+        assertNull(LegacyFog.worldFog());
+        assertEquals(0.5F, RenderSystem.getShaderFogColor()[0]);
     }
 }

@@ -44,11 +44,18 @@ public class WorldServer extends World {
 
     /** Saves the world's chunks and level data (1.7.10 {@code saveAllChunks(flush, progress)}). */
     public void saveAllChunks(boolean flush, legacyconnector.v1_7_10.net.minecraft.util.IProgressUpdate progress) {
-        if (mcc$fullLevel() instanceof ServerLevel s) s.save(null, flush, false);
+        if (!(mcc$fullLevel() instanceof ServerLevel s)) return;
+        org.kylebeep.legacyconnector.core.LevelSaves.save(s, progress == null ? null : new net.minecraft.util.ProgressListener() {
+            @Override public void progressStartNoAbort(net.minecraft.network.chat.Component title) { progress.displayProgressMessage("Saving level"); }
+            @Override public void progressStart(net.minecraft.network.chat.Component title) { progress.displayProgressMessage("Saving level"); }
+            @Override public void progressStage(net.minecraft.network.chat.Component stage) { progress.resetProgresAndWorkingMessage("Saving chunks"); }
+            @Override public void progressStagePercentage(int percent) { progress.setLoadingProgress(percent); }
+            @Override public void stop() { progress.setDoneWorking(); }
+        }, flush, flush);
     }
 
     public MinecraftServer func_73046_m() {
-        return mcc$fullLevel() instanceof ServerLevel s ? MinecraftServer.mcc$wrap(s.getServer()) : null;
+        return mcc$get$mcServer(this);
     }
 
     /**
@@ -131,8 +138,14 @@ public class WorldServer extends World {
 
     public java.io.File getChunkSaveLocation() {
         if (!(mcc$fullLevel() instanceof ServerLevel s)) return getSaveHandler().getWorldDirectory();
-        return net.minecraft.world.level.dimension.DimensionType.getStorageFolder(s.dimension(),
-                s.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).toFile(); // each dimension's own, as DIM-1 in the old game
+        var root = s.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);
+        var storage = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(s.dimension(), root); // each dimension's own, as DIM-1 in the old game
+        if (org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions.idOf(s.dimension().location()) == null) return storage.toFile();
+        try {
+            return org.kylebeep.legacyconnector.core.SaveFolders.of(s.dimension(), root, mcc$get$provider(this).getSaveFolder(), storage).toFile();
+        } catch (RuntimeException | LinkageError e) {
+            return storage.toFile(); // a provider that cannot be built names no folder
+        }
     }
 
     /**
@@ -242,6 +255,7 @@ public class WorldServer extends World {
     public MinecraftServer mcServer;
 
     public static MinecraftServer mcc$get$mcServer(WorldServer e) {
-        return e.mcc$fullLevel() instanceof ServerLevel s ? MinecraftServer.mcc$wrap(s.getServer()) : null;
+        // the original kept its server for good: a world left before, whose view let its level go, answers the running one
+        return e.mcc$fullLevel() instanceof ServerLevel s && s.getServer() != null ? MinecraftServer.mcc$wrap(s.getServer()) : MinecraftServer.getServer();
     }
 }

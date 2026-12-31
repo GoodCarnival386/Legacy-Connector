@@ -150,6 +150,8 @@ public class ModAPIManager {
             File jar = mod.container == null ? null : mod.originalFile().toFile();
             if (jar != null && jar.isFile() && mcc$has(jar, entry)) return jar;
         }
+        File installed = org.kylebeep.legacyconnector.core.InstalledJars.of(found); // a jar with an API and no mod
+        if (installed != null) return installed;
         return found.isFile() ? found : ForgeContainers.forge();
     }
 

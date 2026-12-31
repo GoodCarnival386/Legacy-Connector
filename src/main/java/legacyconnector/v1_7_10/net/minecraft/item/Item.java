@@ -85,18 +85,24 @@ public class Item {
 
     // ------------------------------------------------------------------ static lookups
 
-    /** The block face the player is looking at (reach 4.5 survival / 5 creative), or null. */
+    /** The block face the player is looking at (as far as {@link #mcc$reach}), or null. */
     protected legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition getMovingObjectPositionFromPlayer(
             legacyconnector.v1_7_10.net.minecraft.world.World world, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, boolean liquids) {
         var hooked = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.itemRayTrace(world, player, liquids);
         if (hooked != null) return hooked;
-        double reach = player.mcc$player().isCreative() ? 5.0D : 4.5D;
+        double reach = mcc$reach(player);
         var eye = player.mcc$player().getEyePosition(1.0F);
         var look = player.mcc$player().getViewVector(1.0F);
         return world.rayTraceBlocks(
                 legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(eye.x, eye.y, eye.z),
                 legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(eye.x + look.x * reach, eye.y + look.y * reach, eye.z + look.z * reach),
                 liquids, !liquids, false);
+    }
+
+    /** How far a held item looks: 5.0, on the server what the player's manager says (Forge's {@code blockReachDistance}, which mods set). */
+    public static double mcc$reach(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
+        return player instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP server
+                ? legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$get$theItemInWorldManager(server).getBlockReachDistance() : 5.0D;
     }
 
     public static int getIdFromItem(Item item) {
@@ -781,6 +787,11 @@ public class Item {
      */
     protected final IIcon mcc$vanillaItemIcon(int damage, int pass) {
         if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return null;
+        // 1.7.10's head item is a flat picture (LegacySkullIcons); the modern model's only sprite is soul sand
+        if (this instanceof ItemSkull) {
+            String[] kinds = ItemSkull.field_94587_a;
+            return VANILLA_ICONS.registerIcon("minecraft:skull_" + kinds[damage < 0 || damage >= kinds.length ? 0 : damage]);
+        }
         var modern = new ItemStack(this, 1, damage).mcc$modern();
         String name = org.kylebeep.legacyconnector.v1_7_10.client.VanillaModelIcons.itemName(modern.getItem(), pass);
         if (name != null) return VANILLA_ICONS.mcc$vanillaIcon(name);
