@@ -828,7 +828,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     }
 
     /**
-     * The block the player looks at within reach (fluids too when asked: buckets), or null when the ray hits nothing; through the
+     * The block the player looks at within Forge's reach, 5 blocks unless a mod changed it (fluids too when asked: buckets), or null when the ray hits nothing; through the
      * modern ray clip from the player's eyes.
      */
     protected legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult rayTrace(legacyconnector.v1_12_2.net.minecraft.world.World worldIn,
@@ -837,7 +837,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         var level = worldIn == null ? null : worldIn.mcc$level();
         if (player == null || level == null) return null;
         var eye = player.getEyePosition();
-        var end = eye.add(player.getViewVector(1.0F).scale(player.blockInteractionRange()));
+        var end = eye.add(player.getViewVector(1.0F).scale(org.kylebeep.legacyconnector.core.host.BlockReach.of(player)));
         Object[] hooked = org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.legacyItemRayTrace(worldIn, legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.mcc$of(eye),
                 legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.mcc$of(end), useLiquids); // coremod hook site (no-op unless listed)
         if (hooked != null) return hooked[0] instanceof legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult r ? r : null;
