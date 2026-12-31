@@ -518,7 +518,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public ItemStack getItemInUse() {
-        return mcc$player().isUsingItem() ? ItemStack.mcc$wrap(mcc$player().getUseItem()) : null;
+        return org.kylebeep.legacyconnector.client.ItemUseFrame.using(mcc$player()) ? ItemStack.mcc$wrap(mcc$player().getUseItem()) : null;
     }
 
     /** Phantom: the ticks left of the item use. */
@@ -553,7 +553,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public boolean isUsingItem() {
-        return mcc$player().isUsingItem();
+        return org.kylebeep.legacyconnector.client.ItemUseFrame.using(mcc$player());
     }
 
     public int getItemInUseDuration() {
@@ -1516,6 +1516,6 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     public static ItemStack mcc$get$itemInUse(EntityPlayer e) {
         var m = e.mcc$player();
-        return m != null && m.isUsingItem() ? ItemStack.mcc$wrap(m.getUseItem()) : null;
+        return m != null && org.kylebeep.legacyconnector.client.ItemUseFrame.using(m) ? ItemStack.mcc$wrap(m.getUseItem()) : null;
     }
 }
