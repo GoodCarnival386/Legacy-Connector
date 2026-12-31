@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.DataResult;
@@ -13,12 +14,14 @@ import com.simibubi.create.content.processing.recipe.ProcessingRecipeParams;
 import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe;
 import java.util.Map;
 import java.util.stream.Stream;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Recipe;
+import org.kylebeep.legacyconnector.v1_20_1.compat.create.FluidIngredients1201;
 
 /**
  * Create's {@code ProcessingRecipeSerializer} of 1.20.1, for an add-on's recipe type: made directly ({@link #of}) or subclassed. It reads and writes the common
@@ -58,6 +61,17 @@ public class LegacyProcessingRecipeSerializer<R extends StandardProcessingRecipe
     protected void writeToJson(JsonObject json, ProcessingRecipe<?, ?> recipe) {
         var ops = RegistryOps.create(JsonOps.INSTANCE, MigrateContext.registries());
         JsonObject common = ProcessingRecipeParams.CODEC.codec().encodeStart(ops, recipe.getParams()).getOrThrow(IllegalStateException::new).getAsJsonObject();
+        // Create writes the items first, then the fluids; a recipe whose own getter tells another number is left as Create wrote it
+        JsonArray in = common.getAsJsonArray("ingredients"), out = common.getAsJsonArray("results");
+        int i = recipe.getIngredients().size();
+        if (in.size() == i + recipe.getFluidIngredients().size()) {
+            for (var fluid : recipe.getFluidIngredients()) FluidIngredients1201.keepNumberKinds(in.get(i++), FluidIngredients1201.customData(fluid));
+        }
+        i = 0;
+        if (out.size() == recipe.getRollableResults().size() + recipe.getFluidResults().size()) {
+            for (var item : recipe.getRollableResults()) FluidIngredients1201.keepNumberKinds(out.get(i++), item.getStack().get(DataComponents.CUSTOM_DATA));
+            for (var fluid : recipe.getFluidResults()) FluidIngredients1201.keepNumberKinds(out.get(i++), fluid.get(DataComponents.CUSTOM_DATA));
+        }
         for (Map.Entry<String, JsonElement> e : common.entrySet()) {
             json.add(switch (e.getKey()) {
                 case "processing_time" -> "processingTime";

@@ -11,22 +11,26 @@ import java.util.Arrays;
 import java.util.List;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.DataComponentFluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.ApiCompat;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.ItemStackNbt;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext;
 
 /**
  * Create 0.5's {@code FluidIngredient} for addons built against it: Create 6 has none and takes NeoForge's {@code SizedFluidIngredient}, which an
@@ -111,11 +115,34 @@ public final class FluidIngredients1201 {
             typed.add(single ? "fluid" : "tag", o.get(single ? "fluid" : "fluidTag"));
             o = typed;
         }
-        return SizedFluidIngredient.FLAT_CODEC.parse(JsonOps.INSTANCE, o).getOrThrow(com.google.gson.JsonSyntaxException::new);
+        return SizedFluidIngredient.FLAT_CODEC.parse(ops(), o).getOrThrow(com.google.gson.JsonSyntaxException::new);
+    }
+
+    /** With the registries: a set of fluids is written as one name or a list, and only then both are read. */
+    private static RegistryOps<JsonElement> ops() {
+        return RegistryOps.create(JsonOps.INSTANCE, MigrateContext.registries());
     }
 
     public static JsonObject serialize(SizedFluidIngredient ingredient) {
-        return SizedFluidIngredient.FLAT_CODEC.encodeStart(JsonOps.INSTANCE, ingredient).getOrThrow(IllegalStateException::new).getAsJsonObject();
+        JsonObject json = SizedFluidIngredient.FLAT_CODEC.encodeStart(ops(), ingredient).getOrThrow(IllegalStateException::new).getAsJsonObject();
+        keepNumberKinds(json, customData(ingredient));
+        return json;
+    }
+
+    /** The custom data an ingredient asks for, or null. */
+    public static CustomData customData(SizedFluidIngredient ingredient) {
+        if (!(ingredient.ingredient() instanceof DataComponentFluidIngredient data)) return null;
+        var asked = data.components().asPatch().get(DataComponents.CUSTOM_DATA);
+        return asked == null ? null : asked.orElse(null);
+    }
+
+    /**
+     * Writes the custom data of a stack or ingredient as text, which its reader takes as well. As a JSON object a number loses its kind: an int 3 comes back as
+     * a byte, and is then not the 3 a recipe asks for.
+     */
+    public static void keepNumberKinds(JsonElement written, CustomData data) {
+        if (data == null || !written.isJsonObject() || !(written.getAsJsonObject().get("components") instanceof JsonObject components)) return;
+        if (components.has("minecraft:custom_data")) components.addProperty("minecraft:custom_data", data.copyTag().toString());
     }
 
     public static SizedFluidIngredient read(FriendlyByteBuf buffer) {

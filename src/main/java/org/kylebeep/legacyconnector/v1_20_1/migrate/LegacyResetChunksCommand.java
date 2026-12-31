@@ -35,9 +35,6 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class LegacyResetChunksCommand {
     private LegacyResetChunksCommand() {}
 
-    private static final List<ChunkStatus> STAGES = List.of(ChunkStatus.BIOMES, ChunkStatus.NOISE, ChunkStatus.SURFACE, ChunkStatus.CARVERS, ChunkStatus.FEATURES,
-            ChunkStatus.INITIALIZE_LIGHT);
-
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("resetchunks").requires(s -> s.hasPermission(2)).executes(c -> reset(c.getSource(), 0, true))
                 .then(Commands.argument("range", IntegerArgumentType.integer(0, 5)).executes(c -> reset(c.getSource(), IntegerArgumentType.getInteger(c, "range"), true))
@@ -55,7 +52,10 @@ public final class LegacyResetChunksCommand {
         ProcessorMailbox<Runnable> worker = ProcessorMailbox.create(Util.backgroundExecutor(), "worldgen-resetchunks");
         long start = System.currentTimeMillis();
         int count = (range * 2 + 1) * (range * 2 + 1);
-        for (ChunkStatus status : STAGES) {
+        // not a constant: a mod may name this class before Minecraft's own may load
+        List<ChunkStatus> stages = List.of(ChunkStatus.BIOMES, ChunkStatus.NOISE, ChunkStatus.SURFACE, ChunkStatus.CARVERS, ChunkStatus.FEATURES,
+                ChunkStatus.INITIALIZE_LIGHT);
+        for (ChunkStatus status : stages) {
             ChunkStep step = ChunkPyramid.GENERATION_PYRAMID.getStepTo(status);
             CompletableFuture<?> done = CompletableFuture.runAsync(() -> {}, worker::tell);
             for (LevelChunk chunk : loaded(level, middle, range, skipOldChunks)) {

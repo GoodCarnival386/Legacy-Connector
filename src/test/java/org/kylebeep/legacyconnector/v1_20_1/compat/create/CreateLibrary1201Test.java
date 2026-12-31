@@ -33,6 +33,8 @@ class CreateLibrary1201Test {
         }
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+        // Create's component types come with registries of its own, which it adds before a game closes the list
+        ((net.minecraft.core.MappedRegistry<?>) (net.minecraft.core.Registry<?>) net.minecraft.core.registries.BuiltInRegistries.REGISTRY).unfreeze();
     }
 
     /** Ten uses of a tenth take one unit, not none and not ten. */
