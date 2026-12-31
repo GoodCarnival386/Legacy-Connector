@@ -398,7 +398,7 @@ part of a packed key, beside a `ChunkPrimer`, on a position that may be the cons
 The legacy `ChunkCache` (renderers, pathfinding) reads the world's real range too. So does the shim's own copy of vanilla code that
 mods' blocks and saplings run on a live world (the loader rewrites only mod jars): `BlockFalling` (a legacy falling block below y=0 fell no further),
 `BlockMushroom.canBlockStay`, `BlockLilyPad.canBlockStay`, `WorldGenHugeTrees` and `WorldGenBigMushroom` (mega trees and huge mushrooms a mod's
-sapling or bonemeal grows refused anything below y=1) and `EmptyChunk`'s queued raw writes; scenario `mc1710-below-zero`. Generation views and
+sapling or bonemeal grows refused anything below y=1; `WorldGenHugeTrees` made by a 1.4.7 to 1.6.4 mod itself is their own giant jungle tree, not 1.7.10's) and `EmptyChunk`'s queued raw writes; scenario `mc1710-below-zero`. Generation views and
 0..256 dimensions answer the 1.7.10 range, so nothing changes there.
 
 ### Same seed, same place?
