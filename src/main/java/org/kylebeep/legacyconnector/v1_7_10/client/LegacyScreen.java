@@ -63,6 +63,7 @@ public class LegacyScreen extends Screen implements ScreenGuard.Host {
         return true;
     }
 
+    /** Every movement, with a button held or without: the game calls this once for each, and {@link #mouseDragged} after it for the same one. */
     @Override
     public void mouseMoved(double x, double y) {
         if (!failed) failed = !ScreenGuard.run(this, () -> legacy.mcc$input.event(() -> legacy.mcc$mouseMoved((int) x, (int) y)));
@@ -70,8 +71,7 @@ public class LegacyScreen extends Screen implements ScreenGuard.Host {
 
     @Override
     public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-        SingleWorldUse.inGui(legacy, () -> legacy.mcc$input.event(() -> legacy.mcc$mouseDragged((int) x, (int) y, button)));
-        return true;
+        return true; // the old screen had this movement in mouseMoved
     }
 
     @Override

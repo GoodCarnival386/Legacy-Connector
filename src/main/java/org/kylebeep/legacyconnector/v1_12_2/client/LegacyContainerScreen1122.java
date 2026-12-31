@@ -324,6 +324,7 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
         return outside[0];
     }
 
+    /** Every movement, with a button held or without: the game calls this once for each, and {@link #mouseDragged} after it for the same one. */
     @Override
     public void mouseMoved(double x, double y) {
         if (legacy != null) guard(() -> legacy.mcc$mouseMoved((int) x, (int) y));
@@ -333,7 +334,6 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
     @Override
     public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
         syncSlots();
-        if (legacy != null) guard(() -> legacy.mcc$mouseDragged((int) x, (int) y));
         return super.mouseDragged(x, y, button, dx, dy);
     }
 
