@@ -110,12 +110,12 @@ class LegacyScreenKeys1710Test {
             }
         };
         type(new LegacyScreen(screen));
-        assertEquals("5,/<x", field.getText());
-        assertEquals(List.of("76 5", "51 ,", "181 /", "167 <", "45 x"), calls);
+        assertEquals("5,/<b", field.getText());
+        assertEquals(List.of("76 5", "51 ,", "181 /", "167 <", "48 b"), calls);
     }
 
     private static void type(net.minecraft.client.gui.screens.Screen host) {
-        Object[] typed = {GLFW.GLFW_KEY_KP_5, '5', GLFW.GLFW_KEY_COMMA, ',', GLFW.GLFW_KEY_KP_DIVIDE, '/', GLFW.GLFW_KEY_WORLD_1, '<', GLFW.GLFW_KEY_X, 'x'};
+        Object[] typed = {GLFW.GLFW_KEY_KP_5, '5', GLFW.GLFW_KEY_COMMA, ',', GLFW.GLFW_KEY_KP_DIVIDE, '/', GLFW.GLFW_KEY_WORLD_1, '<', GLFW.GLFW_KEY_B, 'b'};
         for (int i = 0; i < typed.length; i += 2) {
             host.keyPressed((Integer) typed[i], 0, 0);
             host.charTyped((Character) typed[i + 1], 0);
@@ -137,7 +137,7 @@ class LegacyScreenKeys1710Test {
         Allocated.set(container, LegacyContainerScreen.class, "customKeys", true);
         Allocated.set(container, LegacyContainerScreen.class, "keyPairing", new LegacyKeyPairing());
         type(container);
-        assertEquals(List.of("76 5", "51 ,", "181 /", "167 <", "45 x"), calls);
+        assertEquals(List.of("76 5", "51 ,", "181 /", "167 <", "48 b"), calls);
         calls.clear();
         var hosted = Allocated.of(LegacyHostedScreen.class);
         Allocated.set(hosted, LegacyHostedScreen.class, "legacy", gui);
@@ -145,7 +145,7 @@ class LegacyScreenKeys1710Test {
         type(hosted);
         hosted.keyPressed(GLFW.GLFW_KEY_KP_ENTER, 0, 0);
         hosted.keyPressed(GLFW.GLFW_KEY_RIGHT_ALT, 0, 0);
-        assertEquals(List.of("76 5", "51 ,", "181 /", "167 <", "45 x", "156 \r", "184 \0"), calls);
+        assertEquals(List.of("76 5", "51 ,", "181 /", "167 <", "48 b", "156 \r", "184 \0"), calls);
     }
 
     /** A focused field keeps Backspace from the container's own keys, now that it comes with its character. */
