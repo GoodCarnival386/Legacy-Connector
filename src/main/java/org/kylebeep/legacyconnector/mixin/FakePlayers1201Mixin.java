@@ -23,13 +23,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** An old mod's fake player sits down and opens menus as a player does ({@link FakePlayers1201}); NeoForge's own refusals stay for all others. */
 @Mixin(FakePlayer.class)
-public abstract class FakePlayerSeats1201Mixin extends ServerPlayer implements FakePlayers1201.Seated {
+public abstract class FakePlayers1201Mixin extends ServerPlayer implements FakePlayers1201.Seated {
     @Unique
     private boolean legacyconnector$ofOldMod;
     @Unique
     private boolean legacyconnector$opensMenus;
 
-    private FakePlayerSeats1201Mixin(MinecraftServer server, ServerLevel level, GameProfile profile, ClientInformation information) {
+    private FakePlayers1201Mixin(MinecraftServer server, ServerLevel level, GameProfile profile, ClientInformation information) {
         super(server, level, profile, information);
     }
 
