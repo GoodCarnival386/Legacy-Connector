@@ -1468,7 +1468,7 @@ public final class EventBridge1710 {
             if (first) {
                 var pre = new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Pre(legacy, renderer, partial, x, y, z);
                 boolean refused = forge().post(pre);
-                org.kylebeep.legacyconnector.v1_7_10.client.HiddenSpecials.told(refused, pre.renderHelmet, pre.renderCape, pre.renderItem);
+                org.kylebeep.legacyconnector.v1_7_10.client.HiddenSpecials.told(player, refused, pre.renderHelmet, pre.renderCape, pre.renderItem);
                 return;
             }
             if (org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.active()) {
