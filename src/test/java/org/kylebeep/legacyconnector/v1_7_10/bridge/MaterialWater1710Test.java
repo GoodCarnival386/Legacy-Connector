@@ -42,7 +42,8 @@ class MaterialWater1710Test {
         @Override
         public void velocityToAddToEntity(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z,
                 legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, legacyconnector.v1_7_10.net.minecraft.util.Vec3 vec) {
-            vec.xCoord += 5;
+            if (x == AT.getX()) vec.xCoord += 5;
+            else vec.zCoord += 5;
         }
     }
 
@@ -132,6 +133,31 @@ class MaterialWater1710Test {
         return MaterialWater1710.eyesIn(entity);
     }
 
+    /** World.handleMaterialAcceleration added up what every cell gives and took 0.014 of the sum's direction. */
+    @Test
+    void theFlowOfEveryCellCounts() throws ReflectiveOperationException {
+        var level = level(water);
+        level.put(AT.east(), water);
+        var item = new net.minecraft.world.entity.item.ItemEntity(EntityType.ITEM, level);
+        item.setPos(4, 70.5, 5.5);
+        item.setDeltaMovement(Vec3.ZERO);
+        MaterialWater1710.depth(item, true);
+        assertEquals(0.014 / Math.sqrt(2), item.getDeltaMovement().x, 1e-6);
+        assertEquals(0.014 / Math.sqrt(2), item.getDeltaMovement().z, 1e-6);
+    }
+
+    /** Their own handleWaterMovement only pushed: neither splash nor fire nor fall, and no breath to lose. */
+    @Test
+    void itemsAndOrbsAreOnlyPushed() throws ReflectiveOperationException {
+        var level = level(water);
+        for (Entity e : new Entity[] {new net.minecraft.world.entity.item.ItemEntity(EntityType.ITEM, level),
+                new net.minecraft.world.entity.ExperienceOrb(EntityType.EXPERIENCE_ORB, level)}) {
+            assertTrue(MaterialWater1710.onlyPushed(e));
+            assertFalse(eyesAt(70.5, e));
+        }
+        assertFalse(MaterialWater1710.onlyPushed(new Pig(EntityType.PIG, level)));
+    }
+
     /** 0.8 of the motion and a fall of 0.02, after a move by all of it. */
     @Test
     void aLivingThingHasTheOldMotion() throws ReflectiveOperationException {
@@ -197,8 +223,6 @@ class MaterialWater1710Test {
     void theGameStillAsksWhereTheMixinsAnswer() throws Exception {
         String e = "net/minecraft/world/entity/", hook = "world/entity/projectile/FishingHook", state = "net/minecraft/world/level/block/state/BlockState";
         for (String m : new String[] {"updateFluidHeightAndDoFluidPushing", "updateFluidOnEyes", "updateSwimming"}) assertEquals(void.class, Entity.class.getDeclaredMethod(m).getReturnType());
-        assertEquals(1, calls("world/entity/item/ItemEntity", "tick", e + "item/ItemEntity.isInWater", "()Z"));
-        assertEquals(1, calls("world/entity/ExperienceOrb", "tick", e + "ExperienceOrb.isEyeInFluid", ""));
         assertEquals(1, calls("world/entity/projectile/AbstractArrow", "tick", e + "projectile/AbstractArrow.getWaterInertia", "()F"));
         assertEquals(1, calls(hook, "tick", "net/minecraft/world/level/Level.getFluidState", ""));
         // hooked, the brake, the pull of a fish, the fall, stopped, the drag

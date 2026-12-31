@@ -40,6 +40,7 @@ public abstract class EntityModsWater1710Mixin implements ModsWater {
         double deep = MaterialWater1710.depth(self, now != legacyconnector$carriedAt);
         if (deep <= 0.0D) return;
         legacyconnector$carriedAt = now;
+        if (MaterialWater1710.onlyPushed(self)) return;
         double games = forgeFluidTypeHeight.getDouble(water);
         legacyconnector$onlyModsWater = games <= 0.0D;
         forgeFluidTypeHeight.put(water, Math.max(games, deep));

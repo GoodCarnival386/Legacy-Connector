@@ -65,6 +65,11 @@ public final class MaterialWater1710 {
         }
     }
 
+    /** Items and orbs had a {@code handleWaterMovement} of their own: the flow took them along, and that was all water did to them. */
+    public static boolean onlyPushed(Entity entity) {
+        return entity instanceof net.minecraft.world.entity.item.ItemEntity || entity instanceof net.minecraft.world.entity.ExperienceOrb;
+    }
+
     /**
      * How deep the entity stands in a mod's water, 0 when it is in none; {@code carry}: the water also pushes it along by its flow. Primed TNT, falling
      * blocks and carts never looked (their update does not go through {@code Entity.onUpdate}).
@@ -75,7 +80,7 @@ public final class MaterialWater1710 {
                 || entity instanceof net.minecraft.world.entity.vehicle.AbstractMinecart || entity.touchingUnloadedChunk()) return 0.0D;
         AABB box = entity.getBoundingBox();
         // items and orbs looked in their whole box; one lower than 0.8 turns inside out for the others, and is out of the water at some heights
-        boolean whole = entity instanceof net.minecraft.world.entity.item.ItemEntity || entity instanceof net.minecraft.world.entity.ExperienceOrb;
+        boolean whole = onlyPushed(entity);
         double side = whole ? 0.0D : 0.001D, ends = whole ? 0.0D : INSET;
         int x1 = Mth.floor(box.minX + side), x2 = Mth.floor(box.maxX - side + 1.0D), y1 = Mth.floor(box.minY + ends), y2 = Mth.floor(box.maxY - ends + 1.0D);
         int z1 = Mth.floor(box.minZ + side), z2 = Mth.floor(box.maxZ - side + 1.0D);
@@ -113,7 +118,7 @@ public final class MaterialWater1710 {
 
     /** {@code isInsideOfMaterial}: the eyes are in a mod's water, below its surface (a gas hangs from the top of its block). */
     public static boolean eyesIn(Entity entity) {
-        if (!any) return false;
+        if (!any || onlyPushed(entity)) return false;
         double eyes = entity.getEyeY();
         BlockPos at = BlockPos.containing(entity.getX(), eyes, entity.getZ());
         if (!entity.level().hasChunkAt(at)) return false;

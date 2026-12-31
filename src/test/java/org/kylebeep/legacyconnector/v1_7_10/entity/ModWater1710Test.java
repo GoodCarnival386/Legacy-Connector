@@ -243,4 +243,14 @@ class ModWater1710Test {
         level.getBlockState(AT).entityInside(level, AT, dart.mcc$entity);
         moves(0.1, -0.2, 0.3, dart);
     }
+
+    /** The same method in the game's water, which the modern game would let it splash in and put its fire out. */
+    @Test
+    void anItemIsOnlyPushedByTheGamesWater() throws ReflectiveOperationException {
+        var loot = hosted(Drifters1710.Loot.class, LegacyItemHost.class, new ItemHost(level(Blocks.WATER.defaultBlockState())));
+        loot.mcc$entity.baseTick();
+        assertFalse(loot.isInWater());
+        assertEquals(6, loot.mcc$entity.fallDistance);
+        assertTrue(loot.mcc$entity.getRemainingFireTicks() > 0);
+    }
 }
