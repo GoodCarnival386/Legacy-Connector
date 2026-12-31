@@ -107,6 +107,10 @@ class CoremodHookIndexTest {
         // the head of the method is another place (CoremodSitesEdits.Client.PLAYER_STEP): it takes what is really there, not these by their earlier key
         index.add(line(tick + "#after:aload 0", "mod/d/Hooks", "step", "(Lnet/minecraft/client/entity/EntityPlayerSP;)V", ""));
         assertEquals(List.of("step"), new Place(index, CoremodHookIndex.heads(tick, "aload 0")).calls());
+        // also when no other place takes them
+        CoremodHookIndex alone = new CoremodHookIndex();
+        lines.forEach(alone::add);
+        assertEquals(List.of(), new Place(alone, CoremodHookIndex.heads(tick, "aload 0")).calls());
         // by the earlier key alone the third hook had no place
         CoremodHookIndex before = new CoremodHookIndex();
         lines.forEach(before::add);

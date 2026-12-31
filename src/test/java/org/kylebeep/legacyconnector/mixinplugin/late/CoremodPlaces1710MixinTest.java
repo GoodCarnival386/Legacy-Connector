@@ -21,7 +21,7 @@ import org.objectweb.asm.tree.MethodNode;
 
 /** The mixins behind the 1.7.10 coremod places at whole methods, put on the game's classes by the real Mixin: each only when a coremod's list names its method. */
 class CoremodPlaces1710MixinTest {
-    /** Mixin, target class, target method, handler, a key of the hook list that asks for it. */
+    /** Mixin, target class, target method, the handler it calls (none: the mixin adds the method), a key of the hook list that asks for it. */
     private static final String[][] ROWS = {
         {"PlayerDataHook1710Mixin", "net.minecraft.world.entity.player.Player", "addAdditionalSaveData", "coremodWrite", "net/minecraft/entity/player/EntityPlayer.func_70014_b(Lnet/minecraft/nbt/NBTTagCompound;)V#head"},
         {"PlayerDataHook1710Mixin", "net.minecraft.world.entity.player.Player", "readAdditionalSaveData", "coremodRead", "net/minecraft/entity/player/EntityPlayer.func_70037_a(Lnet/minecraft/nbt/NBTTagCompound;)V#head"},
@@ -38,6 +38,9 @@ class CoremodPlaces1710MixinTest {
         {"LiquidMixHook1710Mixin", "net.minecraft.world.level.block.LiquidBlock", "onPlace", "coremodMix", "net/minecraft/block/BlockLiquid.func_149805_n(Lnet/minecraft/world/World;III)V#head"},
         {"LiquidMixHook1710Mixin", "net.minecraft.world.level.block.LiquidBlock", "neighborChanged", "coremodMix", ""},
         {"LocalPlayerStepHook1710Mixin", "net.minecraft.client.player.LocalPlayer", "aiStep", "coremodStep", "net/minecraft/client/entity/EntityPlayerSP.func_70636_d()V#after:aload 0"},
+        {"ParticleAddedHookMixin", "net.minecraft.client.particle.ParticleEngine", "add", "coremodAdded", "net/minecraft/client/particle/EffectRenderer.func_78873_a(Lnet/minecraft/client/particle/EntityFX;)V#head"},
+        {"ParticleFieldsAccess", "net.minecraft.client.particle.Particle", "legacyconnector$gravity", "", ""},
+        {"ParticleSizeAccess", "net.minecraft.client.particle.SingleQuadParticle", "legacyconnector$size", "", ""},
     };
 
     @Test
@@ -89,7 +92,8 @@ class CoremodPlaces1710MixinTest {
         for (String[] row : ROWS) {
             ClassNode c = new ClassNode();
             new ClassReader(Files.readAllBytes(dir.resolve(simple(row[1])))).accept(c, 0);
-            if (!calls(c, row[2], "$legacyconnector$" + row[3])) out.add(row[1] + "." + row[2] + " " + row[3]);
+            boolean there = row[3].isEmpty() ? c.methods.stream().anyMatch(m -> m.name.equals(row[2])) : calls(c, row[2], "$legacyconnector$" + row[3]);
+            if (!there) out.add(row[1] + "." + row[2] + " " + row[3]);
         }
         return out;
     }

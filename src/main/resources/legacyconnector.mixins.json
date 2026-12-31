@@ -921,7 +921,7 @@
     "ClientPacketListenerLateRemovalMixin",
     "ClientPacketListenerEntityStatesMixin",
     "LocalPlayerRespawnHook1710Mixin",
-    "LocalPlayerStepHook1710Mixin",
+    "LocalPlayerStepHook1710Mixin", "ParticleAddedHookMixin", "ParticleFieldsAccess", "ParticleSizeAccess",
     "LocalPlayerArrivalMixin",
     "OwnBoatKeys1122Mixin",
     "GameRendererHookModern1122Mixin",

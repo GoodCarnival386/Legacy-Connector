@@ -134,6 +134,12 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         {"EntityTrackedHook1710Mixin", "net/minecraft/entity/EntityTracker.func_72786_a("},
         {"LiquidMixHook1710Mixin", "net/minecraft/block/BlockLiquid.func_149805_n("},
         {"LocalPlayerStepHook1710Mixin", "net/minecraft/client/entity/EntityPlayerSP.func_70636_d("},
+        {"ParticleAddedHookMixin", "net/minecraft/client/particle/EffectRenderer.func_78873_a("},
+        {"ParticleAddedHookMixin", "net/minecraft/client/particle/ParticleManager.func_78873_a("},
+        {"ParticleFieldsAccess", "net/minecraft/client/particle/EffectRenderer.func_78873_a("},
+        {"ParticleFieldsAccess", "net/minecraft/client/particle/ParticleManager.func_78873_a("},
+        {"ParticleSizeAccess", "net/minecraft/client/particle/EffectRenderer.func_78873_a("},
+        {"ParticleSizeAccess", "net/minecraft/client/particle/ParticleManager.func_78873_a("},
     };
 
     /** The ids of the translated Forge mods ({@code Flags.FORGE1201_MODS}; a plain property for the same reason as the next one). */

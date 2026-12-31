@@ -187,6 +187,10 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      `EntityPlayerSP.onLivingUpdate`. The mixins behind them apply only when a coremod hooks the method (`LegacyMixinPlugin.ONLY_WITH_HOOK`); the shim's own
      methods, which mods call and extend, ask the same places. The game draws its entities and its own geometry whatever a hook of the two drawing methods
      answers, and slab models keep their shape: only the outline and the collision box follow the bounds.
+   - The head of `EffectRenderer.addEffect` / `ParticleManager.addEffect` (`PARTICLE`, `PARTICLE_1122`) is asked for a mod's own particles by the shim and for the
+     game's by `ParticleEngine.add` (`ParticleAddedHookMixin`, only with such a hook). A hook that takes the particle gets a view of the base class (`EntityFX`,
+     `Particle`) with place, motion, colour, size and age, and what it changes is given to the game's particle (`GameParticles`); the old class of the kind
+     (`EntityDiggingFX`, ...) is not told apart. A hook in `FoodStats.addStats` gets the object the method was called on.
    - 1.7.10 classes of FML's own (`CoremodHookScan.FORGE_CLASSES`): `FMLClientHandler.getGuiFactoryFor` (`GUI_FACTORY`: the config screen of a mod in
      NeoForge's list) and `GuiModList.initGui` (`MOD_LIST`: buttons a hook adds appear on NeoForge's list).
    - A static field of the mod's that a transformer reads in place of a constant is listed under `const:<value>` with the field's type in the descriptor
