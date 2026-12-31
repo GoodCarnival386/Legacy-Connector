@@ -103,8 +103,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
         GameProfile who = profile != null ? profile : new GameProfile(java.util.UUID.randomUUID(), "[Legacy]");
         try {
             Player stand = null;
-            if (level instanceof net.minecraft.server.level.ServerLevel sl) stand = this instanceof EntityPlayerMP
-                    ? org.kylebeep.legacyconnector.core.LegacyFakePlayers.own(sl, who) : org.kylebeep.legacyconnector.core.LegacyFakePlayers.get(sl, who);
+            if (level instanceof net.minecraft.server.level.ServerLevel sl) stand = org.kylebeep.legacyconnector.core.LegacyFakePlayers.own(sl, who);
             else if (level.isClientSide) stand = org.kylebeep.legacyconnector.v1_12_2.client.Players1122.remote(level, who);
             if (stand != null) org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.bind(this, stand);
         } catch (RuntimeException | LinkageError e) {

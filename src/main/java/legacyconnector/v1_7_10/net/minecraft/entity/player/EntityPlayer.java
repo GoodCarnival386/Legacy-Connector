@@ -147,7 +147,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         // a coremod's class swap constructs a mod subclass of the player class as the view of the game's own player
         if (org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.takeViewBinding() instanceof Player bound) return bound;
         if (world != null && world.mcc$fullLevel() instanceof net.minecraft.server.level.ServerLevel s) {
-            return org.kylebeep.legacyconnector.core.LegacyFakePlayers.get(s, profile);
+            return org.kylebeep.legacyconnector.core.LegacyFakePlayers.own(s, profile); // the shared one is Forge's fake player, whose view is a FakePlayer
         }
         // A client level has no fake players: use the integrated server's overworld when there is one.
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
