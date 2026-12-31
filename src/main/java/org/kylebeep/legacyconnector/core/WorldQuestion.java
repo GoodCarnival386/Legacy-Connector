@@ -161,6 +161,8 @@ public final class WorldQuestion {
 
     /** The world stays closed: what was read from it must not reach the next one. */
     public static void closed() {
+        backedUp = null; // a backup of that world is none of the next one's
+        org.kylebeep.legacyconnector.core.original.OriginalIds.forget();
         MissingContent.onServerStopped();
         org.kylebeep.legacyconnector.core.numbers.SavedNumbers.onServerStopped();
     }
