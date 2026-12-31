@@ -1045,6 +1045,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             List<LegacyJar> loading = legacy.stream()
                     .filter(j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null).toList();
             transformer.accessTransformers(org.kylebeep.legacyconnector.loader.transform.LegacyAccessTransformers.of(loading));
+            transformer.annotationMixins(loading);
             // a ModLoader build of a bridged library that is loaded: the mods of its version link to it, not to the bridge's later API
             LegacyVersion.setHostedRoots(LibraryBridges.hostedRoots(loading, bridges));
             // The runtime wires the Forge 1.20.1 facades (events, capabilities, networking) for translated
