@@ -231,6 +231,7 @@
     "AttributeInstanceSaveMixin",
     "AttributeInstanceUncappedMixin",
     "GameDataRegisterGuardMixin",
+    "BucketItemDeferredFluidMixin",
     "LiquidBlockDeferredFluidMixin",
     "RegisterEventSideBySideMixin",
     "RegisterEventStandInMixin",
