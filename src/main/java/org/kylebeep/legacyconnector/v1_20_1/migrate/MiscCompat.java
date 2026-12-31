@@ -128,7 +128,12 @@ public final class MiscCompat {
             if (gone && stat != null && ((ServerPlayer) entity).getStats().getValue(stat) == before) ((ServerPlayer) entity).awardStat(stat);
         };
         stack.hurtAndBreak(amount, level, (LivingEntity) entity, (Consumer<Item>) (Consumer<?>) broken);
-        if (broke[0] && !stack.isEmpty() && stack.isDamageableItem()) stack.setDamageValue(0);
+        leftWhole(stack, broke[0]);
+    }
+
+    /** What is left of a stack after one of it broke is whole; a stack that was spared at its last point stays as worn as it is. */
+    static void leftWhole(ItemStack stack, boolean broke) {
+        if (broke && !stack.isEmpty() && stack.isDamageableItem()) stack.setDamageValue(0);
     }
 
     /** {@code Player.broadcastBreakEvent(InteractionHand)}: the break animation of the stack in that hand. */

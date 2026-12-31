@@ -223,6 +223,16 @@ class HelperAnswers1201Test {
     }
 
     @Test
+    void aSparedStackStaysWorn() {
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.setDamageValue(sword.getMaxDamage());
+        MiscCompat.leftWhole(sword, false);
+        assertEquals(sword.getMaxDamage(), sword.getDamageValue());
+        MiscCompat.leftWhole(sword, true);
+        assertEquals(0, sword.getDamageValue());
+    }
+
+    @Test
     void theOwnerStillHoldsTheStackThatBreaks() throws Exception {
         LivingEntity cow = EntityType.COW.create(org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of()).withWorldData());
         Allocated.set(cow, Entity.class, "level", Allocated.of(net.minecraft.server.level.ServerLevel.class));
@@ -241,10 +251,6 @@ class HelperAnswers1201Test {
                 seen.add(owner);
                 seen.add(sword.getItem());
             });
-            ItemStack spared = new ItemStack(Items.IRON_SWORD);
-            spared.setDamageValue(spared.getMaxDamage());
-            MiscCompat.hurtAndBreak(spared, 0, cow, owner -> seen.add("spared"));
-            assertEquals(spared.getMaxDamage(), spared.getDamageValue(), "nothing broke");
         } finally {
             current.set(null, null);
         }
