@@ -12,9 +12,11 @@ import org.kylebeep.legacyconnector.mixinplugin.CoremodHook;
 /**
  * Coremod hook site (generic, {@code CoremodSites.ENCHANTABILITY}): 1.7.10 coremods pass the item's enchantability through a hook where the enchanting table
  * works out its levels. A no-op without such a hook.
+ * Priority above the default: legacy mods overwrite {@code selectEnchantment} at the default priority, and Mixin refuses a hook in such a body from a mixin
+ * that is not above it (tools/dev/check_layer_priority.py).
  */
 @CoremodHook
-@Mixin(EnchantmentHelper.class)
+@Mixin(value = EnchantmentHelper.class, priority = 1100)
 public abstract class EnchantmentHelperHookMixin {
     @ModifyExpressionValue(method = "getEnchantmentCost", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;getEnchantmentValue()I"),
             require = 0)
