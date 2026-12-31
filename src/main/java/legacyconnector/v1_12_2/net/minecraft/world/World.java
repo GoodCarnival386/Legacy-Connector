@@ -1761,6 +1761,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean isBlockNormalCube(BlockPos pos, boolean _default) {
+        if (mcc$ownChunks != null) {
+            if (isOutsideBuildHeight(pos)) return false;
+            Chunk own = mcc$ownChunks.getLoadedChunk(pos.getX() >> 4, pos.getZ() >> 4);
+            if (own == null || own.isEmpty()) return _default;
+            IBlockState there = getBlockState(pos);
+            return there.getBlock().isNormalCube(there, this, pos);
+        }
         int under = mcc$underWorld(pos);
         if (under != 0) return under == 1;
         var p = modern(pos);
@@ -2412,7 +2419,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public float getLightBrightness(BlockPos pos) {
-        return mcc$full() == null ? 1.0F : mcc$full().getLightLevelDependentMagicValue(modern(pos));
+        if (mcc$full() == null) return mcc$get$provider(this).getLightBrightnessTable()[getLightFromNeighbors(pos)]; // a mod's own world may answer the light itself
+        return mcc$full().getLightLevelDependentMagicValue(modern(pos));
     }
 
     public int getBlockLightOpacity(BlockPos pos) {

@@ -2233,6 +2233,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (under != 0) return under == 1;
         BlockPos p = pos(x, y, z);
         var land = mcc$land(p);
+        if (land == null && mcc$ownChunks != null) { // a world of a mod's own
+            var chunk = mcc$ownChunks.provideChunk(x >> 4, z >> 4);
+            return chunk != null && !chunk.isEmpty() ? getBlock(x, y, z).isNormalCube(this, x, y, z) : def;
+        }
         return land == null ? def : org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.normalCube(land, p, land.getBlockState(p));
     }
 

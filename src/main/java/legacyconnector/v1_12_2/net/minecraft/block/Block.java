@@ -994,17 +994,24 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     /** Drops a stack as an item entity with 1.12's random offset in the block. */
     public static void spawnAsEntity(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
         if (world == null || world.isRemote || stack == null || stack.isEmpty()) return;
+        if (!world.getGameRules().getBoolean("doTileDrops") || legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$restoringBlockSnapshots(world)) return;
         if (captureDrops.get()) {
             capturedDrops.get().add(stack);
             return;
         }
         var level = world.mcc$levelObject(); // only to construct the entity: drops happen during generation too
-        if (!(level instanceof net.minecraft.server.level.ServerLevel)) return;
+        if (level != null && !(level instanceof net.minecraft.server.level.ServerLevel)) return;
         // the legacy world's own random, as 1.12 (worldIn.rand): drops happen during generation too, and the level's random throws when a
         // generation thread and the server thread draw from it together
         double dx = world.rand.nextFloat() * 0.5F + 0.25D;
         double dy = world.rand.nextFloat() * 0.5F + 0.25D;
         double dz = world.rand.nextFloat() * 0.5F + 0.25D;
+        if (level == null) { // a world of a mod's own
+            var item = new legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem(world, pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz, stack);
+            item.setDefaultPickupDelay();
+            world.spawnEntity(item);
+            return;
+        }
         var entity = org.kylebeep.legacyconnector.core.worldgen.GenerationSafe.itemEntity(level, pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz,
                 org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.dropped(stack));
         entity.setDefaultPickUpDelay();

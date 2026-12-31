@@ -99,7 +99,13 @@ public abstract class EntityPlayer extends EntityLivingBase {
     private void mcc$standIn(World world, GameProfile profile) {
         if (mcc$entity instanceof Player) return;
         var level = world == null ? null : world.mcc$level();
-        if (level == null) return;
+        if (level == null) { // a world of a mod's own: the player lives in the old fields alone, where 1.12.2 put it
+            mcc$profile = profile;
+            if (world == null) return;
+            var spawn = world.getSpawnPoint();
+            setLocationAndAngles(spawn.getX() + 0.5D, spawn.getY() + 1, spawn.getZ() + 0.5D, 0.0F, 0.0F);
+            return;
+        }
         GameProfile who = profile != null ? profile : new GameProfile(java.util.UUID.randomUUID(), "[Legacy]");
         try {
             Player stand = null;
@@ -110,6 +116,9 @@ public abstract class EntityPlayer extends EntityLivingBase {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("No modern player for {}: {}", getClass().getName(), e.toString());
         }
     }
+
+    /** The name of a player in a world without a level of the game. */
+    private GameProfile mcc$profile;
 
     protected EntityPlayer(Player modern) {
         super(modern);
@@ -332,7 +341,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     // ------------------------------------------------------------------ identity and game mode
 
     public GameProfile getGameProfile() {
-        return mcc$player().getGameProfile();
+        return mcc$entity == null ? mcc$profile : mcc$player().getGameProfile();
     }
 
     public static UUID getUUID(GameProfile profile) {
@@ -346,7 +355,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     @Override
     public String getName() {
-        return mcc$player().getGameProfile().getName();
+        return getGameProfile().getName();
     }
 
     /** Whether the held item opens a locked container (an item renamed to the lock's code). */
@@ -377,12 +386,14 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public boolean isSpectator() {
+        if (mcc$entity == null) return false;
         try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$player(), org.kylebeep.legacyconnector.core.swap.SwapSlot.SPECTATOR)) {
             return mcc$player().isSpectator();
         }
     }
 
     public boolean isCreative() {
+        if (mcc$entity == null) return false;
         return mcc$player().isCreative();
     }
 
@@ -467,6 +478,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     @Override
     public float getEyeHeight() {
+        if (mcc$entity == null) return getDefaultEyeHeight();
         try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$player(), org.kylebeep.legacyconnector.core.swap.SwapSlot.EYE_HEIGHT)) {
             return mcc$player().getEyeHeight();
         }

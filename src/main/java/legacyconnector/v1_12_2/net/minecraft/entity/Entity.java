@@ -2252,7 +2252,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public float getBrightness() {
         World world = mcc$get$world(this);
-        if (mcc$entity == null || world == null) return 1.0F;
+        if (world == null) return 1.0F;
         int x = net.minecraft.util.Mth.floor(mcc$get$posX(this)), z = net.minecraft.util.Mth.floor(mcc$get$posZ(this));
         if (!world.isBlockLoaded(new BlockPos(x, 0, z))) return 0.0F;
         // at the eyes, by the dimension's curve (level 12 is 0.5)

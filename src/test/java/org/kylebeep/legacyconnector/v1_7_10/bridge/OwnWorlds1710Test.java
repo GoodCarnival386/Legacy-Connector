@@ -81,6 +81,15 @@ class OwnWorlds1710Test {
     }
 
     @Test
+    void aNormalCubeIsReadFromItsChunks() {
+        var world = new OwnWorld1710.Building();
+        world.setBlock(1, 5, 1, Blocks.stone, 0, 2);
+        world.setBlock(2, 5, 1, Blocks.glass, 0, 2);
+        assertTrue(world.isBlockNormalCubeDefault(1, 5, 1, false));
+        assertFalse(world.isBlockNormalCubeDefault(2, 5, 1, true));
+    }
+
+    @Test
     void aWorldWithoutAProviderIsEmptyAndRefuses() {
         for (World world : new World[] {new OwnWorld1710.Fake(), new OwnWorld1710.Broken()}) {
             assertSame(Blocks.air, world.getBlock(0, 64, 0));

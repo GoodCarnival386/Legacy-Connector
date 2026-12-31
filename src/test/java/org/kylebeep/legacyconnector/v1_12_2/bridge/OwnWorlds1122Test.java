@@ -76,6 +76,84 @@ class OwnWorlds1122Test {
         assertInstanceOf(OwnWorld1122.Chunks.class, World.mcc$get$chunkProvider(world));
     }
 
+    /** World.isBlockNormalCube: no chunk there, and the caller's own answer holds; above and below the world nothing is. */
+    @Test
+    void aNormalCubeIsReadFromItsChunks() {
+        var world = new OwnWorld1122.Building();
+        world.setBlockState(new BlockPos(1, 5, 1), Blocks.STONE.getDefaultState(), 2);
+        world.setBlockState(new BlockPos(2, 5, 1), Blocks.GLASS.getDefaultState(), 2);
+        assertTrue(world.isBlockNormalCube(new BlockPos(1, 5, 1), false));
+        assertFalse(world.isBlockNormalCube(new BlockPos(2, 5, 1), true));
+        assertFalse(world.isBlockNormalCube(new BlockPos(1, 6, 1), true));
+        assertTrue(world.isBlockNormalCube(new BlockPos(100, 5, 1), true));
+        assertFalse(world.isBlockNormalCube(new BlockPos(100, 5, 1), false));
+        assertFalse(world.isBlockNormalCube(new BlockPos(1, 256, 1), true));
+    }
+
+    /** World.getLightBrightness: the provider's table at the light the world itself answers. */
+    @Test
+    void theBrightnessFollowsTheWorldsOwnLight() {
+        var world = new World(null, null, new legacyconnector.v1_12_2.net.minecraft.world.WorldProviderSurface(), null, false) {
+            @Override
+            public int getLightFromNeighbors(BlockPos pos) {
+                return pos.getX();
+            }
+        };
+        var table = World.mcc$get$provider(world).getLightBrightnessTable();
+        assertEquals(table[15], world.getLightBrightness(new BlockPos(15, 5, 0)));
+        assertEquals(table[4], world.getLightBrightness(new BlockPos(4, 5, 0)));
+        assertTrue(table[4] < table[15]);
+    }
+
+    /** Block.spawnAsEntity put the item into whatever world it was given. */
+    @Test
+    void aDroppedItemIsGivenToTheWorld() {
+        var put = new java.util.ArrayList<legacyconnector.v1_12_2.net.minecraft.entity.Entity>();
+        var world = new World(null, null, new legacyconnector.v1_12_2.net.minecraft.world.WorldProviderSurface(), null, false) {
+            @Override
+            public boolean spawnEntity(legacyconnector.v1_12_2.net.minecraft.entity.Entity entity) {
+                return put.add(entity);
+            }
+        };
+        var stack = new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.APPLE, 3);
+        legacyconnector.v1_12_2.net.minecraft.block.Block.spawnAsEntity(world, new BlockPos(4, 60, 5), stack);
+        assertEquals(1, put.size());
+        var item = assertInstanceOf(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem.class, put.get(0));
+        assertEquals(3, item.getItem().getCount());
+        double x = legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$posX(item);
+        assertTrue(x >= 4.25 && x <= 4.75, "x " + x);
+    }
+
+    private static final class Dummy extends legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer {
+        Dummy(World world, com.mojang.authlib.GameProfile profile) {
+            super(world, profile);
+        }
+    }
+
+    /** A player made to be drawn in such a world: its name, its place over the spawn (EntityPlayer's constructor) and slots of its own. */
+    @Test
+    void aPlayerLivesInAWorldOfAMods() {
+        var world = new OwnWorld1122.Building();
+        var profile = new com.mojang.authlib.GameProfile(new java.util.UUID(1, 2), "Dummy");
+        var player = new Dummy(world, profile);
+        assertSame(profile, player.getGameProfile());
+        assertEquals("Dummy", player.getName());
+        assertFalse(player.isSpectator());
+        assertFalse(player.isCreative());
+        assertEquals(1.62F, player.getEyeHeight());
+        var spawn = world.getSpawnPoint();
+        assertEquals(spawn.getX() + 0.5, legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$posX(player));
+        assertEquals(spawn.getY() + 1.0, legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$posY(player));
+        var inventory = legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$inventory(player);
+        assertEquals(41, inventory.getSizeInventory());
+        assertTrue(inventory.isEmpty());
+        var apple = new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.APPLE);
+        inventory.setInventorySlotContents(38, apple);
+        assertSame(apple, inventory.getStackInSlot(38));
+        assertTrue(legacyconnector.v1_12_2.net.minecraft.util.EntitySelectors.NOT_SPECTATING.apply(player));
+        assertTrue(legacyconnector.v1_12_2.net.minecraft.util.EntitySelectors.CAN_AI_TARGET.apply(player));
+    }
+
     @Test
     void aWorldThatAnswersItsBlocksItselfIsAskedForAir() {
         var world = new OwnWorld1122.Fake();
