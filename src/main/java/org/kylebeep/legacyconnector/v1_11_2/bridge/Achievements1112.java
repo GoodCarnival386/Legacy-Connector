@@ -110,9 +110,7 @@ public final class Achievements1112 {
             return;
         }
         Achievements1710.record(player, a.statId);
-        if (vanilla().contains(a)) {
-            Achievements1710.awardStep(sp, a.statId);
-        } else if (!Achievements1710.award(sp, a.statId)) {
+        if (!(vanilla().contains(a) ? Achievements1710.awardStep(sp, a.statId) : Achievements1710.award(sp, a.statId))) {
             sp.sendSystemMessage(net.minecraft.network.chat.Component.translatableWithFallback("legacyconnector.chat.achievement",
                     "%s has just earned the achievement %s", sp.getDisplayName(), net.minecraft.network.chat.Component.literal(a.getStatName().getUnformattedText())));
         }

@@ -428,13 +428,18 @@ public final class Achievements1710 {
         }
     }
 
-    /** Legacy code gave one of the game's own achievements (a mod's beacon with a full pyramid): the player gets the advancement of that step. */
-    public static void awardStep(ServerPlayer sp, String statId) {
+    /**
+     * Legacy code gave one of the game's own achievements (a mod's beacon with a full pyramid): the player gets the advancement of that step, which
+     * announces it. False when no advancement was given. One that pays experience (Sniper Duel, Return to Sender, Adventuring Time) stays open: the
+     * achievement paid none, and the player still earns the advancement, with its experience, in the game itself.
+     */
+    public static boolean awardStep(ServerPlayer sp, String statId) {
         String modern = modernStep(statId);
         var server = sp.getServer();
         var holder = modern == null || server == null ? null : server.getAdvancements().get(ResourceLocation.withDefaultNamespace(modern));
-        if (holder == null) return;
+        if (holder == null || holder.value().rewards().experience() != 0) return false;
         for (String criterion : sp.getAdvancements().getOrStartProgress(holder).getRemainingCriteria()) sp.getAdvancements().award(holder, criterion);
+        return true;
     }
 
     /** Whether an advancement is one generated from a legacy achievement (not a tab root). */

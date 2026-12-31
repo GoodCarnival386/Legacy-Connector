@@ -65,13 +65,9 @@ class AchievementEvent1710Test {
         assertEquals(List.of(), Achievements1710.vanillaOf(ResourceLocation.fromNamespaceAndPath("testmod", "story/mine_diamond")));
     }
 
-    /** A full pyramid under a mod's beacon: an achievement the layer had no step for counted as earned from the start, so nobody could get it. */
-    @Test
-    void theFullBeaconIsNotEarnedAtTheStart() throws Exception {
+    /** A server player whose game knows this one advancement, and the 1.7.10 player of it. */
+    private static EntityPlayerMP playerWith(net.minecraft.advancements.AdvancementHolder step) throws Exception {
         var level = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of()).withServer();
-        var step = net.minecraft.advancements.Advancement.Builder.advancement()
-                .addCriterion("beacon", net.minecraft.advancements.CriteriaTriggers.IMPOSSIBLE.createCriterion(new net.minecraft.advancements.critereon.ImpossibleTrigger.TriggerInstance()))
-                .build(ResourceLocation.withDefaultNamespace("nether/create_full_beacon"));
         var game = new net.minecraft.server.ServerAdvancementManager(null);
         game.advancements = java.util.Map.of(step.id(), step);
         var data = Allocated.of(net.minecraft.server.ReloadableServerResources.class);
@@ -93,11 +89,43 @@ class AchievementEvent1710Test {
         Allocated.set(modern, ServerPlayer.class, "server", level.getServer());
         var player = Allocated.of(EntityPlayerMP.class);
         player.mcc$entity = modern;
+        return player;
+    }
 
+    private static net.minecraft.advancements.AdvancementHolder step(String path, int experience) {
+        return net.minecraft.advancements.Advancement.Builder.advancement()
+                .addCriterion("done", net.minecraft.advancements.CriteriaTriggers.IMPOSSIBLE.createCriterion(new net.minecraft.advancements.critereon.ImpossibleTrigger.TriggerInstance()))
+                .rewards(net.minecraft.advancements.AdvancementRewards.Builder.experience(experience))
+                .build(ResourceLocation.withDefaultNamespace(path));
+    }
+
+    /** A full pyramid under a mod's beacon: an achievement the layer had no step for counted as earned from the start, so nobody could get it. */
+    @Test
+    void theFullBeaconIsNotEarnedAtTheStart() throws Exception {
+        var step = step("nether/create_full_beacon", 0);
+        var player = playerWith(step);
         assertFalse(player.hasAchievementUnlocked(AchievementList.fullBeacon), "not earned at the start");
         player.triggerAchievement(AchievementList.fullBeacon);
         assertTrue(player.hasAchievementUnlocked(AchievementList.fullBeacon));
-        assertTrue(own.getOrStartProgress(step).isDone(), "the game's own advancement comes with it");
+        assertTrue(((ServerPlayer) player.mcc$entity).getAdvancements().getOrStartProgress(step).isDone(), "the game's own advancement comes with it");
+    }
+
+    /** Today's advancement pays experience, the old achievement did not: a mod that gives it gives the achievement alone, and the game's way still pays. */
+    @Test
+    void anAchievementAModGivesPaysNoExperience() throws Exception {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.start();
+        var step = step("nether/return_to_sender", 5);
+        var player = playerWith(step);
+        var modern = (ServerPlayer) player.mcc$entity;
+        // no connection: the chat line is not sent
+        Allocated.set(modern, ServerPlayer.class, "chatVisibility", net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
+        // its parent, the way to the Nether, has no advancement in this game and locks nothing
+        player.triggerAchievement(AchievementList.ghast);
+        assertTrue(player.hasAchievementUnlocked(AchievementList.ghast));
+        assertEquals(0, modern.totalExperience);
+        assertFalse(modern.getAdvancements().getOrStartProgress(step).isDone(), "still to be earned in the game");
+        modern.getAdvancements().award(step, "done");
+        assertEquals(5, modern.totalExperience);
     }
 
     /** The steps are looked up by name: a wrong one would count as an advancement a pack removed, and as earned from the start. */

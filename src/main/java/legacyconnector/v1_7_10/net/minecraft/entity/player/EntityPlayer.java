@@ -863,9 +863,9 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         if (mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) {
             // the generated advancement announces it (vanilla toast and chat line), for one of the game's own achievements the game's advancement.
             // Only an achievement without an advancement keeps 1.7.10's line, in chat.
-            if (org.kylebeep.legacyconnector.v1_7_10.bridge.Achievements1710.isVanilla(achievement)) {
-                org.kylebeep.legacyconnector.v1_7_10.bridge.Achievements1710.awardStep(sp, achievement.statId);
-            } else if (!org.kylebeep.legacyconnector.v1_7_10.bridge.Achievements1710.award(sp, achievement)) {
+            if (!(org.kylebeep.legacyconnector.v1_7_10.bridge.Achievements1710.isVanilla(achievement)
+                    ? org.kylebeep.legacyconnector.v1_7_10.bridge.Achievements1710.awardStep(sp, achievement.statId)
+                    : org.kylebeep.legacyconnector.v1_7_10.bridge.Achievements1710.award(sp, achievement))) {
                 sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("Achievement get! " + achievement.getStatName().getFormattedText()));
             }
         }
