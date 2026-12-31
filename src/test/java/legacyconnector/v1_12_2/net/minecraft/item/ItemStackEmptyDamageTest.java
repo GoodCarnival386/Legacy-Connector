@@ -17,6 +17,6 @@ class ItemStackEmptyDamageTest {
         stack.setCount(0);
         assertFalse(stack.isItemStackDamageable());
         stack.damageItem(1, null);
-        assertEquals(3, stack.itemDamage);
+        assertEquals(3, stack.mcc$rawDamage());
     }
 }
