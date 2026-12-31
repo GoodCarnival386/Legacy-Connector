@@ -174,7 +174,7 @@ public abstract class Container {
      * 1.12.2 kept the stack a round answered only when the slot still held that item, before the next round: a shift-click that moved everything at once
      * answers nothing. Up to 1.11.2 the first round's stack was the answer, whatever was left.
      */
-    static ItemStack mcc$shiftAnswer(ItemStack told, ItemStack answer, ItemStack left, boolean before112) {
+    public static ItemStack mcc$shiftAnswer(ItemStack told, ItemStack answer, ItemStack left, boolean before112) {
         if (before112) return told.isEmpty() ? answer.copy() : told;
         return ItemStack.areItemsEqual(left, answer) ? answer.copy() : told;
     }
