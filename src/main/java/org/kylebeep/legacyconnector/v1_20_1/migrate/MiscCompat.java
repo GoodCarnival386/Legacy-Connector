@@ -689,6 +689,7 @@ public final class MiscCompat {
             whole.remove("id");
             whole.remove("Count");
             whole.remove("count");
+            whole.remove(ItemStackNbt.WRITTEN);
             buf.writeNbt(whole.isEmpty() ? null : whole);
         }
         return buf;

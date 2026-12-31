@@ -904,7 +904,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private static final class TickableList extends ArrayList<TileEntity> {
         @Override
         public boolean add(TileEntity te) {
-            if (te != null) te.mcc$untickable = false;
+            if (te != null) {
+                // one of the game's own that was marked for removal has no ticker any more
+                if (te.mcc$untickable && te.mcc$unlisted) org.kylebeep.legacyconnector.v1_12_2.bridge.StoppedTiles1122.ticks(te);
+                te.mcc$untickable = false;
+            }
             return super.add(te);
         }
 
