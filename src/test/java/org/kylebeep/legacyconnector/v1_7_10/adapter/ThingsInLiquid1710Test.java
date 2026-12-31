@@ -209,4 +209,84 @@ class ThingsInLiquid1710Test {
             assertEquals(0.3 * 0.92 * 0.9, next.z, 1e-6);
         }
     }
+
+    /** A liquid that pulls down whatever touches it, block by block, as thick oil does. */
+    static final class Thick extends Pool {
+        Thick() {
+            super("thingsthick", Material.water);
+        }
+
+        @Override
+        public void onEntityCollidedWithBlock(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z,
+                legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+            Entity e = entity.mcc$entity;
+            Vec3 v = e.getDeltaMovement();
+            double down = Math.min(0, v.y);
+            e.setDeltaMovement(v.x, (down < -0.05 ? down * 0.05 : down) - 0.05, v.z);
+        }
+    }
+
+    /** The game's boat with what the mixin gives an entity. */
+    private static final class ThickBoat extends net.minecraft.world.entity.vehicle.Boat implements org.kylebeep.legacyconnector.core.LiquidLast {
+        private boolean telling;
+        private Runnable waiting;
+
+        ThickBoat(net.minecraft.world.level.Level level) {
+            super(EntityType.BOAT, level);
+        }
+
+        @Override
+        public boolean legacyconnector$telling() {
+            return telling;
+        }
+
+        @Override
+        public void legacyconnector$setTelling(boolean telling) {
+            this.telling = telling;
+        }
+
+        @Override
+        public Runnable legacyconnector$waiting() {
+            return waiting;
+        }
+
+        @Override
+        public void legacyconnector$setWaiting(Runnable motion) {
+            waiting = motion;
+        }
+    }
+
+    private static double pulled(double y) {
+        y = Math.min(0, y);
+        return (y < -0.05 ? y * 0.05 : y) - 0.05;
+    }
+
+    /** EntityBoat.onUpdate: moveEntity, in which all four cells pull, then 0.95 and the lift. The boat of today asks its blocks twice in a tick. */
+    @Test
+    void aThickLiquidPullsBeforeTheWaterLifts() throws ReflectiveOperationException {
+        var thick = hosted(new Thick());
+        var state = ((net.minecraft.world.level.block.Block) thick.mcc$modern).defaultBlockState();
+        var level = BlocksLevel.of(Map.of(AT, state, AT.east(), state, AT.south(), state, AT.south().east(), state)).withWorldData().withDamage().withServer();
+        var boat = new ThickBoat(level);
+        boat.setPos(4, 70.3, 6);
+        boat.setDeltaMovement(MOVES);
+        Runnable blocks = () -> {
+            for (var at : new BlockPos[] {AT, AT.south(), AT.east(), AT.south().east()}) level.getBlockState(at).entityInside(level, at, boat);
+        };
+        double y = pulled(pulled(pulled(pulled(MOVES.y)))) * 0.95 / 2 + 0.007 + 0.04;
+        org.kylebeep.legacyconnector.core.LiquidLast.tell(boat, blocks);
+        moves(0.1, y, 0.3, boat);
+        org.kylebeep.legacyconnector.core.LiquidLast.tell(boat, blocks);
+        moves(0.1, y, 0.3, boat);
+        assertTrue(boat.waiting == null && !boat.telling);
+    }
+
+    /** The game itself tells the blocks through {@code Entity.checkInsideBlocks}, which has to keep its name for the mixin. */
+    @Test
+    void theMixinIsListed() throws Exception {
+        try (var in = ThingsInLiquid1710Test.class.getResourceAsStream("/legacyconnector.mixins.json")) {
+            assertTrue(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).contains("\"EntityLiquidLastMixin\""));
+        }
+        assertEquals(void.class, Entity.class.getDeclaredMethod("checkInsideBlocks").getReturnType());
+    }
 }

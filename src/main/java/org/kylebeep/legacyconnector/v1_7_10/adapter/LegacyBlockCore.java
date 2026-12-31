@@ -1548,6 +1548,21 @@ public final class LegacyBlockCore {
         if (water && hosted) return;
         // only the cell the entity's position is in throws it up, and that need not be the first liquid cell it touches in this tick
         if (lava && !hosted) thrownUpByLava(entity, pos);
+        boolean boat = water && entity instanceof net.minecraft.world.entity.vehicle.Boat;
+        if (entity instanceof net.minecraft.world.entity.LivingEntity || boat || water && entity instanceof net.minecraft.world.entity.projectile.FishingHook) {
+            // these moved first, which let every block they touched act on them, and only then lost speed or were lifted
+            BlockPos at = pos.immutable();
+            net.minecraft.world.phys.Vec3 came = entity.getDeltaMovement();
+            if (org.kylebeep.legacyconnector.core.LiquidLast.waits(entity, () -> {
+                // the game's boat tells its blocks a second time in its tick, the old one did once: what they did to its motion now is taken back
+                if (boat && Long.valueOf(level.getGameTime()).equals(LIQUID_TICK.get(entity))) entity.setDeltaMovement(came);
+                else moveInLiquid(level, at, entity, water);
+            })) return;
+        }
+        moveInLiquid(level, pos, entity, water);
+    }
+
+    private void moveInLiquid(Level level, BlockPos pos, Entity entity, boolean water) {
         long now = level.getGameTime();
         Long last = LIQUID_TICK.put(entity, now);
         if (last != null && last == now) return;

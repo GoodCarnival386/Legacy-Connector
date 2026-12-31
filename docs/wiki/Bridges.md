@@ -788,7 +788,7 @@ whatever mod made it: drag 0.8 in water and 0.5 in lava, a fall of 0.02 per tick
 the block's own flow (`velocityToAddToEntity`, scaled 0.014 as `handleMaterialAcceleration` did), no fall damage, fire put out in water,
 fire and damage in lava. It runs once per entity per tick, skips flying players and water-material plants (those hold vanilla water already),
 and other liquid materials get no motion, as in 1.7.10. Of what is not alive, the game's arrows, thrown things and fireballs keep 0.8 of their motion in
-water, boats and fishing hooks float on it, and items and experience orbs are thrown up by lava. A mod's own entity that is not alive looks for a mod's water itself at the start of its tick
+water, boats and fishing hooks float on it, and items and experience orbs are thrown up by lava. What the liquid does to a living thing, a boat and a hook comes after all blocks they are in have acted on them, as in `moveEntity` (`LiquidLast`), so a thick oil that pulls things down does so at the old pace. A mod's own entity that is not alive looks for a mod's water itself at the start of its tick
 (`ModWater1710`, 1.7.10's `handleWaterMovement`), so `isInWater`, the splash, the fire and the drag of its own update are the old ones. Swimming poses and drowning are not emulated.
 
 With the eyes in a mod's own fluid the fog is the old game's: exponential, thick in the water material (thinner with Respiration or water breathing) and
