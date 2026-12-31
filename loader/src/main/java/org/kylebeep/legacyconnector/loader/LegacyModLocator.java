@@ -910,7 +910,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             org.kylebeep.legacyconnector.loader.compat.TinkersApiRelocation1122.apply(modsDir, legacy, LibraryBridges.seenModernIds());
             // a 1.12.2 mod a native mod of the same id replaces (experimental.nativeApiLibraries, on by default): its jar is that mod's API library
             NativeSuccessorApis1122.apply(modsDir, legacy, LibraryBridges.seenModernIds(), bridges);
-            List<SideBySide.Unit> crossVersionUnits = dropDuplicateMods(legacy, SideBySide.enabled(LibraryBridges.readConfig(modsDir)));
+            List<SideBySide.Unit> crossVersionUnits = dropDuplicateMods(legacy, SideBySide.enabled(LibraryBridges.readConfig(modsDir)), side());
             boolean tinkersReplaced = org.kylebeep.legacyconnector.loader.compat.TinkersReplaced1710.apply(legacy, LibraryBridges.seenModernIds());
             org.kylebeep.legacyconnector.loader.compat.NativeMaps1122.apply(legacy);
             List<SideBySide.Unit> apiUnits = SideBySide.enabled(LibraryBridges.readConfig(modsDir))
@@ -989,10 +989,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     }
                 }
             }
-            // b1.7.3 mods released as a client and a server build: the build for this side loads
-            LIBRARY_SKIPS.putAll(BetaJars.selectBuilds(legacy, side()));
-            // Minecraft 1.2.5 mods (opt-in) come the same way
-            LIBRARY_SKIPS.putAll(Mc125Builds.select(legacy, side()));
+            LIBRARY_SKIPS.putAll(otherSideBuilds(legacy, side()));
             org.kylebeep.legacyconnector.loader.transform.Notch125To147.registerSet(legacy.stream().filter(j -> !LIBRARY_SKIPS.containsKey(j)).toList());
             libraryNotes = libraries.notes();
             liteNotes = liteLoaderNotes(List.of(modsDir, modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
@@ -2745,12 +2742,14 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
      * isolated units (their packages are relocated per version by {@link org.kylebeep.legacyconnector.loader.transform.CrossVersionPackages}).
      * @return the units of the copies that run next to another version's copy (id isolation only)
      */
-    private static List<SideBySide.Unit> dropDuplicateMods(List<LegacyJar> legacy, boolean sideBySide) {
+    static List<SideBySide.Unit> dropDuplicateMods(List<LegacyJar> legacy, boolean sideBySide, String side) {
         DUPLICATE_SKIPS.clear();
         dropIdenticalJars(legacy);
         List<SideBySide.Unit> units = new ArrayList<>();
         Map<String, List<LegacyJar>> byId = new java.util.LinkedHashMap<>();
         for (LegacyJar j : legacy) for (LegacyModDecl m : j.mods) byId.computeIfAbsent(m.modernId(), k -> new ArrayList<>()).add(j);
+        // a build for the other side is no older or newer copy: otherSideBuilds leaves it out, and it must not win here
+        byId.replaceAll((id, jars) -> SideBuilds.forSide(jars, side));
         for (Map.Entry<String, List<LegacyJar>> e : byId.entrySet()) {
             List<LegacyJar> jars = e.getValue().stream().distinct().toList();
             if (jars.size() < 2) continue;
@@ -2797,6 +2796,21 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
         }
         return units;
+    }
+
+    /**
+     * Mods of b1.7.3 and 1.2.5 were released as a client and a server build: the builds left out because the one for this side loads, with the reason.
+     * After {@link #dropDuplicateMods}: a copy that lost there is no choice any more.
+     */
+    static Map<LegacyJar, String> otherSideBuilds(List<LegacyJar> jars, String side) {
+        List<LegacyJar> legacy = jars.stream().filter(j -> !DUPLICATE_SKIPS.containsKey(j)).toList();
+        Map<LegacyJar, String> out = new java.util.LinkedHashMap<>(BetaJars.selectBuilds(legacy, side));
+        out.putAll(Mc125Builds.select(legacy, side));
+        return out;
+    }
+
+    static boolean isDuplicate(LegacyJar jar) {
+        return DUPLICATE_SKIPS.containsKey(jar);
     }
 
     private static Set<String> modIds(LegacyJar jar) {
