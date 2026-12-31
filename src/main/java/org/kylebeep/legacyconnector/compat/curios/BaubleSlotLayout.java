@@ -16,10 +16,8 @@ import legacyconnector.v1_7_10.baubles.api.expanded.IBaubleExpanded;
 import legacyconnector.v1_7_10.baubles.common.BaublesConfig;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 
-/** Which Curios slot stands for which place of the Baubles inventory: the fixed ones and those mods asked for while they started. Uses no class of Curios. */
+/** Which Curios slot stands for which place of the Baubles inventory: those of Baubles and those mods asked for while they started. Uses no class of Curios. */
 public final class BaubleSlotLayout {
-    /** The Curios slots every player gets, by BaubleType ordinal. */
-    static final List<String> BASE = List.of("ring", "necklace", "belt", "curio", "head", "body", "charm");
     private static volatile BaubleSlotLayout current = new BaubleSlotLayout(List.of());
 
     /** The list this was made from; {@link BaubleExpandedSlots} puts another one in its place when something changes. */
@@ -55,7 +53,6 @@ public final class BaubleSlotLayout {
         return switch (kind) {
             case "unknown" -> ""; // a place nothing can be put into; no player has a Curios slot for it
             case "amulet" -> "necklace";
-            case "trinket" -> "curio";
             case "cape" -> "back";
             case "gauntlet" -> "hands";
             default -> {
@@ -85,11 +82,6 @@ public final class BaubleSlotLayout {
         return -1;
     }
 
-    /** The Curios slots the players get in any case: none where the pack lists its slots itself. */
-    static List<String> always() {
-        return BaubleExpandedSlots.mcc$listed() ? List.of() : BASE;
-    }
-
     /** How many slots of each Curios id the players need. */
     public Map<String, Integer> sizes() {
         return sizes;
@@ -110,7 +102,6 @@ public final class BaubleSlotLayout {
         }
         BaubleType type = bauble.getBaubleType(stack);
         if (type == null) return out;
-        if (!BaubleExpandedSlots.mcc$listed() && type != BaubleType.UNIVERSAL && type.ordinal() < BASE.size()) out.add(BASE.get(type.ordinal()));
         add(out, BaubleExpandedSlots.getTypeFromBaubleType(type));
         return out;
     }

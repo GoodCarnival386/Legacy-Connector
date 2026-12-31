@@ -37,8 +37,8 @@ import top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler;
  */
 public final class CuriosBaubles {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Curios");
-    /** Slots Curios has itself and gives nobody by default, besides {@link BaubleSlotLayout#BASE}. */
-    private static final Set<String> CURIOS_OWN = Set.of("back", "bracelet", "hands");
+    /** Slots Curios has itself, with one place each, and gives nobody by default. */
+    private static final Set<String> CURIOS_OWN = Set.of("back", "belt", "body", "bracelet", "charm", "curio", "hands", "head", "necklace", "ring");
 
     /** Server side: whom Curios' calls still have to reach. */
     private static final WornTold TOLD = new WornTold();
@@ -82,10 +82,9 @@ public final class CuriosBaubles {
             tag.add("values", values);
             put(out, "data/curios/tags/item/" + e.getKey() + ".json", tag);
         }
-        Set<String> ids = new LinkedHashSet<>(BaubleSlotLayout.always());
         BaubleSlotLayout.now().sizes().forEach((id, size) -> {
-            // Curios gives its own slots one place; Baubles had two ring slots, and mods ask for more and for kinds of their own
-            boolean known = !ids.add(id) || CURIOS_OWN.contains(id);
+            // Baubles had two ring slots, and mods ask for more and for kinds of their own
+            boolean known = CURIOS_OWN.contains(id);
             if (known && size == 1) return;
             SlotFiles.put(out, id, size, !known);
         });
@@ -94,7 +93,7 @@ public final class CuriosBaubles {
         ents.add("player");
         entities.add("entities", ents);
         JsonArray slots = new JsonArray();
-        ids.forEach(slots::add);
+        BaubleSlotLayout.now().sizes().keySet().forEach(slots::add);
         entities.add("slots", slots);
         put(out, "data/legacyconnector/curios/entities/legacy_baubles.json", entities);
     }

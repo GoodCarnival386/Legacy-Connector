@@ -16,8 +16,11 @@ import legacyconnector.v1_12_2.baubles.api.BaubleType;
 import legacyconnector.v1_12_2.baubles.api.IBauble;
 import legacyconnector.v1_12_2.baubles.api.cap.BaublesCapabilities;
 import legacyconnector.v1_12_2.baubles.api.cap.IBaublesItemHandler;
+import legacyconnector.v1_12_2.baubles.common.network.PacketHandler;
+import legacyconnector.v1_12_2.baubles.common.network.PacketWorn;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge;
@@ -195,6 +198,14 @@ public final class CuriosBaubles1122 {
         return place != null && place.get() == stack ? place.view() : Stacks1122.view(stack);
     }
 
+    /** Baubles' window called the bauble on the wearer's client as well. */
+    private static void tellWearer(SlotContext ctx, EntityLivingBase wearer, boolean on, ItemStack bauble) {
+        if (!PacketHandler.mcc$isOpen() || !(wearer instanceof EntityPlayerMP player)) return;
+        for (int i = 0; i < INV_ID.length; i++) {
+            if (INV_ID[i].equals(ctx.identifier()) && INV_INDEX[i] == ctx.index()) PacketHandler.INSTANCE.sendTo(new PacketWorn(i, on, bauble), player);
+        }
+    }
+
     /** A curio whose behaviour is looked up on each stack (a bauble is what the stack's capability says). */
     static final class BaubleCurio implements ICurioItem {
         static final BaubleCurio INSTANCE = new BaubleCurio();
@@ -218,7 +229,9 @@ public final class CuriosBaubles1122 {
             if (e == null || !TOLD.putOn(ctx.entity(), key(ctx.identifier(), ctx.index()), stack)) return;
             ItemStack s = worn(ctx, stack);
             IBauble b = baubleOf(s);
-            if (b != null) b.onEquipped(s, e);
+            if (b == null) return;
+            b.onEquipped(s, e);
+            tellWearer(ctx, e, true, s);
         }
 
         @Override
@@ -228,7 +241,9 @@ public final class CuriosBaubles1122 {
             if (gone == null) return;
             ItemStack s = Stacks1122.view(gone);
             IBauble b = baubleOf(s);
-            if (b != null) b.onUnequipped(s, e);
+            if (b == null) return;
+            b.onUnequipped(s, e);
+            tellWearer(ctx, e, false, s);
         }
 
         @Override
