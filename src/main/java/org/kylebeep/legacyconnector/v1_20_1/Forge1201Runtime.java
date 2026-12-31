@@ -75,6 +75,8 @@ public final class Forge1201Runtime {
         if (!modIds.isEmpty()) LOG.info("Forge 1.20.1 facades active for {} mod(s): {}", modIds.size(), modIds);
         if (!FABRIC.isEmpty()) LOG.info("1.20.1 helpers active for {} Fabric mod(s): {}", FABRIC.size(), FABRIC);
         modBus.addListener(Forge1201Runtime::onRegisterCapabilities);
+        // before NeoForge's own providers for the same containers: the first one with an answer counts
+        modBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, org.kylebeep.legacyconnector.v1_20_1.migrate.ContainerHandlers1201::register);
         // what hosted Fabric mods registered through Architectury before the containers existed goes on their buses now, before the registry events
         if (!FABRIC.isEmpty()) org.kylebeep.legacyconnector.compat.architectury.EarlyArchitectury.bind(modBus);
         SelfTest1201.register();

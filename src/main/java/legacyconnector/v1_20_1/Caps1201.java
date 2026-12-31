@@ -51,6 +51,16 @@ public final class Caps1201 {
         /** The default item handler of a hosted container block entity, and the sided ones of a furnace (up, down, the sides), as Forge kept them in it. */
         IItemHandler container;
         IItemHandler[] furnace;
+        /** What mods read and wrote of Forge's private handler fields of a container. */
+        org.kylebeep.legacyconnector.v1_20_1.migrate.ContainerHandlers1201.Fields fields;
+    }
+
+    /** Kept with the block entity, so that a handler that refers to it does not keep it in memory. Null when there is none and {@code make} is false. */
+    public static org.kylebeep.legacyconnector.v1_20_1.migrate.ContainerHandlers1201.Fields containerFields(BlockEntity container, boolean make) {
+        Attached attached = make ? record(container) : state(container);
+        if (attached == null) return null;
+        if (attached.fields == null && make) attached.fields = new org.kylebeep.legacyconnector.v1_20_1.migrate.ContainerHandlers1201.Fields();
+        return attached.fields;
     }
 
     /**
@@ -205,6 +215,8 @@ public final class Caps1201 {
     private static <T> LazyOptional<T> defaultContainerHandler(Object recv, Capability<T> cap, Direction side) {
         if (cap != (Object) legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER
                 || !(recv instanceof net.minecraft.world.level.block.entity.BaseContainerBlockEntity be) || be.isRemoved()) return null;
+        LazyOptional<?> given = org.kylebeep.legacyconnector.v1_20_1.migrate.ContainerHandlers1201.given(be, side);
+        if (given != null) return given.cast();
         net.minecraft.resources.ResourceLocation type = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());
         if (type == null || "minecraft".equals(type.getNamespace())) return null;
         Attached held = record(be);
