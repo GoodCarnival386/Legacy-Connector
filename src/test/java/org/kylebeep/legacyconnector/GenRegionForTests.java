@@ -24,7 +24,7 @@ public class GenRegionForTests extends WorldGenRegion {
     public List<String> ticks;
     /** The entities spawned into it. */
     public List<net.minecraft.world.entity.Entity> entities;
-    private Map<ChunkPos, Chunk> chunks;
+    private Map<ChunkPos, ChunkAccess> chunks;
     private ServerLevel level;
 
     private GenRegionForTests() {
@@ -103,6 +103,19 @@ public class GenRegionForTests extends WorldGenRegion {
         Allocated.set(this, WorldGenRegion.class, "cache", net.minecraft.util.StaticCache2D.create(0, 0, 1, (x, z) -> new Holder(getChunk(x, z)) {
             @Override public ChunkAccess getChunkIfPresentUnchecked(ChunkStatus status) { return null; }
         }));
+        return this;
+    }
+
+    /** A region of {@code live}, asked for its sea level and its generator as in the game. */
+    public GenRegionForTests in(ServerLevel live) throws ReflectiveOperationException {
+        level = live;
+        Allocated.set(this, WorldGenRegion.class, "level", live);
+        return this;
+    }
+
+    /** Puts {@code chunk} in its place in the region. */
+    public GenRegionForTests with(ChunkAccess chunk) {
+        chunks.put(chunk.getPos(), chunk);
         return this;
     }
 

@@ -404,15 +404,37 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         return world.mcc$level().getRawBrightness(p, amount);
     }
 
-    /** Puts the entity into the world without asking anybody: 1.12's chunk list, which {@code World.spawnEntity} filled after its join event. */
+    /** The entities of a chunk a generator is making, which the world does not have yet, by 16 blocks of height. */
+    private legacyconnector.v1_12_2.net.minecraft.util.ClassInheritanceMultiMap<Entity>[] mcc$ownEntities;
+
+    @SuppressWarnings("unchecked")
+    private legacyconnector.v1_12_2.net.minecraft.util.ClassInheritanceMultiMap<Entity>[] mcc$ownEntities() {
+        if (mcc$ownEntities == null) {
+            mcc$ownEntities = new legacyconnector.v1_12_2.net.minecraft.util.ClassInheritanceMultiMap[16];
+            for (int i = 0; i < 16; i++) mcc$ownEntities[i] = new legacyconnector.v1_12_2.net.minecraft.util.ClassInheritanceMultiMap<>(Entity.class);
+        }
+        return mcc$ownEntities;
+    }
+
+    /**
+     * Puts the entity into the world without asking anybody: 1.12's chunk list, which {@code World.spawnEntity} filled after its join event. One put into a
+     * chunk that a generator is making joins the world with that chunk; one that is not where the chunk is dies, as it did.
+     */
     public void addEntity(Entity entity) {
+        if (entity != null && mcc$isBuilt() && !mcc$alone()) {
+            if (net.minecraft.util.Mth.floor(Entity.mcc$get$posX(entity) / 16.0D) != x || net.minecraft.util.Mth.floor(Entity.mcc$get$posZ(entity) / 16.0D) != z) entity.setDead();
+            mcc$ownEntities()[Math.max(0, Math.min(15, net.minecraft.util.Mth.floor(Entity.mcc$get$posY(entity) / 16.0D)))].add(entity);
+            return;
+        }
         if (world != null) world.mcc$addWithoutEvent(entity);
     }
 
     public void removeEntity(Entity entity) {
+        if (entity != null) removeEntityAtIndex(entity, net.minecraft.util.Mth.floor(Entity.mcc$get$posY(entity) / 16.0D));
     }
 
     public void removeEntityAtIndex(Entity entity, int index) {
+        if (mcc$ownEntities != null) mcc$ownEntities[Math.max(0, Math.min(15, index))].remove(entity);
     }
 
     public boolean canSeeSky(BlockPos pos) {
@@ -862,6 +884,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
 
     @SuppressWarnings("unchecked")
     public legacyconnector.v1_12_2.net.minecraft.util.ClassInheritanceMultiMap<Entity>[] getEntityLists() {
+        if (mcc$isBuilt() && !mcc$alone()) return mcc$ownEntities();
         var out = new legacyconnector.v1_12_2.net.minecraft.util.ClassInheritanceMultiMap[16];
         for (int i = 0; i < 16; i++) out[i] = new legacyconnector.v1_12_2.net.minecraft.util.ClassInheritanceMultiMap<>(Entity.class);
         if (world != null && world.mcc$levelObject() != null) {

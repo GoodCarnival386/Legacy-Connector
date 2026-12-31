@@ -41,7 +41,7 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122;
 import testmod1122.NamedMachine;
 import testmod1122.TiledTerrain1122;
 
-/** The tile entities a generator puts into the chunk it makes are in the chunk the game gets. */
+/** The tile entities and mobs a generator puts into the chunk it makes are in the chunk the game gets. */
 @org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class GeneratorsChunk1122Test {
     private static java.lang.reflect.Field type;
@@ -52,6 +52,8 @@ class GeneratorsChunk1122Test {
     @BeforeAll
     static void boot() throws Exception {
         GameForTests.boot();
+        GameForTests.living();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
         if (BuiltInRegistries.BLOCK instanceof MappedRegistry<?> r) r.unfreeze();
         if (BuiltInRegistries.BLOCK_ENTITY_TYPE instanceof MappedRegistry<?> r) r.unfreeze();
         machine = new NamedMachine();
@@ -111,6 +113,51 @@ class GeneratorsChunk1122Test {
         var host = assertInstanceOf(Legacy1122BlockEntity.class, done.getBlockEntity(new net.minecraft.core.BlockPos(8, 20, 8)));
         assertEquals("gold", ((NamedMachine.Tile) host.legacy()).name);
         assertNull(done.getBlockEntity(new net.minecraft.core.BlockPos(8, 21, 8)));
+    }
+
+    /** The chunk keeps what the mob saves, also what was set after it was added; one elsewhere, dead or taken out again is not there. */
+    @Test
+    void aMobOfTheMakerIsInTheGamesChunk() throws Exception {
+        var mobs = new java.util.ArrayList<testmod1122.Animals1122.Pig>();
+        for (int i = 0; i < 5; i++) mobs.add(org.kylebeep.legacyconnector.v1_12_2.entity.HostedMob1122.of(testmod1122.Animals1122.Pig.class));
+        mod.builds = chunk -> {
+            for (var pig : mobs) pig.setPosition(-28.5, 41, 69.5);
+            mobs.get(1).setPosition(-28.5, 300, 69.5);
+            mobs.get(2).setPosition(40.5, 41, 69.5);
+            for (var pig : mobs) chunk.addEntity(pig);
+            mobs.get(0).setSaddled(true);
+            mobs.get(3).setDead();
+            chunk.removeEntity(mobs.get(4));
+            assertEquals(1, chunk.getEntityLists()[15].size());
+        };
+        var saved = ((ProtoChunk) generate(-2, 4)).getEntities();
+        assertEquals(java.util.List.of(mobs.get(0).mcc$modern().getUUID(), mobs.get(1).mcc$modern().getUUID()), saved.stream().map(t -> t.getUUID("UUID")).toList());
+        var at = saved.get(0).getList("Pos", 6);
+        assertEquals(java.util.List.of(-28.5, 41.0, 69.5), java.util.List.of(at.getDouble(0), at.getDouble(1), at.getDouble(2)));
+        assertEquals(true, saved.get(0).getBoolean("Saddle"));
+        assertEquals(300.0, saved.get(1).getList("Pos", 6).getDouble(1));
+    }
+
+    /** A population beside a chunk puts a mob into it: the game's chunk gets it from the region, once, and nothing is kept for later. */
+    @Test
+    void oneAddedByTheNeighboursPopulationGoesToTheRegion(@org.junit.jupiter.api.io.TempDir java.nio.file.Path saves) throws Exception {
+        try (var access = net.minecraft.world.level.storage.LevelStorageSource.createDefault(saves).createAccess("a")) {
+            var level = BlocksLevel.of(Map.of()).withWorldData().withServer();
+            // the test's thread is one that generates, not the server's; the old chunk provider asks for the save folder
+            Allocated.set(level.getServer(), net.minecraft.server.MinecraftServer.class, "serverThread", null);
+            Allocated.set(level.getServer(), net.minecraft.server.MinecraftServer.class, "storageSource", access);
+            Allocated.set(level, net.minecraft.world.level.Level.class, "dimension", net.minecraft.world.level.Level.OVERWORLD);
+            addedToTheRegion(level);
+        }
+    }
+
+    private static void addedToTheRegion(BlocksLevel level) throws Exception {
+        var region = org.kylebeep.legacyconnector.GenRegionForTests.readable().in(level);
+        var pig = org.kylebeep.legacyconnector.v1_12_2.entity.HostedMob1122.of(testmod1122.Animals1122.Pig.class);
+        ((BlocksLevel) pig.mcc$modern().level()).entities.clear(); // it is new: no level has it yet
+        pig.setPosition(20.5, 41, 4.5);
+        WorldBridge1122.wrap(region).getChunk(1, 0).addEntity(pig);
+        assertEquals(java.util.List.of(pig.mcc$modern()), region.entities);
     }
 
     /** One of the game's own blocks. */

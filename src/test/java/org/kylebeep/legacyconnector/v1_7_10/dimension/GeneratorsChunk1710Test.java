@@ -42,10 +42,11 @@ import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore;
 import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockEntity;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge;
+import org.kylebeep.legacyconnector.v1_7_10.entity.HostedMob1710;
 import testmod1710.Border1710;
 import testmod1710.TiledTerrain1710;
 
-/** What a generator puts into the chunk it makes besides blocks, its tile entities and biomes, is in the chunk the game gets. */
+/** What a generator puts into the chunk it makes besides blocks, its tile entities, mobs and biomes, is in the chunk the game gets. */
 @org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class GeneratorsChunk1710Test {
     private static java.lang.reflect.Field type;
@@ -56,6 +57,8 @@ class GeneratorsChunk1710Test {
     @BeforeAll
     static void boot() throws Exception {
         GameForTests.boot();
+        GameForTests.living();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
         if (BuiltInRegistries.BLOCK instanceof MappedRegistry<?> r) r.unfreeze();
         if (BuiltInRegistries.BLOCK_ENTITY_TYPE instanceof MappedRegistry<?> r) r.unfreeze();
         safe = new TiledTerrain1710.Safe();
@@ -215,6 +218,60 @@ class GeneratorsChunk1710Test {
         assertNotNull(done.getBlockEntity(new BlockPos(1, 5, 1)));
     }
 
+    private static net.minecraft.nbt.CompoundTag only(ProtoChunk chunk) {
+        assertEquals(1, chunk.getEntities().size());
+        return chunk.getEntities().get(0);
+    }
+
+    /** The chunk keeps what the mob saves; what the generator set after it had added the mob is with it. */
+    @Test
+    void aMobOfTheMakerIsInTheGamesChunk() throws Exception {
+        var pig = HostedMob1710.of(testmod1710.Saved1710.Pig.class);
+        mod.builds = chunk -> {
+            pig.setPosition(-28.5, 41, 69.5);
+            chunk.addEntity(pig);
+            pig.setSaddled(true);
+        };
+        var done = (ProtoChunk) generator.fill(empty(-2, 4), false);
+        var saved = only(done);
+        assertEquals("minecraft:zombie", saved.getString("id"), "the type its host has here");
+        var at = saved.getList("Pos", 6);
+        assertEquals(List.of(-28.5, 41.0, 69.5), List.of(at.getDouble(0), at.getDouble(1), at.getDouble(2)));
+        assertTrue(saved.getBoolean("Saddle"));
+        assertEquals(pig.mcc$entity.getUUID(), saved.getUUID("UUID"));
+    }
+
+    /** Above the sixteen sections it is in the last list; terrain added to the game's own brings its mobs too. */
+    @Test
+    void eachOnceWhateverItsHeight() throws Exception {
+        var low = HostedMob1710.of(testmod1710.Saved1710.Pig.class);
+        var high = HostedMob1710.of(testmod1710.Saved1710.Pig.class);
+        mod.builds = chunk -> {
+            low.setPosition(1.5, -3, 1.5);
+            high.setPosition(1.5, 300, 1.5);
+            chunk.addEntity(low);
+            chunk.addEntity(high);
+        };
+        var done = (ProtoChunk) generator.fill(empty(0, 0), true);
+        assertEquals(List.of(-3.0, 300.0), done.getEntities().stream().map(t -> t.getList("Pos", 6).getDouble(1)).toList());
+    }
+
+    @Test
+    void oneTakenOutOrDeadIsNotThere() throws Exception {
+        var out = HostedMob1710.of(testmod1710.Saved1710.Pig.class);
+        var dead = HostedMob1710.of(testmod1710.Saved1710.Pig.class);
+        var stays = HostedMob1710.of(testmod1710.Saved1710.Pig.class);
+        mod.builds = chunk -> {
+            for (var pig : List.of(out, dead, stays)) {
+                pig.setPosition(4.5, 20, 4.5);
+                chunk.addEntity(pig);
+            }
+            chunk.removeEntityAtIndex(out, 1);
+            dead.setDead();
+        };
+        assertEquals(stays.mcc$entity.getUUID(), only((ProtoChunk) generator.fill(empty(0, 0), false)).getUUID("UUID"));
+    }
+
     private static ResourceKey<Biome> at(ChunkAccess chunk, int x, int y, int z) {
         return chunk.getNoiseBiome(x >> 2, y >> 2, z >> 2).unwrapKey().orElseThrow();
     }
@@ -233,6 +290,50 @@ class GeneratorsChunk1710Test {
         }
         assertSame(BiomeGenBase.hell, source.exactLegacy(0, 0));
         assertSame(BiomeGenBase.hell, source.exactLegacy(15, 15));
+    }
+
+    /** The world was closed between a chunk's terrain and the population of the one beside it, which asks for biomes there: only the chunk still knows. */
+    @Test
+    void theNextChunksPopulationReadsThemAfterARestart() throws Exception {
+        mod.builds = chunk -> {
+            byte[] all = new byte[256];
+            Arrays.fill(all, (byte) BiomeGenBase.jungle.biomeID);
+            chunk.setBiomeArray(all);
+        };
+        ChunkAccess done = generator.fill(empty(1, 0), false);
+        var manager = new Border1710();
+        var fresh = new LegacyBiomeSource(7, HolderSet.direct(biomes.holders().toList()));
+        Allocated.set(fresh, LegacyBiomeSource.class, "manager", manager);
+        var live = generating(Allocated.withGenerator(new LegacyChunkGenerator(7, fresh, "")));
+        var bare = new ProtoChunk(new ChunkPos(0, 1), UpgradeData.EMPTY, LevelHeightAccessor.create(0, 256), biomes, null); // no biomes yet
+        var region = org.kylebeep.legacyconnector.GenRegionForTests.readable().in(live).with(done).with(bare);
+        World world = Allocated.of(NoWorld.class);
+        Allocated.set(world, World.class, "mcc$level", new org.kylebeep.legacyconnector.core.worldgen.RegionRef(region));
+        var provider = new legacyconnector.v1_7_10.net.minecraft.world.WorldProviderSurface();
+        provider.worldChunkMgr = manager;
+        Allocated.set(world, World.class, "mcc$provider", provider);
+        assertSame(BiomeGenBase.jungle, world.getBiomeGenForCoords(16, 0));
+        assertSame(BiomeGenBase.jungle, world.getBiomeGenForCoords(24, 8));
+        assertSame(BiomeGenBase.desert, world.getBiomeGenForCoords(2, 24), "a chunk without biomes: the manager");
+        assertSame(BiomeGenBase.plains, world.getBiomeGenForCoords(1000, 0), "out of reach: the manager");
+    }
+
+    /** The test's thread is one that generates, not the server's. */
+    private static net.minecraft.server.level.ServerLevel generating(net.minecraft.server.level.ServerLevel level) throws Exception {
+        Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "server", Allocated.of(net.minecraft.server.dedicated.DedicatedServer.class));
+        if (level instanceof org.kylebeep.legacyconnector.BlocksLevel blocks) Allocated.set(blocks.withServer().getServer(), net.minecraft.server.MinecraftServer.class, "serverThread", null);
+        return level;
+    }
+
+    /** A population beside a chunk puts a mob into it: the game's chunk gets it from the region, once, and nothing is kept for later. */
+    @Test
+    void oneAddedByTheNeighboursPopulationGoesToTheRegion() throws Exception {
+        var region = org.kylebeep.legacyconnector.GenRegionForTests.readable().in(generating(org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of()).withWorldData()));
+        var pig = HostedMob1710.of(testmod1710.Saved1710.Pig.class);
+        pig.setPosition(20.5, 41, 4.5);
+        var beside = World.mcc$wrap(region).getChunkFromChunkCoords(1, 0);
+        beside.addEntity(pig);
+        assertEquals(List.of(pig.mcc$entity), region.entities);
     }
 
     @Test
