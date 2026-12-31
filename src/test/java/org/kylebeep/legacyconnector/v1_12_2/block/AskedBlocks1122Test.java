@@ -91,7 +91,7 @@ class AskedBlocks1122Test {
         }
 
         @Override
-        protected legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer createBlockState() {
+        public legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer createBlockState() {
             return new legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer(this, CHECK_DECAY, DECAYABLE);
         }
 
