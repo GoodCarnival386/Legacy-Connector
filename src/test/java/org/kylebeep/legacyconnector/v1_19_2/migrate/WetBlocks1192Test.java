@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.kylebeep.legacyconnector.testsupport.GameForTests;
+import org.kylebeep.legacyconnector.GameForTests;
 
 /** Which blocks keep the old answer to "is there room for water": waterlogged ones of mods made for 1.19.2 or older, nobody else's. */
 class WetBlocks1192Test {

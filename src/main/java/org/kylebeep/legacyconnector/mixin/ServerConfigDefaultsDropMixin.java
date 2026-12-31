@@ -16,6 +16,7 @@ public abstract class ServerConfigDefaultsDropMixin {
     private static void legacyconnector$dropDefaults(net.minecraft.server.MinecraftServer server, CallbackInfo ci) {
         org.kylebeep.legacyconnector.v1_20_1.migrate.EarlyServerConfigs1201.beforeWorldConfigs();
         org.kylebeep.legacyconnector.v1_20_1.migrate.EarlyServerConfigs1201.intoWorld(
-                server.getWorldPath(new net.minecraft.world.level.storage.LevelResource("serverconfig")));
+                server.getWorldPath(new net.minecraft.world.level.storage.LevelResource("serverconfig")),
+                !server.getWorldData().overworldData().isInitialized());
     }
 }
