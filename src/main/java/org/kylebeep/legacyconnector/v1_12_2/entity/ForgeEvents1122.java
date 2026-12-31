@@ -366,6 +366,27 @@ public final class ForgeEvents1122 {
         }
     }
 
+    /** Asks {@code PlaySoundAtEntityEvent}; {@code view} is null for a sound that is nobody's. */
+    static void askSound(legacyconnector.v1_12_2.net.minecraft.entity.Entity view, net.neoforged.neoforge.event.PlayLevelSoundEvent e) {
+        var sound = Sounds1122.legacy(e.getSound().value());
+        if (sound == null) return;
+        var category = legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.mcc$of(e.getSource());
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.PlaySoundAtEntityEvent(view, sound, category, e.getNewVolume(), e.getNewPitch());
+        if (post(event)) {
+            e.setCanceled(true);
+            return;
+        }
+        if (event.getSound() == null) {
+            e.setCanceled(true);
+        } else if (event.getSound() != sound) {
+            var modern = event.getSound().mcc$event();
+            if (modern != null) e.setSound(net.minecraft.core.Holder.direct(modern));
+        }
+        if (event.getCategory() != null && event.getCategory() != category) e.setSource(event.getCategory().mcc$modern());
+        e.setNewVolume(event.getVolume());
+        e.setNewPitch(event.getPitch());
+    }
+
     /** Entity, spawn, sound, container, dimension, taming, sleeping, minecart and save-file events (only built when a mod listens). */
     private static void registerEntityEvents(net.neoforged.bus.api.IEventBus game) {
         game.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, ForgeEvents1122::groundRefuses);
@@ -405,23 +426,22 @@ public final class ForgeEvents1122 {
         game.addListener((net.neoforged.neoforge.event.PlayLevelSoundEvent.AtEntity e) -> {
             if (e.getSound() == null || !wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.PlaySoundAtEntityEvent.class)) return;
             var view = entity(e.getEntity());
-            var sound = Sounds1122.legacy(e.getSound().value());
-            if (view == null || sound == null) return;
-            var category = legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.mcc$of(e.getSource());
-            var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.PlaySoundAtEntityEvent(view, sound, category, e.getNewVolume(), e.getNewPitch());
-            if (post(event)) {
-                e.setCanceled(true);
-                return;
+            if (view != null) askSound(view, e);
+        });
+        org.kylebeep.legacyconnector.core.LevelTells.asks(new org.kylebeep.legacyconnector.core.LevelTells.Asker() {
+            @Override
+            public boolean wanted() {
+                return wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.PlaySoundAtEntityEvent.class);
             }
-            if (event.getSound() == null) {
-                e.setCanceled(true);
-            } else if (event.getSound() != sound) {
-                var modern = event.getSound().mcc$event();
-                if (modern != null) e.setSound(net.minecraft.core.Holder.direct(modern));
+
+            /** World.playSound asked with the player who does not hear the sound, mostly nobody, whichever entity makes it. */
+            @Override
+            public String ask(net.minecraft.world.entity.player.Player except, net.minecraft.world.entity.Entity speaker, net.neoforged.neoforge.event.PlayLevelSoundEvent sound,
+                    String name) {
+                var before = sound.getSound();
+                askSound(entity(except), sound);
+                return sound.getSound() == before ? name : null;
             }
-            if (event.getCategory() != null && event.getCategory() != category) e.setSource(event.getCategory().mcc$modern());
-            e.setNewVolume(event.getVolume());
-            e.setNewPitch(event.getPitch());
         });
         game.addListener((net.neoforged.neoforge.event.entity.living.LivingEvent.LivingVisibilityEvent e) -> {
             if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player)

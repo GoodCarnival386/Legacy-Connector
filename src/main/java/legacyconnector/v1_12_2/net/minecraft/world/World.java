@@ -2484,7 +2484,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public void sendBlockBreakProgress(int breakerId, BlockPos pos, int progress) {
         for (IWorldEventListener l : mcc$listeners()) l.sendBlockBreakProgress(breakerId, pos, progress);
         Level live = mcc$liveLevel();
-        if (live != null) live.destroyBlockProgress(breakerId, modern(pos), progress);
+        if (live != null) org.kylebeep.legacyconnector.core.LevelTells.told(org.kylebeep.legacyconnector.v1_12_2.entity.LevelTells1122.LISTENERS,
+                () -> live.destroyBlockProgress(breakerId, modern(pos), progress));
     }
 
     public boolean isBlockPowered(BlockPos pos) {
@@ -3176,12 +3177,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void playSound(EntityPlayer player, double x, double y, double z, SoundEvent sound, SoundCategory category, float volume, float pitch) {
-        for (IWorldEventListener l : mcc$listeners()) l.playSoundToAllNearExcept(player, sound, category, x, y, z, volume, pitch);
         Level live = mcc$liveLevel();
         var s = modernSound(sound);
-        if (live == null || s == null) return;
         net.minecraft.world.entity.player.Player except = player == null ? null : player.mcc$player();
-        live.playSound(except, x, y, z, s, source(category), volume, pitch);
+        // the level asks the sound event and then tells the listeners, as 1.12.2 did here; what it does not play they hear at once
+        boolean told = live != null && s != null
+                && org.kylebeep.legacyconnector.core.LevelTells.playing(except, null, () -> live.playSound(except, x, y, z, s, source(category), volume, pitch));
+        if (!told) for (IWorldEventListener l : mcc$listeners()) l.playSoundToAllNearExcept(player, sound, category, x, y, z, volume, pitch);
     }
 
     /** Client only: plays the sound locally. */
@@ -3213,13 +3215,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         Level live = mcc$liveLevel();
         if (live == null) return;
         int[] modern = org.kylebeep.legacyconnector.v1_12_2.bridge.LevelEvents1122.toModern(live, type, data);
-        if (modern != null) live.levelEvent(player == null ? null : player.mcc$player(), modern[0], modern(pos), modern[1]);
+        if (modern != null) org.kylebeep.legacyconnector.core.LevelTells.told(org.kylebeep.legacyconnector.v1_12_2.entity.LevelTells1122.LISTENERS,
+                () -> live.levelEvent(player == null ? null : player.mcc$player(), modern[0], modern(pos), modern[1]));
     }
 
     public void playBroadcastSound(int id, BlockPos pos, int data) {
         mcc$dispatch(l -> l.broadcastSound(id, pos, data));
         Level live = mcc$liveLevel();
-        if (live != null) live.globalLevelEvent(id, modern(pos), data);
+        if (live != null) org.kylebeep.legacyconnector.core.LevelTells.told(org.kylebeep.legacyconnector.v1_12_2.entity.LevelTells1122.LISTENERS, () -> live.globalLevelEvent(id, modern(pos), data));
     }
 
     public Explosion createExplosion(Entity entity, double x, double y, double z, float strength, boolean damagesTerrain) {
@@ -3921,6 +3924,17 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
     }
 
+    /** Tells the listeners of something the game did; one that fails does not end what the game is doing. */
+    public void mcc$tellGame(java.util.function.Consumer<IWorldEventListener> event) {
+        mcc$dispatch(l -> {
+            try {
+                event.accept(l);
+            } catch (RuntimeException | LinkageError e) {
+                org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 IWorldEventListener", l, e);
+            }
+        });
+    }
+
     /** The world worked out the light of these blocks anew; the game redraws them itself. */
     public void mcc$lightSet(Iterable<BlockPos> positions) {
         mcc$dispatch(l -> {
@@ -3938,6 +3952,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         mcc$anyListener = true;
         org.kylebeep.legacyconnector.v1_12_2.client.LightSets1122.listening = true;
         org.kylebeep.legacyconnector.core.BlockChangeTells.listen(MCC_BLOCK_CHANGES);
+        org.kylebeep.legacyconnector.core.LevelTells.listen(org.kylebeep.legacyconnector.v1_12_2.entity.LevelTells1122.LISTENERS);
         synchronized (eventListeners) {
             eventListeners.add(listener);
         }

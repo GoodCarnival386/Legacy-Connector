@@ -33,6 +33,23 @@ public final class ForgeEvents1710 {
         return forge().mcc$hasListeners(type);
     }
 
+    /** Asks {@code PlaySoundAtEntityEvent}; {@code called}: the name the mod that plays the sound gave it, or null. Answers the name it has then. */
+    private static String askSound(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, net.neoforged.neoforge.event.PlayLevelSoundEvent e, String called) {
+        String name = called != null ? called : LevelTells1710.name(e);
+        var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.PlaySoundAtEntityEvent(entity, name, e.getOriginalVolume(), e.getOriginalPitch());
+        if (forge().post(legacy) || legacy.name == null || legacy.name.isEmpty()) {
+            e.setCanceled(true);
+            return null;
+        }
+        if (!legacy.name.equals(name)) {
+            var replaced = SoundBridge.soundOrSilence(legacy.name);
+            if (replaced != null) e.setSound(net.minecraft.core.Holder.direct(replaced));
+        }
+        e.setNewVolume(legacy.newVolume);
+        e.setNewPitch(legacy.newPitch);
+        return legacy.name.equals(name) ? called : legacy.name;
+    }
+
     private static EntityPlayer player(Player p) {
         return EntityBridge.wrap(p) instanceof EntityPlayer legacy ? legacy : null;
     }
@@ -89,19 +106,21 @@ public final class ForgeEvents1710 {
             if (!wants(legacyconnector.v1_7_10.net.minecraftforge.event.entity.PlaySoundAtEntityEvent.class) || e.getSound() == null) return;
             var entity = EntityBridge.wrap(e.getEntity());
             if (entity == null) return;
-            var key = e.getSound().value().getLocation();
-            String name = key.getNamespace().equals("minecraft") ? key.getPath() : key.toString();
-            var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.PlaySoundAtEntityEvent(entity, name, e.getOriginalVolume(), e.getOriginalPitch());
-            if (forge().post(legacy) || legacy.name == null || legacy.name.isEmpty()) {
-                e.setCanceled(true);
-                return;
+            askSound(entity, e, null);
+        });
+        org.kylebeep.legacyconnector.core.LevelTells.asks(new org.kylebeep.legacyconnector.core.LevelTells.Asker() {
+            @Override
+            public boolean wanted() {
+                return wants(legacyconnector.v1_7_10.net.minecraftforge.event.entity.PlaySoundAtEntityEvent.class);
             }
-            if (!legacy.name.equals(name)) {
-                var replaced = SoundBridge.soundOrSilence(legacy.name);
-                if (replaced != null) e.setSound(net.minecraft.core.Holder.direct(replaced));
+
+            /** Asked for an entity's sounds only, as in 1.7.10: {@code playSoundEffect} posted nothing. */
+            @Override
+            public String ask(net.minecraft.world.entity.player.Player except, net.minecraft.world.entity.Entity speaker, net.neoforged.neoforge.event.PlayLevelSoundEvent sound,
+                    String name) {
+                var entity = EntityBridge.wrap(speaker);
+                return entity == null ? name : askSound(entity, sound, name);
             }
-            e.setNewVolume(legacy.newVolume);
-            e.setNewPitch(legacy.newPitch);
         });
 
         game.addListener((net.neoforged.neoforge.event.entity.player.AttackEntityEvent e) -> {
