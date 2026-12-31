@@ -175,11 +175,15 @@ public final class LegacySoundSources {
             return h != null && !h.isStopped();
         }
 
-        /** Runs on the channel if one is held (not acquiring one). */
-        private void onChannel(Consumer<Channel> action) {
+        /**
+         * Runs on the channel if one is held (not acquiring one). Each action waits for the one before: a future runs what hangs on it last first,
+         * so a play and a stop given before the channel was there ended with the sound playing.
+         */
+        private synchronized void onChannel(Consumer<Channel> action) {
             if (handle == null) return;
-            handle.thenAccept(h -> {
+            handle = handle.thenApply(h -> {
                 if (h != null && !h.isStopped()) h.execute(action);
+                return h;
             });
         }
 

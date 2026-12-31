@@ -135,4 +135,17 @@ class LegacyModsIdentityTest {
         var x=mod("1.7.10","xxx","after:yyy");var y=mod("1.7.10","yyy","after:xxx");
         withMods(List.of(silent,user,y,base,x,mid),()->assertEquals(List.of(base,mid,user,silent,x,y),LegacyMods.ordered()));
     }
+
+    @Test void theWordsOfAnInstructionComeInAnyOrder()throws Exception{
+        // Just Enough Reactors: after-required:jei; Chisel: required-after-client:ctm (the tests run as a client)
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        for(String how:List.of("after-required","required-after-client","client-after","after-client")){
+            var user=mod("1.12.2","aaa_user",how+":library");var library=mod("1.12.2","library","");
+            withMods(List.of(user,library),()->assertEquals(List.of(library,user),LegacyMods.ordered(),how));
+        }
+        for(String how:List.of("required","after-server")){
+            var user=mod("1.12.2","aaa_user",how+":library");var library=mod("1.12.2","library","");
+            withMods(List.of(user,library),()->assertEquals(List.of(user,library),LegacyMods.ordered(),how));
+        }
+    }
 }
