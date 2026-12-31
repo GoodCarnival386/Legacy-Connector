@@ -330,22 +330,24 @@ public class LegacyBiomeSource extends BiomeSource implements org.kylebeep.legac
 
     /**
      * Keeps the 256 answers of one chunk (index {@code z << 4 | x}). Nothing is kept unless all are there and the ones at the centres of the biome cells are
-     * what the chunk manager said there: a generator may leave its chunk's biome array unset or fill it with something of its own, and the modern
-     * chunk holds the manager's.
+     * what the chunk manager said there: a generator may leave its chunk's biome array unset or fill it with something of its own
+     * ({@link #placeGenerated}).
      */
     boolean rememberChunk(int cx, int cz, BiomeGenBase[] biomes) {
-        BiomeGenBase first = biomes[0];
-        boolean one = true;
-        for (int i = 0; i < 256; i++) {
-            if (biomes[i] == null) return false;
-            one &= biomes[i] == first;
-        }
+        for (int i = 0; i < 256; i++) if (biomes[i] == null) return false;
         for (int z = 2; z < 16; z += 4) {
             for (int x = 2; x < 16; x += 4) if (peekLegacy((cx << 4) + x, (cz << 4) + z) != biomes[z << 4 | x]) return false;
         }
+        keepColumns(cx, cz, biomes);
+        return true;
+    }
+
+    private void keepColumns(int cx, int cz, BiomeGenBase[] biomes) {
+        BiomeGenBase first = biomes[0];
+        boolean one = true;
+        for (BiomeGenBase biome : biomes) one &= biome == first;
         long key = chunkKey(cx << 4, cz << 4);
         exact.set(slot(key) & (EXACT_SLOTS - 1), new ExactColumn(key, one ? uniform.computeIfAbsent(first, b -> biomes.clone()) : biomes.clone()));
-        return true;
     }
 
     /**
@@ -361,6 +363,42 @@ public class LegacyBiomeSource extends BiomeSource implements org.kylebeep.legac
             if (id == 255 || (biomes[i] = known[id]) == null) return; // 255: not set, the manager is asked
         }
         rememberChunk(cx, cz, biomes);
+    }
+
+    /**
+     * Biomes a generator wrote into its chunk that are not what the chunk manager says there: 1.7.10 answered every column from the chunk, so they stood. A
+     * cell gets the one at its centre, as the manager's do; the columns are kept as well when the generator set all of them.
+     */
+    void placeGenerated(net.minecraft.world.level.chunk.ChunkAccess chunk, byte[] ids) {
+        if (ids == null || ids.length < 256) return;
+        int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
+        BiomeGenBase[] known = BiomeGenBase.getBiomeGenArray();
+        @SuppressWarnings("unchecked")
+        Holder<Biome>[] cells = new Holder[16];
+        boolean written = false;
+        for (int i = 0; i < 16; i++) {
+            int x = (i & 3) * 4 + 2, z = (i >> 2) * 4 + 2, id = ids[z << 4 | x] & 255;
+            if (id == 255 || known[id] == null) continue; // not set
+            BiomeGenBase said = peekLegacy(x0 + x, z0 + z);
+            if (said == null) {
+                getNoiseBiome((x0 + x) >> 2, 0, (z0 + z) >> 2, null); // not remembered any more
+                said = peekLegacy(x0 + x, z0 + z);
+            }
+            if (said != null && (said.biomeID & 255) == id) continue; // the manager's own, also where two biomes share a number
+            cells[i] = holderOf(known[id], byLegacyId());
+            written |= cells[i] != null;
+        }
+        if (!written) return;
+        chunk.fillBiomesFromNoise((qx, qy, qz, sampler) -> {
+            Holder<Biome> cell = cells[(qz & 3) << 2 | (qx & 3)];
+            return cell != null ? cell : chunk.getNoiseBiome(qx, qy, qz);
+        }, null);
+        BiomeGenBase[] columns = new BiomeGenBase[256];
+        for (int i = 0; i < 256; i++) {
+            int id = ids[i] & 255;
+            if (id == 255 || (columns[i] = known[id]) == null) return;
+        }
+        keepColumns(chunk.getPos().x, chunk.getPos().z, columns);
     }
 
     /** The modern biome this source puts where the chunk manager says {@code biome}. */

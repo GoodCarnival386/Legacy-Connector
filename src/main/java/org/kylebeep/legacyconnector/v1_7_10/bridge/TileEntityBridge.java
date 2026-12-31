@@ -541,6 +541,35 @@ public final class TileEntityBridge {
     }
 
     /**
+     * The tile entities a generator put into the chunk it made go into the game's chunk with the blocks they belong to: 1.7.10 loaded them with the chunk. One
+     * whose block did not get there (terrain added only where there was air) has no place.
+     */
+    public static void intoChunk(net.minecraft.world.level.chunk.ChunkAccess chunk, legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk made) {
+        var tiles = legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk.mcc$get$chunkTileEntityMap(made);
+        if (tiles.isEmpty()) return;
+        for (var entry : new java.util.ArrayList<>(tiles.entrySet())) {
+            TileEntity te = entry.getValue();
+            if (te == null || te.isInvalid() || !(entry.getKey() instanceof legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition at)) continue;
+            int x = at.chunkPosX & 15, y = at.chunkPosY, z = at.chunkPosZ & 15;
+            var pos = new BlockPos(chunk.getPos().getMinBlockX() + x, y, chunk.getPos().getMinBlockZ() + z);
+            try {
+                int meta = made.getBlockMetadata(x, y, z);
+                var state = chunk.getBlockState(pos);
+                if (!made.getBlock(x, y, z).hasTileEntity(meta) || BlockBridge.toModern(made.getBlock(x, y, z), meta) != state) continue;
+                if (!(state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock kind)) continue;
+                var be = kind.newBlockEntity(pos, state);
+                if (be == null) continue;
+                var level = te.worldObj == null ? null : te.worldObj.mcc$levelObject();
+                if (be instanceof LegacyBlockEntity host) host.replaceLegacy(te);
+                else if (!fill(be, te, level == null ? net.minecraft.core.RegistryAccess.EMPTY : level.registryAccess())) continue;
+                chunk.setBlockEntity(be);
+            } catch (RuntimeException | LinkageError e) {
+                org.kylebeep.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "a tile entity its generator placed", te, pos.toShortString(), e);
+            }
+        }
+    }
+
+    /**
      * A tile entity put on a block that has the game's own (or a modern mod's) block entity: that one takes over what the tile holds. The tile is the
      * view of one taken away elsewhere (RedPower's frames carry a chest: pick up, remove, set the block, put the tile there), or a tile of its own
      * that a mod filled or loaded from a tag ({@code createAndLoadEntity}). Whether anything was done.

@@ -277,7 +277,11 @@ public class LegacyChunkGenerator extends ChunkGenerator
             return chunk;
         }
         copyInto(chunk, generated.mcc$blocks(), generated.mcc$meta(), generated.mcc$arrayHeight(), additive);
-        if (!additive && getBiomeSource() instanceof LegacyBiomeSource source) source.rememberGenerated(cx, cz, generated.mcc$ownBiomes());
+        org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge.intoChunk(chunk, generated);
+        if (!additive && getBiomeSource() instanceof LegacyBiomeSource source) {
+            source.rememberGenerated(cx, cz, generated.mcc$ownBiomes());
+            source.placeGenerated(chunk, generated.mcc$ownBiomes());
+        }
         return chunk;
     }
 

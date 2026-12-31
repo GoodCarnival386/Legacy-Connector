@@ -90,7 +90,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         return unloadedStandIn && !mcc$alone();
     }
 
-    /** The tile entities of such a chunk. */
+    /** The tile entities of such a chunk, and of one a generator is making, which the world does not have yet. */
     private Map<BlockPos, TileEntity> mcc$ownTiles;
 
     private Map<BlockPos, TileEntity> mcc$ownTiles() {
@@ -420,7 +420,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public TileEntity getTileEntity(BlockPos pos, EnumCreateEntityType type) {
-        if (mcc$alone()) {
+        if (mcc$isBuilt()) {
             TileEntity te = mcc$ownTiles().get(pos);
             if (te != null && te.isInvalid()) {
                 mcc$ownTiles().remove(pos);
@@ -430,7 +430,8 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
             IBlockState state = getBlockState(pos);
             if (!state.getBlock().hasTileEntity(state)) return null;
             te = state.getBlock().createTileEntity(world, state);
-            world.setTileEntity(pos, te);
+            if (mcc$alone()) world.setTileEntity(pos, te);
+            else addTileEntity(pos, te); // the world would load this very chunk for it
             return te;
         }
         if (access == null) return null;
@@ -449,7 +450,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public void addTileEntity(BlockPos pos, TileEntity te) {
-        if (te != null && mcc$alone()) {
+        if (te != null && mcc$isBuilt()) {
             if (te.getWorld() != world) te.setWorld(world);
             te.setPos(pos);
             IBlockState state = getBlockState(pos);
@@ -464,7 +465,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public void removeTileEntity(BlockPos pos) {
-        if (mcc$alone()) {
+        if (mcc$isBuilt()) {
             TileEntity te = loaded ? mcc$ownTiles().remove(pos) : null;
             if (te != null) te.invalidate();
             return;
@@ -484,7 +485,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
 
     /** The chunk's tile entities by position: a live view (writes add and remove tile entities in the chunk). */
     public Map<BlockPos, TileEntity> getTileEntityMap() {
-        if (mcc$alone()) return mcc$ownTiles();
+        if (mcc$isBuilt()) return mcc$ownTiles();
         if (mcc$liveTiles == null) {
             mcc$liveTiles = org.kylebeep.legacyconnector.core.LiveMaps.map(this::mcc$tileSnapshot, this::addTileEntity, pos -> removeTileEntity(pos));
         }

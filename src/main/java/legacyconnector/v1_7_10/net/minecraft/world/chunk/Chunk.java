@@ -479,6 +479,11 @@ public class Chunk {
         return modern == null && worldObj != null && worldObj.mcc$ownWorld();
     }
 
+    /** A chunk that holds its tile entities itself: one of a mod's own world, or one a generator is making, which the world does not have yet. */
+    private boolean mcc$keepsTiles() {
+        return mcc$blocks != null || mcc$alone();
+    }
+
     /** Room for the blocks of a chunk that has none yet (a mod's own chunk class; see the constructor). */
     private void mcc$storage() {
         if (mcc$blocks != null) return;
@@ -805,7 +810,8 @@ public class Chunk {
     }
 
     public TileEntity func_150806_e(int x, int y, int z) {
-        if (mcc$alone()) {
+        if (mcc$keepsTiles()) {
+            mcc$mergeStorage();
             var key = new legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition(x & 15, y, z & 15);
             TileEntity te = mcc$tiles.get(key);
             if (te != null && te.isInvalid()) {
@@ -817,10 +823,11 @@ public class Chunk {
             int meta = getBlockMetadata(x, y, z);
             if (!block.hasTileEntity(meta)) return null;
             te = block.createTileEntity(worldObj, meta);
-            worldObj.setTileEntity(wx(x), y, wz(z), te);
+            if (mcc$alone()) worldObj.setTileEntity(wx(x), y, wz(z), te);
+            else if (te != null) setBlockTileEntityInChunk(x, y, z, te); // the world would load this very chunk for it
             return te;
         }
-        if (mcc$blocks != null || modern == null) return mcc$tiles.get(new legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition(x & 15, y, z & 15));
+        if (modern == null) return mcc$tiles.get(new legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition(x & 15, y, z & 15));
         return worldObj.getTileEntity(wx(x), y, wz(z));
     }
 
@@ -837,7 +844,11 @@ public class Chunk {
         if (te == null) return;
         int x = te.xCoord - (xPosition << 4);
         int z = te.zCoord - (zPosition << 4);
-        if (mcc$blocks != null || modern == null) {
+        if (mcc$blocks != null) {
+            setBlockTileEntityInChunk(x, te.yCoord, z, te);
+            return;
+        }
+        if (modern == null) {
             te.setWorldObj(worldObj);
             mcc$tiles.put(new legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition(x & 15, te.yCoord, z & 15), te);
             return;
@@ -964,7 +975,7 @@ public class Chunk {
     }
 
     public void removeTileEntity(int x, int y, int z) {
-        if (mcc$alone()) {
+        if (mcc$keepsTiles()) {
             TileEntity te = mcc$loaded ? mcc$tiles.remove(new legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition(x & 15, y, z & 15)) : null;
             if (te != null) te.invalidate();
             return;
@@ -1113,7 +1124,8 @@ public class Chunk {
     }
 
     public void setBlockTileEntityInChunk(int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity tile) {
-        if (mcc$alone()) {
+        if (mcc$keepsTiles()) {
+            mcc$mergeStorage();
             tile.setWorldObj(worldObj);
             tile.xCoord = wx(x);
             tile.yCoord = y;
