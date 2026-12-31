@@ -61,4 +61,24 @@ class OldAnswers1201RowsTest implements Opcodes {
         Mc1201Migration.apply(n, new Mc1201Hierarchy().add(n), Mc1201Tables.get());
         assertEquals(List.of("blockForcedChunks", "entityForcedChunks"), calls(m));
     }
+
+    /** What a mod reads an entity from passes the layer on its way into the game. */
+    @Test
+    void theDataAnEntityIsMadeOfIsBroughtIntoTodaysForm() {
+        String tag = "Lnet/minecraft/nbt/CompoundTag;", level = "Lnet/minecraft/world/level/Level;";
+        for (String[] c : new String[][] {{"create", "(" + tag + level + ")Ljava/util/Optional;", "present"},
+                {"loadEntityRecursive", "(" + tag + level + "Ljava/util/function/Function;)Lnet/minecraft/world/entity/Entity;", "present"},
+                {"loadEntitiesRecursive", "(Ljava/util/List;" + level + ")Ljava/util/stream/Stream;", "presentAll"}}) {
+            ClassNode n = type("java/lang/Object");
+            MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "ask", c[1], null, null);
+            int args = org.objectweb.asm.Type.getArgumentTypes(c[1]).length;
+            for (int i = 0; i < args; i++) m.instructions.add(new VarInsnNode(ALOAD, i));
+            m.instructions.add(new MethodInsnNode(INVOKESTATIC, "net/minecraft/world/entity/EntityType", c[0], c[1], false));
+            m.instructions.add(new InsnNode(ARETURN));
+            m.maxStack = m.maxLocals = args;
+            n.methods.add(m);
+            Mc1201Migration.apply(n, new Mc1201Hierarchy().add(n), Mc1201Tables.get());
+            assertEquals(List.of(c[2], c[0]), calls(m));
+        }
+    }
 }

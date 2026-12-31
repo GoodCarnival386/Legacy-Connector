@@ -312,12 +312,12 @@ public final class MiddleCompat {
         CompoundTag tag = new CompoundTag();
         String id = entity.getEncodeId();
         if (id != null) tag.putString("id", id);
-        return entity.saveWithoutId(tag);
+        return OldItemKeys1201.saveWithoutId(entity, tag);
     }
 
     /** {@code Entity.deserializeNBT(CompoundTag)}. */
     public static void deserializeNBT(Entity entity, CompoundTag tag) {
-        entity.load(tag);
+        OldItemKeys1201.load(entity, tag);
     }
 
     /** {@code Entity.ignoreExplosion()}. */
@@ -379,7 +379,7 @@ public final class MiddleCompat {
 
     /** {@code BlockEntity.getUpdateTag()}. */
     public static CompoundTag getUpdateTag(BlockEntity be) {
-        return be.getUpdateTag(provider(be));
+        return OldItemKeys1201.shown(be.getUpdateTag(provider(be)));
     }
 
     /** The registries {@code super.getUpdateTag()} hands to the parent's method, which takes them since 1.20.5. */
@@ -403,22 +403,22 @@ public final class MiddleCompat {
 
     /** {@code BlockEntity.saveWithId()}. */
     public static CompoundTag saveWithId(BlockEntity be) {
-        return be.saveWithId(provider(be));
+        return OldItemKeys1201.shown(be.saveWithId(provider(be)));
     }
 
     /** {@code BlockEntity.serializeNBT()} (Forge): the full save data. */
     public static CompoundTag serializeNBT(BlockEntity be) {
-        return be.saveWithFullMetadata(provider(be));
+        return OldItemKeys1201.shown(be.saveWithFullMetadata(provider(be)));
     }
 
     /** {@code BlockEntity.deserializeNBT(CompoundTag)}. */
     public static void deserializeNBT(BlockEntity be, CompoundTag tag) {
-        be.loadWithComponents(tag, provider(be));
+        be.loadWithComponents(OldItemKeys1201.present(tag), provider(be));
     }
 
     /** {@code BlockEntity.loadStatic(BlockPos, BlockState, CompoundTag)}. */
     public static BlockEntity loadStatic(BlockPos pos, BlockState state, CompoundTag tag) {
-        return BlockEntity.loadStatic(pos, state, tag, MigrateContext.provider());
+        return BlockEntity.loadStatic(pos, state, OldItemKeys1201.present(tag), MigrateContext.provider());
     }
 
     /** {@code BlockEntity.saveToItem(ItemStack)}. */

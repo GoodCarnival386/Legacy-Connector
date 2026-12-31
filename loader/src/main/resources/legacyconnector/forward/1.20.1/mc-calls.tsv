@@ -471,6 +471,16 @@ net/minecraft/world/item/enchantment/EnchantmentHelper	getFishingSpeedBonus	(Lne
 net/minecraft/world/entity/projectile/FishingHook	<init>	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/Level;II)V	=args	0,1,2,MiddleCompat.lureTicks@3	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/Level;II)V
 net/minecraft/world/entity/Entity	serializeNBT	()Lnet/minecraft/nbt/CompoundTag;	MiddleCompat	serializeNBT
 net/minecraft/world/entity/Entity	deserializeNBT	(Lnet/minecraft/nbt/CompoundTag;)V	MiddleCompat	deserializeNBT
+# items in entities' data: the old keys beside today's, and read again (OldItemKeys1201)
+net/minecraft/world/entity/Entity	saveWithoutId	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;@virtual	OldItemKeys1201	saveWithoutId
+net/minecraft/world/entity/Entity	save	(Lnet/minecraft/nbt/CompoundTag;)Z@virtual	OldItemKeys1201	save
+net/minecraft/world/entity/Entity	saveAsPassenger	(Lnet/minecraft/nbt/CompoundTag;)Z@virtual	OldItemKeys1201	saveAsPassenger
+net/minecraft/world/entity/Entity	load	(Lnet/minecraft/nbt/CompoundTag;)V@virtual	OldItemKeys1201	load
+net/minecraft/world/entity/EntityType	create	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;	=args	OldItemKeys1201.present@0,1	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;
+net/minecraft/world/entity/EntityType	loadEntityRecursive	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;Ljava/util/function/Function;)Lnet/minecraft/world/entity/Entity;	=args	OldItemKeys1201.present@0,1,2	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;Ljava/util/function/Function;)Lnet/minecraft/world/entity/Entity;
+net/minecraft/world/entity/EntityType	loadEntitiesRecursive	(Ljava/util/List;Lnet/minecraft/world/level/Level;)Ljava/util/stream/Stream;	=args	OldItemKeys1201.presentAll@0,1	(Ljava/util/List;Lnet/minecraft/world/level/Level;)Ljava/util/stream/Stream;
+# the same for a block entity a mod hands its data (super.load goes on through the bridge row)
+net/minecraft/world/level/block/entity/BlockEntity	load	(Lnet/minecraft/nbt/CompoundTag;)V@virtual	=args:loadAdditional	OldItemKeys1201.present@0,MiddleCompat.providerOf@this:net/minecraft/world/level/block/entity/BlockEntity	(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)V
 net/minecraft/world/entity/Entity	ignoreExplosion	()Z	MiddleCompat	ignoreExplosion
 net/minecraft/world/entity/Entity	getHandSlots	()Ljava/lang/Iterable;	MiddleCompat	getHandSlots
 net/minecraft/world/entity/Entity	getArmorSlots	()Ljava/lang/Iterable;	MiddleCompat	getArmorSlots
