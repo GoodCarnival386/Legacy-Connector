@@ -1057,6 +1057,7 @@
     "GameRendererViewHookMixin",
     "PlayerRendererHookMixin",
     "InventoryScreenEntityHookMixin",
+    "LoomScreenLayersHookMixin",
     "ClientClickKeysHookMixin",
     "CreativeScrollHookMixin",
     "CreativeTabIconNoBarMixin",
