@@ -72,6 +72,8 @@ public class VanillaInventoryTile extends TileEntity implements IInventory {
     @Override
     public void markDirty() {
         inv.setChanged();
+        // slots of a mod's own tile entity, which nothing else tells the chunk and the comparators about
+        if (!(inv instanceof net.minecraft.world.level.block.entity.BlockEntity)) super.markDirty();
     }
 
     @Override

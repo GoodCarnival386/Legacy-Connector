@@ -170,7 +170,7 @@ public class TileEntityChest extends TileEntityLockableLoot implements ITickable
             if (level == null) return false;
             var here = mcc$chest.getBlockState();
             var there = level.getBlockState(new net.minecraft.core.BlockPos(posIn.getX(), posIn.getY(), posIn.getZ()));
-            return there.getBlock() == here.getBlock();
+            return there.getBlock() == here.getBlock() && legacyconnector.v1_12_2.net.minecraft.block.BlockChest.mcc$joined(level, pos, posIn);
         }
         var block = world.getBlockState(posIn).getBlock();
         return block != null && block == getBlockType();

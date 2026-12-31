@@ -380,8 +380,7 @@ public class TileEntityHopper extends TileEntity implements IHopper {
         if (te instanceof IInventory inv) {
             inventory = inv;
             if (inv instanceof TileEntityChest && world.getBlock(bx, by, bz) instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockChest chest) {
-                IInventory whole = chest.getInventory(world, bx, by, bz);
-                if (whole != null) inventory = whole;
+                inventory = chest.getInventory(world, bx, by, bz); // none while something blocks the lid
             }
         }
         if (inventory == null) {
