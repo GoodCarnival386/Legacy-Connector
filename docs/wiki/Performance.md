@@ -172,6 +172,24 @@ ran and notes ScalableLux, whose lighting runs no legacy code):
 | The World a generator sees | per thread | a generation region is bound to the World view per thread (`World.REGION`), block reads go through that region (the near chunks) or `GenerationFarReads` (farther chunks: the proto chunk at >= NOISE, else a shared base-column table; a noise generator's column height is found first and reads above it are air without the full column: Natura's clouds read the End's sky), never through the real level |
 | Looked-up biomes of a mod dimension | all threads | `LegacyBiomeSource`'s lock-free tile table; the server thread only ever reads it |
 
+**Generator Accelerator 2** runs the surface, carver, feature, structure start and reference steps of different chunks at the same time, on its own workers. Its parallel steps stay on. What
+that needed, for any mod that does the same:
+
+- The layer's work around a step runs once and on the worker that makes the step. The accelerator sends a feature or structure step back through the game's own method on its worker, so an
+  outermost wrapper of that method ran twice; the work now hangs on the game's own call (`ChunkStatusTasksLegacy1201Mixin`, `ChunkStatusTasksLegacyGuardMixin`, `LegacyChunkStatus1201`).
+- The layer's own features take their turn themselves (`core/worldgen/OwnTurnFeature`), so the accelerator does not put its one lock for features with shared fields around them. A thread that
+  waits for that lock with a mod's lock in its hand, while the holder wants the mod's lock, would stand still.
+- A decoration that holds a legacy turn does not wait for chunks further away (`core/worldgen/GenerationHolds`).
+- Structure starts and references are put into a chunk as a new map (`core/worldgen/StructureMarks`): another worker may be reading the old one.
+- What the game or an old version keeps in static fields while it lays out strongholds, fortresses and end cities (`core/worldgen/PieceLayouts`), and a few shared objects of 1.7.10, 1.12.2 and
+  1.16.5 (double plants, a biome's decorator, badlands and Nether surfaces, canyons), are kept per thread, made once, or used one at a time.
+
+`compat/generatoraccelerator/AcceleratorHooks` tells the accelerator which of the layer's places on those steps it may keep: without that it turns its parallel surface and carvers off.
+The surface step of dimensions with a generator of their own also needs the game's surface code unchanged, so `SurfaceExtensions1165Mixin` is only applied when a mod made for a version before 1.18 is
+there.
+
+With C2ME beside it, Generator Accelerator leaves these steps to C2ME's own threads (that is its design: the steps do not come from the game's queue then) and only speeds up what is inside them.
+
 A generator that holds its mod's lock and waits for another mod's, whose holder waits for the first, would stand still for ever: one of such a ring goes on without the second
 lock (`LegacyModLocks`). When a world stops at some percentage all the same, `latest.log` says where after a minute (`LegacyConnector/GenerationStall`, `core/worldgen/GenerationStallLog`):
 the stacks of the server thread and of every generating thread, with the locks they wait for and who holds them. An error a chunk step throws, which the game loses, ends in a crash report.

@@ -71,6 +71,28 @@ class LegacyChunkStatus1201Test {
         assertSame(self, starts.get(starts.size() / 2));
     }
 
+    /** A stage with a hook calls its task again: that call goes past the hooks once, on its own thread and for its own chunk only. */
+    @Test
+    void theStageRunAgainFromItsHeadIsNotAskedTwice() throws Exception {
+        ChunkAccess self = chunk(), other = chunk();
+        assertEquals(false, LegacyChunkStatus1201.again(self));
+        boolean[] elsewhere = {true};
+        String seen = LegacyChunkStatus1201.rerun(self, () -> {
+            Thread t = new Thread(() -> elsewhere[0] = LegacyChunkStatus1201.again(self));
+            t.start();
+            try {
+                t.join(20_000);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            return LegacyChunkStatus1201.again(other) + " " + LegacyChunkStatus1201.again(self) + " " + LegacyChunkStatus1201.again(self);
+        });
+        assertEquals("false true false", seen);
+        assertEquals(false, elsewhere[0]);
+        LegacyChunkStatus1201.rerun(self, () -> null); // a task that never came to its head
+        assertEquals(false, LegacyChunkStatus1201.again(self));
+    }
+
     /** The list a put-back lambda gets carries the 1.21.1 task: run by the lambda's body, left out when a hook cancelled it. */
     @Test
     void aStageRunsItsTaskFromThePutBack() throws Exception {

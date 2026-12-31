@@ -92,9 +92,10 @@ public final class PopulationOrder {
 
     /**
      * Populates {@code chunk}, before it the close chunks the game had populated earlier. {@code generator} is the generator the chunks belong to: one
-     * population at a time, as there. Answers false when the chunk was populated ahead already and nothing was left to do.
+     * population at a time, as there. When the chunk was populated ahead already, {@code late} runs instead, in the same turn: it writes into the chunk, and
+     * so may the population of a chunk close by that another worker is at.
      */
-    public static boolean populate(Object generator, Game game, WorldGenRegion region, ChunkAccess chunk, Populate body) {
+    public static void populate(Object generator, Game game, WorldGenRegion region, ChunkAccess chunk, Populate body, Runnable late) {
         ReentrantLock lock = LOCKS.computeIfAbsent(generator, k -> new ReentrantLock());
         ChunkPos at = chunk.getPos();
         try (var turn = GenerationTurns.turn(lock, region.getLevel(), at.x, at.z)) {
@@ -104,7 +105,8 @@ public final class PopulationOrder {
                 Heightmap.primeHeightmaps(chunk, ChunkStatus.FULL.heightmapsAfter());
                 if (done(chunk)) {
                     if (chunk.hasData(AHEAD)) chunk.removeData(AHEAD); // its own step is here
-                    return false;
+                    late.run();
+                    return;
                 }
                 for (ChunkAccess earlier : earlier(game, region, at)) {
                     WorldGenRegion own = regionAround(region, earlier);
@@ -116,7 +118,6 @@ public final class PopulationOrder {
                 }
                 ChunkMarks.setPopulated(chunk);
                 body.run(region, chunk);
-                return true;
             } finally {
                 lock.unlock();
             }
