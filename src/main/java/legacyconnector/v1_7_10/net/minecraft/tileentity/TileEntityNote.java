@@ -9,7 +9,7 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
  * A note block's pitch (0-24) and last redstone state. The modern note block keeps its note in the block state, so for a
  * vanilla note block this is a view: its fields are the block's state ({@link org.kylebeep.legacyconnector.core.NoteState}).
  */
-public class TileEntityNote extends TileEntity {
+public class TileEntityNote extends TileEntity implements org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock {
     /** Phantom: redirected to {@link #mcc$get$note}/{@link #mcc$set$note}. */
     @Deprecated
     public byte note;
@@ -19,7 +19,7 @@ public class TileEntityNote extends TileEntity {
     private byte mcc$note;
     private boolean mcc$powered;
     /** The modern note block this views; null for a standalone tile entity. */
-    private final net.minecraft.world.level.Level mcc$level;
+    private final net.minecraft.world.level.LevelAccessor mcc$level;
     private final net.minecraft.core.BlockPos mcc$pos;
 
     public TileEntityNote() {
@@ -28,7 +28,7 @@ public class TileEntityNote extends TileEntity {
     }
 
     /** View of the vanilla note block at a position. */
-    public TileEntityNote(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+    public TileEntityNote(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
         this.mcc$level = level;
         this.mcc$pos = pos.immutable();
         mcc$note = mcc$get$note(this);
@@ -65,6 +65,16 @@ public class TileEntityNote extends TileEntity {
         mcc$set$note(this, (byte) Math.max(0, Math.min(24, tag.getByte("note"))));
     }
 
+    @Override
+    public void mcc$from(net.minecraft.world.level.block.state.BlockState state) {
+        if (state.hasProperty(net.minecraft.world.level.block.NoteBlock.NOTE)) mcc$note = state.getValue(net.minecraft.world.level.block.NoteBlock.NOTE).byteValue();
+    }
+
+    @Override
+    public net.minecraft.world.level.block.state.BlockState mcc$told(net.minecraft.world.level.block.state.BlockState now) {
+        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.note(now, mcc$get$note(this));
+    }
+
     /** One step up in pitch (wrapping after 24). */
     public void changePitch() {
         byte old = mcc$get$note(this);
@@ -78,7 +88,7 @@ public class TileEntityNote extends TileEntity {
     public void triggerNote(World world, int x, int y, int z) {
         if (world.getBlock(x, y + 1, z).getMaterial() != Material.air) return;
         if (mcc$level != null) {
-            mcc$level.blockEvent(mcc$pos, mcc$level.getBlockState(mcc$pos).getBlock(), 0, 0);
+            if (mcc$level instanceof net.minecraft.world.level.Level live) live.blockEvent(mcc$pos, mcc$level.getBlockState(mcc$pos).getBlock(), 0, 0);
             return;
         }
         Material below = world.getBlock(x, y - 1, z).getMaterial();

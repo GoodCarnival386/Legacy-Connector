@@ -63,7 +63,15 @@ public final class TileViews1122 {
     public static boolean fill(World world, BlockEntity be, TileEntity te, net.minecraft.core.HolderLookup.Provider registries) {
         if (te.mcc$host == be) return true;
         try {
-            if (te.mcc$host != null && org.kylebeep.legacyconnector.core.MovedBlockEntities.copy(te.mcc$host, be, registries)) return true;
+            // a head's kind and a bed's or banner's colour are the block today, which the block entity does not say
+            boolean inBlock = te instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySkull || te instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBed
+                    || te instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBanner;
+            // that first, it may bring a new block entity
+            if (te.mcc$host != null && be.getLevel() != null && !be.isRemoved() && te instanceof org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock says) {
+                var now = org.kylebeep.legacyconnector.core.flatten.ToldByTile.place(be.getLevel(), be.getBlockPos(), says);
+                if (now != null && now.getType() == be.getType()) be = now;
+            }
+            if (te.mcc$host != null && org.kylebeep.legacyconnector.core.MovedBlockEntities.copy(te.mcc$host, be, registries) && !inBlock) return true;
             TileEntity view = view(world, be);
             // a class of the mod's own is no tile of this block
             if (view == null || view == te || view.getClass() != te.getClass()) return false;
@@ -82,16 +90,10 @@ public final class TileViews1122 {
     }
 
     /** A tile entity of legacy code that became the game's block entity: it is the view of it from now on. */
-    static void adopt(BlockEntity be, TileEntity tile) {
+    public static void adopt(BlockEntity be, TileEntity tile) {
         synchronized (VIEWS) {
             VIEWS.put(be, tile);
         }
-    }
-
-    /** A view whose block was replaced by another one of its kind: it is the view of the block entity that came with it. */
-    public static void moved(BlockEntity be, TileEntity tile) {
-        tile.mcc$host = be;
-        adopt(be, tile);
     }
 
     /** The view already made for a block entity, or null (none is made). */

@@ -9,7 +9,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.ITickable;
  * floor and the player profile of a player head (completed with its skin from the session service). A head of the game is seen
  * through a view of the modern head.
  */
-public class TileEntitySkull extends TileEntity implements ITickable, org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.Refreshable {
+public class TileEntitySkull extends TileEntity implements ITickable, org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.Refreshable, org.kylebeep.legacyconnector.core.flatten.ToldByTile.OfBlock {
     private int skullType;
     private int skullRotation;
     private GameProfile playerProfile;
@@ -34,25 +34,45 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
     public void mcc$refresh() {
         if (mcc$skull == null) return;
         var state = mcc$skull.getBlockState();
-        int kind = org.kylebeep.legacyconnector.core.PlacedHead.kindOf(state);
-        if (kind >= 0) skullType = kind;
+        mcc$kind(org.kylebeep.legacyconnector.core.flatten.ToldByTile.headKind(state));
         if (state.hasProperty(net.minecraft.world.level.block.SkullBlock.ROTATION)) skullRotation = state.getValue(net.minecraft.world.level.block.SkullBlock.ROTATION);
         var owner = mcc$skull.getOwnerProfile();
         playerProfile = owner == null ? null : owner.gameProfile();
     }
 
-    /** Shows what this holds in the world; the kind only when it was set: this has no number for a head of a later version. */
-    private void mcc$apply(boolean kind) {
+    @Override
+    public void mcc$from(net.minecraft.world.level.block.state.BlockState state) {
+        mcc$kind(org.kylebeep.legacyconnector.core.flatten.ToldByTile.headKind(state));
+        if (state.hasProperty(net.minecraft.world.level.block.SkullBlock.ROTATION)) skullRotation = state.getValue(net.minecraft.world.level.block.SkullBlock.ROTATION);
+    }
+
+    @Override
+    public net.minecraft.world.level.block.state.BlockState mcc$told(net.minecraft.world.level.block.state.BlockState now) {
+        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.head(now, mcc$kind(), skullRotation);
+    }
+
+    /** The kind of a head this game did not have yet, which mods see as a skeleton's; 0 for the others. */
+    private int mcc$newer;
+
+    /** The kind a block says; nothing for a block that is no head of the game's (a mod's own one says it itself). */
+    private void mcc$kind(int kind) {
+        if (kind < 0) return;
+        mcc$newer = kind > 5 ? kind : 0;
+        skullType = kind > 5 ? 0 : kind;
+    }
+
+    private int mcc$kind() {
+        return skullType == 0 && mcc$newer > 0 ? mcc$newer : skullType;
+    }
+
+    /** What this head is goes into the game's one it is the view of: its kind is a block of its own today. */
+    private void mcc$write() {
         if (mcc$skull == null) return;
-        var state = mcc$skull.getBlockState();
-        if (kind) state = org.kylebeep.legacyconnector.core.PlacedHead.ofKind(state, skullType);
-        state = org.kylebeep.legacyconnector.core.PlacedHead.turned(state, skullRotation);
-        var now = org.kylebeep.legacyconnector.core.PlacedHead.put(world == null ? null : world.mcc$access(), mcc$skull, state);
-        if (now != mcc$skull) {
-            mcc$skull = now;
-            org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.moved(now, this);
-        }
-        if (kind && skullType == 3) org.kylebeep.legacyconnector.core.PlacedHead.owner(mcc$skull, playerProfile);
+        var now = org.kylebeep.legacyconnector.core.flatten.ToldByTile.head(world == null ? null : world.mcc$access(), mcc$skull, mcc$kind(), skullRotation, playerProfile);
+        if (now == mcc$skull) return;
+        mcc$skull = now;
+        mcc$host = now;
+        org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.adopt(now, this);
     }
 
     public static void setSessionService(com.mojang.authlib.minecraft.MinecraftSessionService sessionServiceIn) {
@@ -80,7 +100,6 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
     @Override
     public void readFromNBT(NBTTagCompound compound) {
         super.readFromNBT(compound);
-        int shown = skullType;
         skullType = compound.getByte("SkullType");
         skullRotation = compound.getByte("Rot");
         if (skullType == 3 && compound.hasKey("Owner", 10)) {
@@ -92,8 +111,7 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
                 updatePlayerProfile();
             }
         }
-        // a piglin's head was written with the kind this had for want of a number: read back, it is the same head
-        if (compound.hasKey("SkullType")) mcc$apply(skullType != shown || mcc$skull == null || org.kylebeep.legacyconnector.core.PlacedHead.kindOf(mcc$skull.getBlockState()) >= 0);
+        if (compound.hasKey("SkullType")) mcc$write();
     }
 
     /** The saved profile; one saved by name only has no id, and not the one an offline player of that name has: it is looked up by the name. */
@@ -132,16 +150,18 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
     }
 
     public void setType(int type) {
+        this.mcc$newer = 0;
         this.skullType = type;
         this.playerProfile = null;
-        mcc$apply(true);
+        mcc$write();
+        if (type == 3 && mcc$skull != null && world != null && !world.isRemote) org.kylebeep.legacyconnector.core.PlacedHead.owner(mcc$skull, null);
     }
 
     public void setPlayerProfile(GameProfile playerProfile) {
         this.skullType = 3;
         this.playerProfile = playerProfile;
         updatePlayerProfile();
-        mcc$apply(true);
+        mcc$write();
     }
 
     private void updatePlayerProfile() {
@@ -164,7 +184,7 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
 
     public void setSkullRotation(int rotation) {
         this.skullRotation = rotation;
-        mcc$apply(false);
+        mcc$write();
     }
 
     @Override

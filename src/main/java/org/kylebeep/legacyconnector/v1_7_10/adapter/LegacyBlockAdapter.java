@@ -90,6 +90,27 @@ public interface LegacyBlockAdapter extends LegacyBlockHostBase, net.minecraft.w
         return core == null ? null : core.mcc$sideSolid(getter, pos, face);
     }
 
+    /** Also what Forge's own {@code isSideSolid} said for a mod's block that leaves it alone: a full cube by its word holds on every side, however small its box. */
+    @Override
+    default boolean mcc$supports(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos,
+            net.minecraft.core.Direction face, net.minecraft.world.level.block.SupportType type) {
+        return org.kylebeep.legacyconnector.core.SolidFaces.super.mcc$supports(state, getter, pos, face, type)
+                || Boolean.TRUE.equals(mcc$forgeSideSolid(state, getter, pos, face));
+    }
+
+    @Override
+    default Boolean mcc$forgeSideSolid(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos,
+            net.minecraft.core.Direction face) {
+        LegacyBlockCore core = mcc$core();
+        return core == null ? null : core.forgeSideSolid(getter, pos, face);
+    }
+
+    @Override
+    default boolean mcc$holdsVine() {
+        LegacyBlockCore core = mcc$core();
+        return core != null && core.holdsVine();
+    }
+
     @Override
     default boolean mcc$torchOnTop(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
         LegacyBlockCore core = mcc$core();

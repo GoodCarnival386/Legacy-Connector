@@ -237,7 +237,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
         @Override
         public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos, EntityCreationType type) {
-            return in.writes ? null : super.getBlockEntity(pos, type);
+            return in.madeTiles != null ? in.getBlockEntity(pos) : in.writes ? null : super.getBlockEntity(pos, type);
         }
     }
 
@@ -471,7 +471,9 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos) {
         if (madeTiles != null) {
             BlockState state = getBlockState(pos);
-            return madeTiles.computeIfAbsent(pos.immutable(), p -> state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock b ? b.newBlockEntity(p, state) : null);
+            var tile = madeTiles.computeIfAbsent(pos.immutable(), p -> state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock b ? b.newBlockEntity(p, state) : null);
+            if (tile != null && tile.getLevel() == null) tile.setLevel(this); // as a loaded chunk does
+            return tile;
         }
         return writes ? tiles == null ? null : tiles.get(pos) : super.getBlockEntity(pos);
     }

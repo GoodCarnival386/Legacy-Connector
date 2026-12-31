@@ -654,7 +654,10 @@ public class World implements BlockView {
     /** MCP {@code notifyBlocksOfNeighborChange}. */
     public void notifyNeighbors(int x, int y, int z, int id) {
         if (mcc$level == null || pauseTicking || !(mcc$access() instanceof Level)) return; // a region tells no neighbours; the real level would be waited for
-        org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(mcc$level, pos(x, y, z), () -> mcc$level.updateNeighborsAt(pos(x, y, z), id > 0 ? BlocksB173.modernBlock(id) : state(x, y, z).getBlock()));
+        org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(mcc$level, pos(x, y, z), () -> {
+            mcc$level.updateNeighborsAt(pos(x, y, z), id > 0 ? BlocksB173.modernBlock(id) : state(x, y, z).getBlock());
+            org.kylebeep.legacyconnector.core.NeighbourUpdates.dropUnsupported(mcc$level, pos(x, y, z), null);
+        });
     }
 
     /** MCP {@code scheduleBlockUpdate}. */

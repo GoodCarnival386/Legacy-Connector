@@ -2007,6 +2007,9 @@ public final class Legacy1122BlockCore {
      * 1.12 asked {@code isTopSolid} (an opaque full cube by the block's own answers, not its collision box) where fire, torches and plants need a
      * solid top, so a block with a lower collision box (peat: 14/16) still carried fire. The modern check reads this shape, so such a block supports
      * as a full block.
+     *
+     * <p>What hangs on a side or underneath (vines, ladders, torches on a wall, the arms of fences and panes) asked {@code getBlockFaceShape}, which says
+     * SOLID for every block that does not say otherwise, whatever its box: such a face is a whole one here. The top has questions of its own (rails, mobs).
      */
     @HostOverride
     protected net.minecraft.world.phys.shapes.VoxelShape getBlockSupportShape(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
@@ -2021,12 +2024,68 @@ public final class Legacy1122BlockCore {
                 // the default shape
             }
         }
-        return host.mcc$super$getBlockSupportShape(state, getter, pos);
+        var shape = host.mcc$super$getBlockSupportShape(state, getter, pos);
+        if (writtenFor == null) writtenFor = org.kylebeep.legacyconnector.util.LegacyCallers.sourceVersion(legacy.getClass());
+        if (net.minecraft.world.level.block.Block.isShapeFullBlock(shape)) return shape;
+        return withSolidFaces(shape, solidFaces(state, getter, pos));
+    }
+
+    /** The version the mod was written for when it is hosted from an older one, else empty; null until asked. */
+    private String writtenFor;
+
+    /** The sides and the underside that hold what hangs on them in the mod's own version, a bit each ({@code Direction.get3DDataValue}). */
+    private int solidFaces(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
+        boolean[] guard = IN_LEGACY_SHAPE.get();
+        boolean before = guard[0];
+        guard[0] = true; // a mod's answer may ask for the block's shape
+        try {
+            var access = WorldBridge1122.access(getter);
+            var ls = state(state);
+            var at = pos(pos);
+            int faces = 0;
+            for (var face : net.minecraft.core.Direction.values()) {
+                if (face != net.minecraft.core.Direction.UP
+                        && org.kylebeep.legacyconnector.v1_12_2.bridge.BlockFaces1122.holds(legacy, writtenFor, ls, access, at, facing(face))) {
+                    faces |= 1 << face.get3DDataValue();
+                }
+            }
+            return faces;
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed(writtenFor.isEmpty() ? "getBlockFaceShape" : "isSideSolid", legacy, e, null);
+            return 0;
+        } finally {
+            guard[0] = before;
+        }
+    }
+
+    private record Faced(net.minecraft.world.phys.shapes.VoxelShape shape, int faces, net.minecraft.world.phys.shapes.VoxelShape with) {}
+
+    private volatile Faced faced;
+
+    /** The shape with a thin plate on each of these faces. The last one is kept: a block mostly has one shape. */
+    private net.minecraft.world.phys.shapes.VoxelShape withSolidFaces(net.minecraft.world.phys.shapes.VoxelShape shape, int faces) {
+        if (faces == 0) return shape;
+        var last = faced;
+        if (last != null && last.shape() == shape && last.faces() == faces) return last.with();
+        var with = shape;
+        for (var face : net.minecraft.core.Direction.values()) {
+            if ((faces >> face.get3DDataValue() & 1) == 0) continue;
+            double x0 = face.getStepX() > 0 ? 0.9375 : 0, x1 = face.getStepX() < 0 ? 0.0625 : 1, y1 = face.getStepY() < 0 ? 0.0625 : 1;
+            double z0 = face.getStepZ() > 0 ? 0.9375 : 0, z1 = face.getStepZ() < 0 ? 0.0625 : 1;
+            with = net.minecraft.world.phys.shapes.Shapes.or(with, net.minecraft.world.phys.shapes.Shapes.box(x0, 0, z0, x1, y1, z1));
+        }
+        faced = new Faced(shape, faces, with);
+        return with;
     }
 
     /** The mod's own {@code isSideSolid} at the place, or null when its class has none or it failed. */
     Boolean mcc$sideSolid(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos, net.minecraft.core.Direction face) {
-        if (!sideSolid || face == null) return null;
+        return sideSolid ? mcc$forgeSideSolid(state, getter, pos, face) : null;
+    }
+
+    /** Forge's {@code isSideSolid} at the place, the default included (a normal cube, a solid top, half a slab); null when it failed. */
+    Boolean mcc$forgeSideSolid(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos, net.minecraft.core.Direction face) {
+        if (face == null) return null;
         try {
             return legacy.isSideSolid(state(state), WorldBridge1122.access(getter), pos(pos), facing(face));
         } catch (RuntimeException | LinkageError e) {
