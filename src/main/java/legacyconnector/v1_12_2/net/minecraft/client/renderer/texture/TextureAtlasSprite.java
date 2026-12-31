@@ -149,7 +149,7 @@ public class TextureAtlasSprite {
     }
 
     /** Whoever asks for the place in the atlas draws the sprite: Sodium leaves out the animation of one nobody draws (as for 1.7.10's icons). */
-    private void mcc$drawn() {
+    public void mcc$drawn() {
         if (mcc$animated != null) org.kylebeep.legacyconnector.v1_7_10.client.AtlasUV.markActive(mcc$animated);
     }
 

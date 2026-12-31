@@ -272,8 +272,8 @@ public abstract class GuiSlot {
             if (showSelectionBox && isSelected(i)) {
                 int minX = left + (width / 2 - getListWidth() / 2);
                 int maxX = left + width / 2 + getListWidth() / 2;
-                Gui.drawRect(minX, slotTop - 2, maxX, slotTop + h + 2, 0xFF808080);
-                Gui.drawRect(minX + 1, slotTop - 1, maxX - 1, slotTop + h + 1, 0xFF000000);
+                Gui.mcc$box(minX, slotTop - 2, maxX, slotTop + h + 2, 0xFF808080);
+                Gui.mcc$box(minX + 1, slotTop - 1, maxX - 1, slotTop + h + 1, 0xFF000000);
             }
             drawSlot(i, x, slotTop, h, tessellator, mouseX, mouseY);
         }

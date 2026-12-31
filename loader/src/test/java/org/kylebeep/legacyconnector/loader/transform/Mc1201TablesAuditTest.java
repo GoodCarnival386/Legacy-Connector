@@ -126,7 +126,10 @@ class Mc1201TablesAuditTest {
         for (String[] r : rows("mc-classes.tsv")) {
             String n = r[1];
             if (McMembers1201.hasClass(n)) continue;
+            // an inner class without a name whose number belongs to another one now: nothing there takes a mod's change
+            if (n.equals(r[0] + "$gone") && r[0].matches(".*\\$\\d+") && McMembers1201.hasClass(r[0].substring(0, r[0].lastIndexOf('$')))) continue;
             if (n.startsWith("com/mojang/serialization/")) continue; // DataFixerUpper: a library, not in the Minecraft index
+            if (n.startsWith("com/mojang/realmsclient/")) continue; // not in the index either
             if (Files.isDirectory(SRC) && (n.startsWith("org/kylebeep/") || n.startsWith("legacyconnector/")) && repoHas(n)) continue;
             if (!Files.isDirectory(SRC) && (n.startsWith("org/kylebeep/") || n.startsWith("legacyconnector/"))) continue; // repository sources not visible
             bad.add(r[0] + " -> " + n);

@@ -136,6 +136,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
     }
 
     public int drawString(String text, float x, float y, int color, boolean dropShadow) {
+        enableAlpha(); // as 1.12 did first, whatever the text: glyph sheets drawn with it off are solid, and what is drawn next has it on
         if (text == null) return 0;
         if (mcc$perCharacter()) {
             // 1.12: the shadow pass one pixel down and right, then the text, both through renderString
@@ -145,6 +146,10 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
             return Math.max(end, renderString(text, x, y, color, false));
         }
         return mcc$drawModern(text, x, y, color, dropShadow);
+    }
+
+    protected void enableAlpha() {
+        legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.enableAlpha();
     }
 
     /** One run of text drawn with the modern font (the whole string at once). */
@@ -352,8 +357,8 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
     /** Forge: after a character, the underline and strikethrough of its advance (in the current colour), then the pen moves on. */
     protected void doDraw(float f) {
         int color = RenderContext.gui() != null ? -1 : mcc$color(); // as the glyphs: the GL colour of a screen multiplies it
-        if (strikethroughStyle) Gui.drawRect((int) posX, (int) (posY + FONT_HEIGHT / 2.0F), (int) (posX + f), (int) (posY + FONT_HEIGHT / 2.0F) + 1, color);
-        if (underlineStyle) Gui.drawRect((int) posX - 1, (int) (posY + FONT_HEIGHT), (int) (posX + f), (int) (posY + FONT_HEIGHT) + 1, color);
+        if (strikethroughStyle) Gui.mcc$box((int) posX, (int) (posY + FONT_HEIGHT / 2.0F), (int) (posX + f), (int) (posY + FONT_HEIGHT / 2.0F) + 1, color);
+        if (underlineStyle) Gui.mcc$box((int) posX - 1, (int) (posY + FONT_HEIGHT), (int) (posX + f), (int) (posY + FONT_HEIGHT) + 1, color);
         posX += (float) (int) f;
     }
 

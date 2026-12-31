@@ -196,7 +196,7 @@ public final class LegacySlot extends Slot {
             if (icon == null) return null;
             var texture = legacy().getBackgroundIconTexture();
             if (texture != null && !texture.getResourcePath().startsWith("textures/atlas/")) return null;
-            String name = icon.mcc$modernName();
+            String name = icon.mcc$modernName(texture != null && texture.getResourcePath().endsWith("blocks.png"));
             if (name == null || name.isEmpty()) return null;
             var sprite = net.minecraft.resources.ResourceLocation.tryParse(name);
             return sprite == null ? null : com.mojang.datafixers.util.Pair.of(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS, sprite);

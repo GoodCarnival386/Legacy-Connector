@@ -72,6 +72,7 @@ net/minecraftforge/fluids/ForgeFlowingFluid$Flowing	net/neoforged/neoforge/fluid
 net/minecraftforge/fluids/ForgeFlowingFluid$Source	net/neoforged/neoforge/fluids/BaseFlowingFluid$Source
 net/minecraftforge/event/ForgeEventFactory	net/neoforged/neoforge/event/EventHooks
 net/minecraftforge/common/ForgeHooks	net/neoforged/neoforge/common/CommonHooks
+net/minecraftforge/common/ForgeInternalHandler	net/neoforged/neoforge/common/NeoForgeEventHandler
 net/minecraftforge/common/ForgeConfig	net/neoforged/neoforge/common/NeoForgeConfig
 net/minecraftforge/common/ForgeConfig$Client	net/neoforged/neoforge/common/NeoForgeConfig$Client
 net/minecraftforge/common/ForgeConfig$Server	net/neoforged/neoforge/common/NeoForgeConfig$Server

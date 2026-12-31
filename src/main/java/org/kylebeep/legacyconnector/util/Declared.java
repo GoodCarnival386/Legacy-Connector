@@ -145,7 +145,7 @@ public final class Declared {
             Method m = publicMethod(type, name);
             m.setAccessible(true);
             return m;
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) { // also a class whose members name one that is absent
             return null;
         }
     }

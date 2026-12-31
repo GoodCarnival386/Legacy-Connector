@@ -82,8 +82,8 @@ public final class EntityBridge {
     /** The legacy view of a modern entity if one exists already (never creates one). */
     public static Entity knownView(net.minecraft.world.entity.Entity modern) {
         if (modern == null) return null;
-        if (org.kylebeep.legacyconnector.core.perf.Perf.ENTITY_VIEW_CACHE
-                && ((org.kylebeep.legacyconnector.core.perf.LegacySlot) modern).legacyconnector$slot1710() instanceof Entity known) {
+        if (org.kylebeep.legacyconnector.core.perf.Perf.ENTITY_VIEW_CACHE && modern instanceof org.kylebeep.legacyconnector.core.perf.LegacySlot slot
+                && slot.legacyconnector$slot1710() instanceof Entity known) {
             return known;
         }
         return VIEWS.get(modern);
@@ -161,10 +161,11 @@ public final class EntityBridge {
         if (modern instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity part && part.legacy() instanceof Entity legacy) return legacy;
         // perf.entityViewCache: the view kept on the entity (wrapped for every legacy event and callback of every entity each tick);
         // VIEWS stays the record of all views (saving, sweeping), the field only mirrors it
-        if (org.kylebeep.legacyconnector.core.perf.Perf.ENTITY_VIEW_CACHE
-                && ((org.kylebeep.legacyconnector.core.perf.LegacySlot) modern).legacyconnector$slot1710() instanceof Entity known) {
+        if (org.kylebeep.legacyconnector.core.perf.Perf.ENTITY_VIEW_CACHE && modern instanceof org.kylebeep.legacyconnector.core.perf.LegacySlot slot
+                && slot.legacyconnector$slot1710() instanceof Entity known) {
             return known;
         }
+        if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Own own && own.view instanceof Entity mods) return mods;
         Entity view = VIEWS.get(modern);
         if (view != null) {
             remember(modern, view);
@@ -191,19 +192,24 @@ public final class EntityBridge {
     }
 
     /** Gives a view the extended properties kept in the persistent data; asked also when they saved nothing (mods set their defaults there). */
-    private static void readSaved(Entity view, net.minecraft.world.entity.Entity modern) {
+    public static void readSaved(Entity view, net.minecraft.world.entity.Entity modern) {
         var persistent = modern.getPersistentData();
         boolean stored = persistent.contains(EXTENDED_KEY, 10);
-        if (!stored && !org.kylebeep.legacyconnector.core.AbsentModData.any(persistent)) return;
+        var reading = org.kylebeep.legacyconnector.core.EntityLegacyData.Reading.of(modern, EXTENDED_KEY);
+        if (reading == null && !stored && !org.kylebeep.legacyconnector.core.AbsentModData.any(persistent)) return;
         // also without any property: what a missing mod saved is put aside before the player dies or it is written over
         var saved = org.kylebeep.legacyconnector.core.AbsentModData.extended(persistent, persistent.getCompound(EXTENDED_KEY), view.mcc$extendedIds());
         if (!saved.isEmpty()) persistent.put(EXTENDED_KEY, saved); // what came back stays, should the data be read again
-        if (view.mcc$hasExtended() && (stored || !saved.isEmpty())) view.mcc$loadExtended(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(saved));
+        if (reading != null) {
+            var tag = view.mcc$hasExtended() ? reading.take(saved) : null;
+            if (tag != null) view.mcc$loadExtended(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(tag));
+        } else if (view.mcc$hasExtended() && (stored || !saved.isEmpty())) view.mcc$loadExtended(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(saved));
     }
 
     /** The view already made for a modern entity, or null (no view is created). */
     public static Entity existing(net.minecraft.world.entity.Entity modern) {
-        return modern == null ? null : VIEWS.get(modern);
+        if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Own own && own.view instanceof Entity mods) return mods;
+        return knownView(modern);
     }
 
     private static Entity create(net.minecraft.world.entity.Entity modern) {
@@ -261,14 +267,13 @@ public final class EntityBridge {
     public static void bind(Entity legacy, net.minecraft.world.entity.Entity modern) {
         legacy.mcc$entity = modern;
         noteClass(modern, legacy);
-        if (MAKING.bind(modern, legacy)) remember(modern, legacy);
+        if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Own own) own.view = legacy;
+        else if (MAKING.bind(modern, legacy)) remember(modern, legacy);
     }
 
     /** Mirrors a VIEWS entry into the entity's own field (perf.entityViewCache). */
     private static void remember(net.minecraft.world.entity.Entity modern, Entity view) {
-        if (org.kylebeep.legacyconnector.core.perf.Perf.ENTITY_VIEW_CACHE) {
-            ((org.kylebeep.legacyconnector.core.perf.LegacySlot) modern).legacyconnector$setSlot1710(view);
-        }
+        if (org.kylebeep.legacyconnector.core.perf.Perf.ENTITY_VIEW_CACHE && modern instanceof org.kylebeep.legacyconnector.core.perf.LegacySlot slot) slot.legacyconnector$setSlot1710(view);
     }
 
     public static boolean spawn(World world, Entity entity) {
@@ -297,6 +302,7 @@ public final class EntityBridge {
         noteClass(entity.mcc$entity, entity);
         if (MAKING.bind(entity.mcc$entity, entity)) remember(entity.mcc$entity, entity);
         org.kylebeep.legacyconnector.core.EntityKinds.spawning(entity.mcc$entity);
+        org.kylebeep.legacyconnector.core.LevelMoves.arrive(level, entity.mcc$entity);
         // 1.7.10 added a dead entity and dropped it on the next tick; the modern level refuses it (and logs every attempt).
         if (entity.mcc$entity.isRemoved()) return false;
         if (level instanceof net.minecraft.server.level.ServerLevel sl && sl.getEntity(entity.mcc$entity.getUUID()) == entity.mcc$entity) return true;

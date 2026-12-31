@@ -143,8 +143,19 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     @Deprecated
     public int timeUntilPortal;
     private int mcc$local_timeUntilPortal;
-    /** Forge: the entity is in an unloaded area and does not update. */
+    /** Phantom ({@link #mcc$set$updateBlocked}): Forge's switch that keeps the entity from updating; its age and a ride go on. */
+    @Deprecated
     public boolean updateBlocked;
+    private boolean mcc$local_updateBlocked;
+
+    public static boolean mcc$get$updateBlocked(Entity e) {
+        return e.mcc$local_updateBlocked;
+    }
+
+    public static void mcc$set$updateBlocked(Entity e, boolean blocked) {
+        e.mcc$local_updateBlocked = blocked;
+        if (blocked && !e.mcc$hosted()) org.kylebeep.legacyconnector.v1_12_2.entity.BlockedUpdates1122.listen(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
+    }
     @Deprecated
     public int fire;
     private int mcc$local_fire;
@@ -189,7 +200,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     private float mcc$local_prevDistanceWalkedModified;
     @Deprecated
     public java.util.UUID entityUniqueID;
-    private java.util.UUID mcc$local_entityUniqueID = java.util.UUID.randomUUID();
+    /** Only of an entity without a modern one, made when it is first asked for (a random UUID comes from the slow source every thread shares). */
+    private java.util.UUID mcc$local_entityUniqueID;
 
     /** Phantom field: {@link #mcc$get$invulnerable}. */
     @Deprecated
@@ -273,9 +285,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
      */
     private org.kylebeep.legacyconnector.core.worldgen.RegionRef mcc$madeIn;
 
-    /** The generation region to read blocks through ({@link #mcc$worldOverride}, or the one the entity was made in while it exists); null: its own level. */
+    /** The generation region to read blocks through ({@link #mcc$worldOverride}, the one this thread generates in the entity's level, or the one the entity was made in while it exists); null: its own level. */
     public final net.minecraft.world.level.LevelAccessor mcc$region() {
         if (mcc$worldOverride != null) return mcc$worldOverride;
+        // the step that runs now comes first: a mob a mod's spawner keeps and asks again was made in an earlier one, whose region is there only until it is collected
+        if (!World.mcc$notGenerating()) {
+            var running = World.mcc$regionIn(mcc$entity != null ? mcc$entity.level() : mcc$local_world == null ? null : mcc$local_world.mcc$levelObject());
+            if (running != null) return running;
+        }
         var in = mcc$madeIn == null ? null : mcc$madeIn.get();
         return in instanceof net.minecraft.world.level.Level ? null : in;
     }
@@ -352,6 +369,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         // data keys then failed with "Duplicate id value")
         if (mcc$constructingFired) return;
         mcc$constructingFired = true;
+        if (getDataManager() != null) getDataManager().mcc$ownDone();
         try {
             legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
                     new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityEvent.EntityConstructing(this));
@@ -1070,7 +1088,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public static java.util.UUID mcc$get$entityUniqueID(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? m.getUUID() : e.mcc$local_entityUniqueID;
+        if (m != null) return m.getUUID();
+        if (e.mcc$local_entityUniqueID == null) e.mcc$local_entityUniqueID = java.util.UUID.randomUUID();
+        return e.mcc$local_entityUniqueID;
     }
 
     public static void mcc$set$entityUniqueID(Entity e, java.util.UUID v) {
@@ -1161,7 +1181,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     /** The tag of the layer's own save or load of this entity in progress: the modern entity writes and reads what the game's classes did. */
     private net.minecraft.nbt.CompoundTag mcc$ownTag;
 
-    /** Whether {@code tag} is that one; any other is a mod's, which called this entity's {@code writeEntityToNBT} or {@code readEntityFromNBT} itself. */
+    /** Whether {@code tag} is that one; any other is a mod's (or {@link #mcc$addOldKeys}'s, for a mod), which called this entity's {@code writeEntityToNBT} or {@code readEntityFromNBT} itself. */
     protected final boolean mcc$ownTag(NBTTagCompound tag) {
         return mcc$ownTag != null && tag.mcc$modern() == mcc$ownTag;
     }
@@ -1294,6 +1314,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public NBTTagCompound writeToNBT(NBTTagCompound tag) {
         // coremod hook site (no-op unless listed)
         org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.entityNbt(org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.ENTITY_WRITE, this, tag);
+        org.kylebeep.legacyconnector.core.OldKeys.forget(tag.mcc$modern());
         if (mcc$entity != null) {
             var stack = mcc$nbtStack();
             var context = new EntityNbtContext(this, null, tag.mcc$modern());
@@ -1309,9 +1330,46 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (!mcc$hosted()) {
             mcc$saveExtended(tag);
             mcc$callWrite(tag);
+            if (mcc$entity != null) mcc$addOldKeys(tag);
             mcc$writeCaps(tag);
         }
         return tag;
+    }
+
+    /**
+     * For a mod that asks one of the game's own entities for its tag: the keys 1.12.2's classes wrote and the modern save does not have (a villager's
+     * {@code ProfessionName}), beside those. What the modern save has under the same name stays: it is what the entity is loaded from again, and of the
+     * others only what the mod changed ({@link #mcc$changed}).
+     */
+    private void mcc$addOldKeys(NBTTagCompound tag) {
+        var old = new NBTTagCompound();
+        try {
+            writeEntityToNBT(old);
+        } catch (RuntimeException | LinkageError e) {
+            org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 keys of " + getClass().getSimpleName(), null, e); // the save itself is complete
+        }
+        old.setInteger("Dimension", mcc$get$dimension(this));
+        old.setUniqueId("UUID", mcc$entity.getUUID());
+        org.kylebeep.legacyconnector.core.OldKeys.add(tag.mcc$modern(), old.mcc$modern(), null);
+    }
+
+    /** A tag of {@link #mcc$addOldKeys} (or any other) for the modern game: an old key counts where the mod changed it, before the modern one of the same thing. */
+    private static net.minecraft.nbt.CompoundTag mcc$changed(net.minecraft.nbt.CompoundTag tag) {
+        var changed = org.kylebeep.legacyconnector.core.OldKeys.present(tag, name -> {
+            var attribute = legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.IAttribute.mcc$modernByName(name);
+            return attribute == null ? null : attribute.unwrapKey().map(k -> k.location().toString()).orElse(null);
+        }, null);
+        if (changed == tag) return org.kylebeep.legacyconnector.v1_20_1.migrate.OldEntityTags.present(tag);
+        if (!org.kylebeep.legacyconnector.core.OldKeys.unchanged(tag, "UUIDMost") || !org.kylebeep.legacyconnector.core.OldKeys.unchanged(tag, "UUIDLeast")) {
+            // another one, or none: the entity keeps the one it was made with, as in 1.12.2
+            if (tag.contains("UUIDMost", 99) && tag.contains("UUIDLeast", 99)) changed.putUUID("UUID", new java.util.UUID(tag.getLong("UUIDMost"), tag.getLong("UUIDLeast")));
+            else changed.remove("UUID");
+        }
+        var kept = changed.contains("Attributes") ? changed.getList("attributes", 10) : new net.minecraft.nbt.ListTag();
+        var out = org.kylebeep.legacyconnector.v1_20_1.migrate.OldEntityTags.present(changed);
+        // the attributes the mod left alone, beside those it changed
+        if (out != changed && !kept.isEmpty() && out.get("attributes") instanceof net.minecraft.nbt.ListTag now && now != kept) now.addAll(kept);
+        return out;
     }
 
     private static net.minecraft.world.item.ItemStack mcc$readStack(net.minecraft.nbt.CompoundTag old) {
@@ -1319,9 +1377,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public void readFromNBT(NBTTagCompound tag) {
-        if (mcc$entity != null) {
+        if (mcc$entity != null) try (var reading = mcc$hosted() || !mcc$hasExtended() && !mcc$hasCaps() ? null
+                : new org.kylebeep.legacyconnector.core.EntityLegacyData.Reading(mcc$entity, EntityBridge1122.CAPS_KEY, tag.mcc$modern())) {
             // converted here, so that load passes this very tag on (the host's callback is known by it)
-            var modernTag = org.kylebeep.legacyconnector.v1_20_1.migrate.OldEntityTags.present(tag.mcc$modern().copy());
+            var modernTag = mcc$changed(org.kylebeep.legacyconnector.v1_12_2.bridge.PlayerTags1122.take(tag.mcc$modern()).copy());
             if (modernTag.contains("attributes")) modernTag.remove("Attributes");
             if (!mcc$hosted()) modernTag = org.kylebeep.legacyconnector.core.OldStackTags.present(mcc$entity, modernTag, Entity::mcc$readStack,
                     old -> new legacyconnector.v1_12_2.net.minecraft.village.MerchantRecipeList(new NBTTagCompound(old)).mcc$toModern());
@@ -1342,14 +1401,15 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             }
             // EntityPlayerMP.readEntityFromNBT also applied the stored game mode, which 1.21.1's load leaves out
             org.kylebeep.legacyconnector.core.LegacyPlayerGameType.apply(mcc$entity, modernTag);
+            if (reading != null && !reading.done()) EntityBridge1122.readSaved(this, mcc$entity);
         }
         // coremod hook site (no-op unless listed): after the position was set
         org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.entityNbt(org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.ENTITY_READ, this, tag);
         if (!mcc$hosted()) {
-            // a tag from the entity's own save has them in the persistent data, which load has read already
-            if (!tag.mcc$modern().getCompound("NeoForgeData").contains(EntityBridge1122.CAPS_KEY)) mcc$loadExtended(tag);
+            // a modern entity's were read with its load
+            if (mcc$entity == null) mcc$loadExtended(tag);
             mcc$callRead(tag);
-            mcc$readCaps(tag);
+            if (mcc$entity == null) mcc$readCaps(tag);
         }
     }
 
@@ -1446,6 +1506,13 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return vehicle.mcc$partOwner != null && vehicle.mcc$partOwner.mcc$entity != null
                 // a part the mod put into the level as an entity of its own is ridden as that entity; the client's copy of one is not
                 && (vehicle.mcc$entity == null || !vehicle.mcc$entity.isAddedToLevel() || mcc$entity.level().isClientSide());
+    }
+
+    /** What the game attacks and uses in place of this entity: its modern one, or its owner's hit box for a part that is no entity of the level itself. */
+    public final net.minecraft.world.entity.Entity mcc$target() {
+        if (mcc$partOwner == null || mcc$partOwner.mcc$entity == null || mcc$entity != null && mcc$entity.isAddedToLevel()) return mcc$entity;
+        var box = org.kylebeep.legacyconnector.core.host.LegacyPartEntity.of(mcc$partOwner.mcc$entity, mcc$partIndex);
+        return box != null ? box : mcc$entity;
     }
 
     private int mcc$localId = -1;
@@ -1875,6 +1942,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     /** Moves the entity and tells the clients (players: a teleport). */
     public void setPositionAndUpdate(double x, double y, double z) {
+        mcc$positionDirty = true;
         var m = mcc$entity;
         if (m != null) m.teleportTo(x, y, z);
         else setPosition(x, y, z);
@@ -2635,8 +2703,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public void playSound(legacyconnector.v1_12_2.net.minecraft.util.SoundEvent sound, float volume, float pitch) {
         var m = mcc$entity;
         if (m == null || sound == null || m.isSilent()) return;
-        var event = sound.mcc$event();
-        if (event != null) m.level().playSound(null, m.getX(), m.getY(), m.getZ(), event, getSoundCategory().mcc$modern(), volume, pitch);
+        var world = getEntityWorld();
+        if (world != null) world.playSound(null, m.getX(), m.getY(), m.getZ(), sound, getSoundCategory(), volume, pitch);
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.SoundCategory getSoundCategory() {
@@ -2765,10 +2833,15 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         }
     }
 
+    /** 1.12.2 asked blocks alone (World.collidesWithAnyBlock): neither boats and shulkers nor the world border count. */
+    static boolean mcc$meetsNoBlock(net.minecraft.world.level.CollisionGetter level, net.minecraft.world.phys.AABB box) {
+        return level.noBlockCollision(null, box);
+    }
+
     /** Stuck in a block: speeds up towards the nearest side with room (1.12.2's rules); false when nothing collides. */
     public boolean pushOutOfBlocks(double x, double y, double z) {
         var m = mcc$entity;
-        if (m == null || m.level().noCollision(m, m.getBoundingBox().deflate(1.0E-7D))) return false;
+        if (m == null || mcc$meetsNoBlock(m.level(), m.getBoundingBox().deflate(1.0E-7D))) return false;
         var level = m.level();
         var pos = net.minecraft.core.BlockPos.containing(x, y, z);
         double fx = x - pos.getX(), fy = y - pos.getY(), fz = z - pos.getZ();
@@ -2832,7 +2905,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public boolean isOnSameTeam(Entity other) {
         if (other == null) return false;
         if (isOnScoreboardTeam(other.getTeam())) return true;
-        return mcc$entity != null && other.mcc$entity != null && mcc$entity.isAlliedTo(other.mcc$entity);
+        return mcc$entity != null && other.mcc$entity != null && org.kylebeep.legacyconnector.v1_12_2.entity.HostForwards1122.alliedByTheGame(this, other.mcc$entity);
     }
 
     // ------------------------------------------------------------------ riding
@@ -3116,16 +3189,17 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
      */
     public legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem entityDropItem(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack, float offsetY) {
         World w = mcc$get$world(this);
-        if (stack == null || stack.isEmpty() || w == null || w.isRemote) return null;
+        if (stack == null || stack.isEmpty()) return null;
         var item = new legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem(w, mcc$x(), mcc$y() + offsetY, mcc$z(), stack);
         item.setDefaultPickupDelay();
         if (captureDrops) {
             capturedDrops.add(item);
         } else if (mcc$entity != null && mcc$entity.captureDrops() != null && item.mcc$entity instanceof net.minecraft.world.entity.item.ItemEntity ie) {
             mcc$entity.captureDrops().add(ie);
-        } else {
+        } else if (w != null && !w.isRemote) {
             EntityBridge1122.spawn(w, item);
         }
+        // a client gets the item too (mods push what they dropped), it only stays out of the world: the server's item is the one that is seen
         return item;
     }
 
@@ -3625,14 +3699,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         }
     }
 
-    /** Moves the position to the bottom centre of the bounding box without marking the entity as teleported; true when it moved. */
+    /** Set by {@link #setPositionAndUpdate}: the entity was put somewhere and its place has to be told at once. */
+    private boolean mcc$positionDirty;
+
+    /** Whether the entity was put somewhere with {@link #setPositionAndUpdate} since this was asked last. */
     public boolean setPositionNonDirty() {
-        AxisAlignedBB box = getEntityBoundingBox();
-        double x = (box.minX + box.maxX) / 2.0D;
-        double z = (box.minZ + box.maxZ) / 2.0D;
-        boolean moved = x != mcc$local_posX || box.minY != mcc$local_posY || z != mcc$local_posZ;
-        if (moved) setPosition(x, box.minY, z);
-        return moved;
+        boolean dirty = mcc$positionDirty;
+        mcc$positionDirty = false;
+        return dirty;
     }
 
     private legacyconnector.v1_12_2.net.minecraft.command.CommandResultStats mcc$cmdResultStats;

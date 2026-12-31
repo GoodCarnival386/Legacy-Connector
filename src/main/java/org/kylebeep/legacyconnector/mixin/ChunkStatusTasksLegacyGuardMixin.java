@@ -85,6 +85,7 @@ public abstract class ChunkStatusTasksLegacyGuardMixin {
     @WrapOperation(method = "generateSpawn", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/chunk/ChunkGenerator;spawnOriginalMobs(Lnet/minecraft/server/level/WorldGenRegion;)V"))
     private static void legacyconnector$spawn(ChunkGenerator generator, WorldGenRegion region, Operation<Void> original) {
+        if (org.kylebeep.legacyconnector.core.worldgen.RefusedAnimals.take(region.getChunk(region.getCenter().x, region.getCenter().z))) return;
         LegacyGeneratorSteps.run(generator, "spawnOriginalMobs", () -> original.call(generator, region));
     }
 }

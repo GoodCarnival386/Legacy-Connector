@@ -119,6 +119,18 @@ public class Mouse {
         wheel = 0;
         lastX = Double.NaN;
         lastY = Double.NaN;
+        MOTION.reset();
+    }
+
+    /** The movement of the event a screen handles, which getEventDX and getEventDY answer as often as they are asked. */
+    private static final org.kylebeep.legacyconnector.core.input.EventMotion MOTION = new org.kylebeep.legacyconnector.core.input.EventMotion();
+
+    public static void mcc$beginMotion() {
+        MOTION.begin(getX(), getY());
+    }
+
+    public static void mcc$endMotion() {
+        MOTION.end();
     }
 
     /** Movement since the last call, in window pixels (up is positive in LWJGL 2's y axis). */
@@ -161,11 +173,11 @@ public class Mouse {
 
     /** (a click or a wheel step has no movement; movements are not in the queue) */
     public static int getEventDX() {
-        return taken() != null ? 0 : getDX();
+        return MOTION.active() ? MOTION.dx() : taken() != null ? 0 : getDX();
     }
 
     public static int getEventDY() {
-        return taken() != null ? 0 : getDY();
+        return MOTION.active() ? MOTION.dy() : taken() != null ? 0 : getDY();
     }
 
     public static int getDWheel() {
@@ -289,6 +301,11 @@ public class Mouse {
     }
 
     private static volatile Cursor nativeCursor;
+
+    /** The cursor shown over the window, null for the arrow. */
+    public static Cursor getNativeCursor() {
+        return nativeCursor;
+    }
 
     static Cursor mcc$currentCursor() {
         return nativeCursor;

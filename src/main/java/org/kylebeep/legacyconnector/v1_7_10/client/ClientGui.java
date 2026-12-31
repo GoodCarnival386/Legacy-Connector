@@ -195,7 +195,7 @@ public final class ClientGui {
         var inv = mc.player.getInventory();
         LegacyMenu menu = new LegacyMenu(GuiBridge.menuType(), id, inv, gc.inventorySlots, gc);
         assigned = null;
-        mc.player.containerMenu = menu;
+        if (!org.kylebeep.legacyconnector.v1_7_10.gui.ModernMenuView1710.shows(gc.inventorySlots, mc.player.containerMenu)) mc.player.containerMenu = menu;
         return new LegacyContainerScreen(menu, inv, net.minecraft.network.chat.Component.empty());
     }
 

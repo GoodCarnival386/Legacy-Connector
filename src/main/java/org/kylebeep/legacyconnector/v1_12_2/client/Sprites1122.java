@@ -102,7 +102,7 @@ public final class Sprites1122 {
     }
 
     /** Whether a pack a mod added in code has the sprite's file: such a pack lists nothing, so the atlas does not find the file in its folders. */
-    private static boolean servedAtRunTime(ResourceLocation id) {
+    public static boolean servedAtRunTime(ResourceLocation id) {
         try {
             var file = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(id.getNamespace(), "textures/" + id.getPath() + ".png");
             var mc = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft();
@@ -138,6 +138,13 @@ public final class Sprites1122 {
         white.addProperty("type", "single");
         white.addProperty("resource", FORGE_WHITE.toString());
         sources.add(white);
+        // Forge made the base of its bucket model from the game's empty bucket under a name of its own; there was no file
+        BucketPictures.contribute(out);
+        com.google.gson.JsonObject bucket = new com.google.gson.JsonObject();
+        bucket.addProperty("type", "single");
+        bucket.addProperty("resource", "minecraft:item/bucket");
+        bucket.addProperty("sprite", "forge:items/bucket_base");
+        sources.add(bucket);
         if (ConnectedTextures1122.sourceRegistered()) {
             com.google.gson.JsonObject tiles = new com.google.gson.JsonObject();
             tiles.addProperty("type", ConnectedTextures1122.SOURCE.toString());
