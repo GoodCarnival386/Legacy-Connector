@@ -162,7 +162,8 @@ final class CustomRenderTypeModels1122 {
         }
     }
 
-    private static List<net.minecraft.client.renderer.block.model.BakedQuad> quads(BufferBuilder buffer) {
+    /** The quads written into a buffer in the block format, as modern ones. */
+    static List<net.minecraft.client.renderer.block.model.BakedQuad> quads(BufferBuilder buffer) {
         VertexFormat format = buffer.getVertexFormat();
         int vertices = buffer.getVertexCount();
         if (format == null || vertices < 4) return List.of();
