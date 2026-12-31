@@ -2,7 +2,6 @@ package org.kylebeep.legacyconnector.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 
 /** The narrowed view while an old mod's bow is drawn: the game gives it to its own bow only. */
@@ -11,14 +10,20 @@ public final class OldBowZoom {
 
     /** Forge 1.12.2 gave it to every {@code ItemBow}, before {@code FOVUpdateEvent}. */
     public static void before1122(ComputeFovModifierEvent event) {
-        Item item = event.getPlayer().getUseItem().getItem();
-        if (ModBows.is1122(item) && !gameBowOnly(ModBows.source(item))) zoom(event);
+        before1122(event, ModBows.source(event.getPlayer().getUseItem().getItem()));
+    }
+
+    static void before1122(ComputeFovModifierEvent event, String sourceVersion) {
+        if (ModBows.is1122(event.getPlayer().getUseItem().getItem()) && !gameBowOnly(sourceVersion)) zoom(event);
     }
 
     /** A bow of a 1.8 to 1.11.2 mod, once the 1.12.2 event was posted: as {@link #after1710}. */
     public static void afterOlder(ComputeFovModifierEvent event, float before) {
-        Item item = event.getPlayer().getUseItem().getItem();
-        if (ModBows.is1122(item) && gameBowOnly(ModBows.source(item))) after(event, before, org.kylebeep.legacyconnector.core.LegacyConfig.modernWeaponCombat(), true);
+        afterOlder(event, before, org.kylebeep.legacyconnector.core.LegacyConfig.modernWeaponCombat(), ModBows.source(event.getPlayer().getUseItem().getItem()));
+    }
+
+    static void afterOlder(ComputeFovModifierEvent event, float before, boolean modernCombat, String sourceVersion) {
+        after(event, before, modernCombat, ModBows.is1122(event.getPlayer().getUseItem().getItem()) && gameBowOnly(sourceVersion));
     }
 
     /**
