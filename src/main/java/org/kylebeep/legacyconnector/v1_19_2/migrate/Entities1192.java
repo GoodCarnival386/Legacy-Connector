@@ -16,7 +16,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.component.CustomData;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.ArmorCompat;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyArmorMaterial;
 
