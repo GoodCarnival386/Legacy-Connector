@@ -40,6 +40,10 @@ class LateButtonsTest {
         }
 
         @Override
+        public void mcc$inRow() {
+        }
+
+        @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         }
 

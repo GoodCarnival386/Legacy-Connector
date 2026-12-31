@@ -25,6 +25,9 @@ public final class LegacyWidgets {
 
         /** The legacy view of the screen whose button list holds it. */
         Object mcc$view();
+
+        /** From now on the button is where its row of an option list puts the widget, no longer the other way round ({@link OptionRows}). */
+        void mcc$inRow();
     }
 
     /**
@@ -46,9 +49,14 @@ public final class LegacyWidgets {
             renderables.remove(child);
             narratables.remove(child);
         }
+        List<Added> rows = OptionRows.added(OptionRows.list(children));
+        for (Added a : rows) {
+            // a row stays in its list, empty while its button is out of the view's
+            if (a.mcc$view() == view && a instanceof AbstractWidget w) w.visible = holds(buttons, a.mcc$button());
+        }
         for (int i = 0; i < buttons.size(); i++) {
             Object button = buttons.get(i);
-            if (button == null || hasWidget(children, view, button)) continue;
+            if (button == null || hasWidget(children, view, button) || hasWidget(rows, view, button)) continue;
             AbstractWidget made = widgetOf.apply(button);
             if (made == null) continue;
             children.add(made);
@@ -64,7 +72,7 @@ public final class LegacyWidgets {
         return false;
     }
 
-    private static boolean hasWidget(List<GuiEventListener> children, Object view, Object button) {
+    private static boolean hasWidget(List<?> children, Object view, Object button) {
         for (int i = 0; i < children.size(); i++) {
             if (children.get(i) instanceof Added a && a.mcc$view() == view && a.mcc$button() == button) return true;
         }
