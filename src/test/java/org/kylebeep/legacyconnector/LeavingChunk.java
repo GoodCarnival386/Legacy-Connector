@@ -46,6 +46,7 @@ public final class LeavingChunk extends ServerChunkCache {
         Allocated.set(source.chunk, ChunkAccess.class, "chunkPos", new ChunkPos(X, Z));
         Allocated.set(source.chunk, ChunkAccess.class, "blockEntities", new HashMap<>());
         Allocated.set(source.chunk, LevelChunk.class, "level", level);
+        Allocated.set(source.chunk, ChunkAccess.class, "levelHeightAccessor", level);
         source.holder = Allocated.of(Holder.class);
         source.holder.source = source;
         Allocated.set(level, BlocksLevel.class, "chunks", source);
