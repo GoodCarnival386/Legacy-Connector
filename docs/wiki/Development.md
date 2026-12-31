@@ -778,7 +778,8 @@ expect LegacyScreen :: mc.screen == null ? "none" : mc.screen.getClass().getName
 shot tc4-book                         screenshot
 logabsent StackOverflowError          fails when logs/latest.log contains the pattern
 serverexpect ^1$ :: server.getPlayerCount()   an expect evaluated on the dedicated server's thread (binding `server`; needs server:)
-serverlogabsent Server thread/ERROR   the same for the dedicated server's logs/latest.log (needs server:)
+serverlogabsent Server thread/ERROR   the same for the dedicated server's logs/latest.log, of every start of it (needs server:)
+serverrestart                         the client leaves, the dedicated server saves and stops, a new process opens the same world and the client joins again (needs server:); its earlier logs are server-start<n>*.log
 ```
 
 `expect <regex> :: <JavaScript>` evaluates the JavaScript in the game (`js` verb, bindings `mc`, `server`, `log`, Nashorn: numbers come back as `15.0`)
