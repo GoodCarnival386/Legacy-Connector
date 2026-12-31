@@ -12,7 +12,7 @@ import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 
-/** The hooks for old mods' leaves, refused neighbour events and fluid sources stand on calls the game's classes have, each once. */
+/** The hooks for old mods' leaves, refused neighbour events and fluid sources, and for a step up beside a mod's slope, stand on calls the game's classes have, each once. */
 class AskedPlaces1122MixinTest {
     @BeforeAll
     static void open() throws IOException {
@@ -48,7 +48,7 @@ class AskedPlaces1122MixinTest {
                 if (at != null) {
                     var point = (AnnotationNode) (at instanceof List<?> l ? l.get(0) : at);
                     String call = (String) InjectorTargetsKeepThisTest.value(point, "target");
-                    assertEquals(1, calls(game, name, call), call);
+                    if (call != null) assertEquals(1, calls(game, name, call), call);
                 }
                 checked++;
             }
@@ -60,6 +60,7 @@ class AskedPlaces1122MixinTest {
     void theCallsAreThere() throws IOException {
         assertEquals(1, check("LevelChunkFelledTreeMixin", "net/minecraft/world/level/chunk/LevelChunk"));
         assertEquals(2, check("ServerLevelNeighbourRefused1122Mixin", "net/minecraft/server/level/ServerLevel"));
+        assertEquals(1, check("EntityOwnBoxStepMixin", "net/minecraft/world/entity/Entity"));
         assertEquals(1, check("FlowingFluidGap1122Mixin", "net/minecraft/world/level/material/FlowingFluid"));
     }
 }

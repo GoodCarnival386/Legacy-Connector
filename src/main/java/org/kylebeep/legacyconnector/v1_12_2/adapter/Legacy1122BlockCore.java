@@ -1678,12 +1678,36 @@ public final class Legacy1122BlockCore {
         } finally {
             guard[0] = false;
         }
+        boxes.removeIf(java.util.Objects::isNull);
+        boolean own = false;
         var shape = new org.kylebeep.legacyconnector.core.BoxShapes();
         for (var b : boxes) {
-            if (b != null) shape.add(b.minX - pos.getX(), b.minY - pos.getY(), b.minZ - pos.getZ(), b.maxX - pos.getX(), b.maxY - pos.getY(), b.maxZ - pos.getZ());
+            own |= OWN_BOXES.get(b.getClass());
+            shape.add(b.minX - pos.getX(), b.minY - pos.getY(), b.minZ - pos.getZ(), b.maxX - pos.getX(), b.maxY - pos.getY(), b.maxZ - pos.getZ());
         }
-        return shape.shape();
+        if (!own) return shape.shape();
+        // a turned box or a slope: Entity.move asked each box how far the entity may go
+        return org.kylebeep.legacyconnector.core.OwnBoxShape.of(shape.shape(), pos, (axis, other, by) -> {
+            var box = legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB.mcc$of(other);
+            double left = by;
+            for (var b : boxes) {
+                left = switch (axis) {
+                    case X -> b.calculateXOffset(box, left);
+                    case Y -> b.calculateYOffset(box, left);
+                    case Z -> b.calculateZOffset(box, left);
+                };
+            }
+            return left;
+        });
     }
+
+    private static final ClassValue<Boolean> OWN_BOXES = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return org.kylebeep.legacyconnector.core.OwnBoxShape.hasRules(type, legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB.class,
+                    "calculateXOffset", "calculateYOffset", "calculateZOffset");
+        }
+    };
 
     @HostOverride
     public net.minecraft.world.level.material.PushReaction getPistonPushReaction(BlockState state) {
