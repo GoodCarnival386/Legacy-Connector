@@ -30,6 +30,44 @@ public final class WorldEvents1122 {
         return legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
     }
 
+    /** A chunk was read from the disk: the mods get what they saved with it. */
+    static void chunkRead(net.neoforged.neoforge.event.level.ChunkDataEvent.Load e) {
+        Level l = org.kylebeep.legacyconnector.core.UnfinishedChunks.level(e);
+        if (l == null || !madeIn1122(l, e)) return;
+        EARLY.forget(l, e.getChunk().getPos().toLong());
+        if (!listens(ChunkDataEvent.Load.class)) return;
+        org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(), data -> post(new ChunkDataEvent.Load(
+                legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()), new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data))));
+    }
+
+    /**
+     * A chunk was made into data: the mods add theirs. AnvilChunkLoader.saveChunk posted this for every chunk that had its land, whether it was populated or
+     * not. One without land was in no world: a mod that drops what it keeps for a saved chunk would lose it.
+     */
+    static void chunkSaved(net.neoforged.neoforge.event.level.ChunkDataEvent.Save e) {
+        if (!listens(ChunkDataEvent.Save.class) || !(e.getLevel() instanceof Level l) || !org.kylebeep.legacyconnector.core.UnfinishedChunks.made(e.getChunk(), modsLand(l))) return;
+        org.kylebeep.legacyconnector.core.UnchangedChunkSaves.saving(e.getChunk(), () -> org.kylebeep.legacyconnector.core.UnloadingChunk.during(l, e.getChunk(), true,
+                () -> org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(),
+                        data -> post(new ChunkDataEvent.Save(legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()),
+                                new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data))))));
+        org.kylebeep.legacyconnector.core.UnfinishedChunks.told(e, "1.12.2");
+    }
+
+    /**
+     * Whether the mods had this chunk when it was saved. Before that was noted in the save every unfinished chunk went to them; of those come back the ones that
+     * are decorated, and those whose land a mod's generator made. Which mods were there then is not known, and an earlier chunk is still to be decorated.
+     */
+    private static boolean madeIn1122(Level l, net.neoforged.neoforge.event.level.ChunkDataEvent.Load e) {
+        return e.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk || org.kylebeep.legacyconnector.core.UnfinishedChunks.wasTold(e, "1.12.2")
+                || e.getChunk().getPersistedStatus().isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.FEATURES)
+                || modsLand(l) && org.kylebeep.legacyconnector.core.UnfinishedChunks.made(e.getChunk(), true);
+    }
+
+    /** Whether a 1.12.2 mod's generator makes this level's land. */
+    private static boolean modsLand(Level l) {
+        return l instanceof net.minecraft.server.level.ServerLevel server && org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyChunkGenerator1122.of(server) != null;
+    }
+
     private static boolean listens(Class<? extends Event> type) {
         return bus().mcc$hasListeners(type);
     }
@@ -162,22 +200,10 @@ public final class WorldEvents1122 {
         bus().mcc$whenListened(legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.BiomeEvent.GetWaterColor.class,
                 () -> org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.add(org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.Kind.WATER, BiomeColors1122.LANE));
         // like Save: a modern ChunkDataEvent listener is a hook other mods see (ByePregen and C2ME check for one), so hook it once a 1.12.2 mod listens
-        bus().mcc$whenListened(ChunkDataEvent.Load.class, () -> b.addListener((net.neoforged.neoforge.event.level.ChunkDataEvent.Load e) -> {
-            if (!(e.getLevel() instanceof Level l)) return;
-            EARLY.forget(l, e.getChunk().getPos().toLong());
-            if (!listens(ChunkDataEvent.Load.class)) return;
-            org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(), data -> post(new ChunkDataEvent.Load(
-                    legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()), new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data))));
-        }));
+        bus().mcc$whenListened(ChunkDataEvent.Load.class, () -> b.addListener(net.neoforged.neoforge.event.level.ChunkDataEvent.Load.class, WorldEvents1122::chunkRead));
         // a modern ChunkDataEvent.Save listener makes C2ME turn off optimizations: only hook it once a 1.12.2 mod listens
         bus().mcc$whenListened(ChunkDataEvent.Save.class, org.kylebeep.legacyconnector.core.UnchangedChunkSaves::listen);
-        bus().mcc$whenListened(ChunkDataEvent.Save.class, () -> b.addListener((net.neoforged.neoforge.event.level.ChunkDataEvent.Save e) -> {
-            if (!listens(ChunkDataEvent.Save.class) || !(e.getLevel() instanceof Level l)) return;
-            org.kylebeep.legacyconnector.core.UnchangedChunkSaves.saving(e.getChunk(), () -> org.kylebeep.legacyconnector.core.UnloadingChunk.during(l, e.getChunk(), true,
-                    () -> org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(),
-                            data -> post(new ChunkDataEvent.Save(legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()),
-                                    new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data))))));
-        }));
+        bus().mcc$whenListened(ChunkDataEvent.Save.class, () -> b.addListener(net.neoforged.neoforge.event.level.ChunkDataEvent.Save.class, WorldEvents1122::chunkSaved));
         // which hand a placement comes from (the second hand's click follows the first's in the same tick)
         b.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> org.kylebeep.legacyconnector.core.ClickHand.clicked(
                 e.getEntity(), e.getLevel().getGameTime(), e.getHand() == net.minecraft.world.InteractionHand.OFF_HAND));
