@@ -4029,7 +4029,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      */
     public legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult rayTraceBlocks(Vec3d start, Vec3d end, boolean stopOnLiquid,
             boolean ignoreBlockWithoutBoundingBox, boolean returnLastUncollidableBlock) {
-        if (start == null || end == null || acc() == null) return null;
+        if (start == null || end == null) return null;
+        if (acc() == null) return org.kylebeep.legacyconnector.v1_12_2.bridge.OwnWorldTrace1122.trace(this, start, end, stopOnLiquid, ignoreBlockWithoutBoundingBox, returnLastUncollidableBlock);
         if (Double.isNaN(start.x) || Double.isNaN(start.y) || Double.isNaN(start.z) || Double.isNaN(end.x) || Double.isNaN(end.y) || Double.isNaN(end.z)) {
             return null;
         }
