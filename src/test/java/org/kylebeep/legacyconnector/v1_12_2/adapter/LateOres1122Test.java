@@ -125,6 +125,7 @@ class LateOres1122Test {
         tick(() -> {
             assertFalse(world.isAirBlock(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z)));
             assertTrue(world.isSideSolid(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z), legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP, false));
+            assertTrue(world.isBlockNormalCube(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z), false));
             assertEquals(41, world.getHeight(X, Z));
             assertFalse(((ChunkProviderServer) world.getChunkProvider()).chunkExists(CX, CZ));
             assertFalse(world.isBlockLoaded(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(X, 30, Z)));

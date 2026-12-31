@@ -113,6 +113,7 @@ class LateOres1710Test {
             assertFalse(world.isAirBlock(X, 30, Z));
             assertEquals(legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone, world.getBlock(X, 30, Z));
             assertTrue(world.isSideSolid(X, 30, Z, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.UP, false));
+            assertTrue(world.isBlockNormalCubeDefault(X, 30, Z, false));
             assertEquals(41, world.getHeightValue(X, Z));
             assertFalse(world.getChunkProvider().chunkExists(CX, CZ));
             assertFalse(world.blockExists(X, 30, Z));
@@ -129,7 +130,11 @@ class LateOres1710Test {
             assertFalse(world.setBlock(X, 41, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone, 0, 2), "it is there already");
             assertEquals(42, world.getHeightValue(X, Z));
         });
-        tick(() -> assertTrue(world.setBlock(X, 30, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.glowstone, 0, 2)));
+        chunk.setUnsaved(false);
+        tick(() -> {
+            assertTrue(world.setBlock(X, 30, Z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.glowstone, 0, 2));
+            assertFalse(chunk.isUnsaved(), "half of what the mod makes could be saved");
+        });
         assertEquals(java.util.List.of(), chunks.lightAskedFor(), "another thread lights the chunk now");
         assertFalse(chunk.isLightCorrect(), "let go of now and saved, it has to be lit anew");
         chunks.isNeeded();
