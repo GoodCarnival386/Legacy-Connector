@@ -260,7 +260,7 @@ public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraf
 
     public int getBlockMetadata() {
         if (mcc$host == null) return blockMetadata < 0 ? 0 : blockMetadata;
-        var modern = mcc$host.hasLevel() ? mcc$host.getLevel().getBlockState(mcc$host.getBlockPos()) : mcc$host.getBlockState();
+        var modern = mcc$host.hasLevel() ? org.kylebeep.legacyconnector.core.worldgen.KeptLand.at(mcc$host.getLevel(), mcc$host.getBlockPos()).getBlockState(mcc$host.getBlockPos()) : mcc$host.getBlockState();
         var state = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(modern);
         var block = state == null ? null : state.getBlock();
         blockMetadata = block == null ? 0 : block.getMetaFromState(state);

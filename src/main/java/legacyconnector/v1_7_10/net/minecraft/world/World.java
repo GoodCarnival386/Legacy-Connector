@@ -1274,6 +1274,21 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         return !mcc$tileWaits(sl, x >> 4, z >> 4);
     }
 
+    /** The block in a chunk that is on its way out and still whole ({@link org.kylebeep.legacyconnector.core.ReadyChunks#kept}), null where there is none. */
+    private BlockState mcc$keptState(int x, int y, int z) {
+        var kept = lvl() instanceof ServerLevel sl ? org.kylebeep.legacyconnector.core.ReadyChunks.atHand(sl, x >> 4, z >> 4) : null;
+        return kept == null ? null : kept.getBlockState(mcc$readPos(x, y, z));
+    }
+
+    private net.minecraft.world.level.chunk.LevelChunk mcc$kept(int cx, int cz) {
+        return lvl() instanceof ServerLevel sl ? org.kylebeep.legacyconnector.core.ReadyChunks.kept(sl, cx, cz) : null;
+    }
+
+    /** Whether the old game had the chunk in its table: every question about that has to agree with what a read finds. */
+    private static boolean mcc$isThere(ServerLevel sl, int cx, int cz) {
+        return org.kylebeep.legacyconnector.core.ReadyChunks.whole(sl, cx, cz) != null;
+    }
+
     /**
      * Waits for a chunk that a tile entity reads in its own tick, where {@link org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads} says so. False
      * when this read does not wait; the chunk is not ready then.
@@ -1290,7 +1305,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** What a read at the place may ask: this world's level, the live land where a mod kept a finished generation region, or null where nothing can be read. */
     private net.minecraft.world.level.LevelReader mcc$land(BlockPos p) {
-        return mcc$readable(p) ? lvl() : lvl() instanceof net.minecraft.server.level.WorldGenRegion region ? org.kylebeep.legacyconnector.core.worldgen.KeptLand.over(region, p.getX() >> 4, p.getZ() >> 4) : null;
+        if (mcc$readable(p)) return lvl();
+        return lvl() instanceof net.minecraft.server.level.WorldGenRegion region ? org.kylebeep.legacyconnector.core.worldgen.KeptLand.over(region, p.getX() >> 4, p.getZ() >> 4)
+                : org.kylebeep.legacyconnector.core.worldgen.KeptLand.leaving(lvl(), p.getX() >> 4, p.getZ() >> 4);
     }
 
     /** {@link #mcc$hasChunkAt} for a read that loaded the chunk in 1.7.10; {@code blockExists} and its like only look. */
@@ -1456,7 +1473,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         int under = mcc$underWorld(y);
         if (under != 0) return under == 1 ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock : legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
         BlockState far = mcc$farGenState(x, y, z);
-        if (far == null && unloaded(x, z) || mcc$aboveLegacyTop(y)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
+        if (mcc$aboveLegacyTop(y)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
+        if (far == null && unloaded(x, z) && (far = mcc$keptState(x, y, z)) == null) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
         if (mcc$aboveDeepLayer(y)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
         BlockState offThread = far != null ? far : mcc$offThreadState(x, y, z);
         BlockState state = offThread != null ? offThread : lvl().getBlockState(mcc$readPos(x, y, z));
@@ -1529,8 +1547,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (y < level.getMinBuildHeight() || !level.getServer().isSameThread()) return null;
         var chunk = org.kylebeep.legacyconnector.core.ReadyChunks.now(level, x >> 4, z >> 4); // looked up once: the level's own read would ask for it again
         if (chunk == null) {
-            boolean loads = MCC_LOAD_ON_READ.get() == Boolean.TRUE || org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.waits(level, x >> 4, z >> 4);
-            return loads ? null : Blocks.AIR.defaultBlockState();
+            if (MCC_LOAD_ON_READ.get() == Boolean.TRUE || org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.waits(level, x >> 4, z >> 4)) return null;
+            chunk = org.kylebeep.legacyconnector.core.ReadyChunks.atHand(level, x >> 4, z >> 4); // one that is on its way out, or only read yet, is read where it is
+            if (chunk == null) return Blocks.AIR.defaultBlockState();
         }
         return y >= level.getMaxBuildHeight() ? Blocks.VOID_AIR.defaultBlockState() : chunk.getBlockState(mcc$readPos(x, y, z));
     }
@@ -1557,7 +1576,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (own != null) return BlockBridge.legacyMeta(own);
         if (mcc$underWorld(y) != 0) return 0;
         BlockState far = mcc$farGenState(x, y, z);
-        if (far == null && unloaded(x, z) || mcc$aboveDeepLayer(y)) return 0;
+        if (mcc$aboveDeepLayer(y)) return 0;
+        if (far == null && unloaded(x, z) && (far = mcc$keptState(x, y, z)) == null) return 0;
         BlockState offThread = far != null ? far : mcc$offThreadState(x, y, z);
         return BlockBridge.legacyMeta(offThread != null ? offThread : lvl().getBlockState(mcc$readPos(x, y, z)));
     }
@@ -1670,13 +1690,18 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      * (or a flat world) that has none.
      */
     public static BlockState mcc$deepslateOre(LevelAccessor level, BlockState state, BlockPos p, boolean worldgen) {
+        return mcc$deepslateOre(level, level, state, p, worldgen);
+    }
+
+    /** {@code land} is where the block at the place is read. */
+    private static BlockState mcc$deepslateOre(net.minecraft.world.level.BlockGetter land, LevelAccessor level, BlockState state, BlockPos p, boolean worldgen) {
         if (state == null || level == null) return state;
         boolean belowZero = worldgen && p.getY() < 0;
         if (!(state.getBlock() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter)) {
             // vanilla ores placed by legacy generators below y=0 or into deepslate/tuff use the deepslate variant
             var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
             if ("minecraft".equals(key.getNamespace()) && key.getPath().endsWith("_ore") && !key.getPath().startsWith("deepslate_")
-                    && (mcc$isDeepslateOrDeepOre(level.getBlockState(p)) || belowZero && mcc$deepslateBelow(level, p))) {
+                    && (mcc$isDeepslateOrDeepOre(land.getBlockState(p)) || belowZero && mcc$deepslateBelow(level, p))) {
                 var twin = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(
                         net.minecraft.resources.ResourceLocation.withDefaultNamespace("deepslate_" + key.getPath()));
                 if (twin.isPresent()) return twin.get().defaultBlockState();
@@ -1687,7 +1712,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // a form another mod has for this ore (compat/backport) goes before the layer's own
         BlockState own = org.kylebeep.legacyconnector.compat.backport.BackportOres.deep(state);
         if (own != null) {
-            BlockState there = level.getBlockState(p);
+            BlockState there = land.getBlockState(p);
             return there == own || mcc$isDeepslateOrDeepOre(there) || belowZero && mcc$deepslateBelow(level, p) ? own : state;
         }
         var twin = a.familyBase().deepVariant(); // a flattened subtype block shares its base's twin
@@ -1696,7 +1721,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // an ore sharing its block with machines: only the values without a tile entity are rock
         if (a instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyEntityHost && ((Block) a.legacy()).hasTileEntity(meta)) return state;
         if (a.familyBase().inOwnRock(meta)) return state; // an ore drawn in limestone or marble stays in it at any depth (Artifice)
-        BlockState current = level.getBlockState(p);
+        BlockState current = land.getBlockState(p);
         boolean deep = mcc$isDeepslateOrDeepOre(current)
                 || org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.sameFamily(current.getBlock(), twin.block())
                 || belowZero && mcc$deepslateBelow(level, p);
@@ -1760,6 +1785,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // an addon's replacement of this block's placement (LegacyBlocks.onLegacyPlace); null placed nothing
         BlockState state = org.kylebeep.legacyconnector.api.internal.LegacyPlacements.placed(genLevel, p, asked);
         if (state == null) return false;
+        if (genLevel instanceof ServerLevel late) {
+            var read = org.kylebeep.legacyconnector.core.LateWrites.chunk(late, p, state); // a late generator in a chunk that is only read yet
+            if (read != null) return org.kylebeep.legacyconnector.core.LateWrites.put(late, read, p, mcc$deepslateOre(read, late, state, p, false));
+        }
         // the block whose generation callback runs below: the replacement's when the addon placed another block
         Block placedBlock = state.getBlock() == asked.getBlock() ? block : BlockBridge.rawLegacyBlock(state);
         if (outsideRegion(p)) {
@@ -1990,8 +2019,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     private BlockState mcc$attachTorch(BlockPos p, BlockState state) {
         if (!org.kylebeep.legacyconnector.core.LegacyTorchSupport.standing(state)) return state;
         LevelAccessor level = lvl();
-        return org.kylebeep.legacyconnector.core.LegacyTorchSupport.attach(state, p, (at, side) -> !outsideRegion(at) && level.hasChunkAt(at)
-                && level.getBlockState(at).isFaceSturdy(level, at, side));
+        return org.kylebeep.legacyconnector.core.LegacyTorchSupport.attach(state, p, (at, side) -> {
+            if (outsideRegion(at)) return false;
+            var land = org.kylebeep.legacyconnector.core.worldgen.KeptLand.at(level, at);
+            return land.hasChunkAt(at) && land.getBlockState(at).isFaceSturdy(land, at, side);
+        });
     }
 
     /**
@@ -2204,6 +2236,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (mcc$waitsInRegion(p)) {
             return org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.metaInReach(((net.minecraft.server.level.WorldGenRegion) lvl()).getLevel(), p, meta);
         }
+        if (lvl() instanceof ServerLevel late) {
+            var read = org.kylebeep.legacyconnector.core.LateWrites.chunk(late, p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            BlockState turned = read == null ? null : BlockBridge.withMeta(read.getBlockState(p), meta);
+            if (turned != null) return org.kylebeep.legacyconnector.core.LateWrites.put(late, read, p, turned);
+        }
         BlockState current = lvl().getBlockState(p);
         // a metadata change (a stair turned, a trapdoor opened) keeps the water of a waterlogged block
         BlockState next = BlockBridge.withMeta(current, meta);
@@ -2261,7 +2298,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         BlockState far = mcc$farGenState(x, y, z);
         // a chunk that is not ready is air, as for getBlock: the level would generate it on the server thread and wait (a world-tick
         // generator's cluster reaching past the generated chunks stood the server still for seconds each time a player moved)
-        if (far == null && unloaded(x, z)) return true;
+        if (far == null && unloaded(x, z) && (far = mcc$keptState(x, y, z)) == null) return true;
         BlockState offThread = far != null ? far : mcc$offThreadState(x, y, z);
         BlockState state = offThread != null ? offThread : lvl().getBlockState(pos(x, y, z));
         return mcc$isAir(state, x, y, z) && !mcc$bedrockFloor(x, y, z, state);
@@ -2287,7 +2324,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             if (made && reads != null) reads.rememberExists(x, z);
             return made;
         }
-        return mcc$hasChunkAt(pos(x, y, z));
+        return mcc$hasChunkAt(pos(x, y, z)) || mcc$kept(x >> 4, z >> 4) != null;
     }
 
     public boolean checkChunksExist(int x1, int y1, int z1, int x2, int y2, int z2) {
@@ -2301,7 +2338,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (y2 < mcc$buildBottom() || y1 >= lvl().getMaxBuildHeight()) return false; // wholly above or below the world
         if (lvl() instanceof ServerLevel sl) {
             for (int cx = Math.min(x1, x2) >> 4; cx <= Math.max(x1, x2) >> 4; cx++) {
-                for (int cz = Math.min(z1, z2) >> 4; cz <= Math.max(z1, z2) >> 4; cz++) if (!mcc$chunkReady(sl, cx, cz)) return false;
+                for (int cz = Math.min(z1, z2) >> 4; cz <= Math.max(z1, z2) >> 4; cz++) if (!mcc$isThere(sl, cx, cz)) return false;
             }
             return true;
         }
@@ -2402,7 +2439,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // a server chunk that is not ready: its height is read without waiting for it (sea level), as for blocks (unloaded()), except inside
         // one explicit action (MCC_LOAD_ON_READ: a teleporter, a command, a player's packet), where 1.7.10 loaded the chunk and the player
         // needs the real ground. The modern level answers the bottom of the world for a chunk it has not loaded, so load it first.
-        if (level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)) {
+        var kept = level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4) ? org.kylebeep.legacyconnector.core.ReadyChunks.atHand(sl, x >> 4, z >> 4) : null;
+        net.minecraft.world.level.BlockGetter land = kept != null ? kept : level;
+        if (kept == null && level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)) {
             if (!mcc$mayLoadChunks(sl) || !org.kylebeep.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, x >> 4, z >> 4)) return sl.getSeaLevel();
             if (mcc$loadNow(sl, x >> 4, z >> 4) == null) return sl.getSeaLevel();
         }
@@ -2410,21 +2449,25 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             // down from the top of the column (a client level keeps no ocean floor heightmap): the first block that blocks movement and is no leaves
             int min = level.getMinBuildHeight();
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-            for (int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1; y >= min; y--) {
-                var state = level.getBlockState(p.set(x, y, z));
+            for (int y = mcc$top(level, kept, Heightmap.Types.MOTION_BLOCKING, x, z) - 1; y >= min; y--) {
+                var state = land.getBlockState(p.set(x, y, z));
                 if (org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.ground(this, state, x, legacyY(y), z)) return y + 1;
             }
             return min;
         }
-        int top = level.getHeight(type, x, z);
+        int top = mcc$top(level, kept, type, x, z);
         if (type != Heightmap.Types.MOTION_BLOCKING) return top;
         // the modern map also counts hosted blocks of a passable material that have a collision box
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int min = level.getMinBuildHeight(); top > min; top--) {
-            var state = level.getBlockState(p.set(x, top - 1, z));
+            var state = land.getBlockState(p.set(x, top - 1, z));
             if (org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(state) || !state.getFluidState().isEmpty()) break;
         }
         return top;
+    }
+
+    private static int mcc$top(net.minecraft.world.level.LevelReader level, net.minecraft.world.level.chunk.LevelChunk kept, Heightmap.Types type, int x, int z) {
+        return kept != null ? kept.getHeight(type, x & 15, z & 15) + 1 : level.getHeight(type, x, z);
     }
 
     /**
@@ -2434,11 +2477,16 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     private int mcc$modernLightHeight(int x, int z) {
         var level = org.kylebeep.legacyconnector.core.worldgen.KeptLand.or(lvl(), x >> 4, z >> 4);
         int y = modernSurface(x, z, Heightmap.Types.WORLD_SURFACE);
-        if (level == null || level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)) return y; // sea level, for a chunk that is not read
+        if (level == null) return y;
+        net.minecraft.world.level.BlockGetter land = level;
+        if (level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)) {
+            land = org.kylebeep.legacyconnector.core.ReadyChunks.atHand(sl, x >> 4, z >> 4);
+            if (land == null) return y; // sea level, for a chunk that is not read
+        }
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int min = level.getMinBuildHeight(); y > min; y--) {
-            var state = level.getBlockState(p.set(x, y - 1, z));
-            if (org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.dimsLight(this, level, state, p, legacyY(y - 1))) break;
+            var state = land.getBlockState(p.set(x, y - 1, z));
+            if (org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.dimsLight(this, land, state, p, legacyY(y - 1))) break;
         }
         return y;
     }
@@ -2449,7 +2497,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     public int getHeightValue(int x, int z) {
         if (x < -30000000 || z < -30000000 || x >= 30000000 || z >= 30000000) return 64;
-        if (lvl() instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4) && !mcc$loadedBefore(sl, x >> 4, z >> 4)) return 0;
+        if (lvl() instanceof ServerLevel sl && !mcc$isThere(sl, x >> 4, z >> 4) && org.kylebeep.legacyconnector.core.ReadyChunks.told(sl, x >> 4, z >> 4) == null && !mcc$loadedBefore(sl, x >> 4, z >> 4)) return 0;
         return mcc$lightHeight(x, z);
     }
 
@@ -2882,11 +2930,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public int getIndirectPowerLevelTo(int x, int y, int z, int side) {
-        return lvl() instanceof SignalGetter s ? s.getSignal(pos(x, y, z), Direction.from3DDataValue(side)) : 0;
+        return lvl() != null && org.kylebeep.legacyconnector.core.worldgen.KeptLand.at(lvl(), pos(x, y, z)) instanceof SignalGetter s ? s.getSignal(pos(x, y, z), Direction.from3DDataValue(side)) : 0;
     }
 
     public int getBlockPowerInput(int x, int y, int z) {
-        return lvl() instanceof SignalGetter s ? s.getDirectSignalTo(pos(x, y, z)) : 0;
+        return lvl() != null && org.kylebeep.legacyconnector.core.worldgen.KeptLand.at(lvl(), pos(x, y, z)) instanceof SignalGetter s ? s.getDirectSignalTo(pos(x, y, z)) : 0;
     }
 
     @Override
@@ -3077,7 +3125,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorlds1710.removeTile(this, x, y, z);
             return;
         }
-        if (outsideRegion(pos(x, y, z))) return;
+        if (outsideRegion(pos(x, y, z)) || org.kylebeep.legacyconnector.core.LateWrites.removeTile(lvl(), pos(x, y, z))) return;
         lvl().getChunk(pos(x, y, z)).removeBlockEntity(pos(x, y, z));
     }
 
@@ -3494,6 +3542,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             var holder = org.kylebeep.legacyconnector.core.ReadyChunks.holder(sl, cx, cz);
             if (holder != null) {
                 net.minecraft.world.level.chunk.ChunkAccess now = org.kylebeep.legacyconnector.core.ReadyChunks.now(sl, cx, cz);
+                if (now == null) now = org.kylebeep.legacyconnector.core.ReadyChunks.told(sl, cx, cz); // the chunk itself, not the game's read-only cover of it
                 if (now == null) now = holder.getLatestChunk(); // a border chunk resting at an earlier status, as before
                 if (now != null) return mcc$view(now);
             }
@@ -3553,7 +3602,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
             return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, cx, cz) && region.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false) != null;
         }
-        return lvl() instanceof ServerLevel sl ? mcc$chunkReady(sl, cx, cz) : lvl().hasChunk(cx, cz);
+        return lvl() instanceof ServerLevel sl ? mcc$isThere(sl, cx, cz) : lvl().hasChunk(cx, cz);
     }
 
     /** The world's chunks as a 1.7.10 chunk provider (only chunks that are loaded or generating here are provided). */
