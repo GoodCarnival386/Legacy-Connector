@@ -135,6 +135,54 @@ class LayerSavedDataTest {
         }
     }
 
+    /** Nothing marks the data again: the change is the one whose write failed. */
+    @Test
+    void aFailedWriteIsTriedAgain() throws Exception {
+        LayerSavedData.installed = v -> true;
+        var s = storage();
+        create(s, 7, 12);
+        Files.createDirectories(dir.resolve("seasons.dat/in the way"));
+        save(s);
+        Files.delete(dir.resolve("seasons.dat/in the way"));
+        Files.delete(dir.resolve("seasons.dat"));
+        save(s);
+        var again = storage();
+        assertEquals(7, old(again).day);
+        assertEquals(12, later(again).day);
+        long time = Files.getLastModifiedTime(dir.resolve("seasons.dat")).toMillis();
+        Files.setLastModifiedTime(dir.resolve("seasons.dat"), java.nio.file.attribute.FileTime.fromMillis(time - 60_000));
+        save(s);
+        assertEquals(time - 60_000, Files.getLastModifiedTime(dir.resolve("seasons.dat")).toMillis(), "written once is enough");
+    }
+
+    public static class Wordy extends New {
+        String word = "x".repeat(70_000);
+
+        public Wordy(String name) {
+            super(name);
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound writeToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+            tag.setString("word", word);
+            return super.writeToNBT(tag);
+        }
+    }
+
+    /** A text over 64 KiB fits in no file. */
+    @Test
+    void dataThatFitsInNoFileIsTriedAgain() {
+        var s = storage();
+        var data = new Wordy("seasons");
+        data.day = 5;
+        data.markDirty();
+        new legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage(s).setData("seasons", data);
+        save(s);
+        data.word = "short";
+        save(s);
+        assertEquals(5, later(storage()).day);
+    }
+
     @Test
     void bothVersionsKeepTheirOwn() {
         LayerSavedData.installed = v -> true;
