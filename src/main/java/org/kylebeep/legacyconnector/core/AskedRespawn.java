@@ -52,6 +52,7 @@ public final class AskedRespawn {
         Asked asked = ASKED.get();
         if (asked == null || e.getEntity() != asked.player || asked.level == null) return;
         var player = asked.player;
+        if (SpawnPoints.place(e, asked.level, asked.spot)) return;
         DimensionTransition found = e.getOriginalDimensionTransition();
         boolean stored = player.getRespawnPosition() != null && player.getRespawnDimension() == asked.level.dimension();
         boolean bed = stored && !found.missingRespawnBlock();
