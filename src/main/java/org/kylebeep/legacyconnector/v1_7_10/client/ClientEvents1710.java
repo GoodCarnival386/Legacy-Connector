@@ -80,6 +80,7 @@ public final class ClientEvents1710 {
         bus.addListener(ClientEvents1710::onCameraAngles);
         bus.addListener(ClientEvents1710::onBlockOverlay);
         bus.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> frame++);
+        org.kylebeep.legacyconnector.core.client.MouseMotion.register(bus);
         bus.addListener(ClientEvents1710::onHand);
         bus.addListener(ClientEvents1710::onArm);
         bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.client.event.ClientTickEvent.Pre e) -> {
