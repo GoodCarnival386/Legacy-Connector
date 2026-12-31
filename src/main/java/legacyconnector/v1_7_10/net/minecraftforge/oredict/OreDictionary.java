@@ -467,6 +467,21 @@ public class OreDictionary {
         MinecraftForge.EVENT_BUS.post(new OreRegisterEvent(name, copy));
     }
 
+    /** What was registered under a name in 1.7.10, without the items of the equivalent tag. */
+    public static List<ItemStack> mcc$registered(String name) {
+        drainPending();
+        return List.copyOf(idToStack.get(getOreID(name)));
+    }
+
+    /** Takes these very stacks out of a name's registrations (MineTweaker did so in Forge's own list); one that is not registered here stays. */
+    public static void mcc$unregister(String name, List<ItemStack> stacks) {
+        java.util.Set<ItemStack> gone = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        gone.addAll(stacks);
+        if (gone.isEmpty()) return;
+        idToStack.get(getOreID(name)).removeIf(gone::contains);
+        org.kylebeep.legacyconnector.core.crossversion.CrossOreDict.changed("1.7.10");
+    }
+
     /** Snapshot of every legacy registration, for tag generation. */
     public static Map<String, List<ItemStack>> mcc$registrations() {
         drainPending();

@@ -48,6 +48,7 @@ public final class CompatLibraryBridges {
                     "api/item/WeightedItemStack", "api/liquid/ILiquidStack", "api/liquid/ILiquidDefinition",
                     "api/oredict/IOreDict", "api/oredict/IOreDictEntry", "api/player/IPlayer", "api/chat/IChatMessage",
                     "api/server/ICommandFunction", "api/server/ICommandValidator", "api/server/ICommandTabCompletion",
-                    "api/server/IServer", "api/minecraft/MineTweakerMC", "util/IEventHandler", "api/event/IEventHandle", "mc1710/item/MCItemStack", "mc1710/liquid/MCLiquidStack")
+                    "api/server/IServer", "api/minecraft/MineTweakerMC", "util/IEventHandler", "api/event/IEventHandle", "mc1710/item/MCItemStack", "mc1710/liquid/MCLiquidStack",
+                    "mc1710/oredict/MCOreDictEntry", "runtime/ILogger")
                     .map(c -> new Bridge("MineTweaker3", "minetweaker/" + c, "crafttweaker", "minetweaker1710", LegacyVersion.V1_7_10))).toList();
 }
