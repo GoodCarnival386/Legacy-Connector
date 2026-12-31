@@ -155,7 +155,11 @@ class OwnTrace1710Test {
     }
 
     private static HitResult shot(BlocksLevel level, double x) throws ReflectiveOperationException {
-        var arrow = Allocated.of(net.minecraft.world.entity.projectile.Arrow.class);
+        return shot(level, x, net.minecraft.world.entity.projectile.Arrow.class);
+    }
+
+    private static HitResult shot(BlocksLevel level, double x, Class<? extends net.minecraft.world.entity.Entity> kind) throws ReflectiveOperationException {
+        var arrow = Allocated.of(kind);
         var from = new net.minecraft.world.phys.Vec3(3 + x, Y + 0.5, 3.5);
         var step = new net.minecraft.world.phys.Vec3(0, 0, 3);
         Allocated.set(arrow, net.minecraft.world.entity.Entity.class, "position", from);
@@ -168,5 +172,19 @@ class OwnTrace1710Test {
     void anArrowFliesBetweenThePosts() throws ReflectiveOperationException {
         assertEquals(HitResult.Type.MISS, shot(level(posts), 0.5).getType());
         assertEquals(5.0, shot(level(posts), 0.9).getLocation().z, 1e-6);
+    }
+
+    /** EntityArrow left out blocks without a collision box, EntityThrowable did not. */
+    @Test
+    void onlyThrownThingsMeetABlockWithoutACollisionBox() throws ReflectiveOperationException {
+        var level = level(posts);
+        posts.box = false;
+        try {
+            assertEquals(HitResult.Type.MISS, shot(level, 0.9).getType());
+            assertEquals(5.0, shot(level, 0.9, net.minecraft.world.entity.projectile.Snowball.class).getLocation().z, 1e-6);
+            assertEquals(HitResult.Type.MISS, shot(level, 0.5, net.minecraft.world.entity.projectile.Snowball.class).getType());
+        } finally {
+            posts.box = true;
+        }
     }
 }

@@ -1886,19 +1886,14 @@ public final class LegacyBlockCore {
         try {
             var hit = ownTrace(world(level), pos, org.kylebeep.legacyconnector.core.TraceContext.entry(pos, from, to), to, () -> left[0] = boundsShape());
             if (hit == null) return Shapes.empty();
+            // the bounds the trace leaves are the part's; when the line does not meet them, the hit itself says where
+            if (left[0].clip(from, to, pos) != null) return left[0];
+            return hit.hitVec == null || hit.sideHit < 0 || hit.sideHit > 5 ? null : org.kylebeep.legacyconnector.core.TraceContext.behind(pos, hit.hitVec.mcc$modern(),
+                    net.minecraft.core.Direction.from3DDataValue(hit.sideHit), to.subtract(from));
         } catch (RuntimeException | LinkageError e) {
             shapeFailure(e);
             return null;
         }
-        // the bounds the trace leaves are the part's; when the line does not meet them the block's ordinary box stands
-        return left[0].clip(from, to, pos) != null ? left[0] : null;
-    }
-
-    private static boolean fliesByTrace(CollisionContext context) {
-        return context instanceof net.minecraft.world.phys.shapes.EntityCollisionContext ec
-                && (ec.getEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow
-                        || ec.getEntity() instanceof net.minecraft.world.entity.projectile.ThrowableProjectile
-                        || ec.getEntity() instanceof net.minecraft.world.entity.projectile.AbstractHurtingProjectile);
     }
 
     /**
@@ -2050,15 +2045,19 @@ public final class LegacyBlockCore {
 
     @HostOverride
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter getter, BlockPos pos, CollisionContext context) {
+        if (bound.ownRaycast && org.kylebeep.legacyconnector.core.TraceContext.flies(context) && getter instanceof Level flown
+                && legacy.getMaterial() != Material.air && !legacy.getMaterial().isLiquid()) {
+            Entity flying = ((net.minecraft.world.phys.shapes.EntityCollisionContext) context).getEntity();
+            // only the arrow left out blocks without a collision box (EntityArrow asked func_147447_a so, EntityThrowable and EntityFireball asked for every block)
+            if (flying instanceof net.minecraft.world.entity.projectile.AbstractArrow
+                    && (!bound.hasCollision || bound.customCollisionBox && !hasBox(world(flown), pos))) return Shapes.empty();
+            VoxelShape met = metInFlight(flown, pos, flying);
+            if (met != null) return met;
+        }
         if (!bound.hasCollision) return Shapes.empty();
         if (context instanceof LegacyRayContext trace) {
             // ignoreBlockWithoutBoundingBox: 1.7.10 asked only whether there is a collision box, then traced the block as always
             return bound.customCollisionBox && !hasBox(trace.world, pos) ? Shapes.empty() : getShape(state, getter, pos, context);
-        }
-        if (bound.ownRaycast && fliesByTrace(context) && getter instanceof Level flown) {
-            if (bound.customCollisionBox && !hasBox(world(flown), pos)) return Shapes.empty();
-            VoxelShape met = metInFlight(flown, pos, ((net.minecraft.world.phys.shapes.EntityCollisionContext) context).getEntity());
-            if (met != null) return met;
         }
         // a chunk or a mod's own view of a level (Sable's ship collision) reads the level it views (see LevelViews)
         LevelAccessor viewed = org.kylebeep.legacyconnector.core.LevelViews.of(getter);

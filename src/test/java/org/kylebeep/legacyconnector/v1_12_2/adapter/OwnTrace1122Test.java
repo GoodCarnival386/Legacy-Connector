@@ -12,10 +12,16 @@ import legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult;
 import legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 import testmod1122.OwnTrace1122;
@@ -67,5 +73,25 @@ class OwnTrace1122Test {
             assertEquals(4, hit.subHit);
             assertEquals(5.5, hit.hitVec.z, 1e-6);
         }
+    }
+
+    /** The game's arrow asked the block along its step: it flies through from the north and sticks at the plate from the south. */
+    @Test
+    void anArrowAsksTheBlock() throws ReflectiveOperationException {
+        var level = BlocksLevel.of(Map.of(new BlockPos(3, 70, 5), state(oneWay))).withWorldData().withServer();
+        assertEquals(HitResult.Type.MISS, shot(level, 4.5, 3).getType());
+        var hit = shot(level, 6.5, -3);
+        assertEquals(HitResult.Type.BLOCK, hit.getType());
+        assertEquals(5.5, hit.getLocation().z, 1e-6);
+    }
+
+    private static HitResult shot(BlocksLevel level, double z, double step) throws ReflectiveOperationException {
+        var arrow = Allocated.of(net.minecraft.world.entity.projectile.Arrow.class);
+        var from = new Vec3(3.5, 70.5, z);
+        var way = new Vec3(0, 0, step);
+        Allocated.set(arrow, net.minecraft.world.entity.Entity.class, "position", from);
+        Allocated.set(arrow, net.minecraft.world.entity.Entity.class, "deltaMovement", way);
+        return level.clip(new ClipContext(from, from.add(way), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                new EntityCollisionContext(false, 0, ItemStack.EMPTY, f -> false, arrow) {}));
     }
 }

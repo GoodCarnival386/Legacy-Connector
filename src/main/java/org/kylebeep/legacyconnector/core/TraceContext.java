@@ -4,11 +4,16 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiFunction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
+import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -67,6 +72,33 @@ public abstract class TraceContext<H> implements CollisionContext {
         if (axis < 0) return from;
         for (int i = 0; i < 3; i++) a[i] = i == axis ? face : a[i] + d[i] * at;
         return new Vec3(a[0], a[1], a[2]);
+    }
+
+    /** Whether the context is that of an arrow, a thrown thing or a fireball of the game: such an entity never collides by its box, its step is a line. */
+    public static boolean flies(CollisionContext context) {
+        return context instanceof EntityCollisionContext ec && (ec.getEntity() instanceof AbstractArrow || ec.getEntity() instanceof ThrowableProjectile
+                || ec.getEntity() instanceof AbstractHurtingProjectile);
+    }
+
+    /**
+     * The part of the cell behind the face that was hit: a line along {@code way} enters it exactly at {@code hit}. Null when that cannot be said (the hit is
+     * outside the cell, or the face looks the way the line goes).
+     */
+    public static VoxelShape behind(BlockPos pos, Vec3 hit, Direction side, Vec3 way) {
+        if (hit == null || side == null) return null;
+        Direction.Axis axis = side.getAxis();
+        int out = side.getAxisDirection().getStep();
+        double at = axis.choose(hit.x - pos.getX(), hit.y - pos.getY(), hit.z - pos.getZ());
+        if (out * axis.choose(way.x, way.y, way.z) >= 0) return null;
+        double low = out > 0 ? 0 : at, high = out > 0 ? at : 1;
+        if (low < -1.0E-6D || high > 1 + 1.0E-6D || high - low < 1.0E-4D) return null;
+        low = Math.max(0, low);
+        high = Math.min(1, high);
+        return switch (axis) {
+            case X -> Shapes.box(low, 0, 0, high, 1, 1);
+            case Y -> Shapes.box(0, low, 0, 1, high, 1);
+            case Z -> Shapes.box(0, 0, low, 1, 1, high);
+        };
     }
 
     @Override
