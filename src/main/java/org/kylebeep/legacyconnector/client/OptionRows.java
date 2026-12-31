@@ -21,18 +21,23 @@ public final class OptionRows {
     private OptionRows() {}
 
     /** Gives every widget its place: a row of the screen's option list when it stands over that list, else {@code other}. */
-    public static <W extends AbstractWidget & LegacyWidgets.Added> void place(Screen screen, List<W> widgets, Consumer<? super W> other) {
-        place(screen instanceof VideoSettingsScreen ? null : list(screen.children()), widgets, other);
+    public static <W extends AbstractWidget> void place(Screen screen, List<W> widgets, Consumer<? super W> other) {
+        place(grid(screen), widgets, other);
     }
 
-    static <W extends AbstractWidget & LegacyWidgets.Added> void place(OptionsList list, List<W> widgets, Consumer<? super W> other) {
+    /** The list that took the place of the old grid of buttons, or null when the screen has none. */
+    static OptionsList grid(Screen screen) {
+        return screen instanceof VideoSettingsScreen ? null : list(screen.children());
+    }
+
+    static <W extends AbstractWidget> void place(OptionsList list, List<W> widgets, Consumer<? super W> other) {
         AbstractWidget left = null;
         for (W w : widgets) {
-            if (list == null || !w.mcc$shown() || !over(list, w)) {
+            if (list == null || !(w instanceof LegacyWidgets.Added a) || !a.mcc$shown() || !over(list, w)) {
                 other.accept(w);
                 continue;
             }
-            w.mcc$inRow();
+            a.mcc$inRow();
             if (w.getWidth() > HALF) {
                 list.addSmall(w, null);
             } else if (left == null) {

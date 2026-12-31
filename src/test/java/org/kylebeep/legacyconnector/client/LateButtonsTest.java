@@ -58,7 +58,7 @@ class LateButtonsTest {
     private final Object view = new Object();
 
     private void frame(List<?> buttons) {
-        LegacyWidgets.follow(children, renderables, narratables, view, buttons, b -> b.equals("own") ? null : new Widget(view, b));
+        LegacyWidgets.follow(children, renderables, narratables, null, view, buttons, b -> b.equals("own") ? null : new Widget(view, b));
     }
 
     private List<Object> shown() {

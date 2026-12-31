@@ -2333,8 +2333,8 @@ public final class RenderContext {
         if (!s.texture2d) {
             if (additive) return buffers.getBuffer(stated(s, RenderType.lightning(), LegacyFixedFunction.Kind.LIGHTNING));
             // GL lit faces without a texture like any other: the plain colour types have no normal and no light, and every side of a model came out the
-            // same flat colour (#787). As model boxes do; a draw that sets no normal keeps the plain colour
-            if (!gui && s.lighting && s.ownNormal) {
+            // same flat colour (#787). As model boxes do; a draw that sets no normal keeps the plain colour, and a mod's own program does its own lighting
+            if (!gui && s.lighting && s.ownNormal && org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.currentUsable() == null) {
                 s.whiteTextured = true;
                 return buffers.getBuffer(stated(s, s.blend ? LegacyRenderTypes.translucent(WHITE_TEXTURE, false) : RenderType.entityCutoutNoCull(WHITE_TEXTURE),
                         LegacyFixedFunction.Kind.LIT));

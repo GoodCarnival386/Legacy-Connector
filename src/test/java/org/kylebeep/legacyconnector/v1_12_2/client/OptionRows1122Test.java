@@ -173,6 +173,22 @@ class OptionRows1122Test {
         assertEquals(62, widget.getY());
     }
 
+    /** A mod may add its button from a tick handler, with no init event. */
+    @Test
+    void aButtonAddedOnceTheScreenIsOpenIsARowToo() {
+        List<List<GuiButton>> list = new java.util.ArrayList<>();
+        mod.init = list::add;
+        Options options = new Options(game);
+        options.initEvents();
+        options.frame();
+        assertEquals(1, options.inRows().size());
+        list.get(0).add(new GuiButton(50, 205, 158, 150, 20, "Volume"));
+        options.frame();
+        options.frame();
+        assertEquals(List.of(), options.onTop());
+        assertEquals(List.of(List.of("Music", "Records"), List.of("Volume")), options.inRows());
+    }
+
     @Test
     void aButtonTheModTakesOutIsGoneFromItsRow() {
         GuiButton volume = new GuiButton(50, 205, 158, 150, 20, "Volume");
