@@ -332,6 +332,115 @@ class ExplicitLoadsTest {
         assertEquals(3 * ExplicitLoads.MOST, chunks.tickets.size(), "others get their turn when the first have run out");
     }
 
+    private void fetch(int x, int z) {
+        var world = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level);
+        assertNotNull(new legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkProviderServer(world).provideChunk(x, z));
+    }
+
+    /** One tick of a handler that fetches the chunk. */
+    private void handled(int tick, int x, int z) throws ReflectiveOperationException {
+        tick(tick);
+        ExplicitLoads.inHandlers(() -> fetch(x, z));
+    }
+
+    @Test
+    void aChunkATickHandlerFetchesInEveryTickIsLoadedAndItsMachinesWork() throws Exception {
+        explored();
+        machines(1);
+        for (int tick = 1; tick < ExplicitLoads.RUNNING; tick++) {
+            handled(tick, 0, 0);
+            ExplicitLoads.inHandlers(() -> fetch(0, 0)); // a second time in one tick is no further tick
+            assertEquals(List.of(), chunks.loads);
+            assertEquals(List.of(), chunks.tickets);
+        }
+        handled(ExplicitLoads.RUNNING, 0, 0);
+        assertEquals(List.of("0,0"), chunks.loads);
+        assertEquals(List.of("0,0 ticking 1"), chunks.tickets);
+        for (int tick = ExplicitLoads.RUNNING + 1; tick < 2 * ExplicitLoads.KEPT; tick++) {
+            handled(tick, 0, 0);
+            assertEquals(List.of("0,0 ticking 1"), chunks.tickets, "its time starts anew at " + tick);
+        }
+        assertEquals(List.of("0,0"), chunks.loads);
+    }
+
+    @Test
+    void aHandlerThatWasPutOffForSomeTicksCounts() throws Exception {
+        explored();
+        for (int i = 1; i <= ExplicitLoads.RUNNING; i++) {
+            assertEquals(List.of(), chunks.loads);
+            handled(i * ExplicitLoads.GAP, 0, 0);
+        }
+        assertEquals(List.of("0,0"), chunks.loads);
+    }
+
+    public static final class Handler {
+        Runnable fetch;
+        boolean server;
+
+        @legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+        public void world(legacyconnector.v1_12_2.net.minecraftforge.fml.common.gameevent.TickEvent.WorldTickEvent e) {
+            if (!server) fetch.run();
+        }
+
+        @legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+        public void server(legacyconnector.v1_12_2.net.minecraftforge.fml.common.gameevent.TickEvent.ServerTickEvent e) {
+            if (server) fetch.run();
+        }
+    }
+
+    @Test
+    void theTickEventsOfAModAreSuchHandlers() throws Exception {
+        explored();
+        var bridge = Class.forName("org.kylebeep.legacyconnector.v1_12_2.bridge.EventBridge1122");
+        var phase = legacyconnector.v1_12_2.net.minecraftforge.fml.common.gameevent.TickEvent.Phase.START;
+        var ofWorld = bridge.getDeclaredMethod("worldTick", Level.class, phase.getClass());
+        var ofServer = bridge.getDeclaredMethod("serverTick", phase.getClass());
+        ofWorld.setAccessible(true);
+        ofServer.setAccessible(true);
+        var handler = new Handler();
+        handler.fetch = () -> fetch(0, 0);
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(handler);
+        try {
+            for (boolean server : new boolean[] {true, false}) {
+                handler.server = server;
+                chunks.there = false;
+                chunks.loads.clear();
+                for (int i = 1; i <= ExplicitLoads.RUNNING; i++) {
+                    tick((server ? 0 : 10 * ExplicitLoads.KEPT) + i);
+                    assertEquals(List.of(), chunks.loads);
+                    if (server) ofServer.invoke(null, phase);
+                    else ofWorld.invoke(null, level, phase);
+                }
+                assertEquals(List.of("0,0"), chunks.loads, server ? "server tick" : "world tick");
+            }
+        } finally {
+            legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(handler);
+        }
+    }
+
+    @Test
+    void aFetchedChunkThatWasNeverMadeIsAskedFor() throws Exception {
+        for (int tick = 1; tick <= ExplicitLoads.RUNNING; tick++) handled(tick, 3, 4);
+        assertEquals(List.of("3,4"), chunks.tickets, "no machine stands in a chunk nobody ever saw");
+        assertEquals(List.of(), chunks.loads);
+    }
+
+    @Test
+    void whatSomethingElseKeepsGetsATicketOnlyOnceThatLetsGo() throws Exception {
+        explored();
+        machines(1);
+        chunks.there = true;
+        int tick = 1;
+        for (; tick < 3 * ExplicitLoads.RUNNING; tick++) {
+            handled(tick, 0, 0);
+            assertEquals(List.of(), chunks.tickets);
+        }
+        chunks.there = false;
+        handled(tick, 0, 0);
+        assertEquals(List.of("0,0"), chunks.loads);
+        assertEquals(List.of("0,0 ticking 1"), chunks.tickets);
+    }
+
     @Test
     void aChunkWithMachinesIsKeptSoThatTheyWork() throws Exception {
         explored();
@@ -367,5 +476,62 @@ class ExplicitLoadsTest {
         machines(1);
         assertTrue(of1122(0, 0));
         assertEquals(List.of("0,0 ticking 1"), chunks.tickets);
+    }
+
+    @Test
+    void aFetchedChunkAtTheEdgeOfWhatAPlayerSeesWorksToo() throws Exception {
+        chunks.there = true;
+        level.still = true;
+        machines(1);
+        for (int tick = 1; tick <= ExplicitLoads.RUNNING; tick++) {
+            assertEquals(List.of(), chunks.tickets);
+            handled(tick, 0, 0);
+        }
+        assertEquals(List.of("0,0 ticking 1"), chunks.tickets);
+        assertEquals(List.of(), chunks.loads);
+    }
+
+    @Test
+    void probesKeepNothing() throws Exception {
+        explored();
+        for (int tick = 1; tick < 3 * ExplicitLoads.RUNNING * ExplicitLoads.GAP; tick++) {
+            tick(tick);
+            fetch(0, 0); // a machine's tick, a command: no handler
+            int at = tick;
+            ExplicitLoads.inHandlers(() -> fetch(40 + at, 7)); // another place in every tick
+            if (tick % (ExplicitLoads.GAP + 1) == 0) ExplicitLoads.inHandlers(() -> fetch(9, 9)); // now and then
+            assertEquals(List.of(), chunks.tickets);
+        }
+        assertEquals(List.of(), chunks.loads);
+    }
+
+    @Test
+    void aHandlerThatFailedIsOver() throws Exception {
+        explored();
+        for (int tick = 1; tick < 3 * ExplicitLoads.RUNNING; tick++) {
+            tick(tick);
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> ExplicitLoads.inHandlers(() -> {
+                throw new IllegalStateException("of the mod");
+            }));
+            fetch(0, 0);
+        }
+        assertEquals(List.of(), chunks.loads);
+    }
+
+    @Test
+    void tickHandlersKeepABoundedNumberAndLeaveTheOtherBoundAlone() throws Exception {
+        for (int tick = 1; tick <= ExplicitLoads.RUNNING; tick++) for (int i = tick(tick, 0); i < 2 * ExplicitLoads.MOST_FETCHED; i++) {
+            int x = 10 + i;
+            ExplicitLoads.inHandlers(() -> fetch(x, 7));
+        }
+        assertEquals(ExplicitLoads.MOST_FETCHED, chunks.tickets.size());
+        chunks.tickets.clear();
+        of1710(5, 5);
+        assertEquals(List.of("5,5"), chunks.tickets);
+    }
+
+    private int tick(int tick, int first) throws ReflectiveOperationException {
+        tick(tick);
+        return first;
     }
 }
