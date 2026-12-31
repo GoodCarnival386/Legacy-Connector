@@ -62,7 +62,8 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
      * skips every item that is no vanilla {@code ArmorItem}, which all legacy armour is).
      */
     public legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerRenderer<AbstractClientPlayer> mcc$armorLayer() {
-        return layerRenderers.isEmpty() ? null : layerRenderers.get(0);
+        for (var layer : layerRenderers) if (layer.getClass() == LayerBipedArmor.class && mcc$builtIn(layer)) return layer;
+        return null; // a mod took it out, or put its own there
     }
 
     /** The layers mods added (drawn over modern players). */
@@ -70,8 +71,32 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
         // by identity, not position: mods insert their layers among vanilla's (Techguns puts its jetpack and back items right after the armour
         // layer; counted by position it was taken for a vanilla layer and never drawn, and the last vanilla layer was drawn twice)
         java.util.List<legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerRenderer<AbstractClientPlayer>> mods = new java.util.ArrayList<>();
-        for (var layer : layerRenderers) if (!mcc$builtInLayers.contains(layer)) mods.add(layer);
+        for (var layer : layerRenderers) if (!mcc$builtIn(layer)) mods.add(layer);
         return mods;
+    }
+
+    /** One of vanilla's layers, or one just like it that a mod made anew and put in its place. */
+    private boolean mcc$builtIn(Object layer) {
+        if (mcc$builtInLayers.contains(layer)) return true;
+        boolean likeOne = false;
+        for (Object own : mcc$builtInLayers) {
+            if (own.getClass() != layer.getClass()) continue;
+            for (Object listed : layerRenderers) if (listed == own) return false; // vanilla's is still there: this one is drawn besides it
+            likeOne = true;
+        }
+        if (!likeOne) return false;
+        for (Object listed : layerRenderers) if (listed.getClass() == layer.getClass()) return listed == layer; // of several the first
+        return false;
+    }
+
+    /**
+     * Whether the list still has vanilla's layer of this class, which the modern renderer then draws. An empty list is that of a renderer that keeps its
+     * layers elsewhere, and says nothing.
+     */
+    public boolean mcc$keeps(Class<?> vanillaLayer) {
+        if (layerRenderers.isEmpty()) return true;
+        for (var layer : layerRenderers) if (layer.getClass() == vanillaLayer && mcc$builtIn(layer)) return true;
+        return false;
     }
 
     @Override

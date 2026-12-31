@@ -90,6 +90,14 @@ public class LegacyPlayerLayer1122 extends RenderLayer<AbstractClientPlayer, Pla
         copy(modern.leftSleeve, legacy.bipedLeftArmwear);
         copy(modern.rightPants, legacy.bipedRightLegwear);
         copy(modern.leftPants, legacy.bipedLeftLegwear);
+        if (modern.crouching) {
+            // today the parts of a crouching player stand 3.2 pixels lower; 1.12.2 moved the matrix by that (0.2) instead, and so does every layer of a mod
+            for (ModelRenderer part : new ModelRenderer[] {legacy.bipedHead, legacy.bipedHeadwear, legacy.bipedBody, legacy.bipedRightArm, legacy.bipedLeftArm,
+                    legacy.bipedRightLeg, legacy.bipedLeftLeg, legacy.bipedBodyWear, legacy.bipedRightArmwear, legacy.bipedLeftArmwear, legacy.bipedRightLegwear,
+                    legacy.bipedLeftLegwear}) {
+                if (part != null) part.rotationPointY -= 3.2F;
+            }
+        }
         legacy.isSneak = modern.crouching;
         legacy.isChild = modern.young;
         legacy.isRiding = modern.riding;
