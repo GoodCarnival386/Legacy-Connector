@@ -1285,6 +1285,7 @@ public final class RenderContext {
         }
         st.texture = rl;
         st.sheet = null;
+        if (RenderSystem.isOnRenderThread()) boundById = -1;
         if(st.capture!=null)return;
         // a mod may draw while it initialises, before the game has a texture manager: nothing to bind it in yet
         var game = Minecraft.getInstance(); // none in unit tests, which watch the binding
@@ -1305,7 +1306,34 @@ public final class RenderContext {
             if (t != 0) com.mojang.blaze3d.platform.GlStateManager._bindTexture(t);
             return null;
         }
+        if (boundById >= 0) {
+            com.mojang.blaze3d.platform.GlStateManager._bindTexture(boundById);
+            return null;
+        }
         return bindMainTextureToGl();
+    }
+
+    /** The texture legacy code bound by its number after the last one it bound by name, without drawing with it (an upload); -1 when the name came last. */
+    private static int boundById = -1;
+
+    public static int mcc$boundById() {
+        return boundById;
+    }
+
+    /** Legacy code bound this GL texture and no location stands for it (render thread). */
+    public static void mcc$boundById(int id) {
+        boundById = id;
+    }
+
+    /**
+     * Before a GL call that reads or changes the bound texture itself (glGetTexImage, glTexSubImage2D, glGetTexParameter ...): the texture legacy code bound,
+     * which {@link #bindTexture} only noted. The tiles of a 1.4.7 sheet stand in the block atlas, which is not the texture the mod means.
+     */
+    public static void mcc$bindForGl(int target) {
+        if (target != org.lwjgl.opengl.GL11.GL_TEXTURE_2D) return;
+        State st = st();
+        if (st.activeUnit == 0 && boundById < 0 && st.sheet != null && net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS.equals(st.texture)) return;
+        bindCurrentTextureToGl();
     }
 
     /** {@link #bindCurrentTextureToGl} for the main unit's texture whatever unit is active (the texture legacy geometry draws with). */
