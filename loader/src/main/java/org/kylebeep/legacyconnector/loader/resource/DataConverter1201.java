@@ -2515,8 +2515,71 @@ public final class DataConverter1201 {
                 c.hit("legacy_predicate_location");
             }
         }
-        if (o.has("block") && o.get("block").isJsonObject()) holderPredicate(o.getAsJsonObject("block"), "block", "blocks", c);
+        if (o.has("block") && o.get("block").isJsonObject()) {
+            holderPredicate(o.getAsJsonObject("block"), "block", "blocks", c);
+            if (gamesBlocks(o.getAsJsonObject("block").get("blocks"))) savedText(o.getAsJsonObject("block"), GAME_TEXT_KEYS, c);
+        }
         if (o.has("fluid") && o.get("fluid").isJsonObject()) holderPredicate(o.getAsJsonObject("fluid"), "fluid", "fluids", c);
+    }
+
+    /** Whether the blocks named are the game's own, whose block entities the game saves. */
+    private static boolean gamesBlocks(JsonElement blocks) {
+        if (isString(blocks)) return !blocks.getAsString().contains(":") || blocks.getAsString().startsWith("minecraft:");
+        if (!(blocks instanceof JsonArray list) || list.isEmpty()) return false;
+        for (JsonElement b : list) if (!gamesBlocks(b)) return false;
+        return true;
+    }
+
+    /** What the game saves as text JSON: a name, the lines of a sign's sides, a text display's text. */
+    private static final Set<String> GAME_TEXT_KEYS = Set.of("CustomName", "messages", "filtered_messages", "text");
+    /** The one of them every entity has, a mod's too; what else a mod's entity saves is in the form its mod writes. */
+    private static final Set<String> NAME_KEYS = Set.of("CustomName");
+
+    /**
+     * The {@code nbt} of an entity or block predicate is compared with what the game saves, text as the very string. A plain text was saved as
+     * {@code {"text":"Name"}} and is {@code "Name"} since 1.20.3, so a predicate on a name never matched.
+     */
+    private static void savedText(JsonObject predicate, Set<String> keys, Ctx c) {
+        if (!isString(predicate.get("nbt"))) return;
+        Snbt1201.Compound tag = Snbt1201.parseField(predicate.get("nbt"));
+        if (tag == null || !savedText(tag, keys)) return;
+        predicate.addProperty("nbt", Snbt1201.write(tag));
+        c.hit("predicate_text");
+    }
+
+    private static boolean savedText(Snbt1201.Tag tag, Set<String> keys) {
+        boolean changed = false;
+        if (tag instanceof Snbt1201.Compound compound) {
+            for (var e : compound.entries().entrySet()) {
+                Snbt1201.Tag now = keys.contains(e.getKey()) ? plainText(e.getValue()) : null;
+                if (now != null) e.setValue(now);
+                changed |= now != null || savedText(e.getValue(), keys);
+            }
+        } else if (tag instanceof Snbt1201.ListTag list) {
+            for (Snbt1201.Tag t : list.items()) changed |= savedText(t, keys);
+        }
+        return changed;
+    }
+
+    /** A text (or a list of them) in today's form when it is a plain one, else null: any other text is saved with the same keys as before. */
+    private static Snbt1201.Tag plainText(Snbt1201.Tag value) {
+        if (value instanceof Snbt1201.ListTag list) {
+            List<Snbt1201.Tag> out = new ArrayList<>();
+            boolean changed = false;
+            for (Snbt1201.Tag t : list.items()) {
+                Snbt1201.Tag now = t instanceof Snbt1201.Str ? plainText(t) : null;
+                changed |= now != null;
+                out.add(now != null ? now : t);
+            }
+            return changed ? new Snbt1201.ListTag(out) : null;
+        }
+        if (!(value instanceof Snbt1201.Str s) || !s.value().startsWith("{")) return null;
+        try {
+            return JsonParser.parseString(s.value()) instanceof JsonObject text && text.size() == 1 && isString(text.get("text"))
+                    ? new Snbt1201.Str(GSON.toJson(text.get("text"))) : null;
+        } catch (RuntimeException noJson) {
+            return null;
+        }
     }
 
     /** A block or fluid predicate: 1.16 named one {@code block}/{@code fluid} or a {@code tag}; 1.17+ reads the holder set {@code blocks}/{@code fluids}. */
@@ -2538,6 +2601,7 @@ public final class DataConverter1201 {
     static void entityPredicate(JsonElement e, Ctx c) {
         if (e == null || !e.isJsonObject()) return;
         JsonObject o = e.getAsJsonObject();
+        savedText(o, isString(o.get("type")) && id(o.get("type").getAsString()).equals("minecraft:text_display") ? GAME_TEXT_KEYS : NAME_KEYS, c);
         if (!o.has("type_specific")) {
             JsonObject specific = null;
             if (o.has("player") && o.get("player").isJsonObject()) {
