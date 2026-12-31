@@ -2000,7 +2000,7 @@ public final class EventBridge1710 {
 
     /** Applies the {@code ISpecialArmor} pieces a living entity wears to incoming damage (1.7.10 slots: 0 boots .. 3 helmet). */
     /** A player using a legacy item whose use action is {@code block} (a 1.7.10 sword held up). */
-    private static boolean legacyBlocking(net.minecraft.world.entity.LivingEntity living) {
+    public static boolean legacyBlocking(net.minecraft.world.entity.LivingEntity living) {
         if (!(living instanceof net.minecraft.world.entity.player.Player player) || !player.isUsingItem()) return false;
         var stack = player.getUseItem();
         return !stack.isEmpty() && (stack.getItem() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyItemAdapter
