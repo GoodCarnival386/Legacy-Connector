@@ -427,7 +427,7 @@
     "DerivedLevelDataOwnWeatherMixin",
     "WeatherCommandOwnWeatherMixin",
     "ServerLevelOverworldProvider1122Mixin",
-    "ServerLevelNeighborHookMixin",
+    "ServerLevelNeighborHookMixin", "ServerLevelNeighborRefusedLegacyMixin",
     "ServerLevelWakeHookMixin",
     "MobAiHookMixin",
     "EnchantmentHelperHookMixin",
@@ -593,7 +593,7 @@
     "FireworkRocketLiftHookMixin",
     "FlyingMobTravelHookMixin",
     "BlockExplodedHookMixin",
-    "ExplosionKnockbackHookMixin",
+    "ExplosionKnockbackHookMixin", "ExplosionWholeDamageLegacyMixin",
     "LivingEntityTravelMixin",
     "PlayerClassTravelB173Mixin",
     "PlacedFeatureOreGateMixin",
@@ -807,7 +807,7 @@
     "BufferBuilderMiscElementMixin",
     "BufferSourceSuccessorMixin",
     "TextureAtlasHolderLegacySpritesMixin",
-    "ClientPacketListenerCommands1192Mixin", "ClientPacketListenerChat1165Mixin",
+    "ClientPacketListenerCommands1192Mixin", "ClientPacketListenerChat1165Mixin", "ClientConnectionOldChat1182Mixin", "ClientPacketListenerOldChat1182Mixin",
     "ClientPacketListenerPayload1201Mixin",
     "ClientEffectStrength1201Mixin", "ClientPacketListenerClientFactory1201Mixin",
     "ClientPayloadHandlerClientFactory1201Mixin", "ClientRegistrySyncBackportsMixin",
@@ -1108,7 +1108,9 @@
     "AddReloadListenerEventGuardMixin",
     "ServerConfigDefaultsDropMixin",
     "FakePlayers1201Mixin",
-    "BonemealEventAsksLater1201Mixin"
+    "BonemealEventAsksLater1201Mixin",
+    "FluidHandlerItemTag1201Mixin",
+    "FluidHandlerItemTagSimple1201Mixin"
   ],
   "injectors": {
     "defaultRequire": 1

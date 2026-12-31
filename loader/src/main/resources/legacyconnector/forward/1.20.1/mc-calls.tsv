@@ -645,6 +645,13 @@ com/google/gson/Gson	toJsonTree	(Ljava/lang/Object;)Lcom/google/gson/JsonElement
 com/google/gson/Gson	toJson	(Ljava/lang/Object;)Ljava/lang/String;@virtual	GsonTags1201	toJson	-
 java/lang/Object	toString	()Ljava/lang/String;@virtual	ObjectNames1201	objectName	-
 java/lang/String	valueOf	(Ljava/lang/Object;)Ljava/lang/String;	ObjectNames1201	stringOf	-
+# the same text through Java 8's string concatenation (jars up to 1.16.5) and through the other ways of making text of an object
+java/lang/StringBuilder	append	(Ljava/lang/Object;)Ljava/lang/StringBuilder;@virtual	ObjectNames1201	append	-
+java/lang/StringBuffer	append	(Ljava/lang/Object;)Ljava/lang/StringBuffer;@virtual	ObjectNames1201	append	-
+java/util/Objects	toString	(Ljava/lang/Object;)Ljava/lang/String;	ObjectNames1201	stringOf	-
+java/util/Objects	toString	(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;	ObjectNames1201	stringOf	-
+java/lang/String	format	(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;	ObjectNames1201	format	-
+java/lang/String	format	(Ljava/util/Locale;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;	ObjectNames1201	format	-
 # --- round 2 batch 4
 net/minecraft/world/level/block/Block	canSustainPlant	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Llegacyconnector/v1_20_1/net/minecraftforge/common/IPlantable;)Z@special	MiddleCompat	superCanSustainPlant
 net/minecraft/world/level/block/Block	canSustainPlant	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Llegacyconnector/v1_20_1/net/minecraftforge/common/IPlantable;)Z	MiddleCompat	blockCanSustainPlant
