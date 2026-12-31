@@ -278,10 +278,7 @@ public class Loader {
                 case "Minecraft" -> "1.7.10";
                 // the build whose API the stand-in follows (mods ask for the tooltip event, the item filters and the recipe transfer by it)
                 case "NotEnoughItems" -> "2.7.8-GTNH";
-                default -> {
-                    var record = LegacyMods.byLegacyId(k);
-                    yield record == null || record.modVersion() == null || record.modVersion().isBlank() ? "1.0.0" : record.modVersion();
-                }
+                default -> LegacyMods.versionOrDefault(k, "1.7.10");
             });
         });
     }
