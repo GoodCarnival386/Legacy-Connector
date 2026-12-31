@@ -343,7 +343,7 @@ public final class BridgeHelpers {
 
     /** {@code BlockEntity.saveWithFullMetadata()}: the provider is the one of the running game. */
     public static net.minecraft.nbt.CompoundTag saveWithFullMetadata(net.minecraft.world.level.block.entity.BlockEntity be) {
-        return be.saveWithFullMetadata(MigrateContext.provider());
+        return OldItemKeys1201.shown(be.saveWithFullMetadata(MigrateContext.provider()));
     }
 
     /** {@code LootContext.getResolver().getLootTable(id)}. */

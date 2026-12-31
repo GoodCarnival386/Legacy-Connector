@@ -2544,8 +2544,9 @@ public final class Forge1201Transformer {
             if (LegacyJarTransformer.isSignatureFile(name)) continue;
             // the config's refmap entry is removed (Mojang names); the file would be found by name for the native copy's config (same name) and break it
             if (ownUnit && name.indexOf('/') < 0 && name.endsWith("refmap.json")) continue;
-            // multi-loader jars: Sinytra Connector would load the same jar a second time as a Fabric mod
-            if (name.equals("fabric.mod.json") || name.equals("quilt.mod.json")) continue;
+            // multi-loader jars: a mod finds the other loader's file in its jar as on Forge. Sinytra Connector passes over a jar with a neoforge.mods.toml
+            // (which this one gets), and would take one without for a Fabric mod
+            if (forgeToml == null && (name.equals("fabric.mod.json") || name.equals("quilt.mod.json"))) continue;
             byte[] data = e.getValue();
             if (name.startsWith("META-INF/jarjar/") || (name.startsWith("META-INF/jars/") && name.endsWith(".jar"))) {   // the metadata may name any path (Artifacts: META-INF/jars/)
                 if (name.endsWith(".jar")) {

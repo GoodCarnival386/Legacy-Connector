@@ -41,7 +41,7 @@ public final class ItemStackNbt {
         if (provider == null || provider == net.minecraft.core.RegistryAccess.EMPTY) // before any server or level: a provider of the built-in registries
             provider = net.minecraft.core.HolderLookup.Provider.create(java.util.stream.Stream.of(net.minecraft.core.registries.BuiltInRegistries.ITEM.asLookup(),
                     net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.asLookup()));
-        return new net.minecraft.commands.arguments.item.ItemParser(provider).parse(reader);
+        return OldItemArguments1201.parse(new net.minecraft.commands.arguments.item.ItemParser(provider), reader);
     }
 
     /** {@code ItemResult.nbt()}: the tag a 1.20.1 stack of this result would have carried (null when none). */
