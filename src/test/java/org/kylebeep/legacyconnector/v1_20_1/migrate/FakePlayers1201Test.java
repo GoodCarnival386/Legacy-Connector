@@ -2,20 +2,34 @@ package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
+import java.util.function.Consumer;
 import java.util.stream.StreamSupport;
+import net.minecraft.world.Container;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.loader.transform.OneCall1201;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 
-/** Which fake players an old mod's class gets: the ones that may sit down. */
+/** Which fake players an old mod's class gets: the ones that may sit down and open menus; and what becomes of such a menu. */
 class FakePlayers1201Test implements Opcodes {
     private static final String FAKE = "net/neoforged/neoforge/common/util/FakePlayer", LEVEL = "Lnet/minecraft/server/level/ServerLevel;", PROFILE = "Lcom/mojang/authlib/GameProfile;";
 
@@ -71,9 +85,106 @@ class FakePlayers1201Test implements Opcodes {
         assertFalse(FakePlayers1201.oldClass(FakePlayer.class));
     }
 
-    /** What the mixin replaces is there: NeoForge's refusal. */
+    /** What the mixin replaces is there: NeoForge's refusals. */
     @Test
     void theRefusalIsNeoForges() throws ReflectiveOperationException {
         assertEquals(boolean.class, FakePlayer.class.getDeclaredMethod("startRiding", Entity.class, boolean.class).getReturnType());
+        assertEquals(OptionalInt.class, FakePlayer.class.getDeclaredMethod("openMenu", MenuProvider.class, Consumer.class).getReturnType());
+        assertEquals(void.class, FakePlayer.class.getDeclaredMethod("openHorseInventory", AbstractHorse.class, Container.class).getReturnType());
+    }
+
+    /** A fake player as the mixin leaves it, made without a server. */
+    private static final class Marked extends FakePlayer implements FakePlayers1201.Seated {
+        List<Boolean> marks;
+        int closed;
+
+        private Marked() {
+            super(null, null);
+        }
+
+        @Override
+        public void legacyconnector$ofOldMod(boolean menus) {
+            marks.add(menus);
+        }
+
+        @Override
+        public void closeContainer() {
+            closed++;
+            containerMenu = inventoryMenu;
+        }
+    }
+
+    private static final class Menu extends AbstractContainerMenu {
+        private Menu() {
+            super(null, 1);
+        }
+
+        @Override
+        public ItemStack quickMoveStack(Player player, int slot) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return true;
+        }
+    }
+
+    private static Marked player() throws ReflectiveOperationException {
+        GameForTests.boot();
+        var field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        field.setAccessible(true);
+        var unsafe = (sun.misc.Unsafe) field.get(null);
+        Marked player = (Marked) unsafe.allocateInstance(Marked.class);
+        player.marks = new ArrayList<>();
+        var inventory = Player.class.getDeclaredField("inventoryMenu");
+        inventory.setAccessible(true);
+        inventory.set(player, unsafe.allocateInstance(InventoryMenu.class));
+        player.containerMenu = player.inventoryMenu;
+        return player;
+    }
+
+    /** Forge's fake players of 1.7.10 and 1.12.2 opened nothing; the later ones did. */
+    @Test
+    void onlyTheLaterOnesOpenMenus() throws ReflectiveOperationException {
+        Marked player = player();
+        FakePlayers1201.seated(player);
+        assertSame(player, FakePlayers1201.ofOldMod(player));
+        assertEquals(List.of(false, true), player.marks);
+    }
+
+    @Test
+    void anOpenedMenuIsClosedAndThePlayerHasItsOwnAgain() throws ReflectiveOperationException {
+        Marked player = player();
+        Menu menu = new Menu();
+        player.containerMenu = menu;
+        Runnable close = FakePlayers1201.closing(player);
+        assertNotNull(close);
+        assertSame(menu, player.containerMenu, "the caller can still use it");
+        close.run();
+        assertSame(player.inventoryMenu, player.containerMenu);
+        assertEquals(1, player.closed);
+        close.run();
+        assertEquals(1, player.closed, "once");
+    }
+
+    /** The next menu closes the one before by itself (ServerPlayer.openMenu); the first one's end must not take the second away. */
+    @Test
+    void aLaterMenuIsLeftToItsOwnEnd() throws ReflectiveOperationException {
+        Marked player = player();
+        player.containerMenu = new Menu();
+        Runnable first = FakePlayers1201.closing(player);
+        Menu second = new Menu();
+        player.containerMenu = second;
+        assertNotNull(first);
+        first.run();
+        assertSame(second, player.containerMenu);
+        assertEquals(0, player.closed);
+    }
+
+    /** The provider made none: nothing to do later. */
+    @Test
+    void withoutAMenuNothingWaits() throws ReflectiveOperationException {
+        assertNull(FakePlayers1201.closing(player()));
     }
 }

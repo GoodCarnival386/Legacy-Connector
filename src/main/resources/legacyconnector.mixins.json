@@ -1066,7 +1066,7 @@
     "ClientExtensionsDuplicateMixin",
     "AddReloadListenerEventGuardMixin",
     "ServerConfigDefaultsDropMixin",
-    "FakePlayerSeats1201Mixin"
+    "FakePlayers1201Mixin"
   ],
   "injectors": {
     "defaultRequire": 1
