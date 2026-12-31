@@ -52,7 +52,8 @@ public class DataWatcher {
     public void addObject(int id, Object value) {
         int type = typeOf(value);
         if (type < 0) throw new IllegalArgumentException("Unknown data type: " + (value == null ? "null" : value.getClass()));
-        if (id > 31) throw new IllegalArgumentException("Data value id is too big with " + id + "! (Max is 31)");
+        int last = org.kylebeep.legacyconnector.v1_7_10.compat.ids.WideIds1710.LAST_WATCHED;
+        if (id > last) throw new IllegalArgumentException("Data value id is too big with " + id + "! (Max is " + last + ")");
         // 1.7.10 living entities register slot 7 (the potion colour, never read here); 1.5.2 and 1.6.4 mods that extend EntityLiving use it for their own data
         // (Mystcraft's linkbook entity), so their registration replaces the shim's instead of failing the construction.
         if (watched.containsKey(id) && id != 7 && !soft.remove(id)) {

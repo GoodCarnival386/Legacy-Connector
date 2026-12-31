@@ -2536,7 +2536,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // a client world in single player (1.2.5-1.6.4 mods read Minecraft.theWorld.saveHandler to find the save folder): the integrated server's
         if (server == null && level != null && level.isClientSide() && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) server = ClientServers.integrated();
         java.io.File dir = server != null ? server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toFile() : new java.io.File(".");
-        return new legacyconnector.v1_7_10.net.minecraft.world.storage.SaveHandler(dir, dir.getName());
+        return new legacyconnector.v1_7_10.net.minecraft.world.storage.SaveHandler(dir, mcc$folderName(dir));
     }
 
     /** Client-only lookup in its own class: a dedicated server must never load the client classes. */
@@ -3481,7 +3481,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      * stood a flying player's server still until the watchdog killed it) an unloaded chunk reads as not loaded, without waiting.
      */
     public static boolean mcc$mayLoadChunks(net.minecraft.server.level.ServerLevel level) {
-        return mcc$inLoadScope() && level.getServer().isSameThread() && level.getServer().isRunning();
+        return mcc$inLoadScope() && level.getServer().isSameThread() && org.kylebeep.legacyconnector.core.Servers.live(level.getServer());
     }
 
     /** Whether this thread runs one explicit action ({@link #mcc$loadingReads}); false for every tick, event and worker. */
@@ -3677,6 +3677,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     public List getEntitiesWithinAABBExcludingEntity(Entity except, AxisAlignedBB box) {
         List<Entity> out = new ArrayList<>();
+        if (lvl() == null) return out; // a mod's own world without a level
         var exceptModern = except == null ? null : except.mcc$entity();
         var wanted = box.mcc$modern();
         var search = org.kylebeep.legacyconnector.core.EntityReach.search(wanted, MAX_ENTITY_RADIUS);
@@ -3738,11 +3739,22 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         return n;
     }
 
+    /** The folder's own name; the game gives a world's folder as {@code saves/name/.}, whose last part is the dot. */
+    public static String mcc$folderName(java.io.File dir) {
+        var name = dir.toPath().toAbsolutePath().normalize().getFileName();
+        return name == null ? dir.getName() : name.toString();
+    }
+
     public boolean checkNoEntityCollision(AxisAlignedBB box) {
         return checkNoEntityCollision(box, null);
     }
 
     public boolean checkNoEntityCollision(AxisAlignedBB box, Entity except) {
+        // a mod's own world without a level (a structure preview) has the entities it says it has
+        if (lvl() == null) {
+            for (Object o : getEntitiesWithinAABBExcludingEntity(null, box)) if (o instanceof Entity e && !Entity.mcc$get$isDead(e) && Entity.mcc$get$preventEntitySpawning(e) && e != except) return false;
+            return true;
+        }
         var exceptModern = except == null ? null : except.mcc$entity();
         return lvl().isUnobstructed(exceptModern, net.minecraft.world.phys.shapes.Shapes.create(box.mcc$modern()));
     }
@@ -4745,7 +4757,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     // ------------------------------------------------------------------ helpers used by other shims
 
     public int mcc$maxBuildHeight() {
-        return lvl().getMaxBuildHeight();
+        LevelAccessor level = lvl();
+        return level == null ? 256 : level.getMaxBuildHeight(); // a world of a mod's own (a multiblock preview) is as high as 1.7.10's
     }
 
     public void mcc$playPlaceSound(Block block, int x, int y, int z) {

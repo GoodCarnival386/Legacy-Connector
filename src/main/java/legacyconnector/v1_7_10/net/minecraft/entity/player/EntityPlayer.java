@@ -138,10 +138,15 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
      * to every player. The view of a player that exists already (a coremod's class swap) gets the event from the bridge.
      */
     protected final void mcc$madeByMod() {
-        if (!(mcc$entity instanceof net.neoforged.neoforge.common.util.FakePlayer)) return;
+        boolean standIn = mcc$entity != null && mcc$entity == MCC_STAND_IN.get();
+        if (standIn) MCC_STAND_IN.remove();
+        else if (!(mcc$entity instanceof net.neoforged.neoforge.common.util.FakePlayer)) return;
         org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.bind(this, mcc$entity); // what the game answers for it is this object
         mcc$fireConstructing();
     }
+
+    /** The client player made for the object under construction, from {@link #mcc$fakeFor} to {@link #mcc$madeByMod}. */
+    private static final ThreadLocal<Player> MCC_STAND_IN = new ThreadLocal<>();
 
     private static Player mcc$fakeFor(World world, GameProfile profile) {
         // a coremod's class swap constructs a mod subclass of the player class as the view of the game's own player
@@ -152,6 +157,11 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         // A client level has no fake players: use the integrated server's overworld when there is one.
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) return org.kylebeep.legacyconnector.core.LegacyFakePlayers.get(server.overworld(), profile);
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            Player standIn = legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer.mcc$standIn(profile);
+            MCC_STAND_IN.set(standIn);
+            return standIn;
+        }
         throw new IllegalStateException("Cannot create a stand-in player without a server");
     }
 
