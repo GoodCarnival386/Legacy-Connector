@@ -84,9 +84,24 @@ public final class Round16Compat {
         return gravity;
     }
 
-    /** What {@code super.getGravity()} of a throwable projectile got from the parent's {@code getDefaultGravity()}. */
-    public static float gravityAsFloat(double gravity) {
-        return (float) gravity;
+    /**
+     * {@code super.getGravity()} of a throwable projectile: the parent's {@code getDefaultGravity()}. The parent may be a class of a library the translator
+     * could not read, and then anything: one that is no projectile answers with its own {@code getGravity()}.
+     */
+    public static float superThrowableGravity(Object self) {
+        String caller = SuperCalls.superCaller(self, "getGravity()F");
+        try {
+            if (!(self instanceof net.minecraft.world.entity.projectile.ThrowableProjectile)) {
+                var own = SuperCalls.superMethod(self, caller, "getGravity", java.lang.invoke.MethodType.methodType(float.class));
+                if (own != null) return (float) own.invokeExact();
+            }
+            var game = SuperCalls.superMethod(self, caller, "getDefaultGravity", java.lang.invoke.MethodType.methodType(double.class));
+            return game == null ? 0.03F : (float) (double) game.invokeExact();
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
     }
 
     // ------------------------------------------------------------------ structures

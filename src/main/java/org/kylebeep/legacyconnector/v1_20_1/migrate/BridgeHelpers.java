@@ -76,14 +76,28 @@ public final class BridgeHelpers {
     private static final class Use {
         static final MethodType ITEM = MethodType.methodType(ItemInteractionResult.class, ItemStack.class, BlockState.class, Level.class, BlockPos.class, Player.class,
                 InteractionHand.class, BlockHitResult.class);
+        static final MethodType OLD = MethodType.methodType(InteractionResult.class, BlockState.class, Level.class, BlockPos.class, Player.class, InteractionHand.class,
+                BlockHitResult.class);
         static final MethodType BARE = MethodType.methodType(InteractionResult.class, BlockState.class, Level.class, BlockPos.class, Player.class, BlockHitResult.class);
     }
 
-    /** {@code super.use(...)} of a block whose parent is Minecraft's: both halves of what that parent does with a click in 1.21.1. */
+    /**
+     * {@code super.use(...)} of a block whose parent is Minecraft's: both halves of what that parent does with a click in 1.21.1. A parent the translator
+     * could not read (a library's class) that has the old method itself is asked with it.
+     */
     public static InteractionResult superUse(Object block, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        return superUse(block, "use(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;"
+        String caller = SuperCalls.superCaller(block, "use(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;"
                 + "Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)"
-                + "Lnet/minecraft/world/InteractionResult;", state, level, pos, player, hand, hit);
+                + "Lnet/minecraft/world/InteractionResult;");
+        try {
+            MethodHandle own = SuperCalls.superMethod(block, caller, "use", Use.OLD);
+            if (own != null) return (InteractionResult) own.invokeExact(state, level, pos, player, hand, hit);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+        return superUseFrom(block, caller, state, level, pos, player, hand, hit);
     }
 
     /**
@@ -92,7 +106,11 @@ public final class BridgeHelpers {
      * was, except the respawn anchor's, whose 1.21.1 item half decides that.
      */
     public static InteractionResult superUse(Object block, String key, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        String caller = SuperCalls.superCaller(block, key);
+        return superUseFrom(block, SuperCalls.superCaller(block, key), state, level, pos, player, hand, hit);
+    }
+
+    private static InteractionResult superUseFrom(Object block, String caller, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+            BlockHitResult hit) {
         try {
             MethodHandle item = SuperCalls.superMethod(block, caller, "useItemOn", Use.ITEM);
             if (item != null) {

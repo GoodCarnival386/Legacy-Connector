@@ -85,20 +85,18 @@ public final class Mc1201Tables {
         return standInHosts = Map.copyOf(hosts);
     }
 
-    private Map<String, Call> specialByDesc;
+    private Map<String, Call> specialByDesc, specialInPlace;
 
-    /**
-     * The {@code @special} (super call) rule for a method name and descriptor whatever its owner, if exactly one owner has one; else null. A row with a
-     * helper goes before one that rewrites the call in place ({@code =args}: the same super call in 1.21.1's shape, which the unknown class inherits or
-     * declares as any other). Constructors are never rewritten so: another class's may well have the same parameters.
-     */
+    /** The {@code @special} (super call) rule for a method name and descriptor whatever its owner, if exactly one owner has one with a helper; else null. */
     synchronized Call specialRuleFor(String name, String desc) {
-        if (specialByDesc == null) {
-            Map<String, Call> m = specials(true);
-            m.putAll(specials(false));
-            specialByDesc = m;
-        }
+        if (specialByDesc == null) specialByDesc = specials(false);
         return specialByDesc.get(name + desc);
+    }
+
+    /** The same of the rows that rewrite the call in place ({@code =args}), which name no helper. */
+    private synchronized Call inPlaceRuleFor(String name, String desc) {
+        if (specialInPlace == null) specialInPlace = specials(true);
+        return specialInPlace.get(name + desc);
     }
 
     private Map<String, Call> specials(boolean inPlace) {
@@ -108,12 +106,31 @@ public final class Mc1201Tables {
             String k = e.getKey();
             if (!k.endsWith("@special") || e.getValue().helper().startsWith("=") != inPlace) continue;
             String key = k.substring(k.indexOf('.') + 1, k.length() - "@special".length());
-            if (inPlace && key.startsWith("<init>")) continue;
             if (m.putIfAbsent(key, e.getValue()) != null) ambiguous.add(key);
         }
         for (String a : ambiguous) m.remove(a);
         return m;
     }
+
+    /**
+     * Methods with a type of the game in their descriptor that any class may have all the same: a machine's {@code getBlock()}, what is saved with
+     * {@code load(CompoundTag)}. Their helpers are for the one class of the row (map data, {@code Block} itself), and answered {@code this} or did not take
+     * the receiver.
+     */
+    private static final Set<String> OF_ANY_CLASS = Set.of("load(Lnet/minecraft/nbt/CompoundTag;)V", "getBlock()Lnet/minecraft/world/level/block/Block;",
+            "getStack()Lnet/minecraft/world/item/ItemStack;", "isValid(Lnet/minecraft/world/level/block/Block;)Z",
+            "tick(Lnet/minecraft/world/entity/LivingEntity;)Z");
+
+    /**
+     * In-place rows a super call into an unknown class takes as well: methods only the game's own kinds have (a block's or an item's tooltip, a block
+     * entity's update tag, a living entity's table and walk on fluids), so the parent has them in 1.21.1's shape. The others stay out: {@code load(CompoundTag)},
+     * {@code save(CompoundTag)} or {@code getItem()} may be the unknown class's own, and the renamed call would find nothing.
+     */
+    private static final Set<String> IN_PLACE_FOR_UNKNOWN = Set.of(
+            "appendHoverText(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V",
+            "appendHoverText(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/BlockGetter;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V",
+            "getUpdateTag()Lnet/minecraft/nbt/CompoundTag;", "getLootTable()Lnet/minecraft/resources/ResourceLocation;",
+            "canStandOnFluid(Lnet/minecraft/world/level/material/Fluid;)Z");
 
     /**
      * Methods without a type of the game in their descriptor whose names no library gives a method of its own, or whose helper takes any receiver
@@ -131,7 +148,9 @@ public final class Mc1201Tables {
     Call specialRuleForUnknown(String name, String desc) {
         boolean games = desc.contains("net/minecraft/") || desc.contains("net/minecraftforge/") || desc.contains("net/neoforged/") || desc.contains("com/mojang/blaze3d/")
                 || desc.contains("legacyconnector/") || ONLY_THE_GAMES.contains(name + desc);
-        return games ? specialRuleFor(name, desc) : null;
+        if (!games || OF_ANY_CLASS.contains(name + desc)) return null;
+        Call rule = specialRuleFor(name, desc);
+        return rule == null && IN_PLACE_FOR_UNKNOWN.contains(name + desc) ? inPlaceRuleFor(name, desc) : rule;
     }
 
     private Set<String> watched;
