@@ -84,6 +84,21 @@ class LegacyProblemsTest {
         assertTrue(chat.get(chat.size() - 1).startsWith("Full list: "));
     }
 
+    /** Written at the start, on joining, by the report command and at exit: each time the sections of the time before are replaced. */
+    @Test
+    void theRuntimeSectionsComeOnceInTheirOrder() {
+        String head = "Legacy Connector compatibility report\n\nx.jar  [1.7.10]\n  mod x -> x  (X 1)\n";
+        String twice = LegacyProblems.withRuntimeSections(LegacyProblems.withRuntimeSections(head));
+        assertTrue(twice.startsWith(head), twice);
+        int last = 0;
+        for (String title : List.of("Unfinished API called while playing", LegacyProblems.LEDGER_SECTION, LegacyProblems.SECTION)) {
+            int at = twice.indexOf("\n" + title);
+            assertTrue(at > last, title + " in " + twice);
+            assertEquals(-1, twice.indexOf("\n" + title, at + 1), title);
+            last = at;
+        }
+    }
+
     @Test
     void anOldSectionIsReplacedNotDuplicated() {
         String head = "report head\n  mod x -> x\n";

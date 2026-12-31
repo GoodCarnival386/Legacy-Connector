@@ -409,6 +409,36 @@ public final class Degraded {
         return cell == null ? 0 : cell.entries.size();
     }
 
+    /** One member of unfinished API and one mod that called it. {@code late}: its calls at other times were past the limit and are not known. */
+    record Called(String owner, String key, long playing, long other, String stack, boolean late) {}
+
+    /** Every recorded call of unfinished API, of every stage. */
+    static List<Called> unfinished() {
+        List<Called> out = new ArrayList<>();
+        for (Category c : Category.values()) {
+            if (!c.staged()) continue;
+            BY_CATEGORY[c.ordinal()].forEach((owner, cell) -> {
+                for (Entry e : cell.entries.values()) {
+                    long playing = e.count(LedgerStage.PLAYING);
+                    out.add(new Called(owner, e.key, playing, e.count() - playing, e.playingDetail, false));
+                }
+                for (Entry e : cell.late.values()) out.add(new Called(owner, e.key, e.count(), 0, e.playingDetail, true));
+            });
+        }
+        return out;
+    }
+
+    /** Calls of unfinished API while playing whose member is not known, per mod: past every limit. */
+    static Map<String, Long> unfinishedRest() {
+        Map<String, Long> out = new TreeMap<>();
+        for (Category c : Category.values()) {
+            if (c.staged()) BY_CATEGORY[c.ordinal()].forEach((owner, cell) -> {
+                if (cell.lateRest.get() > 0) out.merge(owner, cell.lateRest.get(), Long::sum);
+            });
+        }
+        return out;
+    }
+
     /** The kept entry of one event, or null. */
     static Entry entry(Category category, String owner, String key) {
         Cell cell = BY_CATEGORY[category.ordinal()].get(owner);

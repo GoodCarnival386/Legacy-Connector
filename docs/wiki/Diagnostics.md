@@ -137,6 +137,7 @@ A ledger is a table keyed by (category, mod, key) with a count, the first occurr
 
 - `logs/legacyconnector-degraded.txt` (full, with the stacks), rewritten when a server has started, at the title screen, on joining a world, on `/legacyconnector report` and at exit (a crash exits through the same hook);
 - the "Runtime diagnostics ledgers" section of `logs/legacyconnector-report.txt` (the top 8 keys per heading, before the "Runtime problems" section), so the file reporters already attach carries them;
+- "Unfinished API called while playing", the first of the sections the running game adds to `logs/legacyconnector-report.txt`, and a shorter form of it in the bundle's `summary.txt` (`UnfinishedCalls`): per mod the members of unfinished API it called while a world was played, the most called first, with a line for what the limits leave out (20 mods with 10 members each; in the summary 8 with 5). It is written for players and says that a call does not prove a visible fault;
 - the bundle zip (both files).
 
 `latest.log` gets at most 3 lines per ledger heading ("[stub_hit] mod: ... [further stub_hit entries only in legacyconnector-degraded.txt]"); the swallowed-failure ledger adds no log line (the site that swallowed the failure logs its own throttled one).
