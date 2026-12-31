@@ -152,6 +152,23 @@ class ModernDimensionNumbersTest {
         assertEquals(counted, number("mod:moon"));
     }
 
+    /** A world of this game left in between does not count on the server joined next. */
+    @Test
+    void theNumbersAWorldUsedAreForgottenWithIt() {
+        DimensionManager.mcc$used(new int[] {2, 3});
+        legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager.mcc$used(new int[] {OLD});
+        server("mod:mars");
+        assertEquals(4, number("mod:mars"));
+        WorldStateReset.clientLoggedOut();
+        assertEquals(4, number("mod:mars"), "its server still saves it");
+        WorldStateReset.serverStopped();
+        DimensionManager.mcc$levels = () -> null;
+        assertEquals(2, number("mod:mars"));
+        assertFalse(java.util.Arrays.stream(legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager.mcc$used()).anyMatch(id -> id == OLD));
+    }
+
+    private static final int OLD = 777;
+
     @Test
     void aModThatRegistersTheNumberGetsItAndKeepsIt() {
         server("mod:mars");

@@ -103,7 +103,7 @@ public final class ModernNumbers1122 {
         for (ResourceLocation key : missing) {
             int id = free(passed);
             if (!own.test(key)) numbers.put(key, id);
-            else if (!remembered) passed.add(id); // versions without a memory counted these too: a world of theirs keeps its numbers
+            else if (!remembered) passed.add(id); // versions without a memory counted these too; the order they counted in cannot be rebuilt
         }
     }
 

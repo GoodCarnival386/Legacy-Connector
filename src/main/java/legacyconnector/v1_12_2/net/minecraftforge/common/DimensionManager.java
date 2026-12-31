@@ -152,6 +152,7 @@ public class DimensionManager {
 
     private static synchronized void forgetNumbers() {
         NUMBERS.clear();
+        mcc$used(null); // also the world's: the server joined next counts without them
         mcc$servers = java.util.Set.of();
     }
 

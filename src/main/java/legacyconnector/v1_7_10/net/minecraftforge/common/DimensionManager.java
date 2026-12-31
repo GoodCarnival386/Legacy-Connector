@@ -342,7 +342,16 @@ public class DimensionManager {
     private static volatile java.util.Set<Integer> mcc$servers = java.util.Set.of();
 
     static {
-        org.kylebeep.legacyconnector.core.WorldStateReset.onWorldLeft(() -> mcc$servers = java.util.Set.of());
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(DimensionManager::mcc$forgetNumbers);
+        // a player who leaves a world of this game: its server still saves it, with the numbers
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            if (mcc$levels.get() == null) mcc$forgetNumbers();
+        });
+    }
+
+    private static void mcc$forgetNumbers() {
+        mcc$used(null);
+        mcc$servers = java.util.Set.of();
     }
 
     public static void mcc$serversNumbers(Map<String, Integer> sent) {

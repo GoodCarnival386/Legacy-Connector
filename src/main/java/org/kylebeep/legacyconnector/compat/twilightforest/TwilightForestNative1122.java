@@ -28,10 +28,13 @@ public final class TwilightForestNative1122 {
         }
     }
 
-    /** {@code TFConfig.dimension.dimensionID}: the 1.12 id 1.12.2 code sees for the native Twilight Forest dimension. */
+    /**
+     * {@code TFConfig.dimension.dimensionID}: a number that leads to the native Twilight Forest dimension. The config keeps it from startup on, before a
+     * world has numbered its dimensions, so it is the one made of the name, the same in every world.
+     */
     public static int dimensionId() {
         try {
-            return org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.dimensionId(DIMENSION);
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.formerId(DIMENSION);
         } catch (RuntimeException | LinkageError e) {
             return 7;
         }

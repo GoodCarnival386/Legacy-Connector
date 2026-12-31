@@ -74,6 +74,12 @@ that saved one still means the same dimension after other mods were added, and t
 `dimensions.modernNumbers` lists fixed ones, for mods whose files name a dimension by number, and wins over what a world remembers. A 1.12.2 mod's own
 registration wins over both.
 
+A world saved by a version without this memory can get other numbers than it had the first time it is opened: those versions counted the dimensions in the
+order they were loaded, which could change with each start, and gave out numbers 1.12.2 mods had used before. From then on they stay.
+
+Events, `MinecraftServer.getWorld` and `PlayerList.transferPlayerToDimension` use the same numbers (`WorldBridge1122.levelOf`). They used to go by a hash of
+the name from 1000 up; a mod that saved such a number still reaches the dimension with it, but is told the new one.
+
 `DimensionManager.isDimensionRegistered` answers true for the running server's modern dimensions, as Forge did for every world a mod could see; `getIDs` and
 `getStaticDimensionIDs` list the dimensions of 1.12.2 mods and the game's three only.
 

@@ -26,7 +26,7 @@ class ModernNumbers1122Test {
     }
 
     @Test
-    void aWorldWithoutAMemoryIsNumberedInKeyOrderAsBefore() {
+    void aWorldWithoutAMemoryIsNumberedInKeyOrder() {
         var n = numbers("");
         n.number(List.of(MOON, OLD, MARS), OWN);
         assertEquals(3, n.known(MARS), "2 went to the 1.12.2 mod's level, which was counted too");
