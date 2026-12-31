@@ -61,6 +61,20 @@ class SpawnPointsTest {
         assertNull(player.getRespawnPosition());
     }
 
+    @Test
+    void aWorldSavedBeforeKeepsItsPoint() throws ReflectiveOperationException {
+        var player = player();
+        player.setRespawnPosition(LAND, AWAY, 0.0F, true, false);
+        assertEquals(LAND, player.getRespawnDimension());
+        SpawnPoints.keepSaved(player);
+        assertNull(player.getRespawnPosition());
+        assertEquals(new SpawnPoints.Point(AWAY, true), SpawnPoints.of(player, LAND));
+        // the bed at home is not touched
+        player.setRespawnPosition(Level.OVERWORLD, HOME, 0.0F, false, false);
+        SpawnPoints.keepSaved(player);
+        assertEquals(HOME, player.getRespawnPosition());
+    }
+
     /** The game copies only this part of a player's own data to the player made after a death. */
     @Test
     void thePointsLieWhereDeathLeavesThem() {

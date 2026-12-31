@@ -45,6 +45,9 @@ public final class SpawnPoints {
         if (listening) return;
         listening = true;
         game.addListener(EventPriority.LOWEST, SpawnPoints::onSet);
+        game.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer player) keepSaved(player);
+        });
     }
 
     static void old(Predicate<ResourceLocation> old) {
@@ -97,6 +100,33 @@ public final class SpawnPoints {
         return new Point(new BlockPos(point.getInt("x"), point.getInt("y"), point.getInt("z")), point.getBoolean("forced"));
     }
 
+    /** The one point of a world saved before the points were kept apart: from now on the point of the dimension it was set in. */
+    static void keepSaved(ServerPlayer player) {
+        var dimension = player.getRespawnDimension();
+        if (player.getRespawnPosition() == null || dimension == null || !oldMods(dimension)) return;
+        if (get(player.getPersistentData(), dimension) == null) {
+            put(player.getPersistentData(), dimension, player.getRespawnPosition(), player.isRespawnForced());
+        }
+        letGo(player);
+    }
+
+    /** The player whose point is only moved, not taken away. */
+    private static ServerPlayer moving;
+
+    /** Whether the event under way comes from moving a point: nothing a mod is told of. */
+    public static boolean moves(PlayerSetSpawnEvent e) {
+        return moving != null && e.getEntity() == moving;
+    }
+
+    private static void letGo(ServerPlayer player) {
+        moving = player;
+        try {
+            player.setRespawnPosition(Level.OVERWORLD, null, 0.0F, false, false);
+        } finally {
+            moving = null;
+        }
+    }
+
     private static boolean holds(ServerPlayer player, ResourceKey<Level> dimension) {
         return player.getRespawnPosition() != null && dimension.equals(player.getRespawnDimension());
     }
@@ -130,7 +160,7 @@ public final class SpawnPoints {
         if (apart(dimension)) {
             put(player.getPersistentData(), dimension, pos, forced);
             // an earlier version of the layer put it into the game's one point
-            if (holds(player, dimension)) player.setRespawnPosition(Level.OVERWORLD, null, 0.0F, false, false);
+            if (holds(player, dimension)) letGo(player);
         } else if (pos != null) {
             var before = player.getRespawnDimension();
             if (player.getRespawnPosition() != null && before != null && oldMods(before) && get(player.getPersistentData(), before) == null) {
