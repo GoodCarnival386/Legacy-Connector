@@ -39,7 +39,7 @@ class StandInPlayers1122Test {
 
     @BeforeEach
     void levelWithItsStandIn() throws Exception {
-        GameForTests.boot();
+        GameForTests.living(); // a player asks for its attributes
         level = BlocksLevel.of(Map.of()).withWorldData().withServer();
         var modern = Allocated.of(net.neoforged.neoforge.common.util.FakePlayer.class);
         Allocated.set(modern, net.minecraft.world.entity.Entity.class, "level", level);
