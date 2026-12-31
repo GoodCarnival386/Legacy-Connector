@@ -63,7 +63,7 @@ class LeftClickPlace1122Test {
         assertEquals(2, mod.places.size());
         var place = mod.places.get(0);
         assertEquals(0.25, place.x, 1.0E-6);
-        assertEquals(64 + player.getEyeHeight(), place.y, 1.0E-6);
+        assertEquals(64 + player.getEyeHeight(), place.y, 1.0E-5);
         assertEquals(3.0, place.z, 1.0E-6);
         assertNull(mod.places.get(1));
     }

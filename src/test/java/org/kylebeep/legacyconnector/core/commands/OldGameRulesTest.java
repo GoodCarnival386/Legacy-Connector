@@ -23,7 +23,6 @@ import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.CommandEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -187,18 +186,15 @@ class OldGameRulesTest {
     }
 
     @Test
-    void aStoppedCommandCountsAsRun() {
+    void aStoppedCommandCountsAsRun() throws Exception {
         assertEquals(1, NativeCommands.run(source(), "gamerule keepInventory true"));
         assertEquals(0, NativeCommands.run(source(), "gamerule nobodysRule true"));
         java.util.function.Consumer<CommandEvent> stop = e -> {
             e.setCanceled(true);
             NativeCommands.stopped();
         };
-        NeoForge.EVENT_BUS.addListener(CommandEvent.class, stop);
-        try {
+        try (var events = new org.kylebeep.legacyconnector.GameEvents().on(CommandEvent.class, stop)) {
             assertEquals(1, NativeCommands.run(source(), "gamerule nobodysRule true"));
-        } finally {
-            NeoForge.EVENT_BUS.unregister(stop);
         }
         assertEquals(0, NativeCommands.run(source(), "gamerule nobodysRule true"), "only that one");
     }

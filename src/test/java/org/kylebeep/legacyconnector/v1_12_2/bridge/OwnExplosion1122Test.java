@@ -23,22 +23,10 @@ import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.AServerPlayer;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
+import testmod1122.Blast1122;
 
 /** 1.12.2's explosion handed itself to the events, the blocks, the entities and the damage: a mod's own class is asked there. */
 class OwnExplosion1122Test {
-    static final class Own extends Explosion {
-        EntityLivingBase by;
-
-        Own(World world, float size) {
-            super(world, null, 1, 2, 3, size, false, true);
-        }
-
-        @Override
-        public EntityLivingBase getExplosivePlacedBy() {
-            return by;
-        }
-    }
-
     public static final class Listener {
         private final Consumer<ExplosionEvent.Detonate> does;
 
@@ -73,7 +61,7 @@ class OwnExplosion1122Test {
 
     @Test
     void itIsTheModsObjectEverywhere() {
-        var own = new Own(world, 4);
+        var own = new Blast1122(world, 4);
         assertSame(own, Explosion.mcc$of(world, null, own.mcc$modern()));
     }
 
@@ -87,7 +75,7 @@ class OwnExplosion1122Test {
 
     @Test
     void whoItSaysPlacedItDoesTheDamage() throws Exception {
-        var own = new Own(world, 4);
+        var own = new Blast1122(world, 4);
         own.by = (EntityLivingBase) EntityBridge1122.wrap(AServerPlayer.of(level, GameType.SURVIVAL));
         assertNotNull(own.by);
         assertSame(own.by.mcc$modern(), own.mcc$modern().damageSource.getEntity());
@@ -95,7 +83,7 @@ class OwnExplosion1122Test {
 
     @Test
     void aHandlerTakesOutAndPutsIn() throws Exception {
-        var own = new Own(world, 4);
+        var own = new Blast1122(world, 4);
         var modern = own.mcc$modern();
         modern.getToBlow().addAll(List.of(at(1), at(2)));
         var near = AServerPlayer.of(level, GameType.SURVIVAL);

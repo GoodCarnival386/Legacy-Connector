@@ -5,12 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.FutureTask;
 import java.util.function.LongSupplier;
-import legacyconnector.v1_12_2.net.minecraft.world.DimensionType;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
-import legacyconnector.v1_12_2.net.minecraft.world.WorldProviderSurface;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.IWorldGenerator;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry;
 import net.minecraft.world.level.WorldGenLevel;
@@ -18,8 +17,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.GenRegionForTests;
+import testmod1122.Seeded1122;
 
 /** Forge's GameRegistry.generateWorld starts every chunk from World.getSeed(), which asks the dimension's provider: not from the level's seed. */
 class DimensionSeed1122Test {
@@ -43,18 +44,9 @@ class DimensionSeed1122Test {
         before = List.copyOf(generators());
         generators().clear();
         GameRegistry.registerWorldGenerator(generator, 0);
-        region = GenRegionForTests.empty();
-        World.mcc$set$provider(WorldBridge1122.wrap(region.getLevel()), new WorldProviderSurface() {
-            @Override
-            public DimensionType getDimensionType() {
-                return DimensionType.OVERWORLD;
-            }
-
-            @Override
-            public long getSeed() {
-                return seed.getAsLong();
-            }
-        });
+        region = GenRegionForTests.empty().in(BlocksLevel.of(Map.of()).withServer().withWorldData());
+        // the layer tells a mod's class from its own by the package
+        World.mcc$set$provider(WorldBridge1122.wrap(region.getLevel()), new Seeded1122(() -> seed.getAsLong()));
     }
 
     @AfterEach

@@ -22,22 +22,10 @@ import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.AServerPlayer;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
+import testmod1710.Blast1710;
 
 /** 1.7.10's explosion handed itself to the events, the entities and the damage: a mod's own class is asked there. */
 class OwnExplosion1710Test {
-    static final class Own extends Explosion {
-        EntityLivingBase by;
-
-        Own(World world, float size) {
-            super(world, null, 1, 2, 3, size);
-        }
-
-        @Override
-        public EntityLivingBase getExplosivePlacedBy() {
-            return by;
-        }
-    }
-
     public static final class Listener {
         private final Consumer<ExplosionEvent.Detonate> does;
 
@@ -72,7 +60,7 @@ class OwnExplosion1710Test {
 
     @Test
     void itIsTheModsObjectEverywhere() {
-        var own = new Own(world, 4);
+        var own = new Blast1710(world, 4);
         assertSame(own, EventBridge1710.legacyExplosion(world, own.mcc$modern(List.of())));
         var modern = new net.minecraft.world.level.Explosion(level, null, 0, 0, 0, 3, false, net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
         assertSame(EventBridge1710.legacyExplosion(world, modern), EventBridge1710.legacyExplosion(world, modern));
@@ -80,7 +68,7 @@ class OwnExplosion1710Test {
 
     @Test
     void whoItSaysPlacedItDoesTheDamage() throws Exception {
-        var own = new Own(world, 4);
+        var own = new Blast1710(world, 4);
         own.by = (EntityLivingBase) EntityBridge.wrap(AServerPlayer.of(level, GameType.SURVIVAL));
         assertNotNull(own.by);
         assertSame(own.by.mcc$entity(), own.mcc$modern(List.of()).damageSource.getEntity());
@@ -89,7 +77,7 @@ class OwnExplosion1710Test {
     @Test
     @SuppressWarnings("unchecked")
     void aHandlerTakesOutAndPutsIn() throws Exception {
-        var own = new Own(world, 4);
+        var own = new Blast1710(world, 4);
         var modern = own.mcc$modern(List.of(at(1), at(2)));
         var near = AServerPlayer.of(level, GameType.SURVIVAL);
         var far = AServerPlayer.of(level, GameType.SURVIVAL);

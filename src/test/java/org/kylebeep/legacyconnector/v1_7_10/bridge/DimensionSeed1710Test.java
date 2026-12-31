@@ -10,7 +10,6 @@ import java.util.concurrent.FutureTask;
 import java.util.function.LongSupplier;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.IWorldGenerator;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
-import legacyconnector.v1_7_10.net.minecraft.world.WorldProviderSurface;
 import net.minecraft.world.level.WorldGenLevel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -19,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.GenRegionForTests;
+import testmod1710.Seeded1710;
 
 /** Forge's GameRegistry.generateWorld starts every chunk from World.getSeed(), which asks the dimension's provider: not from the level's seed. */
 class DimensionSeed1710Test {
@@ -57,12 +57,7 @@ class DimensionSeed1710Test {
     /** This thread's view of the region with the mod's provider. */
     private void provider() {
         try {
-            Allocated.set(World.mcc$wrap(region), World.class, "mcc$provider", new WorldProviderSurface() {
-                @Override
-                public long getSeed() {
-                    return seed.getAsLong();
-                }
-            });
+            Allocated.set(World.mcc$wrap(region), World.class, "mcc$provider", new Seeded1710(() -> seed.getAsLong()));
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
         }
