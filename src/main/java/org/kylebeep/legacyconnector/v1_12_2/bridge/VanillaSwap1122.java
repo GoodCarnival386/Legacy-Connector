@@ -47,9 +47,11 @@ public final class VanillaSwap1122 {
 
     /** The swap of a vanilla modern block: the replacement and the hooks its own classes declare. */
     public static final class BlockSwap {
-        final Block replacement;
+        public final Block replacement;
+        /** The mod declares {@code onBlockAdded}. */
+        public final boolean added;
         final Block original;
-        final boolean collision, walk, fallen, landed, tick, randomTick, neighbor, added, broken, display;
+        final boolean collision, walk, fallen, landed, tick, randomTick, neighbor, broken, display;
         final boolean activated, clicked, placedBy, event, harvested, destroyed, removed, harvest, dropChance, ownDrops, resistance;
 
         BlockSwap(Block original, Block replacement) {

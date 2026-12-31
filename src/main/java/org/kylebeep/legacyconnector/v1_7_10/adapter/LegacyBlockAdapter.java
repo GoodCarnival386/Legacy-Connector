@@ -87,11 +87,6 @@ public interface LegacyBlockAdapter extends LegacyBlockHostBase, net.minecraft.w
         return LegacyBlockCore.drawnByNobody(type);
     }
 
-    /** See {@link LegacyBlockCore#mcc$addedNow}. */
-    static void mcc$addedNow(Level level, BlockPos pos) {
-        LegacyBlockCore.mcc$addedNow(level, pos);
-    }
-
     /**
      * Whether the block's collision may reach outside its cell (a post 1.5 high). The state cache that answers {@code hasLargeCollisionShape}
      * is built without a world, where such a block reports a plain cube; the mixin asks here so entities still collide with the part that sticks out.
