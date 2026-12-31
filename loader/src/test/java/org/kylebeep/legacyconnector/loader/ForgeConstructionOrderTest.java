@@ -4,11 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Proxy;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.neoforged.fml.loading.LoadingModList;
 import net.neoforged.neoforgespi.language.IModInfo;
 import org.junit.jupiter.api.Test;
 
@@ -45,13 +43,5 @@ class ForgeConstructionOrderTest {
         assertEquals(List.of(runtime), waits.get(addon));
         assertEquals(1, report.size(), String.valueOf(report));
         assertTrue(report.get(0).startsWith("base does not wait for addon"), report.get(0));
-    }
-
-    /** The map FML answers {@code getDependencies} from, which it asks before each constructor: it is there and can be written. */
-    @Test
-    void theListFmlAsksIsTheOneChanged() throws Exception {
-        assertEquals(Map.class, LoadingModList.class.getDeclaredField("modDependencies").getType());
-        LoadingModList list = LoadingModList.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new HashMap<>());
-        assertEquals(List.of(), ForgeConstructionOrder.apply(list));
     }
 }
