@@ -421,7 +421,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
                 HostSlotClicks.during(menu.containerId, onButton[0] ? HostSlotClicks.none() : clickedSlot(x, y, button),
                         () -> legacy.mcc$mouseClicked((int) x, (int) y, button));
             });
-            boolean hostClicks = failed || legacy.mcc$clicks.pressed(HostSlotClicks.claimed());
+            boolean hostClicks = legacy.mcc$clicks.pressed(failed || HostSlotClicks.claimed()); // told of a failed window too: its press is over
             if (legacy.mcc$takeAreaClick() || onButton[0]) return true;
             if (!hostClicks) {
                 org.kylebeep.legacyconnector.core.client.WindowClicks.pressOthers(this, x, y, button);

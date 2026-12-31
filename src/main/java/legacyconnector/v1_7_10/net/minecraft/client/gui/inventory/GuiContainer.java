@@ -83,6 +83,11 @@ public abstract class GuiContainer extends GuiScreen {
         mcc$clicks.reached();
         super.mouseMovedOrUp(mouseX, mouseY, which);
         if (mcc$clicksItself()) mcc$release(mouseX, mouseY, which);
+        else {
+            // the player's own release ends a press the mod played and never let go
+            mcc$spreading = false;
+            mcc$spreadSlots.clear();
+        }
     }
 
     // What 1.7.10's three mouse methods did with the slots. The hosting screen does it for the mouse; this is for a mod that calls the methods itself.

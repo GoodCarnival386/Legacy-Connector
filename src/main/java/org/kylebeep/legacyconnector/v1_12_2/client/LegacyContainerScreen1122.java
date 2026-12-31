@@ -322,7 +322,7 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
                 }
                 legacy.mcc$mouseClicked((int) x, (int) y, button);
             });
-            boolean hostClicks = failed || legacy.mcc$clicks.pressed(false);
+            boolean hostClicks = legacy.mcc$clicks.pressed(failed);
             if (!onButton[0] && !hostClicks) org.kylebeep.legacyconnector.core.client.WindowClicks.pressOthers(this, x, y, button);
             if (onButton[0] || !hostClicks) return true;
         }

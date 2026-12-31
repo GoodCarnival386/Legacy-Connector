@@ -123,6 +123,18 @@ class WindowCalls1710Test {
     }
 
     @Test
+    void thePlayersReleaseEndsAPressTheModNeverLetGo() throws ReflectiveOperationException {
+        carry(5);
+        gui.press(1, 0);
+        gui.mcc$clicks.begin();
+        gui.release(1, 0);
+        gui.mcc$clicks.released();
+        carry(0);
+        gui.press(2, 0);
+        assertEquals(List.of("2 0 0"), gui.sent);
+    }
+
+    @Test
     void aWindowThatIsNotOpenClicksNothing() throws ReflectiveOperationException {
         Allocated.set(menu, LegacyMenu.class, "clientGui", null);
         gui.press(1, 0);
