@@ -224,8 +224,8 @@ class SheetArtTest {
     /** A pack whose window still has its moving parts beside it, as before 1.20.2, keeps them. */
     @Test
     void partsOnAPacksOwnSheetStay() throws Exception {
-        for (int size : new int[] {256, 512}) for (String window : new String[] {"furnace", "brewing_stand", "horse", "anvil", "beacon", "enchanting_table"}) {
-            String path = CONTAINER + window + ".png";
+        for (int size : new int[] {256, 512}) for (String window : new String[] {"container/furnace", "container/brewing_stand", "container/horse", "container/anvil", "container/beacon", "container/enchanting_table", "book"}) {
+            String path = "textures/gui/" + window + ".png";
             byte[] old = painted(size, size);
             try (NativeImage plain = NativeImage.read(new ByteArrayInputStream(old)); NativeImage sheet = bound(path, java.util.Map.of(path, old))) {
                 same(plain, sheet, 1, window + " of " + size);
@@ -247,6 +247,22 @@ class SheetArtTest {
             assertEquals(0xFF123456, sheet.getPixelRGBA(180, 5), "the pack's flame");
             for (int y = 0; y < arrow.getHeight(); y++) for (int x = 0; x < arrow.getWidth(); x++) {
                 assertEquals(arrow.getPixelRGBA(x, y), sheet.getPixelRGBA(176 + x, 14 + y), "the arrow at " + x + "," + y);
+            }
+        }
+    }
+
+    /** The limit of it: one painted pixel makes the whole place the pack's. */
+    @Test
+    void aPartPaintedInPartIsThePacks() throws Exception {
+        String furnace = CONTAINER + "furnace.png";
+        byte[] dot;
+        try (NativeImage image = new NativeImage(NativeImage.Format.RGBA, 256, 256, true)) {
+            image.setPixelRGBA(180, 5, 0x01123456);
+            dot = image.asByteArray();
+        }
+        try (NativeImage sheet = bound(furnace, java.util.Map.of(furnace, dot))) {
+            for (int y = 0; y < 14; y++) for (int x = 176; x < 190; x++) {
+                assertEquals(x == 180 && y == 5 ? 1 : 0, sheet.getPixelRGBA(x, y) >>> 24, "no flame of the game at " + x + "," + y);
             }
         }
     }
