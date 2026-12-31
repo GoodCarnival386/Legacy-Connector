@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -17,6 +18,7 @@ import legacyconnector.v1_7_10.net.minecraft.world.chunk.EmptyChunk;
 import legacyconnector.v1_7_10.net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ChunkHolder;
+import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -39,6 +41,7 @@ import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.GenRegionForTests;
+import org.kylebeep.legacyconnector.mixin.ChunkMapDroppedChunksAccess;
 import testmod1710.ChunkNotes1710;
 
 /** Whether a chunk exists and is populated is what a read of it finds at that moment: the game makes the chunks of a mod's dimension in steps, on other threads. */
@@ -253,14 +256,72 @@ class ChunkExists1710Test {
     void aModThatTidiesItsNotesKeepsThoseOfAChunkInTheMaking() throws Exception {
         place(0, 0, ChunkStatus.FULL);
         place(1, 0, ChunkStatus.NOISE);
-        place(2, 0, ChunkStatus.BIOMES); // no terrain, so its generator has noted nothing yet: this one is left from before
+        place(2, 0, ChunkStatus.STRUCTURE_STARTS); // a saved chunk beside new land: the game has read it, so the mod has its notes, and goes on with it when a player comes
         Map<ChunkCoordIntPair, String> notes = new HashMap<>();
         for (int x = 0; x < 4; x++) notes.put(new ChunkCoordIntPair(x, 0), "note " + x);
-        assertEquals(2, ChunkNotes1710.tidy(notes, provider));
+        assertEquals(1, ChunkNotes1710.tidy(notes, provider), "nothing of the last one is in memory");
         assertEquals("note 0", notes.get(new ChunkCoordIntPair(0, 0)));
         assertEquals("note 1", notes.get(new ChunkCoordIntPair(1, 0)));
+        assertEquals("note 2", notes.get(new ChunkCoordIntPair(2, 0)));
+        everybodySays(false, 2, 0, "read only");
         chunks.places.remove(ChunkPos.asLong(1, 0));
         assertEquals(1, ChunkNotes1710.tidy(notes, provider), "the chunk is gone");
+    }
+
+    /** The notes come from the chunk's save, whoever made its land. */
+    @Test
+    void soItIsInAWorldTheGameMakes() throws Exception {
+        chunks.generator = null;
+        place(2, 0, ChunkStatus.STRUCTURE_STARTS);
+        Map<ChunkCoordIntPair, String> notes = new HashMap<>(Map.of(new ChunkCoordIntPair(2, 0), "note"));
+        assertEquals(0, ChunkNotes1710.tidy(notes, provider));
+        chunks.places.clear();
+        assertEquals(1, ChunkNotes1710.tidy(notes, provider));
+    }
+
+    /** The game's chunk map with the chunks it dropped. */
+    static class Dropped extends ChunkMap implements ChunkMapDroppedChunksAccess {
+        Long2ObjectLinkedOpenHashMap<ChunkHolder> dropped;
+
+        Dropped() {
+            super(null, null, null, null, null, null, null, null, null, null, null, 0, false);
+        }
+
+        @Override
+        public Long2ObjectLinkedOpenHashMap<ChunkHolder> legacyconnector$droppedChunks() {
+            return dropped;
+        }
+    }
+
+    /** The game saves a dropped chunk when it has time, and what the mod noted for it is written then. */
+    @Test
+    void aModThatTidiesItsNotesKeepsThoseOfADroppedChunkUntilItIsSaved() throws Exception {
+        var map = Allocated.of(Dropped.class);
+        map.dropped = new Long2ObjectLinkedOpenHashMap<>();
+        Allocated.set(chunks, ServerChunkCache.class, "chunkMap", map);
+        place(1, 0, ChunkStatus.FULL);
+        map.dropped.put(ChunkPos.asLong(1, 0), chunks.places.remove(ChunkPos.asLong(1, 0)));
+        Map<ChunkCoordIntPair, String> notes = new HashMap<>(Map.of(new ChunkCoordIntPair(1, 0), "note"));
+        assertEquals(0, ChunkNotes1710.tidy(notes, provider));
+        everybodySays(false, 1, 0, "dropped");
+        map.dropped.clear();
+        assertEquals(1, ChunkNotes1710.tidy(notes, provider), "it is saved and gone");
+    }
+
+    /** These take entries off a list too, and other code of the mod uses the chunk then. */
+    @Test
+    void aModThatBuildsThroughItsOwnCodeWaitsForTheChunk() throws Exception {
+        place(1, 0, ChunkStatus.STRUCTURE_STARTS);
+        List<ChunkCoordIntPair> list = new ArrayList<>(List.of(new ChunkCoordIntPair(1, 0)));
+        List<Runnable> jobs = new ArrayList<>();
+        assertEquals(0, ChunkNotes1710.build(list, world, provider));
+        ChunkNotes1710.later(list, jobs, world, provider);
+        assertEquals(List.of(), jobs);
+        assertEquals(1, list.size());
+        place(1, 0, ChunkStatus.FULL);
+        ChunkNotes1710.later(new ArrayList<>(list), jobs, world, provider);
+        assertEquals(1, jobs.size());
+        assertEquals(1, ChunkNotes1710.build(list, world, provider));
     }
 
     /** It takes entries off a list too, but it wants the blocks. */

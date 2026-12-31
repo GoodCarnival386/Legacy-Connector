@@ -157,12 +157,12 @@ public class ChunkProviderServer implements IChunkProvider {
 
     /**
      * 1.7.10 had one table of chunks behind this question, {@code World.chunkExists} and every block read, so they agreed: a chunk whose terrain is made but
-     * which the game has not finished reads as air and is not there. Only a mod that tidies what it keeps per chunk is told that the chunk stays in memory.
+     * which the game has not finished reads as air and is not there. Only a mod that tidies what it keeps per chunk is told that the game still holds the chunk.
      */
     @Override
     public boolean chunkExists(int x, int z) {
         return mcc$world.chunkExists(x, z)
-                || org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.generatedInMemory(mcc$world.mcc$levelObject(), x, z)
+                || mcc$world.mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel level && org.kylebeep.legacyconnector.core.ReadyChunks.inMemory(level, x, z)
                 && org.kylebeep.legacyconnector.v1_7_10.bridge.ChunkRecords1710.askedByTheirKeeper();
     }
 
