@@ -10,13 +10,17 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.LockCode;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.*;
+import net.minecraft.world.level.block.entity.BannerPattern;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
+import net.minecraft.world.level.block.entity.PotDecorations;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.core.EnchantmentWorld;
@@ -49,6 +53,11 @@ class HasTagConvertsNothing1201Test {
                 with(Items.SHULKER_BOX, DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.APPLE)))),
                 with(Items.CHEST, DataComponents.LOCK, new LockCode("k")),
                 with(Items.SHIELD, DataComponents.BASE_COLOR, DyeColor.RED),
+                with(Items.WHITE_BANNER, DataComponents.BANNER_PATTERNS, new BannerPatternLayers(List.of(new BannerPatternLayers.Layer(
+                        net.minecraft.core.Holder.direct(new BannerPattern(ResourceLocation.withDefaultNamespace("creeper"), "x")), DyeColor.RED)))),
+                with(Items.BEEHIVE, DataComponents.BEES, List.of(new BeehiveBlockEntity.Occupant(data("id"), 5, 600))),
+                with(Items.DECORATED_POT, DataComponents.POT_DECORATIONS, new PotDecorations(java.util.Optional.of(Items.ANGLER_POTTERY_SHERD),
+                        java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty())),
                 with(Items.DIAMOND_SWORD, DataComponents.ATTRIBUTE_MODIFIERS, new ItemAttributeModifiers(List.of(), false)));
     }
 
