@@ -306,6 +306,17 @@ public final class EntityBridge {
         if (level.isClientSide() && addOnClient(level, entity.mcc$entity)) return true;
         var target = world.mcc$level();
         if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.spawnedInPreview(target, entity.mcc$entity)) return true;
+        // one the region's step may not write: its chunk may be finished, and the stand-in the game hands out for it drops entities
+        if (DeferredGenWrites.beyond(target, entity.mcc$entity)) {
+            var region = (net.minecraft.server.level.WorldGenRegion) target;
+            var modern = entity.mcc$entity;
+            if (level instanceof ServerLevel sl && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, modern.getBlockX() >> 4, modern.getBlockZ() >> 4)
+                    && GeneratedEntities1710.spawnedFar(sl, entity)) return true; // the generator looked for one there first
+            org.kylebeep.legacyconnector.core.worldgen.GenerationTraders.deferTrades(target, modern);
+            boolean kept = DeferredGenWrites.entity(region, modern);
+            if (kept) GeneratedEntities1710.spawned(region.getLevel(), entity);
+            return kept;
+        }
         // A generator that spawns outside the chunks of its generation region (CandyCraft's underground village places its villagers
         // across a chunk border): 1.7.10 loaded that chunk; the region throws "Requested chunk unavailable". The entity joins the real
         // level on the server thread instead, where its chunk loads as any other entity's would.
