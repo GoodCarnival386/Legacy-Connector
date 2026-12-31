@@ -184,6 +184,10 @@ public final class LegacyBlockCore {
         final boolean customCanHarvest;
         /** The mod overrides harvestBlock (drops twice with an axe, awards stats...): its code runs instead of the plain drop. */
         final boolean customHarvest;
+        /** The mod overrides getHarvestTool or getHarvestLevel: Forge asked them each time, the tags the game reads hold one answer. */
+        final boolean toolAsked;
+        /** The block decides itself whether rays meet it (canCollideCheck, isCollidable), or is a fire, which none met. */
+        final boolean rayRule;
         final boolean customRemoval;
         final boolean sustainsPlants;
         final boolean customExplosion;
@@ -258,6 +262,10 @@ public final class LegacyBlockCore {
             this.dragonDestroy = overrides(legacy, "canDragonDestroy", World.class, int.class, int.class, int.class);
             this.customCanHarvest = overrides(legacy, "canHarvestBlock", EntityPlayer.class, int.class);
             this.customHarvest = declaresBelowBlock(legacy, "harvestBlock", World.class, EntityPlayer.class, int.class, int.class, int.class, int.class);
+            this.toolAsked = overrides(legacy, "getHarvestTool", int.class) || overrides(legacy, "getHarvestLevel", int.class);
+            this.rayRule = overrides(legacy, "canCollideCheck", int.class, boolean.class) || overrides(legacy, "isCollidable")
+                    || legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFire;
+            if (rayRule) org.kylebeep.legacyconnector.core.RayPassed.Asked.some();
             this.customRemoval = overrides(legacy, "removedByPlayer", World.class, EntityPlayer.class, int.class, int.class, int.class)
                     || overrides(legacy, "removedByPlayer", World.class, EntityPlayer.class, int.class, int.class, int.class, boolean.class)
                     || legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFlowerPot; // a mod's pot waits for its drops, as the game's
@@ -1542,7 +1550,7 @@ public final class LegacyBlockCore {
     @HostOverride
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter getter, BlockPos pos) {
         try {
-            if ((bound.customHardness || !SCRIPT_HARDNESS.isEmpty() && SCRIPT_HARDNESS.contains(legacy)) && getter instanceof LevelAccessor level) {
+            if ((bound.customHardness || bound.toolAsked || !SCRIPT_HARDNESS.isEmpty() && SCRIPT_HARDNESS.contains(legacy)) && getter instanceof LevelAccessor level) {
                 return legacy.getPlayerRelativeBlockHardness(player(player), world(level), pos.getX(), pos.getY(), pos.getZ());
             }
             return host.mcc$super$getDestroyProgress(state, player, getter, pos);
@@ -2360,6 +2368,13 @@ public final class LegacyBlockCore {
                 LegacyCall.failed("canHarvestBlock", legacy, e, null);
                 // fall through to the default tool check
             }
+        } else if (bound.toolAsked && player != null) {
+            try {
+                Boolean own = legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.mcc$toolHarvests(legacy, player(player), meta(state));
+                if (own != null) return own;
+            } catch (RuntimeException | LinkageError e) {
+                LegacyCall.failed("getHarvestTool", legacy, e, null);
+            }
         }
         return host.mcc$super$canHarvestBlock(state, level, pos, player);
     }
@@ -2370,6 +2385,7 @@ public final class LegacyBlockCore {
         if (bound.customHarvest && level instanceof ServerLevel) {
             try {
                 legacy.harvestBlock(World.mcc$wrap(level), (EntityPlayer) EntityBridge.wrap(player), pos.getX(), pos.getY(), pos.getZ(), meta(state));
+                ownExperience((ServerLevel) level, player, pos, state, be, tool);
                 return;
             } catch (RuntimeException | LinkageError e) {
                 LegacyCall.failed("playerDestroy", legacy, e, null);
@@ -2378,6 +2394,33 @@ public final class LegacyBlockCore {
         }
         host.mcc$super$playerDestroy(level, player, pos, state, be, tool);
         player.causeFoodExhaustion(HARVEST_EXHAUSTION - 0.005F); // the game's own playerDestroy took 0.005
+    }
+
+    /** 1.7.10 dropped the experience after harvestBlock, whoever dropped the items: what the break event answered, by default the block's getExpDrop without silk touch. */
+    private void ownExperience(ServerLevel level, Player player, BlockPos pos, BlockState state, net.minecraft.world.level.block.entity.BlockEntity be,
+            net.minecraft.world.item.ItemStack tool) {
+        try {
+            World world = World.mcc$wrap(level);
+            int exp = org.kylebeep.legacyconnector.core.BreakExperience.due(level, pos, () -> {
+                if (!bound.expDrop || org.kylebeep.legacyconnector.core.BreakExperience.silkTouch(level, tool)
+                        && legacy.canSilkHarvest(world, player(player), pos.getX(), pos.getY(), pos.getZ(), meta(state))) return 0;
+                return getExpDrop(state, level, pos, be, player, tool);
+            });
+            if (exp > 0) legacy.dropXpOnBlockBreak(world, pos.getX(), pos.getY(), pos.getZ(), exp);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("dropXpOnBlockBreak", legacy, e, null);
+        }
+    }
+
+    /** Whether a ray trace goes through the block, by its own canCollideCheck. */
+    boolean mcc$passedByRays(BlockState state, boolean liquids) {
+        if (!bound.rayRule) return false;
+        try {
+            return !legacy.canCollideCheck(meta(state), liquids);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("canCollideCheck", legacy, e, null);
+            return false;
+        }
     }
 
     /** What 1.7.10's {@code Block.harvestBlock} added to the player's exhaustion for every block, five times what the game takes now. */

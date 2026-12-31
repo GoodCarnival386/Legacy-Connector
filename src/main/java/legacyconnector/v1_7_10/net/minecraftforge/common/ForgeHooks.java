@@ -139,13 +139,19 @@ public class ForgeHooks {
     /** As Forge: a block that needs no tool is harvestable by hand; otherwise the held tool's harvest level must reach the block's. */
     public static boolean canHarvestBlock(legacyconnector.v1_7_10.net.minecraft.block.Block block,
             legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int metadata) {
+        Boolean own = mcc$toolHarvests(block, player, metadata);
+        return own != null ? own : player.canHarvestBlock(block);
+    }
+
+    /** {@link #canHarvestBlock} where the block's tool and level decide; null where Forge left the answer to {@code EntityPlayer.canHarvestBlock}. */
+    public static Boolean mcc$toolHarvests(legacyconnector.v1_7_10.net.minecraft.block.Block block,
+            legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int metadata) {
         if (block.getMaterial().isToolNotRequired()) return true;
         ItemStack stack = player.inventory.getCurrentItem();
         String tool = block.getHarvestTool(metadata);
-        if (stack == null || tool == null) return player.canHarvestBlock(block);
+        if (stack == null || tool == null) return null;
         int toolLevel = stack.getItem().getHarvestLevel(stack, tool);
-        if (toolLevel < 0) return player.canHarvestBlock(block);
-        return toolLevel >= block.getHarvestLevel(metadata);
+        return toolLevel < 0 ? null : (Boolean) (toolLevel >= block.getHarvestLevel(metadata));
     }
 
     /** How fast the player breaks the block: 0 for unbreakable blocks, slower by 3x when the tool cannot harvest it. */

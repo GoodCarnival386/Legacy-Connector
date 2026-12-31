@@ -68,6 +68,7 @@
     "SodiumSliceHeldFluidMixin",
     "SodiumSliceSkyLightMixin",
     "SodiumOcclusionSideMixin",
+    "SodiumSidesAskedMixin",
     "SodiumSectionDirtyMixin",
     "SodiumSectionRevisitMixin",
     "SodiumDistanceRangeMixin",

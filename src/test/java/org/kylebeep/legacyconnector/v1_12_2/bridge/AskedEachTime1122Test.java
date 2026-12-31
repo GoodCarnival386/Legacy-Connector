@@ -1,0 +1,138 @@
+package org.kylebeep.legacyconnector.v1_12_2.bridge;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import legacyconnector.v1_12_2.net.minecraft.block.Block;
+import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
+import legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks;
+import legacyconnector.v1_12_2.net.minecraftforge.registries.ForgeRegistry;
+import legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistry;
+import legacyconnector.v1_12_2.net.minecraftforge.registries.RegistryBuilder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.AServerPlayer;
+import org.kylebeep.legacyconnector.BlocksLevel;
+import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.core.BreakExperience;
+import org.kylebeep.legacyconnector.core.data.TestComponents;
+import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122PlainBlock;
+import testmod1122.Asked1122;
+import testmod1122.OwnRegistry1122.Quiet;
+import testmod1122.OwnRegistry1122.Spell;
+
+/** What Forge 1.12.2 asked a mod each time, where one answer at registration is not enough; and what a mod's registry was told to answer. */
+class AskedEachTime1122Test {
+    private static final BlockPos AT = new BlockPos(3, 70, -5);
+
+    @BeforeAll
+    static void boot() throws Exception {
+        GameForTests.boot();
+        GameForTests.living();
+        TestComponents.bindLegacyMeta();
+        TestComponents.bindForgeCaps1122();
+        if (BuiltInRegistries.BLOCK instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
+    }
+
+    private static BlockState host(Block legacy) {
+        var block = new Legacy1122PlainBlock(legacy, BlockBehaviour.Properties.of());
+        legacy.mcc$modern = block;
+        return block.defaultBlockState();
+    }
+
+    /** PlayerInteractionManager.tryHarvestBlock: harvestBlock, then dropXpOnBlockBreak with the break event's experience. */
+    @Test
+    void aBlockThatHarvestsItselfGivesItsExperience() throws Exception {
+        var payer = new Asked1122.Payer();
+        var state = host(payer);
+        var level = BlocksLevel.of(Map.of(AT, state)).withServer().withWorldData();
+        var player = AServerPlayer.of(level, GameType.SURVIVAL);
+        state.getBlock().playerDestroy(level, player, AT, state, null, ItemStack.EMPTY);
+        assertEquals(1, payer.harvested);
+        assertEquals(List.of(9), payer.paid);
+        BreakExperience.set(level, AT, 20, null);
+        state.getBlock().playerDestroy(level, player, AT, state, null, ItemStack.EMPTY);
+        assertEquals(List.of(9, 20), payer.paid, "what a handler of the break event set comes first");
+        assertNull(BreakExperience.take(level, AT), "and is given once");
+        BreakExperience.set(level, AT, 0, null);
+        state.getBlock().playerDestroy(level, player, AT, state, null, ItemStack.EMPTY);
+        assertEquals(List.of(9, 20), payer.paid);
+    }
+
+    /** ForgeHooks.canHarvestBlock asked getHarvestTool and getHarvestLevel at every break. */
+    @Test
+    void theToolIsAskedForEachTime() throws Exception {
+        var tooled = new Asked1122.Tooled();
+        var state = host(tooled);
+        var level = BlocksLevel.of(Map.of(AT, state)).withServer();
+        var player = AServerPlayer.of(level, GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+        var view = (legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer) EntityBridge1122.wrap(player);
+        var world = WorldBridge1122.wrap(level);
+        var pos = legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(AT);
+        tooled.level = 2;
+        assertTrue(state.canHarvestBlock(level, AT, player));
+        assertTrue(ForgeHooks.canHarvestBlock(tooled, view, world, pos));
+        tooled.level = 3;
+        assertFalse(state.canHarvestBlock(level, AT, player));
+        assertFalse(ForgeHooks.canHarvestBlock(tooled, view, world, pos));
+        assertEquals(0, BreakExperience.of(player, level, AT, state));
+    }
+
+    /** Block.getOffset asked getOffsetType at every position: a setting may switch it. */
+    @Test
+    void theOffsetIsAskedForEachTime() throws Exception {
+        var shifty = new Asked1122.Shifty();
+        shifty.setRegistryName(new ResourceLocation("testmod:asked_shifty"));
+        BlockBridge1122.register(shifty);
+        var state = ((net.minecraft.world.level.block.Block) shifty.mcc$modern).defaultBlockState();
+        var level = BlocksLevel.of(Map.of(AT, state));
+        assertEquals(Vec3.ZERO, state.getOffset(level, AT));
+        shifty.type = Block.EnumOffsetType.XZ;
+        var moved = state.getOffset(level, AT);
+        assertNotEquals(Vec3.ZERO, moved);
+        assertEquals(0.0, moved.y);
+        shifty.type = Block.EnumOffsetType.NONE;
+        assertEquals(Vec3.ZERO, state.getOffset(level, AT));
+    }
+
+    private static Spell spell(String name) {
+        return new Spell().setRegistryName(new ResourceLocation(name));
+    }
+
+    /** ForgeRegistry.getValue, getKey and getID answered the default entry for what is unknown. */
+    @Test
+    void anUnknownEntryIsTheDefaultOne() {
+        var key = new ResourceLocation("testmod:none");
+        var reg = (ForgeRegistry<Spell>) new RegistryBuilder<Spell>().setName(new ResourceLocation("testmod:asked_spells")).setType(Spell.class).setDefaultKey(key).create();
+        assertNull(reg.getValue(new ResourceLocation("testmod:fire")), "not registered yet");
+        Spell none = spell("testmod:none"), fire = spell("testmod:fire");
+        reg.registerAll(none, fire);
+        assertSame(fire, reg.getValue(new ResourceLocation("testmod:fire")));
+        assertSame(none, reg.getValue(new ResourceLocation("testmod:ice")));
+        assertSame(none, reg.getValue(12345));
+        assertEquals(key, reg.getKey(new Spell()));
+        assertEquals(reg.getID(none), reg.getID(new Spell()));
+        assertNotEquals(reg.getID(none), reg.getID(fire));
+        assertFalse(reg.containsKey(new ResourceLocation("testmod:ice")));
+        var plain = (ForgeRegistry<Quiet>) new RegistryBuilder<Quiet>().setName(new ResourceLocation("testmod:asked_quiet")).setType(Quiet.class).create();
+        assertNull(plain.getValue(new ResourceLocation("testmod:ice")));
+        assertEquals(-1, plain.getID(new Quiet()));
+    }
+}

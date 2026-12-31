@@ -117,6 +117,12 @@ public final class Legacy1122BlockCore {
     /** The block overrides {@code isFireSource} (Forge: fire on top of it never burns out). */
     private final boolean fireSource;
     private final boolean harvestRule;
+    /** The block overrides getHarvestTool or getHarvestLevel: 1.12.2 asked them each time, the tags the game reads hold one answer. */
+    private final boolean toolAsked;
+    /** The block decides itself whether rays meet it (canCollideCheck, isCollidable), or is a fire, which none met. */
+    private final boolean rayRule;
+    /** The block overrides Forge's doesSideBlockRendering: it decides which faces of its neighbours are hidden. */
+    private final boolean hidesSides;
     private final boolean replaceable;
     /** The block overrides isPassable: whether mobs walk through it is its own answer, not its collision shape's. */
     private final boolean passable;
@@ -225,6 +231,16 @@ public final class Legacy1122BlockCore {
         this.collisionBox = byState || legacyconnector.v1_12_2.net.minecraft.block.Block.MCC_COLLISION18.get(legacy.getClass()) || overrides(legacy, "getCollisionBoundingBox", S, A, P);
         this.fireSource = overrides(legacy, "isFireSource", W, P, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.class);
         this.harvestRule = overrides(legacy, "canHarvestBlock", A, P, EntityPlayer.class);
+        this.toolAsked = asksTool(legacy);
+        this.rayRule = overrides(legacy, "canCollideCheck", S, boolean.class) || overrides(legacy, "isCollidable")
+                || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFire;
+        if (rayRule) org.kylebeep.legacyconnector.core.RayPassed.Asked.some();
+        if (overrides(legacy, "doesSideBlockRendering", S, A, P, EnumFacing.class)) {
+            this.hidesSides = true;
+            SidesAsked1122.some();
+        } else {
+            this.hidesSides = false;
+        }
         Class<?> V = legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.class;
         this.tracedBoxes = collisionList && !bounds && overrides(legacy, "collisionRayTrace", S, W, P, V, V);
         this.rayTraced = !tracedBoxes && overrides(legacy, "collisionRayTrace", S, W, P, V, V);
@@ -404,6 +420,38 @@ public final class Legacy1122BlockCore {
      * subclasses (BlockFalling, BlockRotatedPillar, ...) count; Block, Item and ItemBlock themselves do not (their defaults are what
      * the modern game already does); synthesized vanilla classes only pass calls up, so they are looked through.
      */
+    private static final ClassValue<Boolean> ASKS_TOOL = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return LegacyOverrideLookup1122.overrides(type, "getHarvestTool", IBlockState.class) || LegacyOverrideLookup1122.overrides(type, "getHarvestLevel", IBlockState.class);
+        }
+    };
+
+    /** Whether a mod's class answers {@code getHarvestTool} or {@code getHarvestLevel} itself. */
+    public static boolean asksTool(Block block) {
+        return block != null && ASKS_TOOL.get(block.getClass());
+    }
+
+    /** Whether a ray trace goes through the block, by its own canCollideCheck. */
+    boolean mcc$passedByRays(BlockState state, boolean liquids) {
+        if (!rayRule) return false;
+        try {
+            return !legacy.canCollideCheck(state(state), liquids);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("canCollideCheck", legacy, e, null);
+            return false;
+        }
+    }
+
+    boolean hidesSides() {
+        return hidesSides;
+    }
+
+    /** The block has a shouldSideBeRendered of its own. */
+    boolean sideRendered() {
+        return sideRendered;
+    }
+
     public static boolean overrides(Object obj, String name, Class<?>... params) {
         return LegacyOverrideLookup1122.overrides(obj.getClass(), name, params);
     }
@@ -1533,13 +1581,14 @@ public final class Legacy1122BlockCore {
                 guard[0] = false;
             }
         }
-        if ((positionHardness || !SCRIPT_HARDNESS.isEmpty() && SCRIPT_HARDNESS.contains(legacy)) && getter instanceof Level level) {
+        if ((positionHardness || toolAsked || !SCRIPT_HARDNESS.isEmpty() && SCRIPT_HARDNESS.contains(legacy)) && getter instanceof Level level) {
             // 1.12's ForgeHooks.blockStrength: the block's own hardness at the position (a tree trunk's grows with its radius); the modern
             // state only knows one fixed destroy time
             try {
                 float hardness = legacy.getBlockHardness(state(state), world(level), pos(pos));
                 if (hardness < 0.0F) return 0.0F;
-                boolean harvests = net.neoforged.neoforge.event.EventHooks.doPlayerHarvestCheck(player, state, level, pos);
+                boolean harvests = toolAsked ? canHarvestBlock(state, level, pos, player)
+                        : net.neoforged.neoforge.event.EventHooks.doPlayerHarvestCheck(player, state, level, pos);
                 return player.getDigSpeed(state, pos) / hardness / (harvests ? 30.0F : 100.0F);
             } catch (RuntimeException | LinkageError e) {
                 LegacyCall.failed("getDestroyProgress", legacy, e, null);
@@ -1558,6 +1607,16 @@ public final class Legacy1122BlockCore {
             } catch (RuntimeException | LinkageError e) {
                 LegacyCall.failed("canHarvestBlock", legacy, e, null);
                 failure("canHarvestBlock", e);
+            }
+        } else if (toolAsked) {
+            try {
+                EntityPlayer asking = player(player);
+                Boolean own = asking == null ? null
+                        : legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.mcc$toolHarvests(legacy, asking, WorldBridge1122.access(getter), pos(pos));
+                if (own != null) return own;
+            } catch (RuntimeException | LinkageError e) {
+                LegacyCall.failed("getHarvestTool", legacy, e, null);
+                failure("getHarvestTool", e);
             }
         }
         return host.mcc$super$canHarvestBlock(state, getter, pos, player);
@@ -2105,12 +2164,25 @@ public final class Legacy1122BlockCore {
         }
         try {
             legacy.harvestBlock(world(level), player(player), pos(pos), state(state), te, Stacks1122.view(tool));
+            if (level instanceof ServerLevel server) ownExperience(server, player, pos, state, blockEntity, tool);
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("playerDestroy", legacy, e, null);
             failure("harvestBlock", e);
         } finally {
             Stacks1122.flushViews();
         }
+    }
+
+    /** 1.12.2 dropped the experience after harvestBlock, whoever dropped the items: what the break event answered, by default the block's getExpDrop without silk touch. */
+    private void ownExperience(ServerLevel level, Player player, BlockPos pos, BlockState state, BlockEntity blockEntity, net.minecraft.world.item.ItemStack tool) {
+        World world = world(level);
+        if (!level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS)) return; // 1.12.2's dropXpOnBlockBreak asked doTileDrops, 1.7.10's did not
+        int exp = org.kylebeep.legacyconnector.core.BreakExperience.due(level, pos, () -> {
+            if (!expDrop || org.kylebeep.legacyconnector.core.BreakExperience.silkTouch(level, tool)
+                    && legacy.canSilkHarvest(world, pos(pos), state(state), player(player))) return 0;
+            return getExpDrop(state, level, pos, blockEntity, player, tool);
+        });
+        if (exp > 0) legacy.dropXpOnBlockBreak(world, pos(pos), exp);
     }
 
     private boolean namesDrop(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity te) {

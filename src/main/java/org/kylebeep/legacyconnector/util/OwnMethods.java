@@ -161,6 +161,31 @@ public final class OwnMethods {
         return found[0];
     }
 
+    /** Whether all that the instance method of {@code owner} does is to return (a constant, an enum's constant, or nothing); false when the class file cannot tell. */
+    public static boolean onlyReturns(Class<?> owner, String method, String descriptor) {
+        String resource = owner.getName().replace('.', '/') + ".class";
+        ClassLoader loader = owner.getClassLoader();
+        int[] seen = {0, 0}; // the method was there, instructions that do something
+        try (InputStream in = loader != null ? loader.getResourceAsStream(resource) : ClassLoader.getSystemResourceAsStream(resource)) {
+            if (in == null) return false;
+            var node = new org.objectweb.asm.tree.ClassNode();
+            new ClassReader(in).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            for (var m : node.methods) {
+                if (!m.name.equals(method) || !m.desc.equals(descriptor)) continue;
+                seen[0]++;
+                for (var insn : m.instructions) {
+                    int op = insn.getOpcode();
+                    boolean idle = op < 0 || op >= Opcodes.ACONST_NULL && op <= Opcodes.LDC || op >= Opcodes.IRETURN && op <= Opcodes.RETURN
+                            || op == Opcodes.GETSTATIC && insn instanceof org.objectweb.asm.tree.FieldInsnNode f && f.desc.equals("L" + f.owner + ";");
+                    if (!idle) seen[1]++;
+                }
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            return false;
+        }
+        return seen[0] > 0 && seen[1] == 0;
+    }
+
     /** Whether {@code owner} itself declares a method of that name with exactly these parameters. */
     public static boolean declares(Class<?> owner, String name, Class<?>... params) {
         try {

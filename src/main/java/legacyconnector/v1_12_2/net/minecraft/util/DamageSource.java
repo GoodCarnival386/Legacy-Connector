@@ -269,6 +269,28 @@ public class DamageSource {
     private static final java.util.Map<net.minecraft.world.damagesource.DamageSource, DamageSource> MCC$MADE =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
+    private static final ClassValue<Boolean> MCC$OWN_LOCATION = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+                if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "getDamageLocation")) return true;
+            }
+            return false; // the game's own classes: the modern source has their place
+        }
+    };
+
+    /** Where a shield's bearer is hit from: what a mod's own {@link #getDamageLocation} says (null: no shield helps), else {@code position}. */
+    public static net.minecraft.world.phys.Vec3 mcc$shieldLocation(net.minecraft.world.damagesource.DamageSource modern, net.minecraft.world.phys.Vec3 position) {
+        DamageSource legacy = MCC$MADE.get(modern);
+        if (legacy == null || !MCC$OWN_LOCATION.get(legacy.getClass())) return position;
+        try {
+            var at = legacy.getDamageLocation();
+            return at == null ? null : new net.minecraft.world.phys.Vec3(at.x, at.y, at.z);
+        } catch (RuntimeException | LinkageError e) {
+            return org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("getDamageLocation", legacy, e, position);
+        }
+    }
+
     public net.minecraft.world.damagesource.DamageSource mcc$modern(net.minecraft.world.level.Level level) {
         if (mcc$wrapped != null) return mcc$wrapped;
         var kind = mcc$modernKind(level);

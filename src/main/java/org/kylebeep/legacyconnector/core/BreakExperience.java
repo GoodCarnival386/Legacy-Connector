@@ -32,7 +32,8 @@ public final class BreakExperience {
 
     /** The experience the block would drop for this player: nothing when the player cannot harvest it (silk touch already answers 0). */
     public static int of(net.minecraft.world.entity.player.Player player, Level level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-        if (player == null || !net.neoforged.neoforge.event.EventHooks.doPlayerHarvestCheck(player, state, level, pos)) return 0;
+        // the block is asked first, as when it breaks: some legacy blocks name their tool per question
+        if (player == null || !state.canHarvestBlock(level, pos, player)) return 0;
         return state.getExpDrop(level, pos, level.getBlockEntity(pos), player, player.getMainHandItem());
     }
 
@@ -95,6 +96,24 @@ public final class BreakExperience {
         SET.remove();
         s.given = true;
         return s.time == level.getGameTime() ? s.exp : null;
+    }
+
+    /**
+     * The experience due for a block whose own legacy {@code harvestBlock} runs instead of the game's drops (no drops event comes then): what a handler of the
+     * break event set, else the block's {@code own}. Legacy versions gave it apart from the drops.
+     */
+    public static int due(net.minecraft.server.level.ServerLevel level, BlockPos pos, java.util.function.IntSupplier own) {
+        Integer set = take(level, pos);
+        if (NONE.get()) return 0;
+        return Math.max(0, set != null ? set : own.getAsInt());
+    }
+
+    /** Whether the tool has Silk Touch. */
+    public static boolean silkTouch(net.minecraft.server.level.ServerLevel level, net.minecraft.world.item.ItemStack tool) {
+        if (tool == null || tool.isEmpty()) return false;
+        var enchantments = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        return net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), tool) > 0;
     }
 
     public static void onDrops(BlockDropsEvent e) {

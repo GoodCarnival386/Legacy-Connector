@@ -5,7 +5,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 /** The modern item of a 1.12.2 ItemBlock: places its modern block. */
-public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem implements OwnWear1122, org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted, org.kylebeep.legacyconnector.core.CodeNames.Named {
+public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem implements org.kylebeep.legacyconnector.core.MinedOnClient, OwnWear1122, org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted, org.kylebeep.legacyconnector.core.CodeNames.Named {
     /** Volatile: a registry override rebinds it ({@link #mcc$rebind}). */
     private volatile Item legacy;
     private final int meta;
@@ -240,6 +240,16 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
     @Override
     public boolean hurtEnemy(ItemStack stack, net.minecraft.world.entity.LivingEntity target, net.minecraft.world.entity.LivingEntity attacker) {
         return cb().hit ? cb().hit(stack, target, attacker) : super.hurtEnemy(stack, target, attacker);
+    }
+
+    @Override
+    public When mcc$minedOnClient() {
+        return cb().destroyed ? When.BEFORE_REMOVAL : When.NEVER;
+    }
+
+    /** The legacy item has a doesSneakBypassUse of its own. */
+    public boolean mcc$ownSneakBypass() {
+        return cb().sneakBypass;
     }
 
     @Override
