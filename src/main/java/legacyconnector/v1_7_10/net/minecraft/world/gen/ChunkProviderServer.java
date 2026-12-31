@@ -215,10 +215,10 @@ public class ChunkProviderServer implements IChunkProvider {
     @Override
     public Chunk provideChunk(int x, int z) {
         Chunk own = mcc$fromLoader(x, z);
-        return own != null ? own : mcc$fromLevel(x, z);
+        return own != null ? own : mcc$fromGame(x, z);
     }
 
-    private Chunk mcc$fromLevel(int x, int z) {
+    private Chunk mcc$fromGame(int x, int z) {
         Chunk chunk = mcc$world.mcc$chunkOrNull(x, z);
         // 1.7.10's provideChunk never answered null: an unavailable chunk was the empty chunk (Mystcraft's generator dereferences it)
         return chunk != null ? chunk : new legacyconnector.v1_7_10.net.minecraft.world.chunk.EmptyChunk(mcc$world, x, z);
@@ -227,7 +227,7 @@ public class ChunkProviderServer implements IChunkProvider {
     /**
      * Loads the chunk now, from its save or by generating it. The layer generates and waits only inside one explicit action on the server thread
      * ({@link World#mcc$mayLoadChunks}: a teleporter, a command, a player's packet). In a tick or an event a saved chunk is loaded; one that is not made
-     * yet is the empty chunk for now, and the game makes it ({@link org.kylebeep.legacyconnector.core.ExplicitLoads}).
+     * yet is the empty chunk for now, and the game makes it ({@link org.kylebeep.legacyconnector.core.ExplicitLoads}). A mod's own storage is asked first.
      */
     @Override
     public Chunk loadChunk(int x, int z) {
@@ -240,7 +240,7 @@ public class ChunkProviderServer implements IChunkProvider {
                 if (!org.kylebeep.legacyconnector.core.ExplicitLoads.now(level, x, z, inEvent)) org.kylebeep.legacyconnector.core.ExplicitLoads.ask(level, x, z);
             });
         }
-        return mcc$fromLevel(x, z);
+        return mcc$fromGame(x, z);
     }
 
     /** Loads the chunk and runs the callback afterwards (1.7.10 did the loading on its IO thread; here the host's chunk cache answers at once). */
