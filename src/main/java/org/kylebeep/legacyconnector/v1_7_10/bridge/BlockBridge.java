@@ -1524,11 +1524,13 @@ public final class BlockBridge {
                 slot.legacyconnector$setSlot1710(PER_STATE);
                 return perStateBlock(state);
             }
+            ensureVanilla(); // before the lock: each constant takes it
             Block made = legacyBlockLocked(state);
             slot.legacyconnector$setSlot1710(made);
             return made;
         }
         if (VanillaFlattening.splitsAcrossIds(modern)) return perStateBlock(state);
+        ensureVanilla();
         return legacyBlockLocked(state);
     }
 
