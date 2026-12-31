@@ -1463,44 +1463,20 @@ public final class EventBridge1710 {
         }
     }
 
-    /** Client-only events. Registered from the client entrypoint so servers never load client classes. */
-    /** The connection ClientConnectedToServerEvent was last posted for (once per connection, before its first world or login, whichever comes first). */
-    private static volatile Object connectedPostedFor;
-
-    private static volatile java.lang.reflect.Field pendingConnectionField;
-
-    private static net.minecraft.network.Connection pendingConnection() {
-        try {
-            java.lang.reflect.Field f = pendingConnectionField;
-            if (f == null) pendingConnectionField = f = net.neoforged.fml.util.ObfuscationReflectionHelper.findField(net.minecraft.client.Minecraft.class, "pendingConnection");
-            return (net.minecraft.network.Connection) f.get(net.minecraft.client.Minecraft.getInstance());
-        } catch (RuntimeException | ReflectiveOperationException e) {
-            return null;
-        }
-    }
-
     private static void postClientConnected(net.minecraft.network.Connection connection) {
-        if (connection == null || connectedPostedFor == connection) return;
-        connectedPostedFor = connection;
+        org.kylebeep.legacyconnector.v1_7_10.client.LegacyDimensionEffects.connected();
         if (wants(fml(), legacyconnector.v1_7_10.cpw.mods.fml.common.network.FMLNetworkEvent.ClientConnectedToServerEvent.class)) {
             fml().post(new legacyconnector.v1_7_10.cpw.mods.fml.common.network.FMLNetworkEvent.ClientConnectedToServerEvent(
                     legacyconnector.v1_7_10.net.minecraft.network.NetworkManager.mcc$of(connection), "MODDED"));
         }
     }
 
+    /** Client-only events. Registered from the client entrypoint so servers never load client classes. */
     public static void registerClient(IEventBus gameBus) {
-        // 1.7.10 posted ClientConnectedToServerEvent when the connection opened, before the first world: a client level that loads
-        // first (joining a world inside a Mystcraft age) must see it too (Mystcraft creates its client-side storage there).
-        gameBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (LevelEvent.Load e) -> {
-            if (!e.getLevel().isClientSide()) return;
-            var listener = net.minecraft.client.Minecraft.getInstance().getConnection();
-            // Joining directly into a world: the client level is built while handling the login packet, before the player (and so
-            // getConnection()) exists; the connection being set up is Minecraft's pending one.
-            postClientConnected(listener != null ? listener.getConnection() : pendingConnection());
-        });
+        // before the first world of the connection and before the listener below, which the old handshake and clientLoggedIn followed
+        org.kylebeep.legacyconnector.core.client.ServerConnected.listen(gameBus, EventBridge1710::postClientConnected);
         gameBus.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn e) -> {
             var manager = legacyconnector.v1_7_10.net.minecraft.network.NetworkManager.mcc$of(e.getConnection());
-            postClientConnected(e.getConnection());
             org.kylebeep.legacyconnector.v1_6_4.bridge.Players164.clientLoggedIn(manager);
             FmlChannelBridge.fireHandshake(legacyconnector.v1_7_10.cpw.mods.fml.relauncher.Side.CLIENT,
                     legacyconnector.v1_7_10.cpw.mods.fml.common.network.handshake.NetworkDispatcher.get(manager),
@@ -1509,7 +1485,6 @@ public final class EventBridge1710 {
         gameBus.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> {
             specialsOpen = null;
             replacedHatPlayer = null;
-            connectedPostedFor = null;
             legacyconnector.v1_7_10.net.minecraft.client.network.NetHandlerPlayClient.mcc$connectionClosed();
             if (!wants(fml(), legacyconnector.v1_7_10.cpw.mods.fml.common.network.FMLNetworkEvent.ClientDisconnectionFromServerEvent.class)) return;
             fml().post(new legacyconnector.v1_7_10.cpw.mods.fml.common.network.FMLNetworkEvent.ClientDisconnectionFromServerEvent(

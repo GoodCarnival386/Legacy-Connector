@@ -212,6 +212,15 @@ public class DimensionManager {
     }
 
     /**
+     * The mod's provider class of a type whose own id is no dimension's, else null. The level such a type got under its id ({@link #mcc$modDimensions})
+     * stays what it is when a dimension of the type is registered under another id later (Mystcraft: with the first age that is made).
+     */
+    public static Class<?> mcc$typeWithoutDimension(int id) {
+        if (id == 0 || id == -1 || id == 1 || mcc$registered(id)) return null;
+        return providers.get(id);
+    }
+
+    /**
      * The mod class that took over a vanilla dimension (it unregistered the provider type and registered its own, as the
      * End overhauls do) and brings its own chunk generator, else null.
      */
