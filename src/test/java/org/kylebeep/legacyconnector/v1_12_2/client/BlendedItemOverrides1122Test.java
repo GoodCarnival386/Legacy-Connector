@@ -63,7 +63,7 @@ class BlendedItemOverrides1122Test {
     }
 
     /** A block model that cannot do without a state; its overrides pick the item's model. */
-    private static final class NeedsAState implements BakedModel {
+    private static class NeedsAState implements BakedModel {
         private final BakedModel item;
         private int askedWithoutOne;
 
@@ -106,11 +106,32 @@ class BlendedItemOverrides1122Test {
         assertNotSame(Sheets.cutoutBlockSheet(), drawn.getRenderTypes(stack, false).get(0));
     }
 
+    /** A framed block: opaque as a plain stack, with a see-through model for a stack that names a material. */
     @Test
-    void anOpaqueOneStaysAsItIs() {
-        var model = new NeedsAState(new Shown(sprite(255)));
-        assertSame(model, wrapped(model));
+    void aStackWithAModelOfItsOwnBlendsThoughThePlainOneDoesNot() {
+        var plain = new Shown(sprite(255));
+        var framed = new Shown(sprite(100));
+        var model = new NeedsAState(plain) {
+            @Override public ItemOverrides getOverrides() {
+                return new ItemOverrides() {
+                    @Override public BakedModel resolve(BakedModel model, ItemStack stack, ClientLevel level, LivingEntity entity, int seed) {
+                        return stack.getCount() == 2 ? framed : plain;
+                    }
+                };
+            }
+        };
+        var out = wrapped(model);
         assertEquals(0, model.askedWithoutOne);
+        assertSame(plain, out.getOverrides().resolve(out, new ItemStack(Items.STONE), null, null, 0), "opaque: as it was");
+        var drawn = out.getOverrides().resolve(out, new ItemStack(Items.STONE, 2), null, null, 0);
+        assertInstanceOf(BlendedBlockItems1122.Blended.class, drawn);
+        assertSame(Models1122.legacy(model), Models1122.legacy(out), "a mod that looks its model up finds it");
+    }
+
+    @Test
+    void anOpaqueModelWithoutOverridesStaysAsItIs() {
+        var model = new Shown(sprite(255));
+        assertSame(model, wrapped(model));
     }
 
     @Test
