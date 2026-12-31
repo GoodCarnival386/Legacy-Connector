@@ -306,4 +306,35 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
         ServerPlayer player = mcc$serverPlayer();
         if (player != null) player.doCheckFallDamage(0, y, 0, onGround);
     }
+
+    /** Ids of entities the client is to forget: what is added goes out in one packet on the next tick. */
+    private final java.util.List destroyedItemsNetCache = new org.kylebeep.legacyconnector.v1_7_10.entity.ForgottenEntities1710(this::mcc$afterThisTick, this::mcc$sendForgotten);
+
+    private boolean mcc$afterThisTick(Runnable task) {
+        ServerPlayer player = mcc$serverPlayer();
+        var server = player == null ? null : player.getServer();
+        if (server == null || player.connection == null) return false;
+        server.tell(new net.minecraft.server.TickTask(server.getTickCount(), task));
+        return true;
+    }
+
+    private void mcc$sendForgotten(int[] ids) {
+        ServerPlayer player = mcc$serverPlayer();
+        if (player != null && player.connection != null) player.connection.send(new net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket(ids));
+    }
+
+    /** Tells the client to forget an entity: a player at once, others with the next tick's packet. */
+    public void func_152339_d(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+        if (entity instanceof EntityPlayer) mcc$sendForgotten(new int[] {entity.getEntityId()});
+        else destroyedItemsNetCache.add(entity.getEntityId());
+    }
+
+    /** The steering a riding player's client sent; on foot it changes nothing. */
+    public void setEntityActionState(float strafe, float forward, boolean jump, boolean sneak) {
+        if (mcc$get$ridingEntity(this) == null) return;
+        if (strafe >= -1.0F && strafe <= 1.0F) mcc$set$moveStrafing(this, strafe);
+        if (forward >= -1.0F && forward <= 1.0F) mcc$set$moveForward(this, forward);
+        mcc$set$isJumping(this, jump);
+        setSneaking(sneak);
+    }
 }

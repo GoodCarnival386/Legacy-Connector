@@ -192,6 +192,10 @@ public class FMLCommonHandler {
     }
 
     // Mods fire these themselves when they craft, smelt, pick up or teleport outside the vanilla paths.
+    public void firePlayerRespawnEvent(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
+        bus().post(new legacyconnector.v1_7_10.cpw.mods.fml.common.gameevent.PlayerEvent.PlayerRespawnEvent(player));
+    }
+
     public void firePlayerCraftingEvent(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player,
             legacyconnector.v1_7_10.net.minecraft.item.ItemStack crafted, legacyconnector.v1_7_10.net.minecraft.inventory.IInventory matrix) {
         bus().post(new legacyconnector.v1_7_10.cpw.mods.fml.common.gameevent.PlayerEvent.ItemCraftedEvent(player, crafted, matrix));

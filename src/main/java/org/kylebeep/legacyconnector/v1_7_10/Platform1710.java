@@ -38,6 +38,11 @@ public final class Platform1710 implements LegacyPlatform {
         return "1.7.10";
     }
 
+    @Override
+    public List<LegacyModRecord> eventOrder(List<LegacyModRecord> mods) {
+        return legacyconnector.v1_7_10.cpw.mods.fml.common.LoadController.mcc$eventOrder(mods);
+    }
+
     private static boolean coreModsConstructed;
 
     @Override
@@ -354,7 +359,7 @@ public final class Platform1710 implements LegacyPlatform {
 
     /** Dispatches a server lifecycle event to every 1.7.10 mod. */
     public static void dispatchAll(Function<LegacyModRecord, FMLEvent> factory) {
-        for (LegacyModRecord mod : LegacyMods.ordered()) {
+        for (LegacyModRecord mod : legacyconnector.v1_7_10.cpw.mods.fml.common.LoadController.mcc$eventOrder(LegacyMods.ordered())) {
             if (!LegacyMods.family(mod.version).equals("1.7.10") || mod.instance == null || org.kylebeep.legacyconnector.core.LegacyLifecycle.hasFailed(mod)) continue;
             try {
                 dispatch(mod, factory.apply(mod));

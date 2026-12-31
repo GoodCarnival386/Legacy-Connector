@@ -290,6 +290,11 @@ public class Mouse {
 
     private static volatile Cursor nativeCursor;
 
+    /** The cursor shown over the window, null for the arrow. */
+    public static Cursor getNativeCursor() {
+        return nativeCursor;
+    }
+
     static Cursor mcc$currentCursor() {
         return nativeCursor;
     }

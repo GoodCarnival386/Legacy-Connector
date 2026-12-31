@@ -293,15 +293,15 @@ public final class LegacyLifecycle {
         LoadSteps.step("1.7.10", "reading the blocks' properties again", org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter::refreshAll);
         registryEvents(LegacyMods.platforms());
         eachPlatform("the coremods' init", p -> p.coreModPhase("init"));
-        phase(mods, "init", m -> LegacyMods.platform(m.version).init(m));
+        phase(eventOrder(mods), "init", m -> LegacyMods.platform(m.version).init(m));
         eachPlatform("the coremods' init after the mods", p -> p.coreModPhase("initDone"));
         org.kylebeep.legacyconnector.api.internal.AddonHost.enter(org.kylebeep.legacyconnector.api.LegacyPhase.INTER_MOD); // addons send their messages before delivery
-        phase(mods, "imc", m -> LegacyMods.platform(m.version).interMod(m));
+        phase(eventOrder(mods), "imc", m -> LegacyMods.platform(m.version).interMod(m));
         eachPlatform("the coremods' postInit", p -> p.coreModPhase("postInit"));
         DEFERRED.clear();
         Set<String> called = nativeCalled();
         List<LegacyModRecord> now = new ArrayList<>();
-        for (LegacyModRecord m : mods) (m.legacyId != null && called.contains(m.legacyId.toLowerCase(java.util.Locale.ROOT)) ? DEFERRED : now).add(m);
+        for (LegacyModRecord m : eventOrder(mods)) (m.legacyId != null && called.contains(m.legacyId.toLowerCase(java.util.Locale.ROOT)) ? DEFERRED : now).add(m);
         if (!DEFERRED.isEmpty()) LOG.info("postInit of {} waits for the native mods' common setup (native mods call them)", DEFERRED);
         phase(now, "postInit", m -> LegacyMods.platform(m.version).postInit(m));
         eachPlatform("the coremods' postInit after the mods", p -> p.coreModPhase("postInitDone"));
@@ -353,7 +353,7 @@ public final class LegacyLifecycle {
         // A failed startup resource reload can repeat common setup. Legacy FML loadComplete is a one-shot
         // lifecycle phase, and repeating callbacks can duplicate registrations or corrupt mod state.
         if (!LOAD_COMPLETE_STARTED.compareAndSet(false, true)) return;
-        List<LegacyModRecord> now = new ArrayList<>(LegacyMods.ordered());
+        List<LegacyModRecord> now = new ArrayList<>(eventOrder(LegacyMods.ordered()));
         now.removeAll(DEFERRED);
         phase(now, "loadComplete", m -> LegacyMods.platform(m.version).loadComplete(m));
         if (!LegacyMods.isEmpty() || !org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.modIds().isEmpty()) org.kylebeep.legacyconnector.api.internal.AddonHost.enter(org.kylebeep.legacyconnector.api.LegacyPhase.LOAD_COMPLETE);
@@ -481,6 +481,12 @@ public final class LegacyLifecycle {
             if (active != null) return active;
         }
         return null;
+    }
+
+    /** The order of the next event, with what the mods changed in their loader's list since the last one. */
+    static List<LegacyModRecord> eventOrder(List<LegacyModRecord> mods) {
+        for (LegacyPlatform p : LegacyMods.platforms()) mods = p.eventOrder(mods);
+        return mods;
     }
 
     static void phase(List<LegacyModRecord> mods, String name, Phase phase) {

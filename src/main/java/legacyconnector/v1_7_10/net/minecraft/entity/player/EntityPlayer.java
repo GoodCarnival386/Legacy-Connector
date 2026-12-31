@@ -472,6 +472,16 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     /** Forge: the digging speed at a position ({@code y} -1: none), which {@code PlayerEvent.BreakSpeed} tells its handlers. */
+    /** The speed without a place: Forge's hooks are told y -1. */
+    @Deprecated
+    public float getBreakSpeed(Block block, boolean useTool, int meta) {
+        return getBreakSpeed(block, useTool, meta, 0, -1, 0);
+    }
+
+    /** Only the client's own player asks for a respawn. */
+    public void respawnPlayer() {
+    }
+
     public float getBreakSpeed(Block block, boolean useTool, int meta, int x, int y, int z) {
         return mcc$player().getDigSpeed(BlockBridge.toModern(block, meta), y == -1 ? null : new net.minecraft.core.BlockPos(x, y, z));
     }

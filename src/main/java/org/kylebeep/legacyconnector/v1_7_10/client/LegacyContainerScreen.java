@@ -88,6 +88,9 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         imageHeight = legacy.mcc$ySize();
     }
 
+    /** The kind of split a held button starts: 0 even shares, 1 one each. */
+    private int dragKind;
+
     /** Legacy GUIs move their slots at run time (CoFH's tabs slide the augment slots in and out): the modern slot only copied the position at creation. */
     private void syncSlotPositions() {
         for (var slot : menu.slots) {
@@ -109,7 +112,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
             for (var slot : quickCraftSlots) {
                 if (slot instanceof org.kylebeep.legacyconnector.v1_7_10.gui.LegacySlot ls) dragged.add(ls.legacy());
             }
-            legacy.mcc$setDragSplitting(isQuickCrafting, dragged);
+            legacy.mcc$setDragSplitting(isQuickCrafting, dragged, dragKind);
         }
         sidePanels.begin(leftPos, imageWidth, width);
         // The slot tooltip waits until the legacy screen has drawn: its drawScreen draws on top of the slots (ProjectE's menus showed none).
@@ -275,6 +278,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
+        if (!isQuickCrafting) dragKind = button == 0 ? 0 : 1;
         if (legacy != null) syncSlotPositions();
         if (legacy != null && !failed) {
             boolean[] onButton = {false};

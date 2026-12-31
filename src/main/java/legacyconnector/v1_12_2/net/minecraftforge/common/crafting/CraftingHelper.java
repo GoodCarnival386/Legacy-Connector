@@ -12,6 +12,8 @@ import legacyconnector.v1_12_2.net.minecraftforge.oredict.OreIngredient;
 import org.kylebeep.legacyconnector.util.Declared;
 
 public class CraftingHelper {
+    public static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
     /** A parsed shaped-recipe description. */
     public static class ShapedPrimer {
         public int width;
@@ -357,6 +359,11 @@ public class CraftingHelper {
     }
 
     /** True when every condition of a recipe's {@code conditions} array holds (Forge's built-in ones and the registered factories). */
+    /** Whether the conditions of the member pass; without the member they do. */
+    public static boolean processConditions(com.google.gson.JsonObject json, String memberName, JsonContext context) {
+        return !json.has(memberName) || processConditions(legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getJsonArray(json, memberName), context);
+    }
+
     public static boolean processConditions(com.google.gson.JsonArray conditions, JsonContext context) {
         for (int x = 0; x < conditions.size(); x++) {
             if (!conditions.get(x).isJsonObject()) throw new com.google.gson.JsonSyntaxException("Conditions must be an array of JsonObjects");

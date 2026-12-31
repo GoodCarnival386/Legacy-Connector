@@ -19,6 +19,11 @@ public interface LegacyPlatform {
      */
     default void coreModPhase(String phase) {}
 
+    /** The mods in the order they hear the next event: a mod may have changed its loader's list. Other platforms' mods stay in their places. */
+    default java.util.List<LegacyModRecord> eventOrder(java.util.List<LegacyModRecord> mods) {
+        return mods;
+    }
+
     void preInit(LegacyModRecord mod) throws Exception;
 
     /** Between preInit and init. 1.12 posts its {@code RegistryEvent.Register<T>} events here. */
