@@ -18,6 +18,7 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
 import legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import org.kylebeep.legacyconnector.compat.jade.WailaParts.Part;
 import org.kylebeep.legacyconnector.compat.waila.ProviderCalls;
 import org.kylebeep.legacyconnector.compat.waila.WailaBridge;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge;
@@ -44,7 +45,10 @@ final class LegacyConnectorJadeClient {
             registration.registerEntityComponent(new Entities(part), net.minecraft.world.entity.Entity.class);
         }
         registration.registerBlockIcon(new Blocks(Part.HEAD), net.minecraft.world.level.block.Block.class);
-        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> look = null);
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            look = null;
+            parts = null;
+        });
         // an entity hosted by a shared fallback type: name the legacy mod of its class, not the layer that registers the shared type
         registration.addTooltipCollectedCallback((box, accessor) -> {
             if (!(accessor instanceof EntityAccessor entity)) return;
@@ -310,8 +314,19 @@ final class LegacyConnectorJadeClient {
         return false;
     }
 
-    /** Waila asked for the lines in three parts; the head stands at Jade's name and the tail at its mod name, the only two lines both have. */
-    private enum Part { HEAD, BODY, TAIL }
+    /** What the providers gave for the thing Jade looks at, asked once for the three parts. */
+    private record Parts(snownee.jade.api.Accessor<?> of, WailaParts given) {}
+
+    private static Parts parts;
+
+    /** The head comes first in every tooltip, so it always asks anew. */
+    private static WailaParts parts(Part part, snownee.jade.api.Accessor<?> accessor, java.util.function.Function<Part, WailaParts.Given> ask,
+            java.util.function.Function<Part, List<String>> own) {
+        Parts last = parts;
+        if (part == Part.HEAD || last == null || last.of() != accessor)
+            parts = last = new Parts(accessor, new WailaParts(ask, own, legacyconnector.v1_7_10.mcp.mobius.waila.overlay.DisplayUtil::getDisplayWidth));
+        return last.given();
+    }
 
     /** The block Jade looks at as Waila had it, made once for the three parts. */
     private record Look(BlockAccessor of, Accessor legacy, ItemStack stack, boolean given) {}
@@ -424,10 +439,12 @@ final class LegacyConnectorJadeClient {
     }
 
     /** {@code other}: Jade's own line speaks of another thing than Waila's, which then takes its place. */
-    private static void show(ITooltip tooltip, Part part, List<String> lines, List<String> own, boolean other) {
-        WailaColumns columns = WailaColumns.of(lines, legacyconnector.v1_7_10.mcp.mobius.waila.overlay.DisplayUtil::getDisplayWidth);
+    private static void show(ITooltip tooltip, Part part, WailaParts all, boolean other) {
+        WailaParts.Given given = all.of(part);
+        if (given.lines() == null) return;
+        WailaColumns columns = all.columns();
         WailaLines.put(tooltip, part == Part.HEAD ? snownee.jade.api.JadeIds.CORE_OBJECT_NAME : snownee.jade.api.JadeIds.CORE_MOD_NAME, part == Part.HEAD,
-                WailaLines.plan(lines, own, other), (to, line) -> {
+                WailaLines.plan(given.lines(), given.own(), other), (to, line) -> {
                     if (columns == null) addLine(to, line);
                     else addLine(to, line, columns);
                 });
@@ -477,40 +494,49 @@ final class LegacyConnectorJadeClient {
             if (reg.isEmpty() || part != Part.BODY && !config.get(BLOCKS)) return;
             try {
                 Look at = look(accessor);
-                Accessor legacy = at.legacy();
-                if (legacy == null) return;
-                List<String> own = List.of(), lines = null;
-                if (part != Part.BODY && at.given()) {
-                    own = part == Part.HEAD ? ownHead(legacy, at.stack()) : ownTail(at.stack());
-                    lines = new legacyconnector.v1_7_10.mcp.mobius.waila.api.impl.TipList<>();
-                    lines.addAll(own);
-                }
-                boolean more = false;
-                for (var r : part == Part.HEAD ? reg.head : part == Part.BODY ? reg.body : reg.tail) {
-                    if (!LegacyWailaData1710.matches(r, legacy.block(), legacy.te())) continue;
-                    if (lines == null) {
-                        if (part != Part.BODY) own = part == Part.HEAD ? ownHead(legacy, at.stack()) : ownTail(at.stack());
-                        lines = new legacyconnector.v1_7_10.mcp.mobius.waila.api.impl.TipList<>();
-                        lines.addAll(own);
-                    }
-                    lines = ProviderCalls.ask(lines, r.provider(), tip -> switch (part) {
-                        case HEAD -> r.provider().getWailaHead(at.stack(), tip, legacy, reg);
-                        case BODY -> r.provider().getWailaBody(at.stack(), tip, legacy, reg);
-                        case TAIL -> r.provider().getWailaTail(at.stack(), tip, legacy, reg);
-                    });
-                    if (part != Part.BODY || !ProviderCalls.ask(r.provider(), false, () -> r.provider().hasWailaAdvancedBody(at.stack(), legacy, reg))) continue;
-                    if (accessor.showDetails()) lines = ProviderCalls.ask(lines, r.provider(), tip -> r.provider().getWailaAdvancedBody(at.stack(), tip, legacy, reg));
-                    else more = true;
-                }
-                if (more) {
-                    lines = new ArrayList<>(lines);
-                    lines.add(net.minecraft.client.resources.language.I18n.get("legacyconnector.waila.hold_for_more",
-                            snownee.jade.JadeClient.showDetails.getTranslatedKeyMessage().getString()));
-                }
-                if (lines != null) show(tooltip, part, withoutShownTanks(lines, accessor, config), own, at.given());
+                if (at.legacy() == null) return;
+                show(tooltip, part, parts(part, accessor, of -> asked(of, at, accessor, config), of -> own(of, at)), at.given());
             } catch (RuntimeException | LinkageError e) {
                 // what is looked at has no legacy form: Jade's own lines stay
             }
+        }
+
+        private static List<String> own(Part part, Look at) {
+            return part == Part.BODY ? List.of() : part == Part.HEAD ? ownHead(at.legacy(), at.stack()) : ownTail(at.stack());
+        }
+
+        private static WailaParts.Given asked(Part part, Look at, BlockAccessor accessor, IPluginConfig config) {
+            var reg = WailaBridge.INSTANCE;
+            Accessor legacy = at.legacy();
+            List<String> own = List.of(), lines = null;
+            if (part != Part.BODY && at.given()) {
+                own = own(part, at);
+                lines = new legacyconnector.v1_7_10.mcp.mobius.waila.api.impl.TipList<>();
+                lines.addAll(own);
+            }
+            boolean more = false;
+            for (var r : part == Part.HEAD ? reg.head : part == Part.BODY ? reg.body : reg.tail) {
+                if (!LegacyWailaData1710.matches(r, legacy.block(), legacy.te())) continue;
+                if (lines == null) {
+                    own = own(part, at);
+                    lines = new legacyconnector.v1_7_10.mcp.mobius.waila.api.impl.TipList<>();
+                    lines.addAll(own);
+                }
+                lines = ProviderCalls.ask(lines, r.provider(), tip -> switch (part) {
+                    case HEAD -> r.provider().getWailaHead(at.stack(), tip, legacy, reg);
+                    case BODY -> r.provider().getWailaBody(at.stack(), tip, legacy, reg);
+                    case TAIL -> r.provider().getWailaTail(at.stack(), tip, legacy, reg);
+                });
+                if (part != Part.BODY || !ProviderCalls.ask(r.provider(), false, () -> r.provider().hasWailaAdvancedBody(at.stack(), legacy, reg))) continue;
+                if (accessor.showDetails()) lines = ProviderCalls.ask(lines, r.provider(), tip -> r.provider().getWailaAdvancedBody(at.stack(), tip, legacy, reg));
+                else more = true;
+            }
+            if (more) {
+                lines = new ArrayList<>(lines);
+                lines.add(net.minecraft.client.resources.language.I18n.get("legacyconnector.waila.hold_for_more",
+                        snownee.jade.JadeClient.showDetails.getTranslatedKeyMessage().getString()));
+            }
+            return lines == null ? WailaParts.Given.NOTHING : new WailaParts.Given(withoutShownTanks(lines, accessor, config), own);
         }
 
         @Override
@@ -546,31 +572,39 @@ final class LegacyConnectorJadeClient {
         @Override
         public void appendTooltip(ITooltip tooltip, EntityAccessor accessor, IPluginConfig config) {
             var reg = WailaBridge.INSTANCE;
-            var providers = part == Part.HEAD ? reg.entityHead : part == Part.BODY ? reg.entityBody : reg.entityTail;
-            if (providers.isEmpty() || part != Part.BODY && !config.get(ENTITIES)) return;
+            if (reg.entityHead.isEmpty() && reg.entityBody.isEmpty() && reg.entityTail.isEmpty() || part != Part.BODY && !config.get(ENTITIES)) return;
             try {
                 Entity entity = EntityBridge.wrap(accessor.getEntity());
                 if (entity == null) return;
                 IWailaEntityAccessor legacy = new EntityAccessorView(accessor, entity);
                 reg.looking = new LookedAt1710(null, legacy);
-                List<String> own = List.of(), lines = null;
-                for (var r : providers) {
-                    if (!r.target().isInstance(entity)) continue;
-                    if (lines == null) {
-                        if (part != Part.BODY) own = part == Part.HEAD ? List.of(SpecialChars.WHITE + entity.getCommandSenderName()) : ownTail(entity);
-                        lines = new legacyconnector.v1_7_10.mcp.mobius.waila.api.impl.TipList<>();
-                        lines.addAll(own);
-                    }
-                    lines = ProviderCalls.ask(lines, r.provider(), tip -> switch (part) {
-                        case HEAD -> r.provider().getWailaHead(entity, tip, legacy, reg);
-                        case BODY -> r.provider().getWailaBody(entity, tip, legacy, reg);
-                        case TAIL -> r.provider().getWailaTail(entity, tip, legacy, reg);
-                    });
-                }
-                if (lines != null) show(tooltip, part, lines, own, false);
+                show(tooltip, part, parts(part, accessor, of -> asked(of, entity, legacy), of -> own(of, entity)), false);
             } catch (RuntimeException | LinkageError e) {
                 // what is looked at has no legacy form: Jade's own lines stay
             }
+        }
+
+        private static List<String> own(Part part, Entity entity) {
+            return part == Part.BODY ? List.of() : part == Part.HEAD ? List.of(SpecialChars.WHITE + entity.getCommandSenderName()) : ownTail(entity);
+        }
+
+        private static WailaParts.Given asked(Part part, Entity entity, IWailaEntityAccessor legacy) {
+            var reg = WailaBridge.INSTANCE;
+            List<String> own = List.of(), lines = null;
+            for (var r : part == Part.HEAD ? reg.entityHead : part == Part.BODY ? reg.entityBody : reg.entityTail) {
+                if (!r.target().isInstance(entity)) continue;
+                if (lines == null) {
+                    own = own(part, entity);
+                    lines = new legacyconnector.v1_7_10.mcp.mobius.waila.api.impl.TipList<>();
+                    lines.addAll(own);
+                }
+                lines = ProviderCalls.ask(lines, r.provider(), tip -> switch (part) {
+                    case HEAD -> r.provider().getWailaHead(entity, tip, legacy, reg);
+                    case BODY -> r.provider().getWailaBody(entity, tip, legacy, reg);
+                    case TAIL -> r.provider().getWailaTail(entity, tip, legacy, reg);
+                });
+            }
+            return lines == null ? WailaParts.Given.NOTHING : new WailaParts.Given(lines, own);
         }
 
         @Override

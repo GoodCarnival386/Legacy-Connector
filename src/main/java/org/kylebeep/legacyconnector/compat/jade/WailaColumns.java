@@ -25,9 +25,12 @@ final class WailaColumns {
 
     /** Null when no line has a mark for it: such lines need no measuring. */
     static WailaColumns of(List<String> lines, ToIntFunction<String> width) {
-        for (String line : lines)
-            if (line != null && (SpecialChars.patternTab.matcher(line).find() || ALIGN.matcher(line).find())) return new WailaColumns(lines, width);
-        return null;
+        return marked(lines) ? new WailaColumns(lines, width) : null;
+    }
+
+    static boolean marked(List<String> lines) {
+        for (String line : lines) if (line != null && (SpecialChars.patternTab.matcher(line).find() || ALIGN.matcher(line).find())) return true;
+        return false;
     }
 
     private WailaColumns(List<String> lines, ToIntFunction<String> width) {
