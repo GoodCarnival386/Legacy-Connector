@@ -2333,6 +2333,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             float f = 0.0F;
             if (entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living) {
                 f = legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.getRespirationModifier(living) * 0.2F;
+                if (living.isPotionActive(legacyconnector.v1_12_2.net.minecraft.init.MobEffects.WATER_BREATHING)) f = f * 0.3F + 0.6F;
             }
             return new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(0.02F + f, 0.02F + f, 0.2F + f);
         }

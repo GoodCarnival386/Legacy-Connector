@@ -70,6 +70,7 @@ public final class ClientEvents1710 {
         SectionEvents1710.register(bus);
         bus.addListener(ClientEvents1710::onFog);
         bus.addListener(VoidFog1710::tick);
+        org.kylebeep.legacyconnector.client.OldFogColor.register(bus);
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.compat.nei.NeiBridge.nameTooltip(e.getItemStack(), e.getToolTip()));
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.hideNoCooldownLine(e));
         bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.v1_7_10.adapter.ItemCallbacks.durabilityLine(e.getItemStack(), e.getToolTip(), e.getFlags().isAdvanced()));
@@ -150,8 +151,12 @@ public final class ClientEvents1710 {
         VoidFog1710.fog(e);
         boolean density = wants(EntityViewRenderEvent.FogDensity.class);
         boolean render = wants(EntityViewRenderEvent.RenderFogEvent.class);
-        if (!density && !render) return;
+        if (!density && !render && (!org.kylebeep.legacyconnector.core.LegacyMods.hasFamily("1.7.10") || FluidFog1710.at(e.getCamera()) == null)) return;
         if (!(EntityBridge.wrap(e.getCamera().getEntity()) instanceof EntityLivingBase living)) return;
+        if (!density && !render) {
+            fluidFog(e, living);
+            return;
+        }
         LegacyFog.begin();
         try {
             if (density) {
@@ -162,6 +167,7 @@ public final class ClientEvents1710 {
                     return;
                 }
             }
+            if (fluidFog(e, living)) return;
             if (!render || e.getType() != net.minecraft.world.level.material.FogType.NONE) return;
             if (e.getCamera().getEntity() instanceof net.minecraft.world.entity.LivingEntity l
                     && (l.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) || l.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS))) return;
@@ -185,6 +191,25 @@ public final class ClientEvents1710 {
             failed("fog", ex);
         } finally {
             LegacyFog.end();
+        }
+    }
+
+    private static boolean fluidFog(net.neoforged.neoforge.client.event.ViewportEvent.RenderFog e, EntityLivingBase living) {
+        try {
+            return FluidFog1710.fog(e, living);
+        } catch (RuntimeException | LinkageError ex) {
+            failed("fluid fog", ex);
+            return false;
+        }
+    }
+
+    /** The fog colour inside a mod's fluid, before FogColors. */
+    public static void fluidFogColor(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFogColor e) {
+        if (!org.kylebeep.legacyconnector.core.LegacyMods.hasFamily("1.7.10") || FluidFog1710.at(e.getCamera()) == null || !(EntityBridge.wrap(e.getCamera().getEntity()) instanceof EntityLivingBase living)) return;
+        try {
+            FluidFog1710.color(e, living);
+        } catch (RuntimeException | LinkageError ex) {
+            failed("fluid fog colour", ex);
         }
     }
 

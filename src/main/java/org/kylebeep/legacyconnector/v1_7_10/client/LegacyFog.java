@@ -111,6 +111,13 @@ public final class LegacyFog {
     /** The fog legacy code set for its own world geometry, or null when it set none (the frame's fog applies). */
     public static WorldFog worldFog() {
         float[] c = worldColor;
+        int worldMode = LegacyFog.worldMode;
+        float worldDensity = LegacyFog.worldDensity;
+        if ((worldMode >= 0 || !Float.isNaN(worldDensity) || c != null) && (worldMode < 0 || Float.isNaN(worldDensity)) && frameMode() != 0x2601) {
+            // what the code left as it was in the frame's exponential fog
+            if (worldMode < 0) worldMode = frameMode();
+            if (Float.isNaN(worldDensity)) worldDensity = frameDensity();
+        }
         // the density counts in the exponential modes only, and a linear fog of the frame's own range is the frame's fog
         if (c == null && worldMode != GL_EXP && worldMode != GL_EXP2 && Float.isNaN(worldStart) && Float.isNaN(worldEnd)) return null;
         int mode = worldMode == GL_EXP ? 4 : worldMode == GL_EXP2 ? 5 : 3;
@@ -170,7 +177,7 @@ public final class LegacyFog {
         capturing = false;
     }
 
-    /** What {@code glGet} answers for a fog parameter: the legacy code's own, else the frame's (linear, as the old game's world fog; GL's density of 1). */
+    /** What {@code glGet} answers for a fog parameter: the legacy code's own, else the frame's (linear with GL's density of 1, exponential inside a fluid). */
     static float current(int pname) {
         float own = switch (pname) {
             case GL_FOG_START -> capturing ? start : worldStart;
@@ -183,9 +190,20 @@ public final class LegacyFog {
         return switch (pname) {
             case GL_FOG_START -> frame ? com.mojang.blaze3d.systems.RenderSystem.getShaderFogStart() : 0.0F;
             case GL_FOG_END -> frame ? com.mojang.blaze3d.systems.RenderSystem.getShaderFogEnd() : 1.0F;
-            case GL_FOG_DENSITY -> 1.0F;
-            default -> 0x2601; // GL_LINEAR
+            case GL_FOG_DENSITY -> frame && frameMode() != 0x2601 ? frameDensity() : 1.0F;
+            default -> frame ? frameMode() : 0x2601; // GL_LINEAR
         };
+    }
+
+    /** The mode of the frame's fog: exponential inside a fluid, whose range is marked for it ({@link #setExp}). */
+    private static int frameMode() {
+        float start = com.mojang.blaze3d.systems.RenderSystem.getShaderFogStart();
+        return start == org.kylebeep.legacyconnector.core.glsl.ExpFogSource.MARK_EXP ? GL_EXP : start == org.kylebeep.legacyconnector.core.glsl.ExpFogSource.MARK_EXP2 ? GL_EXP2 : 0x2601;
+    }
+
+    /** The density of the frame's exponential fog, which its range stands for. */
+    private static float frameDensity() {
+        return (frameMode() == GL_EXP2 ? org.kylebeep.legacyconnector.core.glsl.ExpFogSource.END_EXP2 : org.kylebeep.legacyconnector.core.glsl.ExpFogSource.END_EXP) / com.mojang.blaze3d.systems.RenderSystem.getShaderFogEnd();
     }
 
     /** {@code glGetFloat(GL_FOG_COLOR, buffer)}. */
@@ -209,8 +227,14 @@ public final class LegacyFog {
                     skyEnd = value;
                     worldEnd = value == com.mojang.blaze3d.systems.RenderSystem.getShaderFogEnd() ? Float.NaN : value;
                 }
-                case GL_FOG_DENSITY -> skyDensity = worldDensity = value;
-                case GL_FOG_MODE -> skyMode = worldMode = (int) value;
+                case GL_FOG_DENSITY -> {
+                    skyDensity = value;
+                    worldDensity = frameMode() != 0x2601 && value == frameDensity() ? Float.NaN : value;
+                }
+                case GL_FOG_MODE -> {
+                    skyMode = (int) value;
+                    worldMode = frameMode() != 0x2601 && value == frameMode() ? -1 : (int) value;
+                }
                 default -> {
                 }
             }
