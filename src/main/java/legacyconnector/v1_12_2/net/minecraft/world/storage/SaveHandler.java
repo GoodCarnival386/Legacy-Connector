@@ -107,12 +107,22 @@ public class SaveHandler implements ISaveHandler, IPlayerFileData {
 
     @Override
     public void writePlayerData(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
-        var storage = mcc$playerStorage();
-        if (storage != null && player != null && player.mcc$modern() instanceof net.minecraft.world.entity.player.Player p) storage.save(p);
+        mcc$write(player);
     }
 
     @Override
     public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound readPlayerData(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        return mcc$read(player);
+    }
+
+    /** Writes the file, then posts {@code PlayerEvent.SaveToFile}, as the server does for its players. */
+    static void mcc$write(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        var storage = mcc$playerStorage();
+        if (storage != null && player != null && player.mcc$modern() instanceof net.minecraft.world.entity.player.Player p) storage.save(p);
+    }
+
+    /** Reads the file into the player, then posts {@code PlayerEvent.LoadFromFile}, also for one who has no file (the storage's own load does both). */
+    static legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound mcc$read(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
         var storage = mcc$playerStorage();
         if (storage == null || player == null || !(player.mcc$modern() instanceof net.minecraft.world.entity.player.Player p)) return null;
         return storage.load(p).map(org.kylebeep.legacyconnector.v1_12_2.bridge.PlayerTags1122::give).map(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound::new).orElse(null);

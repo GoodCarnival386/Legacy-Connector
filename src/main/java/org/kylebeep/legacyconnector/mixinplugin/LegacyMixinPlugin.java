@@ -117,6 +117,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         {"BiomeTemperatureHook1122Mixin", "net/minecraft/world/biome/Biome.func_180626_a("},
         {"EntityTextureHook1122Mixin", ".func_110775_a("},
         {"EntityEyeHeightHook1122Mixin", "net/minecraft/entity/player/EntityPlayer.func_70047_e()F"},
+        {"MenuClickCoremodHookMixin", "net/minecraft/inventory/Container.func_184996_a(", "net/minecraft/inventory/Container.func_75144_a("},
+        {"DropHeldCoremodHookMixin", "net/minecraft/entity/player/EntityPlayer.func_71040_bB("},
     };
 
     /** The ids of the translated Forge mods ({@code Flags.FORGE1201_MODS}; a plain property for the same reason as the next one). */
@@ -128,7 +130,9 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     /** Whether the mixin is one of {@link #ONLY_WITH_HOOK} and no coremod hooks its site. */
     static boolean hookMissing(String simpleMixinName) {
         for (String[] r : ONLY_WITH_HOOK) {
-            if (r[0].equals(simpleMixinName)) return !hooked(System.getProperty(COREMOD_HOOKS_PROPERTY), r[1]);
+            if (!r[0].equals(simpleMixinName)) continue;
+            for (int i = 1; i < r.length; i++) if (hooked(System.getProperty(COREMOD_HOOKS_PROPERTY), r[i])) return false;
+            return true;
         }
         return false;
     }

@@ -54,8 +54,38 @@ class AskedByTheGame1710Test {
     /** BlockDynamicLiquid.func_149807_p named the portals' material, which does not block movement. */
     @Test
     void waterStopsAtAPortalOfAMod() {
-        assertTrue(org.kylebeep.legacyconnector.core.FluidProof.refuses(LegacyBlockAdapter.create(new Asked1710.Portal()).block().defaultBlockState()));
-        assertFalse(org.kylebeep.legacyconnector.core.FluidProof.refuses(LegacyBlockAdapter.create(new Asked1710.Plain()).block().defaultBlockState()));
+        assertTrue(org.kylebeep.legacyconnector.core.FluidProof.refuses(LegacyBlockAdapter.create(new Asked1710.Portal()).block().defaultBlockState(), net.minecraft.world.level.material.Fluids.WATER));
+        assertFalse(org.kylebeep.legacyconnector.core.FluidProof.refuses(LegacyBlockAdapter.create(new Asked1710.Of(legacyconnector.v1_7_10.net.minecraft.block.material.Material.plants)).block().defaultBlockState(), net.minecraft.world.level.material.Fluids.WATER));
+    }
+
+    /** BlockDynamicLiquid.func_149809_q: not into its own material, nor lava's, nor what blocks movement. */
+    @Test
+    void aFlowingLiquidAsksTheMaterial() {
+        var water = net.minecraft.world.level.material.Fluids.WATER;
+        var lava = net.minecraft.world.level.material.Fluids.LAVA;
+        var wet = LegacyBlockAdapter.create(new Asked1710.Of(legacyconnector.v1_7_10.net.minecraft.block.material.Material.water)).block().defaultBlockState();
+        assertTrue(org.kylebeep.legacyconnector.core.FluidProof.refuses(wet, water));
+        assertFalse(org.kylebeep.legacyconnector.core.FluidProof.refuses(wet, lava));
+        var hot = LegacyBlockAdapter.create(new Asked1710.Of(legacyconnector.v1_7_10.net.minecraft.block.material.Material.lava)).block().defaultBlockState();
+        assertTrue(org.kylebeep.legacyconnector.core.FluidProof.refuses(hot, water));
+        var iron = LegacyBlockAdapter.create(new Asked1710.Of(legacyconnector.v1_7_10.net.minecraft.block.material.Material.iron)).block().defaultBlockState();
+        assertTrue(org.kylebeep.legacyconnector.core.FluidProof.refuses(iron, water));
+    }
+
+    /** A mod whose material fails: the liquid's tick goes on. */
+    @Test
+    void aMaterialThatFailsDoesNotStopTheLiquid() {
+        boolean[] fails = {false};
+        var state = LegacyBlockAdapter.create(new Asked1710.Of(new legacyconnector.v1_7_10.net.minecraft.block.material.Material(
+                legacyconnector.v1_7_10.net.minecraft.block.material.MapColor.airColor) {
+            @Override
+            public boolean blocksMovement() {
+                if (fails[0]) throw new IllegalStateException("no material now");
+                return false;
+            }
+        })).block().defaultBlockState();
+        fails[0] = true;
+        assertFalse(org.kylebeep.legacyconnector.core.FluidProof.refuses(state, net.minecraft.world.level.material.Fluids.WATER));
     }
 
     @Test

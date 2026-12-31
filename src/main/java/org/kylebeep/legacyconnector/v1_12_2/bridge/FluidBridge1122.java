@@ -1078,9 +1078,28 @@ public final class FluidBridge1122 {
         }
     }
 
+    /**
+     * Whether the game's water or lava flows into the fluid block, the rest being the block's own say ({@code FluidProof}). Lava stays out of the water
+     * material: 1.12.2 made stone, cobblestone or obsidian where the two met, which the game does for water alone.
+     */
+    static boolean givesWay(legacyconnector.v1_12_2.net.minecraft.block.material.Material material, Fluid fluid) {
+        return material != legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER && material != legacyconnector.v1_12_2.net.minecraft.block.material.Material.LAVA
+                && (net.minecraft.world.level.material.Fluids.WATER.isSame(fluid) || net.minecraft.world.level.material.Fluids.LAVA.isSame(fluid));
+    }
+
+    /** {@link #givesWay(legacyconnector.v1_12_2.net.minecraft.block.material.Material, Fluid)} of a mod's block; it stays when its own code fails. */
+    static boolean givesWay(legacyconnector.v1_12_2.net.minecraft.block.Block block, Fluid fluid) {
+        try {
+            return givesWay(block.getDefaultState().getMaterial(), fluid);
+        } catch (RuntimeException | LinkageError e) {
+            org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("getMaterial", block, e, null);
+            return false;
+        }
+    }
+
     /*
      * The source and flowing fluid of a legacy fluid block: the legacy block flows by its own ticks, so the modern fluid never ticks or
-     * spreads, and no modern fluid replaces it (1.12's liquids did not flow into each other's blocks either).
+     * spreads. The game's own liquids take its place where BlockDynamicLiquid.canFlowInto let them ({@link #givesWay}); no other modern fluid does.
      */
     private static final class LegacySource extends BaseFlowingFluid.Source {
         private final Binding binding;
@@ -1096,7 +1115,7 @@ public final class FluidBridge1122 {
 
         @Override
         protected boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, Fluid fluid, Direction direction) {
-            return false;
+            return givesWay(binding.block.legacy(), fluid);
         }
 
         @Override
@@ -1133,7 +1152,7 @@ public final class FluidBridge1122 {
 
         @Override
         protected boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, Fluid fluid, Direction direction) {
-            return false;
+            return givesWay(binding.block.legacy(), fluid);
         }
 
         @Override

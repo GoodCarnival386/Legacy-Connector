@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -200,6 +201,44 @@ class ExplicitLoadsTest {
         assertEquals(List.of(), chunks.tickets);
         assertTrue(starting(() -> of1710(0, 0)), "in 1.7.10 it did");
         assertEquals(List.of("0,0"), chunks.loads);
+    }
+
+    private static final class Stored extends legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk {
+        private Stored() {
+            super(null, 0, 0);
+        }
+
+        @Override
+        public void onChunkLoad() {}
+    }
+
+    /** What a mod's own storage has never reaches the game's save; what it has not is the game's, and the storage is asked once. */
+    @Test
+    void aModsOwnStorageComesFirstIn1710() throws Exception {
+        explored();
+        var world = (legacyconnector.v1_7_10.net.minecraft.world.WorldServer) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
+        var storage = new testmod1710.Machine1710.Storage();
+        storage.chunk = Allocated.of(Stored.class);
+        assertSame(storage.chunk, new legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderServer(world, storage, null).loadChunk(0, 0));
+        assertEquals(List.of("load 0 0"), storage.asked);
+        assertEquals(List.of(), chunks.loads);
+        assertEquals(List.of(), chunks.tickets);
+        storage.chunk = null;
+        var games = new legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderServer(world, storage, null).loadChunk(0, 0);
+        assertFalse(games instanceof legacyconnector.v1_7_10.net.minecraft.world.chunk.EmptyChunk);
+        assertEquals(List.of("load 0 0", "load 0 0"), storage.asked);
+        assertEquals(List.of("0,0"), chunks.loads);
+    }
+
+    @Test
+    void aModsOwnStorageIsTheOnlyOneIn1122() throws Exception {
+        explored();
+        var world = (legacyconnector.v1_12_2.net.minecraft.world.WorldServer) org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level);
+        var storage = new testmod1122.Machine1122.Storage();
+        assertNull(new legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkProviderServer(world, storage, null).loadChunk(0, 0));
+        assertEquals(List.of("load 0 0"), storage.asked);
+        assertEquals(List.of(), chunks.loads);
+        assertEquals(List.of(), chunks.tickets);
     }
 
     private void nothingLoads() {
