@@ -251,11 +251,15 @@ class Jei1122RecipesTest {
             var recipe = org.kylebeep.legacyconnector.v1_12_2.bridge.RecipeViews1122.crafting(manager).stream()
                     .filter(r -> "test:star_torch".equals(String.valueOf(r.getRegistryName()))).findFirst().orElseThrow();
             var crafting = RECIPES.getRecipeCategory("minecraft.crafting");
-            assertEquals(1, RECIPES.getRecipeWrappers(crafting, input(stack(Items.NETHER_STAR))).size());
+            // other tests may have filled 1.12.2's own list, whose beacon takes the star too
+            var wrapper = RECIPES.getRecipeWrapper(recipe, "minecraft.crafting");
+            java.util.function.LongSupplier found = () -> RECIPES.getRecipeWrappers(crafting, input(stack(Items.NETHER_STAR))).stream().filter(w -> w == wrapper).count();
+            assertNotNull(wrapper);
+            assertEquals(1, found.getAsLong());
             RECIPES.removeRecipe(recipe);
-            assertTrue(RECIPES.getRecipeWrappers(crafting, input(stack(Items.NETHER_STAR))).isEmpty());
+            assertEquals(0, found.getAsLong());
             RECIPES.addRecipe(recipe);
-            assertEquals(1, RECIPES.getRecipeWrappers(crafting, input(stack(Items.NETHER_STAR))).size());
+            assertEquals(1, found.getAsLong());
         } finally {
             org.kylebeep.legacyconnector.core.ReloadRecipes.applied(null, null);
         }
