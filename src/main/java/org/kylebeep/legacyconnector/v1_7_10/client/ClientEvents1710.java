@@ -107,8 +107,7 @@ public final class ClientEvents1710 {
         if (!org.kylebeep.legacyconnector.core.LegacyMods.hasFamily("1.7.10") || mc.level == null || mc.isPaused() || mc.getCameraEntity() == null) return;
         var renderer = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().entityRenderer;
         if (renderer == null) return;
-        var eyes = net.minecraft.core.BlockPos.containing(mc.getCameraEntity().getEyePosition());
-        renderer.mcc$tick(mc.level.getLightLevelDependentMagicValue(eyes), mc.options.renderDistance().get(), mc.gameRenderer);
+        renderer.mcc$tick(mc.gameRenderer);
     }
 
     /**

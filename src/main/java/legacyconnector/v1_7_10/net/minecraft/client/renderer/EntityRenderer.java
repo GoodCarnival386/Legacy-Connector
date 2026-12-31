@@ -15,7 +15,6 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
     /** The value a mod gave a renderer of its own. */
     private float mcc$farPlaneDistance;
     public int rendererUpdateCount;
-    public float fogColor1, fogColor2, bossColorModifier, bossColorModifierPrev;
     private final legacyconnector.v1_7_10.net.minecraft.client.gui.MapItemRenderer theMapItemRenderer;
 
     public EntityRenderer() {
@@ -215,18 +214,9 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
         rendererUpdateCount++;
     }
 
-    /**
-     * What {@code updateRenderer} kept for mods that draw rain, snow or fog themselves, each tick: the tick count and how dark a boss makes the sky, which
-     * are the game renderer's, and how bright the fog is at the viewer's eyes, eased, the more alike everywhere the farther the view (16 chunks at most).
-     */
-    public void mcc$tick(float lightAtTheEyes, int renderDistanceChunks, net.minecraft.client.renderer.GameRenderer game) {
-        fogColor2 = fogColor1;
-        float far = Math.min(1.0F, renderDistanceChunks / 16.0F);
-        fogColor1 += (lightAtTheEyes * (1.0F - far) + far - fogColor1) * 0.1F;
-        var renderer = net.minecraft.client.renderer.GameRenderer.class;
-        rendererUpdateCount = org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.getInt(renderer, game, "confusionAnimationTick");
-        if (org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(renderer, game, "darkenWorldAmount") instanceof Float now) bossColorModifier = now;
-        if (org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(renderer, game, "darkenWorldAmountO") instanceof Float before) bossColorModifierPrev = before;
+    /** What {@code updateRenderer} counted up each tick, for mods that draw rain or snow themselves; the fog's and the boss's values are read where a mod asks. */
+    public void mcc$tick(net.minecraft.client.renderer.GameRenderer game) {
+        rendererUpdateCount = org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.getInt(net.minecraft.client.renderer.GameRenderer.class, game, "confusionAnimationTick");
     }
 
     /** The first person hand (private in 1.7.10; mods open it to draw the hand from their RenderHandEvent handler). The render pass only mattered to anaglyph. */
