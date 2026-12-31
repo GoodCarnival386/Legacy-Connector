@@ -126,6 +126,10 @@ public class ChunkProviderServer implements IChunkProvider {
         }
         Chunk loaded = mcc$chunkInView(x, z);
         if (loaded != null) return loaded;
+        if (access() instanceof net.minecraft.server.level.ServerLevel sl) {
+            var read = org.kylebeep.legacyconnector.core.ReadyChunks.told(sl, x, z); // the chunk a late generator works on
+            if (read != null) return Chunk.mcc$of(mcc$world, read);
+        }
         // Mods probe the same unloaded chunks again and again (an explosion that walks a whole radius asks per block), and a mod that writes into a
         // stand-in reads its blocks back: the most recent ones are kept. One nobody wrote to has no block buffer.
         long key = legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos.asLong(x, z);

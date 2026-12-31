@@ -63,6 +63,23 @@ public final class ReadyChunks {
         return holder != null && holder.getLatestChunk() instanceof LevelChunk chunk && chunk.loaded ? chunk : null;
     }
 
+    /**
+     * A finished chunk of the disk whose data the mods have been told of and that is not in the world yet, else null. The old games put a chunk into the world
+     * in the same call that read it. Only for the tick callbacks of old mods ({@link LegacyTickTurns}), whose late generators set to work on it without
+     * asking whether it is loaded; the questions about that still say no. Its block entities are not made yet. One that was saved half finished is none.
+     */
+    public static LevelChunk told(ServerLevel level, int cx, int cz) {
+        if (!LegacyTickTurns.running() || !level.getServer().isSameThread()) return null;
+        var holder = holder(level, cx, cz);
+        return holder != null && holder.getLatestChunk() instanceof net.minecraft.world.level.chunk.ImposterProtoChunk read ? read.getWrapped() : null;
+    }
+
+    /** What a read of blocks and heights finds in a chunk that is not ready: {@link #kept} or {@link #told}, else null. */
+    public static LevelChunk atHand(ServerLevel level, int cx, int cz) {
+        var chunk = kept(level, cx, cz);
+        return chunk != null ? chunk : told(level, cx, cz);
+    }
+
     /** The chunk where the old games had one to read: ready, or {@link #kept}. */
     public static LevelChunk whole(ServerLevel level, int cx, int cz) {
         var chunk = now(level, cx, cz);
