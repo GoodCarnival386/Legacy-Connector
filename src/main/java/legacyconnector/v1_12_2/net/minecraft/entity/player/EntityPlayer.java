@@ -629,15 +629,15 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     public void attackTargetEntityWithCurrentItem(Entity target) {
         // coremod hook site (no-op unless listed): the sweep check of the game's attack (PlayerGame1122Mixin, CoremodSitesGame1122.SWEEPS)
-        if (target != null && target.mcc$entity != null) mcc$player().attack(target.mcc$entity);
+        if (target != null && target.mcc$target() != null) mcc$player().attack(target.mcc$target());
     }
 
     public void onCriticalHit(Entity target) {
-        if (target != null && target.mcc$entity != null) mcc$player().crit(target.mcc$entity);
+        if (target != null && target.mcc$target() != null) mcc$player().crit(target.mcc$target());
     }
 
     public void onEnchantmentCritical(Entity target) {
-        if (target != null && target.mcc$entity != null) mcc$player().magicCrit(target.mcc$entity);
+        if (target != null && target.mcc$target() != null) mcc$player().magicCrit(target.mcc$target());
     }
 
     public void spawnSweepParticles() {
@@ -657,8 +657,8 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult interactOn(Entity entity, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
-        if (entity == null || entity.mcc$entity == null) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
-        var r = mcc$player().interactOn(entity.mcc$entity, mcc$hand(hand));
+        if (entity == null || entity.mcc$target() == null) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
+        var r = mcc$player().interactOn(entity.mcc$target(), mcc$hand(hand));
         return r.consumesAction() ? legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS
                 : r == net.minecraft.world.InteractionResult.FAIL ? legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL
                 : legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
