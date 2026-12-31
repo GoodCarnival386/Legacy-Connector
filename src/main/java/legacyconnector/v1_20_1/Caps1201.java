@@ -197,11 +197,11 @@ public final class Caps1201 {
             boolean game = ofTheGame(net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType()));
             // Forge's containers answered nothing once they were removed, also to a listener that asks again when its handle ends
             if (game && be.isRemoved()) return LazyOptional.empty();
-            return (LazyOptional<T>) handed(be, cap, side, game, () -> c.getCapability(be.getLevel(), be.getBlockPos(), be.getBlockState(), be, context(c, side)));
+            return (LazyOptional<T>) handed(be, cap, side, game && cap.mcc$view == null, () -> c.getCapability(be.getLevel(), be.getBlockPos(), be.getBlockState(), be, context(c, side)));
         } else if (recv instanceof Entity e && cap.mcc$entity != null) {
             EntityCapability c = cap.mcc$entity;
             // (a horse gets another inventory with a chest)
-            boolean game = !(e instanceof net.minecraft.world.entity.animal.horse.AbstractHorse)
+            boolean game = cap.mcc$view == null && !(e instanceof net.minecraft.world.entity.animal.horse.AbstractHorse)
                     && ofTheGame(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()));
             return (LazyOptional<T>) handed(e, cap, side, game, () -> c.getCapability(e, context(c, side)));
         } else if (recv instanceof ItemStack stack && cap.mcc$item != null) {
@@ -223,7 +223,8 @@ public final class Caps1201 {
     /**
      * The handle of a NeoForge capability of an object. Forge's containers handed out the same {@code LazyOptional} until they were removed or their chunk
      * went, and ended it then: a pipe or proxy that keeps a neighbour's handle learns from that alone that the neighbour is gone. An object of the game
-     * ({@code game}) is asked once; one of another mod every time, as its answer may change, and gets the same handle for the same answer. All of them end with
+     * ({@code game}) is asked once; one of another mod, or for a type a library merged into another (the handler is the library's, not the game's), every time,
+     * as its answer may change, and gets the same handle for the same answer. All of them end with
      * {@link #invalidate}, and a block's also when NeoForge is told that its capabilities changed (the other half of a chest came or went).
      */
     static LazyOptional<?> handed(Object object, Object cap, Direction side, boolean game, java.util.function.Supplier<Object> ask) {
