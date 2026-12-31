@@ -7,6 +7,7 @@ import legacyconnector.v1_12_2.mcp.mobius.waila.api.IWailaEntityAccessor;
 import legacyconnector.v1_12_2.mcp.mobius.waila.api.IWailaTooltipRenderer;
 import legacyconnector.v1_12_2.mcp.mobius.waila.api.SpecialChars;
 import legacyconnector.v1_12_2.mcp.mobius.waila.api.event.WailaRenderEvent;
+import legacyconnector.v1_12_2.mcp.mobius.waila.api.event.WailaTooltipEvent;
 import legacyconnector.v1_12_2.mcp.mobius.waila.api.impl.ConfigHandler;
 import legacyconnector.v1_12_2.mcp.mobius.waila.api.impl.ModuleRegistrar;
 import legacyconnector.v1_12_2.mcp.mobius.waila.api.impl.TipList;
@@ -200,6 +201,21 @@ final class LegacyJade1122 {
         }
     }
 
+    /** The providers' lines as one list, as the listeners of Waila's tooltip event leave it. */
+    static List<String> told(List<String> head, List<String> body, List<String> tail, IWailaCommonAccessor accessor) {
+        List<String> all = head instanceof TipList ? head : new TipList<>();
+        if (all != head) all.addAll(head);
+        all.addAll(body);
+        all.addAll(tail);
+        var event = new WailaTooltipEvent(all, accessor);
+        try {
+            legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        } catch (RuntimeException | LinkageError e) {
+            // a broken listener: the lines stay as it left them
+        }
+        return event.getCurrentTip();
+    }
+
     private static boolean matches(Class<?> target, Object block, Object te) {
         return target != null && (target.isInstance(block) || target.isInstance(te));
     }
@@ -262,7 +278,6 @@ final class LegacyJade1122 {
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             ModuleRegistrar reg = ModuleRegistrar.instance();
-            if (reg.isEmpty()) return;
             Block block = StatesBridge1122.legacyBlock(accessor.getBlockState());
             TileEntity te = accessor.getBlockEntity() instanceof Legacy1122BlockEntity be ? be.legacy() : null;
             if (block == null && te == null) return;
@@ -278,9 +293,7 @@ final class LegacyJade1122 {
                 for (var r : reg.body) if (matches(r.target(), block, te)) body = nonNull(r.provider().getWailaBody(stack, body, legacy, reg), body);
                 List<String> tail = new TipList<>();
                 for (var r : reg.tail) if (matches(r.target(), block, te)) tail = nonNull(r.provider().getWailaTail(stack, tail, legacy, reg), tail);
-                addLines(tooltip, head, name);
-                addLines(tooltip, body, null);
-                addLines(tooltip, tail, null);
+                addLines(tooltip, told(head, body, tail, legacy), name);
             } catch (RuntimeException | LinkageError e) {
                 // a broken legacy provider must not break Jade
             }
@@ -296,7 +309,6 @@ final class LegacyJade1122 {
         @Override
         public void appendTooltip(ITooltip tooltip, EntityAccessor accessor, IPluginConfig config) {
             ModuleRegistrar reg = ModuleRegistrar.instance();
-            if (reg.entityHead.isEmpty() && reg.entityBody.isEmpty() && reg.entityTail.isEmpty()) return;
             Entity entity = EntityBridge1122.wrap(accessor.getEntity());
             if (entity == null) return;
             EntityAccessorView legacy = new EntityAccessorView(accessor, entity);
@@ -310,9 +322,7 @@ final class LegacyJade1122 {
                 for (var r : reg.entityBody) if (r.target().isInstance(entity)) body = nonNull(r.provider().getWailaBody(entity, body, legacy, reg), body);
                 List<String> tail = new TipList<>();
                 for (var r : reg.entityTail) if (r.target().isInstance(entity)) tail = nonNull(r.provider().getWailaTail(entity, tail, legacy, reg), tail);
-                addLines(tooltip, head, name);
-                addLines(tooltip, body, null);
-                addLines(tooltip, tail, null);
+                addLines(tooltip, told(head, body, tail, legacy), name);
             } catch (RuntimeException | LinkageError e) {
                 // a broken legacy provider must not break Jade
             }
