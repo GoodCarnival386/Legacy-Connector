@@ -199,6 +199,24 @@ class ThingsInLiquid1710Test {
         moves(0.1, -0.2 * 0.95 + 0.04 * (0.6 * 2 - 1) + 0.04, 0.3, at(level, 70.85, new net.minecraft.world.entity.vehicle.Boat(EntityType.BOAT, level)));
     }
 
+    /** Beside a wall the current goes down: Entity.onEntityUpdate takes it up before EntityBoat.onUpdate halves the fall, and once a tick. */
+    @Test
+    void theCurrentPushesABoatBeforeTheWaterLifts() throws ReflectiveOperationException {
+        var down = hosted(new Pool("thingsdown", Material.water) {
+            @Override
+            public void velocityToAddToEntity(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z,
+                    legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, legacyconnector.v1_7_10.net.minecraft.util.Vec3 vec) {
+                vec.yCoord -= 6;
+            }
+        });
+        var level = level(down);
+        double y = (-0.2 * 0.95 - 0.014) / 2 + 0.007 + 0.04;
+        var boat = at(level, 70.3, new net.minecraft.world.entity.vehicle.Boat(EntityType.BOAT, level));
+        moves(0.1, y, 0.3, boat);
+        assertTrue(org.kylebeep.legacyconnector.v1_7_10.bridge.MaterialWater1710.depth(boat, true) > 0);
+        moves(0.1, y, 0.3, boat);
+    }
+
     private static <E extends net.minecraft.world.entity.LivingEntity> E unhurt(E entity) {
         entity.setInvulnerable(true);
         return entity;
