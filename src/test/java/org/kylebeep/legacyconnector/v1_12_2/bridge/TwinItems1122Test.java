@@ -48,9 +48,10 @@ class TwinItems1122Test {
     void eachIsItself(boolean blockFirst) {
         var id = ResourceLocation.fromNamespaceAndPath("twinitems1122", blockFirst ? "block" : "item");
         name = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(id.toString());
-        var modernBlock = Registry.register(BuiltInRegistries.BLOCK, id, new net.minecraft.world.level.block.Block(BlockBehaviour.Properties.of()));
+        Registry.register(BuiltInRegistries.BLOCK, id, new net.minecraft.world.level.block.Block(BlockBehaviour.Properties.of()));
         var modern = Registry.register(BuiltInRegistries.ITEM, id, new net.minecraft.world.item.Item(new net.minecraft.world.item.Item.Properties()));
-        Block block = Vanilla1122.blockForModern(modernBlock);
+        Block block = Block.getBlockFromName(id.toString());
+        assertNotNull(block);
         if (blockFirst) assertSame(Items.AIR, Item.getItemFromBlock(block));
         Item item = Stacks1122.fromModern(new net.minecraft.world.item.ItemStack(modern)).getItem();
         assertSame(Items.AIR, Item.getItemFromBlock(block));
