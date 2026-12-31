@@ -5,6 +5,7 @@ import legacyconnector.v1_12_2.net.minecraft.client.model.ModelPlayer;
 import legacyconnector.v1_12_2.net.minecraft.client.model.ModelRenderer;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderManager;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderPlayer;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerArmorBase;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -42,6 +43,8 @@ public class LegacyPlayerLayer1122 extends RenderLayer<AbstractClientPlayer, Pla
         LegacyEntityRenderer1122.updateView(RenderManager.mcc$instance(), partialTicks);
         pose(renderer.getMainModel(), getParentModel(), player);
         RenderContext.beginWorld(pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        var outer = LayerArmorBase.mcc$armoredByTheGame;
+        LayerArmorBase.mcc$armoredByTheGame = legacy;
         try {
             for (LayerRenderer<legacyconnector.v1_12_2.net.minecraft.client.entity.AbstractClientPlayer> layer : layers) {
                 boolean bright = false;
@@ -56,6 +59,7 @@ public class LegacyPlayerLayer1122 extends RenderLayer<AbstractClientPlayer, Pla
                 }
             }
         } finally {
+            LayerArmorBase.mcc$armoredByTheGame = outer;
             legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.mcc$reset();
             RenderContext.resetState();
             RenderContext.end();
