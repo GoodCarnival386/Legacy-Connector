@@ -207,4 +207,25 @@ class DefaultCarvers1165Test {
         Carved carved = carve(biome, seed, new ChunkPos(x, z), rock);
         assertEquals(List.of(caveAir, lava, hash), List.of(carved.caveAir(), carved.lava(), carved.hash()), rock + " " + seed + " " + x + "," + z);
     }
+
+    /** 1.17.1's prototype carvers keep their own settings and have no game id, so a biome gets them as data of its own. */
+    @Test
+    void prototypeCarversAreNotTheGamesOwn() {
+        CaveCarverConfiguration cave = (CaveCarverConfiguration) VanillaCarvers1165.field("PROTOTYPE_CAVE").config();
+        assertEquals(0.33333334F, cave.probability);
+        assertEquals(0.7F, cave.horizontalRadiusMultiplier.getMinValue());
+        assertEquals(1.3F, cave.verticalRadiusMultiplier.getMaxValue());
+        assertEquals(VerticalAnchor.aboveBottom(8), cave.lavaLevel);
+        var canyon = (net.minecraft.world.level.levelgen.carver.CanyonCarverConfiguration) VanillaCarvers1165.field("PROTOTYPE_CANYON").config();
+        assertEquals(0.02F, canyon.probability);
+        assertEquals(3, canyon.shape.widthSmoothness);
+        var crevice = (net.minecraft.world.level.levelgen.carver.CanyonCarverConfiguration) VanillaCarvers1165.field("PROTOTYPE_CREVICE").config();
+        assertEquals(0.00125F, crevice.probability);
+        assertEquals(6, crevice.shape.widthSmoothness);
+        assertEquals(5.0F, crevice.shape.verticalRadiusCenterFactor);
+        for (String name : List.of("PROTOTYPE_CAVE", "PROTOTYPE_CANYON", "PROTOTYPE_CREVICE")) {
+            org.junit.jupiter.api.Assertions.assertNull(VanillaCarvers1165.keyOf(VanillaCarvers1165.field(name)), name);
+        }
+        assertEquals("cave", VanillaCarvers1165.keyOf(VanillaCarvers1165.field("CAVE")).location().getPath());
+    }
 }

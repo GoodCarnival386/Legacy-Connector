@@ -54,6 +54,7 @@
   ],
   "client": [
     "BakedLightOwnMixin",
+    "CreateWorldFrom1182Mixin",
     "FallingDustColor1122Mixin",
     "FramedItem1710Mixin",
     "FramedLegacyMapMixin",
