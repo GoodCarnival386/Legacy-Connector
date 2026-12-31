@@ -81,6 +81,15 @@ public final class BlockBridge1122 {
         if (answers) p.noCollission();
     }
 
+    /**
+     * A shape that is asked for each time. The game keeps no shape of such a block and then takes it for not solid (water washes it away, height maps
+     * leave it out), so a solid material says it, as in 1.12.2.
+     */
+    static void dynamicShape(BlockBehaviour.Properties p, Material m) {
+        p.dynamicShape();
+        if (m != null && m.blocksMovement()) p.forceSolidOn();
+    }
+
     /** The colour of the block's default state on maps; the host asks the block for each state in the world. */
     static net.minecraft.world.level.material.MapColor mapColor(Block block, Material m) {
         legacyconnector.v1_12_2.net.minecraft.block.material.MapColor color = null;
@@ -154,19 +163,20 @@ public final class BlockBridge1122 {
         // plants a little off the middle of their place: the modern offset is 1.12's to the digit
         var offset = block.getOffsetType();
         if (offset != null && offset != Block.EnumOffsetType.NONE) {
-            p.offsetType(offset == Block.EnumOffsetType.XYZ ? BlockBehaviour.OffsetType.XYZ : BlockBehaviour.OffsetType.XZ).dynamicShape();
+            p.offsetType(offset == Block.EnumOffsetType.XYZ ? BlockBehaviour.OffsetType.XYZ : BlockBehaviour.OffsetType.XZ);
+            dynamicShape(p, m);
         }
         // a mod's own answer may change after this (a config, a resource pack): 1.12.2 asked at every position, and the shim's getOffset does
         // (the game refuses a block that has an offset and a collision box when its shape is not dynamic, whatever the answer is now)
         if (Legacy1122Block.overrides(block, "getOffsetType")) {
             p.offsetFunction = (state, getter, pos) -> ownOffset(block, state, getter, pos);
-            p.dynamicShape();
+            dynamicShape(p, m);
         }
         if (Legacy1122Block.overrides(block, "getOffset", legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class,
                 legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class)) {
             // a place of its own: the renderer asked the block for it at every position
             p.offsetFunction = (state, getter, pos) -> ownOffset(block, state, getter, pos);
-            p.dynamicShape();
+            dynamicShape(p, m);
         }
         boolean entity = hasTileEntity(block);
         // a fluid block (Forge's BlockFluidBase or a mod's BlockLiquid): a liquid the modern fluid of its Forge fluid is bound to later (FluidBridge1122)

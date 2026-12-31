@@ -118,6 +118,8 @@ class AskedEachTime1122Test {
         assertEquals(0.0, moved.y);
         shifty.type = Block.EnumOffsetType.NONE;
         assertEquals(Vec3.ZERO, state.getOffset(level, AT));
+        state.initCache();
+        assertFalse(state.blocksMotion(), "a plant is no obstacle to water");
     }
 
     /**
@@ -141,6 +143,7 @@ class AskedEachTime1122Test {
         state.initCache();
         assertNotEquals(Vec3.ZERO, state.getOffset(level, AT));
         assertFalse(state.getCollisionShape(level, AT).isEmpty());
+        for (var each : state.getBlock().getStateDefinition().getPossibleStates()) assertTrue(each.blocksMotion(), "water does not wash a solid block away");
     }
 
     private static Spell spell(String name) {
