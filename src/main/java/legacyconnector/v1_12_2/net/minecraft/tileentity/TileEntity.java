@@ -210,7 +210,9 @@ public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraf
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/TileEntities").warn("Could not create the tile entity {}: {}", compound.getString("id"), e.toString());
     }
 
-    /** What a client gets with the chunk: the name, the place and what others attached, not the tile entity's own data. One that wants to send that overrides this. */
+    /**
+     * What a client gets with the chunk: id, place and what others (Forge) keep with the tile entity, not its own data. One that shows more overrides this.
+     */
     public NBTTagCompound getUpdateTag() {
         return writeInternal(new NBTTagCompound());
     }
@@ -219,7 +221,7 @@ public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraf
         readFromNBT(tag);
     }
 
-    /** The packet that tells clients about this tile entity when it changes; none by default (the update tag is sent). */
+    /** The packet that tells clients about this tile entity when its block is updated; null, the default, sends nothing. */
     public legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity getUpdatePacket() {
         return null;
     }
