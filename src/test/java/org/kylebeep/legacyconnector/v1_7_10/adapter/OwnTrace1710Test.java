@@ -1,0 +1,172 @@
+package org.kylebeep.legacyconnector.v1_7_10.adapter;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+import java.util.HashMap;
+import java.util.Map;
+import legacyconnector.v1_7_10.net.minecraft.block.Block;
+import legacyconnector.v1_7_10.net.minecraft.block.material.Material;
+import legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB;
+import legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition;
+import legacyconnector.v1_7_10.net.minecraft.util.Vec3;
+import legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess;
+import legacyconnector.v1_7_10.net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.Allocated;
+import org.kylebeep.legacyconnector.BlocksLevel;
+import org.kylebeep.legacyconnector.GameForTests;
+
+/**
+ * 1.7.10's {@code World.func_147447_a} walked the line cell by cell and asked each block for its {@code collisionRayTrace} (whose default sets the bounds for
+ * the position first): null went on to the next cell, the first answer was the result, as the block made it. The numbers are worked out from that.
+ */
+class OwnTrace1710Test {
+    /** Two posts at the west and the east side of the cell with nothing between them. */
+    static class Posts extends Block {
+        MovingObjectPosition last;
+        boolean box = true;
+
+        Posts() {
+            super(Material.rock);
+        }
+
+        @Override
+        public MovingObjectPosition collisionRayTrace(World world, int x, int y, int z, Vec3 start, Vec3 end) {
+            MovingObjectPosition best = null;
+            for (int i = 0; i < 2; i++) {
+                setBlockBounds(i * 0.75F, 0, 0, i * 0.75F + 0.25F, 1, 1);
+                MovingObjectPosition hit = super.collisionRayTrace(world, x, y, z, start, end);
+                if (hit == null) continue;
+                hit.subHit = i;
+                best = hit;
+                break;
+            }
+            return last = best;
+        }
+
+        @Override
+        public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
+            return box ? AxisAlignedBB.getBoundingBox(x, y, z, x + 1, y + 1, z + 1) : null;
+        }
+    }
+
+    /** A plate a quarter high that is a full block when it stands on another one. */
+    static class Plate extends Block {
+        Plate() {
+            super(Material.rock);
+        }
+
+        @Override
+        public void setBlockBoundsBasedOnState(IBlockAccess world, int x, int y, int z) {
+            setBlockBounds(0, 0, 0, 1, world.getBlock(x, y - 1, z) == this ? 1 : 0.25F, 1);
+        }
+    }
+
+    private static final int Y = 70;
+    private static Posts posts;
+    private static Plate plate;
+    private static Block wall;
+
+    @BeforeAll
+    static void boot() {
+        GameForTests.boot();
+        if (net.minecraft.core.registries.BuiltInRegistries.BLOCK instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
+        posts = hosted(new Posts());
+        plate = hosted(new Plate());
+        wall = hosted(new Block(Material.rock) {});
+    }
+
+    private static <B extends Block> B hosted(B block) {
+        block.mcc$modern = LegacyBlockAdapter.create(block).block();
+        return block;
+    }
+
+    private static BlockState state(Block block) {
+        return ((net.minecraft.world.level.block.Block) block.mcc$modern).defaultBlockState();
+    }
+
+    /** {@code block} at z 5 and a wall behind it at z 7. */
+    private static BlocksLevel level(Block block) throws ReflectiveOperationException {
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        blocks.put(new BlockPos(3, Y, 5), state(block));
+        blocks.put(new BlockPos(3, Y, 7), state(wall));
+        return BlocksLevel.of(blocks).withServer();
+    }
+
+    private static MovingObjectPosition south(BlocksLevel level, double x, double y, boolean onlyBoxes) {
+        return World.mcc$wrap(level).rayTraceBlocks(Vec3.createVectorHelper(3 + x, Y + y, 2.5), Vec3.createVectorHelper(3 + x, Y + y, 9.5), false, onlyBoxes, false);
+    }
+
+    @Test
+    void theBlocksOwnHitIsTheResult() throws ReflectiveOperationException {
+        var hit = south(level(posts), 0.9, 0.5, false);
+        assertNotNull(hit);
+        assertSame(posts.last, hit, "as the block made it");
+        assertEquals(1, hit.subHit);
+        assertEquals(5, hit.blockZ);
+        assertEquals(2, hit.sideHit);
+        assertEquals(5.0, hit.hitVec.zCoord, 1e-9);
+    }
+
+    @Test
+    void theLineGoesOnWhereTheBlockAnswersNull() throws ReflectiveOperationException {
+        var hit = south(level(posts), 0.5, 0.5, false);
+        assertNotNull(hit);
+        assertEquals(7, hit.blockZ);
+        assertEquals(7.0, hit.hitVec.zCoord, 1e-6);
+    }
+
+    @Test
+    void aBlockWithoutACollisionBoxIsLeftOutWhenAsked() throws ReflectiveOperationException {
+        var level = level(posts);
+        posts.box = false;
+        try {
+            assertEquals(7, south(level, 0.9, 0.5, true).blockZ);
+            assertEquals(5, south(level, 0.9, 0.5, false).blockZ);
+        } finally {
+            posts.box = true;
+        }
+        assertEquals(1, south(level, 0.9, 0.5, true).subHit);
+    }
+
+    @Test
+    void theBoundsAreTheOnesSetForThePosition() throws ReflectiveOperationException {
+        assertEquals(7, south(level(plate), 0.5, 0.5, false).blockZ, "over the plate");
+        assertEquals(5, south(level(plate), 0.5, 0.2, false).blockZ, "against its side");
+        var down = World.mcc$wrap(level(plate)).rayTraceBlocks(Vec3.createVectorHelper(3.5, Y + 2, 5.5), Vec3.createVectorHelper(3.5, Y - 1, 5.5));
+        assertEquals(Y + 0.25, down.hitVec.yCoord, 1e-6);
+        var stacked = BlocksLevel.of(Map.of(new BlockPos(3, Y, 5), state(plate), new BlockPos(3, Y - 1, 5), state(plate))).withServer();
+        assertEquals(5, south(stacked, 0.5, 0.5, false).blockZ, "a full block on another plate");
+    }
+
+    @Test
+    void nothingOnTheLineIsNull() throws ReflectiveOperationException {
+        assertNull(south(BlocksLevel.of(Map.of(new BlockPos(3, Y, 5), state(posts))).withServer(), 0.5, 0.5, false));
+    }
+
+    private static HitResult shot(BlocksLevel level, double x) throws ReflectiveOperationException {
+        var arrow = Allocated.of(net.minecraft.world.entity.projectile.Arrow.class);
+        var from = new net.minecraft.world.phys.Vec3(3 + x, Y + 0.5, 3.5);
+        var step = new net.minecraft.world.phys.Vec3(0, 0, 3);
+        Allocated.set(arrow, net.minecraft.world.entity.Entity.class, "position", from);
+        Allocated.set(arrow, net.minecraft.world.entity.Entity.class, "deltaMovement", step);
+        return level.clip(new ClipContext(from, from.add(step), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                new EntityCollisionContext(false, 0, ItemStack.EMPTY, f -> false, arrow) {}));
+    }
+
+    @Test
+    void anArrowFliesBetweenThePosts() throws ReflectiveOperationException {
+        assertEquals(HitResult.Type.MISS, shot(level(posts), 0.5).getType());
+        assertEquals(5.0, shot(level(posts), 0.9).getLocation().z, 1e-6);
+    }
+}

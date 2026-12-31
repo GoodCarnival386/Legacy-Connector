@@ -35,11 +35,6 @@ public interface Legacy1122Block extends Legacy1122BlockHostBase, net.minecraft.
         return Legacy1122BlockCore.overrides(obj, name, params);
     }
 
-    /** Whether the block's class answers {@code collisionRayTrace} itself (the hit then carries what the mod's ray tracer found: sub-hit indices, cuboids). */
-    static boolean mcc$tracesOwnRays(Block block) {
-        return Legacy1122BlockCore.mcc$tracesOwnRays(block);
-    }
-
     /** Whether the block answers its boxes by position: the game's cached shape, made without a world, does not tell their height then. */
     @Override
     default boolean mayCollideBeyondCell() {
