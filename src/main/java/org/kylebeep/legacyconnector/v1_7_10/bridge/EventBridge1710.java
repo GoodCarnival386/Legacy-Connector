@@ -735,6 +735,7 @@ public final class EventBridge1710 {
             if (legacy.getResult() == Event.Result.ALLOW) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.SUCCEED);
             else if (legacy.getResult() == Event.Result.DENY) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.FAIL);
         });
+        gameBus.addListener(org.kylebeep.legacyconnector.v1_7_10.entity.SpecialSpawns1710::announce);
         gameBus.addListener((net.neoforged.neoforge.event.entity.living.SpawnClusterSizeEvent e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.living.LivingPackSizeEvent.class)) return;
             if (!(EntityBridge.wrap(e.getEntity()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving mob)) return;
