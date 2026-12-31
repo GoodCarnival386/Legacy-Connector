@@ -5,6 +5,7 @@ import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.command.CommandBase;
 import legacyconnector.v1_12_2.net.minecraft.command.CommandException;
+import legacyconnector.v1_12_2.net.minecraft.command.CommandResultStats;
 import legacyconnector.v1_12_2.net.minecraft.command.ICommandSender;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
@@ -50,9 +51,30 @@ public final class OldCommands1122 {
         Vec3 at = exact != null && (exact.x != 0 || exact.y != 0 || exact.z != 0) || block == null ? exact == null ? Vec3.ZERO : new Vec3(exact.x, exact.y, exact.z)
                 : new Vec3(block.getX() == 0 ? 0 : block.getX() + 0.5D, block.getY(), block.getZ() == 0 ? 0 : block.getZ() + 0.5D);
         String translated = translate("/" + line), name = translated.split(" ", 2)[0];
-        return NativeCommands.run(NativeCommands.source(server, level, at, entity == null ? null : entity.mcc$modern(),
-                NativeCommands.permission(p -> p <= atLeast || sender.canUseCommand(p, name)), sender.getName(), sender.sendCommandFeedback(),
-                message -> sender.sendMessage(Texts1122.legacy(message))), translated);
+        var answers = new OldAnswers1122(line);
+        var source = NativeCommands.source(server, level, at, entity == null ? null : entity.mcc$modern(),
+                NativeCommands.permission(p -> p <= atLeast || sender.canUseCommand(p, name)), sender.getName(), told(sender, server), sender.sendCommandFeedback(),
+                message -> {
+                    var old = answers.old(message);
+                    if (old != null) sender.sendMessage(old);
+                });
+        var command = server.getCommands().getDispatcher().getRoot().getChild(name);
+        String refused = command == null ? "commands.generic.notFound" : command.canUse(source) ? null : "commands.generic.permission";
+        CommandResultStats.Type counted = refused == null ? OldAnswers1122.counted(line) : null;
+        if (counted != null) sender.setCommandStat(counted, 0);
+        int done = 0;
+        if (refused != null) sender.sendMessage(OldAnswers1122.failure(refused));
+        else done = NativeCommands.run(source, translated, result -> {
+            if (counted != null) sender.setCommandStat(counted, result);
+        });
+        if (atLeast == 0) sender.setCommandStat(CommandResultStats.Type.SUCCESS_COUNT, done); // the command handler's, not the command's own
+        return done;
+    }
+
+    /** Whether the sender hears of a success: the game rule says so, or the command block; {@code sendCommandFeedback} of the sender is about the operators only. */
+    private static boolean told(ICommandSender sender, net.minecraft.server.MinecraftServer server) {
+        return sender instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.CommandBlockBaseLogic block ? block.shouldTrackOutput()
+                : server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_SENDCOMMANDFEEDBACK);
     }
 
     public static String translate(String line) {
