@@ -287,8 +287,10 @@ A mod of 1.7.10 or 1.12.2 that puts its own `WorldProvider` in the Nether's plac
 land, with the biomes of the provider's chunk manager. A provider without one leaves the game's land and its biomes. The dimension keeps the game's
 type (portals, the scale of 8, height 0 to 255), and nothing of the mod is written into the world's settings.
 
-In a world that already has a Nether, chunks that exist stay as they are and new ones come from the mod's generator, so there is a hard border
-between the two (no blending: the old generators know none), also inside a half explored area. The same border appears where the game's generator goes on after the mod was
+The new land is the mod's alone, as in the original: no bastions, ancient debris, modern Nether biomes or structures of other mods are in it, and mobs come from
+the mod's list. `/locate` finds a modern fortress in such a Nether no more, also one that stands in older chunks. In a world that already has a Nether, the
+chunks that exist keep their blocks, biomes, mobs and fortresses (what the provider decides for the whole dimension, such as fog, is the mod's there too) and
+new ones come from the mod's generator, so there is a hard border between the two (no blending: the old generators know none), also inside a half explored area. The same border appears where the game's generator goes on after the mod was
 removed or `dimensions.replacedNether` was set to `false`. That setting keeps the game's Nether and its provider. Without such a mod nothing changes. Not
 seen in a game client yet.
 

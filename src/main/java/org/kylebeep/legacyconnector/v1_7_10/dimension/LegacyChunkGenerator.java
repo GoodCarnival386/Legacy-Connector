@@ -200,6 +200,7 @@ public class LegacyChunkGenerator extends ChunkGenerator
 
     @Override
     public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState random, StructureManager structures, ChunkAccess chunk) {
+        org.kylebeep.legacyconnector.core.worldgen.OwnLand.made(chunk, dimension);
         return CompletableFuture.supplyAsync(() -> fill(chunk, false), Util.backgroundExecutor());
     }
 
@@ -712,6 +713,8 @@ public class LegacyChunkGenerator extends ChunkGenerator
     public net.minecraft.world.level.chunk.ChunkGeneratorStructureState createState(net.minecraft.core.HolderLookup<net.minecraft.world.level.levelgen.structure.StructureSet> lookup,
             RandomState random, long seed) {
         if (!worldType.isEmpty() || dimension == 0) return super.createState(lookup, random, seed);
+        // the Nether of a mod's provider: its generator builds the fortresses, a modern one would be planned here and never built
+        if (dimension == -1) return net.minecraft.world.level.chunk.ChunkGeneratorStructureState.createForFlat(random, seed, biomeSource, java.util.stream.Stream.empty());
         return net.minecraft.world.level.chunk.ChunkGeneratorStructureState.createForFlat(random, seed, biomeSource, lookup.listElements()
                 .filter(set -> !(set.value().placement() instanceof net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement))
                 .map(set -> (net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.StructureSet>) set));

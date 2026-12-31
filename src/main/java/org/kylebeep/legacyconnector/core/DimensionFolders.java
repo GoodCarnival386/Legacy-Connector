@@ -37,7 +37,7 @@ public final class DimensionFolders {
     public static void cleanDirectory(File dir) throws IOException {
         var server = ServerLifecycleHooks.getCurrentServer();
         File chunks = SaveFolders.storageOfPart(dir);
-        var key = server == null ? null : dimensionOf(server, chunks);
+        var key = server == null ? null : dimensionOf(server, chunks, dir);
         if (key == null) {
             FileUtils.cleanDirectory(dir);
             return;
@@ -50,7 +50,7 @@ public final class DimensionFolders {
     public static void deleteDirectory(File dir) throws IOException {
         var server = ServerLifecycleHooks.getCurrentServer();
         File chunks = SaveFolders.storageOfPart(dir);
-        var key = server == null ? null : dimensionOf(server, chunks);
+        var key = server == null ? null : dimensionOf(server, chunks, dir);
         if (key != null) discard(server, key, chunks);
         if (key == null || !chunks.equals(dir) && dir.isDirectory()) FileUtils.deleteDirectory(dir);
     }
@@ -58,7 +58,7 @@ public final class DimensionFolders {
     public static void forceDelete(File file) throws IOException {
         var server = ServerLifecycleHooks.getCurrentServer();
         File chunks = SaveFolders.storageOfPart(file);
-        var key = server == null ? null : dimensionOf(server, chunks);
+        var key = server == null ? null : dimensionOf(server, chunks, file);
         if (key != null) discard(server, key, chunks);
         if (key == null || !chunks.equals(file) && file.exists()) FileUtils.forceDelete(file);
     }
@@ -66,7 +66,7 @@ public final class DimensionFolders {
     public static boolean deleteQuietly(File file) {
         var server = ServerLifecycleHooks.getCurrentServer();
         File chunks = SaveFolders.storageOfPart(file);
-        var key = server == null || file == null ? null : dimensionOf(server, chunks);
+        var key = server == null || file == null ? null : dimensionOf(server, chunks, file);
         if (key == null) return FileUtils.deleteQuietly(file);
         try {
             discard(server, key, chunks);
@@ -79,9 +79,10 @@ public final class DimensionFolders {
 
     /**
      * The dimension whose folder, or whose folder of chunks, entities or points of interest, {@code dir} is; null for any other place, also for
-     * the dimensions that never unload: a mod deletes those as it did before.
+     * the dimensions that never unload: a mod deletes those as it did before. {@code asked}: the folder the mod named. A closed dimension is in no list of
+     * the server's; it is known by the mark in its old folder.
      */
-    private static ResourceKey<Level> dimensionOf(MinecraftServer server, File dir) {
+    private static ResourceKey<Level> dimensionOf(MinecraftServer server, File dir, File asked) {
         if (!dir.isDirectory()) return null;
         Path root = server.getWorldPath(LevelResource.ROOT);
         Set<ResourceKey<Level>> keys = new java.util.LinkedHashSet<>(java.util.List.of(Level.END, Level.NETHER)); // these also while they are closed
@@ -89,7 +90,8 @@ public final class DimensionFolders {
         for (var key : keys) {
             if (key != Level.OVERWORLD && names(DimensionType.getStorageFolder(key, root), dir)) return key;
         }
-        return null;
+        var marked = dir.equals(asked) ? null : SaveFolders.markedPart(asked);
+        return marked == null || server.forgeGetWorldMap().containsKey(marked) ? null : marked;
     }
 
     static boolean names(Path folder, File dir) {

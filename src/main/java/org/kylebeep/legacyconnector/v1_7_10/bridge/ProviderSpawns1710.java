@@ -40,6 +40,8 @@ public final class ProviderSpawns1710 {
     public static void onPotentialSpawns(LevelEvent.PotentialSpawns e) {
         if (!(e.getLevel() instanceof ServerLevel level) || !level.getServer().isSameThread()) return;
         if (!(level.getChunkSource().getGenerator() instanceof LegacyChunkGenerator generator) || !generator.mcc$worldType().isEmpty()) return;
+        // the game's land in a Nether a mod replaced keeps its mobs, those of its fortresses too
+        if (org.kylebeep.legacyconnector.core.worldgen.OwnLand.isTheGames(level, e.getPos())) return;
         IChunkProvider provider = generator.mcc$provider();
         if (provider == null) return;
         MobCategory category = e.getMobCategory();

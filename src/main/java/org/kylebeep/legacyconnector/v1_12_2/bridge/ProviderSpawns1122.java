@@ -54,11 +54,11 @@ public final class ProviderSpawns1122 {
         return info != null ? info.type() : VanillaEntities1122.mcc$modernTypeOf(cls);
     }
 
-    private static void ofTheGenerator(LevelEvent.PotentialSpawns e) {
+    static void ofTheGenerator(LevelEvent.PotentialSpawns e) {
         if (!(e.getLevel() instanceof ServerLevel level) || !level.getServer().isSameThread()) return;
         LegacyChunkGenerator1122 host = LegacyChunkGenerator1122.of(level);
         IChunkGenerator generator = host == null ? null : host.legacyGenerator();
-        if (generator == null) return;
+        if (generator == null || org.kylebeep.legacyconnector.core.worldgen.OwnLand.isTheGames(level, e.getPos())) return; // the game's land in a Nether a mod replaced
         BlockPos pos = BlockPos.mcc$of(e.getPos());
         List<MobSpawnSettings.SpawnerData> own = null;
         try {
