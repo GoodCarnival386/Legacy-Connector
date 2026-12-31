@@ -44,6 +44,12 @@ public final class CoremodHookDiscovery {
     public static final String RETURNS_ON_FALSE = "ifne_return";
 
     /**
+     * {@link Hook#combineOp()} prefix of a hook that answers true or false in a method that does too, and after which the transformer returned: what
+     * follows is {@code itself} (the hook's answer is the method's), or {@code <answer>:<constant>} (on that answer the method returns 0 or 1).
+     */
+    public static final String ANSWERS = "answers:";
+
+    /**
      * {@link Hook#combineOp()} prefix of an instance hook: the transformer added a static call that returns an object of the mod's own class (a
      * singleton getter, {@code Handler.get()}) and then called a method on it; the hook is that method, and the rest of the op names the getter
      * ({@code instance:<owner>.<name><desc>}), which the place calls for the receiver every time.
@@ -75,6 +81,13 @@ public final class CoremodHookDiscovery {
             String next = added.get(at + 1);
             // a head hook that jumps over the return when it answers true: the method returns when it answers false
             if (next.equals("ifne") && at + 2 < added.size() && added.get(at + 2).endsWith("return") && desc.endsWith(")Z")) return RETURNS_ON_FALSE;
+            if (desc.endsWith(")Z") && site.contains(")Z#")) {
+                if (next.equals("ireturn")) return ANSWERS + "itself";
+                if ((next.equals("ifeq") || next.equals("ifne")) && at + 3 < added.size() && added.get(at + 3).equals("ireturn")
+                        && (added.get(at + 2).equals("iconst_0") || added.get(at + 2).equals("iconst_1"))) {
+                    return ANSWERS + next.equals("ifeq") + ":" + added.get(at + 2).substring("iconst_".length());
+                }
+            }
             if (!removed.isEmpty()) return "";
             if (!next.matches("[ifd](mul|div|add|sub)|iand|ior|ixor")) return "";
             // Only record the simple proven shape: DUP, reference-argument loads, hook, operation. Other stack edits are not inferred.
@@ -147,7 +160,7 @@ public final class CoremodHookDiscovery {
             Map<String, Integer> seenRaw = new HashMap<>();
             List<String> was = text(old);
             String method = before.name + "." + m.name + m.desc + "#";
-            List<Run> all = runs(was, text(m));
+            List<Run> all = whole(runs(was, text(m)));
             for (int k = 0; k < all.size(); k++) {
                 Run found = all.get(k);
                 Run run = canonical(found, was);
@@ -230,6 +243,27 @@ public final class CoremodHookDiscovery {
         int k = 0;
         for (int i = 0; i < list.size(); i++) if (list.get(i).equals(insn) && ++k == nth) return i;
         return -1;
+    }
+
+    /**
+     * A jump over {@code return true} (or false) that the diff cut in two, because the method goes on with the same constant after the insertion and the diff
+     * kept the inserted one: the two edits joined again, so what the method returns on the hook's answer stays with the hook. The place is the same.
+     */
+    static List<Run> whole(List<Run> runs) {
+        List<Run> out = new ArrayList<>(runs);
+        for (int k = 0; k + 1 < out.size(); k++) {
+            Run a = out.get(k), b = out.get(k + 1);
+            if (!a.removed().isEmpty() || !b.removed().isEmpty() || a.added().isEmpty() || b.added().isEmpty() || b.index() != a.index() + 1) continue;
+            String jump = a.added().getLast();
+            if (!jump.equals("ifeq") && !jump.equals("ifne") || !"iconst_0".equals(a.next()) && !"iconst_1".equals(a.next())) continue;
+            if (!b.added().getFirst().equals("ireturn") || !b.added().getLast().equals(a.next())) continue;
+            List<String> added = new ArrayList<>(a.added());
+            added.add(a.next());
+            added.addAll(b.added().subList(0, b.added().size() - 1));
+            out.set(k, new Run(a.index(), a.previous(), a.next(), List.of(), List.copyOf(added)));
+            out.remove(k + 1);
+        }
+        return out;
     }
 
     static Run canonical(Run run, List<String> was) {

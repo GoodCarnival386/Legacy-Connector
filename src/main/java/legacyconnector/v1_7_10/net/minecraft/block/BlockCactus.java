@@ -112,6 +112,9 @@ public class BlockCactus extends Block implements legacyconnector.v1_7_10.net.mi
     @Override
     public boolean canBlockStay(World world, int x, int y, int z) {
         if (mcc$vanilla != null) return super.canBlockStay(world, x, y, z);
+        // coremod hook site (no-op unless listed); the game's own cactus is asked in CactusStayHookMixin
+        Boolean hooked = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.CACTUS.active() ? org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.CACTUS.answers(this, world, x, y, z) : null;
+        if (hooked != null) return hooked;
         if (world.getBlock(x - 1, y, z).getMaterial().isSolid()) return false;
         if (world.getBlock(x + 1, y, z).getMaterial().isSolid()) return false;
         if (world.getBlock(x, y, z - 1).getMaterial().isSolid()) return false;

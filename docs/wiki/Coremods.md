@@ -34,6 +34,13 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      is the patched 1.7.10 tick's, per plant (light and chance of crops, stems and saplings; the chance of cocoa, nether wart and mushrooms; none for sugar
      cane and cactus); vanilla plants go through `PlantGrowthHookMixin` (NeoForge's `canCropGrow`), `PlantLightHookMixin` (the light read of crops and stems), `SaplingGrowthHookMixin` and
      `MushroomGrowthHookMixin`, a legacy mod's own plant through the shim's `updateTick` (client scenario `applecore1710-growth`).
+   - Heads of short methods (`CoremodSitesHeads`, for 1.7.10 and 1.12.2): `World.setBlock` (1.7.10),
+     `FoodStats.addStats(food, modifier)` (its end too), `EntityLivingBase.heal` with the amount, `BlockCactus.canBlockStay`, `TileEntityFurnace.isItemFuel` and
+     `addEffect` of the particle engine (particles of the mods only: the game's own have no legacy view). In a method that answers true or false the hook list
+     says what the transformer returned on the hook's answer (`answers:itself`, `answers:true:0`...), and the place answers that. `World.setBlock` is asked for
+     changes in a level, not for what generators write into chunks that are being made.
+     There is no place at the head of `World.computeLightValue`: 1.7.10 asked it for every position the light spread to, one block at a time, while 1.21.1's
+     engine (and those of performance mods) spreads light in queues without asking a block again; a hook there would have to be asked for every step of all lighting.
    - 1.7.10 hunger places (`CoremodSitesFood`): a coremod that reworks hunger (AppleCore) rewrites `FoodStats.onUpdate` around its hooks: ALLOW/DEFAULT/DENY
      in front of the exhaustion, heal and starvation conditions, the deltas read off the objects its hooks answer with, an exhaustion limit from a hook
      (compared with "at least"), and a starvation timer of its own (the field it added, which its API reaches by reflection: `CoremodState`). While such

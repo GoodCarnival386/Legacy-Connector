@@ -92,7 +92,13 @@ public final class CoremodMixinCheck1710 {
         "net.minecraft.client.MouseHandler=legacyconnector$coremodMouseOverride",
         "net.minecraft.client.renderer.ItemInHandRenderer=legacyconnector$coremodHandItemsEnd",
         "net.minecraft.client.renderer.ScreenEffectRenderer=legacyconnector$coremodScreenOverlays",
-        "net.minecraft.client.renderer.entity.LivingEntityRenderer=legacyconnector$coremodLimbSwing,legacyconnector$coremodRotateCorpse"
+        "net.minecraft.client.renderer.entity.LivingEntityRenderer=legacyconnector$coremodLimbSwing,legacyconnector$coremodRotateCorpse",
+        "net.minecraft.world.food.FoodData=legacyconnector$coremodBeforeFood,legacyconnector$coremodAfterFood",
+        "net.minecraft.world.food.FoodData=legacyconnector$coremodBeforeFoodProperties,legacyconnector$coremodAfterFoodProperties",
+        "net.minecraft.world.entity.LivingEntity=legacyconnector$coremodHeal",
+        "net.minecraft.world.level.block.CactusBlock=legacyconnector$coremodCactusStays",
+        "net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity=legacyconnector$coremodFuelPlaced",
+        "net.minecraft.world.inventory.AbstractFurnaceMenu=legacyconnector$coremodFuelMoved"
     };
 
     private CoremodMixinCheck1710() {}
