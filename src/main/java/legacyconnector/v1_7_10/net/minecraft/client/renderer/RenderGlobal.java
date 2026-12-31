@@ -64,8 +64,67 @@ public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world
         Clouds.set(value);
     }
 
-    /** 1.7.10's chunk section renderers: the modern renderer has its own, so this is empty. */
-    private WorldRenderer[] worldRenderers = new WorldRenderer[0];
+    /**
+     * 1.7.10's chunk section renderers, (z * tall + y) * wide + x. The modern renderer has its own, so the places are empty until a mod fills them; there
+     * are as many as {@code loadRenderers} made for the render distance, since mods count a section's place in the array out of the three sizes.
+     */
+    @Deprecated
+    private WorldRenderer[] worldRenderers;
+    /** The same sections, the near ones first. */
+    @Deprecated
+    private WorldRenderer[] sortedWorldRenderers;
+    private WorldRenderer[] mcc$renderers = new WorldRenderer[0];
+    private WorldRenderer[] mcc$sortedRenderers = new WorldRenderer[0];
+
+    private static int mcc$wide() {
+        return legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$renderDistanceChunks(null) * 2 + 1;
+    }
+
+    private static WorldRenderer[] mcc$sized(WorldRenderer[] now) {
+        int wide = mcc$wide();
+        return now != null && now.length == wide * 16 * wide ? now : new WorldRenderer[wide * 16 * wide];
+    }
+
+    public static WorldRenderer[] mcc$get$worldRenderers(RenderGlobal self) {
+        return self.mcc$renderers = mcc$sized(self.mcc$renderers);
+    }
+
+    public static void mcc$set$worldRenderers(RenderGlobal self, WorldRenderer[] value) {
+        self.mcc$renderers = value;
+    }
+
+    public static WorldRenderer[] mcc$get$sortedWorldRenderers(RenderGlobal self) {
+        return self.mcc$sortedRenderers = mcc$sized(self.mcc$sortedRenderers);
+    }
+
+    public static void mcc$set$sortedWorldRenderers(RenderGlobal self, WorldRenderer[] value) {
+        self.mcc$sortedRenderers = value;
+    }
+
+    /** Phantom: how many sections the renderer holds this way. */
+    @Deprecated
+    private int renderChunksWide;
+
+    public static int mcc$get$renderChunksWide(RenderGlobal self) {
+        return mcc$wide();
+    }
+
+    /** Phantom: how many sections the renderer holds this way. */
+    @Deprecated
+    private int renderChunksTall;
+
+    public static int mcc$get$renderChunksTall(RenderGlobal self) {
+        return 16;
+    }
+
+    /** Phantom: how many sections the renderer holds this way. */
+    @Deprecated
+    private int renderChunksDeep;
+
+    public static int mcc$get$renderChunksDeep(RenderGlobal self) {
+        return mcc$wide();
+    }
+
     private java.util.List worldRenderersToUpdate = new java.util.ArrayList();
     /** The client world the renderer draws ({@code RenderGlobal.theWorld}): a phantom field read through the game's current level, so a {@code DrawBlockHighlightEvent} handler can use {@code event.context.theWorld}. */
     @Deprecated
@@ -598,8 +657,9 @@ public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world
 
     /** Asks the camera which of the {@link #worldRenderers} can be seen: those seen last time only every sixteenth call, in turn. The modern renderer culls its own sections. */
     public void clipRenderersByFrustum(legacyconnector.v1_7_10.net.minecraft.client.renderer.culling.ICamera camera, float partialTicks) {
-        for (int i = 0; i < worldRenderers.length; i++) {
-            WorldRenderer w = worldRenderers[i];
+        WorldRenderer[] sections = mcc$get$worldRenderers(this);
+        for (int i = 0; i < sections.length; i++) {
+            WorldRenderer w = sections[i];
             if (w == null || w.skipAllRenderPasses() || w.isInFrustum && (i + frustumCheckOffset & 15) != 0) continue;
             w.updateInFrustum(camera);
         }
