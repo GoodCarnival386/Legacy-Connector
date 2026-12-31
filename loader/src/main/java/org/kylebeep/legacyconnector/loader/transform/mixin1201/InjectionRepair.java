@@ -2993,6 +2993,11 @@ public final class InjectionRepair {
             return Outcome.dead("method " + name + " does not exist in " + owner.replace('/', '.') + " (1.21.1)");
         }
         if (lk.declared().isEmpty()) {
+            // above the class stands one this side does not know (NeoForge's BaseMappedRegistry above MappedRegistry): a row with name= is true all the same
+            if (!lk.chainComplete() && INJECT.equals(injector)) {
+                Outcome moved = renamedByRow(idx, handler, owner, prefix, name, desc != null ? desc : hint, a);
+                if (moved != null) return moved;
+            }
             // only inherited (Mixin does not inject there) or the chain is unknown. A method the class declared in 1.20.1 and only inherits now (1.19.2
             // Player.getDimensions; 1.21.1 LivingEntity.getDimensions is final) follows a table row naming the one that does its work; without one the
             // injection applies nowhere unless another mixin adds the method there

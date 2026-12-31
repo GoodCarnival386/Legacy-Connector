@@ -1030,6 +1030,8 @@ final class Mixin1201 {
         if (refmapped > 0) st.repair.notes.add("Mixin " + node.name + ": " + refmapped + " string target(s) in other names than Mojang's read through the refmap (as Mixin does)");
         int nested = nestedStringTargets(mixin, h);
         if (nested > 0) st.repair.notes.add("Mixin " + node.name + ": " + nested + " string target(s) naming a nested class with a dot read as the nested class (as Mixin does through the refmap)");
+        int renamed = forgeStringTargets(mixin, forge);
+        if (renamed > 0) st.repair.notes.add("Mixin " + node.name + ": " + renamed + " string target(s) naming a Forge class follow it to NeoForge's");
         List<String> targets = targets(mixin);
         if (targets.size() == 1) {
             int unread = org.kylebeep.legacyconnector.loader.transform.mixin1201.UnreadArguments1201.apply(node, targets.get(0));
@@ -5160,6 +5162,28 @@ final class Mixin1201 {
         return n;
     }
 
+    /**
+     * A Forge class named as text (a hidden one, {@code net.minecraftforge.registries.GameData$BlockCallbacks}) moves to NeoForge's as a class literal does.
+     * Returns how many were rewritten; one whose place a facade of the layer takes stays, there is no game code in it to hook.
+     */
+    static int forgeStringTargets(AnnotationNode mixin, java.util.function.UnaryOperator<String> forge) {
+        if (mixin.values == null) return 0;
+        int n = 0;
+        for (int i = 0; i + 1 < mixin.values.size(); i += 2) {
+            if (!"targets".equals(mixin.values.get(i)) || !(mixin.values.get(i + 1) instanceof List<?> list)) continue;
+            List<Object> out = new ArrayList<>(list.size());
+            for (Object o : list) {
+                String name = o instanceof String str ? str.replace('.', '/') : "";
+                String now = name.startsWith("net/minecraftforge/") ? forge.apply(name) : name;
+                boolean moves = !now.equals(name) && now.startsWith("net/neoforged/");
+                if (moves) n++;
+                out.add(moves ? now.replace('/', '.') : o);
+            }
+            mixin.values.set(i + 1, out);
+        }
+        return n;
+    }
+
     private static String nestedReading(String internal, Mc1201Hierarchy h) {
         if (!(internal.startsWith("net/minecraft/") || internal.startsWith("com/mojang/")) || h.isMinecraft(internal)) return null;
         String candidate = internal;
@@ -5901,9 +5925,33 @@ final class Mixin1201 {
         String newDesc = desc.isEmpty() ? desc : mapDescriptor(standInTarget ? mapAllClasses(desc, ctx.t) : desc, ctx.t, ctx.forge);
         String emulated = desc.startsWith("(") ? emulatedDescriptor(newOwner == null ? ctx.targets : List.of(newOwner), name, desc, ctx.t) : null;
         if (emulated != null) newDesc = emulated;
+        String known = newDesc.startsWith("(") && newDesc.contains("Lnet/minecraftforge/") ? facadeDescriptor(newOwner == null ? ctx.targets : List.of(newOwner), name, newDesc, ctx.forge) : null;
+        if (known != null) newDesc = known;
         if (newOwner != null && newOwner.equals(owner) && name.equals(origName) && newDesc.equals(desc)) return spec;
         ctx.st.stringsMoved++;
         return (newOwner == null ? "" : "L" + newOwner + ";") + name + newDesc;
+    }
+
+    /**
+     * {@code desc} with the layer's facades of the Forge classes 1.21.1 lacks, when a row of {@code mixin-targets.tsv} knows the old method by it (the
+     * registry and its manager that Forge's block callbacks were handed); null otherwise: a selector keeps those classes' own names.
+     */
+    private static String facadeDescriptor(java.util.Collection<String> owners, String name, String desc, java.util.function.UnaryOperator<String> forge) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < desc.length(); i++) {
+            int semi = desc.charAt(i) == 'L' ? desc.indexOf(';', i) : -1;
+            if (semi < 0) {
+                out.append(desc.charAt(i));
+                continue;
+            }
+            String cls = desc.substring(i + 1, semi);
+            out.append('L').append(cls.startsWith("net/minecraftforge/") ? forge.apply(cls) : cls).append(';');
+            i = semi;
+        }
+        String facades = out.toString();
+        if (facades.equals(desc)) return null;
+        for (String o : owners) if (org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.method(o, name, facades, List.of()) != null) return facades;
+        return null;
     }
 
     /**

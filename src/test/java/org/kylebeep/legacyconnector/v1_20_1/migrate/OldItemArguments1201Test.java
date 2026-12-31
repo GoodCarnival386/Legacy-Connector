@@ -92,6 +92,7 @@ class OldItemArguments1201Test {
 
     @Test
     void theParserModsCallReadsIt() throws Exception {
+        EnchantmentWorld.leave(); // before any world: the game's own registries
         var result = ItemStackNbt.parseForItem(null, new StringReader("diamond_sword{Damage:3}"));
         assertEquals(3, new ItemStack(result.item(), 1, result.components()).getDamageValue());
     }

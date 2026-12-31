@@ -43,7 +43,10 @@ class BannerCodes1201Test {
         BannerPattern pattern = (BannerPattern) DataDrivenEntries1201.adapt(Registries.BANNER_PATTERN, WAVE, RoundCompat.newBannerPattern("bcw"));
         var holder = patterns.register(ResourceKey.create(Registries.BANNER_PATTERN, WAVE), pattern, RegistrationInfo.BUILT_IN);
         patterns.freeze();
-        MigrateContext.remember(new RegistryAccess.ImmutableRegistryAccess(List.of(patterns)).freeze());
+        // every world has dimension types: an access without them does not count as a world's
+        var dimensions = new MappedRegistry<>(Registries.DIMENSION_TYPE, Lifecycle.stable());
+        dimensions.freeze();
+        MigrateContext.remember(new RegistryAccess.ImmutableRegistryAccess(List.of(patterns, dimensions)).freeze());
 
         ListTag tag = Round9Compat.layersTag(new BannerPatternLayers.Builder().add(holder, DyeColor.RED).build());
         assertEquals("bcw", ((CompoundTag) tag.get(0)).getString("Pattern"));

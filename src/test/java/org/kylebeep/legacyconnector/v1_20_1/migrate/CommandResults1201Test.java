@@ -14,9 +14,11 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.dedicated.DedicatedServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.storage.WorldData;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.WritableLevelData;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.CommandEvent;
@@ -47,8 +49,10 @@ class CommandResults1201Test {
         var server = Allocated.of(DedicatedServer.class);
         var rules = new GameRules();
         Allocated.set(server, MinecraftServer.class, "profiler", InactiveProfiler.INSTANCE);
-        Allocated.set(server, MinecraftServer.class, "worldData", java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {WorldData.class},
+        var level = Allocated.of(ServerLevel.class); // the server asks its overworld for the game rules
+        Allocated.set(level, Level.class, "levelData", java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {WritableLevelData.class},
                 (p, m, a) -> m.getName().equals("getGameRules") ? rules : null));
+        Allocated.set(server, MinecraftServer.class, "levels", java.util.Map.of(Level.OVERWORLD, level));
         commands = Allocated.of(Commands.class);
         Allocated.set(commands, Commands.class, "dispatcher", dispatcher);
         source = new OwnSource(server);

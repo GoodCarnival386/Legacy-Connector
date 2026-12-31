@@ -63,6 +63,10 @@ class ForgeMemberMixin1201Test {
 
     /** The mixin class as the translation of a jar of {@code source} holding only it writes it. */
     private static ClassNode translate(ClassNode n, LegacyVersion source, Path dir) throws Exception {
+        return translate(n, source, dir, ShimIndex.empty());
+    }
+
+    private static ClassNode translate(ClassNode n, LegacyVersion source, Path dir, ShimIndex shim) throws Exception {
         ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         n.accept(w);
         Path input = dir.resolve("in.jar");
@@ -75,7 +79,7 @@ class ForgeMemberMixin1201Test {
         LegacyJar legacy = new LegacyJar(input);
         legacy.version = LegacyVersion.V1_20_1;
         legacy.sourceVersion = source;
-        Forge1201Transformer t = new Forge1201Transformer(ShimIndex.empty());
+        Forge1201Transformer t = new Forge1201Transformer(shim);
         t.useSourceOf(legacy);
         Path output = dir.resolve("out.jar");
         var result = t.transform(legacy, output, Map.of());
@@ -145,7 +149,12 @@ class ForgeMemberMixin1201Test {
         m.visibleAnnotations = new ArrayList<>(List.of(annotation("injection/Inject", "method", new ArrayList<Object>(List.of("onAdd(" + args + ")V")),
                 "at", new ArrayList<Object>(List.of(annotation("injection/At", "value", "TAIL"))), "remap", false)));
         n.methods.add(m);
-        ClassNode out = translate(n, source, dir);
+        // the two types of Forge's own the layer keeps
+        StringBuilder kept = new StringBuilder();
+        for (String type : List.of("IForgeRegistryInternal", "RegistryManager")) {
+            kept.append("C legacyconnector/v1_20_1/net/minecraftforge/registries/").append(type).append(" java/lang/Object - 1\n");
+        }
+        ClassNode out = translate(n, source, dir, ShimIndex.read(new java.io.ByteArrayInputStream(kept.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8))));
         String target = out.invisibleAnnotations.get(0).values.toString();
         assertTrue(target.contains("net.neoforged.neoforge.registries.NeoForgeRegistryCallbacks$BlockCallbacks"), target);
         MethodNode hook = null;
