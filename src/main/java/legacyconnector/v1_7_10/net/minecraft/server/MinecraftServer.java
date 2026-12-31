@@ -395,9 +395,10 @@ public class MinecraftServer implements ICommandSender, Runnable {
         return mcc$status;
     }
 
-    /** The proxy the server connects through (none). */
+    /** The proxy the server connects through. */
     public java.net.Proxy getServerProxy() {
-        return java.net.Proxy.NO_PROXY;
+        var running = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return running == null ? java.net.Proxy.NO_PROXY : running.getProxy();
     }
 
     /** Whether this is the demo version of the game (it never is). */

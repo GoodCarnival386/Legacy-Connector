@@ -812,6 +812,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** The legacy tile entities of the loaded chunks (a snapshot, built once per tick). */
     public static List<TileEntity> mcc$get$loadedTileEntityList(World w) {
+        if (w.mcc$accessRef == null) { // a mod's own world keeps what is put into its list
+            if (w.mcc$tileList == null) w.mcc$tileList = new ArrayList<>();
+            return w.mcc$tileList;
+        }
         if (w.mcc$full() != null && w.mcc$full().isClientSide()) {
             if (!org.kylebeep.legacyconnector.core.EntityUpdates.onOwnThread(w.mcc$full())) return new ArrayList<>();
             long clientKey = mcc$tickKey(w.mcc$full());
@@ -889,11 +893,45 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     private legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider mcc$givenProvider;
+    /** The same where it is a mod's own and so keeps the world's blocks; null for one of the layer's, which only looks at a level. */
+    private legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider mcc$ownChunks;
     private legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage mcc$givenStorage;
 
     /** A mod's write, which counts for a world of its own behind no level of the game. */
     public static void mcc$set$chunkProvider(World w, legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider provider) {
         w.mcc$givenProvider = provider;
+        w.mcc$ownChunks = w.mcc$accessRef != null || provider == null || provider.getClass().getName().startsWith("legacyconnector.") ? null : provider;
+    }
+
+    /** Whether a mod made this world itself: no level of the game is behind it. */
+    public final boolean mcc$ownWorld() {
+        return mcc$accessRef == null;
+    }
+
+    /** The mod's provider that keeps the blocks of this world of its own, or null. */
+    public final legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider mcc$ownChunks() {
+        return mcc$ownChunks;
+    }
+
+    /** What a world of a mod's own was given as its provider, or null. */
+    protected final legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider mcc$givenProvider() {
+        return mcc$accessRef == null ? mcc$givenProvider : null;
+    }
+
+    /** The provider of the world's chunks. Asked only of a world with no level of the game behind it; a level's chunks are the game's. */
+    protected legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider createChunkProvider() {
+        return mcc$serverChunkProvider();
+    }
+
+    /** The end of the constructors 1.12.2's server and client worlds made their provider in. */
+    protected final void mcc$makeChunkProvider() {
+        if (mcc$accessRef != null) return;
+        try {
+            mcc$set$chunkProvider(this, createChunkProvider());
+        } catch (RuntimeException | LinkageError e) {
+            // the world itself stays usable, with no chunks: every block reads as air
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/World").warn("{} could not make its chunk provider", getClass().getName(), e);
+        }
     }
 
     public static void mcc$set$mapStorage(World w, legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage storage) {
@@ -901,7 +939,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider mcc$get$chunkProvider(World w) {
-        return w.getChunkProvider();
+        var given = w.mcc$givenProvider();
+        return given != null ? given : w.getChunkProvider();
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage mcc$get$mapStorage(World w) {
@@ -1095,6 +1134,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @Override
     public IBlockState getBlockState(BlockPos pos) {
+        if (mcc$ownChunks != null) return org.kylebeep.legacyconnector.v1_12_2.bridge.OwnWorlds1122.state(this, pos);
         return mcc$readState(pos, false);
     }
 
@@ -1164,6 +1204,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean setBlockState(BlockPos pos, IBlockState state, int flags) {
+        if (mcc$ownChunks != null) return org.kylebeep.legacyconnector.v1_12_2.bridge.OwnWorlds1122.setState(this, pos, state, flags);
         if (mcc$aboveOrBelow(pos)) return false;
         if (org.kylebeep.legacyconnector.api.internal.LegacyPlacements.any1122() && !isOutsideBuildHeight(pos)) {
             // an addon's replacement of this block's placement (LegacyBlocks.onLegacyPlace); null placed nothing
@@ -1506,6 +1547,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @Override
     public boolean isAirBlock(BlockPos pos) {
+        if (mcc$accessRef == null) {
+            IBlockState state = getBlockState(pos); // the subclass may be what answers it
+            return state == null || state.getBlock().isAir(state, this, pos);
+        }
         int under = mcc$underWorld(pos);
         if (under != 0) return under == 2;
         return mcc$state(modern(pos)).isAir();
@@ -1522,6 +1567,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** Asked for every chunk by the methods around it. Abstract in 1.12.2: a mod's own world (one behind no level of the game) answers itself. */
     protected boolean isChunkLoaded(int x, int z, boolean allowEmpty) {
+        if (mcc$ownChunks != null) return mcc$ownChunks.getLoadedChunk(x, z) != null;
         if (acc() == null) return false;
         if (acc() instanceof ServerLevel sl) return sl.getChunkSource().getChunkNow(x, z) != null;
         return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.hasTerrain(acc(), x, z);
@@ -2258,7 +2304,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      * (the books a player put in a shelf stayed invisible).
      */
     public void markAndNotifyBlock(BlockPos pos, Chunk chunk, IBlockState oldState, IBlockState newState, int flags) {
-        if (mcc$liveLevel() == null || newState == null) return;
+        if ((mcc$liveLevel() == null && mcc$accessRef != null) || newState == null) return;
         if (oldState == null) oldState = newState;
         if ((flags & 2) != 0 && (!isRemote || (flags & 4) == 0) && (chunk == null || chunk.isPopulated())) {
             notifyBlockUpdate(pos, oldState, newState, flags);
@@ -2292,6 +2338,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void notifyNeighborsOfStateChange(BlockPos pos, Block blockType, boolean updateObservers) {
+        if (mcc$ownChunks != null) {
+            if (org.kylebeep.legacyconnector.v1_12_2.bridge.OwnWorlds1122.tellNeighbours(this, pos, blockType, null) && updateObservers) updateObservingBlocksAt(pos, blockType);
+            return;
+        }
         Level live = mcc$liveLevel();
         if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(pos), () -> live.updateNeighborsAt(modern(pos), modernBlock(blockType)));
         if (updateObservers) updateObservingBlocksAt(pos, blockType);
@@ -2302,11 +2352,19 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void notifyNeighborsOfStateExcept(BlockPos pos, Block blockType, EnumFacing skipSide) {
+        if (mcc$ownChunks != null) {
+            org.kylebeep.legacyconnector.v1_12_2.bridge.OwnWorlds1122.tellNeighbours(this, pos, blockType, skipSide);
+            return;
+        }
         Level live = mcc$liveLevel();
         if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(pos), () -> live.updateNeighborsAtExceptFromFacing(modern(pos), modernBlock(blockType), skipSide == null ? null : skipSide.mcc$modern()));
     }
 
     public void neighborChanged(BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$ownChunks != null) {
+            org.kylebeep.legacyconnector.v1_12_2.bridge.OwnWorlds1122.neighbourChanged(this, pos, blockIn, fromPos);
+            return;
+        }
         Level live = mcc$liveLevel();
         if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(fromPos), () -> live.neighborChanged(modern(pos), modernBlock(blockIn), modern(fromPos)));
     }
@@ -2453,6 +2511,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @Override
     public TileEntity getTileEntity(BlockPos pos) {
+        if (mcc$ownChunks != null) return org.kylebeep.legacyconnector.v1_12_2.bridge.OwnWorlds1122.tile(this, pos);
         var p = modern(pos);
         TileEntity scratch = shiftedTile(p, pos);
         if (scratch != null) return scratch;
@@ -2564,6 +2623,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** Puts a legacy tile entity at a position whose block hosts legacy tile entities (others have their own modern block entity). */
     public void setTileEntity(BlockPos pos, TileEntity tileEntity) {
+        if (mcc$ownChunks != null) {
+            org.kylebeep.legacyconnector.v1_12_2.bridge.OwnWorlds1122.setTile(this, pos, tileEntity);
+            return;
+        }
         var p = modern(pos);
         if (acc() == null || tileEntity == null) return;
         if (outsideRegion(p) || waitsInRegion(p)) {
@@ -2602,6 +2665,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public boolean addTileEntity(TileEntity tile) {
         if (tile == null || tile.getPos() == null) return false;
+        if (mcc$accessRef == null) return org.kylebeep.legacyconnector.v1_12_2.bridge.OwnWorlds1122.addTile(this, tile);
         setTileEntity(tile.getPos(), tile);
         mcc$tileListKey = Long.MIN_VALUE;
         return true;
@@ -2612,6 +2676,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void removeTileEntity(BlockPos pos) {
+        if (mcc$ownChunks != null) {
+            org.kylebeep.legacyconnector.v1_12_2.bridge.OwnWorlds1122.removeTile(this, pos);
+            return;
+        }
         var p = modern(pos);
         if (acc() == null || outsideRegion(p)) return;
         mcc$tileListKey = Long.MIN_VALUE;
@@ -3588,6 +3656,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** A view of the chunk, loaded if needed on the server thread; elsewhere only an available chunk (an empty one otherwise). */
     public Chunk getChunk(int chunkX, int chunkZ) {
+        if (mcc$ownChunks != null) {
+            Chunk made = mcc$ownChunks.provideChunk(chunkX, chunkZ);
+            return made != null ? made : mcc$serverChunkProvider().provideChunk(chunkX, chunkZ);
+        }
         return getChunkProvider().provideChunk(chunkX, chunkZ);
     }
 

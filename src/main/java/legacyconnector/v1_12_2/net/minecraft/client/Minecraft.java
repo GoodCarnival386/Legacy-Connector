@@ -301,7 +301,7 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     }
 
     public java.net.Proxy getProxy() {
-        return java.net.Proxy.NO_PROXY;
+        return mc().getProxy();
     }
 
     public com.mojang.authlib.minecraft.MinecraftSessionService getSessionService() {

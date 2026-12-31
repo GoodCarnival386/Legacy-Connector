@@ -207,6 +207,7 @@
     "HttpUtilHookGame1122bMixin",
     "ItemEntityHookGame1122bMixin",
     "ItemRayTraceHookGame1122bMixin",
+    "LivingEntityDismountLegacyMixin",
     "LivingEntityHookGame1122bMixin",
     "MinecartChestHookGame1122bMixin",
     "MonsterRoomHookGame1122bMixin",

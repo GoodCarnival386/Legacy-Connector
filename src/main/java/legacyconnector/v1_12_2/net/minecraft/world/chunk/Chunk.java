@@ -76,9 +76,26 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
 
     /** The capabilities gathered for this primer chunk (made on first use when {@code create}), or null. Stand-ins for unloaded chunks have none. */
     public synchronized org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkCapabilities1122.Data mcc$primerCapabilities(boolean create) {
-        if (primerCapabilities == null && create && access == null && !unloadedStandIn)
+        if (primerCapabilities == null && create && access == null && !mcc$standIn())
             primerCapabilities = new org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkCapabilities1122.Data();
         return primerCapabilities;
+    }
+
+    /** The chunk of a world a mod made itself, from that mod's provider: its blocks and tile entities are here or nowhere. */
+    private boolean mcc$alone() {
+        return access == null && world != null && world.mcc$ownChunks() != null;
+    }
+
+    private boolean mcc$standIn() {
+        return unloadedStandIn && !mcc$alone();
+    }
+
+    /** The tile entities of such a chunk. */
+    private Map<BlockPos, TileEntity> mcc$ownTiles;
+
+    private Map<BlockPos, TileEntity> mcc$ownTiles() {
+        if (mcc$ownTiles == null) mcc$ownTiles = new java.util.HashMap<>();
+        return mcc$ownTiles;
     }
 
     /** The blocks a mod's generator put into this chunk (made on first use), or null for a view of a modern chunk. */
@@ -116,7 +133,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public int getHeightValue(int bx, int bz) {
-        if (access == null && unloadedStandIn && world != null
+        if (access == null && mcc$standIn() && world != null
                 && legacyconnector.v1_12_2.net.minecraft.world.World.mcc$notGenerating()
                 && world.mcc$access() instanceof net.minecraft.server.level.ServerLevel sl && sl.getServer().isSameThread()) {
             // 1.12 provided (loaded and generated) any chunk: answer with the real height (Midnight rifts place their far end with it)
@@ -135,7 +152,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
                 return mcc$lightHeight(sl.getChunk(x, z), bx, bz);
         }
         if (access != null) return mcc$lightHeight(access, bx, bz); // in a shifted pass too, see World#surface
-        if (!unloadedStandIn) return mcc$built().height(bx & 15, bz & 15);
+        if (!mcc$standIn()) return mcc$built().height(bx & 15, bz & 15);
         ChunkPrimer primer = this.primer;
         return primer == null ? 1 : primer.findGroundBlockIdx(bx & 15, bz & 15) + 1; // the empty stand-in keeps its answer, written to or not
     }
@@ -144,7 +161,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     private org.kylebeep.legacyconnector.core.worldgen.OwnHeights mcc$built;
 
     private boolean mcc$isBuilt() {
-        return access == null && !unloadedStandIn;
+        return access == null && !mcc$standIn();
     }
 
     private org.kylebeep.legacyconnector.core.worldgen.OwnHeights mcc$built() {
@@ -320,10 +337,40 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
 
     /** Sets a block in the chunk without neighbour updates; returns the previous state, or null when nothing changed. */
     public IBlockState setBlockState(BlockPos pos, IBlockState state) {
+        return mcc$alone() ? mcc$setAlone(pos, state) : mcc$setPlain(pos, state);
+    }
+
+    /** 1.12.2's whole write: in a mod's own world nobody else tells the blocks that they go and come, or makes their tile entities. */
+    private IBlockState mcc$setAlone(BlockPos pos, IBlockState state) {
+        if (pos.getY() < 0 || pos.getY() > 255) return null;
+        IBlockState old = getBlockState(pos);
+        if (old == state) return null;
+        var block = state.getBlock();
+        var before = old.getBlock();
+        mcc$setPlain(pos, state);
+        if (!world.isRemote && before != block) before.breakBlock(world, pos, old);
+        if (!world.isRemote || before.hasTileEntity(old)) {
+            TileEntity te = getTileEntity(pos, EnumCreateEntityType.CHECK);
+            if (te != null && te.shouldRefresh(world, pos, old, state)) world.removeTileEntity(pos);
+        }
+        if (getBlockState(pos).getBlock() != block) return null; // the old block put something else here
+        if (!world.isRemote && before != block) block.onBlockAdded(world, pos, state);
+        if (block.hasTileEntity(state)) {
+            TileEntity te = getTileEntity(pos, EnumCreateEntityType.CHECK);
+            if (te == null) {
+                te = block.createTileEntity(world, state);
+                world.setTileEntity(pos, te);
+            }
+            if (te != null) te.updateContainingBlockInfo();
+        }
+        return old;
+    }
+
+    private IBlockState mcc$setPlain(BlockPos pos, IBlockState state) {
         IBlockState old = getBlockState(pos);
         if (access == null) {
             int bx = pos.getX() & 15, by = pos.getY(), bz = pos.getZ() & 15;
-            var change = unloadedStandIn || by < 0 || by > 255 ? null
+            var change = mcc$standIn() || by < 0 || by > 255 ? null
                     : mcc$built().placing(bx, by, bz, state == null || state.getBlock() == legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR, old == state);
             mcc$primer().setBlockState(bx, by, bz, state);
             if (change != null) mcc$built().placed(bx, by, bz, change);
@@ -373,6 +420,19 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public TileEntity getTileEntity(BlockPos pos, EnumCreateEntityType type) {
+        if (mcc$alone()) {
+            TileEntity te = mcc$ownTiles().get(pos);
+            if (te != null && te.isInvalid()) {
+                mcc$ownTiles().remove(pos);
+                te = null;
+            }
+            if (te != null || type != EnumCreateEntityType.IMMEDIATE) return te;
+            IBlockState state = getBlockState(pos);
+            if (!state.getBlock().hasTileEntity(state)) return null;
+            te = state.getBlock().createTileEntity(world, state);
+            world.setTileEntity(pos, te);
+            return te;
+        }
         if (access == null) return null;
         var be = access.getBlockEntity(absolute(pos.getX(), pos.getY(), pos.getZ()));
         if (be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l) return l.legacy();
@@ -383,14 +443,32 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public void addTileEntity(TileEntity te) {
-        if (te != null && te.getPos() != null) addTileEntity(te.getPos(), te);
+        if (te == null || te.getPos() == null) return;
+        addTileEntity(te.getPos(), te);
+        if (loaded && mcc$alone()) world.addTileEntity(te);
     }
 
     public void addTileEntity(BlockPos pos, TileEntity te) {
+        if (te != null && mcc$alone()) {
+            if (te.getWorld() != world) te.setWorld(world);
+            te.setPos(pos);
+            IBlockState state = getBlockState(pos);
+            if (!state.getBlock().hasTileEntity(state)) return;
+            TileEntity before = mcc$ownTiles().get(pos);
+            if (before != null) before.invalidate();
+            te.validate();
+            mcc$ownTiles().put(pos.toImmutable(), te);
+            return;
+        }
         if (world != null && te != null) world.setTileEntity(pos, te);
     }
 
     public void removeTileEntity(BlockPos pos) {
+        if (mcc$alone()) {
+            TileEntity te = loaded ? mcc$ownTiles().remove(pos) : null;
+            if (te != null) te.invalidate();
+            return;
+        }
         if (access != null) access.removeBlockEntity(absolute(pos.getX(), pos.getY(), pos.getZ()));
     }
 
@@ -406,6 +484,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
 
     /** The chunk's tile entities by position: a live view (writes add and remove tile entities in the chunk). */
     public Map<BlockPos, TileEntity> getTileEntityMap() {
+        if (mcc$alone()) return mcc$ownTiles();
         if (mcc$liveTiles == null) {
             mcc$liveTiles = org.kylebeep.legacyconnector.core.LiveMaps.map(this::mcc$tileSnapshot, this::addTileEntity, pos -> removeTileEntity(pos));
         }

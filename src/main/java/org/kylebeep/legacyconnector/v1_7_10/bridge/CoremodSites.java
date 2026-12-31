@@ -221,6 +221,9 @@ public final class CoremodSites {
             new Class<?>[] {WORLD, int.class, int.class, int.class, ENTITY, float.class},
             "net/minecraft/block/BlockFarmland.func_149746_a(Lnet/minecraft/world/World;IIILnet/minecraft/entity/Entity;F)V#replace:func_147449_b(IIILnet/minecraft/block/Block;)Z");
 
+    /** WorldType.hasVoidParticles: a hook that answers instead of its "yes" (a switch for the particles and the fog at the bottom of the world). No values. */
+    public static final Site VOID_PARTICLES = site("void particles", new Class<?>[0], "net/minecraft/world/WorldType.hasVoidParticles(Z)Z#const:1").returns(boolean.class);
+
     /** EntityLiving.canDespawn: a hook that answers instead of the base "yes". Values: the mob. */
     public static final Site FAR_DESPAWN = site("mob despawns far from players", new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving.class},
             withSwapped("net/minecraft/entity/EntityLiving.func_70692_ba()Z#const:1")).returns(boolean.class);

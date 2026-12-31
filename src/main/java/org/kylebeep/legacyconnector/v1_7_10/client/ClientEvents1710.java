@@ -69,6 +69,7 @@ public final class ClientEvents1710 {
         });
         SectionEvents1710.register(bus);
         bus.addListener(ClientEvents1710::onFog);
+        bus.addListener(VoidFog1710::tick);
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.compat.nei.NeiBridge.nameTooltip(e.getItemStack(), e.getToolTip()));
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.hideNoCooldownLine(e));
         bus.addListener(ClientEvents1710::onFov);
@@ -145,6 +146,7 @@ public final class ClientEvents1710 {
      * with glFogf (captured by {@link LegacyFog}).
      */
     private static void onFog(net.neoforged.neoforge.client.event.ViewportEvent.RenderFog e) {
+        VoidFog1710.fog(e);
         boolean density = wants(EntityViewRenderEvent.FogDensity.class);
         boolean render = wants(EntityViewRenderEvent.RenderFogEvent.class);
         if (!density && !render) return;

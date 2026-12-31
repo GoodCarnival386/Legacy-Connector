@@ -241,7 +241,8 @@ public class InventoryPlayer implements IInventory {
 
     /** Whether the selected item harvests the block (or the block needs no tool). */
     public boolean canHarvestBlock(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
-        return state == null || player.canHarvestBlock(state);
+        // the tool alone: the player's own method asks this one and then posts the event
+        return state == null || player.mcc$player().hasCorrectToolForDrops(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state));
     }
 
     public int getFirstEmptyStack() {

@@ -112,6 +112,13 @@ public final class ForgeEvents1710 {
             if (forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.AttackEntityEvent(p, target))) e.setCanceled(true);
         });
 
+        game.addListener((net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent e) -> {
+            if (!wants(legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerWakeUpEvent.class)) return;
+            EntityPlayer p = player(e.getEntity());
+            if (p != null) forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerWakeUpEvent(p, e.wakeImmediately(), e.updateLevel(),
+                    org.kylebeep.legacyconnector.core.HostedBeds.setsSpawn(e.wakeImmediately())));
+        });
+
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.HarvestCheck e) -> {
             if (!wants(legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerEvent.HarvestCheck.class)) return;
             EntityPlayer p = player(e.getEntity());

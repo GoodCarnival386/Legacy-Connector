@@ -99,6 +99,9 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
     public WorldServer(legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer server, legacyconnector.v1_12_2.net.minecraft.world.storage.ISaveHandler saveHandler,
             legacyconnector.v1_12_2.net.minecraft.world.storage.WorldInfo info, int dimensionId, legacyconnector.v1_12_2.net.minecraft.profiler.Profiler profiler) {
         super(saveHandler, info, legacyconnector.v1_12_2.net.minecraftforge.common.DimensionManager.createProviderFor(dimensionId), profiler, false);
+        var provider = getProvider();
+        if (provider != null) provider.setWorld(this);
+        mcc$makeChunkProvider();
         this.worldTeleporter = new Teleporter(this);
     }
 
@@ -151,6 +154,7 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
 
     @Override
     public legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkProviderServer getChunkProvider() {
+        if (mcc$givenProvider() instanceof legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkProviderServer own) return own; // of a world a mod made itself
         return mcc$serverChunkProvider();
     }
 
