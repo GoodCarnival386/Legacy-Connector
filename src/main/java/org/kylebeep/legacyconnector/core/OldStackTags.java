@@ -25,6 +25,8 @@ public final class OldStackTags {
 
     /** The stack of an entry in the present shape, or null when it is none: for the old versions' own readers, which mods hand entries of either shape. */
     public static ItemStack present(CompoundTag tag, java.util.function.Supplier<HolderLookup.Provider> registries) {
+        CompoundTag given = OldPlayerTags.unchanged(tag);
+        if (given != null) return ItemStack.parseOptional(registries.get(), given);
         if (tag.contains("Count") || !tag.contains("count") && !tag.contains("components")) return null;
         return ItemStack.parseOptional(registries.get(), tag);
     }
