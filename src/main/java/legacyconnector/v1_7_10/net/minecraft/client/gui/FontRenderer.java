@@ -272,6 +272,7 @@ public class FontRenderer implements IResourceManagerReloadListener {
     }
 
     public int drawString(String text, int x, int y, int color, boolean shadow) {
+        enableAlpha(); // as 1.7.10 did first, whatever the text
         if (text == null) return 0;
         if (!mcc$bitmap) {
             // DragonAPI's font keys (the text of another font; DelegateFontRenderer hands keyed strings it has no font
@@ -296,7 +297,6 @@ public class FontRenderer implements IResourceManagerReloadListener {
             return font().drawInBatch(text, x, y, argb, shadow, pose.last().pose(), RenderContext.buffers(),
                     RenderContext.depthTest() ? Font.DisplayMode.NORMAL : Font.DisplayMode.SEE_THROUGH, 0, RenderContext.vertexLight());
         }
-        enableAlpha();
         resetStyles();
         int end;
         if (shadow) {
@@ -563,37 +563,28 @@ public class FontRenderer implements IResourceManagerReloadListener {
     }
 
     public List listFormattedStringToWidth(String text, int width) {
-        if (!mcc$bitmap) {
-            List<String> out = new ArrayList<>();
-            if (font() == null) {
-                // before the game's font exists: break at spaces by the approximate widths
-                StringBuilder current = new StringBuilder();
-                for (String word : LegacyText.strip(text).split(" ", -1)) {
-                    if (current.length() > 0 && approximateWidth(current + " " + word) > width) {
-                        out.add(current.toString());
-                        current.setLength(0);
-                    }
-                    if (current.length() > 0) current.append(' ');
-                    current.append(word);
-                }
-                out.add(current.toString());
-                return out;
-            }
-            for (var line : font().getSplitter().splitLines(LegacyText.strip(text), width, mcc$style())) out.add(line.getString());
-            return out;
-        }
-        return Arrays.asList(wrapFormattedStringToWidth(text, width).split("\n"));
+        return Arrays.asList(wrapFormattedStringToWidth(mcc$bitmap ? text : LegacyText.strip(text), width).split("\n"));
     }
 
+    /** Line breaks where the text gets wider than {@code width}; each further line starts with the formatting codes in force at the end of the one before. */
     public String wrapFormattedStringToWidth(String text, int width) {
-        if (!mcc$bitmap) return String.join("\n", listFormattedStringToWidth(text, width));
-        int cut = sizeStringToWidth(text, width);
-        if (text.length() <= cut) return text;
-        String head = text.substring(0, cut);
-        char c = text.charAt(cut);
-        boolean space = c == ' ' || c == '\n';
-        String rest = getFormatFromString(head) + text.substring(cut + (space ? 1 : 0));
-        return head + "\n" + wrapFormattedStringToWidth(rest, width);
+        StringBuilder out = new StringBuilder();
+        while (true) {
+            int cut = sizeStringToWidth(text, width);
+            if (text.length() <= cut) return out.append(text).toString();
+            String head = text.substring(0, cut);
+            char c = text.charAt(cut);
+            boolean space = c == ' ' || c == '\n';
+            String rest = getFormatFromString(head) + text.substring(cut + (space ? 1 : 0));
+            if (rest.length() >= text.length()) {
+                // not one character fits: 1.7.10 called itself until the stack was full; here the line takes one
+                if (cut + 1 == text.length()) return out.append(text).toString();
+                head = text.substring(0, cut + 1);
+                rest = getFormatFromString(head) + text.substring(cut + 1);
+            }
+            out.append(head).append('\n');
+            text = rest;
+        }
     }
 
     private int sizeStringToWidth(String text, int width) {

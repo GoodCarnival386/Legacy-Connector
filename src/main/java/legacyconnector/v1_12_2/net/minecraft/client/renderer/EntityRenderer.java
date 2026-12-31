@@ -55,7 +55,7 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
 
     /** 1.12.2 set it from the render distance at the start of every world pass, so on the game's renderer it is always that. */
     public static float mcc$get$farPlaneDistance(EntityRenderer r) {
-        return r == instance ? net.minecraft.client.Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 : r.mcc$farPlaneDistance;
+        return r == instance ? net.minecraft.client.Minecraft.getInstance().options.renderDistance().get() * 16 : r.mcc$farPlaneDistance;
     }
 
     /** Without effect on the game's own renderer. */
@@ -123,7 +123,22 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
     public EntityRenderer(Minecraft mc, IResourceManager resourceManager) {
         this.mc = mc;
         this.itemRenderer = ItemRenderer.mcc$instance();
+        for (int z = 0; z < 32; z++) {
+            for (int x = 0; x < 32; x++) {
+                float dx = x - 16;
+                float dz = z - 16;
+                float distance = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.sqrt(dx * dx + dz * dz);
+                rainXCoords[z << 5 | x] = -dz / distance;
+                rainYCoords[z << 5 | x] = dx / distance;
+            }
+        }
     }
+
+    /** Which way the sheet of rain lies in each column around the viewer, as the constructor filled them: mods' own weather renderers draw with them. */
+    private final float[] rainXCoords = new float[1024];
+    private final float[] rainYCoords = new float[1024];
+    /** The game's weather seed, set anew for each tick and column. */
+    private final java.util.Random random = new java.util.Random();
 
     /** The game's ({@code Minecraft.entityRenderer}). */
     public static synchronized EntityRenderer mcc$instance() {
@@ -264,6 +279,20 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
     public void updateRenderer() {
     }
 
+    /**
+     * What {@code updateRenderer} kept for mods that work out the fog themselves, each tick: how bright it is at the viewer's eyes, eased, the more alike
+     * everywhere the farther the view, and how dark a boss makes the sky. The second and the tick count are the game renderer's.
+     */
+    public void mcc$tick(float lightAtTheEyes, int renderDistanceChunks, net.minecraft.client.renderer.GameRenderer game) {
+        fogColor2 = fogColor1;
+        float far = renderDistanceChunks / 32.0F;
+        fogColor1 += (lightAtTheEyes * (1.0F - far) + far - fogColor1) * 0.1F;
+        var renderer = net.minecraft.client.renderer.GameRenderer.class;
+        rendererUpdateCount = org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.getInt(renderer, game, "confusionAnimationTick");
+        if (org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(renderer, game, "darkenWorldAmount") instanceof Float now) bossColorModifier = now;
+        if (org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(renderer, game, "darkenWorldAmountO") instanceof Float before) bossColorModifierPrev = before;
+    }
+
     public void updateCameraAndRender(float partialTicks, long nanoTime) {
     }
 
@@ -300,22 +329,21 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
         org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$setupOverlay();
     }
 
-    /** The fog colour {@link #setupFogColor} turned black, put back by {@code setupFogColor(false)}. */
-    private float[] mcc$fogBeforeBlack;
-
-    /**
-     * Fog colour for a mod's sky or overlay drawing: black (stars and far objects drawn without fog tint), or back to the level's fog colour
-     * of this frame (1.12.2 kept it in fogColorRed/Green/Blue; here it is the colour the modern fog renderer set before it was made black).
-     */
+    /** Fog colour for a mod's sky or overlay drawing: black (stars and far objects drawn without fog tint), or the level's fog colour of this frame. */
     public void setupFogColor(boolean black) {
+        float[] view = org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.viewColor();
+        if (view != null) { // the colour of a view of the mod's own: legacy GL state, the frame's fog keeps its colour
+            GlStateManager.glFog(2918, black ? java.nio.FloatBuffer.wrap(new float[] {0.0F, 0.0F, 0.0F, 1.0F}) : java.nio.FloatBuffer.wrap(view.clone()));
+            if (black) return;
+        }
         if (black) {
-            float[] current = com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor();
-            if (mcc$fogBeforeBlack == null && current != null && current.length >= 4) mcc$fogBeforeBlack = current.clone();
             com.mojang.blaze3d.systems.RenderSystem.setShaderFogColor(0.0F, 0.0F, 0.0F, 1.0F);
-        } else if (mcc$fogBeforeBlack != null) {
-            float[] c = mcc$fogBeforeBlack;
-            mcc$fogBeforeBlack = null;
-            com.mojang.blaze3d.systems.RenderSystem.setShaderFogColor(c[0], c[1], c[2], c[3]);
+        } else {
+            net.minecraft.client.renderer.FogRenderer.levelFogColor();
+        }
+        // 1.12.2 always wrote GL_FOG_COLOR here: a fog colour the mod set itself ends as well
+        if (!black && view == null && com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor() != null) {
+            GlStateManager.glFog(2918, java.nio.FloatBuffer.wrap(com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor().clone()));
         }
     }
 
@@ -444,20 +472,79 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
         return Minecraft.mcc$get$pointedEntity(r.mc);
     }
 
-    private static float fogChannel(int i) {
-        float[] c = com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor();
-        return c == null || c.length <= i ? 0.0F : c[i];
-    }
-
+    /** The colour of the view a mod draws of its own; the frame's otherwise. */
     public static float mcc$get$fogColorRed(EntityRenderer r) {
-        return fogChannel(0);
+        float[] view = org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.viewColor();
+        return view != null ? view[0] : net.minecraft.client.renderer.FogRenderer.fogRed;
     }
 
     public static float mcc$get$fogColorGreen(EntityRenderer r) {
-        return fogChannel(1);
+        float[] view = org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.viewColor();
+        return view != null ? view[1] : net.minecraft.client.renderer.FogRenderer.fogGreen;
     }
 
     public static float mcc$get$fogColorBlue(EntityRenderer r) {
-        return fogChannel(2);
+        float[] view = org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.viewColor();
+        return view != null ? view[2] : net.minecraft.client.renderer.FogRenderer.fogBlue;
+    }
+
+    // ------------------------------------------------------------------ the parts of a world pass, for mods that draw a view of their own
+
+    /** The fog range at the render view entity ({@code startCoords} -1: the sky's), into the legacy GL state. */
+    private void setupFog(int startCoords, float partialTicks) {
+        setupFogColor(false);
+        GlStateManager.glNormal3f(0.0F, -1.0F, 0.0F);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        org.kylebeep.legacyconnector.v1_12_2.client.ViewFog1122.range(startCoords == -1, partialTicks);
+        GlStateManager.enableColorMaterial();
+        GlStateManager.enableFog();
+        GlStateManager.colorMaterial(1028, 4608); // GL_FRONT, GL_AMBIENT
+    }
+
+    /** Works out the fog colour at the render view entity: {@code fogColorRed}, green and blue, and the colour of the next clear. */
+    private void updateFogColor(float partialTicks) {
+        float[] c = org.kylebeep.legacyconnector.v1_12_2.client.ViewFog1122.color(partialTicks);
+        if (c != null) GlStateManager.clearColor(c[0], c[1], c[2], 0.0F);
+    }
+
+    /** The tilt of the view of an entity that was hurt, on the current matrix. */
+    private void hurtCameraEffect(float partialTicks) {
+        var game = net.minecraft.client.Minecraft.getInstance();
+        if (game == null || game.gameRenderer == null || game.getCameraEntity() == null) return;
+        var tilt = new com.mojang.blaze3d.vertex.PoseStack();
+        game.gameRenderer.bobHurt(tilt, partialTicks);
+        GlStateManager.multMatrix(java.nio.FloatBuffer.wrap(tilt.last().pose().get(new float[16])));
+    }
+
+    /** The clouds with their farther projection; the world's projection is loaded after. */
+    private void renderCloudsCheck(RenderGlobal renderGlobalIn, float partialTicks, int pass, double x, double y, double z) {
+        if (Minecraft.mcc$get$gameSettings(mc).shouldRenderClouds() == 0) return;
+        mc.profiler.endStartSection("clouds");
+        mcc$perspective(partialTicks, 4.0F);
+        GlStateManager.pushMatrix();
+        setupFog(0, partialTicks);
+        renderGlobalIn.renderClouds(partialTicks, pass, x, y, z);
+        GlStateManager.disableFog();
+        GlStateManager.popMatrix();
+        mcc$perspective(partialTicks, legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.SQRT_2);
+    }
+
+    /** The form of 1.8.9 to 1.10.2: the clouds from where the render view entity is. */
+    private void renderCloudsCheck(RenderGlobal renderGlobalIn, float partialTicks, int pass) {
+        double[] at = RenderGlobal.mcc$viewPosition(partialTicks);
+        if (at != null) renderCloudsCheck(renderGlobalIn, partialTicks, pass, at[0], at[1], at[2]);
+    }
+
+    private void mcc$perspective(float partialTicks, float far) {
+        GlStateManager.matrixMode(5889); // GL_PROJECTION
+        GlStateManager.loadIdentity();
+        legacyconnector.v1_12_2.org.lwjgl.util.glu.Project.gluPerspective(getFOVModifier(partialTicks, true),
+                (float) Minecraft.mcc$get$displayWidth(mc) / (float) Minecraft.mcc$get$displayHeight(mc), 0.05F, mcc$get$farPlaneDistance(this) * far);
+        GlStateManager.matrixMode(5888); // GL_MODELVIEW
+    }
+
+    /** Rain and snow around the render view entity, or the dimension's own weather renderer. */
+    protected void renderRainSnow(float partialTicks) {
+        org.kylebeep.legacyconnector.client.SecondWorldView.drawWeather(net.minecraft.client.Minecraft.getInstance().getCameraEntity(), partialTicks);
     }
 }

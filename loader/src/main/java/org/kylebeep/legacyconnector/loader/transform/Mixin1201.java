@@ -3916,7 +3916,7 @@ final class Mixin1201 {
     /**
      * A {@code @Shadow} field whose type changed in 1.21.1 (LootPool.entries: array to List) and whose reads and writes have {@code $get$name} / {@code $set$name}
      * rows in {@code mc-calls.tsv} (the same helpers any other 1.20.1 class gets): the mixin's own accesses go to them with the shadowed object as receiver, so the
-     * rest of the mixin (an interface it makes the target implement) still applies. False (nothing changed) when a row is missing or the field is two slots wide.
+     * rest of the mixin (an interface it makes the target implement) still applies. False (nothing changed) when a row is missing.
      */
     static boolean rerouteShadowedField(ClassNode node, FieldNode f, String target, Mc1201Tables t) {
         Mc1201Tables.Call get = t.calls.get(target + ".$get$" + f.name + "()" + f.desc);
@@ -3936,7 +3936,8 @@ final class Mixin1201 {
             writes |= in instanceof org.objectweb.asm.tree.FieldInsnNode fi && (fi.getOpcode() == org.objectweb.asm.Opcodes.PUTFIELD || fi.getOpcode() == org.objectweb.asm.Opcodes.PUTSTATIC) && fi.owner.equals(node.name)
                     && fi.name.equals(f.name) && fi.desc.equals(f.desc);
         }
-        if (get == null || writes && set == null || get.helper().startsWith("=") || set != null && set.helper().startsWith("=") || f.desc.equals("J") || f.desc.equals("D")) return false;
+        if (get == null || writes && set == null || get.helper().startsWith("=") || set != null && set.helper().startsWith("=")) return false;
+        boolean wide = f.desc.equals("J") || f.desc.equals("D");
         for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
             if (!(in instanceof org.objectweb.asm.tree.FieldInsnNode fi) || !fi.owner.equals(node.name) || !fi.name.equals(f.name) || !fi.desc.equals(f.desc)) continue;
             int op = fi.getOpcode();
@@ -3957,12 +3958,21 @@ final class Mixin1201 {
                     m.instructions.remove(fi);
                     continue;
                 }
-                l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
+                l.add(new org.objectweb.asm.tree.InsnNode(wide ? org.objectweb.asm.Opcodes.POP2 : org.objectweb.asm.Opcodes.POP));
                 l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
             } else if (op == org.objectweb.asm.Opcodes.PUTFIELD) {
-                l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.SWAP));
-                l.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, target));
-                l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.SWAP));
+                if (wide) {
+                    // (self, two-slot value): the value goes under the receiver, which is cast, and then back on top of it
+                    l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.DUP2_X1));
+                    l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP2));
+                    l.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, target));
+                    l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.DUP_X2));
+                    l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
+                } else {
+                    l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.SWAP));
+                    l.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.CHECKCAST, target));
+                    l.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.SWAP));
+                }
                 l.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, set.helper(), set.helperName(),
                         set.helperDesc() != null ? set.helperDesc() : "(L" + target + ";" + f.desc + ")V", false));
             } else if (op == org.objectweb.asm.Opcodes.GETSTATIC) {
@@ -4079,14 +4089,17 @@ final class Mixin1201 {
                 if (rewriteShadowedCalls(node, s, target, call, h)) gone.add(s);
                 continue;
             }
-            if (call == null || (s.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0) continue;
+            if (call == null) continue;
+            // a static method's helper takes its arguments alone (Minecraft.crash(report)), as at the same call in any other class
+            boolean isStatic = (s.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0;
             String hdesc = call.helperDesc();
-            if (hdesc == null) hdesc = "(L" + call.owner() + ";" + s.desc.substring(1);
+            if (hdesc == null) hdesc = isStatic ? s.desc : "(L" + call.owner() + ";" + s.desc.substring(1);
             for (MethodNode m : node.methods) {
                 if (m == s) continue;
                 for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
                     if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && mi.name.equals(s.name) && mi.desc.equals(s.desc)
-                            && (mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKEVIRTUAL || mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL)) {
+                            && (isStatic ? mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESTATIC
+                                    : mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKEVIRTUAL || mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL)) {
                         m.instructions.set(mi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, call.helper(), call.helperName(), hdesc, false));
                     }
                 }
@@ -4741,6 +4754,9 @@ final class Mixin1201 {
     }
 
     /** True/false when the class chain is known, null when it leaves into classes the index does not know (then nothing is claimed). */
+    /** Fields 1.21.1 dropped that a mixin of the layer adds to the class again under their old name. */
+    private static final java.util.Set<String> PUT_BACK_FIELDS = java.util.Set.of("net/minecraft/world/effect/MobEffectInstance.factorData:Ljava/util/Optional;");
+
     private static Boolean hasMember(String owner, String key, boolean method, Mc1201Hierarchy h, java.util.Set<String> seen) {
         // Record declares nothing else: without it every member a record lacks (MapDecoration.getType) was "unknown" and the shadow stayed
         if (owner.equals("java/lang/Object") || owner.equals("java/lang/Record")) return method && java.util.Set.of("equals(Ljava/lang/Object;)Z", "hashCode()I", "toString()Ljava/lang/String;").contains(key);
@@ -4755,6 +4771,7 @@ final class Mixin1201 {
             return null;
         }
         if ((method ? mm.methods() : mm.fields()).contains(key)) return true;
+        if (!method && PUT_BACK_FIELDS.contains(owner + "." + key)) return true;
         // a method the layer puts back on the class (mixin-targets.tsv E row) is there when legacy mixins apply, so a shadow of it holds
         if (method && key.indexOf('(') > 0
                 && org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(owner, key.substring(0, key.indexOf('('))).contains(key.substring(key.indexOf('('))))

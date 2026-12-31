@@ -7,6 +7,7 @@ import java.io.File;
  * mods use the handler for their own files under the world folder ({@code getWorldDirectory}, {@code data/<name>.dat}).
  */
 public class SaveHandler implements ISaveHandler, IPlayerFileData {
+    private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger();
     private final File worldDirectory;
     private final File mapDataDir;
     private final String saveDirectoryName;
@@ -69,6 +70,11 @@ public class SaveHandler implements ISaveHandler, IPlayerFileData {
     private static final java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.world.gen.structure.template.TemplateManager> TEMPLATES =
             new java.util.concurrent.ConcurrentHashMap<>();
 
+    static {
+        // 1.12's handler made its manager for the world it opened: a later world under the same folder name must not be served this one's templates
+        org.kylebeep.legacyconnector.core.WorldStateReset.onWorldLeft(TEMPLATES::clear);
+    }
+
     /** One template manager per world folder (templates are cached in it). */
     @Override
     public legacyconnector.v1_12_2.net.minecraft.world.gen.structure.template.TemplateManager getStructureTemplateManager() {
@@ -109,7 +115,7 @@ public class SaveHandler implements ISaveHandler, IPlayerFileData {
     public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound readPlayerData(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
         var storage = mcc$playerStorage();
         if (storage == null || player == null || !(player.mcc$modern() instanceof net.minecraft.world.entity.player.Player p)) return null;
-        return storage.load(p).map(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound::new).orElse(null);
+        return storage.load(p).map(org.kylebeep.legacyconnector.v1_12_2.bridge.PlayerTags1122::give).map(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound::new).orElse(null);
     }
 
     @Override

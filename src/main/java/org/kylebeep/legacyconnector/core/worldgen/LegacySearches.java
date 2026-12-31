@@ -13,8 +13,12 @@ import org.slf4j.LoggerFactory;
 /**
  * Bounds what a mod generator's own structure search ({@code getNearestStructurePos}, {@code findClosestStructure}) may cost the server thread, where
  * {@code /locate} and eyes of ender run it. Its code cannot be stopped from outside, so it runs out of chunks instead: after {@link #MAX_CHUNKS} loaded
- * ones, or {@link #SLOW_MILLIS}, the chunks it still asks for read as not loaded, and it ends as over unknown land. The answer of a search that went
- * over either bound is kept for the next questions from about the same place. One log line for each generator and structure name.
+ * ones, the chunks it still asks for read as not loaded, and it ends as over unknown land. The answer of such a search is kept for the next questions
+ * from about the same place. No clock ends a search or keeps its answer: a slow machine must answer what a fast one does. One log line for each
+ * generator and structure name, for a search that was cut off or took more than {@link #SLOW_MILLIS}.
+ *
+ * <p>All searches one action sets off (below) share those chunks, and what a player's searches load counts in a window of its own, which is asked only
+ * before a search starts. A search that begins with fewer chunks than a whole one still goes over the land that is loaded; its answer is not kept.
  *
  * <p>Also the bounds of one explicit action of legacy code on the server thread ({@link #action}: a command, a player's packet or click, a teleporter
  * placing a traveller), inside which a read of a chunk nobody has loaded loads it, as every read did in the old game. What one player asks for in a row
@@ -29,7 +33,9 @@ public final class LegacySearches {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Structures");
     private static final ThreadLocal<Budget> RUNNING = new ThreadLocal<>();
     private static final ThreadLocal<Budget> ACTION = new ThreadLocal<>();
-    private static final Map<Object, Map<String, Answer>> SLOW = new WeakHashMap<>();
+    /** Set while the thread waits for a chunk ({@link #suspended}). */
+    private static final ThreadLocal<Boolean> WAITING = new ThreadLocal<>();
+    private static final Map<Object, Map<String, Answer>> CUT_OFF = new WeakHashMap<>();
     private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
 
     private LegacySearches() {}
@@ -41,15 +47,22 @@ public final class LegacySearches {
         final Action kind;
         /** The player whose packet or click it is, null when nobody's. */
         final PlayerLoads player;
+        /** The action this one runs inside, or null. */
+        final Budget outer;
         final long start = System.nanoTime();
+        /** The time spent in structure searches: it is not the action's. */
+        long searching;
+        /** What the searches of the outermost action have loaded together. */
+        int searched;
         int loaded;
         boolean refused;
 
-        Budget(int maxChunks, long maxMillis) {
-            this(maxChunks, maxMillis, null, null);
+        Budget(int maxChunks) {
+            this(maxChunks, Long.MAX_VALUE, null, null, null);
         }
 
-        Budget(int maxChunks, long maxMillis, Action kind, PlayerLoads player) {
+        Budget(int maxChunks, long maxMillis, Action kind, PlayerLoads player, Budget outer) {
+            this.outer = outer;
             this.maxChunks = maxChunks;
             this.maxMillis = maxMillis;
             this.kind = kind;
@@ -67,7 +80,13 @@ public final class LegacySearches {
         }
 
         long millis() {
-            return (System.nanoTime() - start) / 1_000_000L;
+            return (System.nanoTime() - start - searching) / 1_000_000L;
+        }
+
+        Budget outermost() {
+            Budget b = this;
+            while (b.outer != null) b = b.outer;
+            return b;
         }
     }
 
@@ -78,32 +97,45 @@ public final class LegacySearches {
     public static <T> T run(Object generator, String name, int x, int z, boolean repeatable, Supplier<T> search) {
         if (RUNNING.get() != null) return search.get(); // a search inside a search shares its budget
         if (repeatable) {
-            synchronized (SLOW) {
-                Answer known = SLOW.getOrDefault(generator, Map.of()).get(name);
+            synchronized (CUT_OFF) {
+                Answer known = CUT_OFF.getOrDefault(generator, Map.of()).get(name);
                 if (known != null && Math.abs((long) known.x - x) <= NEAR && Math.abs((long) known.z - z) <= NEAR) return (T) known.found;
             }
         }
-        Budget budget = new Budget(MAX_CHUNKS, SLOW_MILLIS);
+        Budget action = ACTION.get();
+        Budget budget = new Budget(chunksFor(action));
         RUNNING.set(budget);
         T found;
         try {
             found = search.get();
         } finally {
             RUNNING.remove();
+            if (action != null) {
+                action.outermost().searched += budget.loaded;
+                if (action.player != null) action.player.searched(budget.loaded);
+                long took = System.nanoTime() - budget.start;
+                for (Budget b = action; b != null; b = b.outer) b.searching += took;
+            }
         }
         long millis = budget.millis();
-        if (budget.refused || millis > SLOW_MILLIS) {
-            if (repeatable) {
-                synchronized (SLOW) {
-                    SLOW.computeIfAbsent(generator, g -> new ConcurrentHashMap<>()).put(name, new Answer(x, z, found));
-                }
-            }
-            if (REPORTED.add(generator.getClass().getName() + ":" + name)) {
-                LOG.warn("The search of {} for the structure {} took {} ms and loaded {} chunks{}; its answer ({}) is kept for searches from nearby", generator.getClass().getName(),
-                        name, millis, budget.loaded, budget.refused ? ", and got no more" : "", found == null ? "none" : "found");
+        boolean kept = budget.refused && repeatable && budget.maxChunks == MAX_CHUNKS;
+        if (kept) {
+            synchronized (CUT_OFF) {
+                CUT_OFF.computeIfAbsent(generator, g -> new ConcurrentHashMap<>()).put(name, new Answer(x, z, found));
             }
         }
+        if ((budget.refused || millis > SLOW_MILLIS) && REPORTED.add(generator.getClass().getName() + ":" + name)) {
+            LOG.warn("The search of {} for the structure {} took {} ms and loaded {} chunks{}; answer: {}{}", generator.getClass().getName(), name, millis,
+                    budget.loaded, budget.refused ? ", and got no more" : "", found == null ? "none" : "found", kept ? ", kept for searches from nearby" : "");
+        }
         return found;
+    }
+
+    /** What a search that starts now may load: a whole search's chunks, less what the action's earlier ones took; none while the player's window is full. */
+    private static int chunksFor(Budget action) {
+        if (action == null) return MAX_CHUNKS;
+        int left = Math.max(0, MAX_CHUNKS - action.outermost().searched);
+        return left > 0 && action.player != null && !action.player.maySearch() ? 0 : left;
     }
 
     /**
@@ -114,10 +146,12 @@ public final class LegacySearches {
         return ReadyChunks.ready(level, chunkX, chunkZ) || !GenerationMonitors.heldHere() && (RUNNING.get() == null && ACTION.get() == null || take());
     }
 
+    /** While a search runs, the count it began with alone decides, also inside a click, a packet or a command: those have a clock and fewer chunks. */
     static boolean take() {
         Budget search = RUNNING.get();
+        if (search != null) return search.take();
         Budget action = ACTION.get();
-        return (search == null || search.take()) && (action == null || action.take());
+        return action == null || action.take();
     }
 
     // ------------------------------------------------------------------ one explicit action
@@ -150,7 +184,7 @@ public final class LegacySearches {
     /** An action inside one of a player's (the command or the teleporter a packet runs) counts as the player's too. */
     static <T> T action(Action kind, PlayerLoads player, Supplier<T> work) {
         Budget outer = ACTION.get();
-        Budget budget = new Budget(kind.chunks, kind.millis, kind, player != null || outer == null ? player : outer.player);
+        Budget budget = new Budget(kind.chunks, kind.millis, kind, player != null || outer == null ? player : outer.player, outer);
         ACTION.set(budget);
         try {
             return work.get();
@@ -200,6 +234,16 @@ public final class LegacySearches {
         return player instanceof net.minecraft.server.level.ServerPlayer && !(player instanceof net.neoforged.neoforge.common.util.FakePlayer);
     }
 
+    /** Whether a mod generator's structure search runs on this thread. */
+    public static boolean searching() {
+        return RUNNING.get() != null;
+    }
+
+    /** Whether this thread runs neither a search nor an action, whose bounds hold for all they load, nor what comes in between while it waits for a chunk. */
+    public static boolean unbounded() {
+        return RUNNING.get() == null && ACTION.get() == null && WAITING.get() == null;
+    }
+
     public static boolean inAction() {
         return ACTION.get() != null;
     }
@@ -217,16 +261,20 @@ public final class LegacySearches {
     public static boolean loadForAction(ServerLevel level, int chunkX, int chunkZ) {
         Budget budget = ACTION.get();
         if (budget == null || !level.getServer().isSameThread() || !level.getServer().isRunning() || !mayLoad(level, chunkX, chunkZ)) return false;
-        suspended(() -> level.getChunk(chunkX, chunkZ));
-        return true;
+        boolean[] there = new boolean[1];
+        suspended(() -> there[0] = org.kylebeep.legacyconnector.core.LegacyChunkRead.ready(level, chunkX << 4, chunkZ << 4));
+        return there[0];
     }
 
     public static void suspended(Runnable work) {
         Budget budget = ACTION.get();
+        Boolean waiting = WAITING.get();
         ACTION.remove();
+        WAITING.set(Boolean.TRUE);
         try {
             work.run();
         } finally {
+            if (waiting == null) WAITING.remove();
             if (budget != null) ACTION.set(budget);
         }
     }

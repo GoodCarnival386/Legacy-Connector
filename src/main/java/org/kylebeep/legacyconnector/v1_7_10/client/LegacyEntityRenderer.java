@@ -127,7 +127,7 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> implements org.
                 // renderer's own translate(x, y, z) put the model at the legacy posY (feet + yShift). Undoing the shifted y too drew
                 // every entity with a posY shift (carts: mid-height, 0.65 for Traincraft's stock) yShift too low, wheels in the ground.
                 pose.translate(-x, -yFeet, -z);
-                long quadsBefore = RenderContext.quadCount();
+                long quadsBefore = RenderContext.quadCount(), drawsBefore = RenderContext.drawCount();
                 float legacyYaw = Mth.lerp(partialTicks, entity.yRotO, entity.getYRot());
                 // a coremod hook may stand in for this call (RenderManager.renderEntityWithPosYaw's renderer call)
                 if (!org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesRender.ENTITY_RENDER.listed()
@@ -136,7 +136,7 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> implements org.
                     ownTag = Render.mcc$drawsOwnTag(legacy, () -> later[0] = inPasses(legacy, LatePasses.defers(buffers),
                             () -> drawing.doRender(legacy, x, y, z, legacyYaw, partialTicks)));
                 }
-                if (org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampling(renderer.getClass())) org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampled("entity", renderer.getClass(), RenderContext.quadCount() - quadsBefore, RenderContext.texture());
+                if (org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampling(renderer.getClass())) org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampled("entity", renderer.getClass(), RenderContext.quadCount() - quadsBefore, RenderContext.drawCount() - drawsBefore, RenderContext.texture());
                 int logged = LOGGED.merge(renderer.getClass(), 1, Integer::sum);
                 if (logged <= MAX_DRAW_LOGS) {
                     LoggerFactory.getLogger("LegacyConnector/Render").info("Legacy renderer {} drew {} ({}) at {}, {}, {} relative to the camera: {} quads/lines emitted, texture {}",

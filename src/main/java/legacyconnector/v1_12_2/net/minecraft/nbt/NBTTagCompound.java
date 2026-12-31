@@ -144,7 +144,7 @@ public class NBTTagCompound extends NBTBase {
             Tag inserted = mcc$tag.get(key);
             NBTBase view = NBTBase.mcc$wrap(inserted, this);
             mcc$children.put(key, view);
-            value.mcc$parent = this;
+            value.mcc$attach(this);
             if (value instanceof NBTTagCompound c && inserted instanceof CompoundTag) {
                 mcc$children.put(key, c);
                 mcc$tag.put(key, c.mcc$tag);

@@ -24,7 +24,7 @@ public final class ItemFluidTag1201 {
         return componentType == (Object) LegacyComponents.FLUID_CONTENT;
     }
 
-    /** Moves the fluid an earlier build of the layer put into the component to the tag. */
+    /** Moves the fluid an earlier build of the layer put into the component to the tag; asked when a handler is made and when a mod asks for the tag. */
     public static void adopt(ItemStack container) {
         SimpleFluidContent kept = takeComponent(container);
         if (kept == null) return;
@@ -33,7 +33,7 @@ public final class ItemFluidTag1201 {
     }
 
     private static SimpleFluidContent takeComponent(ItemStack container) {
-        if (container == null || container.isEmpty() || !LegacyComponents.FLUID_CONTENT.isBound()) return null;
+        if (container == null || container.isComponentsPatchEmpty() || container.isEmpty() || !LegacyComponents.FLUID_CONTENT.isBound()) return null;
         return container.get(LegacyComponents.FLUID_CONTENT) == null ? null : container.remove(LegacyComponents.FLUID_CONTENT);
     }
 

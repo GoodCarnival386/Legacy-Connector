@@ -227,11 +227,7 @@ public final class Caps1201 {
         }
         IItemHandler h;
         synchronized (held) {
-            if (held.container == null) {
-                var own = OWN_HANDLER.get(be.getClass());
-                held.container = own.isPresent() ? (IItemHandler) org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.invoke(own.get(), be)
-                        : defaultUnSidedHandler(be);
-            }
+            if (held.container == null) held.container = unSidedHandler(be);
             h = held.container;
         }
         return LazyOptional.ofNullable((T) h);
@@ -248,6 +244,13 @@ public final class Caps1201 {
             return own == null ? java.util.Optional.empty() : java.util.Optional.of(own.handle());
         }
     };
+
+    /** {@code container.createUnSidedHandler()}: the container's own handler, else Forge's. */
+    public static IItemHandler unSidedHandler(net.minecraft.world.level.block.entity.BaseContainerBlockEntity container) {
+        var own = OWN_HANDLER.get(container.getClass());
+        return own.isPresent() ? (IItemHandler) org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.invoke(own.get(), container)
+                : defaultUnSidedHandler(container);
+    }
 
     /** Forge's own {@code createUnSidedHandler()} bodies: a shulker box from above, a hopper with its cooldown, every other container as it is. */
     public static IItemHandler defaultUnSidedHandler(Object container) {
@@ -312,6 +315,12 @@ public final class Caps1201 {
      */
     public static <T> void attach(T object) {
         if (state(object) == null) attachNow(object);
+    }
+
+    /** Drops what was attached to the object: the next question gathers its capabilities again. */
+    public static void forget(Object object) {
+        if (object instanceof Holder1201 h) h.legacyconnector$caps(null);
+        else (gameObject(object) ? WITHOUT_MIXIN : ATTACHED).remove(object);
     }
 
     private static <T> Attached attachNow(T object) {

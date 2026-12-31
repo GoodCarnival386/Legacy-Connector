@@ -55,6 +55,8 @@ public class Loader {
     /** Mod containers of legacy coremods (FML registered them as mods; mods check their ids). */
     private static final List<ModContainer> MCC$CORE_CONTAINERS = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static volatile LoaderState mcc$state = LoaderState.LOADING;
+    /** The state whose event went out last: a state may be entered, for who asks, before its event is posted. */
+    private static volatile LoaderState mcc$posted;
 
     public static void mcc$addCoreModContainer(ModContainer container) {
         if (container != null && container.getModId() != null) MCC$CORE_CONTAINERS.add(container);
@@ -73,12 +75,17 @@ public class Loader {
     /** The lifecycle buses of the coremods' containers that registered handlers (LambdaLib 2 takes the annotation table from its construction event). */
     private static final List<com.google.common.eventbus.EventBus> MCC$CORE_BUSES = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    private static final Map<com.google.common.eventbus.EventBus, String> MCC$BUS_IDS = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static void mcc$registerCoreModBus(ModContainer container) {
         String id = container.getModId();
         try {
             var bus = new com.google.common.eventbus.EventBus((error, context) -> org.slf4j.LoggerFactory.getLogger("LegacyConnector/CoreMods")
                     .warn("The coremod container {} failed handling {}", id, context.getEvent().getClass().getSimpleName(), error));
-            if (container.registerBus(bus, INSTANCE.modController)) MCC$CORE_BUSES.add(bus);
+            if (container.registerBus(bus, INSTANCE.modController)) {
+                MCC$BUS_IDS.put(bus, id);
+                MCC$CORE_BUSES.add(bus);
+            }
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/CoreMods").warn("The coremod container {} could not register its event bus: {}", id, e.toString());
         }
@@ -101,8 +108,14 @@ public class Loader {
 
     /** Legacy mixins intercept this boundary before per-mod handlers run. Reloading a world only resets the state. */
     public static void mcc$distributeState(LoaderState state, Object... eventData) {
-        if (state == mcc$state) return;
+        if (state == mcc$state && state == mcc$posted) return;
         mcc$state = state;
+        mcc$posted = state;
+        mcc$distributeEvent(state, eventData);
+    }
+
+    /** The state's event to what listens on FML's bus and to the coremods' containers, whatever state the loader is in. */
+    public static void mcc$distributeEvent(LoaderState state, Object... eventData) {
         try {
             INSTANCE.modController.distributeStateMessage(state, eventData);
         } catch (Throwable e) {
@@ -113,8 +126,50 @@ public class Loader {
         if (state.hasEvent() && !MCC$CORE_BUSES.isEmpty()) mcc$postToCoreModBuses(state.getEvent(eventData));
     }
 
+    /**
+     * One of FML's server steps: the event goes to what listens on FML's bus, the coremods' containers and the mods, and the loader enters the state
+     * afterwards ({@code Loader.serverStarting} and its like: distributeStateMessage, then transition).
+     */
+    public static void mcc$serverStep(LoaderState state, Runnable mods, Object... eventData) {
+        mcc$distributeEvent(state, eventData);
+        mods.run();
+        mcc$afterMods();
+        // the stopped state is left at once
+        mcc$state = state == LoaderState.SERVER_STOPPED ? LoaderState.AVAILABLE : state;
+    }
+
+    /** FML's one IMCEvent: what listens on its bus and the coremods' containers have it before the mods, each container with its own messages. */
+    public static void mcc$distributeImc() {
+        try {
+            INSTANCE.modController.mcc$post(new legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLInterModComms.IMCEvent(List.of()));
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger(LoadController.class).error("Legacy lifecycle hook failed at the inter-mod messages", e);
+        }
+        for (var bus : MCC$CORE_BUSES) {
+            String id = MCC$BUS_IDS.get(bus);
+            // messages under a mod's id are that mod's
+            bus.post(new legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLInterModComms.IMCEvent(id == null || LegacyMods.byLegacyId(id) != null
+                    ? List.of() : legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLInterModComms.mcc$drain(id)));
+        }
+    }
+
     public static void mcc$setState(LoaderState state) {
         mcc$state = state;
+    }
+
+    /** The last mod has heard the state's event: now what listens on FML's own bus for the base event does. */
+    public static void mcc$afterMods() {
+        INSTANCE.modController.mcc$afterMods();
+    }
+
+    /** Discovery is done: the active mod list, which mods may reorder. */
+    public static void mcc$activate() {
+        INSTANCE.modController.mcc$activate(INSTANCE.getModList());
+    }
+
+    /** The entries of the next loading step in the order of the active mod list. */
+    public static <T> List<T> mcc$steps(List<T> entries, java.util.function.Function<T, ModContainer> container) {
+        return INSTANCE.modController.mcc$steps(entries, container);
     }
 
     /**
@@ -177,7 +232,8 @@ public class Loader {
     }
 
     public List<ModContainer> getActiveModList() {
-        return getModList();
+        List<ModContainer> active = modController.getActiveModList();
+        return active.isEmpty() ? getModList() : active;
     }
 
     private static final Map<String, ModContainer> PSEUDO = new java.util.concurrent.ConcurrentHashMap<>();
@@ -194,12 +250,16 @@ public class Loader {
                 case "FML" -> "8.0.99.99";
                 case "mcp" -> "9.42";
                 case "minecraft" -> "1.12.2";
-                default -> {
-                    var record = LegacyMods.byLegacyId(k);
-                    yield record == null || record.modVersion() == null || record.modVersion().isBlank() ? "1.0.0" : record.modVersion();
+                default -> LegacyMods.versionOrDefault(k, "1.12.2");
+            };
+            DummyModContainer c = !org.kylebeep.legacyconnector.core.LegacyMods.isOnlyApi(k, "1.12.2") ? new DummyModContainer(md) : new DummyModContainer(md) {
+                /** An API's file is the jar that has its package. Asked for late: the list is made before the game has read the jars. */
+                @Override
+                public File getSource() {
+                    ModContainer api = net.neoforged.fml.ModList.get() == null ? null : ModAPIManager.INSTANCE.mcc$container(k);
+                    return api == null ? super.getSource() : api.getSource();
                 }
             };
-            DummyModContainer c = new DummyModContainer(md);
             c.mcc$source = org.kylebeep.legacyconnector.core.ForgeContainers.forge(); // the Coder Pack's had a file here as well
             return c;
         });
@@ -365,7 +425,8 @@ public class Loader {
             case CONSTRUCTING -> LoaderState.ModState.CONSTRUCTED;
             case PREINITIALIZATION -> LoaderState.ModState.PREINITIALIZED;
             case INITIALIZATION -> LoaderState.ModState.INITIALIZED;
-            case POSTINITIALIZATION -> LoaderState.ModState.POSTINITIALIZED;
+            // messages between mods arrive in this state, before any mod's postInit
+            case POSTINITIALIZATION -> mcc$posted == LoaderState.POSTINITIALIZATION ? LoaderState.ModState.POSTINITIALIZED : LoaderState.ModState.INITIALIZED;
             case ERRORED -> LoaderState.ModState.ERRORED;
             default -> LoaderState.ModState.AVAILABLE;
         };

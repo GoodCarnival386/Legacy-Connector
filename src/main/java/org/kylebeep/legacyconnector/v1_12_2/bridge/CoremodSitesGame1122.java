@@ -530,7 +530,7 @@ public final class CoremodSitesGame1122 {
         if (valueConstructor != null || values == null) return;
         try {
             valueConstructor = Declared.publicConstructor(values.getClass(), int.class, float.class);
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (ReflectiveOperationException | RuntimeException | NoClassDefFoundError e) {
             // no such constructor: additions without a food stay without values
         }
     }

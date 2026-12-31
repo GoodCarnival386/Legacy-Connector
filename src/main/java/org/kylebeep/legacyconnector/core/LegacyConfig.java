@@ -73,7 +73,7 @@ public final class LegacyConfig {
             # Large buildings make the server wait for that job (long pauses) and take much memory. false: a structure gets its file when it is built.
             structures.previews = false
 
-            # A legacy mod that denies a kind of terrain feature for a chunk (Forge's PopulateChunkEvent.Populate: dungeons, lava lakes, ice;
+            # A legacy mod that denies a kind of terrain feature for a chunk (Forge's PopulateChunkEvent.Populate: dungeons, lava lakes, ice, a new chunk's animals;
             # DecorateBiomeEvent.Decorate: trees, flowers, grass, springs, sand and clay disks, ...) stops the game's features of that kind there;
             # such mods mostly make their own instead. false: the game's are made as well.
             worldgen.deniedKinds = true
@@ -148,6 +148,12 @@ public final class LegacyConfig {
             # the game's outer islands and end cities stay, and the vanilla dragon fight is off. false: the game's End.
             dimensions.replacedEnd = true
 
+            # A mod that replaced the Nether's world provider and brings a chunk generator makes the Nether: chunks that exist stay as they are,
+            # new ones are the mod's (with a hard border between the two in a world that is already explored). The mod's land also gets what its version of the
+            # game did not have yet: ancient debris, bastions and what modern mods add to the Nether. The modern Nether biomes cannot stand beside the
+            # mod's own. false: the game's Nether, with its biomes.
+            dimensions.replacedNether = true
+
             # The climate a mod of 1.12.2 or older writes into a vanilla biome (a mod that makes the forests snowy: temperature, rainfall, setEnableSnow) is applied to the
             # game's biome (grass colour, snow and ice follow). Only biomes a mod changed are touched. false: vanilla biomes keep the game's climate.
             legacy.biomeClimate = true
@@ -165,6 +171,8 @@ public final class LegacyConfig {
             # How legacy swords and tools (1.7.10 and older mods) fight. true (default): they follow the current game's combat, fitted the
             # way 1.9 fitted vanilla's: an attack cooldown with the recharge bar (sword 1.6 attacks per second and 1 less damage, pickaxe 1.2,
             # axe and shovel 1.0) and the sword's sweep attack. false: the old game's combat, see combat.legacyAttacks below.
+            # It also decides whether drawing a mod's bow narrows the view as the game's bow does, for mods of 1.11.2 and older that do not do it
+            # themselves (their game did it for its own bow only; false: no change of the view).
             items.modernCombat = true
 
             # Only read while items.modernCombat = false. true (default): legacy weapons (swords, tools and any other item that deals damage,
@@ -178,6 +186,12 @@ public final class LegacyConfig {
             # of popular mods (their default ids); "none" names nothing. The older key legacyconnector:dim_<id> keeps working everywhere
             # (commands, existing worlds). Client and server need the same setting.
             dimensions.names = default
+
+            # Fixed numbers of modern dimensions for 1.12.2 mods, which know dimensions by number only: comma separated modid:dimension=number
+            # entries, e.g. "othermod:mars=201". For mods whose own files name a dimension by number (a planet list). Dimensions not listed get a free
+            # number that the world remembers. A number a 1.12.2 mod registers for a dimension of its own stays that mod's (see the log).
+            # Client and server need the same setting.
+            dimensions.modernNumbers =
 
             # Names of legacy mod biomes (biomes.names) and blocks/items (blocks.names), the same way: comma separated
             # modid:legacyIdOrName:name entries rename one mod's biome or block (and its item) to <mod namespace>:<name>; "default" stands
@@ -685,6 +699,11 @@ public final class LegacyConfig {
         return string(key, "default");
     }
 
+    /** {@code dimensions.modernNumbers} (empty): fixed numbers of modern dimensions for 1.12.2 mods (v1_12_2/dimension/ModernNumbers1122). */
+    public static String modernNumbers() {
+        return string("dimensions.modernNumbers", "");
+    }
+
     /** {@code textures.style}: auto (default), modern or legacy; see core/pack/TextureStyle. */
     public static String textureStyle() {
         return string("textures.style", "auto");
@@ -700,7 +719,7 @@ public final class LegacyConfig {
         return bool("legacyEmulation." + name, true);
     }
 
-    /** {@code worldgen.deniedKinds} (on): a legacy mod's denied DUNGEON or ICE population event stops the modern feature (DeniedKinds). */
+    /** {@code worldgen.deniedKinds} (on): a legacy mod's denied population or decoration event stops the modern feature of that kind (DeniedKinds) or the chunk's animals (RefusedAnimals). */
     public static boolean deniedKinds() {
         return bool("worldgen.deniedKinds", true);
     }
@@ -737,6 +756,11 @@ public final class LegacyConfig {
     /** {@code dimensions.replacedEnd} (on): a mod that replaced the End's world provider generates the End (ReplacedEnd). */
     public static boolean replacedEnd() {
         return bool("dimensions.replacedEnd", true);
+    }
+
+    /** {@code dimensions.replacedNether} (on): a mod that replaced the Nether's world provider has the Nether (ReplacedNether). */
+    public static boolean replacedNether() {
+        return bool("dimensions.replacedNether", true);
     }
 
     /** {@code legacy.biomeClimate} (on): the climate a legacy mod wrote into a vanilla biome (temperature, rainfall, snow) is applied to the modern biome by a biome modifier, and its {@code BiomeEvent} colour listeners are asked. */

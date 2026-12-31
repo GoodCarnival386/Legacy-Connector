@@ -186,7 +186,7 @@ public final class Redirects189 {
         World world = (World) receiver;
         SoundEvent event = sound(name);
         if (event == null || entity == null) return;
-        world.playSound((EntityPlayer) null, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), event, SoundCategory.NEUTRAL, volume, pitch);
+        world.mcc$playSound(entity, null, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), event, SoundCategory.NEUTRAL, volume, pitch);
     }
 
     /** {@code World.playSoundEffect(x, y, z, name, volume, pitch)}. */
@@ -424,6 +424,14 @@ public final class Redirects189 {
     /** {@code EntityPlayer.swingItem()}. */
     public static void swingItem(Object receiver) {
         ((EntityLivingBase) receiver).swingArm(EnumHand.MAIN_HAND);
+    }
+
+    /** {@code EntityPlayer.attackTargetEntityWithCurrentItem(entity)}: 1.8 had no attack cooldown, which never runs down on a fake player. */
+    public static void attackTargetEntityWithCurrentItem(Object receiver, Entity target) {
+        var player = ((EntityPlayer) receiver).mcc$player();
+        if (target == null || target.mcc$entity == null) return;
+        if (player instanceof net.neoforged.neoforge.common.util.FakePlayer) org.kylebeep.legacyconnector.core.FakePlayerAttacks.attack(player, target.mcc$entity);
+        else ((EntityPlayer) receiver).attackTargetEntityWithCurrentItem(target);
     }
 
     /** {@code EntityLivingBase.getEquipmentInSlot(i)}: 0 is the held item, 1 to 4 boots to helmet. */
