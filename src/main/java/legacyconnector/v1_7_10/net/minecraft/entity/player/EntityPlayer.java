@@ -485,6 +485,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         return mcc$player().mayUseItemAt(new BlockPos(x, y, z), d, ItemStack.mcc$toModern(stack));
     }
 
+    /** What the held stack says, then the mods' harvest check. */
     public boolean canHarvestBlock(Block block) {
         return legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.doPlayerHarvestCheck(this, block, mcc$player().hasCorrectToolForDrops(BlockBridge.toModern(block, 0)));
     }
