@@ -106,6 +106,41 @@ class EntitySounds1710Test {
         assertTrue(sound.isCanceled());
     }
 
+    public static class OlderEars {
+        final List<String> heard = new ArrayList<>();
+        String instead;
+
+        @SubscribeEvent
+        public void hear(PlaySoundAtEntityEvent event) {
+            heard.add(event.name);
+            if (instead != null) event.name = instead;
+        }
+    }
+
+    @Test
+    void eachModHearsTheNamesOfItsOwnGame() throws ReflectiveOperationException {
+        assertTrue(EntitySounds1710.before17("1.6.4") && EntitySounds1710.before17("1.4.7") && EntitySounds1710.before17("1.5.2"));
+        assertFalse(EntitySounds1710.before17("1.7.10") || EntitySounds1710.before17("1.7.2") || EntitySounds1710.before17("") || EntitySounds1710.before17("1.12.2"));
+        var older = new OlderEars();
+        var rule = EntitySounds1710.before17;
+        MinecraftForge.EVENT_BUS.register(older);
+        try {
+            EntitySounds1710.before17 = c -> c == OlderEars.class;
+            var fuse = played(SoundEvents.CREEPER_PRIMED);
+            EntitySounds1710.LANE.ask(cow(), null, fuse);
+            assertEquals(List.of("random.fuse"), older.heard);
+            assertEquals(List.of("EntityCow creeper.primed 0.5"), ears.heard);
+            assertEquals(SoundEvents.CREEPER_PRIMED, fuse.getSound().value(), "nobody changed it");
+            older.instead = "mob.pig.say";
+            EntitySounds1710.LANE.ask(cow(), null, fuse);
+            assertEquals("EntityCow mob.pig.say 0.5", ears.heard.get(1));
+            assertEquals(SoundEvents.PIG_AMBIENT, fuse.getSound().value());
+        } finally {
+            EntitySounds1710.before17 = rule;
+            MinecraftForge.EVENT_BUS.unregister(older);
+        }
+    }
+
     @Test
     void aSoundOfNoEntityWasNoEventIn1710() {
         EntitySounds1710.LANE.ask(null, null, played(SoundEvents.STONE_PLACE));

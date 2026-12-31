@@ -23,6 +23,7 @@ HAND = {
     "block.ender_chest.open": "random.chestopen", "block.ender_chest.close": "random.chestclosed",  # TileEntityEnderChest.updateEntity
     "block.note_block.harp": "note.harp", "block.note_block.bass": "note.bassattack",  # BlockNote.onBlockEventReceived
     "entity.firework_rocket.large_blast": "fireworks.largeBlast", "entity.firework_rocket.large_blast_far": "fireworks.largeBlast_far",
+    "block.anvil.step": "step.anvil", "block.anvil.fall": "step.anvil", "block.anvil.hit": "step.anvil",  # Block.soundTypeAnvil; it has no recording
     "block.glass.place": "step.stone",  # Block$1.func_150496_b
     "entity.fishing_bobber.throw": "random.bow",  # ItemFishingRod.onItemRightClick
     "entity.ocelot.death": "mob.cat.hitt",  # EntityOcelot.getDeathSound
@@ -78,7 +79,7 @@ if __name__ == "__main__":
     old, new = (json.load(open(p, encoding="utf-8")) for p in sys.argv[1:3])
     out = pathlib.Path(sys.argv[3]) if len(sys.argv) > 3 else ROOT / "src/main/resources/legacyconnector/sounds-1710.tsv"
     table = build(old, new, MOVED.read_text(encoding="utf-8"))
-    unknown = sorted({v for v in table.values() if v not in old})
+    unknown = sorted({v for k, v in table.items() if v not in old and k not in HAND})
     if unknown:
         sys.exit("not in 1.7.10: " + ", ".join(unknown))
     with open(out, "w", encoding="utf-8", newline="\n") as f:

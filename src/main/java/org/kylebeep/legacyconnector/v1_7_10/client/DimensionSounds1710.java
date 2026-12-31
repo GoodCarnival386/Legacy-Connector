@@ -34,7 +34,7 @@ public final class DimensionSounds1710 {
                         legacyconnector.v1_7_10.net.minecraft.client.audio.SoundCategory.mcc$of(sound.getSource()));
                 forge.post(event);
                 if (event.result == null) e.setSound(null);
-                else if (event.result != legacy) e.setSound(legacyconnector.v1_7_10.net.minecraft.client.audio.SoundHandler.INSTANCE.mcc$instance(event.result));
+                else if (event.result != legacy) e.setSound(legacyconnector.v1_7_10.net.minecraft.client.audio.SoundHandler.INSTANCE.mcc$instead(event.result, legacy, sound));
             } catch (RuntimeException | LinkageError ex) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Sound").warn("A PlaySoundEvent17 handler failed: {}", ex.toString());
             }

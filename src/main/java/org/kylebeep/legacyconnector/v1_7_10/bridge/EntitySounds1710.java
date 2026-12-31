@@ -24,6 +24,38 @@ public final class EntitySounds1710 implements EntitySounds.Lane {
         return MinecraftForge.EVENT_BUS.post(event) ? null : event.name;
     }
 
+    /** Whether a handler's mod was written for a game before 1.7, which had other names for some sounds. */
+    static java.util.function.Predicate<Class<?>> before17 = handler -> before17(org.kylebeep.legacyconnector.util.LegacyCallers.writtenFor(handler));
+
+    static boolean before17(String version) {
+        return version.matches("1\\.[0-6](\\..*)?");
+    }
+
+    /** The event for the handlers of one side of 1.7 only. */
+    @legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Cancelable
+    private static final class Told extends PlaySoundAtEntityEvent implements org.kylebeep.legacyconnector.core.event.SomeListeners {
+        private final boolean old;
+
+        Told(Entity entity, String name, float volume, float pitch, boolean old) {
+            super(entity, name, volume, pitch);
+            this.old = old;
+        }
+
+        @Override
+        public boolean mcc$reaches(Class<?> listener) {
+            return before17.test(listener) == old;
+        }
+    }
+
+    /** As {@link #asked(Entity, String, float, float)} for a sound that had another name before 1.7: those mods are asked first, by that name. */
+    static String asked(Entity entity, String oldName, String name, float volume, float pitch) {
+        if (oldName.equals(name)) return asked(entity, name, volume, pitch);
+        var first = new Told(entity, oldName, volume, pitch, true);
+        if (MinecraftForge.EVENT_BUS.post(first) || first.name == null) return null;
+        var second = new Told(entity, first.name.equals(oldName) ? name : first.name, volume, pitch, false);
+        return MinecraftForge.EVENT_BUS.post(second) ? null : second.name;
+    }
+
     /** A sound of today's game: the handlers hear its old name. */
     static void ask(net.minecraft.world.entity.Entity from, PlayLevelSoundEvent sound) {
         if (from == null || sound.getSound() == null || !MinecraftForge.EVENT_BUS.mcc$hasListeners(PlaySoundAtEntityEvent.class)) return;
@@ -31,7 +63,8 @@ public final class EntitySounds1710 implements EntitySounds.Lane {
         if (entity == null) return;
         var key = sound.getSound().value().getLocation();
         String name = key.getNamespace().equals("minecraft") ? SoundNames1710.of(key) : key.toString();
-        String answer = asked(entity, name, sound.getOriginalVolume(), sound.getOriginalPitch());
+        String oldName = key.getNamespace().equals("minecraft") ? SoundNames1710.before17(key) : name;
+        String answer = asked(entity, oldName, name, sound.getOriginalVolume(), sound.getOriginalPitch());
         if (answer == null || answer.isEmpty()) {
             ((net.neoforged.bus.api.ICancellableEvent) sound).setCanceled(true);
         } else if (!answer.equals(name)) {

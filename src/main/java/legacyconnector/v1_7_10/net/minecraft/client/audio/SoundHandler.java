@@ -204,7 +204,27 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
         }
     }
 
+    /**
+     * The game's own sound {@code told} was told of as {@code heard}, and a handler answered {@code sound}: today's sound when it still goes by the name
+     * it was told by (several of today's share one), else null.
+     */
+    static net.minecraft.resources.ResourceLocation mcc$meant(ISound sound, ISound heard, SoundInstance told) {
+        if (sound == null || heard == null || sound.getPositionedSoundLocation() == null) return null;
+        var now = told.getLocation();
+        var name = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation(now.getNamespace(), org.kylebeep.legacyconnector.v1_7_10.bridge.SoundNames1710.of(now));
+        return name.equals(heard.getPositionedSoundLocation()) && name.equals(sound.getPositionedSoundLocation()) ? now : null;
+    }
+
+    /** The modern instance for what a handler wants played instead of {@code told}. */
+    public SoundInstance mcc$instead(ISound sound, ISound heard, SoundInstance told) {
+        return mcc$instance(sound, mcc$meant(sound, heard, told));
+    }
+
     public SoundInstance mcc$instance(ISound sound) {
+        return mcc$instance(sound, null);
+    }
+
+    private SoundInstance mcc$instance(ISound sound, net.minecraft.resources.ResourceLocation meant) {
         if (sound != null && sound == mcc$boundSound && mcc$boundInstance != null) {
             SoundInstance bound = mcc$boundInstance;
             mcc$boundSound = null;
@@ -213,10 +233,10 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
         }
         if (sound == null || sound.getPositionedSoundLocation() == null) return null;
         var location = sound.getPositionedSoundLocation();
-        LegacySoundFiles.LegacyFile file = LegacySoundFiles.find(sound, location);
+        LegacySoundFiles.LegacyFile file = meant != null ? null : LegacySoundFiles.find(sound, location);
         SoundEvent event;
         String name = null;
-        SoundEventAccessorComposite own = file == null && sndRegistry != null && sndRegistry.getObject((Object) location) instanceof SoundEventAccessorComposite c ? c : null;
+        SoundEventAccessorComposite own = file == null && meant == null && sndRegistry != null && sndRegistry.getObject((Object) location) instanceof SoundEventAccessorComposite c ? c : null;
         SoundPoolEntry picked = own == null ? null : own.func_148720_g();
         if (picked == missing_sound) return null;
         if (picked != null) file = LegacySoundFiles.find(sound, picked.getSoundPoolEntryLocation());
@@ -225,7 +245,7 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
             event = SoundEvent.createVariableRangeEvent(file.id());
         } else {
             name = location.getResourceDomain().equals("minecraft") ? location.getResourcePath() : location.getResourceDomain() + ":" + location.getResourcePath();
-            event = SoundBridge.sound(MUSIC_RENAMES.getOrDefault(name, name));
+            event = meant != null ? SoundEvent.createVariableRangeEvent(meant) : SoundBridge.sound(MUSIC_RENAMES.getOrDefault(name, name));
         }
         if (event == null) {
             if (mcc$DEBUG) mcc$debug("unknown sound", sound, String.valueOf(location));

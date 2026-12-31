@@ -62,6 +62,8 @@ class SoundEventNames1710Test {
         assertEquals("random.chestopen", then("block.chest.open"));
         assertEquals("dig.glass", then("block.glass.break"));
         assertEquals("step.stone", then("block.glass.place"));
+        assertEquals("step.anvil", then("block.anvil.step"));
+        assertEquals("step.anvil", then("block.anvil.fall"));
         assertEquals("gui.button.press", then("ui.button.click"));
         assertEquals("ambient.weather.rain", then("weather.rain"));
         assertEquals("records.cat", then("music_disc.cat"));

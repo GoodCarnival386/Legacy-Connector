@@ -2,11 +2,11 @@
 ambient.cave	ambient.cave.cave
 block.anvil.break	dig.stone
 block.anvil.destroy	random.anvil_break
-block.anvil.fall	step.stone
-block.anvil.hit	step.stone
+block.anvil.fall	step.anvil
+block.anvil.hit	step.anvil
 block.anvil.land	random.anvil_land
 block.anvil.place	random.anvil_land
-block.anvil.step	step.stone
+block.anvil.step	step.anvil
 block.anvil.use	random.anvil_use
 block.bamboo_wood_door.close	random.door_close
 block.bamboo_wood_door.open	random.door_open
