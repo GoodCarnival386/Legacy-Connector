@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.v1_7_10.bridge;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,8 +58,55 @@ class AchievementEvent1710Test {
     @Test
     void theGamesAdvancementsStandForItsOldAchievements() {
         assertEquals(List.of(AchievementList.diamonds), Achievements1710.vanillaOf(ResourceLocation.withDefaultNamespace("story/mine_diamond")));
+        assertEquals(List.of(AchievementList.fullBeacon), Achievements1710.vanillaOf(ResourceLocation.withDefaultNamespace("nether/create_full_beacon")));
+        assertEquals(List.of(AchievementList.spawnWither), Achievements1710.vanillaOf(ResourceLocation.withDefaultNamespace("nether/summon_wither")));
+        assertEquals(List.of(AchievementList.ghast), Achievements1710.vanillaOf(ResourceLocation.withDefaultNamespace("nether/return_to_sender")));
         assertEquals(List.of(), Achievements1710.vanillaOf(ResourceLocation.withDefaultNamespace("husbandry/root")));
         assertEquals(List.of(), Achievements1710.vanillaOf(ResourceLocation.fromNamespaceAndPath("testmod", "story/mine_diamond")));
+    }
+
+    /** A full pyramid under a mod's beacon: an achievement the layer had no step for counted as earned from the start, so nobody could get it. */
+    @Test
+    void theFullBeaconIsNotEarnedAtTheStart() throws Exception {
+        var level = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of()).withServer();
+        var step = net.minecraft.advancements.Advancement.Builder.advancement()
+                .addCriterion("beacon", net.minecraft.advancements.CriteriaTriggers.IMPOSSIBLE.createCriterion(new net.minecraft.advancements.critereon.ImpossibleTrigger.TriggerInstance()))
+                .build(ResourceLocation.withDefaultNamespace("nether/create_full_beacon"));
+        var game = new net.minecraft.server.ServerAdvancementManager(null);
+        game.advancements = java.util.Map.of(step.id(), step);
+        var data = Allocated.of(net.minecraft.server.ReloadableServerResources.class);
+        Allocated.set(data, net.minecraft.server.ReloadableServerResources.class, "advancements", game);
+        var packs = Class.forName("net.minecraft.server.MinecraftServer$ReloadableResources")
+                .getDeclaredConstructor(net.minecraft.server.packs.resources.CloseableResourceManager.class, net.minecraft.server.ReloadableServerResources.class);
+        packs.setAccessible(true);
+        Allocated.set(level.getServer(), net.minecraft.server.MinecraftServer.class, "resources", packs.newInstance(null, data));
+
+        var modern = org.kylebeep.legacyconnector.AServerPlayer.of(level, net.minecraft.world.level.GameType.SURVIVAL);
+        var own = Allocated.of(net.minecraft.server.PlayerAdvancements.class);
+        Class<?> type = net.minecraft.server.PlayerAdvancements.class;
+        Allocated.set(own, type, "progress", new java.util.LinkedHashMap<>());
+        Allocated.set(own, type, "progressChanged", new java.util.HashSet<>());
+        Allocated.set(own, type, "rootsToUpdate", new java.util.HashSet<>());
+        Allocated.set(own, type, "tree", game.tree());
+        Allocated.set(own, type, "player", modern);
+        Allocated.set(modern, ServerPlayer.class, "advancements", own);
+        Allocated.set(modern, ServerPlayer.class, "server", level.getServer());
+        var player = Allocated.of(EntityPlayerMP.class);
+        player.mcc$entity = modern;
+
+        assertFalse(player.hasAchievementUnlocked(AchievementList.fullBeacon), "not earned at the start");
+        player.triggerAchievement(AchievementList.fullBeacon);
+        assertTrue(player.hasAchievementUnlocked(AchievementList.fullBeacon));
+        assertTrue(own.getOrStartProgress(step).isDone(), "the game's own advancement comes with it");
+    }
+
+    /** The steps are looked up by name: a wrong one would count as an advancement a pack removed, and as earned from the start. */
+    @Test
+    void theGameHasEveryStep() {
+        for (Achievement a : Achievements1710.vanilla()) {
+            String step = Achievements1710.modernStep(a.statId);
+            if (step != null) assertNotNull(net.minecraft.server.MinecraftServer.class.getResource("/data/minecraft/advancement/" + step + ".json"), step);
+        }
     }
 
     /** A field the shim leaves out is declared by the build without a value: mods that read it, or walk the list's fields, got null. */
