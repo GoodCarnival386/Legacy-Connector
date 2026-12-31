@@ -97,6 +97,24 @@ class SavedVillage1710Test {
         }
     }
 
+    /** The layer saves every piece of a village by itself: read back without its start, a house still gets its villager. */
+    @Test
+    void aPieceReadBackAloneIsStillOfAnOldVillage() {
+        World world = world();
+        StructureStart start = new Villages(world, new MapStorage((net.minecraft.world.level.storage.DimensionDataStorage) null)).getStructureStart(3, 5);
+        for (Object o : start.getComponents()) {
+            var piece = (StructureVillagePieces.Village) o;
+            for (int save = 0; save < 2; save++) { // and is saved again
+                piece = (StructureVillagePieces.Village) MapGenStructureIO.func_143032_b(piece.func_143010_b(), world);
+                assertTrue(piece.mcc$legacyLayout(), piece.getClass().getSimpleName());
+            }
+        }
+        var field = new StructureVillagePieces.Field1();
+        field.boundingBox = new StructureBoundingBox(0, 60, 0, 5, 65, 5);
+        var modern = MapGenStructureIO.func_143032_b(field.func_143010_b(), world);
+        org.junit.jupiter.api.Assertions.assertFalse(((StructureVillagePieces.Village) modern).mcc$legacyLayout(), "a stand-in for a modern village");
+    }
+
     private static List<String> text(List<?> pieces) {
         return pieces.stream().map(o -> {
             var piece = (StructureComponent) o;

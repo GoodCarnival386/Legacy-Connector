@@ -97,6 +97,7 @@ public class StructureVillagePieces {
             tag.setInteger("HPos", this.field_143015_k);
             tag.setInteger("VCount", this.villagersSpawned);
             tag.setByte("Desert", (byte) (this.field_143014_b ? 1 : 0));
+            if (this.mcc$legacyLayout()) tag.setBoolean("mcc:layout", true);
         }
 
         @Override
@@ -104,11 +105,15 @@ public class StructureVillagePieces {
             this.field_143015_k = tag.getInteger("HPos");
             this.villagersSpawned = tag.getInteger("VCount");
             this.field_143014_b = tag.getByte("Desert") == 1;
+            this.mcc$layout = tag.getBoolean("mcc:layout");
         }
+
+        /** Saved with a piece of such a village: the layer keeps every piece by itself, so one read back has no start. */
+        private boolean mcc$layout;
 
         /** Whether this piece belongs to a village legacy code lays out itself: its start has the world's chunk manager (the stand-ins for a modern village have none). */
         boolean mcc$legacyLayout() {
-            return this.mcc$startPiece != null && this.mcc$startPiece.worldChunkMngr != null;
+            return this.mcc$layout || this.mcc$startPiece != null && this.mcc$startPiece.worldChunkMngr != null;
         }
 
         /** The biome look of a start piece, which is made before its village has one. */
