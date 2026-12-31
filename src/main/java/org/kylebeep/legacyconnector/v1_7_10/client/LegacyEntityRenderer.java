@@ -104,6 +104,12 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> implements org.
         }
     }
 
+    /** 1.7.10 Render.renderShadow: shadowSize, times an EntityLiving's getRenderSizeModifier(), halved for a child; shadowOpaque. */
+    private void takeShadow(Render renderer, legacyconnector.v1_7_10.net.minecraft.entity.Entity legacy) {
+        this.shadowRadius = legacyShadowRadius(renderer.mcc$shadowSize(), legacy);
+        this.shadowStrength = renderer.mcc$shadowOpaque();
+    }
+
     @Override
     public void render(Entity entity, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
         boolean ownTag = false, ownLead = false;
@@ -116,9 +122,7 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> implements org.
             LoggerFactory.getLogger("LegacyConnector/Render").info("{} (legacy entity {}) has no legacy renderer registered: nothing is drawn for it", entity.getType(), legacy.getClass().getName());
         }
         if (renderer != null && !disabled(renderer)) {
-            // 1.7.10 Render.renderShadow: shadowSize, times an EntityLiving's getRenderSizeModifier(), halved for a child; shadowOpaque
-            this.shadowRadius = legacyShadowRadius(renderer.mcc$shadowSize(), legacy);
-            this.shadowStrength = renderer.mcc$shadowOpaque();
+            takeShadow(renderer, legacy);
             Vec3 origin = RenderEvents1710.legacyOrigin(partialTicks); // in third person not the camera
             updateRenderManager(origin, entity);
             double x = Mth.lerp(partialTicks, entity.xOld, entity.getX()) - origin.x;
@@ -153,6 +157,7 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> implements org.
                             () -> draw(entity, () -> drawing.doRender(legacy, x, y, z, legacyYaw, partialTicks))));
                     ownLead = Render.mcc$takeOwnLead();
                 }
+                takeShadow(renderer, legacy); // again: 1.7.10 drew it afterwards, and a renderer may set it while it draws
                 if (org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampling(renderer.getClass())) org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampled("entity", renderer.getClass(), RenderContext.quadCount() - quadsBefore, RenderContext.drawCount() - drawsBefore, RenderContext.texture());
                 int logged = LOGGED.merge(renderer.getClass(), 1, Integer::sum);
                 if (logged <= MAX_DRAW_LOGS) {

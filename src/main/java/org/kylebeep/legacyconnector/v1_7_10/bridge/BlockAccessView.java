@@ -131,6 +131,10 @@ public final class BlockAccessView implements IBlockAccess {
 
     static {
         org.kylebeep.legacyconnector.core.WorldStateReset.onWorldLeft(DETACHED::clear);
+        // and a change of dimension, which is no logout: the tile entities hold the client world they were made in
+        org.kylebeep.legacyconnector.core.LevelReleases.onLevelUnload(level -> {
+            if (level.isClientSide()) DETACHED.clear();
+        });
     }
 
     /**

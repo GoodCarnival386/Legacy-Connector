@@ -122,6 +122,25 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("fromJson", impl.getName());
     }
 
+    @Test
+    void aModsOwnStaticFieldWithAMinecraftNameStaysTheMods() {
+        // a button that names its own sheet WIDGETS_LOCATION, as the game's widget above it did; one that has none reads the game's
+        String widget = "net/minecraft/client/gui/components/AbstractWidget", rl = "Lnet/minecraft/resources/ResourceLocation;";
+        ClassNode own = cls("test/EditButton", widget), below = cls("test/SmallEditButton", own.name), plain = cls("test/PlainButton", widget);
+        own.fields.add(new org.objectweb.asm.tree.FieldNode(ACC_PUBLIC | ACC_STATIC, "WIDGETS_LOCATION", rl, null, null));
+        for (ClassNode c : List.of(own, below, plain)) {
+            MethodNode m = method(c, ACC_PUBLIC | ACC_STATIC, "sheet", "()" + rl);
+            m.instructions.add(new FieldInsnNode(GETSTATIC, c.name, "WIDGETS_LOCATION", rl));
+            m.instructions.add(new InsnNode(ARETURN));
+        }
+
+        apply(own, below, plain);
+
+        assertTrue(own.methods.get(0).instructions.get(0) instanceof FieldInsnNode, "the mod's own sheet");
+        assertTrue(below.methods.get(0).instructions.get(0) instanceof FieldInsnNode, "the sheet of the mod's class above");
+        assertTrue(plain.methods.get(0).instructions.get(0) instanceof MethodInsnNode, "the game's, which is a helper's now");
+    }
+
     private static Mc1201Migration.Counts apply(ClassNode... nodes) {
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         for (ClassNode n : nodes) h.add(n);
