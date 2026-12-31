@@ -41,6 +41,11 @@ public final class LegacyItemStackCodec {
         private static final Codec<ItemStack> CODEC = Codec.of(ItemStack.OPTIONAL_CODEC, new Decoder<>() {
             @Override
             public <T> DataResult<Pair<ItemStack, T>> decode(DynamicOps<T> ops, T input) {
+                // written by save(), which has today's keys beside the old ones, or for a mod of 1.12.2 or older
+                if (input instanceof CompoundTag c && c.contains("Count") && (c.contains("count") || c.contains("Damage"))) {
+                    ItemStack whole = ItemStackNbt.of(c);
+                    if (!whole.isEmpty()) return DataResult.success(Pair.of(whole, input));
+                }
                 boolean old = ops.getMap(input).result().map(m -> m.get("Count") != null || m.get("tag") != null).orElse(false);
                 return old ? OLD.decode(ops, input) : ItemStack.OPTIONAL_CODEC.decode(ops, input);
             }

@@ -50,27 +50,45 @@ public final class OldForgeStacks {
     }
 
     /**
-     * Whether Forge 1.13 to 1.20.4 wrote this stack into a mod's data, where no upgrade of the game reaches it: {@code Count} and none of today's keys. With a
-     * {@code Damage} beside it the entry is one of 1.12.2 or older, which has its own readers.
+     * An entry with {@code Count}, which the present game passes over, as the version that wrote it reads it; an empty slot as none. That is what Forge 1.13 to
+     * 1.20.4 saved into a mod's data ({@code id}, {@code Count}, {@code tag}), where no upgrade of the game reaches it, and what the layer writes for a mod:
+     * today's keys may stand beside the old ones, and then the old ones win where a mod changed them. Null for every other entry and for an item nobody has:
+     * those are the present game's to read.
      */
-    private static boolean old(Tag entry) {
-        return active && entry instanceof CompoundTag c && c.contains("Count", Tag.TAG_ANY_NUMERIC) && c.contains("id", Tag.TAG_STRING)
-                && !c.contains("count") && !c.contains(COMPONENTS) && !c.contains("Damage");
+    public static Optional<ItemStack> read(Tag entry, HolderLookup.Provider registries) {
+        if (!(entry instanceof CompoundTag saved) || !saved.contains("Count", Tag.TAG_ANY_NUMERIC)) return null;
+        boolean older = saved.contains("Damage");
+        if (!older && (!active || !saved.contains("id", Tag.TAG_STRING))) return null;
+        MigrateContext.remember(registries);
+        ItemStack stack = older ? older(saved) : forge(saved);
+        if (stack == null) return null;
+        if (!stack.isEmpty()) return Optional.of(stack);
+        return saved.getInt("Count") > 0 ? null : Optional.empty();
     }
 
-    /** Such a stack as Forge read it, an empty slot as none; null for every other entry and for an item nobody has: those are the present game's to read. */
-    public static Optional<ItemStack> read(Tag entry, HolderLookup.Provider registries) {
-        if (!old(entry)) return null;
-        CompoundTag saved = (CompoundTag) entry;
-        MigrateContext.remember(registries);
+    /** One of 1.12.2 or older: the layer's own by their marks, any other only where such mods are hosted. */
+    private static ItemStack older(CompoundTag saved) {
+        ItemStack marked = OldStackTags.foreign(saved, "");
+        if (marked != null) return marked;
+        boolean plain = saved.contains("id", Tag.TAG_STRING) && !saved.contains("count") && !saved.contains(COMPONENTS) && !OldPlayerTags.given(saved);
+        return plain && LegacyMods.hasFamily("1.12.2") ? OldStackTags.of1122(saved) : null;
+    }
+
+    private static ItemStack forge(CompoundTag saved) {
+        // a codec writes the number as an integer: more than a byte holds must not turn into another number
+        int large = saved.contains("count") || saved.contains("Count", Tag.TAG_BYTE) ? 0 : saved.getInt("Count");
+        if (large > Byte.MAX_VALUE) {
+            saved = saved.copy();
+            saved.putByte("Count", (byte) 1);
+        }
         ItemStack stack;
         try {
             stack = ItemStackNbt.of(saved);
         } catch (RuntimeException unreadable) {
             stack = withRawTag(saved, unreadable);
         }
-        if (!stack.isEmpty()) return Optional.of(stack);
-        return saved.getByte("Count") > 0 ? null : Optional.empty();
+        if (large > Byte.MAX_VALUE && !stack.isEmpty()) stack.setCount(large);
+        return stack;
     }
 
     /** A stack whose tag could not be translated keeps its number and the tag as it was saved: as one plain item it would be written back for good. */

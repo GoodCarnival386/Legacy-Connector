@@ -190,6 +190,8 @@ public final class OriginalForgeItemsRun {
         line("readers", OriginalForgeItemsRun::readers);
         line("fluid readers", OriginalForgeItemsRun::fluidReaders);
         line("offers", OriginalForgeItemsRun::offers);
+        line("round trips", OriginalForgeItemsRun::roundTrips);
+        line("changed by a mod", OriginalForgeItemsRun::changed);
         System.exit(0);
     }
 
@@ -557,6 +559,130 @@ public final class OriginalForgeItemsRun {
         }
         return "stack " + FluidStack.parseOptional(provider, TagParser.parseTag(old)).getAmount() + " tank " + amounts[0] + " nested " + amounts[1] + " today's " + amounts[2]
                 + " none " + FluidStack.parseOptional(provider, TagParser.parseTag("{FluidName:\"minecraft:empty\",Amount:0}")).getAmount();
+    }
+
+    private interface Reader {
+        ItemStack read(CompoundTag entry) throws Exception;
+    }
+
+    private static ItemStack full() {
+        ItemStack stack = new ItemStack(Items.APPLE, 64);
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("own", 7);
+        ItemStackNbt.setTag(stack, tag);
+        stack.set(net.minecraft.core.component.DataComponents.FIRE_RESISTANT, net.minecraft.util.Unit.INSTANCE); // no older version has a key for it
+        return stack;
+    }
+
+    /** The old codec's form for a stack with a newer mod's component, whichever form the codec itself writes. */
+    private static CompoundTag codecForm() {
+        CompoundTag today = (CompoundTag) full().save(MigrateContext.provider()), out = new CompoundTag();
+        out.putString("id", today.getString("id"));
+        out.putInt("Count", 64);
+        out.put("tag", ItemStackNbt.getTag(full()).copy());
+        out.put("components", today.getCompound("components"));
+        return out;
+    }
+
+    private static java.util.Map<String, CompoundTag> writers() {
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
+        var provider = MigrateContext.provider();
+        var out = new java.util.LinkedHashMap<String, CompoundTag>();
+        out.put("1.7.10", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(full())
+                .writeToNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound()).mcc$modern());
+        out.put("1.12.2", org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(full())
+                .writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound()).mcc$modern());
+        out.put("1.20.1 save", ItemStackNbt.save(full(), new CompoundTag()));
+        out.put("1.20.1 codec", (CompoundTag) org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyItemStackCodec.legacyCodec().encodeStart(NbtOps.INSTANCE, full()).getOrThrow());
+        out.put("1.20.1 codec with components", codecForm());
+        var slots = net.minecraft.core.NonNullList.withSize(1, full());
+        out.put("1.20.1 container", org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.saveAllItems(new CompoundTag(), slots).getList("Items", Tag.TAG_COMPOUND).getCompound(0));
+        out.put("today", (CompoundTag) full().save(provider));
+        out.put("today's container", net.minecraft.world.ContainerHelper.saveAllItems(new CompoundTag(), slots, provider).getList("Items", Tag.TAG_COMPOUND).getCompound(0));
+        out.put("today's handler", new net.neoforged.neoforge.items.ItemStackHandler(slots).serializeNBT(provider).getList("Items", Tag.TAG_COMPOUND).getCompound(0));
+        return out;
+    }
+
+    private static CompoundTag items(CompoundTag entry) {
+        ListTag list = new ListTag();
+        list.add(entry);
+        CompoundTag out = new CompoundTag();
+        out.put("Items", list);
+        return out;
+    }
+
+    private static java.util.Map<String, Reader> readersOfAll() {
+        var provider = MigrateContext.provider();
+        var out = new java.util.LinkedHashMap<String, Reader>();
+        out.put("1.7.10", e -> {
+            var read = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.loadItemStackFromNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(e));
+            return read == null ? ItemStack.EMPTY : read.mcc$modern();
+        });
+        out.put("1.12.2", e -> org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(
+                new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(e))));
+        out.put("1.20.1", ItemStackNbt::of);
+        out.put("1.20.1 codec", e -> org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyItemStackCodec.legacyCodec().parse(NbtOps.INSTANCE, e).result().orElse(ItemStack.EMPTY));
+        out.put("1.20.1 container", e -> {
+            var slots = net.minecraft.core.NonNullList.withSize(1, ItemStack.EMPTY);
+            org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.loadAllItems(items(e), slots);
+            return slots.get(0);
+        });
+        out.put("parse", e -> ItemStack.parse(provider, e).orElse(ItemStack.EMPTY));
+        out.put("container", e -> {
+            var slots = net.minecraft.core.NonNullList.withSize(1, ItemStack.EMPTY);
+            net.minecraft.world.ContainerHelper.loadAllItems(items(e), slots, provider);
+            return slots.get(0);
+        });
+        out.put("simple container", e -> {
+            var simple = new net.minecraft.world.SimpleContainer(1);
+            simple.fromTag(items(e).getList("Items", Tag.TAG_COMPOUND), provider);
+            return simple.getItem(0);
+        });
+        out.put("handler", e -> {
+            var handler = new net.neoforged.neoforge.items.ItemStackHandler();
+            handler.deserializeNBT(provider, items(e));
+            return handler.getStackInSlot(0);
+        });
+        return out;
+    }
+
+    /** Whatever version's mod wrote a stack of 64 with a tag and a component of today, whoever reads it gets the same stack. */
+    private static String roundTrips() {
+        List<String> wrong = new java.util.ArrayList<>();
+        int cells = 0;
+        for (var w : writers().entrySet()) for (var r : readersOfAll().entrySet()) {
+            cells++;
+            String got;
+            try {
+                ItemStack read = r.getValue().read(w.getValue().copy());
+                if (ItemStack.matches(full(), read)) continue;
+                got = number(read) + " " + read.getComponentsPatch();
+            } catch (Exception | LinkageError e) {
+                got = e.toString();
+            }
+            wrong.add(w.getKey() + " read by " + r.getKey() + ": " + got);
+        }
+        return wrong.isEmpty() ? cells + " right" : "wrong " + wrong.size() + " of " + cells + "; " + String.join("; ", wrong);
+    }
+
+    /** What a mod changed in the old keys of an entry it wrote counts, and the component beside them stays. */
+    private static String changed() {
+        List<String> wrong = new java.util.ArrayList<>();
+        for (String w : new String[] {"1.20.1 save", "1.20.1 codec with components"}) for (var r : readersOfAll().entrySet()) {
+            CompoundTag entry = writers().get(w).copy();
+            if (entry.contains("Count", Tag.TAG_BYTE)) entry.putByte("Count", (byte) 5);
+            else entry.putInt("Count", 5);
+            entry.getCompound("tag").putInt("own", 8);
+            String got;
+            try {
+                ItemStack read = r.getValue().read(entry);
+                got = number(read) + " " + read.has(net.minecraft.core.component.DataComponents.FIRE_RESISTANT);
+            } catch (Exception | LinkageError e) {
+                got = e.toString();
+            }
+            if (!got.equals("5/8 true")) wrong.add(w + " read by " + r.getKey() + ": " + got);
+        }
+        return wrong.isEmpty() ? "right" : "wrong " + wrong.size() + "; " + String.join("; ", wrong);
     }
 
     /** {@code new MerchantOffers(tag)} of a mod with offers it saved itself; the second price was written as none of air. */

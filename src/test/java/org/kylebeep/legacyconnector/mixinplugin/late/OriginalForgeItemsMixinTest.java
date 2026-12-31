@@ -73,7 +73,9 @@ class OriginalForgeItemsMixinTest {
                 "original chests 1.20.1: box 23:5,2 can water 750 in the shulker box 23:5,2 again 23:5,2 water 750",
                 "readers: stack 5/7 container 5/7 simple 5/7 again 5/7 today's 3/0 older 1/0 unknown none empty none",
                 "fluid readers: stack 750 tank 750 nested 750 today's 300 none 0",
-                "offers: 3/0 for 5/7 second false")));
+                "offers: 3/0 for 5/7 second false",
+                "round trips: 81 right",
+                "changed by a mod: right")));
         assertEquals(String.join("\n", expected), run(dir, root));
     }
 
@@ -110,8 +112,10 @@ class OriginalForgeItemsMixinTest {
                 "original chests 1.20.1: box - can none in the shulker box - again - none",
                 "readers: stack 1/0 container 1/0 simple 1/0 again 1/0 today's 3/0 older 1/0 unknown none empty 1/0",
                 "fluid readers: stack 0 tank 0 nested 0 today's 300 none 0",
-                "offers: 3/0 for 5/7 second false")));
-        assertEquals(String.join("\n", expected), run(dir, Files.createDirectory(dir.resolve("game"))));
+                "offers: 3/0 for 5/7 second false",
+                "round trips: wrong",
+                "changed by a mod: wrong")));
+        assertEquals(String.join("\n", expected), run(dir, Files.createDirectory(dir.resolve("game"))).replaceAll("(?m)^(round trips|changed by a mod): wrong.*$", "$1: wrong"));
     }
 
     private static String run(Path dir, Path root) throws Exception {
