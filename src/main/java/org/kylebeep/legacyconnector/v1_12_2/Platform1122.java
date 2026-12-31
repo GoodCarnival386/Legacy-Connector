@@ -502,6 +502,9 @@ public final class Platform1122 implements LegacyPlatform {
         step("the mods' resource packs", () -> {
             if (FMLEnvironment.dist.isClient()) legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.mcc$addModPacks();
         });
+        step("the loading screen's colours", () -> {
+            if (FMLEnvironment.dist.isClient()) legacyconnector.v1_12_2.net.minecraftforge.fml.client.SplashProgress.start();
+        });
         step("the configuration classes", () -> syncConfigs());
         // mods create their own registries here, before any preInit (EnderIO needs its mod object registry then)
         step("the mods' own registries", () -> post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.NewRegistry()));
