@@ -55,7 +55,7 @@ class SaplingHook1710Test {
         GameForTests.boot();
     }
 
-    private static int[] grow(net.neoforged.bus.api.IEventBus bus, net.minecraft.world.level.block.Block plant) {
+    private static int[] grow(net.neoforged.bus.api.IEventBus bus, net.minecraft.world.level.block.Block plant) throws Exception {
         var random = new Counting();
         var event = bus.post(new BlockGrowFeatureEvent(BlocksLevel.of(Map.of(AT, plant.defaultBlockState())).withServer(), random, AT, null));
         return new int[] {random.drawn, event.isCanceled() ? 1 : 0};
