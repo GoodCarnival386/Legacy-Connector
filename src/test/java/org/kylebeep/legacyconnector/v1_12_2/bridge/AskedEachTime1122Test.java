@@ -120,6 +120,29 @@ class AskedEachTime1122Test {
         assertEquals(Vec3.ZERO, state.getOffset(level, AT));
     }
 
+    /**
+     * A block with a collision box that answers NONE while it is registered (a crop, a pebble pile): the end of loading, where the game refuses an offset
+     * with a collision box unless the shape is dynamic, passes; the box is there before any world is; a later answer still counts.
+     */
+    @Test
+    void aSolidBlockWithoutAnOffsetLoadsAndMayGetOneLater() throws Exception {
+        var solid = new Asked1122.Shifty(legacyconnector.v1_12_2.net.minecraft.block.material.Material.ROCK);
+        solid.setRegistryName(new ResourceLocation("testmod:asked_solid_shifty"));
+        BlockBridge1122.register(solid);
+        var state = ((net.minecraft.world.level.block.Block) solid.mcc$modern).defaultBlockState();
+        for (var each : state.getBlock().getStateDefinition().getPossibleStates()) each.initCache();
+        var bounds = state.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+        assertFalse(bounds.isEmpty());
+        assertEquals(new net.minecraft.world.phys.AABB(0, 0, 0, 1, 1, 1), bounds.bounds());
+        assertEquals(Vec3.ZERO, state.getOffset(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
+        var level = BlocksLevel.of(Map.of(AT, state));
+        assertEquals(Vec3.ZERO, state.getOffset(level, AT));
+        solid.type = Block.EnumOffsetType.XZ;
+        state.initCache();
+        assertNotEquals(Vec3.ZERO, state.getOffset(level, AT));
+        assertFalse(state.getCollisionShape(level, AT).isEmpty());
+    }
+
     private static Spell spell(String name) {
         return new Spell().setRegistryName(new ResourceLocation(name));
     }

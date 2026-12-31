@@ -103,7 +103,11 @@ public final class Asked1122 {
         public EnumOffsetType type = EnumOffsetType.NONE;
 
         public Shifty() {
-            super(Material.PLANTS);
+            this(Material.PLANTS);
+        }
+
+        public Shifty(Material material) {
+            super(material);
         }
 
         @Override
