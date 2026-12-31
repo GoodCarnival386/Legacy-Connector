@@ -277,7 +277,7 @@ modern feature:
   worker has already filled with terrain (status NOISE or later), else the chunk generator's base column (rock, water and air without
   surface or carvers; in a dimension a legacy generator makes, that generator's own terrain, column by column, the same blocks the chunk will have).
   Both shims read this way (1.12.2 and the versions hosted on it since 2026-12-23: before, such a read gave air or terrain, depending on how far
-  the other worker threads were). Terrain made for such a read in the middle of a population leaves the population's random numbers alone (`OwnRandoms`). Base columns cost a full noise evaluation each, so they are shared by all generation threads of a level in a
+  the other worker threads were). Terrain made for such a read in the middle of a population leaves the population's random numbers alone (`OwnRandoms`). A mod's biome layer that keeps a random of its own and goes on drawing from it (ATG's volcano heights) gets one seeded with the area while an area is worked out (`LayerRandoms`), so the order of the questions does not move a biome or a stronghold. Base columns cost a full noise evaluation each, so they are shared by all generation threads of a level in a
   lock-free table instead of being recomputed per thread.
 - To remove one generator, use a `neoforge:remove_features` biome modifier with its id (or the tag for all) in step
   `top_layer_modification`; to change it, override its configured or placed feature (e.g. add placement modifiers, or point
