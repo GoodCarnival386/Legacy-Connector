@@ -301,10 +301,16 @@ public class InventoryPlayer implements IInventory {
     public boolean hasItemStack(ItemStack stack) {
         if (mcc$own != null) {
             if (stack == null || stack.isEmpty()) return false;
-            for (ItemStack s : mcc$own) if (!s.isEmpty() && ItemStack.areItemsEqual(s, stack) && ItemStack.areItemStackTagsEqual(s, stack)) return true;
+            for (ItemStack s : mcc$own) if (!s.isEmpty() && s.isItemEqual(stack)) return true;
             return false;
         }
-        return stack != null && !stack.isEmpty() && inv().contains(Stacks1122.toModern(stack));
+        if (stack == null || stack.isEmpty()) return false;
+        // the item and its damage: a name or other data on it does not count
+        for (int i = 0; i < 41; i++) {
+            ItemStack held = getStackInSlot(i);
+            if (!held.isEmpty() && held.isItemEqual(stack)) return true;
+        }
+        return false;
     }
 
     public boolean addItemStackToInventory(ItemStack stack) {

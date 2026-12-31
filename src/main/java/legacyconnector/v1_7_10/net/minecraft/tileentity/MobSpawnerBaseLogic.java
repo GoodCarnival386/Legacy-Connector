@@ -378,12 +378,36 @@ public class MobSpawnerBaseLogic {
                 if (value != null) tag.setTag(key, value.copy());
             }
             entity.readFromNBT(tag);
-            if (world != null) world.spawnEntityInWorld(entity);
+            if (world != null) {
+                world.spawnEntityInWorld(entity);
+                spawnMounts(entity, tag, world);
+            }
         } else if (entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase && world != null) {
             if (entity instanceof EntityLiving living) living.onSpawnWithEgg(null);
             world.spawnEntityInWorld(entity);
         }
         return entity;
+    }
+
+    /** What the spawn data's {@code Riding} names, one below the other. */
+    private static void spawnMounts(Entity rider, NBTTagCompound tag, World world) {
+        while (tag.hasKey("Riding", 10)) {
+            NBTTagCompound below = (NBTTagCompound) tag.getCompoundTag("Riding");
+            Entity mount = EntityList.createEntityByName(below.getString("id"), world);
+            if (mount != null) {
+                NBTTagCompound merged = new NBTTagCompound();
+                mount.writeToNBTOptional(merged);
+                for (String key : below.getKeySet()) merged.setTag(key, below.getTag(key).copy());
+                mount.readFromNBT(merged);
+                mount.setLocationAndAngles(Entity.mcc$get$posX(rider), Entity.mcc$get$posY(rider), Entity.mcc$get$posZ(rider),
+                        Entity.mcc$get$rotationYaw(rider), Entity.mcc$get$rotationPitch(rider));
+                world.spawnEntityInWorld(mount);
+                rider.mountEntity(mount);
+            }
+            rider = mount;
+            tag = below;
+            if (rider == null) return; // the original failed at the next one here
+        }
     }
 
     private void resetTimer() {

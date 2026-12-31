@@ -21,6 +21,12 @@ public class TileEntityBrewingStand extends VanillaInventoryTile implements lega
         this.mcc$stand = stand;
     }
 
+    /** A brewing stand gives the whole slot, however little is asked for. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.ItemStack decrStackSize(int slot, int amount) {
+        return slot >= 0 && slot < getSizeInventory() ? getStackInSlotOnClosing(slot) : null;
+    }
+
     /** Ticks left of the brew (400 at the start, 0 when idle). */
     public int getBrewTime() {
         if (mcc$stand == null) return mcc$ownBrewTime;

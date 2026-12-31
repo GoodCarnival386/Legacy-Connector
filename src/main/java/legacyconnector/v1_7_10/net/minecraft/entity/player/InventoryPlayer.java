@@ -123,7 +123,13 @@ public class InventoryPlayer implements IInventory {
     }
 
     public boolean hasItemStack(ItemStack stack) {
-        return stack != null && mcc$inv.contains(stack.mcc$modern());
+        if (stack == null) return false;
+        // the item and its damage: a name or other data on it does not count
+        for (int i = 0; i < 40; i++) {
+            ItemStack held = ItemStack.mcc$wrap(mcc$inv.getItem(i));
+            if (held != null && held.isItemEqual(stack)) return true;
+        }
+        return false;
     }
 
     public boolean addItemStackToInventory(ItemStack stack) {
@@ -188,23 +194,23 @@ public class InventoryPlayer implements IInventory {
     }
 
     public void readFromNBT(NBTTagList list) {
-        if (player == null) {
-            for (int i = 0; i < 40; i++) mcc$inv.setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
-            for (int i = 0; i < list.tagCount(); i++) {
-                legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag = list.getCompoundTagAt(i);
-                int slot = tag.getByte("Slot") & 255;
-                ItemStack stack = ItemStack.loadItemStackFromNBT(tag);
-                if (stack == null) continue;
-                if (slot < 36) mcc$inv.setItem(slot, stack.mcc$modern());
-                else if (slot >= 100 && slot < 104) mcc$inv.setItem(slot - 100 + 36, stack.mcc$modern());
-            }
-            return;
+        // each entry in the shape it has: 1.7.10's (a list a mod wrote or kept) or the present one (a player's list)
+        for (int i = 0; i < mcc$inv.getContainerSize(); i++) mcc$inv.setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+        for (int i = 0; i < list.tagCount(); i++) {
+            legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag = list.getCompoundTagAt(i);
+            int slot = tag.getByte("Slot") & 255;
+            ItemStack stack = ItemStack.loadItemStackFromNBT(tag);
+            if (stack == null) continue;
+            if (slot < 36) mcc$inv.setItem(slot, stack.mcc$modern());
+            else if (slot >= 100 && slot < 104) mcc$inv.setItem(slot - 100 + 36, stack.mcc$modern());
+            else if (slot == 150) mcc$inv.setItem(Inventory.SLOT_OFFHAND, stack.mcc$modern());
         }
-        mcc$inv.load(list.mcc$modern());
     }
 
     public void copyInventory(InventoryPlayer other) {
-        mcc$inv.replaceWith(other.mcc$inv);
+        // copies: the other inventory's stacks stay its own
+        for (int i = 0; i < mcc$inv.getContainerSize(); i++) mcc$inv.setItem(i, other.mcc$inv.getItem(i).copy());
+        mcc$inv.selected = other.mcc$inv.selected;
     }
 
     // ------------------------------------------------------------------ IInventory
