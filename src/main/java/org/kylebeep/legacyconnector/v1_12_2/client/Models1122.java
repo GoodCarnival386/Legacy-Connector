@@ -623,6 +623,11 @@ public final class Models1122 {
         }
     }
 
+    /** Whether the model asks its block for the layers each time by itself. */
+    static boolean asksLayers(BakedModel model) {
+        return model instanceof InLayersOfBlock;
+    }
+
     /** The legacy (actual, extended) state of a block position, computed in {@code getModelData}. */
     static final net.neoforged.neoforge.client.model.data.ModelProperty<IBlockState> LEGACY_STATE = new net.neoforged.neoforge.client.model.data.ModelProperty<>();
 

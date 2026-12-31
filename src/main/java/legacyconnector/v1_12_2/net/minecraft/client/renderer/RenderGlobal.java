@@ -667,6 +667,20 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation CLOUDS_TEXTURES =
             new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/environment/clouds.png");
 
+    /** Where the render view entity is between its last two ticks, or null without one. */
+    static double[] mcc$viewPosition(float partialTicks) {
+        var game = net.minecraft.client.Minecraft.getInstance();
+        var entity = game == null ? null : game.getCameraEntity();
+        return entity == null ? null : new double[] {net.minecraft.util.Mth.lerp(partialTicks, entity.xOld, entity.getX()),
+                net.minecraft.util.Mth.lerp(partialTicks, entity.yOld, entity.getY()), net.minecraft.util.Mth.lerp(partialTicks, entity.zOld, entity.getZ())};
+    }
+
+    /** The form of 1.8.9 to 1.10.2, which looked up the view entity's position itself. */
+    public void renderClouds(float partialTicks, int pass) {
+        double[] at = mcc$viewPosition(partialTicks);
+        if (at != null) renderClouds(partialTicks, pass, at[0], at[1], at[2]);
+    }
+
     /**
      * 1.12.2's clouds, drawn where the caller is drawing. The game's own are the modern level renderer's, so only a mod asks for these: for a sky of its
      * own seen through something. Like there, a dimension with a cloud renderer gets that one's and one that is no surface world none. {@code pass}: 2, or

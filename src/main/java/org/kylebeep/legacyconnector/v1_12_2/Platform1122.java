@@ -862,6 +862,7 @@ public final class Platform1122 implements LegacyPlatform {
         // also when no mod registered an entity: one that is spawned without a registration still needs a host
         step("the hosts of unregistered entities", () -> org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.registerFallbacks());
         step("the names without a mod's id", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.GameNamed1122.aliases());
+        step("the mods' registry checks", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.validateCustom());
         step("the statistics", () -> legacyconnector.v1_12_2.net.minecraft.stats.StatList.mcc$fillArrays(org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems()));
         step("the subtypes of the items", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.completeSubtypes()); // mods' own registries are filled by now
         step("the subtype blocks", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.register()); // ore blocks whose subtypes need different block tags: one block each

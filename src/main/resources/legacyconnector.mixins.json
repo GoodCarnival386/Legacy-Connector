@@ -693,9 +693,11 @@
     "OldProjectile1152Mixin",
     "OldWallNbt1152Mixin",
     "LivingEntityHurtEvents1201Mixin", "PlayerHurtEvents1201Mixin", "DamageContainerPassed1201Mixin",
-    "LivingAttackEvent1201Mixin", "PlayerAttackEvent1201Mixin"
+    "LivingAttackEvent1201Mixin", "PlayerAttackEvent1201Mixin",
+    "ClipContextRayPassedMixin", "ServerSneakBypass1122Mixin"
   ],
   "client": [
+    "ClientItemMinedMixin", "BlockFaceAsked1122Mixin",
     "ClientPassengerTickMixin", "NativeImageOtherFormatsMixin", "ResourcePackPictureMixin",
     "ScreenCloseLegacyMixin", "GlStateManagerDepthBlitMixin",
     "EmptyHandClickMixin",

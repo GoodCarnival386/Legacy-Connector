@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /** The modern item for one metadata variant of a 1.12.2 item. */
-public class Legacy1122Item extends net.minecraft.world.item.Item implements CustomUseAction1122, OwnWear1122, org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted, org.kylebeep.legacyconnector.core.CodeNames.Named {
+public class Legacy1122Item extends net.minecraft.world.item.Item implements org.kylebeep.legacyconnector.core.MinedOnClient, CustomUseAction1122, OwnWear1122, org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted, org.kylebeep.legacyconnector.core.CodeNames.Named {
     /** Volatile: a registry override rebinds it ({@link #mcc$rebind}). */
     private volatile Item legacy;
     private final int meta;
@@ -372,6 +372,16 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
     @Override
     public boolean canContinueUsing(ItemStack oldStack, ItemStack newStack) {
         return cb().continueUsing ? cb().continueUsing(oldStack, newStack) : super.canContinueUsing(oldStack, newStack);
+    }
+
+    @Override
+    public When mcc$minedOnClient() {
+        return cb().destroyed ? When.BEFORE_REMOVAL : When.NEVER;
+    }
+
+    /** The legacy item has a doesSneakBypassUse of its own. */
+    public boolean mcc$ownSneakBypass() {
+        return cb().sneakBypass;
     }
 
     @Override

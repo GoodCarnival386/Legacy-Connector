@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  */
 public interface Legacy1122Block extends Legacy1122BlockHostBase, net.minecraft.world.level.block.BonemealableBlock,
         org.kylebeep.legacyconnector.core.HostedBeds.Host, org.kylebeep.legacyconnector.core.BeyondCell, org.kylebeep.legacyconnector.core.SolidFaces,
+        org.kylebeep.legacyconnector.core.RayPassed,
         net.minecraft.world.level.block.Fallable {
     IntegerProperty META = Legacy1122BlockCore.META;
 
@@ -45,6 +46,12 @@ public interface Legacy1122Block extends Legacy1122BlockHostBase, net.minecraft.
     default boolean mayCollideBeyondCell() {
         Legacy1122BlockCore core = mcc$core();
         return core != null && core.mayCollideBeyondCell();
+    }
+
+    @Override
+    default boolean mcc$passedByRays(BlockState state, boolean liquids) {
+        Legacy1122BlockCore core = mcc$core();
+        return core != null && core.mcc$passedByRays(state, liquids);
     }
 
     @Override

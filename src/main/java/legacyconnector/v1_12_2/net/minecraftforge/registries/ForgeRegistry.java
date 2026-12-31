@@ -20,6 +20,34 @@ public abstract class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements
         if (callback != null) mcc$addCallbacks.add(callback);
     }
 
+    /** The builder's default key: its entry answers for unknown names, numbers and values. Null for none. */
+    public ResourceLocation mcc$defaultKey;
+
+    /** The builder's validate callbacks (called for each entry once the mods are loaded). */
+    private final java.util.List<IForgeRegistry.ValidateCallback<V>> mcc$validateCallbacks = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public void mcc$addValidate(IForgeRegistry.ValidateCallback<V> callback) {
+        if (callback != null) mcc$validateCallbacks.add(callback);
+    }
+
+    /** Forge's {@code validateContent}: every entry is shown to the validate callbacks, which throw for one that is not right. */
+    public void mcc$validate() {
+        if (mcc$validateCallbacks.isEmpty()) return;
+        for (java.util.Map.Entry<ResourceLocation, V> entry : java.util.List.copyOf(getEntries())) {
+            V value = entry.getValue();
+            int id = getID(value);
+            for (IForgeRegistry.ValidateCallback<V> c : mcc$validateCallbacks) {
+                try {
+                    c.onValidate(this, RegistryManager.ACTIVE, id, entry.getKey(), value);
+                } catch (AbstractMethodError e) {
+                    if (mcc$implemented(c, "onValidate", IForgeRegistryInternal.class, RegistryManager.class, int.class, ResourceLocation.class, IForgeRegistryEntry.class)) throw e;
+                    mcc$validateCallbacks.remove(c);
+                    mcc$oldShape("validate", c);
+                }
+            }
+        }
+    }
+
     /** Tells the add callbacks about a registered entry. */
     protected void mcc$added(V value) {
         if (mcc$addCallbacks.isEmpty()) return;

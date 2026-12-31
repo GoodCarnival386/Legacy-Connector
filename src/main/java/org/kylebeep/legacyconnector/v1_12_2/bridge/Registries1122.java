@@ -266,6 +266,17 @@ public final class Registries1122 {
         return new java.util.ArrayList<>(CUSTOM);
     }
 
+    /** The mods' own registries are complete: their validate callbacks look at every entry (Forge did so before the worlds could open). */
+    public static void validateCustom() {
+        for (Reg<?> reg : customRegistries()) {
+            try {
+                reg.mcc$validate();
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.12.2").error("The registry {} of a mod says one of its entries is not valid", customName(reg), e);
+            }
+        }
+    }
+
     private static final ResourceLocation AIR = new ResourceLocation("air"), EMPTY = new ResourceLocation("empty");
 
     /**
@@ -853,7 +864,12 @@ public final class Registries1122 {
             // a stand-in joins the registry when it is first asked for: builds from before the tables numbered in that order (mcc$earlier). Not under this
             // registry's lock, adopting takes Vanilla1122's, which registering holds before this one
             if (type == Item.class && value instanceof Item item && !containsValue(value)) Vanilla1122.adoptStandIn(item);
-            return game == null ? numberOf(value) : gameNumberOf(value);
+            int id = game == null ? numberOf(value) : gameNumberOf(value);
+            if (id < 0 && mcc$defaultKey != null) {
+                V fallback = defaultValue();
+                if (fallback != null && fallback != value) return game == null ? numberOf(fallback) : gameNumberOf(fallback);
+            }
+            return id;
         }
 
         private synchronized int numberOf(V value) {
@@ -955,7 +971,13 @@ public final class Registries1122 {
         @Override
         public V getValue(int id) {
             if (mcc$numberStore()) return biomeOf(id);
-            return game != null ? gameValue(id) : numberedValue(id);
+            V v = game != null ? gameValue(id) : numberedValue(id);
+            return v != null ? v : defaultValue();
+        }
+
+        /** The entry of the builder's default key (Forge's setDefaultKey): the answer for what is unknown; null without one. */
+        private V defaultValue() {
+            return mcc$defaultKey == null ? null : find(mcc$defaultKey);
         }
 
         @SuppressWarnings("unchecked")
@@ -1191,6 +1213,7 @@ public final class Registries1122 {
                 ResourceLocation aliased = mcc$dealias(key);
                 if (aliased != null && !aliased.equals(key)) v = find(aliased);
             }
+            if (v == null && mcc$defaultKey != null) return defaultValue();
             return v == null && key != null && type == Block.class ? find(new ResourceLocation("minecraft", "air")) : v;
         }
 
@@ -1297,7 +1320,7 @@ public final class Registries1122 {
         @Override
         public ResourceLocation getKey(V value) {
             ResourceLocation key = mcc$name(value);
-            return key != null ? key : this == BLOCKS ? AIR : this == POTION_TYPES ? EMPTY : null;
+            return key != null ? key : mcc$defaultKey != null ? mcc$defaultKey : this == BLOCKS ? AIR : this == POTION_TYPES ? EMPTY : null;
         }
 
         /** The name the object is registered under, null when it is not. */

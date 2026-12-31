@@ -300,6 +300,11 @@ public final class Client1122 {
             RenderErrors1122.report("installing the held models of items", e);
         }
         if (twinOres != null) twinOres.shareItems();
+        try {
+            AskedPerMesh1122.wrap(event.getModels());
+        } catch (RuntimeException | LinkageError e) {
+            RenderErrors1122.report("asking the blocks at every mesh", e);
+        }
         // not before: the steps above ask the mods' models for quads, which may be built only then, and keep them; the atlas shows these sprites later
         Sprites1122.setBaking(null);
         if (registry.replaced > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Models").info("1.12.2 mods replaced {} baked model(s)", registry.replaced);

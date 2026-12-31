@@ -100,4 +100,23 @@ class WorldPassParts1122Test {
         LegacyFog.resetWorld();
         assertEquals(0.5F, EntityRenderer.mcc$get$fogColorRed(null), "the next frame has its own again");
     }
+
+    @Test
+    void theFormsOfTheVersionsBeforeAreThere() throws Exception {
+        assertNotNull(EntityRenderer.class.getDeclaredMethod("renderCloudsCheck", RenderGlobal.class, float.class, int.class));
+        assertNotNull(RenderGlobal.class.getMethod("renderClouds", float.class, int.class));
+    }
+
+    /** EntityRenderer.setupFogColor wrote GL_FOG_COLOR every time: a colour the mod had set before is gone then. */
+    @Test
+    void theWorldsColourComesBackAfterOneOfTheModsOwn() throws Exception {
+        var unsafe = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafe.setAccessible(true);
+        var renderer = (EntityRenderer) ((sun.misc.Unsafe) unsafe.get(null)).allocateInstance(EntityRenderer.class);
+        GlStateManager.glFog(2918, java.nio.FloatBuffer.wrap(new float[] {1.0F, 0.0F, 0.0F, 1.0F}));
+        assertEquals(1.0F, LegacyFog.worldFog().r());
+        renderer.setupFogColor(false);
+        assertNull(LegacyFog.worldFog());
+        assertEquals(0.5F, RenderSystem.getShaderFogColor()[0]);
+    }
 }

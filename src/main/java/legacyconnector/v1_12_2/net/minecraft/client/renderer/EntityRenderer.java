@@ -322,6 +322,10 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
             mcc$fogBeforeBlack = null;
             com.mojang.blaze3d.systems.RenderSystem.setShaderFogColor(c[0], c[1], c[2], c[3]);
         }
+        // 1.12.2 always wrote GL_FOG_COLOR here: a fog colour the mod set itself ends as well
+        if (!black && view == null && com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor() != null) {
+            GlStateManager.glFog(2918, java.nio.FloatBuffer.wrap(com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor().clone()));
+        }
     }
 
     /** A name plate facing the viewer: a dark background and the text, seen through blocks unless the entity sneaks. */
@@ -507,6 +511,12 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
         GlStateManager.disableFog();
         GlStateManager.popMatrix();
         mcc$perspective(partialTicks, legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.SQRT_2);
+    }
+
+    /** The form of 1.8.9 to 1.10.2: the clouds from where the render view entity is. */
+    private void renderCloudsCheck(RenderGlobal renderGlobalIn, float partialTicks, int pass) {
+        double[] at = RenderGlobal.mcc$viewPosition(partialTicks);
+        if (at != null) renderCloudsCheck(renderGlobalIn, partialTicks, pass, at[0], at[1], at[2]);
     }
 
     private void mcc$perspective(float partialTicks, float far) {

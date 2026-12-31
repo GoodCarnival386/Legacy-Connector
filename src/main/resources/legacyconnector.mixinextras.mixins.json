@@ -26,6 +26,7 @@
     "MultiNeighbourUpdateEdgeMixin",
     "MultiNoiseBiomeSourceLegacyBiomeMixin",
     "OutputSignalEdgeMixin",
+    "ShieldDamageLocation1122Mixin",
     "OtherSurfaces1165Mixin",
     "OverworldSurface1165Mixin",
     "ServerLevelTypeNameMixin",
