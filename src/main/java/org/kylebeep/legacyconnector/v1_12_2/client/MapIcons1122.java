@@ -34,7 +34,7 @@ public final class MapIcons1122 {
         try (NativeImage sheet = compose(resources)) {
             return sheet.asByteArray();
         } catch (IOException | RuntimeException e) {
-            LoggerFactory.getLogger("LegacyConnector/Textures").warn("Could not compose the legacy map icons: {}", e.toString());
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Textures").warn("Could not compose the legacy map icons: {}", e.toString());
             return null;
         }
     }

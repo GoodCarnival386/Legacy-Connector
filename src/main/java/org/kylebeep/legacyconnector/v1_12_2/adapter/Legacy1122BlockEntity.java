@@ -612,7 +612,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
                 pending.putInt("z", worldPosition.getZ());
             }
             lastGood = pending;
-            if (flat != null) org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.forget(this);
+            if (!tag.contains("legacy")) org.kylebeep.legacyconnector.v1_12_2.bridge.DataFix1122.forget(this);
             String kept = tag.getString(org.kylebeep.legacyconnector.v1_12_2.bridge.TileTurns1122.KEY);
             turns = kept.isEmpty() ? null : kept;
             if (readInPlace(pending)) {

@@ -2415,9 +2415,15 @@ public final class Mc1201Migration {
         return true;
     }
 
-    /** A row with a helper of its own whose parameters are exactly the method's: no place for a receiver. */
+    /** A row with a helper of its own that has a parameter for each of the method's (maybe of a wider type, as LevelReader for LevelAccessor): no place for a receiver. */
     private static boolean takesNoReceiver(Call rule, String desc) {
-        return rule.helperDesc() != null && java.util.Arrays.equals(Type.getArgumentTypes(rule.helperDesc()), Type.getArgumentTypes(desc));
+        if (rule.helperDesc() == null) return false;
+        Type[] takes = Type.getArgumentTypes(rule.helperDesc()), given = Type.getArgumentTypes(desc);
+        if (takes.length != given.length) return false;
+        for (int i = 0; i < takes.length; i++) {
+            if (!takes[i].equals(given[i]) && (takes[i].getSort() != Type.OBJECT || given[i].getSort() < Type.ARRAY)) return false;
+        }
+        return true;
     }
 
     /**
