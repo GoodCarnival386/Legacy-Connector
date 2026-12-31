@@ -1392,6 +1392,7 @@ public final class Legacy1122BlockCore {
         if (tracedBoxes && level != null && !IN_LEGACY_SHAPE.get()[0] && level.getBlockState(pos).is(block)) {
             // the block is selected through its collision boxes (1.12 stairs: collisionRayTrace over each box), so they are its outline
             var b = collisionBoxes(state, level, pos, null);
+            if (b instanceof org.kylebeep.legacyconnector.core.OwnBoxShape own) return own.clicked((from, to, at) -> clicked(own, state, level, at, from, to));
             if (b != null && !b.isEmpty()) return b;
         }
         if (rayTraced && level != null && !IN_LEGACY_SHAPE.get()[0] && level.getBlockState(pos).is(block)) {
@@ -1429,6 +1430,27 @@ public final class Legacy1122BlockCore {
         } finally {
             guard[0] = false;
         }
+    }
+
+    /** Where a line meets a block with turned boxes or slopes: 1.12.2 asked its {@code collisionRayTrace}, from where the line enters the cell. */
+    private BlockHitResult clicked(org.kylebeep.legacyconnector.core.OwnBoxShape shape, BlockState state, Level level, BlockPos pos, net.minecraft.world.phys.Vec3 from,
+            net.minecraft.world.phys.Vec3 to) {
+        boolean[] guard = IN_LEGACY_SHAPE.get();
+        guard[0] = true;
+        try {
+            var start = org.kylebeep.legacyconnector.core.TraceContext.entry(pos, from, to);
+            var hit = legacy.collisionRayTrace(state(state), world(level), pos(pos), new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(start.x, start.y, start.z),
+                    new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(to.x, to.y, to.z));
+            if (hit == null) return null;
+            if (hit.hitVec != null && hit.sideHit != null) {
+                return new BlockHitResult(hit.hitVec.mcc$modern(), net.minecraft.core.Direction.from3DDataValue(hit.sideHit.getIndex()), pos, false);
+            }
+        } catch (RuntimeException | LinkageError e) {
+            failure("collisionRayTrace", e);
+        } finally {
+            guard[0] = false;
+        }
+        return shape.clipBounds(from, to, pos);
     }
 
     /** The block's own {@code collisionRayTrace} for a mod's {@code World.rayTraceBlocks}; null when it failed (the block's box then stands). */
