@@ -1,6 +1,8 @@
 package legacyconnector.v1_12_2.net.minecraft.client.model;
 
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityPolarBear;
 
 /** 1.12.2 polar bear model (128x64 texture), boxes as vanilla's: a quadruped that rears up on its hind legs. */
 public class ModelPolarBear extends ModelQuadruped {
@@ -37,11 +39,35 @@ public class ModelPolarBear extends ModelQuadruped {
         childZOffset = 4.0F;
     }
 
+    /** A cub's head is two thirds of a grown bear's, not as large as it. */
+    @Override
+    public void render(Entity entityIn, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scale) {
+        setRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale, entityIn);
+        if (isChild) {
+            childYOffset = 16.0F;
+            childZOffset = 4.0F;
+            GlStateManager.pushMatrix();
+            GlStateManager.scale(0.6666667F, 0.6666667F, 0.6666667F);
+            GlStateManager.translate(0.0F, childYOffset * scale, childZOffset * scale);
+            head.render(scale);
+            GlStateManager.popMatrix();
+            GlStateManager.pushMatrix();
+            GlStateManager.scale(0.5F, 0.5F, 0.5F);
+            GlStateManager.translate(0.0F, 24.0F * scale, 0.0F);
+        } else head.render(scale);
+        body.render(scale);
+        leg1.render(scale);
+        leg2.render(scale);
+        leg3.render(scale);
+        leg4.render(scale);
+        if (isChild) GlStateManager.popMatrix();
+    }
+
     @Override
     public void setRotationAngles(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scaleFactor, Entity entityIn) {
         super.setRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scaleFactor, entityIn);
         float partial = entityIn == null ? 0.0F : ageInTicks - (float) Entity.mcc$get$ticksExisted(entityIn);
-        float stand = entityIn != null && entityIn.mcc$entity instanceof net.minecraft.world.entity.animal.PolarBear bear ? bear.getStandingAnimationScale(partial) : 0.0F;
+        float stand = entityIn instanceof EntityPolarBear bear ? bear.getStandingAnimationScale(partial) : 0.0F;
         stand = stand * stand;
         float rest = 1.0F - stand;
         body.rotateAngleX = ((float) Math.PI / 2F) - stand * (float) Math.PI * 0.35F;

@@ -1,8 +1,10 @@
 package legacyconnector.v1_12_2.net.minecraft.client.model;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityShulker;
+import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
 
-/** 1.12.2 shulker model: base, lid and head (64x64 texture). The lid's opening is the entity's, so it stays closed here. */
+/** 1.12.2 shulker model: base, lid and head (64x64 texture). The lid rises and turns as far as the shulker peeks out. */
 public class ModelShulker extends ModelBase {
     public final ModelRenderer base;
     public final ModelRenderer lid;
@@ -24,6 +26,13 @@ public class ModelShulker extends ModelBase {
 
     @Override
     public void setRotationAngles(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scaleFactor, Entity entityIn) {
+        float partial = ageInTicks - Entity.mcc$get$ticksExisted(entityIn);
+        float peek = entityIn instanceof EntityShulker shulker ? shulker.getClientPeekAmount(partial) : 0.0F;
+        float turn = (0.5F + peek) * (float) Math.PI;
+        float open = -1.0F + MathHelper.sin(turn);
+        float bob = turn > (float) Math.PI ? MathHelper.sin(ageInTicks * 0.1F) * 0.7F : 0.0F;
+        lid.setRotationPoint(0.0F, 16.0F + MathHelper.sin(turn) * 8.0F + bob, 0.0F);
+        lid.rotateAngleY = peek > 0.3F ? open * open * open * open * (float) Math.PI * 0.125F : 0.0F;
         head.rotateAngleX = headPitch * 0.017453292F;
         head.rotateAngleY = netHeadYaw * 0.017453292F;
     }

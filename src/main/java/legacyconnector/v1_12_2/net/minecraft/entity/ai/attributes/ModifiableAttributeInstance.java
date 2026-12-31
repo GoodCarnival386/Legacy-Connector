@@ -1,9 +1,8 @@
 package legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
-import java.util.List;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.UUID;
 
@@ -42,14 +41,14 @@ public class ModifiableAttributeInstance implements IAttributeInstance {
     @Override
     public Collection<AttributeModifier> getModifiersByOperation(int operation) {
         if (operation < 0 || operation > 2) return null;
-        List<AttributeModifier> out = new ArrayList<>();
+        Collection<AttributeModifier> out = new LinkedHashSet<>(); // a set as in 1.12.2: mods cast it
         for (AttributeModifier m : modifiers.values()) if (m.getOperation() == operation) out.add(m);
         return out;
     }
 
     @Override
     public Collection<AttributeModifier> getModifiers() {
-        return new ArrayList<>(modifiers.values());
+        return new LinkedHashSet<>(modifiers.values());
     }
 
     @Override

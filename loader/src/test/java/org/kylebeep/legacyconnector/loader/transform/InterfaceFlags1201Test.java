@@ -56,6 +56,13 @@ class InterfaceFlags1201Test {
     }
 
     @Test
+    void aLoaderTypeThatBecameAnInterfaceIsKnown() {
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        assertEquals(Boolean.TRUE, h.exactInterface("net/neoforged/neoforgespi/language/IModInfo$ModVersion"), "a class in 1.13.2 (HammerLib's crash report calls it)");
+        assertEquals(Boolean.FALSE, h.exactInterface("net/neoforged/neoforgespi/language/ModFileScanData"));
+    }
+
+    @Test
     void onlyExactKindsAreAnswered() {
         ClassNode node = modClass();
         Mc1201Hierarchy h = new Mc1201Hierarchy().add(node);

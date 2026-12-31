@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.v1_12_2.gui;
 import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.inventory.IInventory;
+import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122;
@@ -14,6 +15,11 @@ public final class LegacyInventory1122 implements net.minecraft.world.Container 
             new com.google.common.collect.MapMaker().weakKeys().weakValues().makeMap();
     private static final LegacyInventory1122 NONE = new LegacyInventory1122(null);
     private final IInventory inv;
+    /** What the slots last handed out, by slot (null: nothing since the slot was set or emptied). */
+    private Handed[] handed = new Handed[0];
+
+    /** A slot's legacy stack, the modern one made of it, and the count both had. */
+    private record Handed(ItemStack legacy, net.minecraft.world.item.ItemStack modern, int count) {}
 
     private LegacyInventory1122(IInventory inv) {
         this.inv = inv;
@@ -37,23 +43,53 @@ public final class LegacyInventory1122 implements net.minecraft.world.Container 
         return inv == null || inv.isEmpty();
     }
 
+    /**
+     * The game changes the count of the stack a slot holds and then says that something changed (a shift-click onto a stack that lies there already). 1.12.2
+     * handed out the stack itself; this one is made of it, so its new count goes back: at {@link #setChanged}, or when the slot is read again.
+     */
     @Override
     public net.minecraft.world.item.ItemStack getItem(int slot) {
-        return inv == null ? net.minecraft.world.item.ItemStack.EMPTY : Stacks1122.toModern(inv.getStackInSlot(slot));
+        if (inv == null) return net.minecraft.world.item.ItemStack.EMPTY;
+        keepCount(slot);
+        ItemStack held = inv.getStackInSlot(slot);
+        var modern = Stacks1122.toModern(held);
+        if (modern.isEmpty()) forget(slot);
+        else {
+            if (slot >= handed.length) handed = java.util.Arrays.copyOf(handed, Math.max(slot + 1, inv.getSizeInventory()));
+            handed[slot] = new Handed(held, modern, modern.getCount());
+        }
+        return modern;
+    }
+
+    /** Gives the legacy stack the count the game gave the modern one, unless the mod put another stack there or counted itself since. */
+    private void keepCount(int slot) {
+        Handed last = slot >= 0 && slot < handed.length ? handed[slot] : null;
+        if (last == null || last.modern.getCount() == last.count) return;
+        handed[slot] = null;
+        if (inv.getStackInSlot(slot) == last.legacy && last.legacy.getCount() == last.count) last.legacy.setCount(last.modern.getCount());
+    }
+
+    private void forget(int slot) {
+        if (slot >= 0 && slot < handed.length) handed[slot] = null;
     }
 
     @Override
     public net.minecraft.world.item.ItemStack removeItem(int slot, int amount) {
+        if (inv != null) keepCount(slot);
+        forget(slot);
         return inv == null ? net.minecraft.world.item.ItemStack.EMPTY : Stacks1122.toModern(inv.decrStackSize(slot, amount));
     }
 
     @Override
     public net.minecraft.world.item.ItemStack removeItemNoUpdate(int slot) {
+        if (inv != null) keepCount(slot);
+        forget(slot);
         return inv == null ? net.minecraft.world.item.ItemStack.EMPTY : Stacks1122.toModern(inv.removeStackFromSlot(slot));
     }
 
     @Override
     public void setItem(int slot, net.minecraft.world.item.ItemStack stack) {
+        forget(slot);
         if (inv != null) inv.setInventorySlotContents(slot, Stacks1122.fromModern(stack));
     }
 
@@ -64,7 +100,9 @@ public final class LegacyInventory1122 implements net.minecraft.world.Container 
 
     @Override
     public void setChanged() {
-        if (inv != null) inv.markDirty();
+        if (inv == null) return;
+        for (int i = 0; i < handed.length; i++) keepCount(i);
+        inv.markDirty();
     }
 
     @Override
@@ -90,6 +128,7 @@ public final class LegacyInventory1122 implements net.minecraft.world.Container 
 
     @Override
     public void clearContent() {
+        handed = new Handed[0];
         if (inv != null) inv.clear();
     }
 }

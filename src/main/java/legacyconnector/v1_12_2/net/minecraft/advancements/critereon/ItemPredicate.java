@@ -16,12 +16,11 @@ import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 
 /**
  * Which stacks a criterion accepts: item, metadata, count, durability, enchantments, potion and tag, as 1.12.2 read them from
- * JSON. A {@code "type"} names a predicate a mod registered with Forge's {@code ItemPredicates}.
+ * JSON; it skipped keys it did not know ({@code "items"} came with 1.13). A {@code "type"} names a predicate a mod registered with Forge's {@code ItemPredicates}.
  */
 public class ItemPredicate {
     public static final ItemPredicate ANY = new ItemPredicate();
     private final Item item;
-    private java.util.Set<Item> alternatives;
     private final Integer data;
     private final MinMaxBounds count;
     private final MinMaxBounds durability;
@@ -58,7 +57,6 @@ public class ItemPredicate {
 
     public boolean test(ItemStack stack) {
         if (item != null && stack.getItem() != item) return false;
-        if (alternatives != null && !alternatives.contains(stack.getItem())) return false;
         if (data != null && stack.mcc$rawDamage() != data) return false;
         if (!count.test(stack.getCount())) return false;
         if (durability != MinMaxBounds.UNBOUNDED && !stack.isItemStackDamageable()) return false;
@@ -83,7 +81,6 @@ public class ItemPredicate {
             }
             throw new JsonSyntaxException("There is no ItemPredicate of type " + rl);
         }
-        if (json.has("item") && json.has("items")) throw new JsonSyntaxException("Item predicate cannot specify both item and items");
         MinMaxBounds count = MinMaxBounds.deserialize(json.get("count"));
         MinMaxBounds durability = MinMaxBounds.deserialize(json.get("durability"));
         Integer data = json.has("data") ? JsonUtils.getInt(json, "data") : null;
@@ -103,18 +100,6 @@ public class ItemPredicate {
         }
         ItemPredicate result = new ItemPredicate(item, data, count, durability, enchantments, potion, nbt);
         result.mcc$source = json;
-        if (json.has("items")) {
-            JsonArray ids = JsonUtils.getJsonArray(json.get("items"), "items");
-            java.util.Set<Item> choices = new java.util.HashSet<>();
-            for (JsonElement value : ids) {
-                if (!value.isJsonPrimitive()) throw new JsonSyntaxException("Invalid item id in items");
-                ResourceLocation id = new ResourceLocation(value.getAsString());
-                Item choice = Item.REGISTRY.getObject(id);
-                if (choice == null) throw new JsonSyntaxException("Unknown item id '" + id + "'");
-                choices.add(choice);
-            }
-            result.alternatives = java.util.Set.copyOf(choices);
-        }
         return result;
     }
 

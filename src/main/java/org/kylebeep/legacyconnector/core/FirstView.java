@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.core;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * Who makes the old view of a game object when two threads ask for one at the same time (the server thread and a chunk thread, a loader of player data): both
@@ -17,6 +18,19 @@ public final class FirstView<K, V> {
 
     public FirstView(Map<K, V> views) {
         this.views = views;
+    }
+
+    /**
+     * The view of {@code key} in {@code views} (a synchronized map), made when there is none. The map is not locked while it is made: a chest's view reads
+     * the chest, which rolls its loot and may wait for a chunk, and the thread that generates that chunk asks the same map. Null when {@code make} has none.
+     */
+    public static <K, V> V of(Map<K, V> views, K key, Function<? super K, ? extends V> make) {
+        V view = views.get(key);
+        if (view != null) return view;
+        V made = make.apply(key);
+        if (made == null) return null;
+        V first = views.putIfAbsent(key, made);
+        return first != null ? first : made;
     }
 
     /** False when this thread is making the view of {@code key} already: it has none yet. */

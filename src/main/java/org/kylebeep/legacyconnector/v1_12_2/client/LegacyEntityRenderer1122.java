@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_12_2.client;
 
+import org.kylebeep.legacyconnector.client.LatePasses;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -23,9 +24,9 @@ import org.slf4j.LoggerFactory;
 /**
  * Modern renderer of the 1.12.2 host entity types: runs the legacy {@link Render} the mod registered for the entity's class (through
  * {@link RenderManager}). Legacy renderers take camera-relative coordinates and translate by them, so the pose (at the entity) is moved
- * back to the camera first. The modern renderer draws the shadow (the legacy shadow size) and fire; name tags are the legacy renderer's.
+ * back to the camera first. The modern renderer draws the shadow (the legacy shadow size) and fire, unless the legacy one does or leaves them out; name tags are the legacy renderer's.
  */
-public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
+public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> implements org.kylebeep.legacyconnector.client.OwnShadowAndFire {
     private static final ResourceLocation NONE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
     private static final Map<Class<?>, Integer> FAILURES = new ConcurrentHashMap<>();
     private static final int MAX_FAILURES = 20;
@@ -117,7 +118,7 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
             RenderManager manager = RenderManager.mcc$instance();
             Render<legacyconnector.v1_12_2.net.minecraft.entity.Entity> renderer = manager.getEntityRenderObject(legacy);
             if (renderer != null && FAILURES.getOrDefault(renderer.getClass(), 0) < MAX_FAILURES) {
-                this.shadowRadius = renderer.mcc$shadowSize();
+                this.shadowRadius = renderer.mcc$shadowSize(legacy);
                 light = ownLight(legacy, light);
                 Vec3 origin = WorldFrame1122.origin(partialTicks); // not the camera: see WorldFrame1122
                 updateView(manager, partialTicks);
@@ -126,6 +127,8 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
                 double z = Mth.lerp(partialTicks, entity.zOld, entity.getZ()) - origin.z;
                 // 1.12 tinted a hurt entity only in RenderLivingBase, between setBrightness and unsetBrightness, by the entity that renderer draws
                 int overlay = OverlayTexture.NO_OVERLAY;
+                boolean later = false, defer = LatePasses.defers(buffers);
+                int given = light;
                 RenderContext.beginWorld(pose, buffers, light, overlay, RenderContext.KIND_WORLD, org.kylebeep.legacyconnector.v1_12_2.compat.OrbBoomPasses1122.needed(renderer));
                 RenderContext.startCulled(); // a living entity's renderer switches it off
                 pose.pushPose();
@@ -137,7 +140,7 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
                     // 1.12 drew entities in two passes, the solid one (0) and, for those whose shouldRenderInPass(1) asked for it, the
                     // translucent one, and renderers ask MinecraftForgeClient.getRenderPass() which one it is (a renderer that draws its
                     // body in pass 0 and its glow in pass 1 drew only the glow with no pass set)
-                    for (int pass = 0; pass < 2; pass++) {
+                    for (int pass = LatePasses.running() ? 1 : 0; pass < 2; pass++) {
                         boolean inPass;
                         try {
                             inPass = legacy.shouldRenderInPass(pass);
@@ -145,8 +148,13 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
                             inPass = pass == 0;
                         }
                         if (!inPass) continue;
+                        if (pass == 1 && defer) {
+                            later = true;
+                            continue;
+                        }
                         legacyconnector.v1_12_2.net.minecraftforge.client.ForgeHooksClient.setRenderPass(pass);
                         if (pass > 0) legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.mcc$reset();
+                        if (LatePasses.running()) LatePasses.state(true);
                         renderer.doRender(legacy, x, y, z, entityYaw, partialTicks);
                     }
                     FAILURES.remove(renderer.getClass());
@@ -161,13 +169,42 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
                     pose.popPose();
                     RenderContext.end();
                 }
-                if (drawn && renderer.isMultipass()) {
+                if (later) LatePasses.add(entity, pose, (p, b) -> drawLegacy(legacy, entity, partialTicks, p, b, given));
+                if (drawn && !LatePasses.running() && renderer.isMultipass()) {
                     int passLight = light;
                     org.kylebeep.legacyconnector.client.SecondPasses.add(entity, pose, (p, b) -> secondPass(renderer, legacy, entity, partialTicks, p, b, passLight, overlay));
                 }
             }
         }
         return drawn;
+    }
+
+    @Override
+    public boolean mcc$shadowAndFire(Entity entity, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
+        var legacy = entity instanceof Host1122 h ? h.mcc$legacy() : null;
+        RenderManager manager = RenderManager.mcc$instance();
+        Render<legacyconnector.v1_12_2.net.minecraft.entity.Entity> renderer = legacy == null ? null : manager.getEntityRenderObject(legacy);
+        if (renderer == null || !Render.mcc$ownShadowAndFire(renderer) || FAILURES.getOrDefault(renderer.getClass(), 0) >= MAX_FAILURES) return true;
+        Vec3 origin = WorldFrame1122.origin(partialTicks); // not the camera: see WorldFrame1122
+        updateView(manager, partialTicks);
+        double x = Mth.lerp(partialTicks, entity.xOld, entity.getX()) - origin.x;
+        double y = Mth.lerp(partialTicks, entity.yOld, entity.getY()) - origin.y;
+        double z = Mth.lerp(partialTicks, entity.zOld, entity.getZ()) - origin.z;
+        RenderContext.beginWorld(pose, buffers, ownLight(legacy, light), OverlayTexture.NO_OVERLAY);
+        RenderContext.startCulled();
+        pose.pushPose();
+        try {
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.mcc$reset();
+            pose.translate(-x, -y, -z);
+            return Render.mcc$shadowAndFire(renderer, legacy, x, y, z, Mth.lerp(partialTicks, entity.yRotO, entity.getYRot()), partialTicks);
+        } catch (RuntimeException | LinkageError e) {
+            RenderErrors1122.report("drawing the shadow and flames of the entity renderer " + renderer.getClass().getName(), e);
+            return true;
+        } finally {
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.mcc$reset();
+            pose.popPose();
+            RenderContext.end();
+        }
     }
 
     /** {@code renderMultipass}, where 1.12's boats keep the water out and other mods draw see-through parts. */

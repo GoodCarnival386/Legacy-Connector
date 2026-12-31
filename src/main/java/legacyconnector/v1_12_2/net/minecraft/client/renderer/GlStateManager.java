@@ -44,6 +44,12 @@ public class GlStateManager {
         for (int i = 0; i < 8; ++i) textureState[i] = new TextureState();
     }
 
+    /**
+     * GL has GL_RESCALE_NORMAL off while this class holds it for on: popAttrib puts back GL's setting only, and until the setting is changed again enabling it
+     * did nothing in the old game. Mods use that to have an item drawn with its normals unscaled (pushAttrib, enableRescaleNormal, popAttrib).
+     */
+    public static boolean mcc$rescaleHidden;
+
     public static void pushAttrib() {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GSM.pushAttrib");
         GL11.glPushAttrib(8256);
@@ -51,7 +57,9 @@ public class GlStateManager {
 
     public static void popAttrib() {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GSM.popAttrib");
+        boolean on = rescaleNormalState.currentState && org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.rescaleNormal();
         GL11.glPopAttrib();
+        if (on && !org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.rescaleNormal()) mcc$rescaleHidden = true;
     }
 
     public static void disableAlpha() {
@@ -455,11 +463,13 @@ public class GlStateManager {
 
     public static void enableRescaleNormal() {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GSM.enableRescaleNormal");
+        mcc$rescaleHidden = false;
         rescaleNormalState.setEnabled();
     }
 
     public static void disableRescaleNormal() {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GSM.disableRescaleNormal");
+        mcc$rescaleHidden = false;
         rescaleNormalState.setDisabled();
     }
 

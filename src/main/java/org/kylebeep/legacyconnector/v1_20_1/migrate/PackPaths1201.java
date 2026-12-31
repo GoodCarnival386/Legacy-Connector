@@ -300,14 +300,28 @@ public final class PackPaths1201 {
         String modern = "data/" + location.getNamespace() + "/" + location.getPath();
         try {
             List<?> out = (List<?>) h.invoke("data/" + location.getNamespace() + "/" + toLegacy(location.getPath()), bytes);
+            byte[] first = null;
             for (Object o : out) {
                 java.lang.reflect.Method path = Declared.publicMethod(o.getClass(), "path");
-                if (modern.equals(path.invoke(o))) return (byte[]) Declared.publicMethod(o.getClass(), "data").invoke(o);
+                String at = (String) path.invoke(o);
+                boolean named = modern.equals(at);
+                // a conditional recipe of several choices is several files (name_alt1, ...): under this one name, the first whose conditions hold
+                if (!named && (out.size() == 1 || !at.startsWith(modern.substring(0, modern.length() - ".json".length()) + "_alt"))) continue;
+                byte[] data = (byte[]) Declared.publicMethod(o.getClass(), "data").invoke(o);
+                if (out.size() == 1 || holds(data)) return data;
+                if (named) first = data;
             }
+            if (first != null) return first;
         } catch (Throwable notConverted) {
             // served as the mod wrote it
         }
         return bytes;
+    }
+
+    /** Whether the conditions a converted recipe file carries hold in the reload that reads it. */
+    private static boolean holds(byte[] data) {
+        var json = com.google.gson.JsonParser.parseString(new String(data, java.nio.charset.StandardCharsets.UTF_8));
+        return !json.isJsonObject() || legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.processConditions(json.getAsJsonObject(), "neoforge:conditions", null);
     }
 
     /**

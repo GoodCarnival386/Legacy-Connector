@@ -135,10 +135,23 @@ class SharedMembers1152Test {
         }
     }
 
+    /** 1.13.2's onInitialSpawn: a mod's override is told by the game, and its super call hands the level and the reason on. */
+    @Test
+    void aMobSpawnedIn1132() {
+        String mob = "net/minecraft/world/entity/Mob", data = "Lnet/minecraft/world/entity/SpawnGroupData;", difficulty = "Lnet/minecraft/world/DifficultyInstance;";
+        String old = "(" + difficulty + data + "Lnet/minecraft/nbt/CompoundTag;)" + data;
+        String now = "(Lnet/minecraft/world/level/ServerLevelAccessor;" + difficulty + "Lnet/minecraft/world/entity/MobSpawnType;" + data + ")" + data;
+        assertEquals("Mob.finalizeSpawn", calls("1.13.2", virtual(mob, "func_204210_a", old)).getLast());
+        ClassNode node = node(mob);
+        method(node, "func_204210_a", old, new InsnNode(Opcodes.ACONST_NULL), new InsnNode(Opcodes.ARETURN));
+        migrate(node, "1.13.2");
+        assertTrue(node.methods.stream().anyMatch(m -> m.name.equals("finalizeSpawn") && m.desc.equals(now)), node.methods.stream().map(m -> m.name + m.desc).toList().toString());
+    }
+
     @Test
     void gameRulesAndMayInteract() {
         String rules = "net/minecraft/world/level/GameRules";
-        assertEquals(List.of("Members1152.miscCategory", "GameRules.register"), calls("1.15.2", new MethodInsnNode(Opcodes.INVOKESTATIC, rules, "register",
+        assertEquals(List.of("Members1152.gameRule"), calls("1.15.2", new MethodInsnNode(Opcodes.INVOKESTATIC, rules, "register",
                 "(Ljava/lang/String;L" + rules + "$Type;)L" + rules + "$Key;", false)));
         assertEquals(List.of("Level.mayInteract"), calls("1.15.2", virtual("net/minecraft/world/level/Level", "canMineBlockBody",
                 "(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;)Z")));

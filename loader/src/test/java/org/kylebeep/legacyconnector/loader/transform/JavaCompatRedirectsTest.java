@@ -56,6 +56,21 @@ class JavaCompatRedirectsTest implements Opcodes {
     }
 
     @Test
+    void theChoiceOfDrawBuffersGoesThroughTheLayer() {
+        ClassNode n = node("t/Buffers");
+        MethodNode m = method(n, "f", "()V");
+        List<String> expected = new ArrayList<>();
+        for (String d : new String[] {"(Ljava/nio/IntBuffer;)V", "(I)V"}) {
+            m.visitMethodInsn(INVOKESTATIC, "org/lwjgl/opengl/GL20", "glDrawBuffers", d, false);
+            m.visitMethodInsn(INVOKESTATIC, "org/lwjgl/opengl/ARBDrawBuffers", "glDrawBuffersARB", d, false);
+            m.visitMethodInsn(INVOKESTATIC, "org/lwjgl/opengl/ATIDrawBuffers", "glDrawBuffersATI", d, false);
+            for (int i = 0; i < 3; i++) expected.add(op(INVOKESTATIC, COMPAT + "GlCompat.glDrawBuffers" + d));
+        }
+        assertEquals(6, JavaCompatRedirects.apply(n));
+        assertEquals(expected, insns(m));
+    }
+
+    @Test
     void framebufferBlitsGoThroughTheLayer() {
         ClassNode n = node("t/Blit");
         MethodNode m = method(n, "f", "()V");
@@ -66,6 +81,19 @@ class JavaCompatRedirectsTest implements Opcodes {
         assertEquals(3, JavaCompatRedirects.apply(n));
         String to = op(INVOKESTATIC, COMPAT + "GlCompat.glBlitFramebuffer" + blit);
         assertEquals(List.of(to, to, to), insns(m));
+    }
+
+    @Test
+    void renderbufferNumbersGoThroughTheLayer() {
+        ClassNode n = node("t/Shared");
+        MethodNode m = method(n, "f", "()V");
+        for (String[] c : new String[][] {{"GL30", ""}, {"ARBFramebufferObject", ""}, {"EXTFramebufferObject", "EXT"}}) {
+            m.visitMethodInsn(INVOKESTATIC, "org/lwjgl/opengl/" + c[0], "glBindRenderbuffer" + c[1], "(II)V", false);
+            m.visitMethodInsn(INVOKESTATIC, "org/lwjgl/opengl/" + c[0], "glFramebufferRenderbuffer" + c[1], "(IIII)V", false);
+        }
+        assertEquals(6, JavaCompatRedirects.apply(n));
+        String bind = op(INVOKESTATIC, COMPAT + "GlCompat.glBindRenderbuffer(II)V"), attach = op(INVOKESTATIC, COMPAT + "GlCompat.glFramebufferRenderbuffer(IIII)V");
+        assertEquals(List.of(bind, attach, bind, attach, bind, attach), insns(m));
     }
 
     @Test

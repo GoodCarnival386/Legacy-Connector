@@ -74,6 +74,9 @@ public final class Round6Compat {
         if (instance instanceof LegacyCriterionInstance legacy) return legacy.getCriterion();
         if (instance instanceof InventoryChangeTrigger.TriggerInstance) return net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.getKey(net.minecraft.advancements.CriteriaTriggers.INVENTORY_CHANGED);
         if (instance == null) return null;
+        // a mod's class that implements the interface itself names its trigger itself
+        OwnMethods1201.Own own = OwnMethods1201.nearest(instance.getClass(), OwnMethods1201::belowTheGame, "getCriterion", ResourceLocation.class);
+        if (own != null) return (ResourceLocation) OwnMethods1201.invoke(own.handle(), instance);
         net.minecraft.advancements.CriterionTrigger<?> made = MADE_BY.get(instance);
         if (made instanceof LegacyPendingTrigger<?> pending) return pending.id();
         if (made != null) return net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.getKey(made);
@@ -214,11 +217,11 @@ public final class Round6Compat {
 
     /**
      * Argument producer for {@code new SimpleCookingSerializer(baker, time)} and {@code super(baker, time)} of a mod's own serializer class: the 1.21.1
-     * factory has no recipe id; the 1.20.1 constructor gets {@link RoundCompat}'s unknown id.
+     * factory has no recipe id; the 1.20.1 constructor gets the id of the recipe being read.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.minecraft.world.item.crafting.AbstractCookingRecipe.Factory cookingFactory(LegacyCookieBaker baker) {
-        return (group, category, ingredient, result, xp, time) -> baker.create(RoundCompat.UNKNOWN_RECIPE, (String) group,
+        return (group, category, ingredient, result, xp, time) -> baker.create(RecipeCompat.idForSerializer(), (String) group,
                 (net.minecraft.world.item.crafting.CookingBookCategory) category, (net.minecraft.world.item.crafting.Ingredient) ingredient,
                 (net.minecraft.world.item.ItemStack) result, (Float) xp, (Integer) time);
     }
@@ -661,21 +664,31 @@ public final class Round6Compat {
         return org.kylebeep.legacyconnector.core.TabListVisibility.of(overlay);
     }
 
+    /** The mixin accessor {@code WorldGenRegion.structureManager}: bound to the region, as the field was. */
     public static net.minecraft.world.level.StructureManager worldGenRegionStructureManager(Object region) {
-        return ((net.minecraft.server.level.WorldGenRegion) region).getLevel().structureManager();
+        return RegionStructures1201.structureManager((net.minecraft.server.level.WorldGenRegion) region);
     }
 
-    /** The mixin accessor {@code WorldGenRegion.cache} (a list of the chunks of the region, row by row; 1.21.1 keeps them in a StaticCache2D): the chunks the region holds around its center. */
+    /**
+     * The mixin accessor {@code WorldGenRegion.cache} (1.21.1 keeps the chunks in a StaticCache2D): the chunks of the region, row by row. Mods count the
+     * place of a chunk from {@code firstPos} and {@code size}, so each keeps its own, also beside one that is not ready yet.
+     */
     public static java.util.List<net.minecraft.world.level.chunk.ChunkAccess> worldGenRegionCache(Object region) {
         net.minecraft.server.level.WorldGenRegion r = (net.minecraft.server.level.WorldGenRegion) region;
-        net.minecraft.world.level.ChunkPos c = r.getCenter();
-        java.util.List<net.minecraft.world.level.chunk.ChunkAccess> out = new java.util.ArrayList<>();
-        for (int dz = -16; dz <= 16; dz++) {
-            for (int dx = -16; dx <= 16; dx++) {
-                if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(r, c.x + dx, c.z + dz)) out.add(r.getChunk(c.x + dx, c.z + dz));
+        int width = r.cache.sizeX;
+        return new java.util.AbstractList<>() {
+            @Override
+            public net.minecraft.world.level.chunk.ChunkAccess get(int index) {
+                java.util.Objects.checkIndex(index, size());
+                int x = r.cache.minX + index % width, z = r.cache.minZ + index / width;
+                return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(r, x, z) ? r.getChunk(x, z) : r.cache.get(x, z).getLatestChunk();
             }
-        }
-        return out;
+
+            @Override
+            public int size() {
+                return width * width; // the game makes its caches square
+            }
+        };
     }
 
     /** {@code CrossbowItem.setCharged(stack, charged)} (static): a crossbow is charged while it holds projectiles, so only discharging can be done here. */

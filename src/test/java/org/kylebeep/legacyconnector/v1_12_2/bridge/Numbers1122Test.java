@@ -312,6 +312,10 @@ class Numbers1122Test {
         return out;
     }
 
+    private static boolean twin(String name) {
+        return name.equals("minecraft:lit_redstone_lamp") || name.equals("minecraft:lit_redstone_ore");
+    }
+
     private void check(Map<String, Integer> blocks, Map<String, Integer> items) {
         List<String> wrong = new ArrayList<>();
         blocks.forEach((name, n) -> {
@@ -320,7 +324,9 @@ class Numbers1122Test {
         });
         items.forEach((name, n) -> {
             Item i = Item.REGISTRY.getObject(new ResourceLocation(name));
-            if (Item.getIdFromItem(i) != n || Item.getItemById(n) != i) wrong.add("item " + name + " " + n + " " + Item.getIdFromItem(i));
+            // a lit lamp's item was a second object of the lamp's in those builds, with a number of its own; today it is the lamp's, which answers with the lamp's
+            Integer own = twin(name) ? items.get(i.getRegistryName().toString()) : n;
+            if (own == null || Item.getIdFromItem(i) != own || Item.getItemById(n) != i) wrong.add("item " + name + " " + n + " " + Item.getIdFromItem(i));
         });
         assertEquals(List.of(), wrong);
     }
@@ -332,9 +338,14 @@ class Numbers1122Test {
         Block a = block("j");
         Item b = item("k");
         Item.getIdFromItem(modern(net.minecraft.world.item.Items.TRIDENT)); // asked for while mods load: it had joined the registry
+        assertSame(Items.AIR, Item.getItemFromBlock(Blocks.LIT_REDSTONE_LAMP)); // so had the items of these names, whoever asked
+        assertSame(Items.AIR, Item.getItemFromBlock(Blocks.LIT_REDSTONE_ORE));
+        assertNotSame(Items.AIR, Item.getItemFromBlock(Blocks.REDSTONE_LAMP));
+        assertNotSame(Items.AIR, Item.getItemFromBlock(Blocks.REDSTONE_ORE));
         var blocks = places(Registries1122.BLOCKS);
         var items = places(Registries1122.ITEMS);
         assertTrue(items.containsKey("minecraft:trident"));
+        assertTrue(items.containsKey("minecraft:lit_redstone_lamp") && items.containsKey("minecraft:redstone_lamp"));
         var tables = lane.build(Map.of(), true);
         lane.use(tables, true);
         check(blocks, items);

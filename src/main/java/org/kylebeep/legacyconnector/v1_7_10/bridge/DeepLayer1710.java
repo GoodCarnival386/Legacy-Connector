@@ -256,7 +256,7 @@ public final class DeepLayer1710 {
         if (mode(g) == LegacyConfig.DeepMode.SHIFTED) World.mcc$enterShiftedPass(shift);
         else World.mcc$enterDeepPass(shift);
         try {
-            org.kylebeep.legacyconnector.core.worldgen.OreSpread.running(unspread(g), () -> run(g, random, chunkSeed, chunkX, chunkZ, world));
+            org.kylebeep.legacyconnector.core.worldgen.OreSpread.running(unspread(g), () -> run(g, random, chunkSeed, level, chunkX, chunkZ, world));
         } finally {
             World.mcc$leaveDeepPass();
         }
@@ -283,7 +283,7 @@ public final class DeepLayer1710 {
                 if (shifted) World.mcc$enterShiftedPass(shift);
                 else World.mcc$enterDeepPass(shift);
                 try {
-                    org.kylebeep.legacyconnector.core.worldgen.OreSpread.running(unspread, () -> run(g, random, chunkSeed, chunkX, chunkZ, world));
+                    org.kylebeep.legacyconnector.core.worldgen.OreSpread.running(unspread, () -> run(g, random, chunkSeed, level, chunkX, chunkZ, world));
                 } finally {
                     World.mcc$leaveDeepPass();
                 }
@@ -292,7 +292,7 @@ public final class DeepLayer1710 {
     }
 
     /** One generator's deep pass with the seeding the catch-all used (FML's chunk seed ^ {@link #DEEP_SEED}). */
-    private static void run(Generator g, Random random, long chunkSeed, int chunkX, int chunkZ, World world) {
+    private static void run(Generator g, Random random, long chunkSeed, WorldGenLevel level, int chunkX, int chunkZ, World world) {
         // the shifted pass is the mod's own run (its seed), moved down; the split pass is a second, independent run
         random.setSeed(World.mcc$inShiftedPass() ? chunkSeed : chunkSeed ^ DEEP_SEED);
         World.mcc$takeDeepStructure();
@@ -300,7 +300,8 @@ public final class DeepLayer1710 {
         boolean stopped = false;
         STOPPABLE.set(g);
         try {
-            LegacyModLocks.generation(g.lock, () -> org.kylebeep.legacyconnector.core.worldgen.StoppedRun.generating(g.generator,
+            // in the line of the normal pass: the chunk nearest a player first, a picture of far land last
+            LegacyModLocks.generation(g.lock, level.getLevel(), chunkX, chunkZ, () -> org.kylebeep.legacyconnector.core.worldgen.StoppedRun.generating(g.generator,
                     () -> world.mcc$reading(() -> world.mcc$building(g.className(), () -> g.generator.generate(random, chunkX, chunkZ, world, WorldGenBridge.providerFor(world), world.getChunkProvider())))));
         } catch (org.kylebeep.legacyconnector.core.worldgen.StoppedRun stop) {
             if (!stop.ends(g)) throw stop;

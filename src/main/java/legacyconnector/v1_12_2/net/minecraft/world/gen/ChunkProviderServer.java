@@ -125,18 +125,28 @@ public class ChunkProviderServer implements IChunkProvider {
         // Mods probe the same unloaded chunks again and again (an explosion that walks a whole radius asks per block), and a mod that writes into a
         // stand-in reads its blocks back: the most recent ones are kept. One nobody wrote to has no block buffer.
         long key = legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos.asLong(x, z);
-        synchronized (mcc$standIns) {
-            Chunk stand = mcc$standIns.get(key);
+        // a generation step has its own: what one generator writes past its region is not there for the next one, which another thread may run first
+        var kept = access() instanceof net.minecraft.world.level.WorldGenLevel step && !(step instanceof net.minecraft.world.level.Level)
+                ? STEP_STAND_INS.view(step, r -> new it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<>()) : mcc$standIns;
+        synchronized (kept) {
+            Chunk stand = kept.get(key);
             if (stand == null) {
                 stand = new Chunk(mcc$world, x, z);
-                mcc$standIns.put(key, stand);
-                if (mcc$standIns.size() > 64) mcc$standIns.remove(mcc$standIns.firstLongKey());
+                kept.put(key, stand);
+                if (kept.size() > 64) kept.remove(kept.firstLongKey());
             }
             return stand;
         }
     }
 
     private final it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<Chunk> mcc$standIns = new it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<>();
+    private static final org.kylebeep.legacyconnector.core.worldgen.ThreadRegion<it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<Chunk>> STEP_STAND_INS =
+            new org.kylebeep.legacyconnector.core.worldgen.ThreadRegion<>();
+
+    /** This thread's generation step is over ({@code WorldBridge1122.mcc$releaseRegion}). */
+    public static void mcc$releaseStep() {
+        STEP_STAND_INS.remove();
+    }
 
     public Chunk loadChunk(int x, int z) {
         if (access() instanceof net.minecraft.server.level.ServerLevel sl) World.mcc$loadForAction(sl, x, z);
@@ -256,13 +266,20 @@ public class ChunkProviderServer implements IChunkProvider {
         return biome == null ? new java.util.ArrayList<>() : biome.getSpawnableList(type);
     }
 
+    /** Asks the generator, as 1.12.2 did; where the game's own generator makes the land, the structures it knows answer. */
     public BlockPos getNearestStructurePos(World w, String structureName, BlockPos position, boolean findUnexplored) {
         if (mcc$generator != null) return mcc$generator.getNearestStructurePos(w, structureName, position, findUnexplored);
-        return null;
+        return w == null ? null : w.findNearestStructure(structureName, position, findUnexplored);
     }
 
     public boolean isInsideStructure(World w, String structureName, BlockPos pos) {
-        return mcc$generator != null && mcc$generator.isInsideStructure(w, structureName, pos);
+        if (mcc$generator != null) return mcc$generator.isInsideStructure(w, structureName, pos);
+        if (access() instanceof net.minecraft.server.level.ServerLevel level
+                && level.getChunkSource().getGenerator() instanceof org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyChunkGenerator1122 hosted) {
+            IChunkGenerator generator = hosted.legacyGenerator();
+            if (generator != null && generator.isInsideStructure(w, structureName, pos)) return true;
+        }
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.inside(w, structureName, pos);
     }
 
     public int getLoadedChunkCount() {

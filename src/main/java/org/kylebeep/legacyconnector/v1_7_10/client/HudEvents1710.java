@@ -366,13 +366,19 @@ public final class HudEvents1710 {
     private static boolean post(GuiGraphics graphics, RenderGameOverlayEvent event) {
         RenderContext.beginGui(graphics);
         try {
-            return MinecraftForge.EVENT_BUS.post(event);
+            return fire(event);
         } catch (RuntimeException | LinkageError ex) {
             failed(ex);
             return false;
         } finally {
             RenderContext.end();
         }
+    }
+
+    /** Inside the event's frame: handlers find the GL state GuiIngameForge posted it in. */
+    private static boolean fire(RenderGameOverlayEvent event) {
+        HudGlState.apply(HudGlState.of1710(event.type.name(), event instanceof RenderGameOverlayEvent.Post));
+        return MinecraftForge.EVENT_BUS.post(event);
     }
 
     private static void failed(Throwable ex) {
@@ -404,12 +410,12 @@ public final class HudEvents1710 {
             if (after) {
                 // GuiIngameForge drew these elements from icons.png and posted Post with it still bound (the experience bar's level text left the font)
                 if (fromIcons(type) && type != ElementType.EXPERIENCE) bindIcons();
-                MinecraftForge.EVENT_BUS.post(new RenderGameOverlayEvent.Post(root, type));
+                fire(new RenderGameOverlayEvent.Post(root, type));
                 return false;
             }
             org.joml.Matrix4f start = new org.joml.Matrix4f(graphics.pose().last().pose());
             if (fromIcons(type)) bindIcons();
-            boolean canceled = MinecraftForge.EVENT_BUS.post(new RenderGameOverlayEvent.Pre(root, type));
+            boolean canceled = fire(new RenderGameOverlayEvent.Pre(root, type));
             // a handler that set a projection of its own (a minimap's framebuffer pass) still has it here: its depth is no move of the element
             org.joml.Matrix4f now = RenderContext.modernPose();
             if (!canceled && type != ElementType.ALL && !start.equals(now, 1.0e-4f)) preTransform = start.invert().mul(now);

@@ -441,7 +441,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
             Item oracle = org.kylebeep.legacyconnector.v1_12_2.OracleRegistry1122.exactItemOf(block);
             if (oracle != null) return oracle;
         }
-        Item item = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.itemOf(block);
+        Item item = org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.listedItemOf(block);
         return item != null ? item : legacyconnector.v1_12_2.net.minecraft.init.Items.AIR;
     }
 

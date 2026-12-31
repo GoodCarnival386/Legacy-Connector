@@ -20,7 +20,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.kylebeep.legacyconnector.core.Ids;
 import org.kylebeep.legacyconnector.core.flatten.VanillaFlattening;
+import org.kylebeep.legacyconnector.core.registry.AbsentNames;
 import org.kylebeep.legacyconnector.core.registry.LegacyRegistrar;
+import org.kylebeep.legacyconnector.core.registry.SharedIdentityMap;
 import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.LegacyModContainer1710;
 import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
@@ -54,8 +56,8 @@ public final class BlockBridge {
     static final int MODERN_BLOCK_ID_BASE = 1_000_000;
 
     private static final CaseIndexedMap<Block> BY_NAME = new CaseIndexedMap<>();
-    private static final Map<Block, String> NAMES = new IdentityHashMap<>();
-    private static final Map<Integer, Block> BY_ID = new HashMap<>();
+    private static final SharedIdentityMap<Block, String> NAMES = new SharedIdentityMap<>();
+    private static final Map<Integer, Block> BY_ID = new java.util.concurrent.ConcurrentHashMap<>();
     private static final Map<Block, Integer> IDS = new IdentityHashMap<>();
     /** Wrappers for modern blocks without a legacy id, and vanilla wrappers by modern block. */
     private static final Map<net.minecraft.world.level.block.Block, Block> MODERN_WRAPPERS = new IdentityHashMap<>();
@@ -97,7 +99,10 @@ public final class BlockBridge {
 
     public static RegistryNamespaced legacyRegistry() {
         return new legacyconnector.v1_7_10.cpw.mods.fml.common.registry.FMLControlledNamespacedRegistry<Block>(name -> byName(name), o -> o instanceof Block b0 ? nameOf(b0) : null, BlockBridge::byId, o -> o instanceof Block b1 ? idOf(b1) : -1,
-                () -> all().iterator(), BlockBridge::addDirect);
+                () -> {
+                    org.kylebeep.legacyconnector.core.RegistryWalk.starts();
+                    return all().iterator();
+                }, BlockBridge::addDirect, "minecraft:air");
     }
 
     /**
@@ -488,11 +493,34 @@ public final class BlockBridge {
      * else the shared English name (the subtype then keeps a number: nothing names it).
      */
     public static String subtypeOwnName(legacyconnector.v1_7_10.net.minecraft.item.Item item, int meta) {
+        Block of = item instanceof ItemBlock ib ? ib.mcc$block() : null;
+        String early = nameBeforeItIsSet(item, meta, of != null ? nameOf(of) : ItemBridge.nameOf(item));
+        if (early != null) return early;
         String own = ownName(unlocalized(item, meta));
         if (own != null && !own.equals(ownName(unlocalized(item, 0)))) return own;
         String display = displayPath(item, meta);
         if (display != null && !display.equals(displayPath(item, 0))) return display;
         return own;
+    }
+
+    /**
+     * The English name of a subtype whose block or item registers itself inside {@code setBlockName}/{@code setUnlocalizedName}: it has no name
+     * yet, so its key is {@code tile.null1}. Nearly every mod registers it under that same name, so the lang file is asked with the registered
+     * one. Null when it has a name, or the lang file has no text for that key: then the subtype is numbered in the first start of a game folder
+     * and named from the second on ({@link ItemBridge#learnSubtypeNames}), and a folder of each kind cannot join the other.
+     */
+    static String nameBeforeItIsSet(legacyconnector.v1_7_10.net.minecraft.item.Item item, int meta, String registered) {
+        if (registered == null) return null;
+        Block of = item instanceof ItemBlock ib ? ib.mcc$block() : null;
+        for (String name : new String[] {registered.substring(registered.indexOf(':') + 1), registered}) {
+            java.util.function.Supplier<String> ask = () -> {
+                String own = org.kylebeep.legacyconnector.core.NameMappings.englishPath(unlocalized(item, meta));
+                return own == null || own.equals(org.kylebeep.legacyconnector.core.NameMappings.englishPath(unlocalized(item, 0))) ? null : own;
+            };
+            String own = of != null ? of.mcc$unnamedAs(name, ask) : item.mcc$unnamedAs(name, ask);
+            if (own != null) return own;
+        }
+        return null;
     }
 
     /** The name key of an item's damage value when it differs from damage 0's (null when every subtype shares one). */
@@ -906,9 +934,11 @@ public final class BlockBridge {
     }
 
     /** Ores a world generator puts into rock other than stone (or whose names say so): no deepslate twin unless a generator also uses stone. */
-    private static final java.util.Set<Block> NON_STONE = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private static final SharedIdentityMap<Block, Boolean> NON_STONE_KNOWN = new SharedIdentityMap<>();
+    private static final java.util.Set<Block> NON_STONE = java.util.Collections.newSetFromMap(NON_STONE_KNOWN);
     /** Ores a generator puts into stone. */
-    private static final java.util.Set<Block> STONE_GENERATED = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private static final SharedIdentityMap<Block, Boolean> STONE_KNOWN = new SharedIdentityMap<>();
+    private static final java.util.Set<Block> STONE_GENERATED = java.util.Collections.newSetFromMap(STONE_KNOWN);
     private static final List<Object[]> NAMED_CANDIDATES = new ArrayList<>();
 
     /** Whether the ore's host rock is known not to be stone (names or generator target). */
@@ -967,8 +997,15 @@ public final class BlockBridge {
      * (Xycraft's ore block is not Material.rock and has its own render type), so it gets a deepslate twin too. Called when the generator is
      * built (preInit/init/postInit, while the registries are open); a twin that cannot be registered any more is skipped.
      */
-    public static synchronized void oreGeneratedInStone(Block ore, Block target) {
+    public static void oreGeneratedInStone(Block ore, Block target) {
         if (ore == null || target == null) return;
+        // many mods make a new generator for every vein: once registration is over there is only the note to take, and it is there already
+        var known = target != legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone ? NON_STONE_KNOWN : STONE_KNOWN;
+        if (!org.kylebeep.legacyconnector.core.LegacyLifecycle.isRegistrationOpen() && known.published(ore) != null) return;
+        oreGeneratedInStoneLocked(ore, target);
+    }
+
+    private static synchronized void oreGeneratedInStoneLocked(Block ore, Block target) {
         if (target != legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone) {
             NON_STONE.add(ore); // netherrack, end stone, sand, gravel, another mod's rock: the generator says where this ore sits
             return;
@@ -1219,8 +1256,28 @@ public final class BlockBridge {
         return block;
     }
 
-    public static synchronized Block byName(String name) {
+    private static final AbsentNames<String> ABSENT = new AbsentNames<>(BY_NAME::changes);
+
+    static int nameChanges() {
+        return BY_NAME.changes();
+    }
+
+    public static Block byName(String name) {
         String full = name.indexOf(':') < 0 ? "minecraft:" + name : name;
+        if (AbsentNames.closed()) {
+            Block known = BY_NAME.published(full);
+            if (known != null) return known;
+            if (ABSENT.has(full)) return null;
+        }
+        synchronized (BlockBridge.class) {
+            Object asked = ABSENT.asking();
+            Block found = search(full);
+            if (found == null) ABSENT.add(full, asked);
+            return found;
+        }
+    }
+
+    private static Block search(String full) {
         Block b = BY_NAME.get(full);
         if (b != null) return b;
         // Case-insensitive legacy ids ("IC2:blockOre") and modern names of other mods.
@@ -1248,7 +1305,12 @@ public final class BlockBridge {
         return null;
     }
 
-    public static synchronized String nameOf(Block block) {
+    public static String nameOf(Block block) {
+        String known = AbsentNames.closed() ? NAMES.published(block) : null;
+        return known != null ? known : nameOfLocked(block);
+    }
+
+    private static synchronized String nameOfLocked(Block block) {
         String n = NAMES.get(block);
         if (n != null) return n;
         if (block != null && block.mcc$vanilla != null) return block.mcc$vanilla.legacyName();
@@ -1394,6 +1456,7 @@ public final class BlockBridge {
     public static Block fromItem(Item item) {
         Block b = item instanceof ItemBlock ib ? ib.mcc$block() : item == null ? null : ItemBridge.blockOf(item);
         if (b != null) return b;
+        if (vanillaReady && AbsentNames.closed()) return BY_ID.get(0);
         synchronized (BlockBridge.class) {
             ensureVanilla();
             return BY_ID.get(0);
@@ -1470,8 +1533,11 @@ public final class BlockBridge {
     private static Block stillLiquid(BlockState state) {
         if (!(state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)) return null;
         ensureVanilla();
+        String name = state.getBlock() == net.minecraft.world.level.block.Blocks.LAVA ? "minecraft:lava" : "minecraft:water";
+        Block known = AbsentNames.closed() ? BY_NAME.published(name) : null;
+        if (known != null) return known;
         synchronized (BlockBridge.class) {
-            return BY_NAME.get(state.getBlock() == net.minecraft.world.level.block.Blocks.LAVA ? "minecraft:lava" : "minecraft:water");
+            return BY_NAME.get(name);
         }
     }
 

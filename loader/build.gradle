@@ -321,6 +321,25 @@ def extractMappings = tasks.register('extractMappings', Sync) {
 }
 sourceSets.main.resources.srcDir extractMappings
 
+// The name tables below are made by a few classes of the loader. They run with a copy of just those classes, so that an edit elsewhere in the loader
+// does not make every table again, and their output goes into Gradle's build cache, so that a new checkout or worktree takes the tables from there.
+// A tool that starts to use another class fails with NoClassDefFoundError until that class is added here.
+def nameTableTools = tasks.register('nameTableTools', Sync) {
+    from(sourceSets.main.output.classesDirs) {
+        def base = 'org/kylebeep/legacyconnector/loader'
+        for (name in ['mapping/SrgMojangTable', 'mapping/SrgIdentityChanges', 'mapping/SrgJoin1132', 'mapping/FieldOrderTable', 'fabric/FabricNameTable']) {
+            include "${base}/${name}.class", "${base}/${name}\$*.class"
+        }
+        include '**/LoaderFlags.class', '**/LoaderFlags$*.class', '**/ForwardStage.class'
+    }
+    includeEmptyDirs = false
+    into layout.buildDirectory.dir('name-table-tools')
+}
+def nameTable = { JavaExec task ->
+    task.classpath = files(nameTableTools)
+    task.outputs.cacheIf('made from its declared inputs only') { true }
+}
+
 // SRG -> Mojang source edge for 1.20.1. Verify the exact source bytes before generating the member-name table.
 def mojang1201Url = 'https://piston-data.mojang.com/v1/objects/6c48521eed01fe2e8ecdadbd5ae348415f3c47da/client.txt'
 def mojang1201ExpectedSha1 = '6c48521eed01fe2e8ecdadbd5ae348415f3c47da'
@@ -486,13 +505,13 @@ def srgMojangCoverage = layout.buildDirectory.file('reports/mappings/1.20.1/srg-
 def srgMojangProvenance = layout.buildDirectory.file('reports/mappings/1.20.1/srg-mojang-provenance.json')
 
 def genSrgMojang = tasks.register('genSrgMojang1201', JavaExec) {
-    dependsOn verifySrgMojangInputs1201, tasks.named('classes')
-    inputs.files(configurations.mcpconfig1201)
-    inputs.file(joinedTsrg1201)
-    inputs.file(mojang1201)
+    dependsOn verifySrgMojangInputs1201
+    inputs.files(configurations.mcpconfig1201).withPathSensitivity(PathSensitivity.NONE)
+    inputs.file(joinedTsrg1201).withPathSensitivity(PathSensitivity.NONE)
+    inputs.file(mojang1201).withPathSensitivity(PathSensitivity.NONE)
     outputs.dir(srgMojangDir)
     outputs.file(srgMojangCoverage)
-    classpath = sourceSets.main.output
+    nameTable(it)
     mainClass = 'org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable'
     argumentProviders.add({
         [
@@ -598,12 +617,19 @@ def srgMojangTables = { String ver, String shortVer, org.gradle.api.artifacts.Co
         }
     }
     def gen = tasks.register("genSrgMojang${shortVer}", JavaExec) {
-        dependsOn verify, tasks.named('classes')
-        inputs.file(joined)
-        inputs.file(mojangFile)
-        outputs.dir(outDir)
+        dependsOn verify
+        inputs.file(joined).withPathSensitivity(PathSensitivity.NONE)
+        inputs.file(mojangFile).withPathSensitivity(PathSensitivity.NONE)
+        inputs.files(mcpConfiguration).withPathSensitivity(PathSensitivity.NONE)
+        inputs.property('mojangMappings', [ver, mojangUrl, mojangSha1])
+        // file by file: srg-identity-changes.tsv in the same folder is another task's
+        for (name in ['srg-mojang.tsv', 'mc-classes.tsv', 'srg-mojang.tsv.conflicts.tsv']) {
+            def fileName = name
+            outputs.file(outDir.map { it.file("legacyconnector/mappings/${ver}/${fileName}") })
+        }
         outputs.file(coverage)
-        classpath = sourceSets.main.output
+        outputs.file(provenance)
+        nameTable(it)
         mainClass = 'org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable'
         if (ver == '1.14.4' || ver == '1.15.2') systemProperty 'srgmojang.tolerateIdConflicts', 'true' // MCPConfig of those versions shares ids between differently named methods
         // 1.16.5 (tsrg1, MCP class names): the fifth argument also writes the MCP -> Mojang class rows (mc-classes.tsv next to the table)
@@ -634,18 +660,18 @@ def srgMojangTables = { String ver, String shortVer, org.gradle.api.artifacts.Co
         return gen
     }
     def identity = tasks.register("genSrgIdentityChanges${shortVer}", JavaExec) {
-        dependsOn verify, verifySrgMojangInputs1201, tasks.named('classes')
+        dependsOn verify, verifySrgMojangInputs1201
         // versions between this one and 1.20.1 (1.18.2: 1.19.2): an id one of them handed to another member keeps this version's name too
         between.each { dependsOn "verifySrgMojangInputs${it}" }
         def betweenFiles = between.collectMany { [layout.buildDirectory.file("tmp/mcpconfig${it}/joined.tsrg"), layout.buildDirectory.file("mojang-mappings/${[ '1194': '1.19.4', '1192': '1.19.2', '1182': '1.18.2' ][it] ?: it}-client.txt")] }
-        betweenFiles.each { inputs.file(it) }
-        inputs.file(joined)
-        inputs.file(mojangFile)
-        inputs.file(joinedTsrg1201)
-        inputs.file(mojang1201)
+        betweenFiles.each { inputs.file(it).withPathSensitivity(PathSensitivity.NONE) }
+        inputs.file(joined).withPathSensitivity(PathSensitivity.NONE)
+        inputs.file(mojangFile).withPathSensitivity(PathSensitivity.NONE)
+        inputs.file(joinedTsrg1201).withPathSensitivity(PathSensitivity.NONE)
+        inputs.file(mojang1201).withPathSensitivity(PathSensitivity.NONE)
         def out = outDir.map { it.file("legacyconnector/mappings/${ver}/srg-identity-changes.tsv") }
         outputs.file(out)
-        classpath = sourceSets.main.output
+        nameTable(it)
         mainClass = 'org.kylebeep.legacyconnector.loader.mapping.SrgIdentityChanges'
         argumentProviders.add({ [joined.get().asFile.absolutePath, mojangFile.get().asFile.absolutePath, joinedTsrg1201.get().asFile.absolutePath,
                                  mojang1201.get().asFile.absolutePath, out.get().asFile.absolutePath] + betweenFiles.collect { it.get().asFile.absolutePath } } as CommandLineArgumentProvider)
@@ -749,16 +775,16 @@ sourceSets.main.runtimeClasspath += files(srgMojangDir1144).builtBy(gen1144, 'ge
 // (same SRG id = same member) and the hand rows of forward/1.13.2/. MCPConfig: modified zlib licence, checked by SHA-256; built locally, never committed.
 def srgMojangDir1132 = layout.buildDirectory.dir('generated/srg-mojang-1132')
 def gen1132 = tasks.register('genSrgMojang1132', JavaExec) {
-    dependsOn gen1144, 'genSrgIdentityChanges1144', tasks.named('classes')
+    dependsOn gen1144, 'genSrgIdentityChanges1144'
     def joined1132 = layout.buildDirectory.file('tmp/mcpconfig1132/joined.tsrg')
     def joined1144 = layout.buildDirectory.file('tmp/mcpconfig1144/joined.tsrg')
     def names1144 = srgMojangDir1144.map { it.dir('legacyconnector/mappings/1.14.4') }
     def hand = layout.projectDirectory.dir('src/main/resources/legacyconnector/forward/1.13.2')
     def out = srgMojangDir1132.map { it.dir('legacyconnector/mappings/1.13.2') }
-    inputs.files(configurations.mcpconfig1132, joined1144, hand.file('class-pairs-hand.tsv'), hand.file('member-names-hand.tsv'))
-    inputs.files(names1144.map { [it.file('mc-classes.tsv'), it.file('srg-mojang.tsv')] })
+    inputs.files(configurations.mcpconfig1132, joined1144, hand.file('class-pairs-hand.tsv'), hand.file('member-names-hand.tsv')).withPathSensitivity(PathSensitivity.NAME_ONLY)
+    inputs.files(names1144.map { [it.file('mc-classes.tsv'), it.file('srg-mojang.tsv')] }).withPathSensitivity(PathSensitivity.NAME_ONLY)
     outputs.dir(srgMojangDir1132)
-    classpath = sourceSets.main.output
+    nameTable(it)
     mainClass = 'org.kylebeep.legacyconnector.loader.mapping.SrgJoin1132'
     argumentProviders.add({ [joined1132.get().asFile, joined1144.get().asFile, names1144.get().file('mc-classes.tsv').asFile, names1144.get().file('srg-mojang.tsv').asFile,
                              hand.file('class-pairs-hand.tsv').asFile, hand.file('member-names-hand.tsv').asFile, out.get().asFile].collect { it.absolutePath } } as CommandLineArgumentProvider)
@@ -788,14 +814,14 @@ sourceSets.main.runtimeClasspath += files(srgMojangDir1132).builtBy(gen1132)
 def fieldOrderDir = layout.buildDirectory.dir('generated/field-order')
 def genFieldOrder = tasks.register('genFieldOrder', JavaExec) {
     def fetched = [['1.14.4', '1144'], ['1.15.2', '1152'], ['1.16.5', '1165'], ['1.17.1', '1171'], ['1.18.2', '1182'], ['1.19.2', '1192'], ['1.20.1', '1201']]
-    dependsOn fetched.collect { "fetchMojangMappings${it[1]}" }, tasks.named('classes')
+    dependsOn fetched.collect { "fetchMojangMappings${it[1]}" }
     def files = fetched.collectEntries { [(it[0]): layout.buildDirectory.file("mojang-mappings/${it[0]}-client.txt")] }
     def forward = layout.projectDirectory.dir('src/main/resources/legacyconnector/forward')
     def out = fieldOrderDir.map { it.file('legacyconnector/field-order/in-place.tsv') }
-    inputs.files(files.values())
-    inputs.files(fileTree(forward) { include '*/mc-classes.tsv', '*/mc-fields.tsv' })
+    inputs.files(files.values()).withPathSensitivity(PathSensitivity.NAME_ONLY)
+    inputs.files(fileTree(forward) { include '*/mc-classes.tsv', '*/mc-fields.tsv' }).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir(fieldOrderDir)
-    classpath = sourceSets.main.output
+    nameTable(it)
     mainClass = 'org.kylebeep.legacyconnector.loader.mapping.FieldOrderTable'
     argumentProviders.add({ [out.get().asFile.absolutePath, forward.asFile.absolutePath] + files.collect { v, f -> "${v}=${f.get().asFile.absolutePath}".toString() } } as CommandLineArgumentProvider)
 }
@@ -842,11 +868,11 @@ def extractFabricIntermediary1201 = tasks.register('extractFabricIntermediary120
 // Fabric 1.20.1 mods (docs/wiki/Fabric-1.20.1.md): intermediary (CC0) to Mojang names, derived at build time and packed into the loader, never committed
 def fabricNamesDir = layout.buildDirectory.dir('generated/fabric-names')
 def genFabricNames1201 = tasks.register('genFabricNames1201', JavaExec) {
-    dependsOn extractFabricIntermediary1201, fetchMojang1201, tasks.named('classes')
-    inputs.file(fabricIntermediary1201Tiny)
-    inputs.file(mojang1201)
+    dependsOn extractFabricIntermediary1201, fetchMojang1201
+    inputs.file(fabricIntermediary1201Tiny).withPathSensitivity(PathSensitivity.NONE)
+    inputs.file(mojang1201).withPathSensitivity(PathSensitivity.NONE)
     outputs.dir(fabricNamesDir)
-    classpath = sourceSets.main.output
+    nameTable(it)
     mainClass = 'org.kylebeep.legacyconnector.loader.fabric.FabricNameTable'
     argumentProviders.add({
         [fabricIntermediary1201Tiny.get().asFile.absolutePath, mojang1201.get().asFile.absolutePath,
@@ -859,11 +885,11 @@ sourceSets.main.runtimeClasspath += files(fabricNamesDir).builtBy(genFabricNames
 def fabricNamesDir1192 = layout.buildDirectory.dir('generated/fabric-names-1192')
 def mojangClient1192 = layout.buildDirectory.file('mojang-mappings/1.19.2-client.txt')
 def genFabricNames1192 = tasks.register('genFabricNames1192', JavaExec) {
-    dependsOn 'verifySrgMojangInputs1192', tasks.named('classes')
-    inputs.files(configurations.intermediary1192)
-    inputs.file(mojangClient1192)
+    dependsOn 'verifySrgMojangInputs1192'
+    inputs.files(configurations.intermediary1192).withPathSensitivity(PathSensitivity.NONE)
+    inputs.file(mojangClient1192).withPathSensitivity(PathSensitivity.NONE)
     outputs.dir(fabricNamesDir1192)
-    classpath = sourceSets.main.output
+    nameTable(it)
     mainClass = 'org.kylebeep.legacyconnector.loader.fabric.FabricNameTable'
     argumentProviders.add({
         [configurations.intermediary1192.singleFile.absolutePath, mojangClient1192.get().asFile.absolutePath,
@@ -876,11 +902,11 @@ sourceSets.main.runtimeClasspath += files(fabricNamesDir1192).builtBy(genFabricN
 def fabricNamesDir1182 = layout.buildDirectory.dir('generated/fabric-names-1182')
 def mojangClient1182 = layout.buildDirectory.file('mojang-mappings/1.18.2-client.txt')
 def genFabricNames1182 = tasks.register('genFabricNames1182', JavaExec) {
-    dependsOn 'verifySrgMojangInputs1182', tasks.named('classes')
-    inputs.files(configurations.intermediary1182)
-    inputs.file(mojangClient1182)
+    dependsOn 'verifySrgMojangInputs1182'
+    inputs.files(configurations.intermediary1182).withPathSensitivity(PathSensitivity.NONE)
+    inputs.file(mojangClient1182).withPathSensitivity(PathSensitivity.NONE)
     outputs.dir(fabricNamesDir1182)
-    classpath = sourceSets.main.output
+    nameTable(it)
     mainClass = 'org.kylebeep.legacyconnector.loader.fabric.FabricNameTable'
     argumentProviders.add({
         [configurations.intermediary1182.singleFile.absolutePath, mojangClient1182.get().asFile.absolutePath,
@@ -893,11 +919,11 @@ sourceSets.main.runtimeClasspath += files(fabricNamesDir1182).builtBy(genFabricN
 def fabricNamesDir1165 = layout.buildDirectory.dir('generated/fabric-names-1165')
 def mojangClient1165 = layout.buildDirectory.file('mojang-mappings/1.16.5-client.txt')
 def genFabricNames1165 = tasks.register('genFabricNames1165', JavaExec) {
-    dependsOn 'verifySrgMojangInputs1165', tasks.named('classes')
-    inputs.files(configurations.intermediary1165)
-    inputs.file(mojangClient1165)
+    dependsOn 'verifySrgMojangInputs1165'
+    inputs.files(configurations.intermediary1165).withPathSensitivity(PathSensitivity.NONE)
+    inputs.file(mojangClient1165).withPathSensitivity(PathSensitivity.NONE)
     outputs.dir(fabricNamesDir1165)
-    classpath = sourceSets.main.output
+    nameTable(it)
     mainClass = 'org.kylebeep.legacyconnector.loader.fabric.FabricNameTable'
     argumentProviders.add({
         [configurations.intermediary1165.singleFile.absolutePath, mojangClient1165.get().asFile.absolutePath,
@@ -1405,6 +1431,8 @@ sourceSets.main.runtimeClasspath += files(betaMappingsDir).builtBy(genBetaMappin
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 21
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(rootProject.ext.compilerJava) } // see the root build
+    options.forkOptions.memoryMaximumSize = '3g'
 }
 
 test {

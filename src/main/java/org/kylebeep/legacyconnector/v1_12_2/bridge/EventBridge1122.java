@@ -643,7 +643,7 @@ public final class EventBridge1122 {
 
     /** 1.12.2 posted WorldTickEvent for server worlds (the client had ClientTickEvent). */
     private static void worldTick(net.minecraft.world.level.Level level, TickEvent.Phase phase) {
-        if (!level.isClientSide() && phase == TickEvent.Phase.END && level instanceof net.minecraft.server.level.ServerLevel) {
+        if (!level.isClientSide() && phase == TickEvent.Phase.END && level instanceof net.minecraft.server.level.ServerLevel && org.kylebeep.legacyconnector.core.WorldRuns.now(level)) {
             // 1.12 (Forge) ran WorldProvider.onWorldUpdateEntities every world tick: the End's provider ticks its dragon fight there (a mod's own End)
             try {
                 var world = WorldBridge1122.wrap(level);
@@ -654,7 +654,7 @@ public final class EventBridge1122 {
             }
         }
         // 1.12.2's World.updateWeather asked the provider on the client too (the server: WeatherStep)
-        if (phase == TickEvent.Phase.START && level.isClientSide()) org.kylebeep.legacyconnector.v1_12_2.dimension.DimensionTime1122.weather(level, false);
+        if (phase == TickEvent.Phase.START && level.isClientSide() && org.kylebeep.legacyconnector.core.WorldRuns.now(level)) org.kylebeep.legacyconnector.v1_12_2.dimension.DimensionTime1122.weather(level, false);
         if (level.isClientSide() || !wants(TickEvent.WorldTickEvent.class)) return;
         var event = new TickEvent.WorldTickEvent(Side.SERVER, phase, WorldBridge1122.wrap(level));
         // What a mod saved by position is read back after a start, a login or a world's load (ChickenChunks revives its loaders from the END tick),
@@ -813,12 +813,12 @@ public final class EventBridge1122 {
         // a player throws an item out: posted before the item entity is spawned, as Forge 1.12 did (mods look for items next to it, e.g. to revive a tamed mob)
         bus.addListener((net.neoforged.neoforge.event.entity.item.ItemTossEvent e) -> {
             boolean listeners = wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.item.ItemTossEvent.class);
-            if (listeners && LOG.isInfoEnabled()) LOG.info("ItemTossEvent for {}: legacy player={}", e.getEntity().getItem(), player(e.getPlayer()) != null);
+            if (listeners && LOG.isDebugEnabled()) LOG.debug("ItemTossEvent for {}: legacy player={}", e.getEntity().getItem(), player(e.getPlayer()) != null);
             if (!listeners || player(e.getPlayer()) == null) return;
             if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem item)) return;
             var legacy = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.item.ItemTossEvent(item, player(e.getPlayer()));
             boolean canceled = post(legacy);
-            if (LOG.isInfoEnabled()) LOG.info("ItemTossEvent: canceled by a legacy handler={}", canceled);
+            if (LOG.isDebugEnabled()) LOG.debug("ItemTossEvent: canceled by a legacy handler={}", canceled);
             if (canceled) e.setCanceled(true);
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Post e) ->

@@ -13,4 +13,20 @@ class BiomeDictionaryTypeName1182Test {
         assertEquals("is_mythicbotany.mythicbotany_177aef9d_alfheim", BiomeDictionary1182.Type.tagPath("MYTHICBOTANY.MYTHICBOTANY@177AEF9D_ALFHEIM"));
         assertEquals("is_two_words", BiomeDictionary1182.Type.tagPath("TWO WORDS"));
     }
+
+    /** The keys hash by identity: without an order of its own the set came in another one at every start. */
+    @Test
+    void theBiomesOfATypeComeByName() {
+        var type = BiomeDictionary1182.Type.getType("LEGACYCONNECTOR_ORDER_TEST");
+        var names = new java.util.ArrayList<String>();
+        for (int i = 0; i < 24; i++) {
+            String path = "biome_" + (char) ('a' + i);
+            names.add(path);
+        }
+        var shuffled = new java.util.ArrayList<>(names);
+        java.util.Collections.shuffle(shuffled, new java.util.Random(7));
+        for (String path : shuffled) BiomeDictionary1182.addTypes(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("ordertest", path)), type);
+        assertEquals(names, BiomeDictionary1182.getBiomes(type).stream().map(k -> k.location().getPath()).toList());
+    }
 }

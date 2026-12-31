@@ -75,7 +75,7 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
                 net.minecraft.client.Minecraft.getInstance().gameRenderer, "zoom", (float) value);
     }
 
-    /** Phantom: redirected to {@link #mcc$get$lightmapColors}: the lightmap's pixels (the modern game keeps its own lightmap; this is a copy to read). */
+    /** Phantom: redirected to {@link #mcc$get$lightmapColors}: the 256 light colours of now: the data of {@link #lightmapTexture}, always the same array. */
     @Deprecated
     public int[] lightmapColors;
     /** Phantom: redirected to {@link #mcc$get$lightmapTexture}. */
@@ -85,19 +85,20 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
     private legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.DynamicTexture mcc$lightmapTexture;
 
     public static int[] mcc$get$lightmapColors(EntityRenderer r) {
-        if (r.mcc$lightmapColors == null) {
-            r.mcc$lightmapColors = new int[256];
-            java.util.Arrays.fill(r.mcc$lightmapColors, 0xFFFFFFFF);
-        }
+        if (r.mcc$lightmapColors == null) r.mcc$lightmapColors = org.kylebeep.legacyconnector.core.client.LightmapColours.keep(mcc$get$lightmapTexture(r).getTextureData());
         return r.mcc$lightmapColors;
     }
 
     public static void mcc$set$lightmapColors(EntityRenderer r, int[] v) {
-        r.mcc$lightmapColors = v;
+        if (r.mcc$lightmapColors != null) org.kylebeep.legacyconnector.core.client.LightmapColours.drop(r.mcc$lightmapColors);
+        r.mcc$lightmapColors = v == null ? null : org.kylebeep.legacyconnector.core.client.LightmapColours.keep(v);
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.DynamicTexture mcc$get$lightmapTexture(EntityRenderer r) {
-        if (r.mcc$lightmapTexture == null) r.mcc$lightmapTexture = new legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.DynamicTexture(16, 16);
+        if (r.mcc$lightmapTexture == null) {
+            r.mcc$lightmapTexture = new legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.DynamicTexture(16, 16);
+            org.kylebeep.legacyconnector.core.client.LightmapColours.keep(r.mcc$lightmapTexture.getTextureData());
+        }
         return r.mcc$lightmapTexture;
     }
 
@@ -406,6 +407,11 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
         if (pose == null) pose = new com.mojang.blaze3d.vertex.PoseStack();
         var buffers = mc.renderBuffers().bufferSource();
         mcc$inHand = true;
+        boolean inFrame = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.active(); // outside one there is no old state to set, and it would stay for the next
+        if (inFrame) {
+            enableLightmap();
+            org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.beginHeldItems();
+        }
         try {
             mc.gameRenderer.itemInHandRenderer.renderHandsWithItems(partialTicks, pose, buffers, mc.player,
                     mc.getEntityRenderDispatcher().getPackedLightCoords(mc.player, partialTicks));
@@ -413,6 +419,10 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
         } catch (RuntimeException e) {
             org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122.report("drawing the hands", e);
         } finally {
+            if (inFrame) {
+                org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.endHeldItems();
+                disableLightmap();
+            }
             mcc$inHand = false;
         }
     }

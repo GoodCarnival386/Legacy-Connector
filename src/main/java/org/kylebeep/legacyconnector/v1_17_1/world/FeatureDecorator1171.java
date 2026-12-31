@@ -127,9 +127,9 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
             case "square":
                 return List.of(InSquarePlacement.spread());
             case "count":
-                return List.of(CountPlacement.of(count(c)));
+                return List.of(CountPlacement.of(Counts1171.of(count(c))));
             case "count_multilayer":
-                return List.of(CountOnEveryLayerPlacement.of(count(c)));
+                return List.of(CountOnEveryLayerPlacement.of(Counts1171.of(count(c))));
             case "fire":
                 // 1.16: each anywhere in the chunk at y 4 to 123
                 return List.of(CountPlacement.of(fires(count(c))), InSquarePlacement.spread(),

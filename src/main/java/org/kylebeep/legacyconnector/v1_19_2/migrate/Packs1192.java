@@ -133,18 +133,50 @@ public final class Packs1192 {
      */
     public static Pack create(String id, boolean required, Supplier<PackResources> resources, PackConstructor1192 constructor, Pack.Position position,
             PackSource source) {
-        PackMetadataSection metadata;
-        try (PackResources pack = resources.get()) {
-            metadata = pack.getMetadataSection(PackMetadataSection.TYPE);
+        PackResources pack;
+        try {
+            pack = resources.get();
         } catch (Exception e) {
-            LOG.warn("Legacy Connector: pack {} could not be read: {}", id, e.toString());
-            return null;
+            return unread(id, e);
         }
-        if (metadata == null) {
-            LOG.warn("Legacy Connector: pack {} has no pack metadata; it is left out", id);
-            return null;
+        try (PackResources open = pack) {
+            PackMetadataSection metadata;
+            try {
+                metadata = open.getMetadataSection(PackMetadataSection.TYPE);
+            } catch (Exception e) {
+                return unread(id, e);
+            }
+            if (metadata == null) {
+                LOG.warn("Legacy Connector: pack {} has no pack metadata; it is left out", id);
+                return null;
+            }
+            // the original (1.14.4 to 1.16.5 read) closes the pack after the constructor, which up to 1.16.5 was handed it
+            return withOpened(open, () -> constructor.create(id, Component.literal(id), required, resources, metadata, position, source, false));
         }
-        return constructor.create(id, Component.literal(id), required, resources, metadata, position, source, false);
+    }
+
+    private static Pack unread(String id, Exception e) {
+        LOG.warn("Legacy Connector: pack {} could not be read: {}", id, e.toString());
+        return null;
+    }
+
+    private static final ThreadLocal<PackResources> OPENED = new ThreadLocal<>();
+
+    /** Runs a pack constructor while {@code pack} is the one its caller opened ({@link #opened}); the caller closes it. */
+    public static Pack withOpened(PackResources pack, Supplier<Pack> constructor) {
+        PackResources before = OPENED.get();
+        OPENED.set(pack);
+        try {
+            return constructor.get();
+        } finally {
+            if (before == null) OPENED.remove();
+            else OPENED.set(before);
+        }
+    }
+
+    /** The pack the caller of the running pack constructor opened, null when it opened none. */
+    public static PackResources opened() {
+        return OPENED.get();
     }
 
     /**

@@ -58,6 +58,20 @@ class LegacyWindowSheetsTest {
         }
     }
 
+    /** The one sheet of 128 x 128: the 1.20.1 switcher draws from (0, 75) and (26, 75) of it. */
+    @Test
+    void theGameModeSwitchersSmallSheetGetsItsTwoParts() {
+        try (NativeImage sheet = new NativeImage(128, 128, true)) {
+            LegacyWindowSheets.restore(parts("gamemode_switcher"), sheet, name -> marked(26, 26));
+            assertEquals(0xFF000000, sheet.getPixelRGBA(0, 75));
+            assertEquals(0xFF001919, sheet.getPixelRGBA(25, 100));
+            assertEquals(0xFF000000, sheet.getPixelRGBA(26, 75));
+            assertEquals(0xFF001919, sheet.getPixelRGBA(51, 100));
+            assertEquals(0, sheet.getPixelRGBA(52, 75));
+            assertEquals(0, sheet.getPixelRGBA(0, 74));
+        }
+    }
+
     @Test
     void aSheetThatStillHasAPartKeepsIt() {
         try (NativeImage sheet = sheet(1)) {

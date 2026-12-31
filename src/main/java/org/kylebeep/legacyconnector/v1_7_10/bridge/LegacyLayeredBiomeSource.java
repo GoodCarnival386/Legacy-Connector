@@ -27,7 +27,7 @@ import org.slf4j.LoggerFactory;
  * mods' biomes, including TerraBlender regions, stay), with the mod world type's own 1.7.10 biome layers choosing the land
  * biomes, the way a modern mod's world preset brings its own biome source. Only worlds created with that preset use it.
  */
-public class LegacyLayeredBiomeSource extends MultiNoiseBiomeSource {
+public class LegacyLayeredBiomeSource extends MultiNoiseBiomeSource implements org.kylebeep.legacyconnector.core.worldgen.LevelBoundGenerator.NeedsLevel {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Biomes");
     public static final MapCodec<LegacyLayeredBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             MultiNoiseBiomeSourceParameterList.CODEC.fieldOf("preset").forGetter(s -> s.preset),

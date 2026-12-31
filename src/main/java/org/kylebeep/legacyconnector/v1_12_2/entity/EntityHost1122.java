@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_12_2.entity;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.entity.EntityLeashKnot;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.CompoundTag;
@@ -26,6 +27,8 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
     private Entity legacy;
     private float width = -1.0F;
     private float height = -1.0F;
+    /** The legacy entity gave a size of its own, 0 x 0 too. No start value: the game asks for the dimensions before this class is constructed. */
+    private boolean ownSize;
     private int failedTicks;
     private final HookState1122 hooks = new HookState1122();
 
@@ -321,6 +324,7 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
     @Override
     public void lerpMotion(double x, double y, double z) {
         if (legacy != null && (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityFireworkRocket
+                || legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityEnderEye
                 || Hosts1122.overrides(legacy.getClass(), "setVelocity", double.class, double.class, double.class))) legacy.setVelocity(x, y, z);
         else super.lerpMotion(x, y, z);
     }
@@ -394,6 +398,26 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
         return super.shouldRenderAtSqrDistance(distance);
     }
 
+    // ------------------------------------------------------------------ a mod's own leash knot
+
+    /** The game moves the host itself (a command, a packet): a knot goes to the middle of the block then as well. */
+    @Override
+    public void setPos(double x, double y, double z) {
+        if (legacy instanceof EntityLeashKnot) super.setPos(EntityLeashKnot.mcc$middle(x), EntityLeashKnot.mcc$middle(y), EntityLeashKnot.mcc$middle(z));
+        else super.setPos(x, y, z);
+    }
+
+    @Override
+    protected net.minecraft.world.phys.AABB makeBoundingBox() {
+        return legacy instanceof EntityLeashKnot ? EntityLeashKnot.mcc$box(getX(), getY(), getZ()).mcc$modern() : super.makeBoundingBox();
+    }
+
+    /** Where the game's own knot holds a lead: that one stands 0.375 up in its block, this one in the middle. */
+    @Override
+    public net.minecraft.world.phys.Vec3 getRopeHoldPosition(float partialTicks) {
+        return legacy instanceof EntityLeashKnot ? getPosition(partialTicks).add(0.0D, 0.075D, 0.0D) : super.getRopeHoldPosition(partialTicks);
+    }
+
     // ------------------------------------------------------------------ size
 
     @Override
@@ -401,12 +425,13 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
         if (width == this.width && height == this.height) return;
         this.width = width;
         this.height = height;
+        ownSize = width >= 0 && height >= 0;
         refreshDimensions();
     }
 
     @Override
     public EntityDimensions getDimensions(Pose pose) {
-        return width > 0 ? EntityDimensions.scalable(width, height) : super.getDimensions(pose);
+        return ownSize ? EntityDimensions.scalable(width, height) : super.getDimensions(pose);
     }
 
     // ------------------------------------------------------------------ saving and spawn data
@@ -737,5 +762,22 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
     public boolean isIgnoringBlockTriggers() {
         Boolean own = HostForwards1122.ignoresTriggers(legacy);
         return own != null ? own : super.isIgnoringBlockTriggers();
+    }
+
+    /** 1.12's {@code move}, {@code isGlowing} and {@code spawnRunningParticles} of a mod's class. */
+    @Override
+    public void move(net.minecraft.world.entity.MoverType type, net.minecraft.world.phys.Vec3 by) {
+        if (!HostForwards1122.moved(legacy, type, by)) super.move(type, by);
+    }
+
+    @Override
+    public boolean isCurrentlyGlowing() {
+        Boolean answer = HostForwards1122.glowing(legacy, level());
+        return answer != null ? answer : super.isCurrentlyGlowing();
+    }
+
+    @Override
+    protected void spawnSprintParticle() {
+        if (!HostForwards1122.runningParticles(legacy)) super.spawnSprintParticle();
     }
 }

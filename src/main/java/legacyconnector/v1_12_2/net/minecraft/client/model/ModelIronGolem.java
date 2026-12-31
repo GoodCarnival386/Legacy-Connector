@@ -2,6 +2,7 @@ package legacyconnector.v1_12_2.net.minecraft.client.model;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
+import legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityIronGolem;
 
 /** 1.12.2 iron golem model (128x128 texture), boxes as vanilla's: arms swing up to attack and hold out a flower. */
 public class ModelIronGolem extends ModelBase {
@@ -67,13 +68,13 @@ public class ModelIronGolem extends ModelBase {
 
     @Override
     public void setLivingAnimations(EntityLivingBase entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTickTime) {
-        var golem = entitylivingbaseIn != null && entitylivingbaseIn.mcc$entity instanceof net.minecraft.world.entity.animal.IronGolem g ? g : null;
-        int attack = golem == null ? 0 : golem.getAttackAnimationTick();
+        var golem = entitylivingbaseIn instanceof EntityIronGolem g ? g : null;
+        int attack = golem == null ? 0 : golem.getAttackTimer();
         if (attack > 0) {
             ironGolemRightArm.rotateAngleX = -2.0F + 1.5F * triangleWave((float) attack - partialTickTime, 10.0F);
             ironGolemLeftArm.rotateAngleX = -2.0F + 1.5F * triangleWave((float) attack - partialTickTime, 10.0F);
         } else {
-            int rose = golem == null ? 0 : golem.getOfferFlowerTick();
+            int rose = golem == null ? 0 : golem.getHoldRoseTick();
             if (rose > 0) {
                 ironGolemRightArm.rotateAngleX = -0.8F + 0.025F * triangleWave((float) rose, 70.0F);
                 ironGolemLeftArm.rotateAngleX = 0.0F;

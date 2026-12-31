@@ -22,6 +22,13 @@ public abstract class EntityMob extends EntityCreature implements IMob {
         this.experienceValue = 5;
     }
 
+    /** Monsters are gone at once when the game is peaceful. */
+    @Override
+    public void onUpdate() {
+        super.onUpdate();
+        if (mcc$hosted() && mcc$world() != null && !mcc$world().isRemote && mcc$peaceful()) setDead();
+    }
+
     protected String getSwimSound() {
         return "game.hostile.swim";
     }
