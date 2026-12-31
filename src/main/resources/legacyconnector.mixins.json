@@ -159,6 +159,7 @@
     "ItemTab1192Mixin",
     "ChunkGeneratorStructures1192Mixin",
     "ChunkGeneratorSwappedSourceMixin",
+    "StructureReplacedNetherMixin",
     "ChunkDecorationAnswersMixin", "FinalizedSpawnSideMixin",
     "FileToIdConverterUnlistedMixin",
     "SurfaceRuleStateEmulationMixin",
@@ -170,7 +171,7 @@
     "RecipeManagerEmulationMixin", "RecipeManagerNoRecipe1201Mixin",
     "LootModifierListMissingEntryMixin",
     "LootModifierLocationsLegacy1182Mixin",
-    "ExplosionHarvestMixin", "LootModifierOldOreDropsMixin",
+    "ExplosionHarvestMixin", "ItemStackStateSpeed1165Mixin", "LootModifierOldOreDropsMixin",
     "LootParamsLegacyCreateHooks1192Mixin",
     "LegacyRecipeIdBindMixin",
     "ModLoadedConditionLegacyMixin",
@@ -1105,7 +1106,8 @@
     "ClientExtensionsDuplicateMixin",
     "AddReloadListenerEventGuardMixin",
     "ServerConfigDefaultsDropMixin",
-    "FakePlayers1201Mixin"
+    "FakePlayers1201Mixin",
+    "BonemealEventAsksLater1201Mixin"
   ],
   "injectors": {
     "defaultRequire": 1
