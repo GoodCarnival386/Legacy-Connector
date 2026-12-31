@@ -13,7 +13,7 @@ public final class Answering1710 {
         }
 
         @Override
-        protected int getExperiencePoints(EntityPlayer player) {
+        public int getExperiencePoints(EntityPlayer player) {
             return player == null ? 0 : 7;
         }
     }

@@ -24,23 +24,23 @@ public final class Answering1122 {
         }
 
         @Override
-        protected int getExperiencePoints(EntityPlayer player) {
+        public int getExperiencePoints(EntityPlayer player) {
             killer = player;
             return player == null ? 0 : 7;
         }
 
         @Override
-        protected ResourceLocation getLootTable() {
+        public ResourceLocation getLootTable() {
             return new ResourceLocation("minecraft", "entities/zombie");
         }
 
         @Override
-        protected void dropLoot(boolean wasRecentlyHit, int lootingModifier, DamageSource source) {
+        public void dropLoot(boolean wasRecentlyHit, int lootingModifier, DamageSource source) {
             dropped++;
         }
 
         @Override
-        protected void dropEquipment(boolean wasRecentlyHit, int lootingModifier) {
+        public void dropEquipment(boolean wasRecentlyHit, int lootingModifier) {
             equipment++;
         }
     }
@@ -54,12 +54,12 @@ public final class Answering1122 {
         }
 
         @Override
-        protected void dropFewItems(boolean wasRecentlyHit, int lootingModifier) {
+        public void dropFewItems(boolean wasRecentlyHit, int lootingModifier) {
             order += "few ";
         }
 
         @Override
-        protected void dropEquipment(boolean wasRecentlyHit, int lootingModifier) {
+        public void dropEquipment(boolean wasRecentlyHit, int lootingModifier) {
             order += "equipment ";
         }
     }
