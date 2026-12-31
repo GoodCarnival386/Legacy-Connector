@@ -258,6 +258,29 @@ public final class NeighbourUpdates {
         });
     }
 
+    /**
+     * The other thing a change of a block entity told the blocks around it ({@code onNeighborChange}, with the place of the block entity): right beside it all of
+     * them, behind a solid block those that ask for it, as comparators do. For an update that waited, which knows the block that changed and not where it is.
+     */
+    public static void changedBeside(ServerLevel level, BlockPos pos, BlockState source) {
+        if (!source.hasBlockEntity()) return;
+        BlockState told = level.getBlockState(pos);
+        for (Direction side : Direction.values()) {
+            BlockPos from = pos.relative(side);
+            if (!readable(level, from)) continue;
+            BlockState beside = level.getBlockState(from);
+            if (!beside.is(source.getBlock())) {
+                if (!told.getWeakChanges(level, pos) || !beside.isRedstoneConductor(level, from) || !readable(level, from = from.relative(side))
+                        || !level.getBlockState(from).is(source.getBlock())) continue;
+            }
+            told.onNeighborChange(level, pos, from);
+        }
+    }
+
+    private static boolean readable(ServerLevel level, BlockPos pos) {
+        return !level.isOutsideBuildHeight(pos) && ReadyChunks.ready(level, pos.getX() >> 4, pos.getZ() >> 4);
+    }
+
     private static boolean enter(LevelAccessor access, BlockPos pos) {
         if (!(access instanceof ServerLevel level) || !level.getServer().isSameThread() || !besideMissing(pos, (cx, cz) -> ReadyChunks.ready(level, cx, cz))) return false;
         atEdge++;

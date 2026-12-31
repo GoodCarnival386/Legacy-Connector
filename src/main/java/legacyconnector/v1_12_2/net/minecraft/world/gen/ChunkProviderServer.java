@@ -145,7 +145,7 @@ public class ChunkProviderServer implements IChunkProvider {
         var access = access();
         if (access == null) return null;
         if (access instanceof net.minecraft.server.level.ServerLevel sl) {
-            var chunk = sl.getChunkSource().getChunkNow(x, z);
+            var chunk = org.kylebeep.legacyconnector.core.ReadyChunks.whole(sl, x, z);
             return chunk == null ? null : Chunk.mcc$of(mcc$world, chunk);
         }
         // a generation region throws for a chunk outside of it even when told not to require it; mods (structure planners) probe far around
@@ -168,6 +168,10 @@ public class ChunkProviderServer implements IChunkProvider {
         }
         Chunk loaded = mcc$chunkInView(x, z);
         if (loaded != null) return loaded;
+        if (access() instanceof net.minecraft.server.level.ServerLevel sl) {
+            var read = org.kylebeep.legacyconnector.core.ReadyChunks.told(sl, x, z); // the chunk a late generator works on
+            if (read != null) return Chunk.mcc$of(mcc$world, read);
+        }
         if (mcc$asksLoader() && (loaded = mcc$fromLoader(x, z)) != null) return loaded;
         // Mods probe the same unloaded chunks again and again (an explosion that walks a whole radius asks per block), and a mod that writes into a
         // stand-in reads its blocks back: the most recent ones are kept. One nobody wrote to has no block buffer.
@@ -383,7 +387,7 @@ public class ChunkProviderServer implements IChunkProvider {
 
     public boolean chunkExists(int x, int z) {
         var access = access();
-        if (access instanceof net.minecraft.server.level.ServerLevel sl) return sl.getChunkSource().getChunkNow(x, z) != null;
+        if (access instanceof net.minecraft.server.level.ServerLevel sl) return org.kylebeep.legacyconnector.core.ReadyChunks.whole(sl, x, z) != null;
         return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.generatedBefore(access, x, z);
     }
 

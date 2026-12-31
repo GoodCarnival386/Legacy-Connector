@@ -85,7 +85,8 @@ public final class LegacyFrontFacing {
 
     /** Whether a block the front turns away from stands there; false where it cannot be read. */
     public static boolean solidAt(LevelReader level, BlockPos at) {
-        return level.hasChunkAt(at) && level.getBlockState(at).isSolidRender(level, at);
+        LevelReader land = level instanceof net.minecraft.world.level.LevelAccessor live ? org.kylebeep.legacyconnector.core.worldgen.KeptLand.at(live, at) : level;
+        return land.hasChunkAt(at) && land.getBlockState(at).isSolidRender(land, at);
     }
 
     private static BlockState turned(BlockState state, Direction facing) {
