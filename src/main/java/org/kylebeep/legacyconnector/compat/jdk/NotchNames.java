@@ -209,7 +209,7 @@ public final class NotchNames {
                     String srg = name.startsWith("field_") ? name : t.mcpFields.get(legacy + "." + name);
                     if (srg == null) srg = t.mcpFields.get("net/minecraft/src/" + legacy.substring(legacy.lastIndexOf('/') + 1) + "." + name);
                     if (srg == null) {
-                        String notch = t.classes.get(legacy);
+                        String notch = t.letters(legacy);
                         if (notch != null) srg = t.fields.get(notch + "." + name);
                     }
                     if (srg == null) continue;
@@ -257,7 +257,7 @@ public final class NotchNames {
                     if (name.startsWith("func_")) srgs.add(name);
                     List<String> byMcp = t.mcpMethods.get(name);
                     if (byMcp != null) srgs.addAll(byMcp);
-                    String notch = t.classes.get(legacy);
+                    String notch = t.letters(legacy);
                     if (notch != null) {
                         List<String> byNotch = t.methods.get(notch + "." + name);
                         if (byNotch != null) srgs.addAll(byNotch);
@@ -386,7 +386,18 @@ public final class NotchNames {
         // 1.4.7 lists the flat net/minecraft/src names
         int i = slash.lastIndexOf('/');
         hit = classes.get("net/minecraft/src/" + slash.substring(i + 1));
-        return hit == null ? "?" : hit;
+        if (hit != null) return hit;
+        for (String legacy : legacyNamesOf(slash)) {
+            hit = letters(legacy);
+            if (hit != null) return hit;
+        }
+        return "?";
+    }
+
+    /** The notch name of a class by its old name: 1.4.7's table has the names without their packages. */
+    private String letters(String legacy) {
+        String hit = classes.get(legacy);
+        return hit != null ? hit : classes.get("net/minecraft/src/" + legacy.substring(legacy.lastIndexOf('/') + 1));
     }
 
     private static NotchNames load(String version) {

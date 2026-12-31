@@ -37,6 +37,14 @@ class NotchLettersTest {
         assertEquals("cameraZoom", NotchNames.field(base(), RENDERER, "X"));
     }
 
+    /** SDK's Guns 1.2.5 reads EntityLiving's "cc": the class is EntityLivingBase today. */
+    @Test
+    void aClassThatWasRenamedLaterKeepsItsLetters() throws Exception {
+        Class<?> living = legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase.class;
+        assertEquals("lastDamage", NotchNames.field(base(), living, "bA"));
+        assertEquals("lastDamage", NotchNames.field(with(false, "C\tc\tacq\tmd", "F\tc\tacq\tcc\tI\tmd\tbA\tI"), living, "cc"));
+    }
+
     @Test
     void aLetterItsReleaseDoesNotHaveNamesNothing() throws Exception {
         assertNotNull(NotchNames.field(base(), RENDERER, "X"));
