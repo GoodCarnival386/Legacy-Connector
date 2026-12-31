@@ -33,7 +33,7 @@ class BlockReach1710Test {
         // the half block the game gives a creative player
         range.addTransientModifier(new AttributeModifier(ResourceLocation.withDefaultNamespace("creative_mode_block_range"), 0.5, AttributeModifier.Operation.ADD_VALUE));
         var manager = Allocated.of(ItemInWorldManager.class);
-        Allocated.set(manager, ItemInWorldManager.class, "mcc$player", player);
+        Allocated.set(manager, ItemInWorldManager.class, "mcc$own", player);
         assertEquals(5.0, manager.getBlockReachDistance());
         for (int i = 0; i < 3; i++) { // what a ring of far reach does when it is put on and taken off
             manager.setBlockReachDistance(manager.getBlockReachDistance() + 3.5);
