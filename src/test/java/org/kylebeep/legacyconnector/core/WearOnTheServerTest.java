@@ -31,6 +31,12 @@ class WearOnTheServerTest {
         }
     }
 
+    private static final class By1122 extends legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving {
+        By1122() {
+            super((legacyconnector.v1_12_2.net.minecraft.world.World) null);
+        }
+    }
+
     /** The wear left on a mod's shears after they broke {@code block}. */
     private static int sheared(net.minecraft.world.level.Level level, legacyconnector.v1_7_10.net.minecraft.block.Block block) {
         var stack = new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.shears);
@@ -72,7 +78,9 @@ class WearOnTheServerTest {
         Allocated.set(me, Entity.class, "level", level);
         BrokenOnClient.particles(me, new ItemStack(Items.IRON_HELMET));
         assertEquals(null, level.particles);
-        BrokenOnClient.send(me, new ItemStack(Items.IRON_HELMET));
+        var legacy = Allocated.of(By1122.class);
+        legacy.mcc$entity = me;
+        legacy.renderBrokenItemStack(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.view(new ItemStack(Items.IRON_HELMET)));
         assertEquals(Collections.nCopies(5, "1 minecraft:iron_helmet x0 0.0"), level.particles);
     }
 }
