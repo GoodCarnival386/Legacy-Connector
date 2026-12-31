@@ -626,7 +626,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             if (s.from() >= 0) slot.setSlotName(SLOT + s.from()); // a group's first slot is renamed after this: its pages do not move
             slot.setOverlay(JeiFit.of(new SlotTexts(recipe, s), fit), 0, 0);
             slot.addRichTooltipCallback((view, tooltip) -> {
-                List<String> lines = SlotExtras.tooltip(recipe, s);
+                List<String> lines = SlotExtras.tooltip(recipe, s, view.getDisplayedItemStack().orElse(null));
                 if (!lines.isEmpty()) org.kylebeep.legacyconnector.core.PrivateUseColors.components(lines).forEach(tooltip::add);
             });
             return slot;
@@ -645,8 +645,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             try {
                 PageFit fit = PageFit.shown(page);
                 int mx = fit.x(mouseX) + PageSize.x(recipe), my = fit.y(mouseY) + PageSize.y(recipe);
-                List<String> tips = new RecipeScreen(h, recipe.index(), mx, my).getTooltip(h, recipe.index());
-                if (tips == null || tips.isEmpty()) tips = NeiBridge.fluidTooltip(recipe, mx, my);
+                List<String> tips = SlotExtras.pageTooltip(recipe, mx, my);
                 if (tips.isEmpty()) return List.of();
                 return org.kylebeep.legacyconnector.core.PrivateUseColors.components(tips);
             } catch (RuntimeException | LinkageError e) {

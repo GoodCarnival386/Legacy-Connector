@@ -548,8 +548,7 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             TemplateRecipeHandler h = recipe.handler();
             try {
                 int mx = mouseX + PageSize.x(recipe), my = mouseY + PageSize.y(recipe);
-                List<String> tips = new RecipeScreen(h, recipe.index(), mx, my).getTooltip(h, recipe.index());
-                if (tips == null || tips.isEmpty()) tips = NeiBridge.fluidTooltip(recipe, mx, my);
+                List<String> tips = org.kylebeep.legacyconnector.compat.nei.SlotExtras.pageTooltip(recipe, mx, my);
                 if (tips.isEmpty()) return List.of();
                 return org.kylebeep.legacyconnector.compat.nei.TipLines.components(tips);
             } catch (RuntimeException | LinkageError e) {

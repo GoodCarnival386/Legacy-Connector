@@ -56,6 +56,18 @@ final class EmiViewer implements NeiViewer {
         return !EmiApi.getHoveredStack(x, y, false).isEmpty();
     }
 
+    @Override
+    public ItemStack listItem(int x, int y) {
+        var over = EmiApi.getHoveredStack(x, y, false);
+        List<EmiStack> stacks = over.isEmpty() ? List.of() : over.getStack().getEmiStacks();
+        return stacks.isEmpty() ? null : stacks.get(0).getItemStack();
+    }
+
+    @Override
+    public boolean listOn() {
+        return EmiInside.config("enabled", true);
+    }
+
     /** EMI opens one category at a time: the first that has recipes. */
     @Override
     public boolean open(List<TemplateRecipeHandler> handlers, String vanilla, boolean probe) {
