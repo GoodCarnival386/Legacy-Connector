@@ -1246,17 +1246,38 @@ public final class ClientEvents1122 {
     private static List<String> given;
 
     /** Draws a mod's own box: the events get the item and the lines the mod named. */
-    public static void drawing(GuiGraphics gui, net.minecraft.world.item.ItemStack stack, List<String> lines, Runnable box) {
+    public static void drawing(GuiGraphics gui, net.minecraft.world.item.ItemStack stack, legacyconnector.v1_12_2.net.minecraft.item.ItemStack held, int width,
+            List<String> lines, Runnable box) {
         var outerLines = given;
+        var outerHeld = givenStack;
+        int outerWidth = givenWidth;
         var outerStack = gui.tooltipStack;
+        givenStack = held;
+        givenWidth = width;
         given = lines;
         gui.tooltipStack = stack;
         try {
             box.run();
         } finally {
             given = outerLines;
+            givenStack = outerHeld;
+            givenWidth = outerWidth;
             gui.tooltipStack = outerStack;
         }
+    }
+
+    /** The stack and the width a mod's own call to draw a box named; the events hand on that very stack. */
+    private static legacyconnector.v1_12_2.net.minecraft.item.ItemStack givenStack;
+    private static int givenWidth = -1;
+
+    private static legacyconnector.v1_12_2.net.minecraft.item.ItemStack boxStack(net.minecraft.world.item.ItemStack stack) {
+        return givenStack != null ? givenStack : Stacks1122.view(stack);
+    }
+
+    /** A box of a mod's while nothing is being drawn: it shows nowhere, its first event is posted as always. */
+    public static void announce(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack, List<String> lines, int x, int y, int screenWidth, int screenHeight, int width,
+            legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer font) {
+        if (wants(RenderTooltipEvent.Pre.class)) post(new RenderTooltipEvent.Pre(stack, lines, x, y, screenWidth, screenHeight, width, font), "tooltip");
     }
 
     /** The lines of the box being drawn: a box about no item (a button's, a mod's own) was announced too, with an empty stack. */
@@ -1275,8 +1296,8 @@ public final class ClientEvents1122 {
     private static void onTooltip(net.neoforged.neoforge.client.event.RenderTooltipEvent.Pre e) {
         if (!wants(RenderTooltipEvent.Pre.class)) return;
         var font = e.getFont() instanceof LegacyFont1122 own ? own.legacy() : legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE;
-        var legacy = new RenderTooltipEvent.Pre(Stacks1122.view(e.getItemStack()), boxLines(e.getItemStack(), e.getComponents()), e.getX(), e.getY(), e.getScreenWidth(),
-                e.getScreenHeight(), -1, font);
+        var legacy = new RenderTooltipEvent.Pre(boxStack(e.getItemStack()), boxLines(e.getItemStack(), e.getComponents()), e.getX(), e.getY(), e.getScreenWidth(),
+                e.getScreenHeight(), givenWidth, font);
         RenderContext.beginGui(e.getGraphics());
         try {
             if (post(legacy, "tooltip")) {
@@ -1296,7 +1317,7 @@ public final class ClientEvents1122 {
 
     private static void onTooltipColor(net.neoforged.neoforge.client.event.RenderTooltipEvent.Color e) {
         if (!wants(RenderTooltipEvent.Color.class)) return;
-        var legacy = new RenderTooltipEvent.Color(Stacks1122.view(e.getItemStack()), boxLines(e.getItemStack(), e.getComponents()), e.getX(), e.getY(),
+        var legacy = new RenderTooltipEvent.Color(boxStack(e.getItemStack()), boxLines(e.getItemStack(), e.getComponents()), e.getX(), e.getY(),
                 legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE, e.getBackgroundStart(), e.getBorderStart(), e.getBorderEnd());
         post(legacy, "tooltip colour");
         if (legacy.getBackground() != legacy.getOriginalBackground()) e.setBackground(legacy.getBackground());
@@ -1312,7 +1333,7 @@ public final class ClientEvents1122 {
         var type = background ? RenderTooltipEvent.PostBackground.class : RenderTooltipEvent.PostText.class;
         if (e.getGraphics() == null || !wants(type)) return;
         var font = e.getFont() instanceof LegacyFont1122 own ? own.legacy() : legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE;
-        var stack = Stacks1122.view(e.getItemStack());
+        var stack = boxStack(e.getItemStack());
         var lines = boxLines(e.getItemStack(), e.getComponents());
         RenderContext.beginGui(e.getGraphics());
         try {
