@@ -10,10 +10,13 @@ import java.util.Random;
 import legacyconnector.v1_6_4.net.minecraft.util.Ids;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.IWorldGenerator;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.GenRegionForTests;
+import org.kylebeep.legacyconnector.NumberTablesReset;
 
 /** The numbers each legacy generator starts a chunk with: FML 1.6.4 to 1.7.10 set the seed before each one, 1.2.5 to 1.5.2 before the first one only. */
+@ExtendWith(NumberTablesReset.class)
 class GeneratorSeeds1710Test {
     /** The first number of each run, by generator. */
     private static final class Drawn {
