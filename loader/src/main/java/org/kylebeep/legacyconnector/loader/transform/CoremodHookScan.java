@@ -207,7 +207,9 @@ public final class CoremodHookScan {
                 String store = h.store();
                 if (!store.isEmpty() && !addedFields.contains(store)) store = "";
                 // seventh column: the key the instruction diff gave before the insertion was moved to its real place (the run time's fallback)
-                if (!h.raw().isEmpty()) text.append('\t').append(store).append('\t').append(PreSeventeenKeys.toSeventeen(mc, h.raw()));
+                // ninth column: the constants the transformer passes for the hook's last parameters (the eighth is the mixin hooks')
+                if (!h.pushed().isEmpty()) text.append('\t').append(store).append('\t').append(PreSeventeenKeys.toSeventeen(mc, h.raw())).append("\t\t").append(h.pushed());
+                else if (!h.raw().isEmpty()) text.append('\t').append(store).append('\t').append(PreSeventeenKeys.toSeventeen(mc, h.raw()));
                 else if (!store.isEmpty()) text.append('\t').append(store);
                 text.append('\n');
             }

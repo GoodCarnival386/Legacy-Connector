@@ -48,7 +48,15 @@ public final class CoremodSites {
     /** Operation of a mixin's handler at a method's return: it takes the result first and answers the one to return ({@code VanillaMixinHooks}). */
     static final String RESULT = "result";
 
-    record Listed(String site, String owner, String name, String desc, String op) {}
+    /**
+     * {@code pushed}: the constants the transformer passes for the hook's last parameters, as the loader writes them (separated by a space, strings as
+     * {@code "} and the URL-encoded text), or "".
+     */
+    record Listed(String site, String owner, String name, String desc, String op, String pushed) {
+        Listed(String site, String owner, String name, String desc, String op) {
+            this(site, owner, name, desc, op, "");
+        }
+    }
 
     /**
      * The key prefix the loader gives a hook whose method a coremod replaced and the shim class swaps in place (the loader's CoremodInPlaceSwaps): the swap
@@ -1943,7 +1951,7 @@ public final class CoremodSites {
                 // a hook this place has only by its earlier key runs at the place that asks for its real key, when there is one, never at both
                 // (the start report makes every place and resolves such places again)
                 if (!INDEX.usable(l, viaFallback) || !INDEX.applies(l, CoreModPlugins::listsMixin)) continue;
-                Class<?> joins = plain || l.op.startsWith(INSTANCE) || l.op.equals(RESULT) ? null : combines(l.desc);
+                Class<?> joins = plain || l.op.startsWith(INSTANCE) || l.op.equals(RESULT) || !l.pushed.isEmpty() ? null : combines(l.desc);
                 Bound b = joins != null ? bind(l, new Class<?>[] {joins, joins}, true, null, null) : bind(l, offered, false, result, constant);
                 if (b != null) out.add(b);
             }
@@ -2255,7 +2263,13 @@ public final class CoremodSites {
             Class<?>[] narrowed = new Class<?>[types.length];
             Object[] fixed = new Object[types.length];
             boolean[] taken = new boolean[offered.length];
+            Object[] pushed = pushed(l.pushed, types);
             for (int i = 0; i < types.length; i++) {
+                if (i >= types.length - pushed.length) { // the transformer passes a constant here, whatever the place offers
+                    fixed[i] = pushed[i - types.length + pushed.length];
+                    from[i] = -1;
+                    continue;
+                }
                 int pick = -1;
                 for (int o = 0; o < offered.length && pick < 0; o++) if (!taken[o] && types[i].isAssignableFrom(offered[o])) pick = o;
                 for (int o = 0; o < offered.length && pick < 0; o++) {
@@ -2298,6 +2312,28 @@ public final class CoremodSites {
             LOG.warn("Coremod hook {}.{} is not available: {}", className, l.name, e.toString());
             return null;
         }
+    }
+
+    /** The constants of {@link Listed#pushed} as values of the last parameters' types. */
+    static Object[] pushed(String constants, Class<?>[] types) {
+        if (constants.isEmpty()) return new Object[0];
+        String[] texts = constants.split(" ");
+        if (texts.length > types.length) throw new IllegalArgumentException("more constants than parameters: " + constants);
+        Object[] out = new Object[texts.length];
+        for (int k = 0; k < texts.length; k++) {
+            String text = texts[k];
+            Class<?> type = types[types.length - texts.length + k];
+            if (text.startsWith("\"")) out[k] = java.net.URLDecoder.decode(text.substring(1), java.nio.charset.StandardCharsets.UTF_8);
+            else if (type == boolean.class) out[k] = !text.equals("0");
+            else if (type == float.class) out[k] = Float.parseFloat(text);
+            else if (type == double.class) out[k] = Double.parseDouble(text);
+            else if (type == long.class) out[k] = Long.parseLong(text);
+            else if (type == byte.class) out[k] = (byte) Integer.parseInt(text);
+            else if (type == short.class) out[k] = (short) Integer.parseInt(text);
+            else if (type == char.class) out[k] = (char) Integer.parseInt(text);
+            else out[k] = Integer.parseInt(text);
+        }
+        return out;
     }
 
     /**

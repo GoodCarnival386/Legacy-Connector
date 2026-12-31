@@ -21,6 +21,8 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    every method before and after and records each static hook call the transformer inserted, with a **site key**
    (`<class>.<method><desc>#head-cancel | tail | const:<v> | replace:<call> | after:<insn> | cancel-after:<insn>`), in
    `.legacyconnector/cache/coremod-hooks-<mc>.txt`. Classes, fields and methods a transformer *adds* are recorded in `coremod-structure-<mc>.txt`.
+   A constant the transformer passes to its own hook (an id that tells one method which place called it) names no place: the hook is keyed by where it sits and
+   the constant is listed with it (ninth column) and passed again; `const:` is a number of the game's method that the hook receives or replaces.
 2. **Replay (runtime).** A **place** is a generic mixin or event at the equivalent spot of 1.21.1 that is a no-op unless a hook is listed for its site key.
    When one is, the hook method of the translated mod is bound (parameters by type, to the values the place offers) and applied as cancel, notify, modify or
    replace. A helper of the mod's own at the site (`(ZZ)Z`, `(FF)F`...) combines the hook's answer with the vanilla value.
