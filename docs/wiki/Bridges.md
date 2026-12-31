@@ -1616,10 +1616,18 @@ because it asks for catalysts before recipes), and `onRuntimeAvailable`.
   build on them) and smelting (one input, one output). The modern recipe lists the items of the slots (the 1.12 subtypes are items of their own).
 - A mod's own ingredient type (`IModIngredientRegistration.register`, under both package names JEI 4 used) becomes a modern JEI ingredient type whose helper and
   renderer call the legacy ones (unique id, name, mod, tooltip, drawing); its slots in `IGuiIngredientGroup` are modern slots of that type at the size the plugin gave.
-- Ghost ingredient handlers are modern ghost handlers of the legacy container screens; `IRecipeRegistryPlugin` is a modern recipe manager plugin for the bridged categories.
+- Ghost ingredient handlers are modern ghost handlers of the legacy container screens; `IRecipeRegistryPlugin` is a modern recipe manager plugin for the bridged categories and JEI's own crafting, smelting, brewing and anvil pages.
 - Recipe transfer (the plus button): a slot-range registration, a legacy `IRecipeTransferInfo` and JEI's `BasicRecipeTransferHandler`
   run on the modern JEI's basic transfer over the legacy menu's slots; a plugin's own `IRecipeTransferHandler` runs against the
-  legacy layout rebuilt from the shown recipe (`IRecipeTransferHandlerHelper` errors become the modern ones; the universal handler is recorded only).
+  legacy layout rebuilt from the shown recipe (`IRecipeTransferHandlerHelper` errors become the modern ones, missing slots marked). As in JEI 4 a registration is for that very container class, the last one
+  counts, one for the category comes before `addUniversalRecipeTransferHandler`, and all of it applies to the crafting table, furnace, brewing and anvil pages too
+  (a mod's crafting terminal): there the handler gets the shown recipe as JEI 4 numbered it (0 the result, 1 to 9 the grid). The pages of modern mods get no old handler.
+- `IRecipeRegistry` answers as in JEI 4 (`compat/jei/Jei1122Recipes`, the same for JEI and EMI). A recipe object has one wrapper, so `getRecipeWrapper` returns what
+  `hideRecipe` needs. Lookups go by JEI 4's unique ids, subtypes included, through an index of each category (`RecipeIndex`); a machine leads to every recipe of its
+  category; `IRecipeRegistryPlugin`s are asked with the focus. `getRecipeCatalysts`, `getCraftingItems`, `addSmeltingRecipe` and the recipe factories are there.
+- JEI 4's own categories (`minecraft.crafting`, `.fuel`, `.smelting`, `.brewing`, `.anvil`, `jei.information`) exist for plugins with the recipes as wrappers
+  (`compat/jei/VanillaPages`), made when a plugin first asks. The player sees the viewer's own pages. Hiding such a wrapper hides the viewer's recipe with the same id,
+  or without a known id the one with the same stacks.
 - A plugin's own transfer handler that sends JEI 4's packet (`JustEnoughItems.getProxy().sendPacketToServer(new PacketRecipeTransfer(...))`,
   after matching the recipe with `Internal.getStackHelper().getMatchingItems` over a `GuiItemStackGroup` it built) gets JEI 4's server side
   from the layer (`v1_12_2/bridge/RecipeTransfer1122`, over the layer's own payload channel): the grid is cleared into the inventory and filled
@@ -1644,8 +1652,8 @@ because it asks for catalysts before recipes), and `onRuntimeAvailable`.
   fills the area from the bottom), `ItemStackRenderer`, `RecipeTransferErrorTooltip`, and `BrewingRecipeWrapper` and `SmeltingRecipe`, which become
   modern brewing and smelting recipes at registration or through `IRecipeRegistry.addRecipe` (removing one hides it). `Constants.RECIPE_GUI_VANILLA`
   is the layer's own drawing of JEI 4's sheet pieces at the same places (the furnace flame at 82,114 and the arrow at 82,128); JEI's art is not copied.
-- Not bridged: the fuel category, brewing from a wrapper class of the plugin's own, tag-style subtype handling (the layer gives every legacy item its own subtype interpreter), universal transfer
-  handlers (recorded), and JEI internals beyond the ones above (`ListMultiMap`, `Translator`, `ErrorUtil`, `Log`, `RecipeClickableArea`,
+- Not bridged: recipes a plugin adds to the fuel page (its other plugins find them, the viewer shows its own), brewing from a wrapper class of the plugin's own, tag-style subtype
+  handling (the layer gives every legacy item its own subtype interpreter), and JEI internals beyond the ones above (`ListMultiMap`, `Translator`, `ErrorUtil`, `Log`, `RecipeClickableArea`,
   `BasicRecipeTransfer*`, the crafting wrappers).
 
 Example: Techguns registers 11 categories (ammo press, metal press, chemistry lab, fabricator, camo bench, charging station,
@@ -1664,8 +1672,7 @@ ingredients, the fill button, click areas, areas EMI keeps clear, ingredients un
   layer asks for half a second after the last change; the plugins are not asked again for it.
 - `IRecipeRegistryPlugin`: EMI asks no plugin about a single ingredient. The recipes a plugin lists for a whole category are there, those it only makes for an
   asked ingredient are not.
-- A plugin's own transfer handler for one of the vanilla categories does not run (it reads JEI 4's layout of the recipe, which only the plugins' own categories
-  have here); slot ranges and `IRecipeTransferInfo` do.
+- EMI's repair pages choose their damage at random, so a plugin that hides one of JEI 4's repair recipes finds none to hide.
 - EMI has no edit mode: `Config.isEditModeEnabled` stays false.
 
 ## Add-ons of one version on a mod of another

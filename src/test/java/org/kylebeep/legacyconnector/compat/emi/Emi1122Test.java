@@ -28,6 +28,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.compat.jei.Jei1122Host;
 import org.kylebeep.legacyconnector.compat.jei.Jei1122HostTest;
+import org.kylebeep.legacyconnector.compat.jei.VanillaPages;
 
 /** 1.12.2 JEI plugins on EMI alone, against EMI's own classes. */
 class Emi1122Test {
@@ -122,6 +123,45 @@ class Emi1122Test {
         List<Integer> filled = new ArrayList<>();
         for (int i = 0; i < 9; i++) if (!grid.get(i).isEmpty()) filled.add(i);
         assertEquals(List.of(0, 1, 3, 4), filled);
+    }
+
+    /** EMI has made the game's recipes itself: a plugin that hides one means the recipe with that id, or with those stacks. */
+    @Test
+    void aHiddenRecipeOfTheGameLeavesEmisPage() {
+        // EMI makes its categories when it starts
+        if (dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.CRAFTING == null) {
+            dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.CRAFTING = new dev.emi.emi.api.recipe.EmiRecipeCategory(ResourceLocation.parse("test:crafting"), EmiStack.of(Items.STICK));
+        }
+        if (dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.ANVIL_REPAIRING == null) {
+            dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.ANVIL_REPAIRING = new dev.emi.emi.api.recipe.EmiRecipeCategory(ResourceLocation.parse("test:anvil"), EmiStack.of(Items.COAL));
+        }
+        var viewer = new Emi1122Viewer(new Emi1122Host());
+        assertNull(viewer.hiddenTwins());
+        var id = ResourceLocation.parse("mod:thing");
+        viewer.twinHidden(new VanillaPages.Twin("minecraft.crafting", Set.of(id), new Jei1122Host.Parts(List.of(), List.of())), true);
+        List<Object> sticks = List.of(new ItemStack(Items.STICK));
+        var anvil = new VanillaPages.Twin("minecraft.anvil", Set.of(), new Jei1122Host.Parts(List.of(sticks), List.of(List.of(new ItemStack(Items.TORCH)))));
+        viewer.twinHidden(anvil, true);
+        var hidden = viewer.hiddenTwins();
+        assertTrue(hidden.test(page(dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.CRAFTING, id, Items.APPLE, Items.TORCH)));
+        assertFalse(hidden.test(page(dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.CRAFTING, ResourceLocation.parse("mod:other"), Items.STICK, Items.TORCH)));
+        assertTrue(hidden.test(page(dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.ANVIL_REPAIRING, null, Items.STICK, Items.TORCH)));
+        assertFalse(hidden.test(page(dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.ANVIL_REPAIRING, null, Items.STICK, Items.APPLE)));
+        viewer.twinHidden(anvil, false);
+        assertFalse(viewer.hiddenTwins().test(page(dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.ANVIL_REPAIRING, null, Items.STICK, Items.TORCH)));
+    }
+
+    private static dev.emi.emi.api.recipe.EmiRecipe page(dev.emi.emi.api.recipe.EmiRecipeCategory category, ResourceLocation id, net.minecraft.world.item.Item in,
+            net.minecraft.world.item.Item out) {
+        return new dev.emi.emi.api.recipe.EmiRecipe() {
+            @Override public dev.emi.emi.api.recipe.EmiRecipeCategory getCategory() { return category; }
+            @Override public ResourceLocation getId() { return id; }
+            @Override public List<EmiIngredient> getInputs() { return List.of(EmiStack.of(in)); }
+            @Override public List<EmiStack> getOutputs() { return List.of(EmiStack.of(out)); }
+            @Override public int getDisplayWidth() { return 0; }
+            @Override public int getDisplayHeight() { return 0; }
+            @Override public void addWidgets(dev.emi.emi.api.widget.WidgetHolder widgets) {}
+        };
     }
 
     @Test
