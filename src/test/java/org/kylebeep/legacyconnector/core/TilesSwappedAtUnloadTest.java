@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -239,7 +240,7 @@ class TilesSwappedAtUnloadTest {
     }
 
     private net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity comesBack(BlocksLevel in, String onDisk, BlockState with) throws ReflectiveOperationException {
-        var again = with == LIT ? new ChestBlockEntity(IN, with) : new net.minecraft.world.level.block.entity.BarrelBlockEntity(IN, with);
+        var again = with.is(Blocks.CHEST) ? new ChestBlockEntity(IN, with) : new net.minecraft.world.level.block.entity.BarrelBlockEntity(IN, with);
         again.setLootTable(table(onDisk));
         going.getSection(going.getSectionIndex(70)).setBlockState(3, 70 & 15, 5, with);
         in.put(IN, with);
@@ -335,6 +336,20 @@ class TilesSwappedAtUnloadTest {
         restore.setAccessible(true);
         restore.invoke(null, next, saved, next.registryAccess());
         staysAsItIs(next, comesBack(next, "others", otherChest()), "others");
+    }
+
+    /** A machine that was turned or switched on since is still that machine. */
+    @Test
+    void theSameBlockInAnotherStateGoesOn() throws Exception {
+        BlockState turned = LIT.setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH);
+        assertTrue(turned != LIT);
+        swapsHolding("held");
+        var back = comesBack(level, "on_disk", turned);
+        assertEquals(table("held"), back.getLootTable());
+        back.setLootTable(table("used"));
+        load(level);
+        holds(level, "used");
+        assertEquals(List.of(true), quiet);
     }
 
     /** Before the contents were handed over at all. */
