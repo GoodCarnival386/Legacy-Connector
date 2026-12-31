@@ -46,6 +46,8 @@ public class RenderItemFrame extends Render<EntityItemFrame> {
         double dz = pos.getZ() - Entity.mcc$get$posZ(entity) + z;
         GlStateManager.translate(dx + 0.5D, dy + 0.5D, dz + 0.5D);
         GlStateManager.rotate(180.0F - Entity.mcc$get$rotationYaw(entity), 0.0F, 1.0F, 0.0F);
+        // bound before the frame and its item: RenderItemInFrameEvent handlers draw with it
+        RenderContext.bindTexture(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);
         GlStateManager.pushMatrix();
         GlStateManager.translate(-0.5F, -0.5F, -0.5F);
         mcc$renderFrame(mcc$isMap(entity.getDisplayedItem()));
