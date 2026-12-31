@@ -502,6 +502,16 @@ Suite `mc1161` (server: 8 mods load, blocks placed), client scenario `mc1161-con
   exact: the surface of biomes written as files and bedrock follow 1.16's patterns (the converter still counts the settings as an approximation),
   and 1.17's noise caves, aquifers and ore veins are left out. Land made before this change keeps its old shape, so an existing dimension shows
   a step where new land begins.
+- **The caves of such a dimension are 1.16's too** (`NoiseCarvers1165Mixin`, `Carvers1165.in1165`). 1.21.1's noise generator asks its fluid picker what a
+  carved cell holds, so every cave below the dimension's sea level was full of the dimension's fluid; 1.16's caves were dry, with lava below y 11 (the
+  nether's below y 32). In a dimension with converted 1.16 or 1.17 settings, 1.16's carving loop runs with 1.16's cave, canyon and nether cave, at 1.16's
+  chances, from the carvers of the carved chunk's own biome; `cave_extra_underground`, which 1.16 did not have, is left out. `DefaultCarvers1165Test`
+  compares chunks with 1.16.5's own classes, block for block. In Ancient Realms' three dimensions, on servers with the same seed, 92 to 99 % of the cave
+  cells of a 1.16.5 server are the same cells here (before: 0; decoration placed later covers some in either game). Not the same: an ocean biome built in
+  code starts caves as often as land does (1.16: about half as often). One in a biome file has 1.16's own chance (`ocean_cave` becomes
+  a cave carver of that chance; the loader marks a cave, canyon or nether cave from a 1.16 file, and `in1165` gives it 1.16's code, which leaves water alone).
+  The game's underwater caves and canyons in a biome file are dropped; 1.21.1 has no step that carves under water. A jar's own file for one is
+  converted to 1.21.1's cave or canyon. 1.17.1 asked the biome of each chunk a cave starts in; here its dimensions ask the carved chunk's, as 1.16.5.
 - 1.16 surface builders of code-built biomes run as surface rules and are followed by the settings' bedrock, as in 1.16; settings' structure lists become biome tags. A builder's code gets 1.16's own
   surface noise (simplex, or Perlin where the settings turned simplex off; from the dimension file's seed, else the world's; values checked against
   1.16.5's classes in `SurfaceNoiseValues1165Test`). A mod structure keeps the spacing its dimension's settings give it; a vanilla structure keeps
@@ -523,12 +533,12 @@ Suite `mc1161` (server: 8 mods load, blocks placed), client scenario `mc1161-con
   `/locate` and maps use vanilla's search), `hasStronghold` (1.21.1 places strongholds by structure placement), `withSeed` (1.21.1 never re-seeds a
   generator), and the noise column internals a `NoiseChunkGenerator` subclass overrides (`fillNoiseColumn`, Quark's realistic generator: 1.21.1's noise is
   a density function router). Unit tests only; not yet run on a server or in a client.
-- Caves of a generator without its own carving step. 1.16's base generator carved: for each chunk within 8, the carvers the biome at its corner
-  lists, seeded per carver, carve where they start. 1.21.1's carving step is abstract and needs a noise generator's context, so a generator that
+- Caves of a generator without its own carving step. 1.16's base generator carved: for each chunk within 8, the carvers of the biome at the carved
+  chunk's own corner, seeded per carver, carve where they start. 1.21.1's carving step is abstract and needs a noise generator's context, so a generator that
   extends `ChunkGenerator` itself (RFTools Dimensions, DivineRPG's Arcana and Vethea, AoA3's Deeplands and Lunalus, Pixelmon's Ultra Space and
   Drowned World, the Bumblezone, KubeJS's flat generator) carved nothing. `GeneratorBridge1165.defaultCarvers` now runs 1.16's loop with a
   stand-in noise generator over the generator's own height and sea level: no aquifer (a carved cell is air, lava below the carver's lava level,
-  as 1.16 carved) and 1.16's surface repair (dirt a cave opens below the surface takes the biome's 1.16 top material). Biomes that list no
+  as 1.16 carved; the game's cave, canyon and nether cave are 1.16's) and 1.16's surface repair (dirt a cave opens below the surface takes the biome's 1.16 top material). Biomes that list no
   carver (the mod biomes of all but RFTools in the test sets) still carve nothing, as in 1.16. Checked in a hidden client (scenario
   `rftoolsdim1165-carvers`): RFTools Dimensions' normal terrain over a desert has caves and canyons below y 40 (6357 air blocks of 123000).
 - Pixelmon 9.1.13 (2026-12-20). Causes found and fixed generically on the way to a world:
