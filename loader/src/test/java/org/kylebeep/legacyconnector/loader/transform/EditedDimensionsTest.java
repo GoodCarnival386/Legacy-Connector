@@ -140,6 +140,42 @@ class EditedDimensionsTest {
         }
     }
 
+    /** The way a jar takes, with 1.4.7's own names: which class is the game's teleporter is read from them. Two dimensions, each with a teleporter. */
+    @Test
+    void theRenamerKnowsTheGamesTeleporter() throws java.io.IOException {
+        var names = org.kylebeep.legacyconnector.loader.mapping.NotchNames.get("1.4.7");
+        String provider = names.notchClass("net/minecraft/src/WorldProvider"), teleporter = names.notchClass("net/minecraft/src/Teleporter");
+        assertEquals("net/minecraft/src/Teleporter", names.mcpClass(teleporter));
+        var table = Notch125To147.parse(new java.io.BufferedReader(new java.io.StringReader("C\tc\tk\t" + provider + "\nC\tc\tua\t" + teleporter + "\nC\tc\tig\t"
+                + names.notchClass("net/minecraft/src/ServerConfigurationManager") + "\n")))[0];
+        var classes = jar(Opcodes.IF_ICMPNE, 7);
+        classes.put("k", type("k", "java/lang/Object", w -> {
+            MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "a", "(I)Lk;", null, null);
+            m.visitCode();
+            line(m, Opcodes.IF_ICMPNE, 7, "WorldProviderWood");
+            line(m, Opcodes.IF_ICMPNE, 8, "WorldProviderSky");
+            m.visitInsn(Opcodes.ACONST_NULL);
+            m.visitInsn(Opcodes.ARETURN);
+            m.visitMaxs(0, 0);
+            m.visitEnd();
+        }));
+        classes.put("WorldProviderSky", type("WorldProviderSky", "k", w -> {}));
+        classes.put("TeleporterWood", type("TeleporterWood", "ua", w -> {}));
+        classes.put("ATeleporter", type("ATeleporter", "ua", w -> {}));
+        classes.put("ig", type("ig", "java/lang/Object", w -> {
+            MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "a", "(I)Lua;", null, null);
+            m.visitCode();
+            line(m, Opcodes.IF_ICMPNE, 7, "TeleporterWood");
+            line(m, Opcodes.IF_ICMPNE, 8, "ATeleporter");
+            make(m, "ua");
+            m.visitInsn(Opcodes.ARETURN);
+            m.visitMaxs(0, 0);
+            m.visitEnd();
+        }));
+        Notch125To147.apply(table, names, classes);
+        assertEquals(List.of(7, "WorldProviderWood", "TeleporterWood", "register", 8, "WorldProviderSky", "ATeleporter", "register"), entries(classes));
+    }
+
     /** {@code return mod_Wood.provider(id)}: named in the report. */
     @Test
     void aProviderTheModsOwnCodeGivesIsReported() {

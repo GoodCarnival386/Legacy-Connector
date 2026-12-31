@@ -50,7 +50,7 @@ public final class OneWorld125 {
     }
 
     private static ServerLevel shared(Level level) {
-        if (!ran || !level.isClientSide || HOOK.get()[0] == 0) return null;
+        if (!ran || level == null || !level.isClientSide || HOOK.get()[0] == 0) return null;
         MinecraftServer server = server();
         return server == null || server.isSameThread() ? null : server.getLevel(level.dimension());
     }

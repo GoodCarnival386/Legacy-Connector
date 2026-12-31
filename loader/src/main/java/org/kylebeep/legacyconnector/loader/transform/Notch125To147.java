@@ -380,7 +380,7 @@ public final class Notch125To147 {
             }
         }));
         // and a dimension it wrote into the game's own table
-        notes.addAll(EditedDimensions.apply(classes, table.classes::containsKey, c -> "net/minecraft/world/Teleporter".equals(n147.mcpClass(table.classes.getOrDefault(c, "")))));
+        notes.addAll(EditedDimensions.apply(classes, table.classes::containsKey, c -> "net/minecraft/src/Teleporter".equals(n147.mcpClass(table.classes.getOrDefault(c, "")))));
         notes.addAll(EditedBlockWrites.apply(classes, table.classes::containsKey));
         byte[] dimensions = classes.containsKey(DimensionTables.CLASS) ? DimensionTables.patch(classes.get(DimensionTables.CLASS)) : null;
         if (dimensions != null) {
