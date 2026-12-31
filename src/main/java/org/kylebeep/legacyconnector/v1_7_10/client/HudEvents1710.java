@@ -114,8 +114,6 @@ public final class HudEvents1710 {
 
     private static void postEnd(RenderGuiEvent.Post e) {
         {
-            // with a screen open it comes after that screen
-            if (net.minecraft.client.Minecraft.getInstance().screen == null) postTickEnd(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
             float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
             // with the debug screen open the text is its lines (registerText)
             if (wants(RenderGameOverlayEvent.Text.class) && !Minecraft.getInstance().getDebugOverlay().showDebugScreen()) {
@@ -126,6 +124,8 @@ public final class HudEvents1710 {
                 post(e.getGuiGraphics(), partial, ElementType.TEXT, true); // renderHUDText ended with it
                 post(e.getGuiGraphics(), partial, ElementType.ALL, true);
             }
+            // FML ended the render tick when the whole HUD was drawn, the text and the last events included; with a screen open it comes after that screen
+            if (net.minecraft.client.Minecraft.getInstance().screen == null) postTickEnd(e.getGuiGraphics(), partial);
         }
     }
 
