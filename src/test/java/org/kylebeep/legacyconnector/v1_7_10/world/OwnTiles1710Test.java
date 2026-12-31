@@ -227,6 +227,56 @@ class OwnTiles1710Test {
         assertTrue(inventory.hasItemStack(new ItemStack(Items.coal, 1)));
     }
 
+    /** A mod's own spawner. */
+    public static class Cage extends legacyconnector.v1_7_10.net.minecraft.tileentity.MobSpawnerBaseLogic {
+        final World world;
+
+        Cage(World world) {
+            this.world = world;
+        }
+
+        @Override
+        public World getSpawnerWorld() {
+            return world;
+        }
+    }
+
+    public static class Crowd extends World {
+        List<Entity> added;
+
+        private Crowd() {
+            super((net.minecraft.world.level.Level) null);
+        }
+
+        @Override
+        public boolean spawnEntityInWorld(Entity entity) {
+            return added.add(entity);
+        }
+    }
+
+    @Test
+    void theMobInTheCageIsOnlyShown() throws ReflectiveOperationException {
+        var names = legacyconnector.v1_7_10.net.minecraft.entity.EntityList.stringToClassMapping;
+        names.put("gapsPushed", Pushed.class);
+        try {
+            var crowd = Allocated.of(Crowd.class);
+            crowd.added = new ArrayList<>();
+            var cage = new Cage(crowd);
+            var data = new NBTTagCompound();
+            data.setString("Note", "x");
+            cage.setRandomEntity(cage.new WeightedRandomMinecart(data, "gapsPushed"));
+            var shown = cage.getEntityToRender();
+            assertTrue(shown instanceof Pushed);
+            assertEquals(List.of(), crowd.added);
+            assertTrue(shown == cage.getEntityToRender());
+            var real = new Pushed(crowd);
+            cage.spawnEntity(real);
+            assertEquals(List.of(real), crowd.added, "one with a world is added to it");
+        } finally {
+            names.remove("gapsPushed");
+        }
+    }
+
     private static InventoryPlayer inventory() {
         return new InventoryPlayer(null);
     }

@@ -367,8 +367,11 @@ public class MobSpawnerBaseLogic {
 
     /** {@code func_98265_a}: spawns the entity with the spawn data's NBT (or as if from an egg) and returns it. */
     public Entity spawnEntity(Entity entity) {
-        if (entity == null) return null;
-        World world = Entity.mcc$get$worldObj(entity) != null ? Entity.mcc$get$worldObj(entity) : getSpawnerWorld();
+        return entity == null ? null : prepare(entity, Entity.mcc$get$worldObj(entity));
+    }
+
+    /** Gives the entity its data and its mounts and adds them to {@code world}; to none when that is null, for a mob that is only shown. */
+    private Entity prepare(Entity entity, World world) {
         if (getRandomEntity() != null) {
             NBTTagCompound tag = new NBTTagCompound();
             entity.writeToNBTOptional(tag);
@@ -378,10 +381,8 @@ public class MobSpawnerBaseLogic {
                 if (value != null) tag.setTag(key, value.copy());
             }
             entity.readFromNBT(tag);
-            if (world != null) {
-                world.spawnEntityInWorld(entity);
-                spawnMounts(entity, tag, world);
-            }
+            if (world != null) world.spawnEntityInWorld(entity);
+            spawnMounts(entity, tag, world);
         } else if (entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase && world != null) {
             if (entity instanceof EntityLiving living) living.onSpawnWithEgg(null);
             world.spawnEntityInWorld(entity);
@@ -389,11 +390,17 @@ public class MobSpawnerBaseLogic {
         return entity;
     }
 
+    /** An entity without a world, to be shown; the game's own mobs need one today and are made in the spawner's, without being added to it. */
+    private Entity shown(String name) {
+        Entity entity = EntityList.createEntityByName(name, null);
+        return entity != null || getSpawnerWorld() == null ? entity : EntityList.createEntityByName(name, getSpawnerWorld());
+    }
+
     /** What the spawn data's {@code Riding} names, one below the other. */
-    private static void spawnMounts(Entity rider, NBTTagCompound tag, World world) {
+    private void spawnMounts(Entity rider, NBTTagCompound tag, World world) {
         while (tag.hasKey("Riding", 10)) {
             NBTTagCompound below = (NBTTagCompound) tag.getCompoundTag("Riding");
-            Entity mount = EntityList.createEntityByName(below.getString("id"), world);
+            Entity mount = world == null ? shown(below.getString("id")) : EntityList.createEntityByName(below.getString("id"), world);
             if (mount != null) {
                 NBTTagCompound merged = new NBTTagCompound();
                 mount.writeToNBTOptional(merged);
@@ -401,7 +408,7 @@ public class MobSpawnerBaseLogic {
                 mount.readFromNBT(merged);
                 mount.setLocationAndAngles(Entity.mcc$get$posX(rider), Entity.mcc$get$posY(rider), Entity.mcc$get$posZ(rider),
                         Entity.mcc$get$rotationYaw(rider), Entity.mcc$get$rotationPitch(rider));
-                world.spawnEntityInWorld(mount);
+                if (world != null) world.spawnEntityInWorld(mount);
                 rider.mountEntity(mount);
             }
             rider = mount;
@@ -433,11 +440,8 @@ public class MobSpawnerBaseLogic {
     /** The mob drawn inside the cage. */
     public Entity getEntityToRender() {
         if (cachedEntity == null) {
-            Entity entity = EntityList.createEntityByName(getEntityNameToSpawn(), null);
-            if (entity != null) {
-                spawnEntity(entity);
-                cachedEntity = entity;
-            }
+            Entity entity = shown(getEntityNameToSpawn());
+            if (entity != null) cachedEntity = prepare(entity, null);
         }
         return cachedEntity;
     }
