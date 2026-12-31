@@ -583,6 +583,10 @@ Suite `mc1161` (server: 8 mods load, blocks placed), client scenario `mc1161-con
   (`Structures1171.setSettings`, `$get$`/`$set$settings` rows in forward/1.17.1 mc-calls.tsv), and as in 1.16's `createStructures` a 1.16/1.17
   structure does not start in a dimension whose generator's own settings leave its feature out (`ConfiguredStructureFeature1171.findGenerationPoint`).
   Their grids do not change that dimension's structure sets. Unit test (`GeneratorSettings1171Test`); not seen in a world.
+  A noise generator's `getSettings()` is one object for each noise settings object, as in 1.16 (before, all generators shared one): a mod that writes
+  a map without its structure into one dimension's settings at world load takes the structure out of the dimensions with these noise settings only
+  (`Structures1171.settings`). A spacing written there for one dimension, and vanilla structures taken out there, are not covered. Unit test; not
+  seen in a world.
 - A superflat world's 1.16 structures. 1.16 built the flat biome with the configured structure (`FlatLevelGeneratorSettings.STRUCTURE_FEATURES`) of
   each feature the world's settings listed, and mods added theirs at world load (Structure Gel replaces the map with a copy holding its structure,
   then adds its structures to every superflat world's settings). A write of the map now reaches the layer's superflat map (`$put$STRUCTURE_FEATURES`,
