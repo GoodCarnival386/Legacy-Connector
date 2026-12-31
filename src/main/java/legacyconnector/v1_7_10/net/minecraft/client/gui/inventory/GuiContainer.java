@@ -92,15 +92,15 @@ public abstract class GuiContainer extends GuiScreen {
 
     // What 1.7.10's three mouse methods did with the slots. The hosting screen does it for the mouse; this is for a mod that calls the methods itself.
 
-    private Slot field_146998_K;
-    private long field_146997_J;
-    private int field_146992_L;
+    private Slot lastClickSlot;
+    private long lastClickTime;
+    private int lastClickButton;
     /** The second click of a double click. */
-    private boolean field_146993_M;
+    private boolean doubleClick;
     /** What the last shift-click moved. */
-    private ItemStack field_146994_N;
+    private ItemStack shiftClickedSlot;
     /** The release after a press that clicked already. */
-    private boolean field_146995_H;
+    private boolean ignoreMouseUp;
     private boolean mcc$spreading;
     private int mcc$spreadButton;
     private int mcc$spreadKind;
@@ -136,18 +136,18 @@ public abstract class GuiContainer extends GuiScreen {
         boolean picks = mcc$picks(button);
         Slot slot = getSlotAtPosition(x, y);
         long now = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getSystemTime();
-        field_146993_M = field_146998_K == slot && now - field_146997_J < 250L && field_146992_L == button;
-        field_146995_H = false;
+        doubleClick = lastClickSlot == slot && now - lastClickTime < 250L && lastClickButton == button;
+        ignoreMouseUp = false;
         int id = mcc$clickedId(slot, x, y);
         if ((button == 0 || button == 1 || picks) && id != -1 && !mcc$spreading) {
             if (mcc$carried() == null) {
                 if (picks) handleMouseClick(slot, id, button, 3);
                 else {
                     boolean shift = id != -999 && mcc$shiftHeld();
-                    if (shift) field_146994_N = slot != null && slot.getHasStack() ? slot.getStack() : null;
+                    if (shift) shiftClickedSlot = slot != null && slot.getHasStack() ? slot.getStack() : null;
                     handleMouseClick(slot, id, button, shift ? 1 : id == -999 ? 4 : 0);
                 }
-                field_146995_H = true;
+                ignoreMouseUp = true;
             } else {
                 mcc$spreading = true;
                 mcc$spreadButton = button;
@@ -155,9 +155,9 @@ public abstract class GuiContainer extends GuiScreen {
                 if (button == 0 || button == 1) mcc$spreadKind = button;
             }
         }
-        field_146998_K = slot;
-        field_146997_J = now;
-        field_146992_L = button;
+        lastClickSlot = slot;
+        lastClickTime = now;
+        lastClickButton = button;
     }
 
     @Override
@@ -173,27 +173,27 @@ public abstract class GuiContainer extends GuiScreen {
     private void mcc$release(int x, int y, int button) {
         Slot slot = getSlotAtPosition(x, y);
         int id = mcc$clickedId(slot, x, y);
-        if (field_146993_M && slot != null && button == 0 && inventorySlots.func_94530_a(null, slot)) {
+        if (doubleClick && slot != null && button == 0 && inventorySlots.func_94530_a(null, slot)) {
             if (mcc$shiftHeld()) {
-                if (slot.inventory != null && field_146994_N != null) {
+                if (slot.inventory != null && shiftClickedSlot != null) {
                     var player = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$thePlayer(mc);
                     for (Object o : new java.util.ArrayList<Object>(inventorySlots.inventorySlots)) {
                         if (o instanceof Slot other && other.canTakeStack(player) && other.getHasStack() && other.inventory == slot.inventory
-                                && Container.func_94527_a(other, field_146994_N, true)) handleMouseClick(other, other.slotNumber, button, 1);
+                                && Container.func_94527_a(other, shiftClickedSlot, true)) handleMouseClick(other, other.slotNumber, button, 1);
                     }
                 }
             } else handleMouseClick(slot, id, button, 6);
-            field_146993_M = false;
-            field_146997_J = 0L;
+            doubleClick = false;
+            lastClickTime = 0L;
         } else {
             if (mcc$spreading && mcc$spreadButton != button) {
                 mcc$spreading = false;
                 mcc$spreadSlots.clear();
-                field_146995_H = true;
+                ignoreMouseUp = true;
                 return;
             }
-            if (field_146995_H) {
-                field_146995_H = false;
+            if (ignoreMouseUp) {
+                ignoreMouseUp = false;
                 return;
             }
             if (mcc$spreading && !mcc$spreadSlots.isEmpty()) {
@@ -204,12 +204,12 @@ public abstract class GuiContainer extends GuiScreen {
                 if (mcc$picks(button)) handleMouseClick(slot, id, button, 3);
                 else {
                     boolean shift = id != -999 && mcc$shiftHeld();
-                    if (shift) field_146994_N = slot != null && slot.getHasStack() ? slot.getStack() : null;
+                    if (shift) shiftClickedSlot = slot != null && slot.getHasStack() ? slot.getStack() : null;
                     handleMouseClick(slot, id, button, shift ? 1 : 0);
                 }
             }
         }
-        if (mcc$carried() == null) field_146997_J = 0L;
+        if (mcc$carried() == null) lastClickTime = 0L;
         mcc$spreading = false;
     }
 
