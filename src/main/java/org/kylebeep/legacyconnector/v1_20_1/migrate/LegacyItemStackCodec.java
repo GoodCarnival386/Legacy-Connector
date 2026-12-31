@@ -9,8 +9,10 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.kylebeep.legacyconnector.core.host.HostRegistries;
 
 /**
  * 1.20.1's {@code ItemStack.CODEC} as a translated mod reads it ({@code mc-fields.tsv}). It named its fields {@code id}, {@code Count} and an optional
@@ -25,9 +27,13 @@ public final class LegacyItemStackCodec {
 
     /** Built on first use: a mod may read the codec while mixins are still being prepared, and this class must not load the registries then. */
     private static final class Codecs {
+        /** An item by the id it was saved under, which the game may have renamed since. */
+        private static final Codec<Item> ITEM = ResourceLocation.CODEC.comapFlatMap(id -> HostRegistries.has(BuiltInRegistries.ITEM, id)
+                ? DataResult.success(HostRegistries.get(BuiltInRegistries.ITEM, id)) : DataResult.error(() -> "Unknown item " + id), BuiltInRegistries.ITEM::getKey);
+
         /** The 1.20.1 record: {@code {id, Count, tag?}}. */
         private static final Decoder<ItemStack> OLD = RecordCodecBuilder.<ItemStack>create(i -> i.group(
-                BuiltInRegistries.ITEM.byNameCodec().fieldOf("id").forGetter(ItemStack::getItem),
+                ITEM.fieldOf("id").forGetter(ItemStack::getItem),
                 Codec.INT.optionalFieldOf("Count", 1).forGetter(ItemStack::getCount),
                 CompoundTag.CODEC.optionalFieldOf("tag").forGetter(s -> Optional.ofNullable(ItemStackNbt.getTag(s)))
         ).apply(i, LegacyItemStackCodec::stack));

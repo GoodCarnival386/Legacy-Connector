@@ -2,12 +2,19 @@ package org.kylebeep.legacyconnector.core;
 
 import com.mojang.serialization.Dynamic;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.neoforged.neoforge.fluids.FluidStack;
 import org.kylebeep.legacyconnector.core.original.OriginalIds;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.ItemStackNbt;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyFluidTag;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext;
+import org.slf4j.LoggerFactory;
 
 /**
  * Item stacks of a world made by Forge 1.13 to 1.20.4. Forge wrote what mods keep in a stack's capabilities under {@code ForgeCaps}, beside the stack's
@@ -43,17 +50,58 @@ public final class OldForgeStacks {
     }
 
     /**
-     * A stack Forge up to 1.20.4 wrote into a mod's data ({@code id}, {@code Count}, {@code tag}), which no upgrade of the game reaches, as the present game
-     * reads it, its slot included; an entry in another form, or of an item nobody has, as it is.
+     * Whether Forge 1.13 to 1.20.4 wrote this stack into a mod's data, where no upgrade of the game reaches it: {@code Count} and none of today's keys. With a
+     * {@code Damage} beside it the entry is one of 1.12.2 or older, which has its own readers.
      */
-    public static CompoundTag today(CompoundTag entry, HolderLookup.Provider registries) {
-        if (!active || !entry.contains("Count", Tag.TAG_ANY_NUMERIC) || entry.contains("count") || entry.contains(COMPONENTS)) return entry;
-        ItemStack stack = ItemStackNbt.of(entry);
-        CompoundTag out = new CompoundTag();
-        if (entry.contains("Slot")) out.put("Slot", entry.get("Slot").copy());
-        if (!stack.isEmpty()) return (CompoundTag) stack.save(registries, out);
-        if (entry.getInt("Count") > 0) return entry;
-        out.putString("id", "minecraft:air"); // an empty slot; without its count the present game would make one item of it
+    private static boolean old(Tag entry) {
+        return active && entry instanceof CompoundTag c && c.contains("Count", Tag.TAG_ANY_NUMERIC) && c.contains("id", Tag.TAG_STRING)
+                && !c.contains("count") && !c.contains(COMPONENTS) && !c.contains("Damage");
+    }
+
+    /** Such a stack as Forge read it, an empty slot as none; null for every other entry and for an item nobody has: those are the present game's to read. */
+    public static Optional<ItemStack> read(Tag entry, HolderLookup.Provider registries) {
+        if (!old(entry)) return null;
+        CompoundTag saved = (CompoundTag) entry;
+        MigrateContext.remember(registries);
+        ItemStack stack;
+        try {
+            stack = ItemStackNbt.of(saved);
+        } catch (RuntimeException unreadable) {
+            stack = withRawTag(saved, unreadable);
+        }
+        if (!stack.isEmpty()) return Optional.of(stack);
+        return saved.getByte("Count") > 0 ? null : Optional.empty();
+    }
+
+    /** A stack whose tag could not be translated keeps its number and the tag as it was saved: as one plain item it would be written back for good. */
+    private static ItemStack withRawTag(CompoundTag saved, RuntimeException why) {
+        LoggerFactory.getLogger("LegacyConnector").error("The tag of a saved {} could not be read; it is kept as it is", saved.getString("id"), why);
+        CompoundTag bare = saved.copy();
+        bare.remove("tag");
+        ItemStack stack = ItemStackNbt.of(bare);
+        if (!stack.isEmpty()) stack.set(DataComponents.CUSTOM_DATA, CustomData.of(saved.getCompound("tag")));
+        return stack;
+    }
+
+    /** A fluid Forge saved, or null for any other entry. */
+    public static Optional<FluidStack> readFluid(Tag entry, HolderLookup.Provider registries) {
+        if (!active || !(entry instanceof CompoundTag c) || !c.contains("FluidName", Tag.TAG_STRING)) return null;
+        FluidStack fluid = LegacyFluidTag.read(c, registries);
+        return fluid.isEmpty() ? Optional.empty() : Optional.of(fluid);
+    }
+
+    /** A list of offers ({@code Recipes}) with the old stacks in it as the present game's codec reads them, which passes by the readers above. */
+    public static CompoundTag offers(CompoundTag saved, HolderLookup.Provider registries) {
+        CompoundTag out = saved.copy();
+        for (Tag t : out.getList("Recipes", Tag.TAG_COMPOUND)) {
+            CompoundTag offer = (CompoundTag) t;
+            for (String key : new String[] {"buy", "buyB", "sell"}) {
+                Optional<ItemStack> stack = read(offer.get(key), registries);
+                if (stack == null) continue;
+                if (stack.isPresent()) offer.put(key, stack.get().save(registries));
+                else if (key.equals("buyB")) offer.remove(key); // no second price was written as none of air
+            }
+        }
         return out;
     }
 }

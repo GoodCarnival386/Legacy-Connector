@@ -73,6 +73,10 @@ class SavedVanillaIdsTest {
             assertSame(BuiltInRegistries.ITEM.get(now), read.getItem(), old);
             assertEquals(3, read.getCount(), old);
             assertEquals(7, ItemStackNbt.getTag(read).getInt("own"), old);
+            var coded = org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyItemStackCodec.legacyCodec()
+                    .parse(net.minecraft.nbt.NbtOps.INSTANCE, tag("{id:\"minecraft:" + old + "\",Count:3}")).getOrThrow();
+            assertSame(read.getItem(), coded.getItem(), old);
+            assertEquals(3, coded.getCount(), old);
             // saved again under the present name, and read again
             CompoundTag saved = ItemStackNbt.save(read, new CompoundTag());
             assertEquals(now.toString(), saved.getString("id"), old);

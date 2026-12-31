@@ -147,6 +147,8 @@ public final class OriginalForgeItemsRun {
         for (String name : new String[] {"abyss_staff", "dark_wand"}) Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath("goety", name), new Holding());
         for (String name : new String[] {"steaming_focus", "recall_focus"})
             Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath("goety", name), new Item(new Item.Properties()));
+        for (String name : new String[] {"toolbox", "jerrycan"})
+            Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath("immersiveengineering", name), new Item(new Item.Properties().stacksTo(1)));
         items.restore();
         NeoForge.EVENT_BUS.start();
         NeoForge.EVENT_BUS.addListener((Class) AttachCapabilitiesEvent.class, (Consumer) (Consumer<AttachCapabilitiesEvent<?>>) event -> {
@@ -183,6 +185,11 @@ public final class OriginalForgeItemsRun {
         line("modifier of worn equipment", OriginalForgeItemsRun::worn);
         line("block state", OriginalForgeItemsRun::blockState);
         line("item handler", OriginalForgeItemsRun::handler);
+        line("original chests 1.16.5", () -> originalChests(2586));
+        line("original chests 1.20.1", () -> originalChests(3465));
+        line("readers", OriginalForgeItemsRun::readers);
+        line("fluid readers", OriginalForgeItemsRun::fluidReaders);
+        line("offers", OriginalForgeItemsRun::offers);
         System.exit(0);
     }
 
@@ -512,6 +519,87 @@ public final class OriginalForgeItemsRun {
         String answer = value(health);
         health.addOrUpdateTransientModifier(HolderCompat.newModifier(BONUS, "A bonus", 7, ADD));
         return answer + " " + value(health);
+    }
+
+    private static final String COBBLE = "{Slot:0b,id:\"minecraft:cobblestone\",Count:5b,tag:{own:7}}";
+
+    private static String number(ItemStack stack) {
+        CompoundTag tag = stack.isEmpty() ? null : ItemStackNbt.getTag(stack);
+        return stack.isEmpty() ? "none" : stack.getCount() + "/" + (tag == null ? 0 : tag.getInt("own"));
+    }
+
+    private static ItemStack parsed(String entry) throws Exception {
+        return ItemStack.parseOptional(MigrateContext.provider(), TagParser.parseTag(entry));
+    }
+
+    /** The game's own readers, given what Forge wrote; an entry of today, one of 1.12.2 (Damage), an item nobody has and a stack of none. */
+    private static String readers() throws Exception {
+        var provider = MigrateContext.provider();
+        CompoundTag saved = TagParser.parseTag("{Items:[" + COBBLE + "]}");
+        var slots = net.minecraft.core.NonNullList.withSize(1, ItemStack.EMPTY);
+        net.minecraft.world.ContainerHelper.loadAllItems(saved, slots, provider);
+        var simple = new net.minecraft.world.SimpleContainer(2);
+        simple.fromTag(saved.getList("Items", Tag.TAG_COMPOUND), provider);
+        var again = new net.minecraft.world.SimpleContainer(2);
+        again.fromTag(simple.createTag(provider), provider);
+        return "stack " + number(parsed(COBBLE)) + " container " + number(slots.get(0)) + " simple " + number(simple.getItem(0)) + " again " + number(again.getItem(0))
+                + " today's " + number(parsed("{id:\"minecraft:cobblestone\",count:3}")) + " older " + number(parsed("{id:\"minecraft:cobblestone\",Count:5b,Damage:0s}"))
+                + " unknown " + number(parsed("{id:\"nobody:has_it\",Count:5b}")) + " empty " + number(parsed("{id:\"minecraft:cobblestone\",Count:0b}"));
+    }
+
+    private static String fluidReaders() throws Exception {
+        var provider = MigrateContext.provider();
+        String old = "{FluidName:\"minecraft:water\",Amount:750}";
+        int[] amounts = new int[3];
+        String[] tags = {old, "{Fluid:" + old + "}", "{Fluid:{id:\"minecraft:lava\",amount:300}}"};
+        for (int i = 0; i < tags.length; i++) {
+            amounts[i] = new net.neoforged.neoforge.fluids.capability.templates.FluidTank(1000).readFromNBT(provider, TagParser.parseTag(tags[i])).getFluidAmount();
+        }
+        return "stack " + FluidStack.parseOptional(provider, TagParser.parseTag(old)).getAmount() + " tank " + amounts[0] + " nested " + amounts[1] + " today's " + amounts[2]
+                + " none " + FluidStack.parseOptional(provider, TagParser.parseTag("{FluidName:\"minecraft:empty\",Amount:0}")).getAmount();
+    }
+
+    /** {@code new MerchantOffers(tag)} of a mod with offers it saved itself; the second price was written as none of air. */
+    private static String offers() throws Exception {
+        var offers = org.kylebeep.legacyconnector.v1_20_1.migrate.Round6Compat.merchantOffersFromTag(TagParser.parseTag("{Recipes:[{buy:{id:\"minecraft:emerald\",Count:3b},"
+                + "buyB:{id:\"minecraft:air\",Count:0b},sell:" + COBBLE + ",uses:0,maxUses:16,rewardExp:1b,xp:1,priceMultiplier:0.05f,demand:0,specialPrice:0}]}"));
+        if (offers.isEmpty()) return "-";
+        var offer = offers.get(0);
+        return number(offer.getCostA()) + " for " + number(offer.getResult()) + " second " + !offer.getCostB().isEmpty();
+    }
+
+    /** What the original servers of 1.16.5 and 1.20.1 answered to {@code data get block} for the chests of the scenarios original-items-forge1165 and -1201, word for word. */
+    private static final String[][] CHESTS = {
+            {"{x: 1, y: 100, z: 1, Items: [{Slot: 0b, ForgeCaps: {Parent: {Size: 23, Items: [{Slot: 0, id: \"minecraft:cobblestone\", Count: 5b}, "
+                    + "{Slot: 4, id: \"minecraft:diamond\", Count: 2b}]}}, id: \"immersiveengineering:toolbox\", Count: 1b}, {Slot: 1b, id: \"immersiveenginee"
+                    + "ring:jerrycan\", Count: 1b, tag: {Fluid: {FluidName: \"minecraft:water\", Amount: 750}}}], id: \"minecraft:chest\"}",
+             "{x: 3, y: 100, z: 1, Items: [{Slot: 0b, id: \"minecraft:shulker_box\", Count: 1b, tag: {BlockEntityTag: {Items: [{Slot: 0b, ForgeCap"
+                    + "s: {Parent: {Size: 23, Items: [{Slot: 0, id: \"minecraft:cobblestone\", Count: 5b}, {Slot: 4, id: \"minecraft:diamond\", Count: 2b}]}}"
+                    + ", id: \"immersiveengineering:toolbox\", Count: 1b}]}}}], id: \"minecraft:chest\"}"},
+            {"{x: 1, y: 100, Items: [{Slot: 0b, ForgeCaps: {Parent: {Size: 23, Items: [{Slot: 0, id: \"minecraft:cobblestone\", Count: 5b}, {Slot:"
+                    + " 4, id: \"minecraft:diamond\", Count: 2b}]}}, id: \"immersiveengineering:toolbox\", Count: 1b}, {Slot: 1b, id: \"immersiveengineering:j"
+                    + "errycan\", Count: 1b, tag: {Fluid: {FluidName: \"minecraft:water\", Amount: 750}}}], z: 1, id: \"minecraft:chest\"}",
+             "{x: 3, y: 100, Items: [{Slot: 0b, id: \"minecraft:shulker_box\", Count: 1b, tag: {BlockEntityTag: {Items: [{Slot: 0b, ForgeCaps: {Pa"
+                    + "rent: {Size: 23, Items: [{Slot: 0, id: \"minecraft:cobblestone\", Count: 5b}, {Slot: 4, id: \"minecraft:diamond\", Count: 2b}]}}, id: "
+                    + "\"immersiveengineering:toolbox\", Count: 1b}]}}}], z: 1, id: \"minecraft:chest\"}"}};
+
+    /** The two chests: a tool box and a can, and a shulker box with a tool box; read from Forge's handler, saved and read again. */
+    private static String originalChests(int from) throws Exception {
+        String[] saved = CHESTS[from == 2586 ? 0 : 1];
+        ListTag first = fixed(References.BLOCK_ENTITY, saved[0], from).getList("Items", Tag.TAG_COMPOUND);
+        ItemStack box = read(first.getCompound(0)), can = read(first.getCompound(1));
+        ItemStack shulker = read(fixed(References.BLOCK_ENTITY, saved[1], from).getList("Items", Tag.TAG_COMPOUND).getCompound(0));
+        ItemStack inside = shulker.get(net.minecraft.core.component.DataComponents.CONTAINER).getStackInSlot(0);
+        return "box " + contents(box) + " can " + fluid(can) + " in the shulker box " + contents(inside)
+                + " again " + contents(read(box.save(MigrateContext.provider()))) + " " + fluid(read(can.save(MigrateContext.provider())));
+    }
+
+    private static String contents(ItemStack box) {
+        CompoundTag caps = box.get(CompatComponents.FORGE_CAPS.get());
+        if (caps == null) return "-";
+        var handler = new net.neoforged.neoforge.items.ItemStackHandler();
+        handler.deserializeNBT(MigrateContext.provider(), caps.getCompound("Parent"));
+        return handler.getSlots() + ":" + handler.getStackInSlot(0).getCount() + "," + handler.getStackInSlot(4).getCount();
     }
 
     /** What a machine or a bag of the original game holds in Forge's own handler, read, saved and read again; the last slot has a stack of none. */
