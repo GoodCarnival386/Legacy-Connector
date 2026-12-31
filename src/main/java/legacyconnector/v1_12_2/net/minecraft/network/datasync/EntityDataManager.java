@@ -242,7 +242,9 @@ public class EntityDataManager {
     public synchronized void setEntryValues(List<DataEntry<?>> list) {
         for (DataEntry<?> e : list) {
             DataEntry existing = entries.get(e.getKey().getId());
-            if (existing != null) setEntryValue(existing, e);
+            if (existing == null) continue;
+            setEntryValue(existing, e);
+            if (entity != null) entity.notifyDataManagerChange(e.getKey());
         }
     }
 

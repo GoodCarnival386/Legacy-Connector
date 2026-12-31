@@ -66,6 +66,32 @@ class ViewData1710Test {
         assertNull(client.getWatchedObject(31), "a value the client has not added is left out");
     }
 
+    /** 1.7.10's new value starts as changed: it goes with the next change of any other. */
+    @Test
+    void aValueOnlyAddedGoesWithTheNextChange() throws ReflectiveOperationException {
+        Cow here = cow(), there = cow();
+        var server = EntityBridge.wrap(here).getDataWatcher();
+        var client = EntityBridge.wrap(there).getDataWatcher();
+        for (var both : java.util.List.of(server, client)) both.addObject(30, 50);
+        server.addObject(28, 9);
+        client.addObject(28, 1);
+        server.updateObject(30, 40);
+        ViewData1710.receive(there, new ViewData1710().changed(here));
+        assertEquals(9, client.getWatchableObjectInt(28));
+    }
+
+    /** Other players get everything on seeing somebody; the player itself only what is sent. */
+    @Test
+    void aPlayerIsSentWhatWasAddedToIt() throws ReflectiveOperationException {
+        var player = org.kylebeep.legacyconnector.AServerPlayer.of(BlocksLevel.of(Map.of()).withWorldData(), net.minecraft.world.level.GameType.SURVIVAL);
+        var watcher = EntityBridge.wrap(player).getDataWatcher();
+        var kind = new ViewData1710();
+        kind.changed(player);
+        watcher.addObject(28, 9);
+        assertNotNull(kind.changed(player));
+        assertNull(kind.changed(player), "sent once");
+    }
+
     @Test
     void oneWhoComesLaterGetsAllOfThem() throws ReflectiveOperationException {
         Cow here = cow(), there = cow();

@@ -74,6 +74,8 @@ public class DataWatcher {
     private boolean mcc$ownDone;
     /** The ids (a bit each) of a game's entity that a client seeing it anew needs, and those changed since they were last sent. */
     private int mcc$foreign, mcc$unsent;
+    /** The ids added since the last sending: they go with the next change, as a new value of 1.7.10 did. */
+    private int mcc$new;
 
     /** The entity is made; mods may add to it now. */
     public void mcc$ownDone() {
@@ -81,13 +83,21 @@ public class DataWatcher {
     }
 
     private void mcc$added(int id) {
-        if (mcc$ownDone && id >= 0) mcc$foreign |= 1 << id;
+        if (!mcc$ownDone || id < 0) return;
+        mcc$foreign |= 1 << id;
+        mcc$new |= 1 << id;
+        // nobody else would send a player its own: the game's changes, which took a new value along, go another way today
+        if (modern() instanceof net.minecraft.server.level.ServerPlayer player) {
+            mcc$unsent |= 1 << id;
+            org.kylebeep.legacyconnector.core.ForeignData.changed(player);
+        }
     }
 
     /** Server: the values of a game's entity changed since the last call, null when there are none. */
     public CompoundTag mcc$takeUnsent() {
-        int ids = mcc$unsent;
-        mcc$unsent = 0;
+        if (mcc$unsent == 0) return null;
+        int ids = mcc$unsent | mcc$new;
+        mcc$unsent = mcc$new = 0;
         return mcc$some(ids);
     }
 

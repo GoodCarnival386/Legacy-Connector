@@ -53,6 +53,26 @@ class ViewData1122Test {
         assertEquals(9, client.getDataManager().get(key));
     }
 
+    /** The original tells the entity of each value it takes over. */
+    @Test
+    void theEntityHearsOfEachValueTakenOver() throws ReflectiveOperationException {
+        var heard = new java.util.ArrayList<Object>();
+        var old = EntityBridge1122.wrap(cow());
+        var next = new EntityCow(null) {
+            @Override
+            public void notifyDataManagerChange(legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter<?> changed) {
+                heard.add(changed);
+            }
+        };
+        old.getDataManager().register(key, 5);
+        next.getDataManager().register(key, 5);
+        old.getDataManager().set(key, 9);
+        heard.clear();
+        next.getDataManager().setEntryValues(old.getDataManager().getAll());
+        assertTrue(heard.contains(key));
+        assertEquals(9, next.getDataManager().get(key));
+    }
+
     @Test
     void theNextPlayerKeepsTheValues() throws ReflectiveOperationException {
         var before = cow();
