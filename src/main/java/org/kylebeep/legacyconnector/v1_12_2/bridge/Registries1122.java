@@ -278,7 +278,8 @@ public final class Registries1122 {
             public V getObject(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
                 V v = reg.find(name);
                 if (v != null) return v;
-                V fallback = super.getObject(name);
+                // super reads the view's own map under the view's lock; only a mod's own put gives it entries
+                V fallback = registryObjects.isEmpty() ? null : super.getObject(name);
                 if (fallback != null) return fallback;
                 v = reg.getValue(name); // Forge's wrappers ask the registry itself: a renamed entry is found by its old name
                 return v != null || defaultKey == null ? v : reg.getValue(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(defaultKey));
