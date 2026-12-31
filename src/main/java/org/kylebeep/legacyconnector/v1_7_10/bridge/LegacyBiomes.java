@@ -98,6 +98,7 @@ public final class LegacyBiomes {
             hooked = true;
             LegacyBiomeFeature.addHook(LegacyBiomes::decorate);
             LegacyBiomeFeature.addVanillaHook(LegacyBiomes::decorateReplaced);
+            org.kylebeep.legacyconnector.core.worldgen.LegacyFlowerFeature.addSource(FLOWERS);
             WorldGenBridge.hook();
         }
         return out;
@@ -410,6 +411,8 @@ public final class LegacyBiomes {
         }
         vegetation.add("legacyconnector:legacy_biome");
         steps.set(VEGETAL_DECORATION, vegetation);
+        while (steps.size() <= org.kylebeep.legacyconnector.core.worldgen.LegacyFlowerFeature.STEP) steps.add(new JsonArray());
+        steps.get(org.kylebeep.legacyconnector.core.worldgen.LegacyFlowerFeature.STEP).getAsJsonArray().add(org.kylebeep.legacyconnector.core.worldgen.LegacyFlowerFeature.ID);
         JsonArray ores = new JsonArray();
         for (JsonElement f : steps.get(6).getAsJsonArray()) {
             if (!(f.isJsonPrimitive() && f.getAsString().startsWith("minecraft:disk_"))) ores.add(f);
@@ -561,6 +564,29 @@ public final class LegacyBiomes {
     private static boolean decorate(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         return decorate(ctx, byId);
     }
+
+    /** The flowers bone meal finds: BlockGrass asked the world for its biome, and the biome for a flower. */
+    static final org.kylebeep.legacyconnector.core.worldgen.LegacyFlowerFeature.Source FLOWERS = new org.kylebeep.legacyconnector.core.worldgen.LegacyFlowerFeature.Source() {
+        @Override
+        public boolean plant(WorldGenLevel level, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome, BlockPos pos) {
+            World world = World.mcc$wrap(level);
+            return world.getBiomeGenForCoords(pos.getX(), pos.getZ()).mcc$boneMealFlower(world, world.rand, pos.getX(), pos.getY(), pos.getZ());
+        }
+
+        @Override
+        public boolean changed() {
+            return !replaced.isEmpty() || legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.mcc$grassPlants() || BiomeGenBase.mcc$flowersChanged();
+        }
+
+        @Override
+        public boolean plantAdded(WorldGenLevel level, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome, BlockPos pos) {
+            boolean own = org.kylebeep.legacyconnector.core.worldgen.LegacyFlowerFeature.gamesOwn(biome);
+            if (!own && !legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.mcc$grassPlants()) return false;
+            World world = World.mcc$wrap(level);
+            return legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.mcc$plantAdded(world, pos.getX(), pos.getY(), pos.getZ())
+                    || own && world.getBiomeGenForCoords(pos.getX(), pos.getZ()).mcc$plantAdded(world, world.rand, pos.getX(), pos.getY(), pos.getZ());
+        }
+    };
 
     private static boolean decorateReplaced(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         return decorate(ctx, replaced);

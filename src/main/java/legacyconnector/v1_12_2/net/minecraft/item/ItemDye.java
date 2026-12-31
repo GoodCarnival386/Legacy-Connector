@@ -51,7 +51,7 @@ public class ItemDye extends Item {
         if (stack.isEmpty()) return false;
         var modern = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BONE_MEAL, stack.getCount());
         int before = modern.getCount();
-        if (!net.minecraft.world.item.BoneMealItem.applyBonemeal(modern, level, target.mcc$modern(), player)) return false;
+        if (!org.kylebeep.legacyconnector.core.worldgen.OldBoneMeal.apply(modern, level, target.mcc$modern(), player)) return false;
         stack.shrink(before - modern.getCount());
         return true;
     }
