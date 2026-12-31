@@ -48,6 +48,7 @@
   "client": [
     "BakedLightOwnMixin",
     "FallingDustColor1122Mixin",
+    "FramedItem1710Mixin",
     "FramedLegacyMapMixin",
     "GlintOfItemsInOrderMixin",
     "HeldLegacyMapMixin",

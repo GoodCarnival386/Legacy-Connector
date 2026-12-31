@@ -491,6 +491,12 @@ public final class TileEntityBridge {
         return view;
     }
 
+    /** A view whose block was replaced by another one of its kind: it is the view of the block entity that came with it. */
+    public static void adopt(net.minecraft.world.level.block.entity.BlockEntity be, TileEntity view) {
+        view.mcc$host = be;
+        VIEWS.put(be, view);
+    }
+
     /** Called before legacy code changes the block at {@code pos}: writes back reflective edits to chest views. */
     public static void beforeBlockChange(World world, BlockPos pos) {
         var be = blockEntityAt(world.mcc$level(), pos);

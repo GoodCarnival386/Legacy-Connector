@@ -27,7 +27,49 @@ public final class FirstPersonPose {
 
     private FirstPersonPose() {}
 
+    private record Kept(Matrix4f pose, Matrix3f normal, float raised, float swing, long frame, boolean vanillaHand) {}
+
+    /**
+     * The hand is drawn from {@code callers} now, by a mod that calls {@code renderItemInFirstPerson} itself (mostly in place of the game's): 1.7.10 went on
+     * from the matrix it was called with. {@code raised}: 1 = fully up. To be ended with {@link #end}.
+     */
+    public static Object begin(PoseStack callers, float swung, float raised) {
+        Kept kept = new Kept(new Matrix4f(POSE), new Matrix3f(NORMAL), equipProgress, swing, frame, vanillaHand);
+        POSE.set(callers.last().pose());
+        NORMAL.set(callers.last().normal());
+        swing = swung;
+        equipProgress = raised;
+        vanillaHand = true;
+        frame = now();
+        return kept;
+    }
+
+    public static void end(Object before) {
+        Kept kept = (Kept) before;
+        POSE.set(kept.pose);
+        NORMAL.set(kept.normal);
+        equipProgress = kept.raised;
+        swing = kept.swing;
+        frame = kept.frame;
+        vanillaHand = kept.vanillaHand;
+    }
+
+    private static long now() {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        return mc == null ? 0 : mc.getFrameTimeNs(); // null: a test
+    }
+
+    private static boolean registered;
+
+    /** The stack the first person shows for the main hand's: the one a mod put into {@code ItemRenderer.itemToRender}. */
+    public static net.minecraft.world.item.ItemStack shown(net.minecraft.world.item.ItemStack held) {
+        if (!registered) return held;
+        var renderer = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().entityRenderer;
+        return renderer == null || renderer.itemRenderer == null ? held : renderer.itemRenderer.mcc$shown(held);
+    }
+
     public static void register() {
+        registered = true;
         // last, cancelled events too: a mod that draws the hand itself (Create's Extendo Grip holds the item at the grip's tip) cancels it
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true, RenderHandEvent.class, e -> {
             if (e.getHand() != InteractionHand.MAIN_HAND) return;
@@ -36,7 +78,7 @@ public final class FirstPersonPose {
             NORMAL.set(e.getPoseStack().last().normal());
             equipProgress = 1.0F - e.getEquipProgress(); // modern 0 = raised, 1.7.10 1 = raised
             swing = e.getSwingProgress();
-            frame = net.minecraft.client.Minecraft.getInstance().getFrameTimeNs();
+            frame = now();
         });
     }
 
@@ -50,21 +92,34 @@ public final class FirstPersonPose {
      * frame's hand pose is unknown or a mod draws the hand in its own place (the caller keeps its pose and the modern transform: the matrix
      * starts from the hand's pose and would pull the item back to where the bare hand holds it).
      */
-    public static boolean apply(PoseStack pose) {
-        if (frame != net.minecraft.client.Minecraft.getInstance().getFrameTimeNs() || !vanillaHand) return false;
+    public static boolean apply(PoseStack pose, boolean turned) {
+        if (frame != now() || !vanillaHand) return false;
         pose.last().pose().set(POSE);
         pose.last().normal().set(NORMAL);
-        float f6 = Mth.sin(swing * Mth.PI);
-        float f7 = Mth.sin(Mth.sqrt(swing) * Mth.PI);
-        // ItemRenderer.renderItemInFirstPerson: an item in use (eaten, drunk, blocking) does not sway with the swing; eating and drinking
-        // raise it to the mouth and shake it
-        var player = net.minecraft.client.Minecraft.getInstance().player;
+        // ItemRenderer.renderItemInFirstPerson: an item in use (eaten, drunk, blocking, drawn) does not sway with the swing
+        var player = net.minecraft.client.Minecraft.getInstance() == null ? null : net.minecraft.client.Minecraft.getInstance().player;
         var use = player != null && player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND ? player.getUseItem() : null;
         UseAnim anim = use == null || use.isEmpty() ? null : use.getUseAnimation();
-        if (anim == UseAnim.EAT || anim == UseAnim.DRINK) {
+        float left = 0.0F;
+        int duration = 1;
+        if (anim != null) {
             float partial = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
-            float left = player.getUseItemRemainingTicks() - partial + 1.0F;
-            int duration = Math.max(1, use.getUseDuration(player));
+            left = player.getUseItemRemainingTicks() - partial + 1.0F;
+            duration = Math.max(1, use.getUseDuration(player));
+        }
+        place(pose, swing, equipProgress, anim, left, duration, turned);
+        return true;
+    }
+
+    /**
+     * The steps of {@code renderItemInFirstPerson} from the hand's pose to Forge's {@code renderEquippedItem}. {@code anim} is null when nothing is in use;
+     * {@code left} is the use count left (partial ticks included); {@code turned} is the item's {@code shouldRotateAroundWhenRendering}.
+     */
+    static void place(PoseStack pose, float swing, float equipProgress, UseAnim anim, float left, int duration, boolean turned) {
+        float f6 = Mth.sin(swing * Mth.PI);
+        float f7 = Mth.sin(Mth.sqrt(swing) * Mth.PI);
+        // eating and drinking raise the item to the mouth and shake it
+        if (anim == UseAnim.EAT || anim == UseAnim.DRINK) {
             float done = 1.0F - left / duration;
             float rest = 1.0F - done;
             rest = rest * rest * rest;
@@ -91,7 +146,26 @@ public final class FirstPersonPose {
             pose.mulPose(Axis.YP.rotationDegrees(30.0F));
             pose.mulPose(Axis.XP.rotationDegrees(-80.0F));
             pose.mulPose(Axis.YP.rotationDegrees(60.0F));
+        } else if (anim == UseAnim.BOW) {
+            // a bow raised to the middle of the view, trembling and stretched as it is drawn
+            pose.mulPose(Axis.ZP.rotationDegrees(-18.0F));
+            pose.mulPose(Axis.YP.rotationDegrees(-12.0F));
+            pose.mulPose(Axis.XP.rotationDegrees(-8.0F));
+            pose.translate(-0.9F, 0.2F, 0.0F);
+            float drawn = duration - left;
+            float pull = drawn / 20.0F;
+            pull = Math.min(1.0F, (pull * pull + pull * 2.0F) / 3.0F);
+            if (pull > 0.1F) pose.translate(0.0F, Mth.sin((drawn - 0.1F) * 1.3F) * 0.01F * (pull - 0.1F), 0.0F);
+            pose.translate(0.0F, 0.0F, pull * 0.1F);
+            pose.mulPose(Axis.ZP.rotationDegrees(-335.0F));
+            pose.mulPose(Axis.YP.rotationDegrees(-50.0F));
+            pose.translate(0.0F, 0.5F, 0.0F);
+            pose.scale(1.0F, 1.0F, 1.0F + pull * 0.2F);
+            pose.translate(0.0F, -0.5F, 0.0F);
+            pose.mulPose(Axis.YP.rotationDegrees(50.0F));
+            pose.mulPose(Axis.ZP.rotationDegrees(335.0F));
         }
-        return true;
+        // fishing rods and the like are turned to face the other way
+        if (turned) pose.mulPose(Axis.YP.rotationDegrees(180.0F));
     }
 }
