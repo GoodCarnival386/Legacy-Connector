@@ -77,7 +77,8 @@ public class InitNoiseGensEvent<T extends InitNoiseGensEvent.Context> extends le
         public legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorOctaves getPerlin() { return perlin; }
         public legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorOctaves getScale() { return scale; }
         public legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorOctaves getDepth() { return depth; }
-        public void getLPerlin1(legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorOctaves v) { lperlin1 = v; }
+        /** The only one Forge named a setter; the others are named as the getters. */
+        public void setLPerlin1(legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorOctaves v) { lperlin1 = v; }
         public void getLPerlin2(legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorOctaves v) { lperlin2 = v; }
         public void getPerlin(legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorOctaves v) { perlin = v; }
         public void getScale(legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorOctaves v) { scale = v; }
