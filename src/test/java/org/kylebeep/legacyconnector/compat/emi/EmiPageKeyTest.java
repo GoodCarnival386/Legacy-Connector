@@ -23,7 +23,7 @@ class EmiPageKeyTest {
     private static Object page(String name) {
         var stack = new ItemStack(Items.STICK);
         stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
-        return LegacyConnectorEmiPlugin.key(new NeiBridge.Recipe(List.of(), List.of(new NeiBridge.Slot(List.of(stack), List.of(), 60, 20)), List.of(), null, 0, null));
+        return LegacyConnectorEmiPlugin.key(new NeiBridge.Recipe(List.of(), List.of(new NeiBridge.Slot(60, 20, List.of(stack))), List.of(), null, 0, null));
     }
 
     @Test

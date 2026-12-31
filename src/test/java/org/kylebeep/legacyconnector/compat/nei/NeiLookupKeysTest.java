@@ -66,8 +66,8 @@ class NeiLookupKeysTest {
     }
 
     private static NeiBridge.Recipe makes(ItemStack result) {
-        var coal = new NeiBridge.Slot(List.of(new ItemStack(Items.COAL)), List.of(), 10, 20);
-        return new NeiBridge.Recipe(List.of(coal), List.of(new NeiBridge.Slot(List.of(result), List.of(), 60, 20)), List.of(), null, 0, null);
+        var coal = new NeiBridge.Slot(10, 20, List.of(new ItemStack(Items.COAL)));
+        return new NeiBridge.Recipe(List.of(coal), List.of(new NeiBridge.Slot(60, 20, List.of(result))), List.of(), null, 0, null);
     }
 
     /** One stack's recipe is registered, the other's found by asking: the viewer shows the first for its own stack only. */

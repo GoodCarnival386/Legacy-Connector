@@ -27,7 +27,9 @@ import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.ForgeWorldType1165;
-import org.kylebeep.legacyconnector.v1_20_1.migrate.SuperCalls;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
 
 /** A Forge 36/37 world type that makes the world settings itself (Biomes O' Plenty 1.16.5 and 1.17.1) keeps the dimensions it puts there. */
 class WorldTypeDimensions1165Test {
@@ -134,37 +136,63 @@ class WorldTypeDimensions1165Test {
         assertEquals(null, WorldTypeDimensions1165.overworld(ID, new PlainType(), registries, 7L));
     }
 
-    /** A mod's settings class as the loader leaves it: its {@code super.isDebug()} is marked and goes to the helper. */
-    private static final class OwnSettings extends WorldGenSettings {
-        private final boolean own;
-        private int asked;
-
-        OwnSettings(WorldGenSettings of, boolean own) {
-            super(of.options(), of.dimensions());
-            this.own = own;
-        }
-
-        public boolean isDebug() {
-            String key = "isDebug()Z", caller = OwnSettings.class.getName().replace('.', '/');
-            if (SuperCalls.reentered(this, key, caller)) throw new AbstractMethodError("super.isDebug()");
-            asked++;
-            SuperCalls.enter(this, key, caller);
-            try {
-                return Levels1165.isDebug(this) || own;
-            } finally {
-                SuperCalls.exit();
+    /**
+     * A mod's settings class as the loader leaves it: {@code asked++; return super.isDebug() | own;}, where the super call is marked and goes to the helper. Made
+     * as bytes, since javac lets nothing extend a record.
+     */
+    private static Class<?> ownSettings() {
+        String name = "test/OwnSettings", record = "net/minecraft/world/level/levelgen/WorldGenSettings";
+        String options = "(Lnet/minecraft/world/level/levelgen/WorldOptions;Lnet/minecraft/world/level/levelgen/WorldDimensions;)V";
+        String calls = "org/kylebeep/legacyconnector/v1_20_1/migrate/SuperCalls";
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        w.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, name, null, record, null);
+        w.visitField(Opcodes.ACC_PUBLIC, "own", "Z", null, null);
+        w.visitField(Opcodes.ACC_PUBLIC, "asked", "I", null, null);
+        MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC, "<init>", options, null, null);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitVarInsn(Opcodes.ALOAD, 2);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, record, "<init>", options, false);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m = w.visitMethod(Opcodes.ACC_PUBLIC, "isDebug", "()Z", null, null);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitInsn(Opcodes.DUP);
+        m.visitFieldInsn(Opcodes.GETFIELD, name, "asked", "I");
+        m.visitInsn(Opcodes.ICONST_1);
+        m.visitInsn(Opcodes.IADD);
+        m.visitFieldInsn(Opcodes.PUTFIELD, name, "asked", "I");
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitLdcInsn("isDebug()Z");
+        m.visitLdcInsn(name);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, calls, "enter", "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)V", false);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "org/kylebeep/legacyconnector/v1_16_5/world/Levels1165", "isDebug", "(L" + record + ";)Z", false);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, calls, "exit", "()V", false);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitFieldInsn(Opcodes.GETFIELD, name, "own", "Z");
+        m.visitInsn(Opcodes.IOR);
+        m.visitInsn(Opcodes.IRETURN);
+        m.visitMaxs(0, 0);
+        w.visitEnd();
+        byte[] bytes = w.toByteArray();
+        return new ClassLoader(WorldTypeDimensions1165Test.class.getClassLoader()) {
+            private Class<?> made() {
+                return defineClass("test.OwnSettings", bytes, 0, bytes.length);
             }
-        }
+        }.made();
     }
 
     @Test
-    void aSettingsClassMayAskItsSuperClassWhetherItIsADebugWorld() {
+    void aSettingsClassMayAskItsSuperClassWhetherItIsADebugWorld() throws ReflectiveOperationException {
         WorldGenSettings plain = new OwnNether(false).createSettings(WorldTypeDimensions1165.beforeWorld(), 7L, true, false, "");
         assertEquals(false, Levels1165.isDebug(plain));
+        Class<?> type = ownSettings();
         for (boolean own : new boolean[] {false, true}) {
-            OwnSettings settings = new OwnSettings(plain, own);
-            assertEquals(own, Levels1165.isDebug(settings));
-            assertEquals(1, settings.asked);
+            Object settings = type.getConstructors()[0].newInstance(plain.options(), plain.dimensions());
+            type.getField("own").setBoolean(settings, own);
+            assertEquals(own, Levels1165.isDebug((WorldGenSettings) settings));
+            assertEquals(1, type.getField("asked").getInt(settings));
         }
     }
 
