@@ -30,7 +30,11 @@ class ThingsInLiquid1710Test {
         boolean pushes;
 
         Pool(String name, Material material) {
-            super(new Fluid(name), material);
+            this(new Fluid(name), material);
+        }
+
+        Pool(Fluid fluid, Material material) {
+            super(fluid, material);
         }
 
         @Override
@@ -40,7 +44,7 @@ class ThingsInLiquid1710Test {
         }
     }
 
-    private static Pool water, lava;
+    private static Pool water, lava, hot;
 
     @BeforeAll
     static void boot() {
@@ -48,6 +52,7 @@ class ThingsInLiquid1710Test {
         if (net.minecraft.core.registries.BuiltInRegistries.BLOCK instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
         water = hosted(new Pool("thingswater", Material.water));
         lava = hosted(new Pool("thingslava", Material.lava));
+        hot = hosted(new Pool(new Fluid("thingshot").setTemperature(1300), Material.water));
     }
 
     private static <B extends Block> B hosted(B block) {
@@ -86,6 +91,14 @@ class ThingsInLiquid1710Test {
         assertEquals(0, item.fallDistance);
         moves(0.1, -0.2, 0.3, in(water, level, new ExperienceOrb(EntityType.EXPERIENCE_ORB, level)));
         moves(0.1, -0.2, 0.3, in(water, level, new PrimedTnt(EntityType.TNT, level)));
+    }
+
+    /** Forge's fluid blocks did nothing of their own to what is in them, however hot the fluid. */
+    @Test
+    void aHotLiquidOfTheWaterMaterialNeitherSlowsNorBurns() throws ReflectiveOperationException {
+        var item = in(hot, level(hot), new ItemEntity(EntityType.ITEM, level(hot)));
+        moves(0.1, -0.2, 0.3, item);
+        assertTrue(item.getRemainingFireTicks() <= 0);
     }
 
     @Test

@@ -246,18 +246,6 @@ public abstract class BlockFluidBase extends Block implements IFluidBlock {
         return maxScaledLight != 0;
     }
 
-    @Override
-    public void onEntityCollidedWithBlock(World world, int x, int y, int z, Entity entity) {
-        if (entity == null) return;
-        // Fluids slow what is in them (1.7.10 did this through the player's "in water" handling for its own blocks).
-        double drag = Math.min(0.95D, 0.8D + (1000 - Math.min(1000, Math.max(0, density))) / 10000.0D);
-        Entity.mcc$set$motionX(entity, Entity.mcc$get$motionX(entity) * drag);
-        Entity.mcc$set$motionZ(entity, Entity.mcc$get$motionZ(entity) * drag);
-        double my = Entity.mcc$get$motionY(entity);
-        if (my < 0) Entity.mcc$set$motionY(entity, my * drag);
-        if (temperature >= 1000) entity.setFire(5);
-    }
-
     // ------------------------------------------------------------------ flow direction (renderers and entity pushing)
 
     /**
