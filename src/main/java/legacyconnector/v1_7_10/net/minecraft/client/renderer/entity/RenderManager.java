@@ -26,15 +26,76 @@ public class RenderManager {
 
     /**
      * The renderer map. Mods read 1.7.10's vanilla renderers straight out of it (ChromatiCraft swaps the slime's model): a
-     * vanilla entity class absent from it answers a legacy renderer built on first read. Lookups for drawing
-     * ({@link #getEntityClassRenderObject}) only see what mods registered, so vanilla entities keep their modern rendering.
+     * vanilla entity class absent from it answers a legacy renderer built on first read, and one that goes through the map finds them all. Lookups for
+     * drawing ({@link #getEntityClassRenderObject}) only see what mods registered, so vanilla entities keep their modern rendering until a mod puts a
+     * renderer of its own in the place of one ({@link #mcc$replacement}).
      */
     private static final class RenderMap extends java.util.concurrent.ConcurrentHashMap<Class<?>, Render> {
         private final java.util.Map<Class<?>, Render> vanilla = new java.util.concurrent.ConcurrentHashMap<>();
 
+        private boolean filled;
+
+        /** What a mod put there; the layer's own renderer of a vanilla class counts as none. */
         Render registered(Class<?> cls) {
-            return super.get(cls);
+            Render r = super.get(cls);
+            return r == null || r == vanilla.get(cls) ? null : r;
         }
+
+        /** Every renderer 1.7.10's constructor put into the map, before a mod goes through it; what a mod put there already stays. */
+        private void fill() {
+            if (filled) return;
+            filled = true;
+            for (Class<?> cls : VANILLA.keySet()) {
+                try {
+                    Render own = get(cls);
+                    if (own != null) super.putIfAbsent(cls, own);
+                } catch (RuntimeException | LinkageError e) {
+                    com.mojang.logging.LogUtils.getLogger().warn("No 1.7.10 renderer for {}", cls.getName(), e);
+                }
+            }
+            Class<?> player = legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class;
+            super.putIfAbsent(player, vanilla.computeIfAbsent(player, c -> RenderManager.instance.mcc$playerRenderer()));
+        }
+
+        /** The renderers mods registered, for the layer's own rounds. */
+        java.util.Collection<Render> own() {
+            java.util.List<Render> out = new java.util.ArrayList<>();
+            super.forEach((cls, render) -> {
+                if (render != vanilla.get(cls)) out.add(render);
+            });
+            return out;
+        }
+
+        private void stored(Class<?> cls) {
+            if (VANILLA.containsKey(cls)) mcc$changed = true;
+        }
+
+        @Override public Render put(Class<?> key, Render value) {
+            Render before = get(key);
+            super.put(key, value);
+            stored(key);
+            return before;
+        }
+        @Override public Render putIfAbsent(Class<?> key, Render value) {
+            Render before = get(key);
+            if (before == null) super.put(key, value);
+            return before;
+        }
+        @Override public void putAll(java.util.Map<? extends Class<?>, ? extends Render> all) { all.forEach(this::put); }
+        @Override public Render replace(Class<?> key, Render value) { return containsKey(key) ? put(key, value) : null; }
+        @Override public void replaceAll(java.util.function.BiFunction<? super Class<?>, ? super Render, ? extends Render> by) {
+            fill();
+            mcc$changed = true;
+            super.replaceAll(by);
+        }
+        // an entry's setValue goes through put
+        @Override public java.util.Set<java.util.Map.Entry<Class<?>, Render>> entrySet() { fill(); return super.entrySet(); }
+        @Override public KeySetView<Class<?>, Render> keySet() { fill(); return super.keySet(); }
+        @Override public java.util.Collection<Render> values() { fill(); return super.values(); }
+        @Override public void forEach(java.util.function.BiConsumer<? super Class<?>, ? super Render> with) { fill(); super.forEach(with); }
+        @Override public boolean containsKey(Object key) { return get(key) != null; }
+        @Override public int size() { fill(); return super.size(); }
+        @Override public boolean isEmpty() { return false; }
 
         @Override
         public Render get(Object key) {
@@ -49,6 +110,18 @@ public class RenderManager {
                 return made;
             });
         }
+    }
+
+    /** Whether a mod may have put a renderer of its own in the place of a vanilla entity's; until then drawing asks nothing. */
+    private static volatile boolean mcc$changed;
+
+    public static boolean mcc$mayReplace() {
+        return mcc$changed;
+    }
+
+    /** The renderer a mod put in the place of the vanilla one of exactly this vanilla class, or null. */
+    public Render mcc$replacement(Class<?> vanillaClass) {
+        return vanillaClass == null || !VANILLA.containsKey(vanillaClass) ? null : registeredRenderer(vanillaClass);
     }
 
     private static final java.util.Map<Class<?>, java.util.function.Supplier<Render>> VANILLA = java.util.Map.ofEntries(
@@ -129,7 +202,7 @@ public class RenderManager {
 
     /** The block atlas asks every renderer for its icons, after the blocks' and before the items'. */
     public void updateIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
-        for (Render render : entityRenderMap.values()) {
+        for (Render render : ((RenderMap) entityRenderMap).own()) {
             try {
                 render.updateIcons(register);
             } catch (RuntimeException | LinkageError e) {
@@ -191,6 +264,8 @@ public class RenderManager {
                 if (c != cls) entityRenderMap.put(cls, r);
                 return r;
             }
+            // 1.7.10's map had a renderer of its own for this class: the walk ended here, one a mod put for a class above it is not this one's
+            if (VANILLA.containsKey(c)) break;
         }
         // 1.7.10 mapped EntityPlayer to RenderPlayer: mods fetch it to draw the first-person arm (Thaumcraft's Thaumometer)
         if (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class.isAssignableFrom(cls)) return mcc$playerRenderer();

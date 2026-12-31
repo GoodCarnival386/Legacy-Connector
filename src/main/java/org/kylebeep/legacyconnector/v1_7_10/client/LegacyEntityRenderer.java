@@ -75,6 +75,16 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> implements org.
         return super.shouldRender(entity, frustum, camX, camY, camZ);
     }
 
+    /** The old entity to draw. */
+    protected legacyconnector.v1_7_10.net.minecraft.entity.Entity mcc$legacyOf(Entity entity) {
+        return entity instanceof LegacyHost h ? h.mcc$legacy() : null;
+    }
+
+    /** Whether a renderer is left alone after failing again and again. */
+    static boolean disabled(Render renderer) {
+        return FAILURES.getOrDefault(renderer.getClass(), 0) >= MAX_FAILURES;
+    }
+
     private static final java.util.Set<Class<?>> SIZE_FAILED = ConcurrentHashMap.newKeySet();
 
     private static float legacyShadowRadius(float size, legacyconnector.v1_7_10.net.minecraft.entity.Entity legacy) {
@@ -95,7 +105,7 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> implements org.
     public void render(Entity entity, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
         boolean ownTag = false;
         boolean[] later = {false};
-        var legacy = entity instanceof LegacyHost h ? h.mcc$legacy() : null;
+        var legacy = mcc$legacyOf(entity);
         Render renderer = legacy == null ? null : RenderManager.instance.getEntityRenderObject(legacy);
         if (renderer instanceof legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderModernEntity) renderer = null;
         if (renderer == null && legacy != null && NO_RENDERER.add(legacy.getClass())) {
@@ -172,7 +182,7 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> implements org.
 
     @Override
     public boolean mcc$shadowAndFire(Entity entity, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
-        var legacy = entity instanceof LegacyHost h ? h.mcc$legacy() : null;
+        var legacy = mcc$legacyOf(entity);
         Render renderer = legacy == null ? null : RenderManager.instance.getEntityRenderObject(legacy);
         if (renderer == null || renderer instanceof legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderModernEntity
                 || !Render.mcc$ownShadowAndFire(renderer) || FAILURES.getOrDefault(renderer.getClass(), 0) >= MAX_FAILURES) return true;

@@ -32,6 +32,9 @@ public abstract class EntityRenderLiveMapMixin {
         } else {
             // a 1.12.2 mod's own renderer in the place of a vanilla mob's
             now = RenderManager.mcc$mayReplace() ? VanillaOverrideRenderer1122.replaced(entity, renderers) : null;
+            if (now == null && legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.mcc$mayReplace()) {
+                now = org.kylebeep.legacyconnector.v1_7_10.client.VanillaOverrideRenderer1710.replaced(entity, renderers);
+            }
             if (now == null) now = LiveRenderers.of(renderers, entity.getType());
         }
         if (now != null) cir.setReturnValue(now);
