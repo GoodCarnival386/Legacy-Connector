@@ -95,8 +95,9 @@ public final class MemberGaps1201 {
     /** {@code BannerPattern.byHash(code)} of 1.19 to 1.20.1: the pattern of a short code ({@code "bs"}), null for an unknown one. */
     public static Holder<BannerPattern> bannerByHash(String code) {
         String path = code == null ? null : Round9Compat.patternPath(code);
-        if (path == null) return null;
-        ResourceKey<BannerPattern> key = ResourceKey.create(Registries.BANNER_PATTERN, ResourceLocation.withDefaultNamespace(path));
+        ResourceLocation id = path != null ? ResourceLocation.withDefaultNamespace(path) : BannerCodes1201.id(code);
+        if (id == null) return null;
+        ResourceKey<BannerPattern> key = ResourceKey.create(Registries.BANNER_PATTERN, id);
         return MigrateContext.registries().lookupOrThrow(Registries.BANNER_PATTERN).get(key).orElse(null);
     }
 
