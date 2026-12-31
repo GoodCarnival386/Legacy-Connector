@@ -1054,6 +1054,7 @@
     "LivingRenderCarriedPoseMixin1710",
     "GameRendererLegacyFrameMixin1710",
     "GameRendererFrame1122Mixin",
+    "SectionCompilerReplacedMesher1122Mixin",
     "LevelRendererLegacyRainMixin1710",
     "ItemRendererPerspectiveDrawMixin1122",
     "ItemRendererSlotLightMixin",
