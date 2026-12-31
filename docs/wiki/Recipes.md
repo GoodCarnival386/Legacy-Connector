@@ -31,6 +31,8 @@ they are changed like any mod's recipes:
 - **Ore dictionary forms (1.7.10 and older):** as Forge did when it loaded, the vanilla recipes that use planks, sticks, stone, cobblestone, metals, gems, glass or dyes are
   `ShapedOreRecipe`/`ShapelessOreRecipe` at the end of the list, except those whose output Forge left out (stone bricks, slabs, wood stairs, glass panes, cookies, ...;
   `VanillaOreForms1710`). The private fields `CraftingManager.recipes` and `FurnaceRecipes.smeltingList`/`experienceList` hold vanilla's recipes too; they are read when a mod first asks.
+- **Recipes removed while a world runs (1.7.10, 1.12.2):** a legacy crafting grid or furnace no longer finds the recipe at once. The game's own crafting table and furnace, the clients and
+  JEI follow when the data packs are loaded again for it, which happens within seconds.
 - **Vanilla crafting recipes a legacy mod removes (1.7.10 and older):** `CraftingManager.getRecipeList()` holds the vanilla crafting
   recipes as views. A mod that removes one (TConstruct 1.6.4 takes out the sticky piston recipe and adds its own) takes it out of the
   game: the generated pack overrides that recipe's file with `{"neoforge:conditions":[{"type":"neoforge:false"}]}`, and a removal

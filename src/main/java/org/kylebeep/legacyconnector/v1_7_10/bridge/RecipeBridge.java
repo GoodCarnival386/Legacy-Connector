@@ -86,6 +86,29 @@ public final class RecipeBridge {
         return idOf.get(source);
     }
 
+    /** The registration behind each id of the last generated pack. */
+    private static volatile Map<ResourceLocation, Spec> specOf = Map.of();
+
+    private static Object source(Spec spec) {
+        return switch (spec) {
+            case Shaped s -> s.source;
+            case Shapeless s -> s.source;
+            case Smelting s -> s.source;
+            case Custom c -> c.source;
+        };
+    }
+
+    /** The legacy recipe object (or smelting input key) the recipe of this id was generated from, or null for one of another origin. */
+    public static Object sourceOf(ResourceLocation id) {
+        Spec spec = specOf.get(id);
+        return spec == null ? null : source(spec);
+    }
+
+    /** Whether the id is the copy of a smelting entry that is no longer in the legacy list. */
+    public static boolean smeltingGone(ResourceLocation id, Map<?, ?> list) {
+        return specOf.get(id) instanceof Smelting s && !list.containsKey(s.source) && !smeltingEntries(list).contains(entry(s.input, s.output));
+    }
+
     /** The position of every translated crafting recipe in the legacy recipe list, by id. */
     public static Map<ResourceLocation, Integer> listOrder() {
         Map<ResourceLocation, Integer> out = new java.util.HashMap<>();
@@ -333,17 +356,13 @@ public final class RecipeBridge {
         Set<SmeltingContent.Entry> smelts = SmeltingContent.set(smeltingEntries(smelting));
         Map<Object, ResourceLocation> ids = new IdentityHashMap<>();
         Map<ResourceLocation, byte[]> jsons = new java.util.HashMap<>();
+        Map<ResourceLocation, Spec> specs = new java.util.HashMap<>();
         var used = new org.kylebeep.legacyconnector.core.pack.UniqueNames();
         int removed = 0;
         var cooking = org.kylebeep.legacyconnector.compat.backport.BackportCooking.open(); // null without a back-port mod's smoker and blast furnace
         for (Spec spec : RECIPES) {
             try {
-                Object source = switch (spec) {
-                    case Shaped s -> s.source;
-                    case Shapeless s -> s.source;
-                    case Smelting s -> s.source;
-                    case Custom c -> c.source;
-                };
+                Object source = source(spec);
                 if (spec instanceof Smelting s ? !smelting.containsKey(source) && !smelts.contains(entry(s.input, s.output)) : !crafting.contains(source)) {
                     removed++;
                     continue;
@@ -375,6 +394,7 @@ public final class RecipeBridge {
                 if (cooking != null && spec instanceof Smelting s) cooking.furnace(out, ns, path, s.input, s.output, s.xp, json, RecipeBridge::cooked);
                 ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ns, path);
                 ids.put(source, id);
+                specs.put(id, spec);
                 jsons.put(id, bytes);
             } catch (RuntimeException e) {
                 org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("1.7.10 recipe conversion", null, e);
@@ -384,6 +404,7 @@ public final class RecipeBridge {
         }
         if (cooking != null) cooking.listed(out, RecipeBridge::cooked);
         idOf = ids;
+        specOf = specs;
         bridgedIds = Set.copyOf(ids.values());
         jsonOf = jsons;
         if (removed > 0) LOG.info("Left out {} legacy recipe(s) removed from the legacy registries (scripts or mods)", removed);

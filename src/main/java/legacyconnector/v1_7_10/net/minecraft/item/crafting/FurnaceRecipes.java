@@ -88,7 +88,28 @@ public class FurnaceRecipes {
     }
 
     private static volatile Object mcc$cacheOwner;
-    private static final Map<net.minecraft.world.item.Item, net.minecraft.world.item.ItemStack> MCC$MODERN = new java.util.concurrent.ConcurrentHashMap<>();
+    /** What the game smelts an item to, and the recipe's id (null: to nothing). */
+    private record Modern(net.minecraft.resources.ResourceLocation id, net.minecraft.world.item.ItemStack result) {}
+    private static final Modern NOTHING = new Modern(null, net.minecraft.world.item.ItemStack.EMPTY);
+    private static final Map<net.minecraft.world.item.Item, Modern> MCC$MODERN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Whether a recipe of the game may answer for {@code input}: not when a mod took its entry out of the list, which was the end of it in 1.7.10. The
+     * game keeps the recipe until the data packs are loaded again.
+     */
+    static boolean mcc$answers(net.minecraft.resources.ResourceLocation id, ItemStack input) {
+        FurnaceRecipes list = smeltingBase;
+        if (RecipeBridge.smeltingGone(id, list.smeltingList)) return false;
+        // the game's own, or the copy with the result a mod gave it (VanillaSmeltingRemovals)
+        if (!"minecraft".equals(id.getNamespace()) && !("legacyconnector".equals(id.getNamespace()) && id.getPath().startsWith("vanilla_changed/"))) return true;
+        boolean removed = false;
+        for (Object key : list.vanilla) {
+            if (!list.func_151397_a(input, (ItemStack) key)) continue;
+            if (list.smeltingList.containsKey(key)) return true;
+            removed = true;
+        }
+        return !removed;
+    }
 
     /**
      * The vanilla smelting recipes 1.7.10's table held live in the modern recipe manager: once a server runs, an input no legacy
@@ -106,16 +127,24 @@ public class FurnaceRecipes {
         }
         net.minecraft.world.item.ItemStack modern = ItemStack.mcc$toModern(input);
         if (modern.isEmpty()) return null;
-        net.minecraft.world.item.ItemStack result = MCC$MODERN.computeIfAbsent(modern.getItem(), item -> {
+        Modern known = MCC$MODERN.get(modern.getItem());
+        if (known == null || known.id != null && !mcc$answers(known.id, input)) {
+            boolean refused = false;
             try {
-                var in = new net.minecraft.world.item.crafting.SingleRecipeInput(new net.minecraft.world.item.ItemStack(item));
-                return manager.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING, in, level)
-                        .map(h -> h.value().getResultItem(level.registryAccess()).copy()).orElse(net.minecraft.world.item.ItemStack.EMPTY);
+                var in = new net.minecraft.world.item.crafting.SingleRecipeInput(new net.minecraft.world.item.ItemStack(modern.getItem()));
+                var type = net.minecraft.world.item.crafting.RecipeType.SMELTING;
+                var found = manager.getRecipeFor(type, in, level);
+                if (found.isPresent() && !mcc$answers(found.get().id(), input)) {
+                    refused = true; // of this damage value, and until the mod puts it back: not remembered
+                    found = manager.getRecipesFor(type, in, level).stream().filter(h -> mcc$answers(h.id(), input)).findFirst();
+                }
+                known = found.map(h -> new Modern(h.id(), h.value().getResultItem(level.registryAccess()).copy())).orElse(NOTHING);
             } catch (RuntimeException e) {
-                return net.minecraft.world.item.ItemStack.EMPTY;
+                known = NOTHING;
             }
-        });
-        return result.isEmpty() ? null : ItemStack.mcc$wrap(result.copy());
+            if (!refused) MCC$MODERN.put(modern.getItem(), known);
+        }
+        return known.result.isEmpty() ? null : ItemStack.mcc$wrap(known.result.copy());
     }
 
     public boolean func_151397_a(ItemStack a, ItemStack b) {

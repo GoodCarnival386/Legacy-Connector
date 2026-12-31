@@ -30,7 +30,13 @@ public final class Crafting1122 {
         int w = inv.getWidth(), h = inv.getHeight();
         if (w * h != items.size()) return Optional.empty();
         var positioned = CraftingInput.ofPositioned(w, h, items);
-        return level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, positioned.input(), level).map(r -> new Match(r, positioned));
+        var first = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, positioned.input(), level);
+        // one a mod took out of the registry since the data packs were loaded is still in the game's manager until they load again
+        if (first.isPresent() && !RecipeBridge1122.answers(first.get().id())) {
+            first = level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, positioned.input(), level).stream()
+                    .filter(r -> RecipeBridge1122.answers(r.id())).findFirst();
+        }
+        return first.map(r -> new Match(r, positioned));
     }
 
     /** The result of the grid by the modern recipes, or empty. */

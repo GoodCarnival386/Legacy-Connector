@@ -126,9 +126,9 @@ public class CraftingManager {
         MODERN_LOOKUP.set(Boolean.TRUE);
         try {
             var found = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level);
-            if (found.isPresent() && mcc$onlyTrimmed(found.get().id())) {
+            if (found.isPresent() && !mcc$answers(found.get().id())) {
                 found = level.getRecipeManager().getRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level).stream()
-                        .filter(r -> !mcc$onlyTrimmed(r.id())).findFirst();
+                        .filter(r -> mcc$answers(r.id())).findFirst();
             }
             if (found.isEmpty()) return null;
             net.minecraft.world.item.ItemStack result = found.get().value().assemble(input, level.registryAccess());
@@ -141,12 +141,17 @@ public class CraftingManager {
     }
 
     /**
-     * Whether the modern recipe is the copy of one in the old list that has an empty row or column at its edge. The present game cuts that off, so the copy
-     * takes grids the mod's recipe, which was asked before, refuses for their place.
+     * Whether a recipe of the game may answer for the old list. Not one a mod took out of the list, which was the end of it in 1.7.10: the game keeps
+     * its copy until the data packs are loaded again. And not the copy of one in the list that has an empty row or column at its edge: the present
+     * game cuts that off, so the copy takes grids the mod's recipe, which was asked before, refuses for their place.
      */
-    private static boolean mcc$onlyTrimmed(net.minecraft.resources.ResourceLocation id) {
-        if (!RecipeBridge.isBridged(id)) return false;
-        for (Object o : getInstance().mcc$snapshot()) if (id.equals(RecipeBridge.idOf(o))) return RecipeBridge.replacementOf(o) == null && mcc$emptyEdge(o);
+    private static boolean mcc$answers(net.minecraft.resources.ResourceLocation id) {
+        if (VanillaRecipes1710.isRemoved(id)) return false;
+        if (!RecipeBridge.isBridged(id)) return true;
+        Object source = RecipeBridge.sourceOf(id);
+        for (Object o : getInstance().own()) {
+            if (o == source || id.equals(RecipeBridge.idOf(o))) return RecipeBridge.replacementOf(o) != null || !mcc$emptyEdge(o);
+        }
         return false;
     }
 
