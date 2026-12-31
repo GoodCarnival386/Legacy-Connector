@@ -204,7 +204,8 @@ public final class TerrainEvents1122 {
         if (rand.nextInt(8) == 0 && !asked.test(PopulateChunkEvent.Populate.EventType.LAVA)) TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.LAVA);
         if (!asked.test(PopulateChunkEvent.Populate.EventType.DUNGEON)) TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.DUNGEON);
         if (decorate) decoration(world, rand, chunkX, chunkZ, biome, asked);
-        TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.ANIMALS);
+        if (!TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.ANIMALS))
+            org.kylebeep.legacyconnector.core.worldgen.RefusedAnimals.refuse(world.mcc$access(), chunkX, chunkZ);
         if (!asked.test(PopulateChunkEvent.Populate.EventType.ICE)) TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.ICE);
         MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Post(generator, world, rand, chunkX, chunkZ, false));
     }
