@@ -352,6 +352,12 @@ public class Tessellator {
         t.vertices.light(brightness);
     }
 
+    /** {@link #setBrightness} for a standard block's face; {@code place}: it is the world's light of the place the face looks at, not a glow. */
+    public void mcc$faceBrightness(int brightness, boolean place) {
+        setBrightness(brightness);
+        if (place) mcc$target().vertices.lightOfPlace();
+    }
+
     public void setColorOpaque_F(float r, float g, float b) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("T7.setColorOpaque_F", this, r, g, b);
         setColorOpaque((int) (r * 255.0F), (int) (g * 255.0F), (int) (b * 255.0F));
