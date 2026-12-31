@@ -642,8 +642,8 @@ public final class Render1165 {
         return net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom();
     }
 
-    /** Forge 36's private {@code GuiUtils.cachedTooltipStack}. */
-    private static net.minecraft.world.item.ItemStack cachedTooltipStack = net.minecraft.world.item.ItemStack.EMPTY;
+    /** Forge 36's private {@code GuiUtils.cachedTooltipStack}; null until the first tooltip, so that loading this class loads no item class. */
+    private static net.minecraft.world.item.ItemStack cachedTooltipStack;
 
     /** Forge 36 {@code GuiUtils.preItemToolTip(stack)}: remembered the stack for the tooltip events, which carry it themselves now; mods read it back. */
     public static void preItemToolTip(net.minecraft.world.item.ItemStack stack) {
