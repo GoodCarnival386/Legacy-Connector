@@ -109,7 +109,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
 
     /**
      * {mixin simple name, start of a 1.7.10 coremod hook site}: mixins of a very hot method (asked for every block face a chunk mesh looks at) apply only
-     * when a coremod hooks that site, by its key or its earlier key ({@code CoremodHookIndex}).
+     * when a coremod hooks that site, by its key or its earlier key ({@code CoremodHookIndex}); with several rows, when it hooks one of them. The 1.7.10
+     * places for what few coremods edit ({@code CoremodSitesEdits}) are here too: a game without such a coremod runs its own methods untouched.
      */
     static final String[][] ONLY_WITH_HOOK = {
         {"BlockFaceCoremodHookMixin", "net/minecraft/block/Block.func_149646_a("},
@@ -120,6 +121,28 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         {"FunctionManagerTickHook1122Mixin", "net/minecraft/advancements/FunctionManager.func_73660_a()V"},
         {"EntityTextureHook1122Mixin", ".func_110775_a("},
         {"EntityEyeHeightHook1122Mixin", "net/minecraft/entity/player/EntityPlayer.func_70047_e()F"},
+        {"PlayerDataHook1710Mixin", "net/minecraft/entity/player/EntityPlayer.func_70014_b("},
+        {"PlayerDataHook1710Mixin", "net/minecraft/entity/player/EntityPlayer.func_70037_a("},
+        {"ExplosionStartHook1710Mixin", "net/minecraft/world/Explosion.func_77278_a("},
+        {"AnvilResultHook1710Mixin", "net/minecraft/inventory/ContainerRepair.func_82848_d("},
+        {"EnchantingLevelsHook1710Mixin", "net/minecraft/inventory/ContainerEnchantment.func_75130_a("},
+        {"CraftingLookupHook1710Mixin", "net/minecraft/item/crafting/CraftingManager.func_82787_a("},
+        // only a hook at the head wants every leaf block ticked
+        {"LeavesTickHook1710Mixin", "net/minecraft/block/BlockLeaves.func_149674_a(Lnet/minecraft/world/World;IIILjava/util/Random;)V#head"},
+        {"LeavesTickHook1710Mixin", "net/minecraft/block/BlockLeaves.func_149674_a(Lnet/minecraft/world/World;IIILjava/util/Random;)V#after:aload 1"},
+        {"LeavesTickHook1710Mixin", "net/minecraft/block/BlockLeaves.func_149674_a(Lnet/minecraft/world/World;IIILjava/util/Random;)V#cancel-after:aload 1"},
+        {"TrapDoorNeighborHook1710Mixin", "net/minecraft/block/BlockTrapDoor.func_149695_a("},
+        {"SlabBoundsHook1710Mixin", "net/minecraft/block/BlockSlab.func_149719_a("},
+        {"BiomeTemperatureHook1710Mixin", "net/minecraft/world/biome/BiomeGenBase.func_150564_a("},
+        {"EntityTrackedHook1710Mixin", "net/minecraft/entity/EntityTracker.func_72786_a("},
+        {"LiquidMixHook1710Mixin", "net/minecraft/block/BlockLiquid.func_149805_n("},
+        {"LocalPlayerStepHook1710Mixin", "net/minecraft/client/entity/EntityPlayerSP.func_70636_d("},
+        {"ParticleAddedHookMixin", "net/minecraft/client/particle/EffectRenderer.func_78873_a("},
+        {"ParticleAddedHookMixin", "net/minecraft/client/particle/ParticleManager.func_78873_a("},
+        {"ParticleFieldsAccess", "net/minecraft/client/particle/EffectRenderer.func_78873_a("},
+        {"ParticleFieldsAccess", "net/minecraft/client/particle/ParticleManager.func_78873_a("},
+        {"ParticleSizeAccess", "net/minecraft/client/particle/EffectRenderer.func_78873_a("},
+        {"ParticleSizeAccess", "net/minecraft/client/particle/ParticleManager.func_78873_a("},
     };
 
     /** The ids of the translated Forge mods ({@code Flags.FORGE1201_MODS}; a plain property for the same reason as the next one). */
@@ -130,10 +153,13 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
 
     /** Whether the mixin is one of {@link #ONLY_WITH_HOOK} and no coremod hooks its site. */
     static boolean hookMissing(String simpleMixinName) {
+        boolean gated = false;
         for (String[] r : ONLY_WITH_HOOK) {
-            if (r[0].equals(simpleMixinName)) return !hooked(System.getProperty(COREMOD_HOOKS_PROPERTY), r[1]);
+            if (!r[0].equals(simpleMixinName)) continue;
+            if (hooked(System.getProperty(COREMOD_HOOKS_PROPERTY), r[1])) return false;
+            gated = true;
         }
-        return false;
+        return gated;
     }
 
     /** Whether one of the hook lists {@code files} names {@code site}; a list that cannot be read counts as naming it. */

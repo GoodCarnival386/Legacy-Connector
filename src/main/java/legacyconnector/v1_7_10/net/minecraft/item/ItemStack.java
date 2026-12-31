@@ -828,7 +828,7 @@ public final class ItemStack {
     }
 
     public void readFromNBT(NBTTagCompound nbt) {
-        ItemStack read = loadItemStackFromNBT(nbt);
+        ItemStack read = mcc$load(nbt);
         if (read != null) {
             this.mcc$item = read.mcc$item;
             this.mcc$stack = read.mcc$stack;
@@ -838,6 +838,10 @@ public final class ItemStack {
     }
 
     public static ItemStack loadItemStackFromNBT(NBTTagCompound nbt) {
+        return mcc$load(org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesEdits.STACK_LOADING.listed() || org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesEdits.STACK_LOADING_TAG.listed() ? org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesEdits.stackLoading(nbt) : nbt); // coremod place at its head
+    }
+
+    private static ItemStack mcc$load(NBTTagCompound nbt) {
         ItemStack read = ItemBridge.readLegacyNBT(nbt);
         var site = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.STACK_READ; // coremod hook site (no-op unless listed)
         if (read != null && site.listed() && site.active()) site.fire(read, nbt);

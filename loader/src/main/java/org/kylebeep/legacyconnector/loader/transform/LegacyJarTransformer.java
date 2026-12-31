@@ -508,24 +508,27 @@ public final class LegacyJarTransformer {
 
     /**
      * The bundled classes of a library the game ships that the game's release of it does not have and the mod's code names, itself or through another such
-     * class: on 1.7.10's class path they loaded beside the library. A whole bundled library also holds inner parts the game's release did without; nobody
-     * asks for those, and one the layer has another class for is that class ({@link LegacyRemapper#standIn}): its calls lead there. Empty where the game's
-     * copy cannot be looked at.
+     * class: on 1.7.10's class path they loaded beside the library, for every mod. A whole bundled library also holds inner parts the game's release did
+     * without; nobody asks for those, and one the layer has another class for is that class ({@link LegacyRemapper#standIn}): its calls lead there. A jar with
+     * some classes in the library's packages but not the library is where they come from: all of those stay, since another jar may be the one that names
+     * them. Empty where the game's copy cannot be looked at.
      */
     private java.util.Set<String> missingFromTheGame(Map<String, byte[]> classes, LegacyRemapper remapper) {
-        java.util.Set<String> missing = new java.util.HashSet<>();
+        java.util.Set<String> missing = new java.util.HashSet<>(), named = new java.util.HashSet<>();
         Map<String, Boolean> visible = new java.util.HashMap<>();
         for (String name : classes.keySet()) {
+            // the native transports are no provided library: they stay in their own package, where the native library looks for its classes
             if (!isProvidedLibrary(name)) continue;
             String other = remapper.standIn(name);
             if (other != null && (!isProvidedLibrary(other) || gameHas(other))) continue;
             for (var mark : LIBRARY_MARKS.entrySet()) {
-                if (name.startsWith(mark.getKey()) && visible.computeIfAbsent(mark.getValue(), this::gameHas) && !gameHas(name)) missing.add(name);
+                if (!name.startsWith(mark.getKey()) || !visible.computeIfAbsent(mark.getValue(), this::gameHas) || gameHas(name)) continue;
+                missing.add(name);
+                if (!classes.containsKey(mark.getValue())) named.add(name);
             }
         }
         if (missing.isEmpty()) return missing;
-        java.util.Set<String> named = new java.util.HashSet<>();
-        java.util.ArrayDeque<String> ask = new java.util.ArrayDeque<>();
+        java.util.ArrayDeque<String> ask = new java.util.ArrayDeque<>(named);
         for (String name : classes.keySet()) if (!isProvidedLibrary(name)) ask.add(name);
         while (!ask.isEmpty()) {
             for (String text : ConstantPoolTexts.of(classes.get(ask.remove()))) {
