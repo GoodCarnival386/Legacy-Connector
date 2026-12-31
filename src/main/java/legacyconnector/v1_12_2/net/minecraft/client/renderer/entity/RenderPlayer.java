@@ -125,7 +125,7 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
     }
 
     /** The skin's second layer, each part as the player set it in the skin options. */
-    static void mcc$outerLayer(ModelPlayer model, java.util.function.Predicate<EnumPlayerModelParts> worn) {
+    public static void mcc$outerLayer(ModelPlayer model, java.util.function.Predicate<EnumPlayerModelParts> worn) {
         model.bipedHeadwear.showModel = worn.test(EnumPlayerModelParts.HAT);
         model.bipedBodyWear.showModel = worn.test(EnumPlayerModelParts.JACKET);
         model.bipedLeftLegwear.showModel = worn.test(EnumPlayerModelParts.LEFT_PANTS_LEG);

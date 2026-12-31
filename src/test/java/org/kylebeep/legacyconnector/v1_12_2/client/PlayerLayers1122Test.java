@@ -133,6 +133,30 @@ class PlayerLayers1122Test {
         assertEquals(0F, legacy.bipedBody.rotationPointY, 0F);
     }
 
+    /** Under a low ceiling today's player crouches on without the key; the layers ask the key and do not move, so neither may the parts. */
+    @Test
+    void onlyASneakingPlayersPartsAreLifted() {
+        assertTrue(LegacyPlayerLayer1122.lifted(true, true));
+        assertFalse(LegacyPlayerLayer1122.lifted(true, false));
+        assertFalse(LegacyPlayerLayer1122.lifted(false, true));
+    }
+
+    /** RenderPlayer.doRender set the skin parts of the player it drew; the arm in first person leaves the local player's in the same model. */
+    @Test
+    void theSkinPartsAreSetBeforeTheLayersRun() throws Exception {
+        var type = new org.objectweb.asm.tree.ClassNode();
+        try (var in = LegacyPlayerLayer1122.class.getResourceAsStream("LegacyPlayerLayer1122.class")) {
+            new org.objectweb.asm.ClassReader(in).accept(type, 0);
+        }
+        var method = type.methods.stream().filter(m -> java.util.stream.StreamSupport.stream(m.instructions.spliterator(), false)
+                .anyMatch(i -> i instanceof org.objectweb.asm.tree.MethodInsnNode call && call.name.equals("doRenderLayer"))).findFirst().orElseThrow();
+        List<String> order = new java.util.ArrayList<>();
+        for (var insn : method.instructions) {
+            if (insn instanceof org.objectweb.asm.tree.MethodInsnNode call && List.of("pose", "mcc$outerLayer", "doRenderLayer").contains(call.name)) order.add(call.name);
+        }
+        assertEquals(List.of("pose", "mcc$outerLayer", "doRenderLayer"), order);
+    }
+
     /** Wings a modern mod adds beside the game's. */
     static final class ModernWings extends net.minecraft.client.renderer.entity.layers.ElytraLayer<net.minecraft.world.entity.LivingEntity,
             net.minecraft.client.model.EntityModel<net.minecraft.world.entity.LivingEntity>> {
