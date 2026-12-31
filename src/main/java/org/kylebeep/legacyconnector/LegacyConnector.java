@@ -388,6 +388,7 @@ public final class LegacyConnector {
             org.kylebeep.legacyconnector.client.FaintParticles.register(modBus);
         }
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.client.LegacyConnectorClient.register(container);
+        if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.pack.PictureLibrary.keepInMemory();
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.pack.ModernizedTextures.register();
         // the old GUI icon sheet (textures/gui/icons.png, split into sprites in 1.20.2) that legacy mods still bind
         if (FMLEnvironment.dist.isClient()) {

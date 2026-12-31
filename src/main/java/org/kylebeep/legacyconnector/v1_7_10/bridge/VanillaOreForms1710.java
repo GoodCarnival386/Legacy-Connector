@@ -60,10 +60,10 @@ final class VanillaOreForms1710 {
 
     /**
      * For each of a recipe's stacks (null for an empty cell) the ore name Forge put in its place, or null where the stack stayed; null as a whole for a
-     * recipe Forge left alone.
+     * recipe Forge left alone. An exclusion's any-metadata (the stone slabs') did not count: Forge asked with the output first, so their recipes were replaced too.
      */
     static String[] of(ItemStack output, List<ItemStack> cells, boolean shaped) {
-        for (ItemStack excluded : Tables.EXCLUSIONS) if (OreDictionary.itemMatches(excluded, output, false)) return null;
+        for (ItemStack excluded : Tables.EXCLUSIONS) if (OreDictionary.itemMatches(output, excluded, false)) return null;
         boolean replaced = false;
         for (ItemStack cell : cells) replaced |= name(cell, true) != null;
         if (!replaced) return null;

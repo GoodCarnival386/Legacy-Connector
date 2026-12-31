@@ -342,7 +342,7 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
             net.minecraft.client.renderer.FogRenderer.levelFogColor();
         }
         // 1.12.2 always wrote GL_FOG_COLOR here: a fog colour the mod set itself ends as well
-        if (!black && view == null && com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor() != null) {
+        if (view == null && com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor() != null) {
             GlStateManager.glFog(2918, java.nio.FloatBuffer.wrap(com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor().clone()));
         }
     }
@@ -486,6 +486,25 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
     public static float mcc$get$fogColorBlue(EntityRenderer r) {
         float[] view = org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.viewColor();
         return view != null ? view[2] : net.minecraft.client.renderer.FogRenderer.fogBlue;
+    }
+
+    // a colour a mod writes is the one setupFogColor(false) sets up
+    public static void mcc$set$fogColorRed(EntityRenderer r, float value) {
+        float[] view = org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.viewColor();
+        if (view != null) view[0] = value;
+        else net.minecraft.client.renderer.FogRenderer.fogRed = value;
+    }
+
+    public static void mcc$set$fogColorGreen(EntityRenderer r, float value) {
+        float[] view = org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.viewColor();
+        if (view != null) view[1] = value;
+        else net.minecraft.client.renderer.FogRenderer.fogGreen = value;
+    }
+
+    public static void mcc$set$fogColorBlue(EntityRenderer r, float value) {
+        float[] view = org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.viewColor();
+        if (view != null) view[2] = value;
+        else net.minecraft.client.renderer.FogRenderer.fogBlue = value;
     }
 
     // ------------------------------------------------------------------ the parts of a world pass, for mods that draw a view of their own

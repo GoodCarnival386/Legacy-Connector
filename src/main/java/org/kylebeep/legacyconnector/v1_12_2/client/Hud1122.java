@@ -61,6 +61,20 @@ public final class Hud1122 {
         else com.mojang.blaze3d.systems.RenderSystem.disableBlend();
     }
 
+    /** {@link #drawKeepingBlend} for rows of icons: 1.12.2 began at the lowest, whatever stood there; the rows drawn since count for what follows. */
+    public static void drawFromTheBottom(String method) {
+        Gui hud = Minecraft.getInstance().gui;
+        if (hud == null) return;
+        int left = hud.leftHeight, right = hud.rightHeight;
+        hud.leftHeight = hud.rightHeight = 39;
+        try {
+            drawKeepingBlend(method);
+        } finally {
+            hud.leftHeight = Math.max(left, hud.leftHeight);
+            hud.rightHeight = Math.max(right, hud.rightHeight);
+        }
+    }
+
     static Optional<Method> find(String name, int parameters) {
         for (Method m : Gui.class.getDeclaredMethods()) {
             if (m.isSynthetic() || !m.getName().equals(name) || m.getParameterCount() != parameters) continue;

@@ -29,7 +29,7 @@ they are changed like any mod's recipes:
   `game-recipes.tsv`). The firework entry stands for the three firework recipes of today; banner
   patterns are in it too, but the crafting table no longer makes them (the loom does).
 - **Ore dictionary forms (1.7.10 and older):** as Forge did when it loaded, the vanilla recipes that use planks, sticks, stone, cobblestone, metals, gems, glass or dyes are
-  `ShapedOreRecipe`/`ShapelessOreRecipe` at the end of the list, except those whose output Forge left out (stone bricks, slabs, wood stairs, glass panes, cookies, ...;
+  `ShapedOreRecipe`/`ShapelessOreRecipe` at the end of the list, except those whose output Forge left out (stone bricks, stairs, glass panes, cookies, ...; not the stone slabs;
   `VanillaOreForms1710`). The private fields `CraftingManager.recipes` and `FurnaceRecipes.smeltingList`/`experienceList` hold vanilla's recipes too; they are read when a mod first asks.
 - **Recipes removed while a world runs (1.7.10, 1.12.2):** a legacy crafting grid or furnace no longer finds the recipe at once. The game's own crafting table and furnace, the clients and
   JEI follow when the data packs are loaded again for it, which happens within seconds.
