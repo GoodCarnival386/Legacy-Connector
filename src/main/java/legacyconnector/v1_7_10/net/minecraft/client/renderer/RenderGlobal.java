@@ -73,32 +73,42 @@ public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world
     /** The same sections, the near ones first. */
     @Deprecated
     private WorldRenderer[] sortedWorldRenderers;
-    private WorldRenderer[] mcc$renderers = new WorldRenderer[0];
-    private WorldRenderer[] mcc$sortedRenderers = new WorldRenderer[0];
+    private WorldRenderer[] mcc$renderers;
+    private WorldRenderer[] mcc$sortedRenderers;
+    /** The {@link #mcc$wide} each array was made or assigned at. */
+    private int mcc$renderersWide, mcc$sortedWide;
 
     private static int mcc$wide() {
         return legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$renderDistanceChunks(null) * 2 + 1;
     }
 
-    private static WorldRenderer[] mcc$sized(WorldRenderer[] now) {
-        int wide = mcc$wide();
-        return now != null && now.length == wide * 16 * wide ? now : new WorldRenderer[wide * 16 * wide];
+    /** The array, also one a mod assigned whatever its length, until the render distance changes and {@code loadRenderers} makes new ones. */
+    private static WorldRenderer[] mcc$kept(WorldRenderer[] now, int madeAt, int wide) {
+        return now != null && madeAt == wide ? now : new WorldRenderer[wide * 16 * wide];
     }
 
     public static WorldRenderer[] mcc$get$worldRenderers(RenderGlobal self) {
-        return self.mcc$renderers = mcc$sized(self.mcc$renderers);
+        int wide = mcc$wide();
+        WorldRenderer[] kept = mcc$kept(self.mcc$renderers, self.mcc$renderersWide, wide);
+        self.mcc$renderersWide = wide;
+        return self.mcc$renderers = kept;
     }
 
     public static void mcc$set$worldRenderers(RenderGlobal self, WorldRenderer[] value) {
         self.mcc$renderers = value;
+        self.mcc$renderersWide = mcc$wide();
     }
 
     public static WorldRenderer[] mcc$get$sortedWorldRenderers(RenderGlobal self) {
-        return self.mcc$sortedRenderers = mcc$sized(self.mcc$sortedRenderers);
+        int wide = mcc$wide();
+        WorldRenderer[] kept = mcc$kept(self.mcc$sortedRenderers, self.mcc$sortedWide, wide);
+        self.mcc$sortedWide = wide;
+        return self.mcc$sortedRenderers = kept;
     }
 
     public static void mcc$set$sortedWorldRenderers(RenderGlobal self, WorldRenderer[] value) {
         self.mcc$sortedRenderers = value;
+        self.mcc$sortedWide = mcc$wide();
     }
 
     /** Phantom: how many sections the renderer holds this way. */
