@@ -152,6 +152,17 @@ public final class Round6Compat {
                 .setBiomes(new LiveKeyHolderSet<>(net.minecraft.core.registries.Registries.BIOME, java.util.List.of(biome))).build();
     }
 
+    /** {@code LocationPredicate.inDimension(ResourceKey)}: a builder method now. */
+    public static net.minecraft.advancements.critereon.LocationPredicate locationInDimension(
+            net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+        return net.minecraft.advancements.critereon.LocationPredicate.Builder.inDimension(dimension).build();
+    }
+
+    /** {@code LocationPredicate.atYLocation(Doubles)}: a builder method now. */
+    public static net.minecraft.advancements.critereon.LocationPredicate locationAtY(net.minecraft.advancements.critereon.MinMaxBounds.Doubles y) {
+        return net.minecraft.advancements.critereon.LocationPredicate.Builder.atYLocation(y).build();
+    }
+
     /** {@code PlayerTrigger.TriggerInstance.located(LocationPredicate)} (the location trigger): any player standing where the predicate matches. */
     public static net.minecraft.advancements.critereon.PlayerTrigger.TriggerInstance locatedAt(net.minecraft.advancements.critereon.LocationPredicate location) {
         Optional<net.minecraft.advancements.critereon.ContextAwarePredicate> player = Optional.empty();

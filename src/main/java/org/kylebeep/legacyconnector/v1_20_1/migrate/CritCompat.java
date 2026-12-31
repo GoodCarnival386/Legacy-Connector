@@ -203,6 +203,26 @@ public final class CritCompat {
         return encode(LocationPredicate.CODEC, predicate);
     }
 
+    /** {@code DistancePredicate.fromJson(JsonElement)}: nothing or JSON null is the predicate without a condition. */
+    public static net.minecraft.advancements.critereon.DistancePredicate distanceFromJson(JsonElement json) {
+        if (json == null || json.isJsonNull()) return RemovedMembers1201.distanceAny();
+        JsonObject o = net.minecraft.util.GsonHelper.convertToJsonObject(json, "distance");
+        return new net.minecraft.advancements.critereon.DistancePredicate(RoundCompat.doublesFromJson(o.get("x")), RoundCompat.doublesFromJson(o.get("y")),
+                RoundCompat.doublesFromJson(o.get("z")), RoundCompat.doublesFromJson(o.get("horizontal")), RoundCompat.doublesFromJson(o.get("absolute")));
+    }
+
+    /** {@code DistancePredicate.serializeToJson()}: JSON null without a condition (1.20.1's ANY), else all five ranges, an open one as JSON null. */
+    public static JsonElement distanceToJson(net.minecraft.advancements.critereon.DistancePredicate predicate) {
+        if (predicate.equals(RemovedMembers1201.distanceAny())) return com.google.gson.JsonNull.INSTANCE;
+        JsonObject o = new JsonObject();
+        o.add("x", Round11Compat.doublesToJson(predicate.x()));
+        o.add("y", Round11Compat.doublesToJson(predicate.y()));
+        o.add("z", Round11Compat.doublesToJson(predicate.z()));
+        o.add("horizontal", Round11Compat.doublesToJson(predicate.horizontal()));
+        o.add("absolute", Round11Compat.doublesToJson(predicate.absolute()));
+        return o;
+    }
+
     public static boolean matches(ItemPredicate predicate, ItemStack stack) {
         return predicate.test(stack);
     }

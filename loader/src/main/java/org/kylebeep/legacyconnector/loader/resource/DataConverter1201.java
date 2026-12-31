@@ -129,6 +129,11 @@ public final class DataConverter1201 {
     private static final Map<String, String> TAG_PATHS = Map.of(
             "tools/shields", "tools/shield", "tools/bows", "tools/bow", "tools/crossbows", "tools/crossbow",
             "tools/fishing_rods", "tools/fishing_rod", "tools/tridents", "tools/spear", "tools/shears", "tools/shear");
+    /**
+     * Forge's own tags NeoForge 21.1 kept under its own name ({@code neoforge:}, {@code Tags.Blocks} and {@code Tags.Items} constants made with
+     * {@code neoforgeTag}): the game and mods read them there, no convention tag exists.
+     */
+    private static final Set<String> NEOFORGE_TAGS = Set.of("needs_wood_tool", "needs_gold_tool", "needs_netherite_tool", "enderman_place_on_blacklist", "enchanting_fuels");
     /** The layer's item sub-predicate type that keeps a custom (Forge-registered) item predicate's JSON (runtime LegacyItemSubPredicate). */
     static final String LEGACY_ITEM_PREDICATE = "legacyconnector:legacy_item_predicate";
     private static final Set<String> ITEM_PRED_HOLDERS = Set.of("item", "tool", "weapon", "mainhand", "offhand", "head", "chest", "legs", "feet", "held_item");
@@ -212,6 +217,7 @@ public final class DataConverter1201 {
                 if (tail.startsWith("biome/")) return "data/c/tags/worldgen/biome/" + tagPairs().getOrDefault(tail.substring(6, tail.length() - (tail.endsWith(".json") ? 5 : 0)), tail.substring(6, tail.length() - (tail.endsWith(".json") ? 5 : 0))) + (tail.endsWith(".json") ? ".json" : "");
                 return "data/c/tags/worldgen/" + tail;
             }
+            if (tail.endsWith(".json") && NEOFORGE_TAGS.contains(tail.substring(0, tail.length() - 5))) return "data/neoforge/tags/" + type + "/" + tail;
             return "data/c/tags/" + type + "/" + conventionTagPath(tail);
         }
         if (dir.equals("forge")) return "data/" + ns + "/neoforge/" + rest;
@@ -288,7 +294,7 @@ public final class DataConverter1201 {
     }
 
     /**
-     * {@code forge:ingots/iron} or {@code #forge:ingots/iron} to {@code c:...}; anything else unchanged. Public: the runtime's {@code ConventionTags1201}
+     * {@code forge:ingots/iron} or {@code #forge:ingots/iron} to {@code c:...} ({@code neoforge:...} for the few NeoForge kept); anything else unchanged. Public: the runtime's {@code ConventionTags1201}
      * maps the tag keys a legacy mod builds in code with the same table.
      */
     /**
@@ -329,6 +335,7 @@ public final class DataConverter1201 {
         boolean hash = s.startsWith("#");
         String id = hash ? s.substring(1) : s;
         if (!id.startsWith("forge:")) return s;
+        if (NEOFORGE_TAGS.contains(id.substring(6))) return (hash ? "#" : "") + "neo" + id;
         return (hash ? "#" : "") + "c:" + conventionTagPath(id.substring(6));
     }
 

@@ -1000,11 +1000,6 @@ public final class RoundCompat {
         return net.minecraft.core.particles.ItemParticleOption.codec(type).codec();
     }
 
-    /** {@code BlockParticleOption.DESERIALIZER}: the field is gone; particle types drop their deserializer on construction anyway. */
-    public static LegacyParticleDeserializer noParticleDeserializer() {
-        return null;
-    }
-
     /** {@code Frog.getVariant()} is a holder now. */
     public static net.minecraft.world.entity.animal.FrogVariant frogVariant(net.minecraft.world.entity.animal.frog.Frog frog) {
         return frog.getVariant().value();
