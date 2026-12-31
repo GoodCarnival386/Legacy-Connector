@@ -1112,6 +1112,7 @@
     "OwnRemovalTellsClient1201Mixin",
     "VanillaSwapClientBreak1710Mixin",
     "EntityRendererNullTypeMixin",
+    "EntityRendererNameOnceMixin",
     "EntityRendererOneLead1122Mixin",
     "BlockEntityRendererNullTypeMixin",
     "ClientLevelBrokenItemsMixin",
