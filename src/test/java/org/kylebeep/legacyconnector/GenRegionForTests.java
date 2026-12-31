@@ -210,4 +210,5 @@ public class GenRegionForTests extends WorldGenRegion {
     @Override public void scheduleTick(BlockPos pos, Block block, int delay) {
         ticks.add(pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + (block == getBlockState(pos).getBlock() ? "itself" : block) + " " + delay);
     }
+    @Override public void scheduleTick(BlockPos pos, Block block, int delay, net.minecraft.world.ticks.TickPriority priority) { scheduleTick(pos, block, delay); }
 }

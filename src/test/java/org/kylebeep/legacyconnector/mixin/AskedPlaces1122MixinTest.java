@@ -5,8 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.util.List;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
@@ -14,16 +12,6 @@ import org.objectweb.asm.tree.MethodInsnNode;
 
 /** The hooks for old mods' leaves, refused neighbour events and fluid sources, and for a step up beside a mod's slope, stand on calls the game's classes have, each once. */
 class AskedPlaces1122MixinTest {
-    @BeforeAll
-    static void open() throws IOException {
-        InjectorTargetsKeepThisTest.openLibs();
-    }
-
-    @AfterAll
-    static void close() throws IOException {
-        InjectorTargetsKeepThisTest.closeLibs();
-    }
-
     private static int calls(ClassNode target, String method, String call) {
         int found = 0;
         for (var m : target.methods) {
