@@ -54,6 +54,12 @@ class LeavingChunk1710Test {
     void aMachineInAChunk() throws Exception {
         var level = BlocksLevel.of(LeavingChunk.blocks(X, Z)).withServer();
         Allocated.set(level.getServer(), net.minecraft.server.MinecraftServer.class, "running", true);
+        // the land around the spawn point stayed loaded: this chunk is far from it
+        Allocated.set(level, net.minecraft.world.level.Level.class, "levelData", java.lang.reflect.Proxy.newProxyInstance(LeavingChunk1710Test.class.getClassLoader(),
+                new Class<?>[] {net.minecraft.world.level.storage.ServerLevelData.class}, (data, asked, with) -> {
+                    if (asked.getName().equals("getSpawnPos")) return new BlockPos(10000, 64, 10000);
+                    throw new AssertionError(asked.toString());
+                }));
         chunks = LeavingChunk.of(level);
         var host = new LegacyBlockEntity(new BlockPos(X, Y, Z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
         host.setLevel(level);
