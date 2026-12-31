@@ -497,6 +497,16 @@ public class OreDictionary {
         }
     }
 
+    /** The ingredient with {@code more} stacks it takes too (null: none), as a list for matching. */
+    public static Object mcc$with(Object ingredient, List<ItemStack> more) {
+        if (more == null) return ingredient;
+        List<Object> all = new ArrayList<>();
+        if (ingredient instanceof List<?> list) all.addAll(list);
+        else if (ingredient != null) all.add(ingredient);
+        all.addAll(more);
+        return all;
+    }
+
     /**
      * A recipe ingredient that is none of the types Forge's ore recipes accept. DragonAPI patches {@code ShapedOreRecipe} (RecipeStackParsing)
      * so that its {@code BlockKey} (a block with metadata) is an ingredient: it becomes the stack of that block. The raw key stayed in the

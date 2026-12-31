@@ -28,6 +28,9 @@ they are changed like any mod's recipes:
   as described below. Mods that look for the game's recipes standing in the way of theirs therefore find them (`GameRecipes1122`; names in
   `game-recipes.tsv`). The firework entry stands for the three firework recipes of today; banner
   patterns are in it too, but the crafting table no longer makes them (the loom does).
+- **Ore dictionary forms (1.7.10 and older):** as Forge did when it loaded, the vanilla recipes that use planks, sticks, stone, cobblestone, metals, gems, glass or dyes are
+  `ShapedOreRecipe`/`ShapelessOreRecipe` at the end of the list, except those whose output Forge left out (stone bricks, slabs, wood stairs, glass panes, cookies, ...;
+  `VanillaOreForms1710`).
 - **Vanilla crafting recipes a legacy mod removes (1.7.10 and older):** `CraftingManager.getRecipeList()` holds the vanilla crafting
   recipes as views. A mod that removes one (TConstruct 1.6.4 takes out the sticky piston recipe and adds its own) takes it out of the
   game: the generated pack overrides that recipe's file with `{"neoforge:conditions":[{"type":"neoforge:false"}]}`, and a removal

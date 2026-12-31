@@ -54,6 +54,14 @@ public class ShapelessOreRecipe implements IRecipe {
         return output;
     }
 
+    /** For a view of the game's recipe: per ingredient what the game's takes besides the stacks shown here. Only matching reads it. */
+    private java.util.List<java.util.List<ItemStack>> mcc$also;
+
+    public void mcc$alsoTakes(java.util.List<java.util.List<ItemStack>> perIngredient) {
+        mcc$also = perIngredient;
+        mcc$resolved = null;
+    }
+
     private java.util.List<Object> mcc$resolved;
     private long mcc$resolvedAt = -1;
 
@@ -62,7 +70,9 @@ public class ShapelessOreRecipe implements IRecipe {
         long stamp = OreDictionary.mcc$stamp();
         java.util.List<Object> list = mcc$resolved;
         if (list == null || mcc$resolvedAt != stamp) {
-            list = java.util.Collections.unmodifiableList(getInput());
+            java.util.ArrayList<Object> now = getInput();
+            if (mcc$also != null) for (int i = 0; i < now.size(); i++) now.set(i, OreDictionary.mcc$with(now.get(i), mcc$also.get(i)));
+            list = java.util.Collections.unmodifiableList(now);
             mcc$resolved = list;
             mcc$resolvedAt = stamp;
         }

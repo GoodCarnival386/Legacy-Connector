@@ -91,6 +91,14 @@ public class ShapedOreRecipe implements IRecipe {
         return out;
     }
 
+    /** For a view of the game's recipe: per cell what the game's takes besides the stacks shown here. Only matching reads it. */
+    private java.util.List<java.util.List<ItemStack>> mcc$also;
+
+    public void mcc$alsoTakes(java.util.List<java.util.List<ItemStack>> perCell) {
+        mcc$also = perCell;
+        mcc$resolved = null;
+    }
+
     private Object[] mcc$resolved;
     private long mcc$resolvedAt = -1;
 
@@ -104,6 +112,7 @@ public class ShapedOreRecipe implements IRecipe {
         Object[] grid = mcc$resolved;
         if (grid == null || mcc$resolvedAt != stamp) {
             grid = getInput();
+            if (mcc$also != null) for (int i = 0; i < grid.length; i++) grid[i] = OreDictionary.mcc$with(grid[i], mcc$also.get(i));
             mcc$resolved = grid;
             mcc$resolvedAt = stamp;
         }
