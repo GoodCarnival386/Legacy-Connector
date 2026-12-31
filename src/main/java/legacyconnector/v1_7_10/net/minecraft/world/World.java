@@ -236,7 +236,20 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
      */
     public World(World other, WorldProvider provider) {
         this((LevelAccessor) null);
-        this.mcc$provider = provider;
+        mcc$own(null, null, provider);
+        finishSetup();
+    }
+
+    /** 1.2.5's of a world of a client or a mod, before the profiler. There this one asks for the chunk provider too; Forge took that out later. */
+    public World(legacyconnector.v1_7_10.net.minecraft.world.storage.ISaveHandler saveHandler, String name, WorldProvider provider, WorldSettings settings) {
+        this((LevelAccessor) null);
+        mcc$own(name, settings, provider);
+        finishSetup();
+    }
+
+    /** 1.2.5's of a saved world, before the profiler. */
+    public World(legacyconnector.v1_7_10.net.minecraft.world.storage.ISaveHandler saveHandler, String name, WorldSettings settings, WorldProvider provider) {
+        this(saveHandler, name, settings, provider, null);
     }
 
     /**
