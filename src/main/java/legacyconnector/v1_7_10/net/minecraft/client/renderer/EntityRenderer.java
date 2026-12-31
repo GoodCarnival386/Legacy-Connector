@@ -403,11 +403,6 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
 
     private legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture mcc$lightmapTexture;
 
-    /** Turns the matrix by the camera, for a sky drawn with a projection of its own (found by reflection; see {@code CameraTurn}). */
-    private void orientCamera(float partialTicks) {
-        org.kylebeep.legacyconnector.v1_7_10.client.CameraTurn.apply();
-    }
-
     /** Phantom: a lightmap of its own, all bright: the modern game draws with one of its own that is not in an array. */
     @Deprecated
     public legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture lightmapTexture;
