@@ -888,6 +888,10 @@ World generation loss rows (2026-12-18, unit tests and offline checks, not a ser
 - **Event bus:** `BusBuilder` tells its settings (`getExceptionHandler`, `getTrackPhases`, `isStartingShutdown`), a mod's exception handler gets Forge's
   listeners, `IEventBus.shutdown()` stops a bus until `start()`, and `post(event, dispatcher)` hands each listener to the caller.
 - **Search trees:** a tree registered with the client's `SearchTreeManager` is given out for its key and refreshed on every resource reload.
+- **Block entities, hives, sprites:** Forge's `deserializeNBT(state, tag)` loads the block entity (it did nothing before). `addOccupant(bee, hasNectar)`
+  puts the bee into the hive, and a mod's hive that overrides only `addOccupantWithPresetTicks` is reached by the game's own bees too. An animation
+  answers for its frames (`getFrameCount`, `getFrameIndex`, `getFrameTime`), a sprite for `isAnimation()`, and `cycleFrames()` steps it; a mod's
+  `InterpolationData` is 1.16's class again. A renderer of dropped items with its own `shouldBob()` is asked; one with its own `shouldSpreadItems()` is not.
 - **Processor types:** `StructureProcessorType.register(name, codec)` registers under the name as 1.16 read it (`minecraft:` without a namespace).
 - **Jigsaw piece factories:** the pieces 1.21.1 assembles for 1.16-1.18 jigsaw calls are made again through the mod's piece factory with the same
   element, position, ground level, rotation, box and junctions, so a mod's own pool piece class places and saves them.

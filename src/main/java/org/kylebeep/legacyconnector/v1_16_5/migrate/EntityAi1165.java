@@ -161,9 +161,10 @@ public final class EntityAi1165 {
         return type.builtInRegistryHolder().tags().map(TagKey::location).collect(Collectors.toSet());
     }
 
-    /** {@code mob.tickLeash()} (1.21 moved the leash to {@code Leashable}): break or pull the leash as 1.21.1's mob tick does. */
+    /** {@code mob.tickLeash()} (1.21 moved the leash to {@code Leashable}): the mob's own override, else break or pull the leash as 1.21.1's mob tick does. */
     public static void tickLeash(Mob mob) {
-        net.minecraft.world.entity.Leashable.tickLeash(mob);
+        if (mob instanceof org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyLeashTicker own) own.tickLeash();
+        else org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyLeash.tick(mob);
     }
 
     /** {@code animal.usePlayerItem(player, stack)}: 1.16 used one item unless the player was in creative (1.19.4 took the hand to swap remainders). */
@@ -407,6 +408,11 @@ public final class EntityAi1165 {
      * stay 1.16 gave a bee with or without nectar (2400 or 600 ticks).
      */
     public static void addOccupantWithPresetTicks(BeehiveBlockEntity hive, Entity occupant, boolean hasNectar, int ticksInHive) {
+        var own = AskedOverrides1201.own(hive, AskedOverrides1201.BeeEntersAfter.class, "addOccupantWithPresetTicks(Lnet/minecraft/world/entity/Entity;ZI)V");
+        if (own != null) {
+            own.addOccupantWithPresetTicks(occupant, hasNectar, ticksInHive);
+            return;
+        }
         if (hive.getOccupantCount() >= 3) return;
         occupant.stopRiding();
         occupant.ejectPassengers();
@@ -425,6 +431,18 @@ public final class EntityAi1165 {
         }
         occupant.discard();
         hive.setChanged();
+    }
+
+    /** {@code hive.addOccupant(bee, hasNectar)}: the hive's own override, else {@link #addOccupantWithPresetTicks} of a bee that comes in now. */
+    public static void addOccupant(BeehiveBlockEntity hive, Entity occupant, boolean hasNectar) {
+        var own = AskedOverrides1201.own(hive, AskedOverrides1201.BeeEnters.class, "addOccupant(Lnet/minecraft/world/entity/Entity;Z)V");
+        if (own != null) own.addOccupant(occupant, hasNectar);
+        else addOccupantWithPresetTicks(hive, occupant, hasNectar, 0);
+    }
+
+    /** The ticks a bee that comes in now has spent in the hive. */
+    public static int noTicks(Entity occupant) {
+        return 0;
     }
 
     /** {@code BedBlock.findStandUpPosition(type, level, pos, yaw)}: 1.17 takes the bed's facing, which 1.16 read from the block at the position. */

@@ -135,3 +135,6 @@ net/minecraft/client/particle/ParticleEngine	renderParticles	(Lcom/mojang/blaze3
 net/minecraft/util/IntRange	getMinInclusive	()I	getMinValue	hand
 net/minecraft/util/IntRange	getMaxInclusive	()I	getMaxValue	hand
 net/minecraft/world/entity/LivingEntity	canSee	(Lnet/minecraft/world/entity/Entity;)Z	hasLineOfSight	hand
+# 1.16's IntLimiter.clamp(min, max) is IntRange.range
+net/minecraft/world/level/storage/loot/IntRange	clamp	*	range	hand
+net/minecraft/world/level/storage/loot/IntLimiter	clamp	*	range	hand

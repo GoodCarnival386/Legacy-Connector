@@ -101,6 +101,9 @@ com/mojang/blaze3d/platform/GlStateManager$FogState	org/kylebeep/legacyconnector
 # rendering round 10 sprites (session mc1165-render): 1.16's TextureAtlasSprite.Info (gone since 1.19.3), the stand-in a mod builds its sprites from
 net/minecraft/client/renderer/texture/TextureAtlasSprite$Info	org/kylebeep/legacyconnector/v1_16_5/client/SpriteInfo1165	hand
 # 1.16's TextureAtlasSprite.InterpolationData (an inner class of the sprite; 1.19.3's in SpriteContents takes another shape): the stand-in 1.16 sprite classes subclass
+net/minecraft/client/renderer/texture/TextureAtlasSprite$InterpolationData	org/kylebeep/legacyconnector/v1_16_5/client/InterpolationData1165	hand
+# 1.16's bounds of a loot function (1.17: IntRange, whose bounds may be number providers)
+net/minecraft/world/level/storage/loot/IntLimiter	net/minecraft/world/level/storage/loot/IntRange	hand
 # rendering round 10 sprites: 1.16's Stitcher.ISpriteLoader (load(info, atlasWidth, atlasHeight, x, y); 1.19.3's loader takes an entry and a place)
 # round 10 worldgen: 1.16's badlands surface builder (a port of 1.16's, SurfaceBuilder.BADLANDS)
 # round 10 worldgen: 1.16 multi-noise climate point (1.18: Climate.ParameterPoint) and noise parameters (1.18: NormalNoise.NoiseParameters)

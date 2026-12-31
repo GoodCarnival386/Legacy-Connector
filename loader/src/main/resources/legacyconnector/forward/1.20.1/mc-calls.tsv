@@ -2545,6 +2545,7 @@ net/minecraft/world/level/gameevent/GameEvent	is	(Lnet/minecraft/tags/TagKey;)Z	
 net/minecraft/world/level/block/PressurePlateBlock	$get$sensitivity	()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacySensitivity;	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192	plateSensitivity	(Lnet/minecraft/world/level/block/PressurePlateBlock;)Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacySensitivity;
 net/minecraft/world/level/block/SaplingBlock	$get$treeGrower	()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyTreeGrower;	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165	saplingGrower	-
 net/minecraft/world/level/block/entity/BeehiveBlockEntity	addOccupantWithPresetTicks	(Lnet/minecraft/world/entity/Entity;ZI)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	addOccupantWithPresetTicks	-
+net/minecraft/world/level/block/entity/BeehiveBlockEntity	addOccupant	(Lnet/minecraft/world/entity/Entity;Z)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	addOccupant	-
 net/minecraft/world/entity/raid/Raid	getLeaderBannerInstance	()Lnet/minecraft/world/item/ItemStack;	org/kylebeep/legacyconnector/v1_16_5/migrate/LinkGaps1165	leaderBanner	-
 net/minecraft/world/item/trading/MerchantOffer	$set$baseCostA	(Lnet/minecraft/world/item/ItemStack;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165	setOfferCostA	-
 net/minecraft/world/entity/ai/goal/TemptGoal	$set$items	(Lnet/minecraft/world/item/crafting/Ingredient;)V	MiscCompat	setTemptItems	-
@@ -2592,6 +2593,7 @@ net/minecraft/client/gui/components/ImageWidget	<init>	(IILnet/minecraft/resourc
 net/minecraft/client/gui/components/ImageWidget	<init>	(IIIILnet/minecraft/resources/ResourceLocation;)V	CallGapsClient1201	imageWidget	-
 # super.tickLeash() of a mod mob (the mark row above in mc-bridges): 1.21.1's leash tick
 net/minecraft/world/entity/Mob	tickLeash	()V@special	CallGaps1201	superTickLeash	(Lnet/minecraft/world/entity/Mob;)V
+net/minecraft/world/entity/Mob	tickLeash	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	tickLeash	-
 net/minecraft/world/entity/Mob	$get$leashHolder	()Lnet/minecraft/world/entity/Entity;	CallGaps1201	leashHolder	-
 net/minecraft/world/entity/Mob	$get$leashInfoTag	()Lnet/minecraft/nbt/CompoundTag;	CallGaps1201	leashInfoTag	-
 net/minecraft/world/entity/Mob	restoreLeashFromSave	()V	CallGaps1201	restoreLeashFromSave	(Lnet/minecraft/world/entity/Mob;)V
@@ -3474,3 +3476,10 @@ net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateMan
 net/neoforged/neoforge/common/util/FakePlayerFactory	get	(Lnet/minecraft/server/level/ServerLevel;Lcom/mojang/authlib/GameProfile;)Lnet/neoforged/neoforge/common/util/FakePlayer;	FakePlayers1201	get	-
 net/neoforged/neoforge/common/util/FakePlayerFactory	getMinecraft	(Lnet/minecraft/server/level/ServerLevel;)Lnet/neoforged/neoforge/common/util/FakePlayer;	FakePlayers1201	getMinecraft	-
 net/neoforged/neoforge/common/util/FakePlayer	<init>	(Lnet/minecraft/server/level/ServerLevel;Lcom/mojang/authlib/GameProfile;)V	FakePlayers1201	made	-
+# a trim pattern had no decal flag before 1.20.2; a player who joins by a mod's hand has no cookie of the configuration phase
+net/minecraft/world/item/armortrim/TrimPattern	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/core/Holder;Lnet/minecraft/network/chat/Component;)V	=args	0,1,2,CallGaps1201.noDecal@2	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/core/Holder;Lnet/minecraft/network/chat/Component;Z)V
+net/minecraft/server/players/PlayerList	placeNewPlayer	(Lnet/minecraft/network/Connection;Lnet/minecraft/server/level/ServerPlayer;)V	=args	0,1,CallGaps1201.joinCookie@1	(Lnet/minecraft/network/Connection;Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/server/network/CommonListenerCookie;)V
+net/neoforged/neoforge/event/LootTableLoadEvent	<init>	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/level/storage/loot/LootTable;)V	=args	org/kylebeep/legacyconnector/v1_20_1/migrate/MigrateContext.provider@,0,1	(Lnet/minecraft/core/HolderLookup$Provider;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/world/level/storage/loot/LootTable;)V
+# Forge's two questions of the dropped item renderer (NeoForge asks the item's client extensions; an override of shouldBob: DroppedItemLook1201)
+net/minecraft/client/renderer/entity/ItemEntityRenderer	shouldBob	()Z	org/kylebeep/legacyconnector/v1_20_1/migrate/DroppedItemLook1201	shouldBob	-
+net/minecraft/client/renderer/entity/ItemEntityRenderer	shouldSpreadItems	()Z	org/kylebeep/legacyconnector/v1_20_1/migrate/DroppedItemLook1201	shouldSpreadItems	-
