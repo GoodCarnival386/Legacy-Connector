@@ -1743,9 +1743,11 @@ public final class MiscCompat {
         try {
             ResourceLocation id = Round5Compat.triggerId(trigger);
             if (id != null) return id;
-            log.warn("Advancement trigger {} has no id of its own: it is registered under its class name", trigger.getClass().getName());
+            log.warn("Advancement trigger {} of mod {} has no id of its own: it is registered under its class name", trigger.getClass().getName(),
+                    org.kylebeep.legacyconnector.core.degraded.FailedCalls.modOf(trigger.getClass()));
         } catch (RuntimeException | LinkageError e) {
-            log.warn("Advancement trigger {} could not tell its id: it is registered under its class name", trigger.getClass().getName(), e);
+            log.warn("Advancement trigger {} of mod {} could not tell its id: it is registered under its class name", trigger.getClass().getName(),
+                    org.kylebeep.legacyconnector.core.degraded.FailedCalls.modOf(trigger.getClass()), e);
         }
         return null;
     }

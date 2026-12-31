@@ -1,5 +1,7 @@
 package legacyconnector.v1_20_1;
 
+import org.kylebeep.legacyconnector.util.Declared;
+
 /**
  * Helpers for the Forge 1.20.1 calls a mod makes before the game classes may load: in a mixin config plugin ({@code onLoad}, {@code shouldApplyMixin}), a
  * mixin connector or a coremod (reflection, FML's loading list). They name no Minecraft or NeoForge game class in their signatures and none is loaded with
@@ -32,7 +34,7 @@ public final class Early1201 {
     /** A fluid's built-in registry holder (a {@code Holder.Reference}, what Forge's {@code fluidDelegate} held); by name, see {@link #fieldSet}. */
     private static Object fluidHolder(Object fluid) {
         try {
-            return fluid.getClass().getMethod("builtInRegistryHolder").invoke(fluid);
+            return Declared.publicMethod(fluid.getClass(), "builtInRegistryHolder").invoke(fluid);
         } catch (ReflectiveOperationException | RuntimeException e) {
             return fluid;
         }
