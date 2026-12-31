@@ -5,11 +5,17 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -35,32 +41,55 @@ class Mixins1710RunTimeTest {
         }
         assertTrue(index.size() > 200, "places in the index: " + index.size());
         Path folder = Path.of(CoremodSites.class.getProtectionDomain().getCodeSource().getLocation().toURI()).resolve(CoremodSites.class.getPackageName().replace('.', '/'));
+        Set<Object> sites = Collections.newSetFromMap(new IdentityHashMap<>()), seen = Collections.newSetFromMap(new IdentityHashMap<>());
         int loaded = 0;
         try (var files = Files.list(folder)) {
             for (Path f : files.toList()) {
                 String name = f.getFileName().toString();
-                if (!name.matches("CoremodSites\\w*\\.class")) continue;
-                Class.forName(CoremodSites.class.getPackageName() + "." + name.substring(0, name.length() - 6));
+                if (!name.matches("CoremodSites[\\w$]*\\.class")) continue;
+                Class<?> type = Class.forName(CoremodSites.class.getPackageName() + "." + name.substring(0, name.length() - 6), false, CoremodSites.class.getClassLoader());
+                for (Field field : type.getDeclaredFields()) {
+                    // the list of all places holds those of the other versions as well, once a test has loaded them
+                    if (!Modifier.isStatic(field.getModifiers()) || !keepsSites(field.getType()) || type == CoremodSites.class && field.getName().equals("SITES")) continue;
+                    field.setAccessible(true);
+                    sites(field.get(null), sites, seen);
+                }
                 loaded++;
             }
         }
         assertTrue(loaded > 5, "classes with places: " + loaded);
-        var sites = CoremodSites.class.getDeclaredField("SITES");
+        assertTrue(sites.size() > 340, "places of 1.7.10: " + sites.size());
         var keys = CoremodSites.Site.class.getDeclaredField("keys");
-        var label = CoremodSites.Site.class.getDeclaredField("label");
-        sites.setAccessible(true);
         keys.setAccessible(true);
-        label.setAccessible(true);
         Set<String> missing = new TreeSet<>();
-        for (Object site : (List<?>) sites.get(null)) {
-            if (String.valueOf(label.get(site)).contains("1.12.2")) continue;
+        for (Object site : sites) {
             for (String key : (String[]) keys.get(site)) {
                 String plain = key.startsWith("=") ? key.substring(1) : key;
                 if (plain.contains("#swapped:") || !plain.startsWith("net/minecraft")) continue;
-                if (!index.contains(plain)) missing.add(plain);
+                if (!index.contains(plain.replaceFirst("@\\d+$", ""))) missing.add(plain); // a later one of the same places goes by the first one's name
             }
         }
         assertEquals(Set.of(), missing);
+    }
+
+    private static boolean keepsSites(Class<?> type) {
+        return type.getName().startsWith(CoremodSites.class.getName()) || Object[].class.isAssignableFrom(type) || Collection.class.isAssignableFrom(type) || Map.class.isAssignableFrom(type);
+    }
+
+    /** The places a class keeps in its fields: alone, in lists, or in objects of its own. */
+    private static void sites(Object value, Set<Object> sites, Set<Object> seen) throws IllegalAccessException {
+        if (value == null || !seen.add(value)) return;
+        if (value instanceof CoremodSites.Site) sites.add(value);
+        else if (value instanceof Object[] all) for (Object o : all) sites(o, sites, seen);
+        else if (value instanceof Collection<?> all) for (Object o : all) sites(o, sites, seen);
+        else if (value instanceof Map<?, ?> all) for (Object o : all.values()) sites(o, sites, seen);
+        else if (value.getClass().getName().startsWith(CoremodSites.class.getName())) {
+            for (Field field : value.getClass().getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
+                field.setAccessible(true);
+                sites(field.get(value), sites, seen);
+            }
+        }
     }
 
     @Test
