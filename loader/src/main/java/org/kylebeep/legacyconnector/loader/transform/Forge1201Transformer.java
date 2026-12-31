@@ -2247,6 +2247,7 @@ public final class Forge1201Transformer {
         if (soft != null) soft.track(nodes);
         Map<String, Set<String>> keptFallen = new java.util.TreeMap<>();
         Map<String, Set<String>> keptMethodsEmptied = new java.util.TreeMap<>();
+        ClientClassLinks1201.Classes clientLinks = ClientClassLinks1201.of(hierarchy);
         for (ClassNode node : nodes) {
             int storageBoxChanges = StorageBox1201.apply(node);
             if (storageBoxChanges > 0) migrated.merge(node, storageBoxChanges, Integer::sum);
@@ -2294,7 +2295,7 @@ public final class Forge1201Transformer {
             // other kind, the call is corrected (the opcode only: the stack, and so the frames, stay the same)
             // (a native class of the other kind that the soft link stands in for, kindChanged, is left to it)
             // a method reference rewritten to a helper captures the helper's parameter type, not the mod's subclass (the stack is the same)
-            CapturedArguments.apply(node);
+            boolean captured = CapturedArguments.apply(node) > 0;
             interfaceFlagsFixed += InterfaceFlags.apply(node, n -> kindChanged.contains(n) ? null : hierarchy.exactInterface(n));
             byte[] bytes;
             if (migrated.get(node) > 0 || softened == 2) {
@@ -2304,7 +2305,8 @@ public final class Forge1201Transformer {
                     node.accept(soft == null ? writer : soft.writeView(node, writer));
                     // computed frames keep dead locals with merged types (a dead ClientLevel/ServerLevel pattern variable typed Level): the verifier then
                     // loads ClientLevel on a dedicated server. Dead locals become TOP, as in javac's frames
-                    bytes = DeadLocalFrames.clean(writer.toByteArray());
+                    // and computed frames type a live variable by its values, javac by its declaration: such a check loads a client class too
+                    bytes = ClientClassLinks1201.free(DeadLocalFrames.clean(writer.toByteArray()), clientLinks, result.notes::add);
                 } catch (RuntimeException ex) {
                     result.notes.add("Frames of " + node.name + " could not be recomputed (" + ex + "); the class keeps the old ones and may fail to verify");
                     ClassWriter writer = MethodMaximums.writer(node);
@@ -2314,7 +2316,7 @@ public final class Forge1201Transformer {
             } else {
                 ClassWriter writer = MethodMaximums.writer(node);
                 node.accept(soft == null ? writer : soft.writeView(node, writer));
-                bytes = writer.toByteArray();
+                bytes = captured ? ClientClassLinks1201.free(writer.toByteArray(), clientLinks, result.notes::add) : writer.toByteArray();
             }
             // a class of the jar that a table renames onto a class of the layer (Architectury's EventBuses): the layer's own copy is used, and a second one in this
             // jar would put the same package in two modules
