@@ -124,6 +124,11 @@ public final class JavaCompatRedirects {
         staticToStatic("org/apache/commons/io/FileUtils", "deleteQuietly", "(Ljava/io/File;)Z", "org/kylebeep/legacyconnector/core/DimensionFolders", "deleteQuietly");
         virtualToStatic("java/net/URL", "openConnection", "()Ljava/net/URLConnection;", COMPAT + "NetCompat");
         virtualToStatic("java/net/URL", "openStream", "()Ljava/io/InputStream;", COMPAT + "NetCompat");
+        // Forge started the old games with IPv4 only: this computer was 127.0.0.1, not ::1 (NetCompat).
+        for (String[] m : new String[][] {{"getLoopbackAddress", "()Ljava/net/InetAddress;"}, {"getLocalHost", "()Ljava/net/InetAddress;"},
+                {"getByName", "(Ljava/lang/String;)Ljava/net/InetAddress;"}}) {
+            staticToStatic("java/net/InetAddress", m[0], m[1], COMPAT + "NetCompat", m[0]);
+        }
         // Java 11 removed Unsafe.fieldOffset(Field) (deprecated since 1.7): the object or static field offset it gave (LibrarianLib's field access)
         virtualToStatic("sun/misc/Unsafe", "fieldOffset", "(Ljava/lang/reflect/Field;)I", COMPAT + "UnsafeCompat");
         // Java 11 removed Unsafe.defineClass and Java 17 defineAnonymousClass (Objenesis, cglib: a mod's bundled class generators)
