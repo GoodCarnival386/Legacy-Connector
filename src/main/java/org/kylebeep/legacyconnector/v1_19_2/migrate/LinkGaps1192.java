@@ -500,10 +500,10 @@ public final class LinkGaps1192 {
         return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(stem.fruit);
     }
 
-    /** {@code item.onUsingTick(stack, entity, count)} on any item: 1.21.1 ticks through onUseTick (a 1.19.2 item's override is bridged to it). */
+    /** {@code item.onUsingTick(stack, entity, count)} on any item: its own, else Forge's default. */
     public static void usingTick(net.minecraft.world.item.Item item, net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.LivingEntity entity,
             int count) {
-        item.onUseTick(entity.level(), entity, stack, count);
+        UsingTick1192.tick(item, stack, entity, count);
     }
 
     // ---- group 6 of the ATM8 audit -------------------------------------------------------------------------------------------------------------

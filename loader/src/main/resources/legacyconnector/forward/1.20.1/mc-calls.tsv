@@ -3297,6 +3297,8 @@ net/minecraft/world/level/biome/MultiNoiseBiomeSourceParameterList$Preset	possib
 net/minecraft/world/level/storage/loot/LootTable$Builder	pool	(Lnet/minecraft/world/level/storage/loot/LootPool;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;	Round11Compat	tablePool	-
 net/minecraft/world/entity/ai/goal/FollowOwnerGoal	canTeleportTo	(Lnet/minecraft/core/BlockPos;)Z	Round11Compat	canTeleportTo	-
 # Forge's onInventoryTick: a mod's own call reaches the override; its super call ran the armour tick for a worn piece
+# Forge's onInventoryTick: a mod's own call reaches the override or Forge's default; its super call is the default, which ticks the stack (before it the worn armour's onArmorTick)
+net/minecraft/world/item/ItemStack	onInventoryTick	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;II)V	InventoryTicks1201	stackOnInventoryTick	-
 net/minecraft/world/item/Item	onInventoryTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;II)V	InventoryTicks1201	onInventoryTick	-
 net/minecraft/world/item/Item	onInventoryTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;II)V@special	InventoryTicks1201	superOnInventoryTick	-
 # --- Forge's onDestroyedByPlayer default told the block (playerWillDestroy) before it took it away; NeoForge's does not, its game mode does

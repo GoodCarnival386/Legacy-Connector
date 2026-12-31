@@ -112,8 +112,9 @@ public final class CallShape1201 {
                     java.util.Map.copyOf(back), null, java.util.Map.of(), List.of(), isStatic, null, null);
         }
 
-        /** The {@code @At} target string of the new call. */
+        /** The {@code @At} target string of the new call; a constructor that answers its class is a {@code NEW} point, named by its descriptor. */
         public String target() {
+            if (newName.equals("<init>") && !newDesc.endsWith(")V")) return newDesc;
             return "L" + newOwner + ";" + newName + newDesc;
         }
     }

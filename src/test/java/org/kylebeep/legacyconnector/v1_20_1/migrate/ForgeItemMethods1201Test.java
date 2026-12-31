@@ -4,11 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -20,7 +18,7 @@ import org.kylebeep.legacyconnector.GameForTests;
 
 /** Forge item methods 1.21.1 lacks, found by their signature on a hosted item: the per-slot inventory tick and the default tooltip hide flags. */
 class ForgeItemMethods1201Test {
-    private static Item both, worn;
+    private static Item both;
 
     public static class BothTicks extends Item {
         static int slot = -1;
@@ -37,11 +35,8 @@ class ForgeItemMethods1201Test {
             BothTicks.slot = slot;
         }
 
-        static ItemStack worn;
-
         public void onArmorTick(ItemStack stack, Level level, Player player) {
             armorTicks++;
-            worn = stack;
         }
 
         public int getDefaultTooltipHideFlags(ItemStack stack) {
@@ -49,15 +44,34 @@ class ForgeItemMethods1201Test {
         }
     }
 
-    @BeforeAll
-    static void boot() {
-        GameForTests.boot();
-        if (BuiltInRegistries.ITEM instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
-        MigrateContext.remember(net.minecraft.core.HolderLookup.Provider.create(java.util.stream.Stream.of(BuiltInRegistries.ITEM.asLookup(),
-                BuiltInRegistries.DATA_COMPONENT_TYPE.asLookup())));
-        ShareTags1201.hosted = c -> c == BothTicks.class || c == WornOnly.class;
-        both = Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath("itemmethods", "both"), new BothTicks());
-        worn = Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath("itemmethods", "worn"), new WornOnly());
+    /** Ticks the game's way only, and says what it was given. */
+    public static class Ticks extends Item {
+        static final java.util.List<String> seen = new java.util.ArrayList<>();
+
+        Ticks() {
+            super(new Properties());
+        }
+
+        @Override
+        public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+            seen.add(slot + (selected ? " held" : ""));
+        }
+    }
+
+    /** Overrides {@code onInventoryTick} and calls super between two things of its own. */
+    public static class Passing extends Ticks {
+        public void onInventoryTick(ItemStack stack, Level level, Player player, int slot, int selected) {
+            seen.add("before " + slot);
+            InventoryTicks1201.superOnInventoryTick(this, stack, level, player, slot, selected);
+            seen.add("after");
+        }
+    }
+
+    /** Overrides {@code onInventoryTick} without super. */
+    public static class Silent extends Ticks {
+        public void onInventoryTick(ItemStack stack, Level level, Player player, int slot, int selected) {
+            seen.add("own " + slot + " " + selected);
+        }
     }
 
     public static class WornOnly extends Item {
@@ -75,11 +89,38 @@ class ForgeItemMethods1201Test {
         }
     }
 
+    private static Item ticks, passing, silent, worn;
+
+    private static org.kylebeep.legacyconnector.util.OpenItemRegistry items;
+    private static java.util.function.Predicate<Class<?>> hosted;
+
+    /** The other tests of this JVM share the registry. */
+    @org.junit.jupiter.api.AfterAll
+    static void restore() throws Exception {
+        ShareTags1201.hosted = hosted;
+        items.restore();
+    }
+
+    @BeforeAll
+    static void boot() throws Exception {
+        GameForTests.boot();
+        GameForTests.living();
+        items = org.kylebeep.legacyconnector.util.OpenItemRegistry.open();
+        hosted = ShareTags1201.hosted;
+        MigrateContext.remember(net.minecraft.core.HolderLookup.Provider.create(java.util.stream.Stream.of(BuiltInRegistries.ITEM.asLookup(),
+                BuiltInRegistries.DATA_COMPONENT_TYPE.asLookup())));
+        ShareTags1201.hosted = c -> c.getEnclosingClass() == ForgeItemMethods1201Test.class;
+        both = new BothTicks();
+        ticks = new Ticks();
+        passing = new Passing();
+        silent = new Silent();
+        worn = new WornOnly();
+    }
+
     /** Forge's armour tick: once a tick for a worn piece, also of a class with an inventoryTick of its own, and not for a carried one. */
     @Test
     void wornPiecesGetTheirArmourTick() throws ReflectiveOperationException {
         GameForTests.living();
-        BothTicks.armorTicks = 0; // another test asks for it too
         var player = org.kylebeep.legacyconnector.AServerPlayer.source(org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of()));
         player.getInventory().setItem(4, new ItemStack(worn));
         player.getInventory().setItem(40, new ItemStack(worn));
@@ -105,22 +146,47 @@ class ForgeItemMethods1201Test {
     void anItemThatTicksBothWaysHasItsSlotTick() {
         InventoryTicks1201.onInventoryTick(both, new ItemStack(both), null, null, 40, 0);
         assertEquals(40, BothTicks.slot);
-        InventoryTicks1201.onInventoryTick(net.minecraft.world.item.Items.STICK, ItemStack.EMPTY, null, null, 1, 0);
-        assertEquals(40, BothTicks.slot);
     }
 
-    /** A mod ticks what it found in a slot of its own (a jetpack in a Curios slot). */
+    private static net.minecraft.world.entity.player.Inventory inventory() throws ReflectiveOperationException {
+        Ticks.seen.clear();
+        var inventory = org.kylebeep.legacyconnector.AServerPlayer.source(org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of())).getInventory();
+        inventory.selected = 2;
+        return inventory;
+    }
+
+    /** Forge's Inventory.tick only asked onInventoryTick, whose default ticks the stack: without super there is no inventoryTick and no onArmorTick. */
     @Test
-    void anArmorTickAModAsksForRunsTheItemsOwn() {
-        ItemStack stack = new ItemStack(both);
-        InventoryTicks1201.onArmorTick(stack, null, null);
-        org.junit.jupiter.api.Assertions.assertSame(stack, BothTicks.worn);
-        ItemStack other = new ItemStack(both);
-        InventoryTicks1201.onArmorTick(both, other, null, null);
-        org.junit.jupiter.api.Assertions.assertSame(other, BothTicks.worn);
-        InventoryTicks1201.onArmorTick(new ItemStack(net.minecraft.world.item.Items.IRON_HELMET), null, null);
-        InventoryTicks1201.superOnArmorTick(both, stack, null, null); // super.onArmorTick
-        org.junit.jupiter.api.Assertions.assertSame(other, BothTicks.worn);
+    void anOverrideWithoutSuperIsTheWholeTick() throws ReflectiveOperationException {
+        var inventory = inventory();
+        ItemStack stack = new ItemStack(silent);
+        inventory.armor.set(2, stack);
+        assertTrue(InventoryTicks1201.ownTick(inventory, stack, null, 38));
+        assertEquals(java.util.List.of("own 38 2"), Ticks.seen);
+    }
+
+    @Test
+    void superTicksTheStackWhereItIsCalled() throws ReflectiveOperationException {
+        var inventory = inventory();
+        ItemStack stack = new ItemStack(passing);
+        inventory.armor.set(2, stack);
+        assertTrue(InventoryTicks1201.ownTick(inventory, stack, null, 38));
+        // 1.21.1's number: a translated class turns it back at the start of its method (core.CompartmentSlots)
+        assertEquals(java.util.List.of("before 38", "38", "after"), Ticks.seen);
+        Ticks.seen.clear();
+        assertTrue(InventoryTicks1201.ownTick(inventory, stack, null, 40));
+        assertEquals(java.util.List.of("before 40", "40", "after"), Ticks.seen);
+    }
+
+    @Test
+    void anItemWithoutAnOverrideIsLeftToTheGame() throws ReflectiveOperationException {
+        var inventory = inventory();
+        assertFalse(InventoryTicks1201.ownTick(inventory, new ItemStack(ticks), null, 5));
+        assertFalse(InventoryTicks1201.ownTick(inventory, new ItemStack(net.minecraft.world.item.Items.STICK), null, 5));
+        assertEquals(java.util.List.of(), Ticks.seen);
+        // a mod's own call of the method on such an item is Forge's default
+        InventoryTicks1201.onInventoryTick(ticks, new ItemStack(ticks), null, inventory.player, 37, 0);
+        assertEquals(java.util.List.of("37"), Ticks.seen);
     }
 
     @Test

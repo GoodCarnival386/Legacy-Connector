@@ -212,7 +212,7 @@ public final class TextJson1201 {
     private static final java.util.Set<String> TAGS = java.util.Set.of("minecraft:custom_data", "minecraft:entity_data", "minecraft:bucket_entity_data", "minecraft:block_entity_data");
 
     /** {@code value} as JSON with its tags as text: JSON has one kind of number, and a tag read from it comes back with other ones. Null when it cannot be written. */
-    private static <T> JsonElement json(com.mojang.serialization.Codec<T> codec, T value, HolderLookup.Provider provider) {
+    public static <T> JsonElement json(com.mojang.serialization.Codec<T> codec, T value, HolderLookup.Provider provider) {
         JsonElement json = codec.encodeStart(provider.createSerializationContext(JsonOps.INSTANCE), value).result().orElse(null);
         if (json != null) codec.encodeStart(provider.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), value).result().ifPresent(tag -> tagsAsText(json, tag));
         return json;

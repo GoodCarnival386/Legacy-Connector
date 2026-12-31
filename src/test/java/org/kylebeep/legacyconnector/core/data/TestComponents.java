@@ -43,6 +43,20 @@ public final class TestComponents {
         bind(CompatComponents.FORGE_CAPS_1122, FORGE_CAPS_1122_STAND_IN);
     }
 
+    /** Registers {@link CompatComponents#FORGE_CAPS} under its name too, for code that asks a type for it. */
+    public static synchronized void registerForgeCaps() {
+        register(CompatComponents.FORGE_CAPS, FORGE_CAPS_STAND_IN);
+    }
+
+    /** Registers the component unless it is; {@code type} stands in when nothing bound it yet. */
+    public static synchronized void register(DeferredHolder<DataComponentType<?>, ?> holder, DataComponentType<?> type) {
+        var types = (net.minecraft.core.MappedRegistry<DataComponentType<?>>) net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE;
+        if (types.containsKey(holder.getId())) return;
+        types.unfreeze();
+        net.minecraft.core.Registry.register(types, holder.getId(), holder.isBound() ? (DataComponentType<?>) holder.value() : type);
+        types.freeze();
+    }
+
     /** Registers {@link CompatComponents#TRADE_RULE} unless it is: trades are saved with it. */
     public static synchronized void bindTradeRule() {
         register("trade_rule", CompatComponents.TRADE_RULE);

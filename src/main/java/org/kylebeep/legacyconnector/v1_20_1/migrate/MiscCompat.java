@@ -813,9 +813,7 @@ public final class MiscCompat {
 
     /**
      * Forge's NBT ingredient ({@code {"type": "forge:nbt", "item": id, "nbt": {..} or "{snbt}"}}, partial: {@code "items": [..]}). The partial one is
-     * {@link PartialNbtIngredient1201}, Forge's own test. The strict one becomes a NeoForge data component ingredient: the item's stack with that NBT set the
-     * way a hosted mod sets it ({@link ItemStackNbt#setTag}), matched by the components that NBT sets. APPROXIMATION: not strictly (a strict data component match also compares the components {@code setTag} removes,
-     * which a stack the mod made carries as removals and the ingredient's stack does not, so it never matched), and custom data is compared as a whole.
+     * {@link PartialNbtIngredient1201}, the strict one {@link StrictNbtIngredient1201}, each with Forge's own test.
      * Null when the JSON is no NBT ingredient.
      */
     public static Ingredient legacyNbtIngredient(JsonElement json) {
@@ -830,14 +828,14 @@ public final class MiscCompat {
             items.add(nbtIngredientItem(names));
         }
         if (items.isEmpty()) throw new com.google.gson.JsonSyntaxException("An NBT ingredient needs an item");
-        CompoundTag tag = o.has("nbt") ? legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.getNBT(o.get("nbt")) : new CompoundTag();
-        if (!strict) return new PartialNbtIngredient1201(new java.util.LinkedHashSet<>(items), o.has("nbt") ? tag : null).toVanilla();
+        CompoundTag tag = o.has("nbt") ? legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.getNBT(o.get("nbt")) : null;
+        if (!strict) return new PartialNbtIngredient1201(new java.util.LinkedHashSet<>(items), tag).toVanilla();
+        int count = net.minecraft.util.GsonHelper.getAsInt(o, "count", 1);
         List<Ingredient> parts = new ArrayList<>();
         for (Item item : items) {
-            ItemStack stack = new ItemStack(item);
-            ItemStackNbt.setTag(stack, tag.copy());
-            var components = net.minecraft.core.component.PatchedDataComponentMap.fromPatch(net.minecraft.core.component.DataComponentMap.EMPTY, stack.getComponentsPatch());
-            parts.add(net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponentPredicate.allOf(components), item));
+            ItemStack stack = new ItemStack(item, count);
+            if (tag != null) ItemStackNbt.setTag(stack, tag.copy());
+            parts.add(new StrictNbtIngredient1201(stack).toVanilla());
         }
         return parts.size() == 1 ? parts.get(0) : net.neoforged.neoforge.common.crafting.CompoundIngredient.of(parts.toArray(Ingredient[]::new));
     }

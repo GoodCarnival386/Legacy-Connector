@@ -240,7 +240,8 @@ public final class SameGridRecipes {
 
         private static EqualGrids.Cell cell(Ingredient ingredient) {
             if (ingredient.hasNoItems()) return EqualGrids.Cell.EMPTY;
-            boolean strict = ingredient.getCustomIngredient() instanceof DataComponentIngredient d && d.isStrict();
+            boolean strict = ingredient.getCustomIngredient() instanceof DataComponentIngredient d && d.isStrict()
+                    || ingredient.getCustomIngredient() instanceof org.kylebeep.legacyconnector.v1_20_1.migrate.StrictNbtIngredient1201;
             List<EqualGrids.Key> keys = new ArrayList<>();
             for (ItemStack s : ingredient.getItems()) {
                 if (s.isEmpty()) continue;

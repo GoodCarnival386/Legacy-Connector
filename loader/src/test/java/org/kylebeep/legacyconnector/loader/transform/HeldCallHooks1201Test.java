@@ -34,6 +34,10 @@ class HeldCallHooks1201Test implements Opcodes {
 
     /** The mixin's hook after translation; {@code moved} below reads where its annotation went. */
     private ClassNode hook(String target, String selector, String annotation, String call, String handler) {
+        return hook(target, selector, annotation, "INVOKE", call, handler);
+    }
+
+    private ClassNode hook(String target, String selector, String annotation, String point, String call, String handler) {
         ClassNode n = new ClassNode();
         n.version = V17;
         n.access = ACC_PUBLIC;
@@ -55,9 +59,9 @@ class HeldCallHooks1201Test implements Opcodes {
         h.maxLocals = 1 + 2 * Type.getArgumentTypes(handler).length;
         h.maxStack = 2;
         AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
-        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", call));
+        at.values = new ArrayList<>(List.of("value", point, "target", call));
         AnnotationNode a = new AnnotationNode(annotation);
-        boolean list = annotation.equals(WRAP) || annotation.equals(VALUE);
+        boolean list = !annotation.equals(REDIRECT) && !annotation.equals(ARG) && !annotation.equals(ARGS);
         a.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of(selector)), "at", list ? new ArrayList<Object>(List.of(at)) : at));
         h.visibleAnnotations = new ArrayList<>(List.of(a));
         n.methods.add(h);
@@ -140,6 +144,74 @@ class HeldCallHooks1201Test implements Opcodes {
         String material = "Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;";
         MethodNode m = moved(hook("net/minecraft/world/entity/Mob", "doHurtTarget(Lnet/minecraft/world/entity/Entity;)Z", VALUE, old, "(" + material + ")" + material), VALUE, "Lnet/minecraft/world/item/ArmorItem;getMaterial()" + HOLDER);
         assertEquals("(" + HOLDER + ")" + HOLDER, m.desc);
+    }
+
+    private static final String ARGS = "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;", RECEIVER = "Lcom/llamalad7/mixinextras/injector/ModifyReceiver;",
+            HURT = "doHurtTarget(Lnet/minecraft/world/entity/Entity;)Z", MOB = "net/minecraft/world/entity/Mob";
+
+    @Test
+    void modifiedArgumentsAreTheObjectsAndGoBackIntoHolders() throws Exception {
+        String args = "(Lorg/spongepowered/asm/mixin/injection/invoke/arg/Args;)V";
+        MethodNode m = moved(hook(MOB, HURT, ARGS, VALUE_OLD, args), ARGS, VALUE_NEW);
+        assertEquals(args, m.desc);
+        assertEquals(List.of("get", "value", "of", "hook", "get", "get", "replaced", "set"), calls(m));
+    }
+
+    @Test
+    void aConditionIsAskedWithTheObject() throws Exception {
+        String entity = "Lnet/minecraft/world/entity/Entity;", event = "Lnet/minecraft/world/level/gameevent/GameEvent;";
+        for (String condition : List.of("Lcom/llamalad7/mixinextras/injector/WrapWithCondition;", "Lcom/llamalad7/mixinextras/injector/v2/WrapWithCondition;")) {
+            MethodNode m = moved(hook(MOB, HURT, condition, entity + "gameEvent(" + event + ")V", "(" + entity + event + ")Z"), condition, entity + "gameEvent(" + HOLDER + ")V");
+            assertEquals("(" + entity + HOLDER + ")Z", m.desc);
+            assertEquals(List.of("value", "hook"), calls(m));
+        }
+    }
+
+    @Test
+    void aModifiedReceiverIsStillTheReceiver() throws Exception {
+        MethodNode m = moved(hook(MOB, HURT, RECEIVER, VALUE_OLD, "(L" + LIVING + ";" + ATTRIBUTE + ")L" + LIVING + ";"), RECEIVER, VALUE_NEW);
+        assertEquals("(L" + LIVING + ";" + HOLDER + ")L" + LIVING + ";", m.desc);
+        assertEquals(List.of("value", "hook"), calls(m));
+    }
+
+    private static final String INSTANCE = "Lnet/minecraft/world/effect/MobEffectInstance;", NEW_OLD = "(" + EFFECT + "II)" + INSTANCE, NEW_NEW = "(" + HOLDER + "II)" + INSTANCE;
+
+    @Test
+    void anArgumentOfAConstructorIsTheObject() throws Exception {
+        MethodNode m = moved(hook("net/minecraft/world/entity/animal/Bee", HURT, ARG, INSTANCE + "<init>(" + EFFECT + "II)V", "(" + EFFECT + ")" + EFFECT), ARG,
+                INSTANCE + "<init>(" + HOLDER + "II)V");
+        assertEquals("(" + HOLDER + ")" + HOLDER, m.desc);
+    }
+
+    @Test
+    void aMadeObjectThatTakesAHolderNow() throws Exception {
+        String bee = "net/minecraft/world/entity/animal/Bee";
+        // the point as the constructor's descriptor, and as the class alone
+        for (String at : List.of(NEW_OLD, "net/minecraft/world/effect/MobEffectInstance", INSTANCE)) {
+            MethodNode redirect = moved(hook(bee, HURT, REDIRECT, "NEW", at, NEW_OLD), REDIRECT, NEW_NEW);
+            assertEquals(NEW_NEW, redirect.desc);
+            assertEquals(List.of("value", "hook"), calls(redirect));
+            MethodNode wrap = moved(hook(bee, HURT, WRAP, "NEW", at, "(" + EFFECT + "II" + OPERATION + ")" + INSTANCE), WRAP, NEW_NEW);
+            assertEquals("(" + HOLDER + "II" + OPERATION + ")" + INSTANCE, wrap.desc);
+            assertEquals(List.of("value", "valueOf", "valueOf", "operation", "hook"), calls(wrap));
+        }
+        // a hook of the made object alone keeps its handler
+        MethodNode value = moved(hook(bee, HURT, VALUE, "NEW", NEW_OLD, "(" + INSTANCE + ")" + INSTANCE), VALUE, NEW_NEW);
+        assertEquals("hook", value.name);
+    }
+
+    @Test
+    void aMadeObjectTheLayerHasAClassFor() throws Exception {
+        String instance = "Lnet/minecraft/world/item/enchantment/EnchantmentInstance;", mine = "Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment;";
+        MethodNode m = moved(hook(LIVING, "canBeAffected(" + INSTANCE + ")Z", REDIRECT, "NEW",
+                "(Lnet/minecraft/world/item/enchantment/Enchantment;I)" + instance, "(" + mine + "I)" + instance), REDIRECT, "(" + HOLDER + "I)" + instance);
+        assertEquals("(" + HOLDER + "I)" + instance, m.desc);
+    }
+
+    @Test
+    void aConstructorThatIsTheSameIsLeftAlone() throws Exception {
+        String copy = "(" + INSTANCE + ")" + INSTANCE;
+        assertEquals("hook", moved(hook(LIVING, "canBeAffected(" + INSTANCE + ")Z", REDIRECT, "NEW", copy, copy), REDIRECT, copy).name);
     }
 
     @Test
