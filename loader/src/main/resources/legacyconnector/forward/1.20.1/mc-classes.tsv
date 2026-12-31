@@ -315,8 +315,6 @@ net/minecraft/client/particle/DripParticle$SporeBlossomFallProvider	org/kylebeep
 net/minecraft/client/particle/DripParticle$ObsidianTearHangProvider	org/kylebeep/legacyconnector/v1_20_1/client/DripProviders1201$ObsidianTearHangProvider	hand
 net/minecraft/client/particle/DripParticle$ObsidianTearFallProvider	org/kylebeep/legacyconnector/v1_20_1/client/DripProviders1201$ObsidianTearFallProvider	hand
 net/minecraft/client/particle/DripParticle$ObsidianTearLandProvider	org/kylebeep/legacyconnector/v1_20_1/client/DripProviders1201$ObsidianTearLandProvider	hand
-# renamed in 1.20.5
-net/minecraft/world/level/gameevent/GameEventListener$Holder	net/minecraft/world/level/gameevent/GameEventListener$Provider
 # Numbered (anonymous) classes, which mixins name: the compiler counts them per class, so one more or less in 1.21.1 moves every number behind it and a
 # mixin landed on another class. Matched by the code inside; "$gone": the old class has no counterpart and its number belongs to another one now.
 com/mojang/realmsclient/RealmsMainScreen$1	com/mojang/realmsclient/RealmsMainScreen$1$gone

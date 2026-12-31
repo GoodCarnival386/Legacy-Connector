@@ -402,7 +402,8 @@ public final class ClientCompat {
 
         @Override
         public void popPose() {
-            if (below.isEmpty()) return;
+            if (depth <= 0) return;
+            depth--;
             super.popPose();
             target.popMatrix();
             mark();
