@@ -119,7 +119,7 @@ public class InitNoiseGensEvent<T extends InitNoiseGensEvent.Context> extends le
 
         @Override
         public void mcc$fromArray(legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGenerator[] a) {
-            getLPerlin1(octaves(a, 0, getLPerlin1()));
+            setLPerlin1(octaves(a, 0, getLPerlin1()));
             getLPerlin2(octaves(a, 1, getLPerlin2()));
             getPerlin(octaves(a, 2, getPerlin()));
             if (a.length > 3 && a[3] instanceof legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorPerlin p) height = p;
@@ -172,7 +172,7 @@ public class InitNoiseGensEvent<T extends InitNoiseGensEvent.Context> extends le
 
         @Override
         public void mcc$fromArray(legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGenerator[] a) {
-            getLPerlin1(octaves(a, 0, getLPerlin1()));
+            setLPerlin1(octaves(a, 0, getLPerlin1()));
             getLPerlin2(octaves(a, 1, getLPerlin2()));
             getPerlin(octaves(a, 2, getPerlin()));
             perlin2 = octaves(a, 3, perlin2);
