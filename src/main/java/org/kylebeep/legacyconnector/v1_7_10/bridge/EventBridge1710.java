@@ -71,6 +71,14 @@ public final class EventBridge1710 {
     /** Players whose data file NeoForge reported loading since they last logged in. */
     private static final java.util.Set<String> LOADED_FROM_FILE = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** Forge 1.7.10 posted it for every player who came, also one without a file yet ({@code SaveHandler.readPlayerData}): mods set up new players there. */
+    public static void loadFromFile(net.minecraft.world.entity.player.Player player, java.io.File directory, String uuid) {
+        LOADED_FROM_FILE.add(uuid);
+        if (wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerEvent.LoadFromFile.class)) {
+            forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerEvent.LoadFromFile(player(player), directory, uuid));
+        }
+    }
+
     /**
      * 1.7.10's ItemBow.onPlayerStoppedUsing posted ArrowLooseEvent before it looked for arrows, so handlers fire with mod ammo only
      * (Thaumcraft's elemental arrows); the modern ArrowLooseEvent fires only when the bow has vanilla ammo. Called from
@@ -243,11 +251,7 @@ public final class EventBridge1710 {
 
         // ---- Forge bus: player data files (Thaumcraft keeps research in <uuid>.thaum next to the player's .dat)
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.LoadFromFile e) -> {
-            LOADED_FROM_FILE.add(e.getPlayerUUID());
-            if (wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerEvent.LoadFromFile.class)) {
-                forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerEvent.LoadFromFile(player(e.getEntity()),
-                        e.getPlayerDirectory(), e.getPlayerUUID()));
-            }
+            loadFromFile(e.getEntity(), e.getPlayerDirectory(), e.getPlayerUUID());
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.SaveToFile e) -> {
             if (wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerEvent.SaveToFile.class)) {

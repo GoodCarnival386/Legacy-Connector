@@ -943,16 +943,48 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         return super.canDrownInFluidType(type);
     }
 
+    /** Set while the loot of a death is dropped, and who killed the mob: its experience waits for the end of the dying. */
+    private boolean droppingLoot;
+    private net.minecraft.world.entity.Entity killedBy;
+
+    @Override
+    protected void dropAllDeathLoot(ServerLevel level, DamageSource source) {
+        droppingLoot = legacy != null;
+        try {
+            super.dropAllDeathLoot(level, source);
+        } finally {
+            droppingLoot = false;
+        }
+    }
+
+    @Override
+    public void dropExperience(net.minecraft.world.entity.Entity killer) {
+        if (droppingLoot) killedBy = killer;
+        else super.dropExperience(killer);
+    }
+
+    /**
+     * 1.7.10's {@code onDeathUpdate}: the experience comes in the twentieth tick, just before the body goes, not with the hit that kills. A mob whose own
+     * {@code onDeathUpdate} does not call the game's gives none.
+     */
+    private void gameTickDeath() {
+        if (legacy != null && deathTime == 19 && !isRemoved() && !level().isClientSide()) {
+            super.dropExperience(killedBy);
+            killedBy = null;
+        }
+        super.tickDeath();
+    }
+
     @Override
     protected void tickDeath() {
         EntityLivingBase l = living();
         if (l != null && (LegacyHosts.overrides(legacy.getClass(), "onDeathUpdate") || legacy.mcc$answers("onDeathUpdate"))) l.mcc$onDeathUpdate();
-        else super.tickDeath();
+        else gameTickDeath();
     }
 
     @Override
     public void mcc$superTickDeath() {
-        super.tickDeath();
+        gameTickDeath();
     }
 
     /** Set while the mob's own {@code addPotionEffect} runs: what reaches the game from there is no longer asked about. */

@@ -155,6 +155,21 @@ public final class Enchantments1710 {
         return false;
     }
 
+    /** The level a mod's enchantment gets at a table of that power on the item, asked now; 0 for none, {@code LiveEnchantments.NOT_ASKED} when it is no 1.7.10 mod's. */
+    public static int tableLevel(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> holder, int power, net.minecraft.world.item.ItemStack stack,
+            boolean book) {
+        var key = holder.unwrapKey().orElse(null);
+        int id = key == null ? -1 : legacyId(key.location());
+        Enchantment e = id < 0 || id >= Enchantment.enchantmentsList.length ? null : Enchantment.enchantmentsList[id];
+        if (e == null || vanilla(e)) return org.kylebeep.legacyconnector.core.LiveEnchantments.NOT_ASKED;
+        try {
+            if (!e.canApplyAtEnchantingTable(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack)) && !(book && e.isAllowedOnBooks())) return 0;
+            return org.kylebeep.legacyconnector.core.LiveEnchantments.level(power, e.getMinLevel(), e.getMaxLevel(), e::getMinEnchantability, e::getMaxEnchantability);
+        } catch (RuntimeException | LinkageError ex) {
+            return org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("getMinEnchantability", e, ex, org.kylebeep.legacyconnector.core.LiveEnchantments.NOT_ASKED);
+        }
+    }
+
     public static void contribute(Map<String, Supplier<byte[]>> out) {
         name(true);
         Map<String, Set<String>> tags = new TreeMap<>();

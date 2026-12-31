@@ -592,12 +592,17 @@ public class ForgeEventFactory {
     /** The spawn finalization of a mob a spawner made: true when a mod took over. */
     public static boolean doSpecialSpawn(legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving entity, World world, float x, float y, float z,
             legacyconnector.v1_12_2.net.minecraft.tileentity.MobSpawnerBaseLogic spawner) {
+        return mcc$specialSpawn(entity, world, x, y, z, spawner != null ? net.minecraft.world.entity.MobSpawnType.SPAWNER : net.minecraft.world.entity.MobSpawnType.NATURAL);
+    }
+
+    /** The same with what 1.21.1 asks besides, why the mob spawns: a mod of today that refuses natural spawns lets the mob of an egg be. */
+    public static boolean mcc$specialSpawn(legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving entity, World world, float x, float y, float z,
+            net.minecraft.world.entity.MobSpawnType why) {
         var mob = mcc$mob(entity);
         var level = world == null ? null : world.mcc$access();
         if (mob == null || !(level instanceof net.minecraft.world.level.ServerLevelAccessor accessor)) return false;
         var event = new net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent(mob, accessor, x, y, z,
-                mcc$difficulty(accessor, mob.blockPosition()),
-                spawner != null ? net.minecraft.world.entity.MobSpawnType.SPAWNER : net.minecraft.world.entity.MobSpawnType.NATURAL, null, null);
+                mcc$difficulty(accessor, mob.blockPosition()), why, null, null);
         return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled();
     }
 

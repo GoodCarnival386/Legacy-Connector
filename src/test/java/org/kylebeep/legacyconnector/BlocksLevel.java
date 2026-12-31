@@ -306,10 +306,15 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         return net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS;
     }
 
+    /** The names of the sounds played at a place; null: not kept. */
+    public java.util.List<String> heard;
+
     /** Nobody hears it: there is no server to send it. */
     @Override
     public void playSeededSound(net.minecraft.world.entity.player.Player except, double x, double y, double z, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
-            net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {}
+            net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {
+        if (heard != null) heard.add(sound.value().getLocation().toString());
+    }
 
     @Override
     public void playSeededSound(net.minecraft.world.entity.player.Player except, net.minecraft.world.entity.Entity at, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
@@ -448,7 +453,9 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
     @Override
     public void playSound(net.minecraft.world.entity.player.Player except, double x, double y, double z, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
-            net.minecraft.sounds.SoundSource source, float volume, float pitch) {}
+            net.minecraft.sounds.SoundSource source, float volume, float pitch) {
+        if (heard != null) heard.add(sound.value().getLocation().toString());
+    }
 
     /** Whether {@link #setBlock} writes, and asks the old and the new block in the order {@code LevelChunk.setBlockState} does; the only block entities are {@link #tiles} then. */
     public boolean writes;

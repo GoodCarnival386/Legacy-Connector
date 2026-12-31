@@ -87,6 +87,25 @@ public final class StatesBridge1122 {
     /** Counts {@link #forgetLegacy} calls. */
     private static final java.util.concurrent.atomic.AtomicInteger LEGACY_CHANGES = new java.util.concurrent.atomic.AtomicInteger();
 
+    /**
+     * What stops {@code World.getTopSolidOrLiquidBlock}: a material that blocks movement, of a block that says it is neither leaves nor foliage there. A
+     * block no 1.12.2 mod made answers by its modern kind.
+     */
+    public static boolean isGround(legacyconnector.v1_12_2.net.minecraft.world.World world, BlockState state, net.minecraft.core.BlockPos p, int shift) {
+        if (state.getBlock() instanceof Legacy1122Block) {
+            IBlockState legacy = toLegacy(state);
+            try {
+                if (!legacy.getMaterial().blocksMovement()) return false;
+                var pos = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(p.getX(), p.getY() - shift, p.getZ());
+                return !legacy.getBlock().isLeaves(legacy, world, pos) && !legacy.getBlock().isFoliage(world, pos);
+            } catch (RuntimeException | LinkageError e) {
+                org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("getTopSolidOrLiquidBlock", legacy.getBlock(), e, null);
+            }
+        }
+        return org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(state)
+                && !org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.leaves(state);
+    }
+
     public static IBlockState toLegacy(BlockState state) {
         state = org.kylebeep.legacyconnector.api.internal.BlockReadAs.as1122(state); // an addon's read-as pairing (LegacyBlocks.readAs)
         // a vanilla block a mod replaced in the registry (VanillaSwap1122): the mod's block's state of the same metadata

@@ -1308,7 +1308,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) {
             org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.overwritten(region.getLevel(), p);
-            net.minecraft.world.level.block.Block before = region.getBlockState(p).getBlock();
+            BlockState beforeState = region.getBlockState(p);
+            net.minecraft.world.level.block.Block before = beforeState.getBlock();
             boolean placed = region.setBlock(p, modernState, flags & ~1);
             if (placed && rock != null && shifted()) WALLS.get().ask(p, new PlacedDeep(rock, modernState));
             if (placed) {
@@ -1316,6 +1317,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 // 1.12's liquids scheduled their first flow tick in onBlockAdded, which a generation region does not run
                 legacyconnector.v1_7_10.net.minecraft.world.World.mcc$tickGeneratedFluid(region, p, modernState);
                 ensureGeneratedBlockEntity(region, p, modernState);
+                if (org.kylebeep.legacyconnector.core.PlacedSpawner.made(beforeState, modernState)) org.kylebeep.legacyconnector.core.PlacedSpawner.pig(region.getChunk(p), p);
                 // 1.12's Chunk.setBlockState ran onBlockAdded when the block changed, in population too
                 if (before != modernState.getBlock()) {
                     org.kylebeep.legacyconnector.core.worldgen.LegacyRailShapes.connect(region, p, modernState);
@@ -1327,9 +1329,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return placed;
         }
         if (org.kylebeep.legacyconnector.core.PlacementBudget.refuses(acc(), p)) return false;
+        // what stood there, read only for a recorded placement and a spawner
+        BlockState stood = acc() instanceof ServerLevel recording && recording.captureBlockSnapshots || modernState.is(net.minecraft.world.level.block.Blocks.SPAWNER) ? acc().getBlockState(p) : null;
         org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(state);
         try {
             boolean placed = mcc$writeLevel(p, modernState, flags);
+            if (placed && stood != null) {
+                org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.addedWhileRecorded(acc(), p, stood);
+                if (org.kylebeep.legacyconnector.core.PlacedSpawner.made(stood, modernState)) org.kylebeep.legacyconnector.core.PlacedSpawner.pig(acc(), p);
+            }
             mcc$lookForWood(p, state, modernState);
             return placed;
         } finally {
@@ -1871,12 +1879,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // 1.12 loaded (or generated) the chunk it asked: a teleporter placing a player in another dimension reads the surface of a chunk nobody has loaded yet
         if (REGIONS.get() == 0 && acc() instanceof ServerLevel sl && sl.getServer().isSameThread()
                 && org.kylebeep.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, pos.getX() >> 4, pos.getZ() >> 4)) sl.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
-        // 1.12 went down to the first block that blocks movement and is no leaves: through water and lava, so under the sea the answer is
+        // 1.12 went down to the first block whose material blocks movement and that is neither leaves nor foliage: through water and lava, so under the sea the answer is
         // the water just above the floor (mods test that for liquid to keep structures off the sea, Techguns among them)
         int x = pos.getX(), z = pos.getZ();
-        int y = mcc$walkDown(x, z, surfaceModern(x, z, Heightmap.Types.OCEAN_FLOOR),
-                (land, below, p) -> org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(below)
-                        && !org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.leaves(below));
+        int y = mcc$walkDown(x, z, surfaceModern(x, z, Heightmap.Types.WORLD_SURFACE), (land, below, p) -> StatesBridge1122.isGround(this, below, p, mcc$shift()));
         return new BlockPos(x, mcc$topOrNone(y), z);
     }
 

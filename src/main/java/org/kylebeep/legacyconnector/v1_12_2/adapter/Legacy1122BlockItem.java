@@ -81,13 +81,22 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
     protected boolean placeBlock(net.minecraft.world.item.context.BlockPlaceContext context, net.minecraft.world.level.block.state.BlockState state) {
         var legacyState = LEGACY_STATE.get();
         LEGACY_STATE.remove();
-        if (legacyState == null) return super.placeBlock(context, state);
+        if (legacyState == null) return placed(context, state);
         Legacy1122BlockEntity.mcc$placing(legacyState);
         try {
-            return super.placeBlock(context, state);
+            return placed(context, state);
         } finally {
             Legacy1122BlockEntity.mcc$placing(null);
         }
+    }
+
+    private boolean placed(net.minecraft.world.item.context.BlockPlaceContext context, net.minecraft.world.level.block.state.BlockState state) {
+        var level = context.getLevel();
+        var pos = context.getClickedPos().immutable();
+        var before = level.getBlockState(pos);
+        if (!super.placeBlock(context, state)) return false;
+        Legacy1122BlockCore.addedWhileRecorded(level, pos, before);
+        return true;
     }
 
     /**

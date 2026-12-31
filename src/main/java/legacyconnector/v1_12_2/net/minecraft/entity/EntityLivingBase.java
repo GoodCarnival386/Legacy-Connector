@@ -2420,4 +2420,22 @@ public abstract class EntityLivingBase extends Entity {
         if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.LIVING_USE_LEFT.set(m, v);
         else e.mcc$local_activeItemStackUseCount = v;
     }
+
+    /** After a fall of more than three blocks the block landed on throws up dust, its own ({@code addLandingEffects}) or the game's; then the fall is dealt with. */
+    @Override
+    protected void updateFallState(double y, boolean onGroundIn, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        if (!isInWater()) handleWaterMovement();
+        float fallen = mcc$get$fallDistance(this);
+        if (onGroundIn && fallen > 3.0F && state != null && mcc$world() instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldServer world && !world.isRemote) {
+            float over = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.ceil(fallen - 3.0F);
+            if (!state.getBlock().isAir(state, world, pos)) {
+                int count = (int) (150.0D * Math.min((double) (0.2F + over / 15.0F), 2.5D));
+                if (!state.getBlock().addLandingEffects(state, world, pos, state, this, count)) {
+                    world.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.BLOCK_DUST, mcc$x(), mcc$y(), mcc$z(), count, 0.0D, 0.0D, 0.0D, 0.15000000596046448D,
+                            legacyconnector.v1_12_2.net.minecraft.block.Block.getStateId(state));
+                }
+            }
+        }
+        super.updateFallState(y, onGroundIn, state, pos);
+    }
 }

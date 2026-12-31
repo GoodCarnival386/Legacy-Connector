@@ -208,7 +208,8 @@ public class EntityArrow extends Entity implements IProjectile {
         }
         if (arrowShake > 0) --arrowShake;
         if (inGround) {
-            if (org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.legacyBlock(state) == inTile && !level.noCollision(self.getBoundingBox().inflate(0.05D))) {
+            var now = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(state);
+            if (now.getBlock() == inTile && now.getBlock().getMetaFromState(now) == inData || !level.noCollision(self.getBoundingBox().inflate(0.05D))) {
                 ++ticksInGround;
                 if (ticksInGround >= 1200) setDead();
             } else {
@@ -334,7 +335,9 @@ public class EntityArrow extends Entity implements IProjectile {
         yTile = pos.getY();
         zTile = pos.getZ();
         var state = self.level().getBlockState(pos.mcc$modern());
-        inTile = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.legacyBlock(state);
+        var struck = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(state);
+        inTile = struck.getBlock();
+        inData = inTile.getMetaFromState(struck);
         var hitVec = result.hitVec;
         mcc$set$motionX(this, hitVec.x - mcc$x());
         mcc$set$motionY(this, hitVec.y - mcc$y());
@@ -350,6 +353,7 @@ public class EntityArrow extends Entity implements IProjectile {
         inGround = true;
         arrowShake = 7;
         setIsCritical(false);
+        if (struck.getMaterial() != legacyconnector.v1_12_2.net.minecraft.block.material.Material.AIR) inTile.onEntityCollision(mcc$world(), pos, struck, this);
     }
 
     /** Extra effects on the living entity hit (tipped arrows' potions). */

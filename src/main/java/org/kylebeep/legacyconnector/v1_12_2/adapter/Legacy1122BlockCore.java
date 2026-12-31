@@ -282,9 +282,11 @@ public final class Legacy1122BlockCore {
         this.mirrorsState = overrides(legacy, "withMirror", IBlockState.class, legacyconnector.v1_12_2.net.minecraft.util.Mirror.class);
         this.landingEffects = overrides(legacy, "addLandingEffects", S, legacyconnector.v1_12_2.net.minecraft.world.WorldServer.class, P, S, EntityLivingBase.class, int.class);
         this.runningEffects = overrides(legacy, "addRunningEffects", S, W, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
-        this.neighborChange = overrides(legacy, "onNeighborChange", A, P, P);
+        // (a mod's comparator inherits the game's)
+        boolean comparator = legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockRedstoneComparator;
+        this.neighborChange = comparator || overrides(legacy, "onNeighborChange", A, P, P);
         this.observes = overrides(legacy, "observedNeighborChange", S, W, P, Block.class, P);
-        this.weakChanges = overrides(legacy, "getWeakChanges", A, P);
+        this.weakChanges = comparator || overrides(legacy, "getWeakChanges", A, P);
         this.beaconColor = overrides(legacy, "getBeaconColorMultiplier", S, W, P, P);
         this.selectedBox = overrides(legacy, "getSelectedBoundingBox", S, W, P);
         this.beaconBase = overrides(legacy, "isBeaconBase", legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class, P, P);
@@ -707,6 +709,19 @@ public final class Legacy1122BlockCore {
         }
     }
 
+    /** The hardness a piston asks for, at the block's place as 1.12.2's {@code canPush} did (-1: it does not move); {@code modern} for a block that has one for all. */
+    public static float pistonHardness(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos, float modern) {
+        if (!(state.getBlock() instanceof Legacy1122Block host) || !(getter instanceof Level level)) return modern;
+        Legacy1122BlockCore core = host.mcc$core();
+        if (core == null || !core.positionHardness) return modern;
+        try {
+            return core.legacy.getBlockHardness(state(state), world(level), pos(pos));
+        } catch (RuntimeException | LinkageError e) {
+            core.failure("getBlockHardness", e);
+            return modern;
+        }
+    }
+
     /** 1.12's beam colour (red, green, blue from 0 to 1) as the opaque ARGB colour 1.21 mixes. */
     public static int mcc$argb(float[] rgb) {
         int r = Math.round(Math.max(0F, Math.min(1F, rgb[0])) * 255F);
@@ -860,10 +875,39 @@ public final class Legacy1122BlockCore {
 
     // ------------------------------------------------------------------ lifecycle in the world
 
+    /** A block whose {@code onBlockAdded} ran while its placement was only recorded, and the time that was: the replayed {@code onPlace} skips it once. */
+    private record AddedNow(net.minecraft.resources.ResourceKey<Level> dimension, BlockPos pos, Legacy1122BlockCore core, long time) {}
+
+    private static final java.util.Set<AddedNow> ADDED_NOW = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * Forge's {@code Chunk.setBlockState} told a block with a tile entity at once that it was added, also while the placement by an item was recorded
+     * ({@code captureBlockSnapshots}) to be allowed or taken back; only the others heard it afterwards. {@code onBlockPlacedBy} and the code after the
+     * write rely on it. Called after a write; {@code before} is what stood there.
+     */
+    public static void addedWhileRecorded(net.minecraft.world.level.LevelAccessor access, BlockPos pos, BlockState before) {
+        if (!(access instanceof ServerLevel level) || !level.captureBlockSnapshots) return;
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof Legacy1122Block host) || before.is(state.getBlock())) return;
+        Legacy1122BlockCore core = host.mcc$core();
+        if (core == null || !core.added) return;
+        var legacyState = state(state);
+        try {
+            if (!core.legacy.hasTileEntity(legacyState)) return;
+            long now = level.getGameTime();
+            ADDED_NOW.removeIf(a -> a.time != now); // placements that were taken back
+            ADDED_NOW.add(new AddedNow(level.dimension(), pos.immutable(), core, now));
+            core.legacy.onBlockAdded(world(level), pos(pos), legacyState);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("onPlace", core.legacy, e, null);
+            core.failure("onBlockAdded", e);
+        }
+    }
+
     @HostOverride
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moving) {
         host.mcc$super$onPlace(state, level, pos, oldState, moving);
-        if (!added || oldState.is(block)) return;
+        if (!added || oldState.is(block) || !ADDED_NOW.isEmpty() && ADDED_NOW.remove(new AddedNow(level.dimension(), pos.immutable(), this, level.getGameTime()))) return;
         try {
             legacy.onBlockAdded(world(level), pos(pos), state(state));
         } catch (RuntimeException | LinkageError e) {
@@ -933,6 +977,11 @@ public final class Legacy1122BlockCore {
         host.mcc$super$neighborChanged(state, level, pos, neighborBlock, from, moving);
         // what a legacy tile offers per side can depend on its neighbours: let cached capabilities (Create, pipes) re-ask
         if (!level.isClientSide && state.hasBlockEntity()) level.invalidateCapabilities(pos);
+        // the changed tile entity stands behind a solid block: 1.12.2's updateComparatorOutputLevel called onNeighborChange there too, today's this
+        if (weakChanges && org.kylebeep.legacyconnector.core.NeighbourUpdates.throughABlock(pos, from)) {
+            onNeighborChange(state, level, pos, from);
+            return;
+        }
         if (!neighbor) return;
         try {
             handing(state, level, pos, s -> legacy.neighborChanged(s, world(level), pos(pos), StatesBridge1122.legacyBlock(neighborBlock.defaultBlockState()), pos(from)));
