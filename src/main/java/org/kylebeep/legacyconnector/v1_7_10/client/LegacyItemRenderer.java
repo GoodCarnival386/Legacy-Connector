@@ -66,6 +66,33 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     /**
+     * renderItemInFirstPerson, RenderPlayer and RenderBiped drew an item of several render passes once for each, in that pass' colour, its item renderer too
+     * (which is not told the pass). The colour of the first is set already. Each pass has a matrix of its own, also for a renderer that turns the hand's.
+     */
+    static void passes(ItemStack view, Runnable draw) {
+        PoseStack pose = RenderContext.pose();
+        Runnable body = () -> {
+            pose.pushPose();
+            try {
+                draw.run();
+            } finally {
+                pose.popPose();
+            }
+        };
+        body.run();
+        var item = view.getItem();
+        if (!item.requiresMultipleRenderPasses()) return;
+        int count = item.getRenderPasses(view.getItemDamage());
+        for (int pass = 1; pass < count; pass++) {
+            var textures = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+            if (textures != null) textures.getTextureManager().bindTexture(textures.getTextureManager().getResourceLocation(view.getItemSpriteNumber()));
+            int rgb = item.getColorFromItemStack(view, pass);
+            RenderContext.color((rgb >> 16 & 255) / 255.0F, (rgb >> 8 & 255) / 255.0F, (rgb & 255) / 255.0F, 1.0F);
+            body.run();
+        }
+    }
+
+    /**
      * Calls the renderer. In the hand it goes through Forge's {@code renderEquippedItem}, which gave it a matrix of its own above the hand's:
      * bows with a hold of their own pop that one first and turn the hand's.
      */
@@ -193,7 +220,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
                         inHand = true;
                     }
                     if (context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND) {
-                        inHand = FirstPersonPose.apply(pose);
+                        inHand = FirstPersonPose.apply(pose, view.getItem().shouldRotateAroundWhenRendering());
                         legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().entityRenderer.itemRenderer.mcc$setEquipped(FirstPersonPose.equipProgress());
                     }
                     data = new Object[] {renderBlocks, holder()};
@@ -213,7 +240,14 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
                 Object outerDrawing = DRAWING.get();
                 DRAWING.set(type == ItemRenderType.INVENTORY ? view.getItem() : outerDrawing);
                 try {
-                    draw(renderer, type, view, inHand, data);
+                    IItemRenderer drawn = renderer;
+                    ItemRenderType form = type;
+                    boolean forged = inHand;
+                    if (type == ItemRenderType.EQUIPPED_FIRST_PERSON || type == ItemRenderType.EQUIPPED && context != ItemDisplayContext.HEAD) {
+                        passes(view, () -> draw(drawn, form, view, forged, data));
+                    } else {
+                        draw(drawn, form, view, forged, data);
+                    }
                 } finally {
                     DRAWING.set(outerDrawing);
                 }

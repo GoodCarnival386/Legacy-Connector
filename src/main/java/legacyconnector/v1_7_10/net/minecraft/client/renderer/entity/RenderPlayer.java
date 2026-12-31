@@ -160,6 +160,13 @@ public class RenderPlayer extends RendererLivingEntity {
         }
     }
 
+    /** The bow is only ever raised here: a {@code RenderPlayerEvent.Pre} handler that aims a gun with it is not undone. */
+    static void mcc$hold(ModelBiped model, int heldPose, boolean bow, boolean sneak) {
+        model.heldItemRight = heldPose;
+        if (bow) model.aimedBow = true;
+        model.isSneak = sneak;
+    }
+
     /**
      * 1.7.10's {@code RenderPlayer.doRender} between its events: the main and armour models learn what the player holds (the arm is raised for
      * an item, further when blocking, both for a drawn bow) and whether it sneaks before they are posed, and the flags are cleared afterwards.
@@ -178,9 +185,7 @@ public class RenderPlayer extends RendererLivingEntity {
         ModelBiped[] models = {modelArmorChestplate, modelArmor, modelBipedMain};
         for (ModelBiped m : models) {
             if (m == null) continue;
-            m.heldItemRight = heldPose;
-            m.aimedBow = bow;
-            m.isSneak = sneak;
+            mcc$hold(m, heldPose, bow, sneak);
         }
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.color3(org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.PLAYER_COLOR, 1.0F, 1.0F, 1.0F);
         try {
