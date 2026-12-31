@@ -194,10 +194,26 @@ public final class EntityCompat {
         return 2;
     }
 
-    /** {@code ItemStack.hurt(int, RandomSource, ServerPlayer)}: damages the stack, true when it broke. */
+    /** {@code ItemStack.hurt(int, RandomSource, ServerPlayer)}: damages the stack (Unbreaking spares it, a negative amount mends it), true when it broke. */
     public static boolean stackHurt(ItemStack stack, int amount, RandomSource random, ServerPlayer player) {
-        if (!stack.isDamageableItem() || amount <= 0) return false;
+        ServerLevel level = player != null ? player.serverLevel() : null;
+        if (level == null) {
+            var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            if (server != null && server.isSameThread()) level = server.overworld();
+        }
+        ServerLevel at = level;
+        return stackHurt(stack, amount, player,
+                worn -> at == null ? worn : net.minecraft.world.item.enchantment.EnchantmentHelper.processDurabilityChange(at, stack, worn));
+    }
+
+    static boolean stackHurt(ItemStack stack, int amount, ServerPlayer player, java.util.function.IntUnaryOperator enchantments) {
+        if (!stack.isDamageableItem()) return false;
+        if (amount > 0) {
+            amount = enchantments.applyAsInt(amount);
+            if (amount <= 0) return false;
+        }
         int damage = stack.getDamageValue() + amount;
+        if (player != null && amount != 0) net.minecraft.advancements.CriteriaTriggers.ITEM_DURABILITY_CHANGED.trigger(player, stack, damage);
         stack.setDamageValue(damage);
         return damage >= stack.getMaxDamage();
     }

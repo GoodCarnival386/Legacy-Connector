@@ -104,11 +104,37 @@ public final class MiscCompat {
 
     /**
      * 1.20.1 {@code hurtAndBreak(int, LivingEntity, Consumer<LivingEntity> onBroken)}: 1.21.1 wants the server level and reports the broken item;
-     * the old callback receives the entity as before.
+     * the old callback receives the entity as before, while the entity still holds the broken stack. The item's own {@code damageItem} is told the entity,
+     * a player in creative mode wears nothing, and what is left of a broken stack is whole again.
      */
+    @SuppressWarnings("unchecked")
     public static <T extends LivingEntity> void hurtAndBreak(ItemStack stack, int amount, T entity, Consumer<T> onBroken) {
-        if (!(entity.level() instanceof ServerLevel level)) return;
-        stack.hurtAndBreak(amount, level, entity instanceof ServerPlayer sp ? sp : null, item -> onBroken.accept(entity));
+        if (!(entity.level() instanceof ServerLevel level) || entity instanceof Player p && p.getAbilities().instabuild) return;
+        Item item = stack.getItem();
+        // a mod's damageItem may call this itself, with the entity as in 1.20.1: no type is asked of what comes
+        int count = stack.getCount();
+        boolean[] broke = {false};
+        Consumer<Object> broken = ignored -> {
+            broke[0] |= stack.getCount() < count; // a mod's damageItem may tell of a break and keep the tool
+            boolean gone = stack.isEmpty();
+            if (gone) stack.setCount(1);
+            var stat = entity instanceof ServerPlayer ? net.minecraft.stats.Stats.ITEM_BROKEN.get(item) : null;
+            int before = stat == null ? 0 : ((ServerPlayer) entity).getStats().getValue(stat);
+            try {
+                onBroken.accept(entity);
+            } finally {
+                if (gone) stack.setCount(0);
+            }
+            // the break animation counts it already (broadcastBreakEvent)
+            if (gone && stat != null && ((ServerPlayer) entity).getStats().getValue(stat) == before) ((ServerPlayer) entity).awardStat(stat);
+        };
+        stack.hurtAndBreak(amount, level, (LivingEntity) entity, (Consumer<Item>) (Consumer<?>) broken);
+        leftWhole(stack, broke[0]);
+    }
+
+    /** What is left of a stack after one of it broke is whole; a stack that was spared at its last point stays as worn as it is. */
+    static void leftWhole(ItemStack stack, boolean broke) {
+        if (broke && !stack.isEmpty() && stack.isDamageableItem()) stack.setDamageValue(0);
     }
 
     /** {@code Player.broadcastBreakEvent(InteractionHand)}: the break animation of the stack in that hand. */
@@ -1619,10 +1645,33 @@ public final class MiscCompat {
 
     // ------------------------------------------------------------------ other signature changes
 
-    /** {@code Commands.performPrefixedCommand(source, command)} returned the result; it returns nothing now. */
+    /**
+     * {@code Commands.performPrefixedCommand(source, command)} returned the command's result (0 for one that failed); it returns nothing now, and inside another
+     * command it only queues. Here it runs at once, as it did, and its result comes from the source's callback.
+     */
     public static int performPrefixedCommand(net.minecraft.commands.Commands commands, net.minecraft.commands.CommandSourceStack source, String command) {
-        commands.performPrefixedCommand(source, command);
-        return 1;
+        CommandResult result = new CommandResult();
+        CommandFunctionCompat.apart(() -> commands.performPrefixedCommand(source.withCallback(result, net.minecraft.commands.CommandResultCallback::chain), command));
+        return result.value();
+    }
+
+    /** One run answers its own result; a command run for several targets answers for how many it succeeded. */
+    static final class CommandResult implements net.minecraft.commands.CommandResultCallback {
+        private int runs;
+        private int succeeded;
+        private int last;
+
+        @Override
+        public void onResult(boolean success, int result) {
+            runs++;
+            if (!success) return;
+            succeeded++;
+            last = result;
+        }
+
+        int value() {
+            return runs > 1 ? succeeded : last;
+        }
     }
 
     /**

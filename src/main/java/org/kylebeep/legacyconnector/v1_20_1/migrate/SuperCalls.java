@@ -103,6 +103,13 @@ public final class SuperCalls {
         }
     }
 
+    /** What a super method threw, for a helper to throw on: an unchecked one as it is. */
+    static RuntimeException unchecked(Throwable t) {
+        if (t instanceof RuntimeException r) return r;
+        if (t instanceof Error e) throw e;
+        return new IllegalStateException(t);
+    }
+
     /**
      * At the start of a mod method whose redirected super call has its own name and descriptor (the loader's guard): true when that super call of class
      * {@code caller} on {@code self} is pending, so this entry is the helper dispatching back to the override; the mark is consumed and the method answers
