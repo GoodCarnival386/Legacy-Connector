@@ -9,11 +9,13 @@ import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 import legacyconnector.v1_7_10.net.minecraft.world.WorldSavedData;
 import legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage;
+import org.kylebeep.legacyconnector.core.SavedDataFiles;
 import org.kylebeep.legacyconnector.core.WorldStateReset;
 
 /**
- * What each player found out about bees, in the files Forestry kept it in ({@code data/ApiaristTracker.<player>.dat}; {@code common} holds the beekeeping
- * mode), so a world from the old game brings it along. A client of another one's server has them in memory until it leaves.
+ * What each player found out about bees, under the names Forestry kept it in ({@code ApiaristTracker.<player>}; {@code common} holds the beekeeping mode).
+ * Today's Forestry keeps its own discoveries under the same names, written in another way: the files here are {@code data/legacy_ApiaristTracker.<player>.dat},
+ * and those of a world from the old game are renamed to that before today's Forestry could write over them. A client of another one's server has them in memory until it leaves.
  */
 final class BeeTrackers {
     /** One of those files. */
@@ -45,6 +47,8 @@ final class BeeTrackers {
 
     BeeTrackers(Runnable left, Supplier<MapStorage> files) {
         this.files = files;
+        SavedDataFiles.usedByModernMod("ApiaristTracker");
+        SavedDataFiles.usedByModernMod("ArboristTracker"); // the trees': no root for them here, but an old world's file is not to be written over
         WorldStateReset.onWorldLeft(() -> {
             synchronized (this) {
                 inMemory.clear();

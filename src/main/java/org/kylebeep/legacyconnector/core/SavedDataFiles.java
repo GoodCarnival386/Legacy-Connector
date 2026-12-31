@@ -24,6 +24,17 @@ public final class SavedDataFiles {
         return reserved(clean) || !clean.equals(name) || sharedWithModernMod(clean) ? "legacy_" + clean : clean;
     }
 
+    /** First parts of names a modern mod uses that are not its id ({@link #usedByModernMod}). */
+    private static final Set<String> TAKEN = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Files named {@code <first part>.dat}, {@code <first part>.<anything>.dat}, {@code <first part>_...} or {@code <first part>-...} are a modern mod's, though the
+     * name does not say whose: legacy data of such a name is kept apart as that of a mod with the same id is. To be told before a world is opened.
+     */
+    public static void usedByModernMod(String firstPart) {
+        TAKEN.add(firstPart);
+    }
+
     static final java.util.Map<String, Boolean> MODERN_PREFIX = new ConcurrentHashMap<>();
     private static final java.util.function.Predicate<String> MODS = LegacyMods::sharedWithModernMod;
     /** Whether a mod id is a modern mod's (replaced by tests). */
@@ -39,6 +50,7 @@ public final class SavedDataFiles {
         while (end < clean.length() && clean.charAt(end) != '_' && clean.charAt(end) != '.' && clean.charAt(end) != '-') end++;
         if (end < 2) return false;
         String token = clean.substring(0, end);
+        if (TAKEN.contains(token)) return true;
         Boolean known = MODERN_PREFIX.get(token);
         if (known != null) return known;
         if (modern == MODS && net.neoforged.fml.ModList.get() == null) return false;

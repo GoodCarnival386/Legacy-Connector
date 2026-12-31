@@ -27,14 +27,21 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.core.SavedDataFiles;
 import org.kylebeep.legacyconnector.core.WorldStateReset;
 
-/** What a player found out about bees is in the world's files, under the names Forestry 4 for 1.7.10 wrote. */
+/** What a player found out about bees is in the world's files, beside those today's Forestry keeps under the same names. */
 class BeeTrackersSavedTest {
     private static final GameProfile PLAYER = new GameProfile(new UUID(1, 2), "Player");
     private static final String FILE = "ApiaristTracker." + new UUID(1, 2);
     @TempDir
-    Path data;
+    Path world;
+    private Path data;
+
+    @org.junit.jupiter.api.BeforeEach
+    void folder() throws Exception {
+        data = Files.createDirectories(world.resolve("data"));
+    }
 
     @BeforeAll
     static void boot() {
@@ -69,6 +76,52 @@ class BeeTrackersSavedTest {
         });
         return (IIndividual) Proxy.newProxyInstance(IIndividual.class.getClassLoader(), new Class<?>[] {IIndividual.class},
                 (p, m, a) -> m.getName().equals("getGenome") ? genome : null);
+    }
+
+    /** Today's Forestry keeps lists, in a file of the old name. */
+    private static final class Modern extends net.minecraft.world.level.saveddata.SavedData {
+        private final java.util.Set<String> species = new java.util.TreeSet<>();
+
+        @Override
+        public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+            var list = new net.minecraft.nbt.ListTag();
+            for (String s : species) list.add(net.minecraft.nbt.StringTag.valueOf(s));
+            tag.put("SD", list);
+            return tag;
+        }
+
+        static Modern of(DimensionDataStorage files) {
+            return files.computeIfAbsent(new Factory<>(Modern::new, (tag, registries) -> {
+                Modern read = new Modern();
+                for (var s : tag.getList("SD", 8)) read.species.add(s.getAsString());
+                return read;
+            }), FILE);
+        }
+    }
+
+    /** As in the game, where a tracker is asked for long before both are saved; whichever of the two comes first. */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
+    void todaysForestryKeepsItsOwnFile(boolean modernFirst) {
+        var files = start();
+        var maps = new MapStorage(files);
+        var trackers = new BeeTrackers(() -> {}, () -> maps);
+        Modern modern = modernFirst ? Modern.of(files) : null;
+        trackers.of(PLAYER).registerSpecies(species("forestry.speciesForest"));
+        if (modern == null) modern = Modern.of(files);
+        modern.species.add("forestry:bee_meadows");
+        modern.setDirty();
+        files.save();
+        net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
+        WorldStateReset.serverStopped();
+
+        SavedDataFiles.adoptShared(world);
+        var after = start();
+        var again = new MapStorage(after);
+        assertEquals(java.util.Set.of("forestry:bee_meadows"), Modern.of(after).species);
+        var known = new BeeTrackers(() -> {}, () -> again).of(PLAYER);
+        assertEquals(1, known.getSpeciesBred());
+        assertTrue(known.isDiscovered(species("forestry.speciesForest")));
     }
 
     /** A start of the game with this world. */
@@ -149,19 +202,27 @@ class BeeTrackersSavedTest {
         root.put("data", fields);
         NbtIo.writeCompressed(root, data.resolve(FILE + ".dat"));
 
+        MapStorage[] maps = {null};
+        var trackers = new BeeTrackers(() -> {}, () -> maps[0]); // made while mods load
+        SavedDataFiles.adoptShared(world);
         var files = start();
-        var maps = new MapStorage(files);
-        var tracker = new BeeTrackers(() -> {}, () -> maps).of(PLAYER);
+        Modern modern = Modern.of(files);
+        assertEquals(java.util.Set.of(), modern.species, "today's Forestry starts its own");
+        maps[0] = new MapStorage(files);
+        var tracker = trackers.of(PLAYER);
         assertEquals(2, tracker.getSpeciesBred());
         assertTrue(tracker.isDiscovered(species("forestry.speciesMeadows")));
         assertTrue(tracker.isDiscovered(mutation("a", "b", "c")));
         assertEquals(7, tracker.getPrincessCount());
         assertEquals("HARD", tracker.getModeName());
         tracker.setModeName("EASY");
+        modern.species.add("forestry:bee_meadows");
+        modern.setDirty();
         files.save();
         net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
+        assertEquals(java.util.Set.of("forestry:bee_meadows"), Modern.of(start()).species, "and it is saved beside the old one");
         try (var all = Files.list(data)) {
-            Path written = all.filter(f -> f.getFileName().toString().contains("ApiaristTracker")).max(java.util.Comparator.comparingLong(f -> f.toFile().lastModified())).orElseThrow();
+            Path written = all.filter(f -> f.getFileName().toString().equals("legacy_" + FILE + ".dat")).findFirst().orElseThrow();
             String text = NbtIo.readCompressed(written, NbtAccounter.unlimitedHeap()).toString();
             for (String part : new String[] {"BMS:\"EASY\"", "SD1:\"forestry.speciesMeadows\"", "MD0:\"a-b=c\"", "PrincessesTotal:7", "TYPE:\"rootBees\""}) {
                 assertTrue(text.contains(part), text);
