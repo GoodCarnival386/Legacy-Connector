@@ -182,7 +182,7 @@ public abstract class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements
         }
         return org.kylebeep.legacyconnector.core.LiveMaps.biMap(() -> mcc$idTable(r), (id, v) -> mcc$put(r, null, v), id -> {
             V v = r.getValue(id);
-            if (v != null) mcc$remove(r, v.getRegistryName());
+            if (v != null && r.getID(v) == id) mcc$remove(r, v.getRegistryName()); // not the default entry, which answers for an unknown number
         });
     }
 

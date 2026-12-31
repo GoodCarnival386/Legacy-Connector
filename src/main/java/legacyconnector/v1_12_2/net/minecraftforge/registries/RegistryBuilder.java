@@ -29,7 +29,11 @@ public class RegistryBuilder<T extends IForgeRegistryEntry<T>> {
         return this;
     }
 
+    private ResourceLocation optionalDefaultKey;
+
+    /** Forge: the entry registered under this name answers for what the registry does not know. */
     public RegistryBuilder<T> setDefaultKey(ResourceLocation key) {
+        this.optionalDefaultKey = key;
         return this;
     }
 
@@ -99,6 +103,7 @@ public class RegistryBuilder<T extends IForgeRegistryEntry<T>> {
         var reg = Registries1122.custom(registryName, registryType, dummyFactory);
         if (!mcc$overrides) reg.mcc$disableOverrides();
         reg.mcc$saved = mcc$saved;
+        reg.mcc$defaultKey(optionalDefaultKey);
         reg.mcc$missing = mcc$missing;
         for (var c : addCallbacks) reg.mcc$addCallback(c);
         for (var c : createCallbacks) {

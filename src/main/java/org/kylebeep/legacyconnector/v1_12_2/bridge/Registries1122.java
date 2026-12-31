@@ -853,7 +853,9 @@ public final class Registries1122 {
             // a stand-in joins the registry when it is first asked for: builds from before the tables numbered in that order (mcc$earlier). Not under this
             // registry's lock, adopting takes Vanilla1122's, which registering holds before this one
             if (type == Item.class && value instanceof Item item && !containsValue(value)) Vanilla1122.adoptStandIn(item);
-            return game == null ? numberOf(value) : gameNumberOf(value);
+            int id = game == null ? numberOf(value) : gameNumberOf(value);
+            V instead = id < 0 ? defaultValue() : null;
+            return instead == null || instead == value ? id : getID(instead);
         }
 
         private synchronized int numberOf(V value) {
@@ -949,13 +951,26 @@ public final class Registries1122 {
                 ensureVanilla();
                 v = named(name);
             }
+            if (v == null) v = defaultValue();
             return v == null ? -1 : getID(v);
+        }
+
+        /** {@code RegistryBuilder.setDefaultKey}: the entry of this name answers for every name, number and object the registry does not know; null for none. */
+        private volatile ResourceLocation defaultKey;
+
+        public void mcc$defaultKey(ResourceLocation key) {
+            defaultKey = key;
+        }
+
+        private V defaultValue() {
+            return defaultKey == null ? null : find(defaultKey);
         }
 
         @Override
         public V getValue(int id) {
             if (mcc$numberStore()) return biomeOf(id);
-            return game != null ? gameValue(id) : numberedValue(id);
+            V v = game != null ? gameValue(id) : numberedValue(id);
+            return v == null ? defaultValue() : v;
         }
 
         @SuppressWarnings("unchecked")
@@ -1191,7 +1206,8 @@ public final class Registries1122 {
                 ResourceLocation aliased = mcc$dealias(key);
                 if (aliased != null && !aliased.equals(key)) v = find(aliased);
             }
-            return v == null && key != null && type == Block.class ? find(new ResourceLocation("minecraft", "air")) : v;
+            if (v == null && key != null && type == Block.class) return find(new ResourceLocation("minecraft", "air"));
+            return v == null ? defaultValue() : v;
         }
 
         /** What {@link #answer} says for names nothing is registered under. */
@@ -1296,7 +1312,8 @@ public final class Registries1122 {
         @Override
         public ResourceLocation getKey(V value) {
             ResourceLocation known = AbsentNames.closed() ? byValue.published(value) : null;
-            return known != null ? known : keyOf(value);
+            if (known == null) known = keyOf(value);
+            return known != null ? known : defaultKey;
         }
 
         private synchronized ResourceLocation keyOf(V value) {
