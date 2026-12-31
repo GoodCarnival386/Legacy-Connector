@@ -2668,14 +2668,16 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         var land = mcc$land(p);
         if (land != acc()) { // a region a mod kept: 1.12 had the live world there
             var kept = land == null ? null : land.getBlockEntity(p);
+            if (kept == null) return land == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.blockView(this, acc(), p); // a note block, a flower pot
             return kept instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l ? l.legacy()
                     : org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.view(this, kept);
         }
         if (acc() instanceof ServerLevel sl && !sl.getServer().isSameThread()) {
-            var holder = org.kylebeep.legacyconnector.core.ReadyChunks.holder(sl, p.getX() >> 4, p.getZ() >> 4);
-            var chunk = holder == null ? null : holder.getTickingChunk();
-            var be = chunk == null ? null : chunk.getBlockEntity(p);
-            return be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l ? l.legacy() : null;
+            var chunk = org.kylebeep.legacyconnector.core.ReadyChunks.now(sl, p.getX() >> 4, p.getZ() >> 4);
+            if (chunk == null) return null;
+            var be = chunk.getBlockEntities().get(p); // what is there: getBlockEntity also finishes waiting ones
+            if (be == null) return org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.blockView(this, sl, p);
+            return be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l ? l.legacy() : org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.view(this, be);
         }
         var be = acc().getBlockEntity(p);
         if (be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l) {
