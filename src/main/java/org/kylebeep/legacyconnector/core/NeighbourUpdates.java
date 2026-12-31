@@ -136,9 +136,14 @@ public final class NeighbourUpdates {
     /** Written beside no block: what stands for the question of {@link #dropIfUnsupported} among the updates that wait. */
     private static final BlockState LOOK_LATER = net.minecraft.world.level.block.Blocks.STRUCTURE_VOID.defaultBlockState();
 
+    /** Whether what waits is a block's look for its support, not an update of a block beside it. */
+    public static boolean isLook(BlockState source) {
+        return source == LOOK_LATER;
+    }
+
     /** Whether an update that waited is a block's look for its support; it takes that look now. */
     public static boolean lookedNow(ServerLevel level, BlockPos pos, BlockState source) {
-        if (source != LOOK_LATER) return false;
+        if (!isLook(source)) return false;
         dropIfUnsupported(level, pos);
         return true;
     }

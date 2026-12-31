@@ -3,7 +3,9 @@ package org.kylebeep.legacyconnector.v1_7_10.bridge;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -98,6 +100,62 @@ class SupportAtTheEdgeTest {
         assertEquals(torch, level.getBlockState(EDGE));
         everythingArrives();
         assertEquals(torch, level.getBlockState(EDGE));
+    }
+
+    /** What waits for the chunk of {@link #EDGE}, in order: a look or the block an update tells of. */
+    @SuppressWarnings("unchecked")
+    private java.util.Map<DeferredGenWrites.Telling, BlockState> waiting() throws Exception {
+        var f = DeferredGenWrites.class.getDeclaredField("PENDING");
+        f.setAccessible(true);
+        var byChunk = (java.util.Map<?, ?>) ((java.util.Map<?, ?>) f.get(null)).get(level);
+        var w = byChunk.get(ChunkPos.asLong(EDGE.getX() >> 4, EDGE.getZ() >> 4));
+        var told = w.getClass().getDeclaredField("told");
+        told.setAccessible(true);
+        return (java.util.Map<DeferredGenWrites.Telling, BlockState>) told.get(w);
+    }
+
+    private List<String> inOrder() throws Exception {
+        List<String> out = new ArrayList<>();
+        waiting().forEach((t, source) -> out.add(t.look() ? "look" : source.getBlock().getDescriptionId()));
+        return out;
+    }
+
+    /** The look of a block and the update of a block beside it wait both, in the order they came; the same one again waits once. */
+    @Test
+    void anUpdateDoesNotReplaceTheLook() throws Exception {
+        level.put(EDGE.north(), Blocks.STONE.defaultBlockState());
+        level.put(EDGE, oneSide.setValue(VineBlock.EAST, true));
+        NeighbourUpdates.dropIfUnsupported(level, EDGE);
+        DeferredGenWrites.updateWhenLoaded(level, EDGE, Blocks.STONE.defaultBlockState());
+        assertEquals(List.of("look", "block.minecraft.stone"), inOrder());
+        NeighbourUpdates.dropIfUnsupported(level, EDGE);
+        DeferredGenWrites.updateWhenLoaded(level, EDGE, Blocks.DIRT.defaultBlockState());
+        assertEquals(List.of("look", "block.minecraft.dirt"), inOrder());
+        tick(level);
+        assertEquals(List.of("look", "block.minecraft.dirt"), inOrder(), "both are held back again");
+        everythingArrives();
+        assertEquals(oneSide, level.getBlockState(EDGE));
+    }
+
+    /** The other order, and through the save: the same list of numbers as before, so an older world's reads as it did. */
+    @Test
+    void theLookDoesNotReplaceTheUpdateAndBothAreSaved() throws Exception {
+        level.put(EDGE, oneSide);
+        DeferredGenWrites.updateWhenLoaded(level, EDGE, Blocks.STONE.defaultBlockState());
+        NeighbourUpdates.dropIfUnsupported(level, EDGE);
+        assertEquals(List.of("block.minecraft.stone", "look"), inOrder());
+        var palette = new java.util.LinkedHashMap<BlockState, Integer>();
+        var saved = new it.unimi.dsi.fastutil.ints.IntArrayList();
+        DeferredGenWrites.saveTold(waiting(), palette, saved);
+        assertEquals(8, saved.size());
+        List<BlockState> read = new ArrayList<>();
+        DeferredGenWrites.eachTold(saved.toIntArray(), palette.keySet().toArray(BlockState[]::new), (pos, source) -> {
+            assertEquals(EDGE, pos);
+            read.add(source);
+        });
+        assertEquals(List.copyOf(waiting().values()), read);
+        assertEquals(List.of(false, true), read.stream().map(NeighbourUpdates::isLook).toList());
+        everythingArrives();
     }
 
     /** What needs no support, and what stands inside the chunk, does not wait. */
