@@ -255,7 +255,7 @@ public class EntityPlayerSP extends AbstractClientPlayer {
             in.forwardImpulse = from.moveForward;
             in.leftImpulse = from.moveStrafe;
             in.jumping = from.jump;
-            in.shiftKeyDown = from.sneak;
+            org.kylebeep.legacyconnector.core.client.RidersSneak.set(in, from.sneak);
         }
     }
 
