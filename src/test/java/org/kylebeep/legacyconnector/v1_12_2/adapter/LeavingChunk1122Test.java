@@ -99,13 +99,15 @@ class LeavingChunk1122Test {
     }
 
     @Test
-    void everyQuestionAgreesWithWhatAReadFinds() {
+    void everyQuestionAgreesWithWhatAReadFinds() throws Exception {
         everybodySays(true, "needed");
         chunks.isOnItsWay();
         everybodySays(true, "on its way");
         assertSame(part, world.getTileEntity(AT));
         assertNull(world.getTileEntity(AT.up()));
         assertNotNull(world.getTileEntity(LEVER.up()), "a note block");
+        chunks.isDropped();
+        everybodySays(true, "dropped, not saved yet");
         chunks.isGone();
         everybodySays(false, "gone");
         chunks.isNeeded();

@@ -1128,7 +1128,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (chunk == null) {
                 mcc$loadForAction(live, cx, cz);
                 chunk = live.getChunkSource().getChunkNow(cx, cz);
-                if (chunk == null) chunk = org.kylebeep.legacyconnector.core.ReadyChunks.kept(live, cx, cz);
+                if (chunk == null) chunk = org.kylebeep.legacyconnector.core.ReadyChunks.atHand(live, cx, cz);
             }
             return chunk == null ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : chunk.getBlockState(p);
         }
@@ -1307,6 +1307,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return false;
         }
         BlockState modernState = StatesBridge1122.toModern(state);
+        if (acc() instanceof ServerLevel late) {
+            var read = org.kylebeep.legacyconnector.core.LateWrites.chunk(late, p, modernState); // a late generator in a chunk that is only read yet
+            if (read != null) return org.kylebeep.legacyconnector.core.LateWrites.put(late, read, p, modernState);
+        }
         BlockState rock = mcc$builds(p, modernState);
         if (refusedByOrePartition(p, modernState)) {
             if (rock != null && !shifted()) {
@@ -1565,6 +1569,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             mcc$buildsOutside(p, modernState);
             deferOutsideRegion(p, modernState); // vanilla blocks of a template spill past the region like mod blocks
             return false;
+        }
+        if (acc() instanceof ServerLevel late) {
+            var read = org.kylebeep.legacyconnector.core.LateWrites.chunk(late, p, modernState);
+            if (read != null) return org.kylebeep.legacyconnector.core.LateWrites.put(late, read, p, modernState);
         }
         BlockState rock = mcc$builds(p, modernState);
         if (refusedByOrePartition(p, modernState)) {
@@ -1839,7 +1847,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return region.getMinBuildHeight();
         }
         if (unloaded(new net.minecraft.core.BlockPos(x, 0, z)) || mcc$neverArrives(x, z)) {
-            var kept = mcc$kept(x, z);
+            var kept = mcc$atHand(x, z);
             return kept == null ? 0 : kept.getHeight(type, x & 15, z & 15) + 1;
         }
         return acc().getHeight(type, x, z);
@@ -1886,7 +1894,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         boolean readable = farRegion != null || (acc() instanceof net.minecraft.server.level.WorldGenRegion region ? org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)
                 : acc() != null && !unloaded(new net.minecraft.core.BlockPos(x, 0, z)) && !mcc$neverArrives(x, z));
         // a finished generation region a mod kept: the live land, whose height came from there too
-        net.minecraft.world.level.BlockGetter land = readable ? acc() : acc() instanceof net.minecraft.server.level.WorldGenRegion ? mcc$land(new net.minecraft.core.BlockPos(x, 0, z)) : mcc$kept(x, z);
+        net.minecraft.world.level.BlockGetter land = readable ? acc() : acc() instanceof net.minecraft.server.level.WorldGenRegion ? mcc$land(new net.minecraft.core.BlockPos(x, 0, z)) : mcc$atHand(x, z);
         if (land == null) return y;
         int min = land.getMinBuildHeight();
         net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
@@ -2742,14 +2750,22 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return acc() instanceof ServerLevel sl ? org.kylebeep.legacyconnector.core.ReadyChunks.kept(sl, x >> 4, z >> 4) : null;
     }
 
+    /** What a read of blocks and heights finds in a chunk that is not ready ({@link org.kylebeep.legacyconnector.core.ReadyChunks#atHand}), else null. */
+    private net.minecraft.world.level.chunk.LevelChunk mcc$atHand(int x, int z) {
+        return acc() instanceof ServerLevel sl ? org.kylebeep.legacyconnector.core.ReadyChunks.atHand(sl, x >> 4, z >> 4) : null;
+    }
+
     /** What is there: nothing is made in such a chunk. */
     private TileEntity mcc$keptTile(net.minecraft.core.BlockPos p) {
-        var chunk = mcc$kept(p.getX(), p.getZ());
-        if (chunk == null) return null;
-        var be = chunk.getBlockEntities().get(p);
-        if (be == null) return org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.blockView(this, acc(), p); // a note block, a flower pot
-        // the game marks a chunk for a change of its block entity only while it hands it out: what a mod puts in now has to reach the disk too
-        chunk.setUnsaved(true);
+        var be = org.kylebeep.legacyconnector.core.LateWrites.tile(acc(), p); // of a block a late generator has just set
+        if (be == null) {
+            var chunk = mcc$kept(p.getX(), p.getZ());
+            if (chunk == null) return null;
+            be = chunk.getBlockEntities().get(p);
+            if (be == null) return org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.blockView(this, acc(), p); // a note block, a flower pot
+            // the game marks a chunk for a change of its block entity only while it hands it out: what a mod puts in now has to reach the disk too
+            chunk.setUnsaved(true);
+        }
         return be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l ? l.legacy() : org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.view(this, be);
     }
 
@@ -2874,7 +2890,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             mcc$tileListKey = Long.MIN_VALUE;
             return;
         }
-        var be = acc().getBlockEntity(p);
+        var be = org.kylebeep.legacyconnector.core.LateWrites.tile(acc(), p);
+        if (be == null) be = acc().getBlockEntity(p);
         if (be == null && org.kylebeep.legacyconnector.core.flatten.ToldByTile.alone(acc().getBlockState(p))) {
             var view = org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.blockView(this, acc(), p);
             if (view != null && view != tileEntity && view.getClass() == tileEntity.getClass()) {

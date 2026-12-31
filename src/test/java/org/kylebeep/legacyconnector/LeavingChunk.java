@@ -65,6 +65,29 @@ public final class LeavingChunk extends ServerChunkCache {
         ready = false;
     }
 
+    /** The game has dropped it, and has not come to saving it. */
+    public void isDropped() throws ReflectiveOperationException {
+        ready = kept = false;
+        var map = Allocated.of(Dropped.class);
+        map.dropped = new it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<>();
+        map.dropped.put(ChunkPos.asLong(X, Z), holder);
+        Allocated.set(this, ServerChunkCache.class, "chunkMap", map);
+    }
+
+    /** The game's chunk map with the chunks it dropped. */
+    private static final class Dropped extends net.minecraft.server.level.ChunkMap implements org.kylebeep.legacyconnector.mixin.ChunkMapDroppedChunksAccess {
+        private it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<ChunkHolder> dropped;
+
+        private Dropped() {
+            super(null, null, null, null, null, null, null, null, null, null, null, 0, false);
+        }
+
+        @Override
+        public it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<ChunkHolder> legacyconnector$droppedChunks() {
+            return dropped;
+        }
+    }
+
     /** The game takes the mark off, posts the unload event, saves it and lets go. */
     public void isGone() {
         ready = kept = chunk.loaded = false;

@@ -273,6 +273,8 @@ public final class TileEntityBridge {
         if (world.mcc$level() instanceof net.minecraft.server.level.ServerLevel server && server.getServer().isSameThread()
                 && server.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) {
             var kept = org.kylebeep.legacyconnector.core.ReadyChunks.kept(server, pos.getX() >> 4, pos.getZ() >> 4);
+            still = org.kylebeep.legacyconnector.core.LateWrites.tile(server, pos); // of a block a late generator has just set
+            if (still == null && org.kylebeep.legacyconnector.core.ReadyChunks.told(server, pos.getX() >> 4, pos.getZ() >> 4) != null) return null;
             if (kept != null) {
                 still = kept.getBlockEntities().get(pos);
                 if (still == null && !mayBeTold(kept.getBlockState(pos))) return null;
@@ -545,7 +547,8 @@ public final class TileEntityBridge {
     }
 
     public static void setAt(World world, BlockPos pos, TileEntity te) {
-        var be = blockEntityAt(world.mcc$level(), pos);
+        var be = org.kylebeep.legacyconnector.core.LateWrites.tile(world.mcc$level(), pos);
+        if (be == null) be = blockEntityAt(world.mcc$level(), pos);
         if (be instanceof LegacyBlockEntity l) {
             l.replaceLegacy(te);
             if (te != null && te.worldObj == null) te.worldObj = world;
