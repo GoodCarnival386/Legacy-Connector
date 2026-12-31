@@ -1065,7 +1065,8 @@
     "BlockExplosionResistanceHook1122Mixin",
     "ClientExtensionsDuplicateMixin",
     "AddReloadListenerEventGuardMixin",
-    "ServerConfigDefaultsDropMixin"
+    "ServerConfigDefaultsDropMixin",
+    "FakePlayerSeats1201Mixin"
   ],
   "injectors": {
     "defaultRequire": 1
