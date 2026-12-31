@@ -283,6 +283,99 @@ class FrameCountersTest implements Opcodes {
         left("not drawn at all", n -> method(n, "onTick", "()V", time));
     }
 
+    /** The same number stands in two or three frames then, and what runs at it once would run in each. */
+    @Test
+    void whatIsAskedForOneNumberInAnyFormIsLeft() {
+        Consumer<MethodNode> time = m -> { add(m, 1); when(m, 100, IF_ICMPLE, () -> set(m, 0)); };
+        Consumer<MethodNode> read = m -> m.visitFieldInsn(GETSTATIC, C, "counter", "I"), sound = m -> m.visitMethodInsn(INVOKESTATIC, "java/lang/System", "gc", "()V", false);
+        left("by a switch", n -> method(n, "overlay", HUD, m -> {
+            time.accept(m);
+            Label at = new Label(), past = new Label();
+            read.accept(m);
+            m.visitTableSwitchInsn(20, 20, past, at);
+            m.visitLabel(at);
+            sound.accept(m);
+            m.visitLabel(past);
+        }));
+        left("by a switch with far numbers, on a copy", n -> method(n, "overlay", HUD, m -> {
+            time.accept(m);
+            Label at = new Label(), past = new Label();
+            read.accept(m);
+            m.visitVarInsn(ISTORE, 2);
+            m.visitVarInsn(ILOAD, 2);
+            m.visitLookupSwitchInsn(past, new int[] {5, 90}, new Label[] {at, at});
+            m.visitLabel(at);
+            sound.accept(m);
+            m.visitLabel(past);
+        }));
+        left("on a copy of a copy", n -> method(n, "overlay", HUD, m -> {
+            time.accept(m);
+            read.accept(m);
+            m.visitVarInsn(ISTORE, 2);
+            m.visitVarInsn(ILOAD, 2);
+            m.visitVarInsn(ISTORE, 3);
+            asked(m, () -> m.visitVarInsn(ILOAD, 3), 20, sound);
+        }));
+        left("on the new value of a step", n -> method(n, "overlay", HUD, m -> {
+            time.accept(m);
+            read.accept(m);
+            m.visitInsn(ICONST_1);
+            m.visitInsn(IADD);
+            m.visitInsn(DUP);
+            m.visitFieldInsn(PUTSTATIC, C, "counter", "I");
+            m.visitVarInsn(ISTORE, 2);
+            asked(m, () -> m.visitVarInsn(ILOAD, 2), 20, sound);
+        }));
+        left("one less, every tenth", n -> method(n, "overlay", HUD, m -> {
+            time.accept(m);
+            Label past = new Label();
+            read.accept(m);
+            m.visitInsn(ICONST_1);
+            m.visitInsn(ISUB);
+            m.visitVarInsn(ISTORE, 2);
+            m.visitVarInsn(ILOAD, 2);
+            m.visitIntInsn(BIPUSH, 10);
+            m.visitInsn(IREM);
+            m.visitJumpInsn(IFNE, past);
+            sound.accept(m);
+            m.visitLabel(past);
+        }));
+        left("through a method that answers with it", n -> {
+            MethodNode get = (MethodNode) n.visitMethod(ACC_STATIC, "time", "()I", null, null);
+            read.accept(get);
+            get.visitInsn(IRETURN);
+            get.visitMaxs(6, 6);
+            method(n, "overlay", HUD, m -> {
+                time.accept(m);
+                asked(m, () -> m.visitMethodInsn(INVOKESTATIC, C, "time", "()I", false), 20, sound);
+            });
+        });
+        // a copy that is asked for more or less, and a variable that holds something else by then, say nothing
+        assertEquals(Set.of("Overlay.counter"), taken(mod("I", n -> method(n, "overlay", HUD, m -> {
+            time.accept(m);
+            Label past = new Label();
+            read.accept(m);
+            m.visitVarInsn(ISTORE, 2);
+            m.visitVarInsn(ILOAD, 2);
+            m.visitIntInsn(BIPUSH, 20);
+            m.visitJumpInsn(IF_ICMPLT, past);
+            sound.accept(m);
+            m.visitLabel(past);
+            m.visitInsn(ICONST_3);
+            m.visitVarInsn(ISTORE, 2);
+            asked(m, () -> m.visitVarInsn(ILOAD, 2), 20, sound);
+        }))));
+    }
+
+    private static void asked(MethodNode m, Runnable value, int number, Consumer<MethodNode> then) {
+        Label past = new Label();
+        value.run();
+        m.visitIntInsn(BIPUSH, number);
+        m.visitJumpInsn(IF_ICMPNE, past);
+        then.accept(m);
+        m.visitLabel(past);
+    }
+
     /** {@code if (now != last) { last = now; then }}. */
     private static void changed(MethodNode m, Runnable then) {
         Label past = new Label();

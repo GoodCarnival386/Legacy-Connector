@@ -84,6 +84,8 @@ final class FrameCounters {
     private static final class Uses {
         final List<AbstractInsnNode> steps = new ArrayList<>();   // the constants, in drawing methods
         final Set<MethodNode> stepMethods = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        /** Methods that hand its value on, by {@code owner.name desc}. */
+        final Set<String> getters = new HashSet<>();
         boolean up, down, setConstant, set, ordered, no;
     }
 
@@ -112,6 +114,7 @@ final class FrameCounters {
         for (ClassNode node : nodes.values()) {
             for (MethodNode m : node.methods) uses(nodes, node, m, drawn.get(m), drawnCalls.contains(m.name + m.desc), fields);
         }
+        askedThroughGetters(nodes, drawn, fields);
         Set<String> taken = new TreeSet<>();
         for (Map.Entry<String, Uses> e : fields.entrySet()) {
             Uses u = e.getValue();
@@ -246,11 +249,31 @@ final class FrameCounters {
         return false;
     }
 
+    /** {@code if (time() == 20)} in a drawing method, where {@code time()} answers with the field. */
+    private static void askedThroughGetters(Map<String, ClassNode> nodes, Map<MethodNode, Drawn> drawn, Map<String, Uses> fields) {
+        Map<String, List<Uses>> getters = new HashMap<>();
+        for (Uses u : fields.values()) for (String getter : u.getters) getters.computeIfAbsent(getter, k -> new ArrayList<>()).add(u);
+        if (getters.isEmpty()) return;
+        for (Drawn d : drawn.values()) {
+            ExactQuestions questions = null;
+            for (AbstractInsnNode insn : d.method.instructions) {
+                if (!(insn instanceof MethodInsnNode call)) continue;
+                ClassNode owner = declaring(nodes, call.owner, call.name, call.desc);
+                List<Uses> asked = owner == null ? null : getters.get(owner.name + '.' + call.name + ' ' + call.desc);
+                if (asked == null) continue;
+                if (questions == null) questions = new ExactQuestions(d.method);
+                if (questions.of(call, Set.of()) == ExactQuestions.Answer.NUMBER) for (Uses u : asked) u.no = true;
+            }
+        }
+    }
+
     /** What method {@code m} does with the fields. */
     private static void uses(Map<String, ClassNode> nodes, ClassNode node, MethodNode m, Drawn d, boolean calledByDrawn, Map<String, Uses> fields) {
         if (m.instructions.size() == 0) return;
         Flow flow = null;
-        boolean start = m.name.startsWith("<");
+        ExactQuestions questions = null;
+        Set<AbstractInsnNode> sums = null;
+        boolean start = m.name.startsWith("<"), number = "IJSB".indexOf(m.desc.charAt(m.desc.length() - 1)) >= 0;
         for (AbstractInsnNode insn : m.instructions) {
             if (!(insn instanceof FieldInsnNode f)) continue;
             String key = field(nodes, f);
@@ -278,6 +301,18 @@ final class FrameCounters {
                 }
             }
             if (isPut(f) && !valueKept(f)) continue;
+            if (d != null || number) {
+                if (questions == null) {
+                    questions = new ExactQuestions(m);
+                    sums = stepSums(m); // the new value is looked at where it is written
+                }
+                AbstractInsnNode value = isPut(f) ? next(f) == null ? null : questions.top(next(f)) : f;
+                if (value != null && number && questions.returns(value, sums)) u.getters.add(node.name + '.' + m.name + ' ' + m.desc);
+                if (d != null && value != null) {
+                    ExactQuestions.Answer asked = questions.of(value, sums);
+                    if (asked == ExactQuestions.Answer.NUMBER || asked == ExactQuestions.Answer.ZERO && flow.stepBefore(f, u) && !flow.positiveBefore(nodes, key, u)) u.no = true;
+                }
+            }
             switch (compared(isPut(f) ? next(f) : afterRead(f), previous(owner(f)), flow)) {
                 case ORDER -> u.ordered = true;
                 case ZERO -> { if (d != null && flow.stepBefore(f, u) && !flow.positiveBefore(nodes, key, u)) u.no = true; }
@@ -356,6 +391,13 @@ final class FrameCounters {
         AbstractInsnNode read = previous(constant);
         while (read != null && read.getOpcode() >= Opcodes.DUP && read.getOpcode() <= Opcodes.DUP2_X2) read = previous(read);
         return read instanceof FieldInsnNode f && !isPut(f) && f.name.equals(put.name) && f.desc.equals(put.desc) && f.owner.equals(put.owner) ? constant : null;
+    }
+
+    /** The sums of all steps of the method. */
+    private static Set<AbstractInsnNode> stepSums(MethodNode m) {
+        Set<AbstractInsnNode> sums = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        for (AbstractInsnNode insn : m.instructions) if (insn instanceof FieldInsnNode f && isPut(f) && step(f) != null) sums.add(noCast(previous(f)));
+        return sums;
     }
 
     private static boolean steps(MethodNode m, FieldInsnNode field) {
