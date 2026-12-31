@@ -73,6 +73,35 @@ class EntityAnswers1710Test {
         assertEquals(List.of("generic"), cow.died);
     }
 
+    /** Its loot is only counted. */
+    private static final class Dropping extends Viewed {
+        int drops;
+
+        Dropping(Level level) {
+            super(level);
+        }
+
+        @Override
+        public void dropAllDeathLoot(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source) {
+            drops++;
+        }
+    }
+
+    @Test
+    void oneWithHealthLeftLivesOn() throws ReflectiveOperationException {
+        var cow = new Dropping(BlocksLevel.of(Map.of()).withWorldData().withDamage());
+        var view = (EntityLivingBase) EntityBridge.wrap(cow);
+        view.onDeath(DamageSource.generic);
+        assertEquals(1, cow.drops);
+        assertFalse(org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.dead(cow));
+        assertEquals(net.minecraft.world.entity.Pose.STANDING, cow.getPose());
+        cow.setHealth(0.0F);
+        view.onDeath(DamageSource.generic);
+        view.onDeath(DamageSource.generic);
+        assertEquals(2, cow.drops, "its real death, once");
+        assertTrue(org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.dead(cow));
+    }
+
     @Test
     void theLookIsTheBodys() throws ReflectiveOperationException {
         var cow = new Viewed(BlocksLevel.of(Map.of()).withWorldData());
@@ -89,7 +118,7 @@ class EntityAnswers1710Test {
     }
 
     @Test
-    void sightHasNoEnd() throws ReflectiveOperationException {
+    void sightGoesThroughTwoHundredBlocks() throws ReflectiveOperationException {
         var level = BlocksLevel.of(Map.of(new BlockPos(5, 65, 40), Blocks.SHORT_GRASS.defaultBlockState())).withWorldData().withServer();
         var cow = new Viewed(level);
         var far = new Viewed(level);
@@ -100,6 +129,14 @@ class EntityAnswers1710Test {
         cow.setPos(5.5D, 64.0D, 30.5D);
         far.setPos(5.5D, 64.0D, 50.5D);
         assertFalse(eyes.canEntityBeSeen(EntityBridge.wrap(far)), "grass is in the way");
+        for (int x : new int[] {201, 202}) {
+            var walled = BlocksLevel.of(Map.of(new BlockPos(x, 65, 0), Blocks.STONE.defaultBlockState())).withWorldData().withServer();
+            var here = new Viewed(walled);
+            var there = new Viewed(walled);
+            here.setPos(0.5D, 64.0D, 0.5D);
+            there.setPos(300.5D, 64.0D, 0.5D);
+            assertEquals(x == 202, ((EntityLivingBase) EntityBridge.wrap(here)).canEntityBeSeen(EntityBridge.wrap(there)), "a wall at " + x);
+        }
     }
 
     /** A mod's block, only as far as its steps are asked. */

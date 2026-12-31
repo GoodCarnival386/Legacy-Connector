@@ -270,7 +270,7 @@ public class EntityArrow extends Entity implements IProjectile {
         mcc$set$motionY(this, mcc$get$motionY(this) * drag);
         mcc$set$motionZ(this, mcc$get$motionZ(this) * drag);
         if (!hasNoGravity()) mcc$set$motionY(this, mcc$get$motionY(this) - 0.05000000074505806D);
-        if (!mcc$get$isDead(this) && !inGround) setPosition(nx, ny, nz);
+        if (!mcc$get$isDead(this)) setPosition(nx, ny, nz); // one that has just hit a block too: its motion is the rest of the way
         doBlockCollisions();
     }
 

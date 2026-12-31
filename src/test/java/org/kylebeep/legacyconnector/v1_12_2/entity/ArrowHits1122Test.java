@@ -29,6 +29,10 @@ class ArrowHits1122Test {
             super(world);
         }
 
+        boolean stuck() {
+            return inGround;
+        }
+
         void hit(Entity target) {
             onHit(new RayTraceResult(target));
         }
@@ -46,6 +50,21 @@ class ArrowHits1122Test {
             last = source;
             return false;
         }
+    }
+
+    @Test
+    void itSticksInTheBlockItHits() throws ReflectiveOperationException {
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        var level = BlocksLevel.of(Map.of(new net.minecraft.core.BlockPos(3, 64, 0), stone)).withWorldData().withServer();
+        var dart = HostedMob1122.thing(Dart.class, level, net.minecraft.world.entity.EntityType.ARROW);
+        dart.setPosition(0.5D, 64.5D, 0.5D);
+        Entity.mcc$set$motionX(dart, 3.0D);
+        dart.onUpdate();
+        assertTrue(dart.stuck());
+        assertEquals(2.95D, dart.mcc$entity.getX(), 1.0E-6D, "at the wall, not where the tick began");
+        dart.onUpdate();
+        assertTrue(dart.stuck());
+        assertEquals(2.95D, dart.mcc$entity.getX(), 1.0E-6D);
     }
 
     @Test

@@ -35,8 +35,39 @@ public final class LegacyMobRules {
         if (far < 0.009999999776482582D) return;
         far = (float) Math.sqrt(far);
         double share = Math.min(1.0D, 1.0D / far) / far * 0.05000000074505806D * (1.0F - reduction);
-        if (!since19 || !pushed.isVehicle()) pushed.push(-x * share, 0.0D, -z * share);
-        if (!since19 || !other.isVehicle()) other.push(x * share, 0.0D, z * share);
+        if (!since19 || !pushed.isVehicle()) shove(pushed, -x * share, -z * share);
+        if (!since19 || !other.isVehicle()) shove(other, x * share, z * share);
+    }
+
+    /** The host of an old mod's entity, whose {@code addVelocity} takes the push. */
+    public interface Shoved {
+        void mcc$shove(double x, double y, double z);
+    }
+
+    private static void shove(Entity entity, double x, double z) {
+        if (entity instanceof Shoved shoved) shoved.mcc$shove(x, 0.0D, z);
+        else entity.push(x, 0.0D, z);
+    }
+
+    /**
+     * Where a look from one point to the other ends: up to 1.12.2 {@code World.rayTraceBlocks} went through 201 blocks after the first and then
+     * answered that nothing is in the way.
+     */
+    public static Vec3 sightEnd(Vec3 from, Vec3 to) {
+        if (crossed(from, to) <= 201) return to;
+        double near = 0.0D;
+        double far = 1.0D;
+        for (int i = 0; i < 50; i++) {
+            double middle = (near + far) / 2.0D;
+            if (crossed(from, from.lerp(to, middle)) <= 201) near = middle;
+            else far = middle;
+        }
+        return from.lerp(to, near);
+    }
+
+    private static long crossed(Vec3 from, Vec3 to) {
+        return Math.abs(net.minecraft.util.Mth.lfloor(to.x) - net.minecraft.util.Mth.lfloor(from.x)) + Math.abs(net.minecraft.util.Mth.lfloor(to.y) - net.minecraft.util.Mth.lfloor(from.y))
+                + Math.abs(net.minecraft.util.Mth.lfloor(to.z) - net.minecraft.util.Mth.lfloor(from.z));
     }
 
     /** Damage left after armour up to 1.8.9: each point takes a twenty-fifth, however hard the blow. */
