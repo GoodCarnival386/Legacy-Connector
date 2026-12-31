@@ -20,4 +20,10 @@ public class GuiModList extends GuiScreen {
     public GuiScreen mcc$parent() {
         return mainMenu;
     }
+
+    /** Writes a line of a mod's description; the place of the next one. */
+    public int drawLine(String line, int offset, int shifty) {
+        fontRendererObj.drawString(line, offset, shifty, 0xd7edea);
+        return shifty + 10;
+    }
 }

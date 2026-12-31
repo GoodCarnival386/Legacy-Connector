@@ -3796,4 +3796,11 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (e.mcc$entity == null) e.mcc$local_serverPosZ = v;
         else org.kylebeep.legacyconnector.core.SentPosition.set(e.mcc$entity, 2, 4096, v);
     }
+
+    /** Gives the entity a new number of its own. */
+    public final void resetEntityId() {
+        int id = org.kylebeep.legacyconnector.core.EntityNumbers.next();
+        if (mcc$entity == null) mcc$localId = id;
+        else mcc$entity.setId(id);
+    }
 }

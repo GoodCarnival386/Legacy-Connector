@@ -326,6 +326,11 @@ public class MinecraftServer implements ICommandSender, Runnable {
         return mcc$server == null || mcc$server.getLocalIp() == null ? "" : mcc$server.getLocalIp();
     }
 
+    /** The same under the name of the console's settings. */
+    public String getServerHostname() {
+        return getHostname();
+    }
+
     /** Whether the player may not change the block because it is inside the spawn protection. */
     public boolean isBlockProtected(World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
         if (mcc$server == null || world == null || !(world.mcc$fullLevel() instanceof ServerLevel level)) return false;

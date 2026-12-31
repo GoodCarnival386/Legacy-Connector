@@ -275,6 +275,32 @@ public final class LegacyVertices {
     }
 
     /**
+     * A vertex a mod wrote into 1.7.10's raw buffer itself: its place as it is (the mod added the translation), {@code light} and {@code normal} (three signed
+     * bytes) -1 when the draw has none.
+     */
+    public void rawVertex(float x, float y, float z, float u, float v, boolean ownColor, int color, int light, int normal) {
+        RenderContext.State s = ownColor && light >= 0 ? null : RenderContext.state();
+        int n = spare.size();
+        double[] a = n > 0 ? spare.remove(n - 1) : new double[STRIDE];
+        if (normal >= 0) normal((byte) normal / 127.0F, (byte) (normal >> 8) / 127.0F, (byte) (normal >> 16) / 127.0F);
+        a[0] = x;
+        a[1] = y;
+        a[2] = z;
+        a[3] = u;
+        a[4] = v;
+        a[5] = (ownColor ? color : RenderContext.argb(s)) & 0xFFFFFFFFL;
+        a[6] = light >= 0 ? light : RenderContext.vertexLight(s);
+        a[7] = ownColor ? 1.0D : 0.0D;
+        a[8] = light >= 0 ? 1.0D : 0.0D;
+        a[9] = normal >= 0 ? packedNormal : 0;
+        a[ATLAS_UV] = RenderContext.takeAtlasUv() ? 1.0D : 0.0D;
+        a[STANDARD] = 0.0D;
+        a[Q] = 1.0D;
+        a[NO_EDGE] = 0.0D;
+        vertices.add(a);
+    }
+
+    /**
      * The vertices added since {@link #begin} ({x, y, z, u, v, argb, light, own colour}); live list. Its arrays are reused once the
      * draw ends: a caller keeping them copies them, and arrays put in it must belong to this list alone.
      */
