@@ -188,15 +188,10 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
             if (chunk != null) chunk.in.told.add(pos.immutable());
         }
 
-        /** No generator: the land is what the test put there. */
+        /** None unless the test gives one: the land is what the test put there. */
         @Override
         public net.minecraft.world.level.chunk.ChunkGenerator getGenerator() {
-            return null;
-        }
-
-        @Override
-        public net.minecraft.world.level.chunk.ChunkGenerator getGenerator() {
-            return chunk.in.generator;
+            return chunk == null ? null : chunk.in.generator;
         }
 
         @Override

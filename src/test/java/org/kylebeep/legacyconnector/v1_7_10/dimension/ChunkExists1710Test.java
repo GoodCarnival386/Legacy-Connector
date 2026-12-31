@@ -244,7 +244,7 @@ class ChunkExists1710Test {
                 assertTrue(Chunk.mcc$get$isTerrainPopulated(step.getChunkProvider().provideChunk(x, z)), x + "," + z);
             }
         }
-        assertTrue(Chunk.mcc$get$isTerrainPopulated(new EmptyChunk(step, 40, 40)), "past its reach, as before");
+        assertFalse(Chunk.mcc$get$isTerrainPopulated(new EmptyChunk(step, 40, 40)), "nothing is there past its reach: the old constructor left the flag unset");
         java.lang.ref.Reference.reachabilityFence(region);
     }
 
