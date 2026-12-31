@@ -29,9 +29,27 @@ public class EntityHorse extends AbstractHorse {
         return mcc$entity instanceof net.minecraft.world.entity.animal.horse.Horse m ? m : null;
     }
 
-    private static final DataParameter<Integer> HORSE_VARIANT = EntityDataManager.createKey(EntityHorse.class, DataSerializers.VARINT);
-    private static final DataParameter<Integer> HORSE_ARMOR = EntityDataManager.createKey(EntityHorse.class, DataSerializers.VARINT);
-    private static final DataParameter<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> HORSE_ARMOR_STACK = EntityDataManager.createKey(EntityHorse.class, DataSerializers.ITEM_STACK);
+    /** Puts on the armour of 1.12.2's number (none, iron, gold, diamond); one of a mod's kinds needs its stack. */
+    private static void mcc$armour(net.minecraft.world.entity.animal.horse.Horse horse, int kind) {
+        var armour = switch (kind) {
+            case 0 -> net.minecraft.world.item.Items.AIR;
+            case 1 -> net.minecraft.world.item.Items.IRON_HORSE_ARMOR;
+            case 2 -> net.minecraft.world.item.Items.GOLDEN_HORSE_ARMOR;
+            case 3 -> net.minecraft.world.item.Items.DIAMOND_HORSE_ARMOR;
+            default -> null;
+        };
+        if (armour != null) horse.setBodyArmorItem(new net.minecraft.world.item.ItemStack(armour));
+    }
+
+    private static final DataParameter<Integer> HORSE_VARIANT =
+            org.kylebeep.legacyconnector.v1_12_2.entity.VanillaDataKey1122.same(EntityHorse.class, legacyconnector.v1_12_2.net.minecraft.network.datasync.DataSerializers.VARINT, net.minecraft.world.entity.animal.horse.Horse.class, "DATA_ID_TYPE_VARIANT");
+    private static final DataParameter<Integer> HORSE_ARMOR =
+            org.kylebeep.legacyconnector.v1_12_2.entity.VanillaDataKey1122.game(EntityHorse.class, legacyconnector.v1_12_2.net.minecraft.network.datasync.DataSerializers.VARINT, net.minecraft.world.entity.animal.horse.Horse.class,
+                    (v, m) -> v.getHorseArmorType().getOrdinal(),
+                    (v, m, value) -> mcc$armour(m, value));
+    private static final DataParameter<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> HORSE_ARMOR_STACK =
+            org.kylebeep.legacyconnector.v1_12_2.entity.VanillaDataKey1122.stack(EntityHorse.class, net.minecraft.world.entity.animal.horse.Horse.class, null, m -> m.getBodyArmorItem(),
+                    (m, stack) -> m.setBodyArmorItem(stack));
     private static final java.util.UUID ARMOR_MODIFIER_UUID = java.util.UUID.fromString("556E1665-8B10-40C8-8F9D-CF9B1667F295");
 
     @Override
@@ -257,7 +275,6 @@ public class EntityHorse extends AbstractHorse {
             }
             return;
         }
-        if (horseChest != null && horseChest.getSizeInventory() > 1) horseChest.setInventorySlotContents(1, itemStackIn);
         var h = mcc$self();
         if (h != null && !mcc$hosted()) h.setBodyArmorItem(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(itemStackIn));
     }

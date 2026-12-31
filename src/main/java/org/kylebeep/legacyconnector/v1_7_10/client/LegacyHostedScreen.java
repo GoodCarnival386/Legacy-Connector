@@ -112,7 +112,7 @@ public class LegacyHostedScreen extends AbstractContainerScreen<LegacyMenu> impl
             swapped = true;
         }
         try {
-            failed = !ScreenGuard.run(this, () -> legacy.drawScreen(mouseX, mouseY, partialTick));
+            failed = !ScreenGuard.run(this, () -> legacy.drawScreen(mouseX, mouseY, LegacyScreen.partialTicks(partialTick)));
         } finally {
             if (swapped) menu.setCarried(realCarried);
             sidePanels.end();

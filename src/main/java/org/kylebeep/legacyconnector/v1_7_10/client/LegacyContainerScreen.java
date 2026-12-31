@@ -240,7 +240,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
                 graphics.pose().translate(0.0F, 0.0F, FOREGROUND_Z); // for what follows the super call
             };
             // Runs the mod's own drawScreen override (CoFH draws its tooltips and gauge hovers there).
-            if (!ScreenGuard.run(this, () -> legacy.drawScreen(mouseX, mouseY, partialTick))) failed = true;
+            if (!ScreenGuard.run(this, () -> legacy.drawScreen(mouseX, mouseY, LegacyScreen.partialTicks(partialTick)))) failed = true;
         } finally {
             legacy.mcc$window = null;
             RenderContext.end();
@@ -380,7 +380,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         if (legacy == null || failed) return;
         RenderContext.beginGui(graphics);
         try {
-            failed = !ScreenGuard.run(this, () -> legacy.mcc$drawBackground(partialTick, mouseX, mouseY));
+            failed = !ScreenGuard.run(this, () -> legacy.mcc$drawBackground(LegacyScreen.partialTicks(partialTick), mouseX, mouseY));
         } finally {
             RenderContext.end();
         }

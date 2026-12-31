@@ -706,6 +706,12 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     public void displayGUIHorse(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityHorse horse,
             legacyconnector.v1_7_10.net.minecraft.inventory.IInventory inventory) {
         if (horse == null || inventory == null) return;
+        // the game's horse with its own inventory has the game's window; a player no one sits behind has none
+        if (inventory == horse.horseChest && !horse.mcc$hosted() && horse.mcc$entity instanceof net.minecraft.world.entity.animal.horse.AbstractHorse h
+                && mcc$player() instanceof net.minecraft.server.level.ServerPlayer p && !(p instanceof net.neoforged.neoforge.common.util.FakePlayer)) {
+            p.openHorseInventory(h, h.getInventory());
+            return;
+        }
         displayGUIChest(new HorseWindow(inventory));
     }
 

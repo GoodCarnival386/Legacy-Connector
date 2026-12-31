@@ -690,7 +690,7 @@ public final class ModernViews1710 {
         composing = view;
         gamePart = game;
         try {
-            view.drawScreen(mouseX, mouseY, partialTick);
+            view.drawScreen(mouseX, mouseY, LegacyScreen.partialTicks(partialTick));
             return true;
         } catch (RuntimeException | LinkageError ex) {
             if (ex == gameFault) throw ex;

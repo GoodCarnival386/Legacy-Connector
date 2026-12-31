@@ -29,9 +29,16 @@ public class EntityLlama extends AbstractChestHorse implements legacyconnector.v
         return mcc$entity instanceof net.minecraft.world.entity.animal.horse.Llama m ? m : null;
     }
 
-    private static final DataParameter<Integer> DATA_STRENGTH_ID = EntityDataManager.createKey(EntityLlama.class, DataSerializers.VARINT);
-    private static final DataParameter<Integer> DATA_COLOR_ID = EntityDataManager.createKey(EntityLlama.class, DataSerializers.VARINT);
-    private static final DataParameter<Integer> DATA_VARIANT_ID = EntityDataManager.createKey(EntityLlama.class, DataSerializers.VARINT);
+    private static final DataParameter<Integer> DATA_STRENGTH_ID =
+            org.kylebeep.legacyconnector.v1_12_2.entity.VanillaDataKey1122.same(EntityLlama.class, legacyconnector.v1_12_2.net.minecraft.network.datasync.DataSerializers.VARINT, net.minecraft.world.entity.animal.horse.Llama.class, "DATA_STRENGTH_ID");
+    private static final DataParameter<Integer> DATA_COLOR_ID =
+            org.kylebeep.legacyconnector.v1_12_2.entity.VanillaDataKey1122.game(EntityLlama.class, legacyconnector.v1_12_2.net.minecraft.network.datasync.DataSerializers.VARINT, net.minecraft.world.entity.animal.horse.Llama.class,
+                    (v, m) -> m.getSwag() == null ? -1 : m.getSwag().getId(),
+                    (v, m, value) -> m.setBodyArmorItem(value < 0 ? net.minecraft.world.item.ItemStack.EMPTY
+                            : new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation
+                                    .withDefaultNamespace(net.minecraft.world.item.DyeColor.byId(value).getName() + "_carpet")))));
+    private static final DataParameter<Integer> DATA_VARIANT_ID =
+            org.kylebeep.legacyconnector.v1_12_2.entity.VanillaDataKey1122.same(EntityLlama.class, legacyconnector.v1_12_2.net.minecraft.network.datasync.DataSerializers.VARINT, net.minecraft.world.entity.animal.horse.Llama.class, "DATA_VARIANT_ID");
 
     @Override
     protected void entityInit() {

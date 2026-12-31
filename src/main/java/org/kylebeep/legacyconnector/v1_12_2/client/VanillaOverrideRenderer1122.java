@@ -55,6 +55,7 @@ public final class VanillaOverrideRenderer1122 extends LegacyEntityRenderer1122 
         // only the mod's own renderer: without one the manager answers the modern renderer, which is this one
         if (view != null && legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderManager.mcc$instance().mcc$hasRegistered(view.getClass())
                 && drawLegacy(view, entity, partialTicks, pose, buffers, light)) {
+            if (names != null) names.ask(); // unless the name step did: the game's renderer does not run
             return;
         }
         vanilla.render(entity, yaw, partialTicks, pose, buffers, light);
@@ -75,7 +76,10 @@ public final class VanillaOverrideRenderer1122 extends LegacyEntityRenderer1122 
             EntityRendererProvider<Entity> vanillaProvider = type == null ? null : (EntityRendererProvider<Entity>) providers.get(type);
             if (vanillaProvider == null) continue;
             event.registerEntityRenderer((EntityType) type,
-                    (EntityRendererProvider<Entity>) ctx -> new VanillaOverrideRenderer1122(ctx, vanillaProvider.create(ctx)));
+                    (EntityRendererProvider<Entity>) ctx -> {
+                        var game = vanillaProvider.create(ctx);
+                        return org.kylebeep.legacyconnector.client.ReplacedLivingRenderer.around(ctx, game, new VanillaOverrideRenderer1122(ctx, game));
+                    });
             count++;
         }
         if (count > 0) LoggerFactory.getLogger("LegacyConnector/Render1122").info("1.12.2 renderers replacing vanilla entity renderers: {}", count);
