@@ -67,6 +67,23 @@ class MobGearTest {
     }
 
     @Test
+    void betweenEqualsWearAndTagDecide() {
+        for (Item sword : swords) {
+            var plain = new net.minecraft.world.item.ItemStack(Items.IRON_SWORD);
+            var worn = new net.minecraft.world.item.ItemStack(Items.IRON_SWORD);
+            worn.setDamageValue(7);
+            var named = new net.minecraft.world.item.ItemStack(Items.IRON_SWORD);
+            named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Sting"));
+            var old = new net.minecraft.world.item.ItemStack(sword);
+            assertEquals(false, MobGear.replacesEqual(plain, old));
+            assertEquals(true, MobGear.replacesEqual(worn, old));
+            assertEquals(false, MobGear.replacesEqual(old, worn));
+            assertEquals(true, MobGear.replacesEqual(named, old));
+            assertEquals(false, MobGear.replacesEqual(old, named));
+        }
+    }
+
+    @Test
     void anythingElseIsLeft() {
         for (Item other : others) {
             assertEquals(MobGear.Answer.LEAVE, MobGear.compare(other, Items.WOODEN_SWORD));

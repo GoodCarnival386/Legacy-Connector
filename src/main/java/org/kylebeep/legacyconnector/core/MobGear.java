@@ -37,6 +37,22 @@ public record MobGear(Kind kind, float value) {
 
     public enum Answer { TAKE, LEAVE, EQUAL }
 
+    /** The originals' word on two of the same strength: the more worn one, or the one with a tag where the other has none; of bows the tag only. */
+    public static boolean replacesEqual(net.minecraft.world.item.ItemStack found, net.minecraft.world.item.ItemStack has) {
+        if (of(found.getItem()).kind != Kind.BOW && found.getDamageValue() > has.getDamageValue()) return true;
+        return tagged(found) && !tagged(has);
+    }
+
+    /** Whether the stack has data of its own that the old games kept in its tag. */
+    private static boolean tagged(net.minecraft.world.item.ItemStack stack) {
+        var meta = org.kylebeep.legacyconnector.core.data.CompatComponents.LEGACY_META;
+        for (var entry : stack.getComponentsPatch().entrySet()) {
+            var type = entry.getKey();
+            if (type != net.minecraft.core.component.DataComponents.DAMAGE && !(meta.isBound() && type == meta.get())) return true;
+        }
+        return false;
+    }
+
     /** Whether a mob takes {@code found} for what it has; null when neither is an old mod's and the game decides. */
     public static Answer compare(Item found, Item has) {
         if (!(found instanceof Weighed) && !(has instanceof Weighed)) return null;
