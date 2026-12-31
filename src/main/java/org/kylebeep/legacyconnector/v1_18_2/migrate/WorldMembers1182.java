@@ -44,12 +44,15 @@ public final class WorldMembers1182 {
         return placed;
     }
 
-    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> OWN_REACH =
-            org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.own("getMeleeAttackRangeSqr", double.class, LivingEntity.class);
+    /** Of its own, so that this class names none of the game's when it loads: mods ask it before their mixins are in place. */
+    private static final class OwnReach {
+        static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> METHODS =
+                org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.own("getMeleeAttackRangeSqr", double.class, LivingEntity.class);
+    }
 
     /** {@code Mob.getMeleeAttackRangeSqr(target)} of 1.17 to 1.20.1 (1.21 checks boxes instead): the mob's own answer, else the game's. */
     public static double meleeAttackRangeSqr(Mob mob, LivingEntity target) {
-        java.lang.invoke.MethodHandle own = OWN_REACH.get(mob.getClass()).orElse(null);
+        java.lang.invoke.MethodHandle own = OwnReach.METHODS.get(mob.getClass()).orElse(null);
         return own != null ? (double) org.kylebeep.legacyconnector.util.OwnMethods.invoke(own, mob, target) : meleeAttackRangeSqrSuper(mob, target);
     }
 

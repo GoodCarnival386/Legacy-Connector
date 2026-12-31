@@ -247,8 +247,11 @@ public final class Misc1152 {
         };
     }
 
-    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> OWN_TICK_DELAY =
-            org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.own("getTickDelay", int.class, LevelReader.class);
+    /** Of its own, so that this class names none of the game's when it loads: mods ask it before their mixins are in place. */
+    private static final class OwnTickDelay {
+        static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> METHODS =
+                org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.own("getTickDelay", int.class, LevelReader.class);
+    }
 
     /** {@code block.getTickDelay(level)} (MCP tickRate, until 1.15.2): a mod block's own answer, else the game's. */
     public static int tickDelay(net.minecraft.world.level.block.Block block, LevelReader level) {
@@ -266,7 +269,7 @@ public final class Misc1152 {
 
     /** A mod block's own {@code getTickDelay(level)}, else {@code other}. */
     public static int ownTickDelay(Object block, LevelReader level, java.util.function.IntSupplier other) {
-        java.lang.invoke.MethodHandle own = OWN_TICK_DELAY.get(block.getClass()).orElse(null);
+        java.lang.invoke.MethodHandle own = OwnTickDelay.METHODS.get(block.getClass()).orElse(null);
         return own != null ? (int) org.kylebeep.legacyconnector.util.OwnMethods.invoke(own, block, level) : other.getAsInt();
     }
 

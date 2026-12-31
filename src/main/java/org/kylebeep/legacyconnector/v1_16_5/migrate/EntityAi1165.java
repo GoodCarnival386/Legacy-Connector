@@ -165,12 +165,15 @@ public final class EntityAi1165 {
         net.minecraft.world.entity.Leashable.tickLeash(mob);
     }
 
-    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> OWN_USE_ITEM =
-            org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.own("usePlayerItem", void.class, Player.class, ItemStack.class);
+    /** Of its own, so that this class names none of the game's when it loads: mods ask it before their mixins are in place. */
+    private static final class OwnUseItem {
+        static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> METHODS =
+                org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.own("usePlayerItem", void.class, Player.class, ItemStack.class);
+    }
 
     /** {@code animal.usePlayerItem(player, stack)} (1.17 gave it the hand): the animal's own, else the game's. */
     public static void usePlayerItem(net.minecraft.world.entity.animal.Animal animal, Player player, ItemStack stack) {
-        java.lang.invoke.MethodHandle own = OWN_USE_ITEM.get(animal.getClass()).orElse(null);
+        java.lang.invoke.MethodHandle own = OwnUseItem.METHODS.get(animal.getClass()).orElse(null);
         if (own != null) org.kylebeep.legacyconnector.util.OwnMethods.invoke(own, animal, player, stack);
         else usePlayerItemSuper(animal, player, stack);
     }
