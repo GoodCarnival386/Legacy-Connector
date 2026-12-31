@@ -895,6 +895,10 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public legacyconnector.v1_12_2.net.minecraft.world.biome.Biome getBiome(BlockPos pos, legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeProvider provider) {
+        if (access == null && blockBiomeArray != null) { // a chunk of a mod's own, with biomes it was given
+            var own = legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getBiomeForId(blockBiomeArray[(pos.getZ() & 15) << 4 | pos.getX() & 15] & 255);
+            if (own != null) return own;
+        }
         if (world != null && (access != null || world.mcc$level() != null)) return world.getBiomeForCoordsBody(pos); // not the provider: it may be the one asking
         return provider == null ? legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS : provider.getBiome(pos, legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS);
     }

@@ -47,6 +47,14 @@ public final class ChunkBiomes1122 {
         return view.array();
     }
 
+    /** The biome a mod has written for this column since the last tick's end, or null when it wrote none (server thread). */
+    public static Biome written(LevelChunk chunk, int x, int z) {
+        if (VIEWS.isEmpty()) return null;
+        View view = VIEWS.get(chunk);
+        int i = (z & 15) << 4 | x & 15;
+        return view == null || view.array()[i] == view.before()[i] ? null : Biome.getBiomeForId(view.array()[i] & 255);
+    }
+
     /** Writes every changed array into its chunk. */
     public static synchronized void flush() {
         if (VIEWS.isEmpty()) return;
