@@ -767,7 +767,8 @@ public final class InjectionRepair {
             }
             if (kept.size() != it.methods.size() || changed) setList(it.a, "method", kept);
             // a wrapped or redirected call 1.21.1 makes on another receiver (W rows): a wrapper of the new call's shape takes the annotation
-            if (!dead.contains(it.a) && callShape(node, handler, it.a, id, idx, counts)) changed = true;
+            if (!dead.contains(it.a) && CreativeReads1201.move(node, handler, it.a, hosts, id, counts)) changed = true;
+            else if (!dead.contains(it.a) && callShape(node, handler, it.a, id, idx, counts)) changed = true;
             // the injection points
             if (atProof(it.a, handler, id, idx, counts, hosts)) changed = true;
             if (isDeadByAt(it.a)) dead.add(it.a);
@@ -910,9 +911,9 @@ public final class InjectionRepair {
                 boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
                 int p = index != null ? argumentAt(oldArgs, index, isStatic) : nthOfType(oldArgs, ret, ord);
                 if (p < 0 || !oldArgs[p].equals(ret)) continue;
-                // a row that also converts the return value (Camera.getMaxZoom: double -> float) leaves the parameter to its rewrap flag; without one the
-                // @ModifyVariable is not repaired here
-                if ((e.valueAdapted() || e.returnConverted()) && e.rewrap(p) == null && e.rewrapSelf(p) == null) continue;
+                // a row that also converts the return value (Camera.getMaxZoom: double -> float) leaves a parameter a helper makes to its rewrap flag; without
+                // one the @ModifyVariable is not repaired here. A parameter the new method takes as it was does not depend on what the method answers
+                if ((e.valueAdapted() || e.returnConverted()) && e.rewrap(p) == null && e.rewrapSelf(p) == null && e.argMap().get(p).indexOf('@') >= 0) continue;
                 String prefix = m.group(1) == null ? "" : m.group(1);
                 String newSel = prefix + newName + e.newDesc();
                 String tok = e.argMap().get(p).trim();
@@ -1122,7 +1123,8 @@ public final class InjectionRepair {
                 changed |= scopedInject(a, node, handler, hosts, hs.size() == 1 ? hs.get(0) : null, id, counts, capturesLocals(handler, a));
                 continue;
             }
-            if (REDIRECT.equals(a.desc) || MODIFY_EXPRESSION.equals(a.desc) || WRAP_OPERATION.equals(a.desc) || CallShape1201.WRAP_WITH_CONDITION.contains(a.desc)) {
+            if (REDIRECT.equals(a.desc) || MODIFY_EXPRESSION.equals(a.desc) || WRAP_OPERATION.equals(a.desc) || CallShape1201.WRAP_WITH_CONDITION.contains(a.desc)
+                    || MODIFY_ARGS.equals(a.desc) && Type.getArgumentTypes(handler.desc).length == 1) {
                 List<String> hs = hints.getOrDefault(a, List.of());
                 String hint = hs.size() == 1 ? hs.get(0) : null;
                 // into a method the layer puts back (scopedCall), else a @Redirect into another method 1.21.1 itself makes the call in (scopedRedirect)
@@ -1362,6 +1364,13 @@ public final class InjectionRepair {
         return null;
     }
 
+    /** The new method makes the call under another shape, which a {@code W} row of that method gives the handler: the selector moves here, the call with its row. */
+    private static boolean reshapedThere(TargetRemap.Scoped s, String target) {
+        Matcher m = AT_TARGET.matcher(target);
+        CallShape1201.Row row = m.matches() && m.group(3) != null ? TargetRemap.callShape(m.group(1), m.group(2), m.group(3)) : null;
+        return row != null && row.scope() != null && List.of(row.scope().split("\\+")).contains(s.newName()) && row.target().equals(s.atNew());
+    }
+
     /**
      * A {@code @Redirect} of a call 1.21.1 still makes, but in another method of the same class ({@code S} row whose new call is the old one): the
      * selector moves to that method and the point takes the row's ordinal there. The handler keeps its signature, since the call is the same. 1.18.2
@@ -1384,7 +1393,7 @@ public final class InjectionRepair {
             String desc = known != null ? known : rows.size() == 1 ? rows.get(0).oldDesc() : null;
             if (desc == null) continue;
             TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target, oldOrdinal);
-            if (s == null || !s.atNew().equals(target) || TargetRemap.injectOnly(s) || !TargetRemap.holds(s, counts.source, false)) continue;
+            if (s == null || !s.atNew().equals(target) && !reshapedThere(s, target) || TargetRemap.injectOnly(s) || !TargetRemap.holds(s, counts.source, false)) continue;
             if (s.newName().equals(m.group(2)) && s.newDesc().equals(desc)) continue;
             // a handler that takes nothing but the call's operands does not see what became of the method's parameters
             int operands = target.indexOf('(') < 0 ? 0 : Type.getArgumentTypes(target.substring(target.indexOf('('))).length;

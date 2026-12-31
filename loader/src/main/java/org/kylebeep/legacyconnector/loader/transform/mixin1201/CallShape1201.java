@@ -59,7 +59,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * <p>
  * The flag {@code oldStatic}: the old call was a static one, its operands are its arguments alone. The flag {@code ordinal=N}: only the Nth call of the
  * new target in the method stands for the old one (1.20.1's {@code EnchantmentHelper.getSweepingDamageRatio(entity)} is the second
- * {@code getAttributeValue} of {@code Player.attack}). The flag {@code unless=Helper.method@8+9} (a static new call): a {@code @Redirect} or
+ * {@code getAttributeValue} of {@code Player.attack}). The flag {@code unless=Helper.method@8+9}: a {@code @Redirect} or
  * {@code @WrapOperation} is left out for a call whose named operands the helper ({@code (operands) -> boolean}) says the old game had no such thing for;
  * the new call runs, other mods' hooks of it included. A {@code ret=} helper of a primitive result is {@code (old return) -> new return}.
  */
@@ -230,6 +230,11 @@ public final class CallShape1201 {
      * (and, for {@code @WrapOperation}, the {@code Operation} after them).
      */
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldOwner, String oldDesc, Row row) {
+        return wrap(node, handler, annotation, oldOwner, oldDesc, row, "$mcc1201call");
+    }
+
+    /** {@link #wrap(ClassNode, MethodNode, AnnotationNode, String, String, Row)} with the end of the wrapper's name: a handler one hook of which has two places now gets two. */
+    static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldOwner, String oldDesc, Row row, String suffix) {
         // a read field is hooked as a call without arguments
         if (oldDesc.startsWith(":")) oldDesc = "()" + oldDesc.substring(1);
         if (MODIFY_EXPRESSION.equals(annotation.desc)) return wrapExpression(node, handler, annotation, oldDesc, row);
@@ -288,7 +293,7 @@ public final class CallShape1201 {
         for (String p : row.params()) wrapperArgs.add(Type.getType(p));
         String desc = Type.getMethodDescriptor(fluent || receiver ? newOps.get(0) : primitive || heldAnswer || row.combine() != null ? newRet
                 : Type.getReturnType(handler.desc), wrapperArgs.toArray(new Type[0]));
-        String name = handler.name + "$mcc1201call";
+        String name = handler.name + suffix;
         for (MethodNode m : node.methods) if (m.name.equals(name)) return false;
         int[] slots = new int[wrapperArgs.size()];
         int slot = isStatic ? 0 : 1;
@@ -298,7 +303,7 @@ public final class CallShape1201 {
         }
         MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC | (isStatic ? Opcodes.ACC_STATIC : 0), name, desc, null, null);
         if (row.unless() != null && !condition && !receiver) {
-            if (!row.newStatic() || !newRet.equals(Type.getReturnType(desc)) || newRet.getSort() < Type.ARRAY) return false;
+            if (!newRet.equals(Type.getReturnType(desc)) || newRet.getSort() != Type.VOID && newRet.getSort() != Type.BOOLEAN && newRet.getSort() < Type.ARRAY) return false;
             leaveOut(w.instructions, row, newOps, slots, wrapOp);
         }
         if (!isStatic) w.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
@@ -438,21 +443,25 @@ public final class CallShape1201 {
         }
         if (wrapOp) {
             il.add(new MethodInsnNode(Opcodes.INVOKEINTERFACE, OPERATION, "call", "([Ljava/lang/Object;)Ljava/lang/Object;", true));
-            il.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, ret.getInternalName()));
-        } else il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, row.newOwner(), row.newName(), row.newDesc(), false));
-        il.add(new InsnNode(Opcodes.ARETURN));
+            if (ret.getSort() == Type.VOID) il.add(new InsnNode(Opcodes.POP));
+            else if (ret.getSort() == Type.BOOLEAN) {
+                il.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, "java/lang/Boolean"));
+                il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/lang/Boolean", "booleanValue", "()Z", false));
+            } else il.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, ret.getInternalName()));
+        } else il.add(new MethodInsnNode(row.newStatic() ? Opcodes.INVOKESTATIC : Opcodes.INVOKEVIRTUAL, row.newOwner(), row.newName(), row.newDesc(), false));
+        il.add(new InsnNode(ret.getOpcode(Opcodes.IRETURN)));
         il.add(run);
     }
 
     /** The {@code ordinal} of the annotation's {@code @At}, -1 without one. */
-    private static int ordinalOf(AnnotationNode injector) {
+    static int ordinalOf(AnnotationNode injector) {
         for (AnnotationNode at : ats(injector)) {
             for (int j = 0; at.values != null && j + 1 < at.values.size(); j += 2) if ("ordinal".equals(at.values.get(j)) && at.values.get(j + 1) instanceof Integer i) return i;
         }
         return -1;
     }
 
-    private static void set(AnnotationNode a, String name, Object value) {
+    static void set(AnnotationNode a, String name, Object value) {
         for (int j = 0; j + 1 < a.values.size(); j += 2) {
             if (!name.equals(a.values.get(j))) continue;
             a.values.set(j + 1, value);
@@ -463,7 +472,7 @@ public final class CallShape1201 {
     }
 
     @SuppressWarnings("unchecked")
-    private static List<AnnotationNode> ats(AnnotationNode injector) {
+    static List<AnnotationNode> ats(AnnotationNode injector) {
         for (int i = 0; injector.values != null && i + 1 < injector.values.size(); i += 2) {
             if (!"at".equals(injector.values.get(i))) continue;
             Object v = injector.values.get(i + 1);
@@ -808,7 +817,7 @@ public final class CallShape1201 {
         return false;
     }
 
-    private static InsnList helper(String token, String desc) {
+    static InsnList helper(String token, String desc) {
         int dot = token.lastIndexOf('.');
         String cls = token.substring(0, dot);
         if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
@@ -833,7 +842,7 @@ public final class CallShape1201 {
     }
 
     /** Sets {@code target} of the annotation's {@code @At}(s), a call; one that named a field read becomes an {@code INVOKE}. */
-    private static void setTarget(AnnotationNode injector, String target) {
+    static void setTarget(AnnotationNode injector, String target) {
         for (AnnotationNode at : ats(injector)) {
             if (at.values == null) continue;
             for (int j = at.values.size() - 2; j >= 0; j -= 2) {
