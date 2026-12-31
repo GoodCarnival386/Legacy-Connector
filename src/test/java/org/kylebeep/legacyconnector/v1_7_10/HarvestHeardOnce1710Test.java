@@ -2,9 +2,9 @@ package org.kylebeep.legacyconnector.v1_7_10;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import java.util.ArrayList;
 import java.util.List;
+import legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import legacyconnector.v1_7_10.net.minecraft.block.material.Material;
 import legacyconnector.v1_7_10.net.minecraft.init.Items;
