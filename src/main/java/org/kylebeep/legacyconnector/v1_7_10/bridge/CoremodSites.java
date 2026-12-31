@@ -2061,6 +2061,16 @@ public final class CoremodSites {
         return java.util.Collections.unmodifiableSet(LISTED.keySet());
     }
 
+    /** Whether the loader listed a hook anywhere in this method ({@code owner.name(}); a look through the whole list: for a constant or a registration. */
+    public static boolean lists(String method) {
+        return lists(LISTED.keySet(), method);
+    }
+
+    static boolean lists(java.util.Set<String> keys, String method) {
+        for (String key : keys) if (key.startsWith(method) || key.startsWith(SWAPPED) && key.startsWith(method, SWAPPED.length())) return true;
+        return false;
+    }
+
     /** Whether the loader listed any hook at all (cheap; false in a pack without coremods that patch Minecraft). */
     public static boolean any() {
         return !LISTED.isEmpty();

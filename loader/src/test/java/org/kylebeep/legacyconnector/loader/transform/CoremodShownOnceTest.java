@@ -180,6 +180,32 @@ class CoremodShownOnceTest {
         assertEquals("qa qb net.minecraft.test.Other qb", System.clearProperty(ASKED).strip());
     }
 
+    /** A class of Forge's own names Minecraft's by their obfuscated names in its jar: what a coremod changed is listed in the deobfuscated ones. */
+    @Test
+    void aClassOfForgesOwnIsShownLikeMinecrafts(@TempDir(cleanup = CleanupMode.NEVER) Path dir) throws Exception {
+        String gen = "net/minecraftforge/event/terraingen/TerrainGen", shown = gen.replace('/', '.');
+        ClassNode c = new ClassNode();
+        new ClassReader(transformer()).accept(c, 0);
+        for (var m : c.methods) for (var i : m.instructions) if (i instanceof org.objectweb.asm.tree.LdcInsnNode l && "qa".equals(l.cst)) l.cst = shown;
+        ClassWriter patches = new ClassWriter(0);
+        c.accept(patches);
+        ClassWriter w = type(gen, null);
+        w.visitField(Opcodes.ACC_PUBLIC, "world", "Lqa;", null, null).visitEnd();
+        w.visitEnd();
+        Path jar = dir.resolve("forge.jar");
+        try (var zip = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(jar))) {
+            zip.putNextEntry(new java.util.zip.ZipEntry(gen + ".class"));
+            zip.write(w.toByteArray());
+        }
+        var transformers = load(dir, patches.toByteArray());
+        System.clearProperty(ASKED);
+        var changes = CoremodHookScan.forgeChanges(transformers, ForgeBinPatches.of(jar), oldClasses(), "1.12.2");
+        assertEquals(shown, System.clearProperty(ASKED).strip(), "shown once");
+        assertEquals(List.of(gen), changes.stream().map(CoremodHookScan.Change::className).toList());
+        assertEquals("Lnet/minecraft/test/Patched;", changes.getFirst().before().fields.getFirst().desc);
+        assertEquals(List.of("world", "added"), changes.getFirst().after().fields.stream().map(f -> f.name).toList());
+    }
+
     @Test
     void aTransformerReadsMinecraftsClassesUnderTheirObfuscatedNames(@TempDir(cleanup = CleanupMode.NEVER) Path dir) throws Exception {
         var transformers = load(dir, reader());

@@ -65,6 +65,40 @@ class CoremodMethodEndsJarTest {
         return in;
     }
 
+    /** Of a class of Forge's own the code is taken as well, and nothing else: an added method stays out. */
+    @Test
+    void aClassOfForgesOwn() throws Exception {
+        String gen = "net/minecraftforge/event/terraingen/TerrainGen", grow = "(Lnet/minecraft/world/World;Ljava/util/Random;III)Z";
+        ClassNode[] made = new ClassNode[2];
+        for (int i = 0; i < 2; i++) {
+            ClassNode c = made[i] = new ClassNode();
+            c.name = gen;
+            c.superName = "java/lang/Object";
+            c.version = Opcodes.V1_6;
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "saplingGrowTree", grow, null, null);
+            if (i == 1) m.visitMethodInsn(Opcodes.INVOKESTATIC, "my/Hooks", "grows", "()V", false);
+            m.visitInsn(Opcodes.ICONST_1);
+            m.visitInsn(Opcodes.IRETURN);
+            m.visitMaxs(1, 5);
+            c.methods.add(m);
+            if (i == 1) c.methods.add(new MethodNode(Opcodes.ACC_PUBLIC, "added", "()V", null, null));
+        }
+        LegacyVersion version = LegacyVersion.V1_7_10;
+        CoremodAdditionMixins.recordForge(version.id(), List.of(new CoremodHookScan.Change("my.Transformer", gen, false, made[0], made[1])));
+        ClassInfo info = new ClassInfo(version.shimPrefix() + gen, "java/lang/Object", List.of(), Opcodes.ACC_PUBLIC);
+        info.methods.put("saplingGrowTree" + grow.replace("net/minecraft/", version.linkPrefix() + "net/minecraft/"), Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC);
+        LegacyJar jar = new LegacyJar(Files.write(temp.resolve("forge.jar"), new byte[0]));
+        jar.version = version;
+        jar.mods.add(null);
+        Map<String, byte[]> in = new HashMap<>(Map.of("my/Transformer", new byte[0]));
+        CoremodAdditionMixins.addTo(jar, in, new ShimIndex(Map.of(info.name, info)));
+        in.remove("my/Transformer");
+        assertEquals(1, in.size(), in.keySet().toString());
+        ClassNode mixin = new ClassNode();
+        new ClassReader(in.values().iterator().next()).accept(mixin, 0);
+        assertEquals(List.of("mcc$head$0$saplingGrowTree"), mixin.methods.stream().map(m -> m.name).toList());
+    }
+
     @Test
     void theJarWithTheTransformerGetsTheMixin() throws Exception {
         for (LegacyVersion version : new LegacyVersion[] {LegacyVersion.V1_12_2, LegacyVersion.V1_7_10}) {

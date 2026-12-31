@@ -683,16 +683,16 @@ public final class EventBridge1710 {
             org.kylebeep.legacyconnector.core.UnloadingChunk.during(level, e.getChunk(), false,
                     () -> org.kylebeep.legacyconnector.core.event.ReflectiveEventBus.withModLocks(level.isClientSide(), () -> forge().post(event)));
         });
-        // a sapling of the modern game grows a tree: the legacy terrain bus may veto it (Forge's SaplingGrowTreeEvent, which also gated the vanilla saplings)
+        // a sapling of the modern game grows a tree: the legacy terrain bus may veto it (Forge's SaplingGrowTreeEvent, which also gated the vanilla saplings);
+        // through Forge's own method, which a coremod may have put code into
+        boolean saplingHooked = CoremodSites.lists("net/minecraftforge/event/terraingen/TerrainGen.saplingGrowTree(Lnet/minecraft/world/World;Ljava/util/Random;III)");
         gameBus.addListener((net.neoforged.neoforge.event.level.BlockGrowFeatureEvent e) -> {
             var bus = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.TERRAIN_GEN_BUS;
-            if (!wants(bus, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.SaplingGrowTreeEvent.class)
+            if (!saplingHooked && !wants(bus, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.SaplingGrowTreeEvent.class)
                     || !(e.getLevel() instanceof net.minecraft.world.level.Level level) || !org.kylebeep.legacyconnector.core.Saplings.growsTree(level.getBlockState(e.getPos()))) return;
             var at = e.getPos();
-            var event = new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.SaplingGrowTreeEvent(World.mcc$wrap(level),
-                    new java.util.Random(e.getRandom().nextLong()), at.getX(), at.getY(), at.getZ());
-            bus.post(event);
-            if (event.getResult() == Event.Result.DENY) e.setCanceled(true);
+            if (!legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.TerrainGen.saplingGrowTree(World.mcc$wrap(level),
+                    new java.util.Random(e.getRandom().nextLong()), at.getX(), at.getY(), at.getZ())) e.setCanceled(true);
         });
         // the colours of biomes: a lookup asks the legacy mods only once one of them listens
         forge().mcc$whenListened(legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.BiomeEvent.GetGrassColor.class,

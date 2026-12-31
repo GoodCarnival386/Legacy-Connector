@@ -48,6 +48,13 @@ public final class CoremodAdditionMixins {
 
     private CoremodAdditionMixins() {}
 
+    /** Changes of Forge's own classes: only code at the start and the returns of their methods is taken. */
+    private static final Map<String, List<CoremodHookScan.Change>> FORGE_CHANGES = new ConcurrentHashMap<>();
+
+    static void recordForge(String mc, List<CoremodHookScan.Change> changes) {
+        FORGE_CHANGES.put(mc, List.copyOf(changes));
+    }
+
     static void record(String mc, List<CoremodHookScan.Change> changes) {
         INTERFACE_ADDED.clear();
         CHANGES.put(mc, List.copyOf(changes));
@@ -107,6 +114,7 @@ public final class CoremodAdditionMixins {
     public static void clear() {
         INTERFACE_ADDED.clear();
         CHANGES.clear();
+        FORGE_CHANGES.clear();
         CoremodAddedFields.clear();
     }
 
@@ -125,11 +133,11 @@ public final class CoremodAdditionMixins {
      */
     static int addTo(LegacyJar jar, Map<String, byte[]> classes, ShimIndex shim) {
         List<CoremodHookScan.Change> changes = CHANGES.get(jar.version.id());
-        if (changes == null || !jar.hasMods() && jar.containerMod == null) return 0;
+        if (changes == null && !FORGE_CHANGES.containsKey(jar.version.id()) || !jar.hasMods() && jar.containerMod == null) return 0;
         Map<String, ClassNode> mixins = new LinkedHashMap<>();
         Set<String> done = new HashSet<>();
         McpMappings mappings = McpMappings.forVersion(jar.version);
-        for (CoremodHookScan.Change c : changes) {
+        for (CoremodHookScan.Change c : changes == null ? List.<CoremodHookScan.Change>of() : changes) {
             ClassNode mixin, ends = null;
             try {
                 String shimClass = shim != null && shim.contains(jar.version.shimPrefix() + c.before().name) ? jar.version.shimPrefix() + c.before().name
@@ -153,6 +161,15 @@ public final class CoremodAdditionMixins {
             }
             put(mixins, mixin);
             put(mixins, ends);
+        }
+        for (CoremodHookScan.Change c : FORGE_CHANGES.getOrDefault(jar.version.id(), List.of())) {
+            var info = shim == null ? null : shim.get(jar.version.shimPrefix() + c.before().name);
+            if (info == null || !classes.containsKey(c.transformer().replace('.', '/'))) continue;
+            try {
+                put(mixins, ends(c, jar, shim, info.methods, CoremodInPlaceSwaps.selector(jar.version, shim)));
+            } catch (RuntimeException e) {
+                // an unreadable change: the class stays as the shim has it
+            }
         }
         for (ClassNode mixin : mixins.values()) {
             ClassWriter writer = new ClassWriter(0);

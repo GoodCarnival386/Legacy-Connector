@@ -26,6 +26,16 @@ class CoremodShimPlacesTest {
         return Base64.getEncoder().encodeToString(String.join("\t", site, OWNER, name, desc).getBytes(StandardCharsets.UTF_8));
     }
 
+    /** Whether a method is hooked at all decides if the modern game's event has to go through it. */
+    @Test
+    void aHookedMethodIsFoundInTheList() {
+        var keys = java.util.Set.of("test/Gen.grow(I)Z#head", CoremodSites.SWAPPED + "test/Gen.other()V#tail");
+        assertTrue(CoremodSites.lists(keys, "test/Gen.grow(I)"));
+        assertTrue(CoremodSites.lists(keys, "test/Gen.other("));
+        assertFalse(CoremodSites.lists(keys, "test/Gen.grow(II)"));
+        assertFalse(CoremodSites.lists(keys, "test/Gen.gro("));
+    }
+
     @Test
     @SuppressWarnings("unchecked")
     void aHookRunsAtOnePlace() throws Exception {

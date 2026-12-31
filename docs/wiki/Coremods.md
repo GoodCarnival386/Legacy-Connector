@@ -156,8 +156,10 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
      game itself, has the hook. A method no coremod changes has no extra code. Left to the places: changes inside a method, code that writes a parameter,
      has a switch or a lambda, throws, or reads the method's own variables; the loader's debug log names them. Where the modern game does the work of such a
      method there are places too (`CoremodEnds1122`: `FunctionManager.update`, `KeyBinding.isKeyDown`, `Biome.canRain`; the ends of the profiler's section
-     switch and the start of `EnchantmentHelper.getEnchantmentLevel`), with mixins applied only for such a hook. Forge's own classes (`TerrainGen`) are not
-     shown to the coremods, so code put there is not replayed.
+     switch and the start of `EnchantmentHelper.getEnchantmentLevel`), with mixins applied only for such a hook. Of Forge's own classes only the ones
+     in `CoremodHookScan.FORGE_CLASSES` are shown to the coremods, under the names their jar has for Minecraft's, as Minecraft's own are: `TerrainGen` (code
+     at the start and the returns runs in the shim's method, and a sapling of the game asks `saplingGrowTree` when a coremod hooks it or a mod listens to its event)
+     and the loading screen's colours.
    - What a transformer noted in static fields while it patched Minecraft (`coremod-state-<mc>.txt`, `CoremodStatics`): the original had one copy of a
      coremod's classes, here the game loads a second one, which gets the changed fields once the coremod plugins are set up (`CoremodStaticState`). Values:
      primitives, strings, enum constants, arrays, atomics and the JDK's collections of these; a class that changed a field of another kind keeps its own. What it
