@@ -482,8 +482,16 @@ class SuperCallTargets1201Test implements Opcodes {
     @Test
     void aStriderStandsOnLava() throws ReflectiveOperationException {
         Object strider = Allocated.of(legacy("1.17.1", "net/minecraft/world/entity/monster/Strider", n -> callsSuper(n, "canStandOnFluid", "(Lnet/minecraft/world/level/material/Fluid;)Z")));
-        assertFalse((boolean) call(strider, "canStandOnFluid", 1, boolean.class, Fluids.WATER));
-        assertEquals(Fluids.LAVA.defaultFluidState().is(net.minecraft.tags.FluidTags.LAVA), call(strider, "canStandOnFluid", 1, boolean.class, Fluids.LAVA));
+        var bind = net.minecraft.core.Holder.Reference.class.getDeclaredMethod("bindTags", java.util.Collection.class);
+        bind.setAccessible(true);
+        try {
+            bind.invoke(Fluids.LAVA.builtInRegistryHolder(), List.of(net.minecraft.tags.FluidTags.LAVA));
+            bind.invoke(Fluids.WATER.builtInRegistryHolder(), List.of(net.minecraft.tags.FluidTags.WATER));
+            assertTrue((boolean) call(strider, "canStandOnFluid", 1, boolean.class, Fluids.LAVA));
+            assertFalse((boolean) call(strider, "canStandOnFluid", 1, boolean.class, Fluids.WATER));
+        } finally {
+            for (var fluid : List.of(Fluids.LAVA, Fluids.WATER)) bind.invoke(fluid.builtInRegistryHolder(), List.of());
+        }
     }
 
     @Test
@@ -502,6 +510,42 @@ class SuperCallTargets1201Test implements Opcodes {
         Allocated.set(skull, net.minecraft.world.level.block.entity.SkullBlockEntity.class, "noteBlockSound", BuiltInRegistries.ITEM.getKey(Items.STICK));
         Allocated.set(skull, net.minecraft.world.level.block.entity.BlockEntity.class, "level", BlocksLevel.of(Map.of()));
         assertEquals("minecraft:stick", ((CompoundTag) call(skull, "getUpdateTag", 0, CompoundTag.class)).getString("note_block_sound"));
+    }
+
+    /** Up to 1.17.1 every block entity's first data named its kind and place. */
+    @Test
+    void beforeTheEighteenTheFirstDataNamedThePlace() throws ReflectiveOperationException {
+        String tag = "Lnet/minecraft/nbt/CompoundTag;", be = "net/minecraft/world/level/block/entity/";
+        for (String version : List.of("1.17.1", "1.16.5", "1.15.2", "1.14.4", "1.18.1", "1.18.2")) {
+            boolean named = !version.startsWith("1.18");
+            for (String parent : List.of("BlockEntity", "SkullBlockEntity")) {
+                Object entity = Allocated.of(legacy(version, be + parent, n -> callsSuper(n, "getUpdateTag", "()" + tag)));
+                var base = net.minecraft.world.level.block.entity.BlockEntity.class;
+                Allocated.set(entity, base, "type", net.minecraft.world.level.block.entity.BlockEntityType.SKULL);
+                Allocated.set(entity, base, "worldPosition", new BlockPos(3, -4, 5));
+                Allocated.set(entity, base, "level", BlocksLevel.of(Map.of()));
+                var said = (CompoundTag) call(entity, "getUpdateTag", 0, CompoundTag.class);
+                assertEquals(named ? "minecraft:skull 3 -4 5" : " 0 0 0", said.getString("id") + " " + said.getInt("x") + " " + said.getInt("y") + " " + said.getInt("z"),
+                        version + " " + parent);
+            }
+        }
+    }
+
+    /** A machine that clicks has no player to hand on; 1.20.1 did not ask for one. */
+    @Test
+    void aClickWithoutAPlayerIsAnswered() throws ReflectiveOperationException {
+        var result = net.minecraft.world.InteractionResult.class;
+        for (String version : List.of("1.20.1", "1.16.5")) {
+            Object door = trapdoor(version, n -> callsSuper(n, "use", USE + RESULT));
+            var level = with(Blocks.OAK_TRAPDOOR.defaultBlockState());
+            assertTrue(((net.minecraft.world.InteractionResult) call(door, "use", 6, result, level.getBlockState(AT), level, AT, null, InteractionHand.MAIN_HAND, CLICK))
+                    .consumesAction(), version);
+            assertTrue(open(level), version);
+        }
+        var level = with(Blocks.STONE.defaultBlockState());
+        var pass = net.minecraft.world.InteractionResult.PASS;
+        assertEquals(pass, org.kylebeep.legacyconnector.v1_20_1.migrate.BridgeHelpers.blockUse(Blocks.STONE, level.getBlockState(AT), level, AT, null, InteractionHand.MAIN_HAND, CLICK));
+        assertEquals(pass, org.kylebeep.legacyconnector.v1_20_1.migrate.BridgeHelpers.use(level.getBlockState(AT), level, null, InteractionHand.MAIN_HAND, CLICK));
     }
 
     @Test

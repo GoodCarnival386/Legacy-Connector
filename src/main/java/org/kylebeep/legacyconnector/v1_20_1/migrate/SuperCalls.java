@@ -41,6 +41,11 @@ public final class SuperCalls {
         PENDING.set(new Pending(self, key, caller));
     }
 
+    /** The same in a mixin's code, which runs as part of its target: Mixin turns the class constant into that class, a name it would leave alone. */
+    public static void enter(Object self, String key, Class<?> caller) {
+        PENDING.set(new Pending(self, key, caller.getName().replace('.', '/')));
+    }
+
     /** After it (also clears a mark no bridge consumed: the helper did not dispatch). */
     public static void exit() {
         PENDING.set(null);
@@ -60,14 +65,14 @@ public final class SuperCalls {
     /**
      * The class whose {@code super.<key>} on {@code self} a helper is answering, as {@link #superMethod} wants it: the marked one ({@link #consume}), else
      * (another method's super call, a static accessor made for a nested class) the class that called the helper; its parent may be a library's class with
-     * a method of its own. Else the mod's class right below Minecraft's.
+     * a method of its own, or Minecraft's when a mixin's code was merged into it. Else the mod's class right below Minecraft's.
      */
     public static String superCaller(Object self, String key) {
         String marked = consume(self, key);
         if (marked != null) return marked;
         Class<?> asking = Stack.WALKER.walk(frames -> frames.<Class<?>>map(StackWalker.StackFrame::getDeclaringClass)
                 .filter(k -> !k.getName().startsWith("org.kylebeep.legacyconnector.")).findFirst().orElse(null));
-        if (asking != null && asking.isInstance(self) && !asking.getName().startsWith("net.minecraft.")) return asking.getName().replace('.', '/');
+        if (asking != null && asking.isInstance(self)) return asking.getName().replace('.', '/');
         Class<?> c = self.getClass();
         while (c.getSuperclass() != null && !c.getSuperclass().getName().startsWith("net.minecraft.")) c = c.getSuperclass();
         return c.getName().replace('.', '/');
@@ -108,6 +113,11 @@ public final class SuperCalls {
         if (p == null || p.self != self || !p.key.equals(key) || !p.caller.equals(caller)) return false;
         PENDING.set(null);
         return true;
+    }
+
+    /** The same in a mixin's method ({@link #enter(Object, String, Class)}). */
+    public static boolean reentered(Object self, String key, Class<?> caller) {
+        return pending(self, key) && reentered(self, key, caller.getName().replace('.', '/'));
     }
 
     /**
@@ -180,5 +190,10 @@ public final class SuperCalls {
         if (p == null || p.self != self || !p.key.equals(key)) return false;
         if (p.caller.equals(bridge)) PENDING.set(null);
         return true;
+    }
+
+    /** The same in a mixin's bridge ({@link #enter(Object, String, Class)}). */
+    public static boolean forward(Object self, String key, Class<?> bridge) {
+        return pending(self, key) && forward(self, key, bridge.getName().replace('.', '/'));
     }
 }
