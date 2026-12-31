@@ -1424,6 +1424,21 @@ levels and anything caching a result computed from them are world-dependent. Do 
 - Reset on stop/logout, not on server start: the data pack reload of an integrated server runs before `ServerAboutToStartEvent`, so state remembered
   there belongs to the new world and a start-time clear would erase it.
 
+**Thread inventory (RFC 2.5).** Run `python tools/dev/static_state_audit.py --check --out build/state.tsv --locals-out build/locals.tsv`
+to list runtime and shim thread fields separately, including instance fields, nested classes, aliases, mixin fields and `ThreadRegion`.
+The operations column is a same-file search, not a verdict. Check external writers, container mutations, `finally` helpers and scope callers.
+The list counts declarations, not unique slots. It excludes method locals, generated code, third-party internals and loader translation scratch.
+
+| Owner | What may survive the call | Release or reason |
+|---|---|---|
+| Generation workers | Last region view and stand-in chunks | `ThreadRegion` checks region identity, releases idle slots on stop and rejects construction spanning a stop. `StepRandom` is a nested call stack, not a last-region cache. |
+| Generation passes | Sign write-back set, sky chunk, decoration and village lookups | Sign flush empties the set before callbacks. Server stop drops the slots; computations publishing views check their starting generation. |
+| Client and integrated callbacks | Beta focus and player override, tooltip handoffs, last boss packet | Logout or stop clears worker slots. A nested Beta close cannot restore a previous generation, even when its saved override was null. |
+| Registry and loot bridges | Registry provider, failed decoding diagnostics, pending loot additions | Reset drops worker slots and provider fallbacks. Retry clears diagnostics even on the last failure. Loot additions apply to the matching table only. |
+| Resource translation | `GameResourcesFolderPack.TRANSLATED_BLOCKSTATES` | One pack set's paths and content suppliers, not a level lookup. `Assets1122.translateAllLocked` replaces them on client pack translation; each opened pack freezes its own snapshot. |
+| Diagnostics and rendering | `PacketFailures.LAST`, `IsbrhQuads.LAST`, block ID history | Weak throwable, captured geometry with texture names, or registered blocks and numeric IDs. Replaced by subsequent work or discarded with the thread. No live level is needed. |
+| Per-call adapters | Spawn and skin guards, model bakery, sprite and pack callbacks | Restore the caller or remove in `finally`; retaining the resource or entity between calls is not intended. |
+
 **Scanner.** `python tools/dev/static_state_audit.py [--summary] [--check]` reads the sources (no build needed) and writes
 `tools/dev/agent-tasks/static-state-audit.tsv` (class, field, type, category, lifecycle, cleared-where) for every static whose type or name suggests
 per-world state (level, server, registry/holder, block entity, entity, player, storage, scoreboard, recipe, scheduler, item stack, dimension map,
