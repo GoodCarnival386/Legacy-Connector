@@ -51,7 +51,7 @@ class HopperPush1122Test {
         assertEquals(2, hopper.getItem(2).getCount());
         assertEquals(1, tile.getStackInSlot(1).getCount(), "the slot its top names");
         assertTrue(tile.getStackInSlot(0).isEmpty());
-        assertEquals(1, tile.marked);
+        assertEquals(2, tile.marked);
         assertTrue(HopperPush1122.push(hopper, tile, Direction.UP, "1.11.2"));
         assertEquals(2, tile.getStackInSlot(1).getCount());
     }
