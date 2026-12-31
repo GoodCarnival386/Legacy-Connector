@@ -57,6 +57,9 @@ net/neoforged/bus/api/IEventBus.addGenericListener(Ljava/lang/Class;Lnet/neoforg
 @event.setCanceled(Z)V	eventSetCanceled
 @event.isCanceled()Z	eventIsCanceled
 @event.isCancelable()Z	eventIsCancelable
+# Forge's ItemExpireEvent used its extra life only when it was cancelled, and began with the item's lifespan
+net/neoforged/neoforge/event/entity/item/ItemExpireEvent.getExtraLife()I	itemExpireExtraLife
+net/neoforged/neoforge/event/entity/item/ItemExpireEvent.setExtraLife(I)V	itemExpireSetExtraLife
 @event.setResult(Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;)V	eventSetResult
 @event.getResult()Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;	eventGetResult
 @event.hasResult()Z	eventHasResult

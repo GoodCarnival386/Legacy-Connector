@@ -684,7 +684,7 @@ public final class EventBridge1710 {
         gameBus.addListener((net.neoforged.neoforge.event.level.BlockGrowFeatureEvent e) -> {
             var bus = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.TERRAIN_GEN_BUS;
             if (!wants(bus, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.SaplingGrowTreeEvent.class)
-                    || !(e.getLevel() instanceof net.minecraft.world.level.Level level)) return;
+                    || !(e.getLevel() instanceof net.minecraft.world.level.Level level) || !org.kylebeep.legacyconnector.core.Saplings.growsTree(level.getBlockState(e.getPos()))) return;
             var at = e.getPos();
             var event = new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.SaplingGrowTreeEvent(World.mcc$wrap(level),
                     new java.util.Random(e.getRandom().nextLong()), at.getX(), at.getY(), at.getZ());

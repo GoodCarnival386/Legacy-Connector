@@ -338,7 +338,8 @@ public final class Platform1710 implements LegacyPlatform {
         return m.isAnnotationPresent(Mod.EventHandler.class) || m.isAnnotationPresent(Mod.PreInit.class) || m.isAnnotationPresent(Mod.Init.class)
                 || m.isAnnotationPresent(Mod.PostInit.class) || m.isAnnotationPresent(Mod.ServerAboutToStart.class)
                 || m.isAnnotationPresent(Mod.ServerStarting.class) || m.isAnnotationPresent(Mod.ServerStarted.class)
-                || m.isAnnotationPresent(Mod.ServerStopping.class) || m.isAnnotationPresent(Mod.ServerStopped.class);
+                || m.isAnnotationPresent(Mod.ServerStopping.class) || m.isAnnotationPresent(Mod.ServerStopped.class)
+                || m.isAnnotationPresent(Mod.IMCCallback.class);
     }
 
     /**

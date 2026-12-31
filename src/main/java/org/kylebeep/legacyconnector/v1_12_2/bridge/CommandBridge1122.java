@@ -89,6 +89,11 @@ public final class CommandBridge1122 {
                 ? usable(player.createCommandSourceStack(), handler.mcc$commands()) : Set.of());
     }
 
+    /** Whether a command typed with this name is a 1.12.2 mod's: its event is posted when it runs. */
+    static boolean ours(String name) {
+        return OURS.contains(name);
+    }
+
     static void register(CommandDispatcher<CommandSourceStack> dispatcher, ICommand command) {
         List<String> names = new ArrayList<>();
         try {

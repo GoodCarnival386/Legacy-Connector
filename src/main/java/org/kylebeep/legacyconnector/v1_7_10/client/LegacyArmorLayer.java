@@ -73,7 +73,7 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
             var stack = entity.getItemBySlot(SLOTS[slot]);
             if (handled != null && passAnswered(handled, slot, stack, entity, pose, buffers, light,
                     new ArmorPasses1710.Walk(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, partialTick))) continue;
-            if (stack.isEmpty() || !(stack.getItem() instanceof LegacyItemAdapter adapter) || !(adapter.legacyItem() instanceof ItemArmor armor) || armor.armorType != slot) continue;
+            if (stack.isEmpty() || !(stack.getItem() instanceof LegacyItemAdapter adapter) || !(adapter.legacyItem() instanceof ItemArmor armor)) continue; // 1.7.10 drew it as the slot it is in, whatever slot it is made for
             RenderContext.beginWorld(pose, buffers, light, LivingEntityRenderer.getOverlayCoords(entity, 0.0F));
             try {
                 var legacyEntity = EntityBridge.wrap(entity);
