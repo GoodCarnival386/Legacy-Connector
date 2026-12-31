@@ -68,9 +68,11 @@ public final class TileViews1122 {
             // a class of the mod's own is no tile of this block
             if (view == null || view == te || view.getClass() != te.getClass()) return false;
             view.readFromNBT(te.writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound()));
-            var p = be.getBlockPos();
-            view.mcc$bind(world, new BlockPos(p.getX(), p.getY(), p.getZ()), be);
-            org.kylebeep.legacyconnector.core.MovedBlockEntities.changed(be);
+            // a head of another kind is another block, with a block entity of its own
+            BlockEntity now = view.mcc$host == null ? be : view.mcc$host;
+            var p = now.getBlockPos();
+            view.mcc$bind(world, new BlockPos(p.getX(), p.getY(), p.getZ()), now);
+            org.kylebeep.legacyconnector.core.MovedBlockEntities.changed(now);
             return true;
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/TileEntities").warn("The contents of a legacy tile entity {} did not reach the block at {}",

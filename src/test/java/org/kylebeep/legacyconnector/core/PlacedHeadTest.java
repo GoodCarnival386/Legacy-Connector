@@ -42,6 +42,7 @@ class PlacedHeadTest {
                 case "setBlock":
                     set((BlockState) a[1]);
                     return true;
+                case "registryAccess": return net.minecraft.core.RegistryAccess.EMPTY;
                 case "hashCode": return System.identityHashCode(p);
                 case "equals": return p == a[0];
                 case "toString": return "place";
@@ -123,6 +124,93 @@ class PlacedHeadTest {
         var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(place.level);
         ((legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySkull) world.getTileEntity(3, 70, -5)).func_145903_a(6);
         assertEquals(Blocks.PIGLIN_HEAD.defaultBlockState().setValue(SkullBlock.ROTATION, 6), place.state);
+    }
+
+    private static GameProfile skinned(UUID id, String name) {
+        var profile = new GameProfile(id, name);
+        profile.getProperties().put("textures", new com.mojang.authlib.properties.Property("textures", "c2tpbg=="));
+        return profile;
+    }
+
+    /** The old games saved any text as a name; the game throws while it saves the block entity or tells the clients of it. */
+    @Test
+    void aNameNoPlayerCanHaveCanBeSaved() {
+        for (String name : new String[] {"Oak Log", "ANameThatIsMuchTooLong", "", "Someone"}) {
+            for (UUID id : new UUID[] {net.minecraft.Util.NIL_UUID, new UUID(1, 2)}) {
+                var head = new SkullBlockEntity(AT, Blocks.PLAYER_HEAD.defaultBlockState());
+                PlacedHead.owner(head, skinned(id, name));
+                assertEquals(1, head.getOwnerProfile().properties().get("textures").size(), name);
+                assertEquals(id, head.getOwnerProfile().gameProfile().getId(), name);
+                var saved = head.saveCustomOnly(net.minecraft.core.RegistryAccess.EMPTY).getCompound("profile");
+                assertEquals(name.equals("Someone") ? name : "", saved.getString("name"));
+                PlacedHead.owner(head, new GameProfile(id, name));
+                head.saveCustomOnly(net.minecraft.core.RegistryAccess.EMPTY);
+            }
+        }
+    }
+
+    @Test
+    void aHeadWrittenAndReadBackKeepsItsOwner() {
+        var place = new Place(Blocks.PLAYER_HEAD.defaultBlockState(), false);
+        var head = (SkullBlockEntity) place.tile;
+        for (GameProfile owner : new GameProfile[] {skinned(new UUID(1, 2), "Someone"), skinned(net.minecraft.Util.NIL_UUID, "Someone"), skinned(new UUID(1, 2), "")}) {
+            PlacedHead.owner(head, owner);
+            var before = head.getOwnerProfile();
+            var old = new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySkull();
+            old.mcc$sync(head);
+            var tag = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+            old.writeToNBT(tag);
+            PlacedHead.owner(head, null);
+            old.readFromNBT(tag);
+            assertEquals(before, head.getOwnerProfile(), "1.7.10");
+            var later = new legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySkull(head);
+            var tag12 = later.writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound());
+            assertEquals(true, tag12.hasKey("Owner", 10));
+            PlacedHead.owner(head, null);
+            later.readFromNBT(tag12);
+            assertEquals(before, head.getOwnerProfile(), "1.12.2");
+        }
+    }
+
+    @Test
+    void aHeadWithoutANumberStaysWhenItIsReadBack() {
+        for (var block : new net.minecraft.world.level.block.Block[] {Blocks.DRAGON_HEAD, Blocks.PIGLIN_HEAD}) {
+            var place = new Place(block.defaultBlockState(), false);
+            var old = (legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySkull) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(place.level).getTileEntity(3, 70, -5);
+            var tag = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+            old.writeToNBT(tag);
+            tag.setByte("Rot", (byte) 4);
+            old.readFromNBT(tag);
+            assertEquals(block.defaultBlockState().setValue(SkullBlock.ROTATION, 4), place.state);
+            tag.setByte("SkullType", (byte) 2);
+            old.readFromNBT(tag);
+            assertEquals(Blocks.ZOMBIE_HEAD, place.state.getBlock(), "another kind is one");
+        }
+    }
+
+    @Test
+    void anotherKindKeepsTheNameOfTheHead() {
+        var place = new Place(standing(5), false);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("custom_name", "\"Skully\"");
+        tag.putString("note_block_sound", "minecraft:block.bell.use");
+        place.tile.loadCustomOnly(tag, net.minecraft.core.RegistryAccess.EMPTY);
+        var now = PlacedHead.put(place.level, (SkullBlockEntity) place.tile, PlacedHead.ofKind(place.state, 3));
+        var kept = now.saveCustomOnly(net.minecraft.core.RegistryAccess.EMPTY);
+        assertEquals("\"Skully\"", kept.getString("custom_name"));
+        assertEquals("minecraft:block.bell.use", kept.getString("note_block_sound"));
+    }
+
+    /** 1.4.7 and 1.5.2: {@code setSkullType(type, name)}. */
+    @Test
+    void a152ModSetsKindAndOwnerAtOnce() {
+        var place = new Place(standing(5), false);
+        var head = (legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySkull) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(place.level).getTileEntity(3, 70, -5);
+        legacyconnector.v1_6_4.forward.Forward152Calls.setSkullType(head, 3, "Someone");
+        assertEquals(Blocks.PLAYER_HEAD, place.state.getBlock());
+        assertEquals("Someone", ((SkullBlockEntity) place.tile).getOwnerProfile().name().orElseThrow());
+        legacyconnector.v1_6_4.forward.Forward152Calls.setSkullType(head, 1, "");
+        assertEquals(Blocks.WITHER_SKELETON_SKULL, place.state.getBlock());
     }
 
     @Test
