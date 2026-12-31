@@ -595,6 +595,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     /**
      * A model a mod hands to the game's reader as text of its own, not through a resource ({@link #ownModelRead} converts those): 1.8's hand keys count when
      * the mod was {@code writtenFor} 1.8, and are left where they are for 1.9 to 1.12.2, whose reader did not know them.
+     *
+     * <p>Limit: a text whose display names no hand (only gui, head, ground or fixed) keeps its numbers. It looks the same as a file of today's game or
+     * one {@link #ownModelRead} rewrote, and those must not be rewritten.</p>
      */
     public static void ownText(JsonObject json, java.util.function.Supplier<String> writtenFor) {
         if (!json.has("display") || !json.get("display").isJsonObject()) return;
