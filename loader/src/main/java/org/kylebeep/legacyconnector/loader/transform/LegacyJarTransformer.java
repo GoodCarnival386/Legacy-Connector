@@ -349,6 +349,8 @@ public final class LegacyJarTransformer {
     /** {@code foreignLetters}: one flag, set when the jar's obfuscated names are another release's. */
     private record Contents(Map<String, byte[]> classes, Map<String, byte[]> other, Manifest manifest, List<String> notes, boolean[] foreignLetters) {}
 
+    private static final String VERSIONED = "META-INF/versions/";
+
     private static Contents read(LegacyJar jar) throws IOException {
         Map<String, byte[]> classes = new LinkedHashMap<>();
         Map<String, byte[]> other = new LinkedHashMap<>();
@@ -385,6 +387,9 @@ public final class LegacyJarTransformer {
                     // a stray class in the JDK's own package tree (JEI 1.12.2 ships java/mezz/jei/config/Tags): Java 8 never loaded it, but
                     // the module layer refuses to define such a package at all and the game does not start
                     continue;
+                } else if (name.startsWith(VERSIONED) && name.endsWith(".class")) {
+                    // a multi-release jar's copy for a later Java: Java 8, which ran these versions of the game, loaded the class outside this folder
+                    other.put(name, data);
                 } else if (name.endsWith(".class") && misfiledClass(name, data)) {
                     // a class file kept as data under assets/ or data/ (TFC Florae carries the TFC classes it replaces there): its internal name is
                     // not its path, so no class loader would load it from here; it stays a resource the mod reads
@@ -629,7 +634,7 @@ public final class LegacyJarTransformer {
                     }
                     continue;
                 }
-                if (!name.endsWith(".class") || name.startsWith("java/")) continue;
+                if (!name.endsWith(".class") || name.startsWith("java/") || name.startsWith(VERSIONED)) continue;
                 if (name.startsWith("assets/") || name.startsWith("data/")) {
                     byte[] data;
                     try (InputStream in = zip.getInputStream(e)) {

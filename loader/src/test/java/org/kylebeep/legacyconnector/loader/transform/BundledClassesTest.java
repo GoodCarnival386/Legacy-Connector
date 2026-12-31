@@ -113,4 +113,19 @@ class BundledClassesTest {
         assertTrue(out.containsKey("other/Library.class"));
         assertArrayEquals(nested, out.get("META-INF/libs/library.jar"));
     }
+
+    @ParameterizedTest
+    @EnumSource(value = LegacyVersion.class, names = {"V1_7_10", "V1_12_2"})
+    void aCopyForALaterJavaIsNotTheClass(LegacyVersion version) throws Exception {
+        var mine = new LinkedHashMap<String, byte[]>();
+        mine.put("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\nMulti-Release: true\n\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        mine.put("mod/Mine.class", type("mod/Mine", List.of(), "base"));
+        byte[] nine = type("mod/Mine", List.of(), "nine");
+        mine.put("META-INF/versions/9/mod/Mine.class", nine);
+        mine.put("META-INF/versions/9/mod/OnlyNine.class", type("mod/OnlyNine", List.of()));
+        var out = translated(version, mine, Map.of());
+        assertEquals(List.of("base"), uses(out.get("mod/Mine.class")));
+        assertTrue(!out.containsKey("mod/OnlyNine.class"), out.keySet().toString());
+        assertArrayEquals(nine, out.get("META-INF/versions/9/mod/Mine.class"), "a file like any other");
+    }
 }
