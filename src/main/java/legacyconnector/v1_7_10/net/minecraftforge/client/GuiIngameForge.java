@@ -163,7 +163,7 @@ public class GuiIngameForge extends GuiIngame {
 
         Scoreboard board = Minecraft.mcc$get$theWorld(mc).getScoreboard();
         ScoreObjective objective = board == null ? null : board.getObjectiveInDisplaySlot(1);
-        if (renderObjective && objective != null) func_96136_a(objective, height, width, fontrenderer);
+        if (renderObjective && objective != null) renderScoreboard(objective, height, width, fontrenderer);
 
         GL11.glEnable(3042);
         OpenGlHelper.glBlendFunc(770, 771, 1, 0);

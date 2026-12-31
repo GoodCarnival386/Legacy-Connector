@@ -76,7 +76,7 @@ class ReplacedHud1710Test {
             if (!m.name.equals("mcc$overlay")) continue;
             for (var insn : m.instructions) {
                 if (!(insn instanceof MethodInsnNode c) || !c.owner.equals(FORGE)) continue;
-                if (c.name.startsWith("render") || c.name.equals("func_96136_a")) {
+                if (c.name.startsWith("render") || c.name.equals("renderScoreboard")) {
                     calls.add(c.name);
                     if (!c.name.equals("renderHelmet")) assertEquals(Opcodes.INVOKEVIRTUAL, c.getOpcode(), c.name); // private in the original
                 }
@@ -84,7 +84,7 @@ class ReplacedHud1710Test {
         }
         assertEquals(List.of("renderVignette", "renderHelmet", "renderPortal", "renderCrosshairs", "renderBossHealth", "renderHealth", "renderArmor", "renderFood",
                 "renderHealthMount", "renderAir", "renderHotbar", "renderJumpBar", "renderExperience", "renderSleepFade", "renderToolHightlight", "renderHUDText",
-                "renderRecordOverlay", "func_96136_a", "renderChat", "renderPlayerList"), calls);
+                "renderRecordOverlay", "renderScoreboard", "renderChat", "renderPlayerList"), calls);
     }
 
     /** What a mod's subclass overrides: the names and shapes of the original, none of them final or private. */

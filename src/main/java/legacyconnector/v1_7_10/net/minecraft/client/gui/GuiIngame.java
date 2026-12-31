@@ -122,7 +122,7 @@ public class GuiIngame extends Gui {
     /** 1.7.10's eased darkness of the vignette. */
     public float prevVignetteBrightness = 1.0F;
 
-    protected void func_96136_a(ScoreObjective objective, int height, int width, FontRenderer font) {
+    protected void renderScoreboard(ScoreObjective objective, int height, int width, FontRenderer font) {
         Scoreboard board = objective.getScoreboard();
         java.util.Collection<?> scores = board.getSortedScores(objective);
         if (scores.size() > 15) return;
