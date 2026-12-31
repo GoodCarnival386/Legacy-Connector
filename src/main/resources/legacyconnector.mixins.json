@@ -1119,6 +1119,7 @@
     "LocalPlayerRiderKeys1710Mixin"
   ],
   "legacyconnector_guarded": [
+    "ConfigAbsentValueCommentMixin",
     "ConfigValueUnloadedMixin",
     "CreativeTabDuplicateMixin",
     "ItemSupportsEnchantmentHookMixin",
