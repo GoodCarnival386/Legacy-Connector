@@ -478,6 +478,9 @@ net/minecraft/world/effect/MobEffectInstance	<init>	(Lnet/minecraft/world/effect
 net/minecraft/world/effect/MobEffect	byId	(I)Lnet/minecraft/world/effect/MobEffect;	MiddleCompat	effectById
 net/minecraft/world/effect/MobEffect	getId	(Lnet/minecraft/world/effect/MobEffect;)I	MiddleCompat	effectGetId
 net/minecraft/world/entity/ai/attributes/AttributeModifier	getId	()Ljava/util/UUID;	MiddleCompat	modifierUuid
+# the stored form: Name, Amount, Operation (a number) and UUID; 1.21.1 writes id, amount and operation (a word)
+net/minecraft/world/entity/ai/attributes/AttributeModifier	save	()Lnet/minecraft/nbt/CompoundTag;	SavedModifiers1201	save	(Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)Lnet/minecraft/nbt/CompoundTag;
+net/minecraft/world/entity/ai/attributes/AttributeModifier	load	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;	SavedModifiers1201	load	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;
 net/minecraft/world/item/BlockItem	getBlockEntityData	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/nbt/CompoundTag;	MiddleCompat	getBlockEntityData
 net/minecraft/world/entity/EntityType	getDefaultLootTable	()Lnet/minecraft/resources/ResourceLocation;	MiddleCompat	getDefaultLootTable
 net/minecraft/world/entity/EntityType	getAABB	(DDD)Lnet/minecraft/world/phys/AABB;	MiddleCompat	getAABB
