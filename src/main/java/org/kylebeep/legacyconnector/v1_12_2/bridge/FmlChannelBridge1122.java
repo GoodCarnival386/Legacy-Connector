@@ -37,8 +37,35 @@ public final class FmlChannelBridge1122 {
     private static final Map<String, EnumMap<Side, FMLEmbeddedChannel>> CHANNELS = new ConcurrentHashMap<>();
     private static final Map<String, FMLEventChannel> EVENT_CHANNELS = new ConcurrentHashMap<>();
 
+    /** What a mod's netty handler before the game's gets of a channel message ({@code NetworkDispatcher} made it there). */
+    static final org.kylebeep.legacyconnector.core.network.FmlPipeline.Form FORM = new org.kylebeep.legacyconnector.core.network.FmlPipeline.Form() {
+        @Override
+        public Object packet(io.netty.channel.Channel channel, boolean toClient, String name, byte[] data) {
+            FMLProxyPacket packet = new FMLProxyPacket(org.kylebeep.legacyconnector.core.network.LegacyBuffers.wrap(data), name);
+            packet.setTarget(toClient ? Side.CLIENT : Side.SERVER);
+            packet.setDispatcher(channel.attr(legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.handshake.NetworkDispatcher.FML_DISPATCHER).get());
+            return packet;
+        }
+
+        @Override
+        public byte[] data(Object packet) {
+            return packet instanceof FMLProxyPacket p ? p.mcc$bytes() : null;
+        }
+
+        @Override
+        public LegacyPayload payload(Object packet) {
+            return FmlChannelBridge1122.payload((FMLProxyPacket) packet);
+        }
+
+        @Override
+        public boolean toClient(Object packet) {
+            return ((FMLProxyPacket) packet).getTarget() != Side.SERVER;
+        }
+    };
+
     static {
         LegacyNetwork.registerReceiver(FAMILY, FmlChannelBridge1122::receive);
+        org.kylebeep.legacyconnector.core.network.FmlPipeline.form(FAMILY, false, FORM);
     }
 
     private FmlChannelBridge1122() {}
