@@ -461,7 +461,8 @@ public final class SynthJarBuilder {
         } else {
             ClassInfo supInfo = hierarchy.find(sup);
             CtorChooser.Choice choice = null;
-            if (supInfo != null && supInfo.methods.containsKey("<init>" + desc)) {
+            if (supInfo != null && supInfo.methods.containsKey("<init>" + desc)
+                    && !org.kylebeep.legacyconnector.loader.transform.IdConstructors.takesId(sup, desc, hierarchy)) {
                 // The superclass has this exact constructor (e.g. the vanilla wrapper constructor): pass through.
                 int[] identity = new int[args.length];
                 for (int i = 0; i < identity.length; i++) identity[i] = i;
