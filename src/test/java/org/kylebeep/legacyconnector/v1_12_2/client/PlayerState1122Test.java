@@ -58,6 +58,26 @@ class PlayerState1122Test {
         assertNull(player.mcc$steered());
     }
 
+    /** 1.12.2 made the player's input once: a mod keeps it, puts its own there and compares what it finds with what it kept. */
+    @Test
+    void theGamesInputIsOneObject() throws Exception {
+        var input = new net.minecraft.client.player.Input();
+        var modern = Allocated.of(net.minecraft.client.player.LocalPlayer.class);
+        modern.input = input;
+        EntityPlayerSP player = Allocated.of(EntityPlayerSP.class);
+        Allocated.set(player, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class, "mcc$entity", modern);
+        MovementInput games = EntityPlayerSP.mcc$get$movementInput(player);
+        assertInstanceOf(MovementInputFromOptions.class, games);
+        assertSame(games, EntityPlayerSP.mcc$get$movementInput(player));
+        EntityPlayerSP.mcc$set$movementInput(player, new Held());
+        EntityPlayerSP.mcc$set$movementInput(player, games);
+        assertSame(games, EntityPlayerSP.mcc$get$movementInput(player));
+        input.jumping = true;
+        assertTrue(MovementInput.mcc$get$jump(games));
+        modern.input = new net.minecraft.client.player.Input();
+        assertNotSame(games, EntityPlayerSP.mcc$get$movementInput(player), "the game made another one");
+    }
+
     @Test
     void aModsInputIsSlowedAsTheGameSlowsNow() {
         MovementInput own = new MovementInput();

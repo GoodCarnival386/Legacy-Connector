@@ -52,6 +52,11 @@ public class MovementInput {
         return modern != null;
     }
 
+    /** Whether this is the view of just that input. */
+    public boolean mcc$views(net.minecraft.client.player.Input input) {
+        return modern == input;
+    }
+
     /**
      * Gives the game what a mod's input decided. {@code slow}: the game slows the player to {@code speed} (sneaking, crawling, by an attribute); an input of
      * 1.12.2 slowed itself to 0.3 while its sneak key was down and knew no other case.

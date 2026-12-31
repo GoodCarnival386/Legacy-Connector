@@ -1325,7 +1325,9 @@ public final class ClientEvents1122 {
             }
         }
         if (wants(InputUpdateEvent.class)) {
-            post(new InputUpdateEvent(player, own != null ? own : legacyconnector.v1_12_2.net.minecraft.util.MovementInput.mcc$of(e.getInput())), "input update");
+            var games = player instanceof legacyconnector.v1_12_2.net.minecraft.client.entity.EntityPlayerSP self ? self.mcc$gamesInput(e.getInput())
+                    : legacyconnector.v1_12_2.net.minecraft.util.MovementInput.mcc$of(e.getInput());
+            post(new InputUpdateEvent(player, own != null ? own : games), "input update");
         }
         if (own != null) {
             boolean slow = e.getEntity() instanceof net.minecraft.client.player.LocalPlayer local && local.isMovingSlowly();
