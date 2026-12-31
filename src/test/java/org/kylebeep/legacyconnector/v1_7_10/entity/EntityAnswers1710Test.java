@@ -33,12 +33,31 @@ class EntityAnswers1710Test {
         GameForTests.living();
     }
 
-    /** The game's cow; its death is only noted. */
-    private static final class Mortal extends Cow {
+    /** The game's cow with the slot for its view, which a mixin gives it in the game. */
+    private static class Viewed extends Cow implements org.kylebeep.legacyconnector.core.perf.LegacySlot {
+        private Object view;
+
+        Viewed(Level level) {
+            super(EntityType.COW, level);
+        }
+
+        @Override
+        public Object legacyconnector$slot1710() {
+            return view;
+        }
+
+        @Override
+        public void legacyconnector$setSlot1710(Object value) {
+            view = value;
+        }
+    }
+
+    /** Its death is only noted. */
+    private static final class Mortal extends Viewed {
         final List<String> died = new ArrayList<>();
 
         Mortal(Level level) {
-            super(EntityType.COW, level);
+            super(level);
         }
 
         @Override
@@ -56,7 +75,7 @@ class EntityAnswers1710Test {
 
     @Test
     void theLookIsTheBodys() throws ReflectiveOperationException {
-        var cow = EntityType.COW.create(BlocksLevel.of(Map.of()).withWorldData());
+        var cow = new Viewed(BlocksLevel.of(Map.of()).withWorldData());
         cow.setYRot(90.0F);
         cow.yRotO = 0.0F;
         cow.setYHeadRot(180.0F);
@@ -72,8 +91,8 @@ class EntityAnswers1710Test {
     @Test
     void sightHasNoEnd() throws ReflectiveOperationException {
         var level = BlocksLevel.of(Map.of(new BlockPos(5, 65, 40), Blocks.SHORT_GRASS.defaultBlockState())).withWorldData();
-        var cow = EntityType.COW.create(level);
-        var far = EntityType.COW.create(level);
+        var cow = new Viewed(level);
+        var far = new Viewed(level);
         cow.setPos(0.5D, 64.0D, 0.5D);
         far.setPos(150.5D, 64.0D, 0.5D);
         var eyes = (EntityLivingBase) EntityBridge.wrap(cow);

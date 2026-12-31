@@ -626,7 +626,8 @@ public abstract class EntityLivingBase extends Entity {
         var from = mcc$entity.getEyePosition();
         var to = other.mcc$entity.getEyePosition();
         // any block with an outline is in the way (tall grass too), and there is no limit to the distance
-        return mcc$world().rayTraceBlocks(Vec3.createVectorHelper(from.x, from.y, from.z), Vec3.createVectorHelper(to.x, to.y, to.z)) == null;
+        return mcc$world().rayTraceBlocks(legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(from.x, from.y, from.z),
+                legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(to.x, to.y, to.z)) == null;
     }
 
     public void swingItem() {
