@@ -73,6 +73,7 @@ class PlayerManagersTest {
         BlocksLevel level = BlocksLevel.of(Map.of(DIRT, Blocks.DIRT.defaultBlockState(), OTHER, Blocks.DIRT.defaultBlockState())).withWorldData().withServer();
         var list = Allocated.of(DedicatedPlayerList.class);
         Allocated.set(list, PlayerList.class, "players", new ArrayList<>());
+        Allocated.set(list, PlayerList.class, "playersView", List.of());
         Allocated.set(level.getServer(), MinecraftServer.class, "playerList", list);
         AServerPlayer player = AServerPlayer.of(level, type);
         Mode mode = Allocated.of(Mode.class);
