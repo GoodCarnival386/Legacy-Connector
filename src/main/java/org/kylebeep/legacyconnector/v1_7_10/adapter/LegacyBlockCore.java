@@ -1628,9 +1628,13 @@ public final class LegacyBlockCore {
     private static net.minecraft.world.phys.Vec3 thingInWater(Level level, Entity entity, net.minecraft.world.phys.Vec3 v) {
         if (entity instanceof net.minecraft.world.entity.vehicle.Boat boat) {
             if (!boat.isControlledByLocalInstance()) return v; // it is moved by the side that steers it
-            // EntityBoat: the motion of the last tick keeps 0.95, then the water lifts. The game's boat falls by its gravity before the next move: taken off here
+            // EntityBoat: the motion of the last tick keeps 0.95, then the current pushes (Entity.onEntityUpdate), then the water lifts and halves a fall.
+            // The game's boat falls by its gravity before the next move: taken off here
+            boat.setDeltaMovement(v.x, v.y * 0.949999988079071D, v.z);
+            org.kylebeep.legacyconnector.v1_7_10.bridge.MaterialWater1710.carry(boat);
+            v = boat.getDeltaMovement();
             int deep = fifthsInWater(level, boat, 0.125D);
-            double y = v.y * 0.949999988079071D;
+            double y = v.y;
             if (deep < 5) y += 0.03999999910593033D * (deep * 0.2D * 2.0D - 1.0D);
             else y = (y < 0.0D ? y / 2.0D : y) + 0.007000000216066837D;
             return new net.minecraft.world.phys.Vec3(v.x, y + boat.getGravity(), v.z);

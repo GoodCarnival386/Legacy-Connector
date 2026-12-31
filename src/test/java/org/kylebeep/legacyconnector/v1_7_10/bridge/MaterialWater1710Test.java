@@ -115,6 +115,22 @@ class MaterialWater1710Test {
         assertEquals(0.014, pig.getDeltaMovement().x, 1e-6);
     }
 
+    /** All of these moved by their own motion after Entity.onEntityUpdate had added the current; only a boat halves its fall in between (thingInWater). */
+    @Test
+    void theCurrentComesFirstForAllButTheBoat() throws ReflectiveOperationException {
+        var level = level(water);
+        for (Entity e : new Entity[] {new Pig(EntityType.PIG, level), new net.minecraft.world.entity.item.ItemEntity(EntityType.ITEM, level),
+                new net.minecraft.world.entity.ExperienceOrb(EntityType.EXPERIENCE_ORB, level)}) {
+            MaterialWater1710.depth(at(70.3, e), true);
+            assertEquals(0.014, e.getDeltaMovement().x, 1e-6, e.getType().toString());
+        }
+        for (Entity e : new Entity[] {new net.minecraft.world.entity.vehicle.Boat(EntityType.BOAT, level),
+                new net.minecraft.world.entity.vehicle.Minecart(EntityType.MINECART, level), new net.minecraft.world.entity.item.PrimedTnt(EntityType.TNT, level)}) {
+            MaterialWater1710.depth(at(70.3, e), true);
+            assertEquals(Vec3.ZERO, e.getDeltaMovement(), e.getType().toString());
+        }
+    }
+
     @Test
     void theEyesAreInItBelowItsSurface() throws ReflectiveOperationException {
         var level = level(water);

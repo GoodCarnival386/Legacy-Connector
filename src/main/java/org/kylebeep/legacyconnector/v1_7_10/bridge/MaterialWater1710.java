@@ -75,6 +75,17 @@ public final class MaterialWater1710 {
      * blocks and carts never looked (their update does not go through {@code Entity.onUpdate}).
      */
     public static double depth(Entity entity, boolean carry) {
+        // a boat takes the current between its last move and its lift (LegacyBlockCore.thingInWater)
+        if (carry && entity instanceof net.minecraft.world.entity.vehicle.Boat boat && BoatWater1710.moves(boat)) carry = false;
+        return look(entity, carry);
+    }
+
+    /** What the water's flow adds to the entity's motion in a tick, without the look for how deep it is. */
+    public static void carry(Entity entity) {
+        look(entity, true);
+    }
+
+    private static double look(Entity entity, boolean carry) {
         if (!any || entity instanceof LegacyHost && !(entity instanceof LivingEntity) || entity instanceof net.minecraft.world.entity.item.PrimedTnt
                 || entity instanceof net.minecraft.world.entity.item.FallingBlockEntity
                 || entity instanceof net.minecraft.world.entity.vehicle.AbstractMinecart || entity.touchingUnloadedChunk()) return 0.0D;
