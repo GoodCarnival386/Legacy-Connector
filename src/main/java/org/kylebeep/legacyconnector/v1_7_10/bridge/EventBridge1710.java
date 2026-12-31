@@ -311,7 +311,8 @@ public final class EventBridge1710 {
             }
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.ItemSmeltedEvent e) -> {
-            if (wants(fml(), PlayerEvent.ItemSmeltedEvent.class)) {
+            // the game tells again of what is left in its hand after a shift-click: nothing
+            if (!e.getSmelting().isEmpty() && wants(fml(), PlayerEvent.ItemSmeltedEvent.class)) {
                 fml().post(new PlayerEvent.ItemSmeltedEvent(player(e.getEntity()), ItemStack.mcc$wrap(e.getSmelting())));
             }
         });
@@ -331,7 +332,10 @@ public final class EventBridge1710 {
             if (e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) {
                 var main = org.kylebeep.legacyconnector.core.BlockClickOnce.offHand(e.getEntity(), p);
                 if (main == null) return;
-                if (main.canceled()) e.setCanceled(true);
+                if (main.canceled()) {
+                    e.setCanceled(true);
+                    if (e.getLevel().isClientSide()) org.kylebeep.legacyconnector.core.AfterClick.unsent();
+                }
                 e.setUseBlock(main.useBlock());
                 e.setUseItem(main.useItem());
                 return;
@@ -345,9 +349,17 @@ public final class EventBridge1710 {
             } finally {
                 org.kylebeep.legacyconnector.core.ClickAim.end(aim);
             }
-            if (legacy.isCanceled()) e.setCanceled(true);
+            if (legacy.isCanceled()) {
+                e.setCanceled(true);
+                // 1.7.10's client sent nothing for a click its own handlers cancelled: the server did not hear of it (multiparts placed by the client)
+                if (e.getLevel().isClientSide()) org.kylebeep.legacyconnector.core.AfterClick.unsent();
+            }
             e.setUseBlock(tri(legacy.useBlock));
             e.setUseItem(tri(legacy.useItem));
+            var held = e.getEntity().getMainHandItem();
+            boolean passesBlock = e.getEntity().isSecondaryUseActive() && !held.isEmpty() && !held.doesSneakBypassUse(e.getLevel(), p, e.getEntity());
+            org.kylebeep.legacyconnector.core.BlockClickOnce.refuseItem(e.getEntity(), p.immutable(),
+                    !e.getLevel().isClientSide() && itemRefusedToo(legacy.useBlock, legacy.useItem, passesBlock));
             org.kylebeep.legacyconnector.core.BlockClickOnce.mainHand(e.getEntity(), new org.kylebeep.legacyconnector.core.BlockClickOnce.Answer(
                     e.getPos().immutable(), legacy.isCanceled(), tri(legacy.useBlock), tri(legacy.useItem)));
         });
@@ -359,9 +371,7 @@ public final class EventBridge1710 {
                 if (main != null && main.canceled()) e.setCanceled(true);
                 return;
             }
-            var p = e.getEntity().blockPosition();
-            PlayerInteractEvent legacy = new PlayerInteractEvent(player(e.getEntity()), PlayerInteractEvent.Action.RIGHT_CLICK_AIR,
-                    p.getX(), p.getY(), p.getZ(), -1, World.mcc$wrap(e.getLevel()));
+            PlayerInteractEvent legacy = clickedAir(e.getEntity());
             org.kylebeep.legacyconnector.core.AfterClick.before(() -> forge().post(legacy)); // 1.7.10 posted it before the click's packet
             boolean refused = legacy.isCanceled() || legacy.useItem == Event.Result.DENY;
             if (refused) e.setCanceled(true);
@@ -371,16 +381,12 @@ public final class EventBridge1710 {
         // 1.7.10 fired RIGHT_CLICK_AIR on the client for an empty hand too (Fisk's Heroes shoots Spider-Man's web lines on it)
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickEmpty e) -> {
             if (e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || !wants(forge(), PlayerInteractEvent.class)) return;
-            var p = e.getEntity().blockPosition();
-            forge().post(new PlayerInteractEvent(player(e.getEntity()), PlayerInteractEvent.Action.RIGHT_CLICK_AIR,
-                    p.getX(), p.getY(), p.getZ(), -1, World.mcc$wrap(e.getLevel())));
+            forge().post(clickedAir(e.getEntity()));
         });
         // and after an empty hand on a block that took nothing (the server heard nothing of it: nothing was sent for an empty hand in the air)
         org.kylebeep.legacyconnector.core.EmptyHandClicks.add(player -> {
             if (!wants(forge(), PlayerInteractEvent.class)) return;
-            var p = player.blockPosition();
-            forge().post(new PlayerInteractEvent(player(player), PlayerInteractEvent.Action.RIGHT_CLICK_AIR,
-                    p.getX(), p.getY(), p.getZ(), -1, World.mcc$wrap(player.level())));
+            forge().post(clickedAir(player));
         });
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, org.kylebeep.legacyconnector.v1_7_10.entity.AnimalItems1710::rightClick);
         // 1.7.10's ItemBucket posted FillBucketEvent for every bucket use (Aether II lights its portal with a water bucket on glowstone);
@@ -430,6 +436,13 @@ public final class EventBridge1710 {
                     p.getX(), p.getY(), p.getZ(), e.getFace() == null ? -1 : e.getFace().get3DDataValue(), World.mcc$wrap(e.getLevel()));
             org.kylebeep.legacyconnector.core.AfterClick.before(() -> forge().post(legacy));
             if (legacy.isCanceled()) e.setCanceled(true);
+            else if (!e.getLevel().isClientSide()) { // the server asked these: the block is not told of the click, or not dug
+                if (legacy.useBlock == Event.Result.DENY) e.setUseBlock(TriState.FALSE);
+                if (legacy.useItem == Event.Result.DENY) {
+                    e.setUseItem(TriState.FALSE);
+                    org.kylebeep.legacyconnector.core.LeftClicks.refuseTool(e);
+                }
+            }
         });
 
         // ---- Forge bus: blocks and worlds
@@ -582,6 +595,7 @@ public final class EventBridge1710 {
             } else if (legacy.getResult() == Event.Result.ALLOW) {
                 // the handler tilled the block itself; the modern change is skipped and the hoe is worn
                 e.setCanceled(true);
+                if (level.isClientSide()) e.getPlayer().swing(e.getContext().getHand()); // it was a click that did something
                 var context = e.getContext();
                 if (context.getPlayer() != null) context.getItemInHand().hurtAndBreak(1, context.getPlayer(),
                         net.minecraft.world.entity.LivingEntity.getSlotForHand(context.getHand()));
@@ -635,9 +649,10 @@ public final class EventBridge1710 {
         });
         gameBus.addListener(EventBridge1710::askPickup);
         gameBus.addListener((net.neoforged.neoforge.event.AnvilUpdateEvent e) -> {
-            if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.AnvilUpdateEvent.class)) return;
+            // Forge asked with both places filled, and gave the cost of the earlier repairs of both to start from
+            if (e.getLeft().isEmpty() || e.getRight().isEmpty() || !wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.AnvilUpdateEvent.class)) return;
             var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.AnvilUpdateEvent(ItemStack.mcc$wrap(e.getLeft()), ItemStack.mcc$wrap(e.getRight()),
-                    e.getName(), (int) e.getCost());
+                    e.getName(), org.kylebeep.legacyconnector.core.AnvilCosts.before(e));
             if (forge().post(legacy)) {
                 e.setCanceled(true);
             } else if (legacy.output != null) {
@@ -1402,7 +1417,7 @@ public final class EventBridge1710 {
      * draw (Legends' Kiryu rotates 180 degrees about X and draws its mech model at 0, -1.625, 0).
      */
     public static void postPlayerSpecials(net.minecraft.world.entity.player.Player player, float partial, com.mojang.blaze3d.vertex.PoseStack pose,
-            net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+            net.minecraft.client.renderer.MultiBufferSource buffers, int light, boolean first) {
         if (!wantsPlayerSpecials()) return;
         if (!(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer legacy)) return;
         double[] at = legacyRenderPos(pose, player, partial);
@@ -1417,7 +1432,12 @@ public final class EventBridge1710 {
             if (player instanceof net.minecraft.client.player.AbstractClientPlayer skinned) {
                 org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.bindModernSkin(skinned.getSkin().texture()); // renderSpecials ran with the skin bound; legacy boxes are 64x32
             }
-            forge().post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Pre(legacy, renderer, partial, x, y, z));
+            if (first) {
+                var pre = new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Pre(legacy, renderer, partial, x, y, z);
+                boolean refused = forge().post(pre);
+                org.kylebeep.legacyconnector.v1_7_10.client.HiddenSpecials.told(refused, pre.renderHelmet, pre.renderCape, pre.renderItem);
+                return;
+            }
             if (org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.active()) {
                 org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.renderSpecials(renderer, legacy, partial);
             }
@@ -1525,7 +1545,8 @@ public final class EventBridge1710 {
             }
         });
         gameBus.addListener((net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent e) -> {
-            if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.MouseEvent.class)) return;
+            boolean input = wants(fml(), legacyconnector.v1_7_10.cpw.mods.fml.common.gameevent.InputEvent.MouseInputEvent.class);
+            if (!input && !wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.MouseEvent.class)) return;
             if (!mouseEventsInGame()) return;
             // LWJGL 2 coordinates (origin bottom left), as Mouse.getX/getY: mods compare them with displayHeight - y (DragonAPI's popup button)
             int wheel = (int) Math.signum(e.getScrollDeltaY()) * 120;
@@ -1537,6 +1558,7 @@ public final class EventBridge1710 {
             legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$setEventWheel(wheel, true);
             try {
                 if (forge().post(event)) e.setCanceled(true);
+                else if (input) fml().post(new legacyconnector.v1_7_10.cpw.mods.fml.common.gameevent.InputEvent.MouseInputEvent()); // for the wheel too
             } finally {
                 legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$setEventWheel(0, false);
             }
@@ -1843,6 +1865,19 @@ public final class EventBridge1710 {
 
     private static EntityPlayer player(net.minecraft.world.entity.player.Player p) {
         return (EntityPlayer) EntityBridge.wrap(p);
+    }
+
+    /** A click in the air: 1.7.10 named no place for it (0, 0, 0 and no side). */
+    static PlayerInteractEvent clickedAir(net.minecraft.world.entity.player.Player player) {
+        return new PlayerInteractEvent(player(player), PlayerInteractEvent.Action.RIGHT_CLICK_AIR, 0, 0, 0, -1, World.mcc$wrap(player.level()));
+    }
+
+    /**
+     * Whether a refused block also keeps the held item from it: 1.7.10's server used the item then only when a handler allowed the item by name. A
+     * sneaking player whose item goes past the block never asked the block.
+     */
+    static boolean itemRefusedToo(Event.Result useBlock, Event.Result useItem, boolean passesBlock) {
+        return !passesBlock && useBlock == Event.Result.DENY && useItem != Event.Result.ALLOW;
     }
 
     private static TriState tri(Event.Result r) {
