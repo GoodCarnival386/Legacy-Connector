@@ -31,11 +31,14 @@ class ColourlessEffectsTest {
     @BeforeAll
     static void boot() {
         GameForTests.boot();
-        ((MappedRegistry<?>) BuiltInRegistries.MOB_EFFECT).unfreeze(); // left open, as the other tests that make content do
+        var registry = (MappedRegistry<?>) BuiltInRegistries.MOB_EFFECT;
+        boolean closed = registry.frozen;
+        registry.unfreeze();
         LegacyProblems.markLegacyNamespace("oldeffects");
         hostedPlain = effect("oldeffects", "plain", 0);
         hostedRed = effect("oldeffects", "red", 0xFF0000);
         modernPlain = effect("neweffects", "plain", 0);
+        registry.frozen = closed; // left open it takes the effects of later tests, which count on it not to
     }
 
     private static Holder<MobEffect> effect(String namespace, String name, int colour) {
