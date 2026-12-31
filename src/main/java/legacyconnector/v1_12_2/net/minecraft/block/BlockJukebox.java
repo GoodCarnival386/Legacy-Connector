@@ -122,9 +122,19 @@ public class BlockJukebox extends BlockContainer {
         return new BlockStateContainer(this, HAS_RECORD);
     }
 
-    /** The jukebox's disc, saved as "RecordItem". */
+    /** The jukebox's disc, saved as "RecordItem". A view of the game's own jukebox reads and changes that one's. */
     public static class TileEntityJukebox extends TileEntity {
         private ItemStack record = ItemStack.EMPTY;
+        private final net.minecraft.world.level.block.entity.JukeboxBlockEntity mcc$jukebox;
+
+        public TileEntityJukebox() {
+            this(null);
+        }
+
+        /** A view of a game jukebox. */
+        public TileEntityJukebox(net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox) {
+            this.mcc$jukebox = jukebox;
+        }
 
         @Override
         public void readFromNBT(NBTTagCompound compound) {
@@ -143,10 +153,17 @@ public class BlockJukebox extends BlockContainer {
         }
 
         public ItemStack getRecord() {
-            return record;
+            return mcc$jukebox != null ? org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.view(mcc$jukebox.getTheItem()) : record;
         }
 
         public void setRecord(ItemStack recordStack) {
+            if (mcc$jukebox != null) {
+                // the modern jukebox starts the song of a disc put into it: not again for the one it has
+                if (!ItemStack.areItemStacksEqual(recordStack, getRecord())) {
+                    mcc$jukebox.setTheItem(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(recordStack.copy()));
+                }
+                return;
+            }
             this.record = recordStack;
             markDirty();
         }

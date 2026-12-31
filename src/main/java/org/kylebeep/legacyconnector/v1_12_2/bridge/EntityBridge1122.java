@@ -115,10 +115,11 @@ public final class EntityBridge1122 {
     }
 
     /** Gives a view the extended properties and capabilities kept in the persistent data. */
-    private static void readSaved(Entity view, net.minecraft.world.entity.Entity modern) {
+    public static void readSaved(Entity view, net.minecraft.world.entity.Entity modern) {
         var persistent = modern.getPersistentData();
         boolean stored = persistent.contains(CAPS_KEY, 10);
-        if (!stored && !org.kylebeep.legacyconnector.core.AbsentModData.any(persistent)) return;
+        var reading = org.kylebeep.legacyconnector.core.EntityLegacyData.Reading.of(modern, CAPS_KEY);
+        if (reading == null && !stored && !org.kylebeep.legacyconnector.core.AbsentModData.any(persistent)) return;
         // also without any provider: what a missing mod saved is put aside before the player dies or it is written over
         var all = persistent.getCompound(CAPS_KEY).copy();
         var caps = all.getCompound("ForgeCaps");
@@ -128,8 +129,10 @@ public final class EntityBridge1122 {
         boolean data = stored || !all.isEmpty() || !caps.isEmpty();
         if (!caps.isEmpty()) all.put("ForgeCaps", caps);
         if (!all.isEmpty()) persistent.put(CAPS_KEY, all); // what came back stays, should the data be read again
-        if ((view.mcc$hasCaps() || view.mcc$hasExtended()) && data) {
-            var saved = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(all);
+        if ((view.mcc$hasCaps() || view.mcc$hasExtended()) && (data || reading != null)) {
+            var tag = reading == null ? all : reading.take(all);
+            if (tag == null) return;
+            var saved = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(tag);
             view.mcc$loadExtended(saved);
             view.mcc$readCaps(saved);
         }

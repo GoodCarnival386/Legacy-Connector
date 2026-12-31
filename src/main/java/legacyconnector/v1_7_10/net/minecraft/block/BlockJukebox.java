@@ -87,15 +87,19 @@ public class BlockJukebox extends BlockContainer {
         @Override
         public void readFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
             super.readFromNBT(tag);
-            if (mcc$jukebox != null) return;
-            if (tag.hasKey("RecordItem", 10)) func_145857_a(ItemStack.loadItemStackFromNBT(tag.getCompoundTag("RecordItem")));
-            else if (tag.getInteger("Record") > 0) func_145857_a(new ItemStack(legacyconnector.v1_7_10.net.minecraft.item.Item.getItemById(tag.getInteger("Record")), 1, 0));
+            ItemStack disc;
+            if (tag.hasKey("RecordItem", 10)) disc = ItemStack.loadItemStackFromNBT(tag.getCompoundTag("RecordItem"));
+            else if (tag.getInteger("Record") > 0) disc = new ItemStack(legacyconnector.v1_7_10.net.minecraft.item.Item.getItemById(tag.getInteger("Record")), 1, 0);
+            else return;
+            // the modern jukebox starts the song of a disc put into it: not again for the one it has
+            if (mcc$jukebox == null || !ItemStack.areItemStacksEqual(disc, func_145856_a())) func_145857_a(disc);
         }
 
         @Override
         public void writeToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
             super.writeToNBT(tag);
-            if (mcc$jukebox != null || record == null) return;
+            ItemStack record = func_145856_a();
+            if (record == null) return;
             tag.setTag("RecordItem", record.writeToNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound()));
             tag.setInteger("Record", legacyconnector.v1_7_10.net.minecraft.item.Item.getIdFromItem(record.getItem()));
         }

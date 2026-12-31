@@ -34,15 +34,30 @@ public final class LegacyRegistrar {
     }
 
     /**
-     * Registers one more kind (subtype) of a block's item after the first ones. NeoForge gives a block the item registered last ({@code Item.byBlock},
+     * Registers more kinds (subtypes) of a block's item after the first ones. NeoForge gives a block the item registered last ({@code Item.byBlock},
      * {@code Block.asItem}), so a kind that comes late would become the block's own item: the block keeps the one it has.
      */
-    public static net.minecraft.world.item.Item registerLateKind(ResourceLocation id, net.minecraft.world.item.BlockItem kind) {
-        var block = kind.getBlock();
+    public static void lateKinds(net.minecraft.world.level.block.Block block, Runnable register) {
         var own = net.minecraft.world.item.Item.BY_BLOCK.get(block);
-        net.minecraft.world.item.Item kept = register(net.minecraft.core.registries.BuiltInRegistries.ITEM, id, kind);
+        register.run();
         if (own != null) net.minecraft.world.item.Item.BY_BLOCK.put(block, own);
-        return kept;
+    }
+
+    /**
+     * The id of a second legacy object whose own name the layer made into {@code id}, which another one holds: the first of {@code id_lc2},
+     * {@code id_lc3}... that is no block, no item and not {@linkplain org.kylebeep.legacyconnector.core.NameMappings#reserved spoken for}. (A bare
+     * number is a subtype's, or part of a mod's own name: such an id could later be asked for.)
+     * The first keeps {@code id}; registration order decides, the same at every start.
+     */
+    public static ResourceLocation ownId(ResourceLocation id) {
+        for (int n = 2; ; n++) {
+            ResourceLocation free = id.withSuffix("_lc" + n);
+            if (!net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(free) && !net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(free)
+                    && !org.kylebeep.legacyconnector.core.NameMappings.reserved(free)) {
+                org.slf4j.LoggerFactory.getLogger("Legacy Connector").warn("{} is the id of other legacy content; registered as {}", id, free);
+                return free;
+            }
+        }
     }
 
     /**

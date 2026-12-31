@@ -410,7 +410,7 @@ public class ModLoader {
                     commandsRegisteredOn = server;
                     for (legacyconnector.v1_7_10.net.minecraft.command.ICommand c : COMMANDS) {
                         try {
-                            org.kylebeep.legacyconnector.v1_7_10.bridge.CommandBridge1710.register(server.mcc$modern(), c);
+                            legacyconnector.v1_7_10.net.minecraft.command.CommandHandler.mcc$register(server, c);
                         } catch (RuntimeException e) {
                             LOG.warning("Could not register the command " + c.getCommandName() + ": " + e);
                         }

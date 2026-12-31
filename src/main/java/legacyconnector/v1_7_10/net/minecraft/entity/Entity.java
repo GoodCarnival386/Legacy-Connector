@@ -2471,6 +2471,7 @@ public abstract class Entity implements ICommandSender {
         org.kylebeep.legacyconnector.core.entity.SavedKind.forget(tag.mcc$modern());
         if (mcc$entity == null || mcc$hosted()) { // a host's save already includes the legacy data
             if (mcc$entity == null) {
+                mcc$saveExtended(tag);
                 mcc$callWrite(tag);
                 return;
             }
@@ -2483,6 +2484,16 @@ public abstract class Entity implements ICommandSender {
         var saved = new net.minecraft.nbt.CompoundTag();
         mcc$entity.saveWithoutId(saved);
         for (String key : saved.getAllKeys()) tag.mcc$modern().put(key, saved.get(key));
+        if (mcc$hasExtended()) { // beside the entity's own keys, where mods read them; readFromNBT takes them from there
+            var data = saved.getCompound("NeoForgeData");
+            var own = data.getCompound(EntityBridge.EXTENDED_KEY); // written just now
+            if (mcc$entity.level().isClientSide() || !data.contains(EntityBridge.EXTENDED_KEY, 10)) {
+                var asked = new NBTTagCompound();
+                mcc$saveExtended(asked);
+                own = asked.mcc$modern();
+            }
+            for (String key : own.getAllKeys()) tag.mcc$modern().put(key, own.get(key).copy());
+        }
         mcc$callWrite(tag);
         for (String key : saved.getAllKeys()) if (!MCC$OTHER_MEANING.contains(key)) tag.mcc$modern().put(key, saved.get(key));
         EntityList.mcc$noteKind(this, tag);
@@ -2492,13 +2503,22 @@ public abstract class Entity implements ICommandSender {
 
     public void readFromNBT(NBTTagCompound saved) {
         NBTTagCompound tag = mcc$present(saved);
-        if (mcc$entity != null) {
+        if (mcc$entity == null) {
+            mcc$loadExtended(tag);
+            mcc$callRead(tag);
+            return;
+        }
+        // one that is being made reads them in the reading of its maker
+        boolean own = !mcc$hosted() && mcc$hasExtended()
+                && org.kylebeep.legacyconnector.core.EntityLegacyData.Reading.of(mcc$entity, EntityBridge.EXTENDED_KEY) == null;
+        try (var reading = own ? new org.kylebeep.legacyconnector.core.EntityLegacyData.Reading(mcc$entity, EntityBridge.EXTENDED_KEY, tag.mcc$modern()) : null) {
             var present = org.kylebeep.legacyconnector.core.SavedName.present(tag.mcc$modern(), mcc$entity.registryAccess());
             mcc$entity.load(mcc$hosted() ? present : org.kylebeep.legacyconnector.core.OldStackTags.present(mcc$entity, present,
                     old -> legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.loadItemStackFromNBT(new NBTTagCompound(old))),
                     old -> org.kylebeep.legacyconnector.v1_7_10.bridge.MerchantBridge.offers(new legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList(new NBTTagCompound(old)))));
             // EntityPlayerMP.readEntityFromNBT also applied the stored game mode, which 1.21.1's load leaves out
             org.kylebeep.legacyconnector.core.LegacyPlayerGameType.apply(mcc$entity, tag.mcc$modern());
+            if (reading != null && !reading.done()) EntityBridge.readSaved(this, mcc$entity);
         }
         if (!mcc$hosted()) mcc$callRead(tag);
     }
