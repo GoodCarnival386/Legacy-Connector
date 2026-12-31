@@ -182,6 +182,22 @@ class SaveVersionQuestionTest {
         assertFalse(server(WorldQuestion.take(), world, NO_CONSOLE));
     }
 
+    /** "Optimize World": this question alone, always with a backup, and nothing of a world that was read before. */
+    @Test
+    void aWorldThatIsOnlyOptimized() throws IOException {
+        assertNull(WorldQuestion.unopened(SaveVersion.optimizing(SaveWorlds.make(dir.resolve("old"), 1))));
+        System.setProperty("fml.doNotBackup", "true");
+        open(1);
+        WorldQuestion.gone("item", "wtest:lost");
+        WorldQuestion q = WorldQuestion.unopened(SaveVersion.optimizing(SaveWorlds.make(dir.resolve("new"), 9)));
+        assertFalse(q.isRefusal());
+        assertNull(q.next());
+        assertNull(q.preset());
+        assertTrue(q.backs());
+        assertTrue(q.message(true).getString().endsWith("A backup of the world is made first."), q.message(true).getString());
+        assertNull(SaveVersion.agreed());
+    }
+
     @Test
     void aWorldThatStaysClosedIsForgotten() throws IOException {
         open(1);

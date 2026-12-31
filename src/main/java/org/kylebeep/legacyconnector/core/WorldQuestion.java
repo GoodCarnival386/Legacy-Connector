@@ -151,6 +151,15 @@ public final class WorldQuestion {
         return first;
     }
 
+    /** The question about a world that is written without being opened, or null when there is none. */
+    public static WorldQuestion unopened(SaveVersion.Ask ask) {
+        if (ask == null) return null;
+        WorldQuestion q = new WorldQuestion();
+        q.save = ask;
+        q.always = true;
+        return q;
+    }
+
     private static WorldQuestion content() {
         WorldQuestion q = pending;
         pending = new WorldQuestion();

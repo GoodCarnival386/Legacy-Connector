@@ -149,7 +149,10 @@ class SaveCommitTest {
 
     /** A world whose change was begun, with nothing moved yet. */
     private Path begun(String name, int moves) throws IOException {
-        Path world = SaveWorlds.make(dir.resolve(name), -1);
+        return begun(SaveWorlds.make(dir.resolve(name), -1), moves);
+    }
+
+    private static Path begun(Path world, int moves) throws IOException {
         SaveWorlds.open(world);
         SaveCommit.disk = new SaveCommit.Disk() {
             int left = moves + 1; // the plan itself
@@ -177,6 +180,44 @@ class SaveCommitTest {
         assertNull(SaveVersion.takeAsk());
         assertEquals(1, form(world));
         assertEquals("Away", SaveWorlds.level(world).getCompound("Data").getString("LevelName"));
+    }
+
+    /** "Optimize World" finishes the change before anything is written, or does not begin. */
+    @Test
+    void optimizingFinishesTheChangeFirst() throws IOException {
+        for (int moved = 0; moved < 3; moved++) {
+            Path world = begun("w" + moved, moved);
+            assertNull(SaveVersion.optimizing(world), "today's number then");
+            assertFalse(SaveCommit.begun(world));
+            assertEquals(1, form(world));
+        }
+        Path world = begun("b", 1);
+        CompoundTag root = SaveWorlds.level(world);
+        root.getCompound("legacyconnector_world").putInt("Count", 50);
+        SaveWorlds.write(world.resolve("level.dat"), root);
+        var before = SaveWorlds.bytes(world);
+        assertTrue(SaveVersion.optimizing(world).refusal());
+        assertEquals(before, SaveWorlds.bytes(world));
+    }
+
+    /** Whatever else writes the file of a world nobody has opened must leave the plan fitting, also for a build that is older than the plan. */
+    @Test
+    void aWriteWithoutReadingLeavesTheChangeToBeFinished() throws IOException {
+        for (int target : new int[] {3, 1}) for (int from : new int[] {-1, 2}) {
+            SaveWorlds.steps(SaveWorlds.STEPS, 3);
+            Path world = begun(SaveWorlds.make(dir.resolve("w" + target + from), from), 1);
+            SaveWorlds.steps(SaveWorlds.STEPS.subList(0, target), target);
+            CompoundTag parts = new CompoundTag();
+            parts.putString("legacyconnector_names", "of this start");
+            SaveVersion.closed();
+            SaveWorlds.save(world, null, parts);
+            assertTrue(SaveCommit.begun(world));
+            SaveWorlds.steps(SaveWorlds.STEPS, 3);
+            SaveWorlds.open(world);
+            assertNull(SaveVersion.takeAsk());
+            assertEquals(3, number(SaveWorlds.level(world)));
+            assertEquals("rain!", SaveWorlds.read(world.resolve(SaveWorlds.FILE)).getString("Said"));
+        }
     }
 
     @Test

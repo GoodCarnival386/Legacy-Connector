@@ -46,6 +46,30 @@ public final class WorldQuestionScreen extends Screen {
         else minecraft.setScreen(new WorldQuestionScreen(question.title(), question.message(backup), backup && question.next() == null, question.isRefusal() ? null : confirmed, close));
     }
 
+    /** The answer was yes, and the game's method is called once more. */
+    private static boolean answered;
+
+    /**
+     * Whether "Optimize World" may begin. When not, the question about it comes as the next screen; {@code again} calls the game's method after a yes,
+     * {@code close} goes back to the list of worlds.
+     */
+    public static boolean mayOptimize(LevelStorageSource.LevelStorageAccess world, Runnable again, Runnable close) {
+        if (answered) return true;
+        if (world.getIconFile().isEmpty()) return true; // the lock is lost: nothing here may be touched, and the game refuses it itself
+        WorldQuestion question = WorldQuestion.unopened(SaveVersion.optimizing(world.getLevelDirectory().path()));
+        if (question == null) return true;
+        // the caller shows what the method returns, so not before that
+        Minecraft.getInstance().tell(() -> ask(question, world, () -> {
+            answered = true;
+            try {
+                again.run();
+            } finally {
+                answered = false;
+            }
+        }, close));
+        return false;
+    }
+
     private static boolean backup(LevelStorageSource.LevelStorageAccess world) {
         try {
             return EditWorldScreen.makeBackupAndShowToast(world);

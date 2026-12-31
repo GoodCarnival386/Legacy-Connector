@@ -128,9 +128,113 @@ class SaveVersionTest {
         for (int number : new int[] {-1, 1, 9}) {
             Path world = SaveWorlds.make(dir.resolve("w" + number), number);
             CompoundTag root = SaveWorlds.level(world), before = root.copy();
-            SaveVersion.onLevelWrite(root, world, null);
+            SaveVersion.onLevelWrite(root, world, null, false);
             assertTrue(SaveDraft.same(before, root), "number " + number);
         }
+    }
+
+    /** What was read of a world that was not started is this build's form of it, and other parts of the layer add it to every file. */
+    @Test
+    void aRenameTakesNothingFromThisBuild() throws IOException {
+        Path world = SaveWorlds.make(dir.resolve("w"), 9);
+        CompoundTag root = SaveWorlds.level(world), before = root.copy();
+        root.put("legacyconnector_world", new CompoundTag());
+        root.putString("legacyconnector_names", "of this build");
+        SaveVersion.onLevelWrite(root, world, null, false);
+        assertTrue(SaveDraft.same(before, root));
+    }
+
+    /** A newer build's world, written without being opened: it cannot be repaired later, so the first number has to do it right. */
+    @Test
+    void aNewerWorldThatIsNotOpenedKeepsWhatOnlyTheNewerBuildKnows() throws IOException {
+        SaveWorlds.steps(SaveWorlds.STEPS.subList(0, 1), 1);
+        Path world = SaveWorlds.make(dir.resolve("w"), 2);
+        CompoundTag file = SaveWorlds.level(world), parts = new CompoundTag();
+        file.putString("legacyconnector_future", "kept");
+        file.putString("legacyconnector_names", "form 2");
+        SaveWorlds.write(world.resolve("level.dat"), file);
+        parts.putString("legacyconnector_names", "form 1");
+        parts.putString("legacyconnector_numbers", "of another world");
+        parts.put("legacyconnector_world", new CompoundTag());
+        CompoundTag saved = SaveWorlds.save(world, null, parts);
+        CompoundTag mark = saved.getCompound(SaveMark.KEY);
+        assertEquals(2, mark.getInt("Number"));
+        assertArrayEquals(new int[] {1}, mark.getIntArray("WrittenBy"), "it says who wrote it");
+        CompoundTag own = SaveDraft.own(saved), was = SaveDraft.own(file);
+        own.remove(SaveMark.KEY);
+        was.remove(SaveMark.KEY);
+        assertTrue(SaveDraft.same(was, own), own.toString());
+        // the same when another part has already put back what the file had
+        SaveWorlds.write(world.resolve("level.dat"), file);
+        saved = SaveWorlds.save(world, null, SaveDraft.own(file.copy()));
+        assertArrayEquals(new int[] {1}, saved.getCompound(SaveMark.KEY).getIntArray("WrittenBy"));
+        // the newer build looks at it from the lower number on
+        List<Integer> ran = new ArrayList<>();
+        SaveWorlds.steps(List.of(new SaveStep(0, 1, "a", draft -> ran.add(0)), new SaveStep(1, 2, "b", draft -> ran.add(1))), 2);
+        SaveWorlds.open(world);
+        assertEquals(List.of(1), ran);
+    }
+
+    /** An older or unmarked world is not raised, and gets nothing of this build's form either. */
+    @Test
+    void anOlderWorldThatIsNotOpenedStaysInItsForm() throws IOException {
+        SaveWorlds.steps(SaveWorlds.STEPS, 3);
+        for (int number : new int[] {-1, 1, 3}) {
+            Path world = SaveWorlds.make(dir.resolve("w" + number), number);
+            CompoundTag before = SaveDraft.own(SaveWorlds.level(world)), parts = new CompoundTag();
+            assertNull(SaveVersion.optimizing(world));
+            parts.putString("legacyconnector_names", "today's form");
+            assertTrue(SaveDraft.same(before, SaveDraft.own(SaveWorlds.save(world, null, parts))), "number " + number);
+        }
+    }
+
+    /** The game leaves the loader's table of the original game out of the new file, so what was made from it has to be in there. */
+    @Test
+    void anOriginalWorldKeepsItsNumbers() throws IOException {
+        Path world = SaveWorlds.make(dir.resolve("w"), -1);
+        CompoundTag parts = new CompoundTag();
+        parts.putString("legacyconnector_original", "from the loader's table");
+        assertEquals("from the loader's table", SaveWorlds.save(world, null, parts).getString("legacyconnector_original"));
+        parts.putString("legacyconnector_original", "another");
+        assertEquals("from the loader's table", SaveWorlds.save(world, null, parts).getString("legacyconnector_original"), "the file has its own by now");
+    }
+
+    @Test
+    void optimizingANewerWorldIsAskedAboutFirst() throws IOException {
+        SaveWorlds.steps(SaveWorlds.STEPS, 3);
+        Path world = SaveWorlds.make(dir.resolve("w"), 9);
+        var before = SaveWorlds.bytes(world);
+        SaveVersion.Ask ask = SaveVersion.optimizing(world);
+        assertNotNull(ask);
+        assertFalse(ask.refusal());
+        assertNull(ask.preset());
+        assertTrue(ask.message().getString().contains("save number 9, this one writes 3") && ask.message().getString().contains("Optimizing"), ask.message().getString());
+        assertEquals(before, SaveWorlds.bytes(world));
+        assertNull(SaveVersion.agreed(), "nothing else keeps it closed");
+        SaveWorlds.save(world, null, NOTHING);
+        assertNull(SaveVersion.optimizing(world), "asked about once");
+        SaveWorlds.save(world, null, NOTHING);
+        assertArrayEquals(new int[] {3}, SaveWorlds.level(world).getCompound(SaveMark.KEY).getIntArray("WrittenBy"));
+        // a number that cannot be read may be a newer one
+        CompoundTag root = SaveWorlds.level(world);
+        root.putString(SaveMark.KEY, "?");
+        SaveWorlds.write(world.resolve("level.dat"), root);
+        ask = SaveVersion.optimizing(world);
+        assertTrue(ask.message().getString().contains("cannot be read") && ask.message().getString().contains("Optimizing"), ask.message().getString());
+        SaveWorlds.save(world, null, NOTHING);
+        assertEquals(StringTag.valueOf("?"), mark(world), "and is asked about when the world is opened");
+    }
+
+    /** Read and left, then optimized: what was read counts for nothing. */
+    @Test
+    void optimizingForgetsWhatWasRead() throws IOException {
+        SaveWorlds.steps(SaveWorlds.STEPS, 3);
+        Path world = SaveWorlds.make(dir.resolve("w"), 3);
+        SaveWorlds.open(world);
+        assertNull(SaveVersion.optimizing(world));
+        CompoundTag parts = new CompoundTag();
+        parts.putString("legacyconnector_names", "of this start");
+        assertFalse(SaveWorlds.save(world, null, parts).contains("legacyconnector_names"));
     }
 
     @Test
@@ -139,12 +243,12 @@ class SaveVersionTest {
         Files.writeString(world.resolve("level.dat"), "broken");
         CompoundTag root = new CompoundTag();
         root.put("Data", new CompoundTag());
-        SaveVersion.onLevelWrite(root, world, null);
+        SaveVersion.onLevelWrite(root, world, null, true);
         assertEquals(9, root.getCompound(SaveMark.KEY).getInt("Number"), "the older file has it");
         Files.writeString(world.resolve("level.dat_old"), "broken");
         root = new CompoundTag();
         root.put("Data", new CompoundTag());
-        SaveVersion.onLevelWrite(root, world, null);
+        SaveVersion.onLevelWrite(root, world, null, true);
         assertTrue(SaveMark.read(root).damaged());
     }
 
@@ -420,6 +524,26 @@ class SaveVersionTest {
         CompoundTag saved = SaveWorlds.save(world, world, NOTHING);
         assertEquals(damaged, saved.get("legacyconnector_world_unreadable"));
         assertEquals(StringTag.valueOf("all of it"), saved.get("legacyconnector_world_unreadable2"));
+    }
+
+    /** The game writes the file once before the world's server runs; a crash right after that, and again at the next start. */
+    @Test
+    void notesThatCannotBeReadAreInTheFirstSaveToo() throws IOException {
+        for (int number : new int[] {-1, 1}) { // UNCHANGED and CURRENT
+            Path world = SaveWorlds.make(dir.resolve("w" + number), number);
+            CompoundTag root = SaveWorlds.level(world), parts = new CompoundTag();
+            root.put("legacyconnector_world", StringTag.valueOf("damaged"));
+            SaveWorlds.write(world.resolve("level.dat"), root);
+            parts.put("legacyconnector_world", new CompoundTag());
+            for (int start = 0; start < 3; start++) {
+                SaveWorlds.open(world);
+                CompoundTag saved = SaveWorlds.save(world, null, parts);
+                assertEquals(StringTag.valueOf("damaged"), saved.get("legacyconnector_world_unreadable"), "number " + number + ", start " + start);
+                assertEquals(new CompoundTag(), saved.get("legacyconnector_world"), "the world was read: what the others write stands");
+                assertEquals(number >= 0, saved.contains(SaveMark.KEY), "not raised before the server runs");
+                SaveVersion.closed();
+            }
+        }
     }
 
     @Test

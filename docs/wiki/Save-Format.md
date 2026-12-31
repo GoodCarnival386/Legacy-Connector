@@ -19,7 +19,8 @@ Proven by unit tests only so far; not yet watched in a running game.
 - **No mark** is a world from before the number (0.6.3 and older), or one Legacy Connector never had open. It counts as 0 and never as a newer one.
 - **A mark that cannot be read** is asked about like a newer world. It stays in the file as `legacyconnector_save_unreadable`.
 - A **new world** gets the number when it is made. An older one that needs no change gets it with the first save of its running server.
-- A world that is **written without being opened** ("Optimize World", a rename) keeps the mark it has, also none.
+- A world that is **written without being opened** keeps the mark it has, also none, and everything else Legacy Connector has in its `level.dat`
+  (see "Written without being opened").
 - A new `level.dat` in a folder that already has `region` or `data` files gets number 0, because those files can be of any age.
 
 Chunks have no number of their own yet, and no step can reach them. `data/legacyconnector_units.dat` and the chunks' `legacyconnector_era` go on counting for themselves
@@ -51,6 +52,21 @@ What a newer version saved in another form can be read wrongly by an older one a
 The number of the world stays, and today's goes into `WrittenBy`: the same version does not ask again, and the newer one runs its steps again from the lowest
 number that wrote the world. Parts of `level.dat` that only the newer version knows are kept.
 
+## Written without being opened
+
+Every way the game writes `level.dat`, or the land, of a world that it has not opened to play:
+
+| Way | What happens |
+|---|---|
+| "Optimize World" | A change that was cut short is finished first; if it cannot be, nothing is optimized. A newer world, or one whose number cannot be read, is asked about before anything is written; yes makes a backup. `level.dat` keeps all parts of Legacy Connector as they are in the file, and a newer world gets today's number in `WrittenBy`. An older world stays in its form and is brought to today's when it is opened. |
+| Rename, on the world list | Only the name changes. All parts stay as they are in the file, the mark and an unfinished change too. Nobody is asked. The same holds for a world downloaded from Realms, which also loses its player. |
+| Server with `--forceUpgrade` or `--recreateRegionFiles` | The server reads `level.dat` before it touches the land, so this is the same as opening the world there: the change is finished, a newer world is refused. |
+| Backup | Writes nothing in the world. An unfinished change is in the backup too and is finished when that is opened. |
+| Recreate | Only reads the old world. The new one has a folder and a mark of its own. |
+| Restoring `level.dat_old` after a damaged `level.dat` | Moves files; the world is read, and asked about, after that. A server reads the older file and decides before it moves it. |
+
+If something else (another mod) has the game write a world that was not opened, its parts and an unfinished change stay as they are too, but nobody is asked.
+
 ## Damaged files
 
 A file of Legacy Connector's own that cannot be read is copied before anything is written there: `<name>.damaged-1`, then `-2` and so on for a file with other
@@ -61,6 +77,8 @@ This holds for the weather of mod dimensions, the list of old structures, chunk 
 - `data/legacyconnector_units.dat` (which version of a mod owned a name, and when) is also in `level.dat` in full, and is read from there when it is damaged or gone.
   `level.dat` of 0.6.3 and older had it only when the file could not be written. Without it, names both versions have are read as the newer version's; what is saved then is
   marked, so that it stays right when the file is put back from a backup.
+  **Limit:** that mark (`legacyconnector_era` 1000000) is later than every change of owner. When the file is back, a chunk or player gets the right mark
+  with its next save. One that is not saved before a name changes its owner once more keeps its names as they are: it never follows that change.
 - Parts of `legacyconnector_world` in `level.dat` that cannot be read stay there as `legacyconnector_world_unreadable`.
 - A file that is damaged but can still be read as a whole (wrong values) is not noticed.
 

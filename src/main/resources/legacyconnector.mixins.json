@@ -696,7 +696,7 @@
   "client": [
     "ClientPassengerTickMixin", "NativeImageOtherFormatsMixin", "ResourcePackPictureMixin",
     "ScreenCloseLegacyMixin", "GlStateManagerDepthBlitMixin",
-    "EmptyHandClickMixin",
+    "EmptyHandClickMixin", "OptimizeWorldScreenSaveVersionMixin",
     "ShadowVertexLegacy1201Mixin", "PlayerSkinLegacy1201Mixin", "FishingBobberVertexLegacy1201Mixin", "FontSetProvidersAccess",
     "ClientPayloadHandlerIdMapping1201Mixin",
     "RegisterGuiLayersEventAccess",

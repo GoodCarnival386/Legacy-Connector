@@ -106,7 +106,7 @@ public final class SaveWorlds {
         CompoundTag root = new CompoundTag();
         root.put("Data", Files.exists(world.resolve("level.dat")) ? level(world).getCompound("Data") : new CompoundTag());
         for (String key : parts.getAllKeys()) root.put(key, parts.get(key));
-        SaveVersion.onLevelWrite(root, world, running);
+        SaveVersion.onLevelWrite(root, world, running, true);
         if (Files.exists(world.resolve("level.dat"))) Files.copy(world.resolve("level.dat"), world.resolve("level.dat_old"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         write(world.resolve("level.dat"), root);
         return root;

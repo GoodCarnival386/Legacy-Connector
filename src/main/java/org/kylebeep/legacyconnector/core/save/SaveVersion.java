@@ -29,7 +29,8 @@ import org.slf4j.LoggerFactory;
  * itself; either way a backup is made ({@link WorldQuestion}), and then the change is written as a whole ({@link SaveCommit}). A step that fails, or a
  * change that could not be written, keeps the world closed.</p>
  *
- * <p>The game writes {@code level.dat} from an empty compound, also of worlds it has not opened ("Optimize World"): those keep the mark they have.</p>
+ * <p>The game writes {@code level.dat} from an empty compound, also of worlds it has not opened ("Optimize World", {@link #optimizing}): those keep all the
+ * layer has in them, and the mark they have. That of a newer world says that this build wrote it.</p>
  */
 public final class SaveVersion {
     /** Raised by one with every change of the form, together with a step in {@link #STEPS}. */
@@ -58,6 +59,9 @@ public final class SaveVersion {
 
     /** The part of {@code WorldNotes}. */
     private static final String NOTES = "legacyconnector_world";
+
+    /** The original game's numbers ({@code OriginalIds}): taken from the loader's table in the world's file, which the game does not write again. */
+    private static final String ORIGINAL = "legacyconnector_original";
 
     static SaveChain chain = new SaveChain(CURRENT, STEPS);
 
@@ -134,6 +138,31 @@ public final class SaveVersion {
         }
     }
 
+    /**
+     * "Optimize World" is about to write a world, its land too, that nobody reads for the layer. A change that was cut short is finished here. What is to be
+     * asked about first, or null; the world of an older build is not changed by the steps and needs no answer.
+     */
+    public static synchronized Ask optimizing(Path world) {
+        open = null; // one that was read before and not started counts for nothing
+        Open now = new Open(normal(world), false);
+        try {
+            if (SaveCommit.resume(now.world, false)) say("A change of this world's saved data that was cut short is finished now");
+        } catch (Throwable t) {
+            failed(now, t, "The change of this world's saved data that was begun earlier could not be finished ({})", unfinished(t));
+            return new Ask(now, true);
+        }
+        try {
+            SaveMark mark = now.mark = SaveMark.read(NbtIo.readCompressed(now.world.resolve("level.dat"), NbtAccounter.unlimitedHeap()));
+            if (!mark.damaged() && mark.number() <= chain.target) return null;
+            say("A world with " + (mark.damaged() ? "a number that cannot be read" : "number " + mark.number()) + " is to be optimized; this build writes number " + chain.target);
+            if (mark.writtenBy().contains(chain.target)) return null; // asked about when it was written the first time
+            now.kind = mark.damaged() ? Kind.DAMAGED : Kind.NEWER;
+        } catch (Throwable t) {
+            failed(now, t, "The form of this world's saved data could not be told ({})", unread(t));
+        }
+        return new Ask(now, true);
+    }
+
     /** {@code level.dat} as the other parts of the layer are to read it: with today's form of their data. {@code root} is not changed. */
     public static synchronized CompoundTag onLevelRead(CompoundTag root) {
         Open now = open;
@@ -142,7 +171,7 @@ public final class SaveVersion {
             return read(now, root);
         } catch (Throwable t) {
             // the game would log it and open the world all the same
-            failed(now, t, "The form of this world's saved data could not be told ({})", text("failed.read", "Legacy Connector could not tell in which form this world's data is saved (%s). Nothing in it was changed.", name(t)));
+            failed(now, t, "The form of this world's saved data could not be told ({})", unread(t));
             return root;
         }
     }
@@ -243,8 +272,11 @@ public final class SaveVersion {
         private final Kind kind;
         private final Component failure;
         private final int number;
+        /** The world is not to be opened but to be optimized. */
+        private final boolean optimize;
 
-        private Ask(Open open) {
+        private Ask(Open open, boolean optimize) {
+            this.optimize = optimize;
             kind = open.kind;
             failure = open.failure;
             number = open.mark == null ? 0 : open.mark.number();
@@ -265,6 +297,9 @@ public final class SaveVersion {
         }
 
         public Component message() {
+            if (optimize && kind == Kind.NEWER) return text("newer.optimize", "This world was saved by a newer Legacy Connector (save number %s, this one writes %s). Optimizing writes the world's land again with this version, and what the newer one saved in another form can be lost from it. It is safer to cancel and to optimize the world with the newer version.",
+                    number, chain.target);
+            if (optimize && kind == Kind.DAMAGED) return text("damaged.optimize", "The save number that Legacy Connector keeps in this world cannot be read, so it may come from a newer version. Optimizing writes the world's land again with this version, and what a newer one saved in another form can be lost from it.");
             return switch (kind) {
                 case NEWER -> text("newer", "This world was saved by a newer Legacy Connector (save number %s, this one writes %s). What the newer one saved in another form can be read wrongly here and be lost from the world. It is safer to cancel and to use the newer version again.",
                         number, chain.target);
@@ -307,7 +342,7 @@ public final class SaveVersion {
     public static synchronized Ask takeAsk() {
         if (open == null || open.asked || !open.kind.asks) return null;
         open.asked = true;
-        return new Ask(open);
+        return new Ask(open, false);
     }
 
     /** All questions have a yes and the backup is made: the change is written. Null when the world may open, otherwise why it stays closed. */
@@ -335,6 +370,10 @@ public final class SaveVersion {
         return null;
     }
 
+    private static Component unread(Throwable t) {
+        return text("failed.read", "Legacy Connector could not tell in which form this world's data is saved (%s). Nothing in it was changed.", name(t));
+    }
+
     private static Component unfinished(Throwable t) {
         return text("failed.unfinished",
                 "The data Legacy Connector keeps in this world was brought to a newer form, and that was cut short (%s). The world stays closed, because it is changed only in part. Make sure there is space on the disk and open it again: the change then goes on. If it stays closed, use the backup that was made before the change.",
@@ -343,46 +382,48 @@ public final class SaveVersion {
 
     // ------------------------------------------------------------------ writing
 
-    /** The game writes a world's file: the running one's, a new one's, or one nobody opened. */
-    public static void onLevelWrite(CompoundTag root, Path world) {
+    /**
+     * The game writes a world's file: the running one's, a new one's, or one nobody opened. {@code anew}: made from what the game knows of the world;
+     * otherwise what was read, with another name for the world. Called when every other part of the layer has added its own.
+     */
+    public static void onLevelWrite(CompoundTag root, Path world, boolean anew) {
         var server = ServerLifecycleHooks.getCurrentServer();
-        onLevelWrite(root, world, server == null ? null : server.getWorldPath(LevelResource.ROOT));
+        onLevelWrite(root, world, server == null ? null : server.getWorldPath(LevelResource.ROOT), anew);
     }
 
     /** {@code running}: the world of the running server, or null. */
-    static synchronized void onLevelWrite(CompoundTag root, Path folder, Path running) {
-        if (!root.contains("Data") || root.contains(SaveMark.KEY)) return; // renamed: written as it was read
+    static synchronized void onLevelWrite(CompoundTag root, Path folder, Path running, boolean anew) {
+        if (!root.contains("Data")) return;
         Path world = normal(folder);
-        boolean runs = running != null && world.equals(normal(running));
-        Open now = open;
-        boolean gone = !runs && !Files.exists(world.resolve("level.dat")) && !Files.exists(world.resolve("level.dat_old")); // deleted since: a new one of the same name
-        if (now != null && now.world.equals(world) && (now.kind == Kind.NEW || !gone)) {
-            // read and not started counts for nothing: the player may have gone back and do something else with the world
-            if (now.agreed || !now.kind.asks && now.kind != Kind.UNREAD && (runs || now.kind == Kind.NEW)) {
-                root.put(SaveMark.KEY, now.next.copy());
-                for (String key : now.also.getAllKeys()) if (!root.contains(key)) root.put(key, now.also.get(key));
-                return;
-            }
-            if (runs && !now.told) {
-                now.told = true;
-                LOG.error("This world was opened without an answer about the form of its saved data; its number stays as it was");
-            }
+        if (!anew) {
+            CompoundTag before = file(world);
+            if (before != null) keepParts(root, before, false);
+            return;
         }
-        boolean there = false;
-        for (String name : new String[] {"level.dat", "level.dat_old"}) {
-            Path file = world.resolve(name);
-            if (!Files.isRegularFile(file)) continue;
-            there = true;
-            try {
-                CompoundTag before = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
-                for (String key : before.getAllKeys()) if (key.startsWith(SaveMark.KEY)) root.put(key, before.get(key));
-                return;
-            } catch (IOException | RuntimeException e) {
-                LOG.error("The save number of a world that is written without being opened cannot be read from its {} ({})", name, name(e));
-            }
+        boolean runs = running != null && world.equals(normal(running)), there = Files.exists(world.resolve("level.dat")) || Files.exists(world.resolve("level.dat_old"));
+        Open now = open;
+        if (now != null && (!now.world.equals(world) || now.kind != Kind.NEW && !runs && !there)) now = null; // deleted since: a new one of the same name
+        if (now != null && (now.agreed || !now.kind.asks && now.kind != Kind.UNREAD && (runs || now.kind == Kind.NEW))) {
+            root.put(SaveMark.KEY, now.next.copy());
+            putAlso(root, now);
+            return;
+        }
+        if (now != null && runs && !now.told) {
+            now.told = true;
+            LOG.error("This world was opened without an answer about the form of its saved data; its number stays as it was");
         }
         if (there) {
-            root.put(SaveMark.KEY, SaveMark.unknown()); // none at all would say that the world is from before the numbers
+            CompoundTag before = file(world);
+            // read and not started: the first save, just before its server starts. It is not the number's turn yet
+            boolean read = now != null && !now.kind.asks && now.kind != Kind.UNREAD;
+            if (before == null) root.put(SaveMark.KEY, SaveMark.unknown()); // none at all would say that the world is from before the numbers
+            else if (runs || read) {
+                for (String key : before.getAllKeys()) if (key.startsWith(SaveMark.KEY)) root.put(key, before.get(key));
+            } else keepParts(root, before, true); // what this build has made is not about this world, and can be of an older form than the number says
+            if (now != null && (runs || read)) putAlso(root, now);
+            SaveMark mark = SaveMark.read(root);
+            // the plan of a change that is not finished fits only what is there now
+            if (!mark.damaged() && mark.number() > chain.target && !SaveCommit.begun(world)) root.put(SaveMark.KEY, mark.alsoWrittenBy(chain.target));
             return;
         }
         Open made = new Open(world, false);
@@ -391,6 +432,33 @@ public final class SaveVersion {
         made.next = SaveMark.of(holds(world.resolve("region")) || holds(world.resolve("data")) ? 0 : chain.target);
         root.put(SaveMark.KEY, made.next.copy());
         if (running == null || runs) open = made;
+    }
+
+    /** What is written with the mark, beside what the other parts have written. */
+    private static void putAlso(CompoundTag root, Open now) {
+        for (String key : now.also.getAllKeys()) if (!root.contains(key)) root.put(key, now.also.get(key));
+    }
+
+    /** All that the layer has in {@code root} becomes what the world's file has: also what only a newer build knows. */
+    private static void keepParts(CompoundTag root, CompoundTag before, boolean anew) {
+        Tag original = anew ? root.get(ORIGINAL) : null; // made from this file by its part, and without it nobody could read the world's blocks any more
+        for (String key : List.copyOf(root.getAllKeys())) if (key.startsWith(SaveDraft.OWN)) root.remove(key);
+        if (original != null) root.put(ORIGINAL, original);
+        for (String key : before.getAllKeys()) if (key.startsWith(SaveDraft.OWN)) root.put(key, before.get(key));
+    }
+
+    /** The world's file as it is on the disk, as the game the older one when the newer cannot be read; or null. */
+    private static CompoundTag file(Path world) {
+        for (String name : new String[] {"level.dat", "level.dat_old"}) {
+            Path file = world.resolve(name);
+            if (!Files.isRegularFile(file)) continue;
+            try {
+                return NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+            } catch (IOException | RuntimeException e) {
+                LOG.error("The save number of a world that is written without being opened cannot be read from its {} ({})", name, name(e));
+            }
+        }
+        return null;
     }
 
     private static boolean holds(Path folder) {

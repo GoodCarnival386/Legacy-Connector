@@ -12,9 +12,11 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The file of learned names, whole and damaged: worlds need it to find their items. */
+@ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class LearnedNamesFileTest {
     @TempDir
     Path dir;
