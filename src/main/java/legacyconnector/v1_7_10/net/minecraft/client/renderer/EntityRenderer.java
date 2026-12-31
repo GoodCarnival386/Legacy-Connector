@@ -9,7 +9,11 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
     public final ItemRenderer itemRenderer;
     public int debugViewDirection;
     public boolean debugView;
+    /** Phantom: the render distance in blocks (redirected to {@link #mcc$get$farPlaneDistance}). */
+    @Deprecated
     public float farPlaneDistance;
+    /** The value a mod gave a renderer of its own. */
+    private float mcc$farPlaneDistance;
     public int rendererUpdateCount;
     private final legacyconnector.v1_7_10.net.minecraft.client.gui.MapItemRenderer theMapItemRenderer;
 
@@ -34,12 +38,27 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
         return theMapItemRenderer;
     }
 
-    /** Finds what the crosshair is on (block or entity), from the current camera entity: the modern pick. */
+    /** 1.7.10 set it from the render distance at the start of every world pass, so on the renderer in use it is always that. */
+    public static float mcc$get$farPlaneDistance(EntityRenderer r) {
+        var mc = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
+        return mcc$farPlane(r, mc != null && mc.entityRenderer == r, legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$renderDistanceChunks(null));
+    }
+
+    static float mcc$farPlane(EntityRenderer r, boolean inUse, int chunks) {
+        return inUse ? chunks * 16 : r.mcc$farPlaneDistance;
+    }
+
+    /** Without effect on the renderer in use. */
+    public static void mcc$set$farPlaneDistance(EntityRenderer r, float value) {
+        r.mcc$farPlaneDistance = value;
+    }
+
     /** The field of view in degrees: the one the modern renderer projects the world with ({@code client/LegacyFov}). */
     public float getFOVModifier(float partialTicks, boolean useSetting) {
         return org.kylebeep.legacyconnector.client.LegacyFov.degrees(partialTicks, useSetting);
     }
 
+    /** Finds what the crosshair is on (block or entity), from the current camera entity: the modern pick. */
     public void getMouseOver(float partialTicks) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.gameRenderer != null && mc.level != null && mc.getCameraEntity() != null) org.kylebeep.legacyconnector.v1_7_10.client.LegacyRendererOverrides.modernPick(partialTicks);
@@ -50,10 +69,31 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
      * both; this keeps the fields legacy code reads afterwards (far plane, billboard rotations) up to date.
      */
     public void setupCameraTransform(float partialTicks, int pass) {
+        mcc$farPlaneDistance = legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$renderDistanceChunks(null) * 16;
         var mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.options != null) farPlaneDistance = mc.options.getEffectiveRenderDistance() * 16;
         var camera = mc.gameRenderer == null ? null : mc.gameRenderer.getMainCamera();
         if (camera != null && camera.isInitialized()) ActiveRenderInfo.mcc$update(camera.getYRot(), camera.getXRot());
+    }
+
+    /**
+     * Turns the matrix by the camera, for code that set up a projection and an empty model-view of its own (a sky drawn with another far plane; mods open this
+     * by reflection). Roll, pitch and yaw are the modern camera's, with what mods' handlers and the view behind or before the player made of them. As in 1.7.10
+     * the matrix then stands where the world is drawn from, the viewer's eye, also in third person. Under the game's own projection the camera is in the
+     * game's model-view already, and nothing is done.
+     */
+    private void orientCamera(float partialTicks) {
+        if (!org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.ownProjection()) return;
+        var camera = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera();
+        mcc$orient(camera.getRoll(), camera.getXRot(), camera.getYRot(),
+                org.kylebeep.legacyconnector.v1_7_10.client.RenderEvents1710.legacyOrigin(camera, partialTicks).subtract(camera.getPosition()));
+    }
+
+    /** {@link #orientCamera} from a camera's angles; {@code origin}: where the world is drawn from, as seen from the camera. */
+    public static void mcc$orient(float roll, float pitch, float yaw, net.minecraft.world.phys.Vec3 origin) {
+        GL11.glRotatef(roll, 0.0F, 0.0F, 1.0F);
+        GL11.glRotatef(pitch, 1.0F, 0.0F, 0.0F);
+        GL11.glRotatef(yaw + 180.0F, 0.0F, 1.0F, 0.0F);
+        GL11.glTranslated(origin.x, origin.y, origin.z);
     }
 
     /** One tick of rain splashes and the rain sound around the camera (the modern level renderer's rain tick, which 1.7.10's did). */
@@ -290,17 +330,12 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
         return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$pointedEntity(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft());
     }
 
-    private static float mcc$fogChannel(int i) {
-        float[] c = com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor();
-        return c == null || c.length <= i ? 0.0F : c[i];
-    }
-
     /** Phantom: the colour of the fog of the last frame. */
     @Deprecated
     public float fogColorRed;
 
     public static float mcc$get$fogColorRed(EntityRenderer e) {
-        return mcc$fogChannel(0);
+        return net.minecraft.client.renderer.FogRenderer.fogRed;
     }
 
     /** Phantom: the colour of the fog of the last frame. */
@@ -308,7 +343,7 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
     public float fogColorGreen;
 
     public static float mcc$get$fogColorGreen(EntityRenderer e) {
-        return mcc$fogChannel(1);
+        return net.minecraft.client.renderer.FogRenderer.fogGreen;
     }
 
     /** Phantom: the colour of the fog of the last frame. */
@@ -316,7 +351,7 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
     public float fogColorBlue;
 
     public static float mcc$get$fogColorBlue(EntityRenderer e) {
-        return mcc$fogChannel(2);
+        return net.minecraft.client.renderer.FogRenderer.fogBlue;
     }
 
     private legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture mcc$lightmapTexture;
@@ -328,13 +363,29 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
     public static legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture mcc$get$lightmapTexture(EntityRenderer e) {
         if (e.mcc$lightmapTexture == null) {
             e.mcc$lightmapTexture = new legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture(16, 16);
-            java.util.Arrays.fill(e.mcc$lightmapTexture.getTextureData(), 0xFFFFFFFF);
+            org.kylebeep.legacyconnector.core.client.LightmapColours.keep(e.mcc$lightmapTexture.getTextureData());
         }
         return e.mcc$lightmapTexture;
     }
 
     public static void mcc$set$lightmapTexture(EntityRenderer e, legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.DynamicTexture v) {
         e.mcc$lightmapTexture = v;
+    }
+
+    private int[] mcc$lightmapColors;
+
+    /** Phantom: the 256 light colours of now: the data of {@link #lightmapTexture}, always the same array ({@link org.kylebeep.legacyconnector.core.client.LightmapColours}). */
+    @Deprecated
+    public int[] lightmapColors;
+
+    public static int[] mcc$get$lightmapColors(EntityRenderer e) {
+        if (e.mcc$lightmapColors == null) e.mcc$lightmapColors = org.kylebeep.legacyconnector.core.client.LightmapColours.keep(mcc$get$lightmapTexture(e).getTextureData());
+        return e.mcc$lightmapColors;
+    }
+
+    public static void mcc$set$lightmapColors(EntityRenderer e, int[] v) {
+        if (e.mcc$lightmapColors != null) org.kylebeep.legacyconnector.core.client.LightmapColours.drop(e.mcc$lightmapColors);
+        e.mcc$lightmapColors = v == null ? null : org.kylebeep.legacyconnector.core.client.LightmapColours.keep(v);
     }
 
     private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation locationRainPng = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/environment/rain.png");

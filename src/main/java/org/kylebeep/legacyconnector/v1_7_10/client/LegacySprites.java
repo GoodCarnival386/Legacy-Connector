@@ -317,6 +317,8 @@ public final class LegacySprites {
 
         /** Assets of the running game (vanilla textures and the like); 1.7.10's glyph widths, which 1.21 no longer ships. */
         private static byte[] modernResource(String ns, String path) {
+            // before the direct read: 1.20.1's marker sheet (MapIcons1201) has the old name and another layout
+            if (ns.equals("minecraft") && path.equals("textures/map/map_icons.png")) return readModern(ns, LegacyMapIconSheet.PATH);
             byte[] direct = readModern(ns, path);
             if (direct != null) return direct;
             if (ns.equals("minecraft")) {

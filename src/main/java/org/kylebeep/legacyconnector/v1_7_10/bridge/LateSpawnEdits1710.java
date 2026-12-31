@@ -36,6 +36,14 @@ public final class LateSpawnEdits1710 {
     private static volatile Map<BiomeGenBase, Map<EnumCreatureType, List<Entry>>> baseline = Map.of();
     private static final Map<BiomeGenBase, Edits> EDITS = new IdentityHashMap<>();
     private static final Map<Holder<Biome>, java.util.Optional<BiomeGenBase>> BIOMES = new HashMap<>();
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> {
+            synchronized (EDITS) {
+                BIOMES.clear();
+                EDITS.clear();
+            }
+        });
+    }
     private static boolean logged;
 
     private LateSpawnEdits1710() {}
@@ -72,12 +80,7 @@ public final class LateSpawnEdits1710 {
                 // a list that cannot be read has no edits
             }
         }
-        // FML kept these in the same lists: addSpawn and removeSpawn while a world runs count as well
-        for (var s : legacyconnector.v1_7_10.cpw.mods.fml.common.registry.EntityRegistry.mcc$spawns()) {
-            List<Entry> list = s.weight() > 0 && s.biomes().contains(biome) ? out.get(s.type()) : null;
-            if (list != null) list.add(new Entry(s.entityClass(), s.weight(), s.min(), s.max()));
-        }
-        return out;
+        return out; // with what addSpawn and removeSpawn did to the lists while a world runs
     }
 
     /** The entries of a spawn list that spawn something. */

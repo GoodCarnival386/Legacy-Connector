@@ -17,4 +17,7 @@ wait 60
 shot own-sprites-plain-1
 wait 35
 shot own-sprites-plain-2
+cmd /give @s botania:shimmerrock
+wait 40
+expect ^without Sodium: looked true, marks with null$ :: (function(){var c=lcT("org.kylebeep.legacyconnector.v1_7_10.client.AtlasUV").class,f=function(n){var x=c.getDeclaredField(n);x.setAccessible(true);return x.get(null);};return "without Sodium: looked "+f("sodiumChecked")+", marks with "+f("sodiumMark");})()
 logabsent failed to redraw itself

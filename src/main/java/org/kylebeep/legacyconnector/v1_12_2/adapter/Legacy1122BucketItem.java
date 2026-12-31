@@ -16,7 +16,7 @@ public class Legacy1122BucketItem extends BucketItem implements org.kylebeep.leg
 
     @Override
     public Component getName(ItemStack stack) {
-        return Component.translatableWithFallback("item.forge.bucketFilled.name", "%s Bucket", content.getFluidType().getDescription());
+        return Component.translatableWithFallback("item.forge.bucketFilled.name", "%s Bucket", content.getFluidType().getDescription(org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122.fluidIn(stack)));
     }
 
     @Override

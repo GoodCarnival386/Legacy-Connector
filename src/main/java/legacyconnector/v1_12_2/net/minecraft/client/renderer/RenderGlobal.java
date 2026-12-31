@@ -24,6 +24,7 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldClient1122;
  */
 public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManagerReloadListener,
         legacyconnector.v1_12_2.net.minecraft.world.IWorldEventListener {
+    private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger();
     private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation MOON_PHASES_TEXTURES =
             new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/environment/moon_phases.png");
     private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation SUN_TEXTURES =
@@ -265,6 +266,17 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     public void setWorldAndLoadRenderers(legacyconnector.v1_12_2.net.minecraft.client.multiplayer.WorldClient worldClientIn) {
         if (this == instance) return;
         mcc$boundWorld = worldClientIn;
+        if (worldClientIn != null) {
+            // loadRenderers made a new one when the old was gone with the last world
+            if (renderDispatcher == null) renderDispatcher = new legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.ChunkRenderDispatcher();
+            return;
+        }
+        chunksToUpdate.clear();
+        renderInfos.clear();
+        if (viewFrustum != null) viewFrustum.deleteGlResources();
+        viewFrustum = null;
+        if (renderDispatcher != null) renderDispatcher.stopWorkerThreads();
+        renderDispatcher = null;
     }
 
     /** Tile entities drawn outside their chunks (the modern renderer tracks block entities itself). */
@@ -360,9 +372,15 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
             org.kylebeep.legacyconnector.client.SecondWorldView.addSectionDirtyListener(frustum::mcc$gameMarked);
             instance = created;
         }
-        var renderer = net.minecraft.client.Minecraft.getInstance().levelRenderer;
-        if (renderer != null) instance.cloudTickCounter = renderer.getTicks();
+        mcc$countClouds();
         return instance;
+    }
+
+    /** Every client tick, as 1.12 counted: a mod may keep the object and read the field from it. */
+    public static void mcc$countClouds() {
+        RenderGlobal global = instance;
+        var renderer = global == null ? null : net.minecraft.client.Minecraft.getInstance().levelRenderer;
+        if (renderer != null) global.cloudTickCounter = renderer.getTicks();
     }
 
     @Override
@@ -666,6 +684,20 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
 
     private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation CLOUDS_TEXTURES =
             new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/environment/clouds.png");
+
+    /** Where the render view entity is between its last two ticks, or null without one. */
+    static double[] mcc$viewPosition(float partialTicks) {
+        var game = net.minecraft.client.Minecraft.getInstance();
+        var entity = game == null ? null : game.getCameraEntity();
+        return entity == null ? null : new double[] {net.minecraft.util.Mth.lerp(partialTicks, entity.xOld, entity.getX()),
+                net.minecraft.util.Mth.lerp(partialTicks, entity.yOld, entity.getY()), net.minecraft.util.Mth.lerp(partialTicks, entity.zOld, entity.getZ())};
+    }
+
+    /** The form of 1.8.9 to 1.10.2, which looked up the view entity's position itself. */
+    public void renderClouds(float partialTicks, int pass) {
+        double[] at = mcc$viewPosition(partialTicks);
+        if (at != null) renderClouds(partialTicks, pass, at[0], at[1], at[2]);
+    }
 
     /**
      * 1.12.2's clouds, drawn where the caller is drawing. The game's own are the modern level renderer's, so only a mod asks for these: for a sky of its

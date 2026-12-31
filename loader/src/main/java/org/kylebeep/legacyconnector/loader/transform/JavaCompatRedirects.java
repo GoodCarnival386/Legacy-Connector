@@ -61,6 +61,13 @@ public final class JavaCompatRedirects {
         virtualToStatic("javax/script/ScriptEngineManager", "getEngineByExtension", "(Ljava/lang/String;)Ljavax/script/ScriptEngine;", COMPAT + "ScriptEngineCompat");
         virtualToStatic("javax/script/ScriptEngineManager", "getEngineByMimeType", "(Ljava/lang/String;)Ljavax/script/ScriptEngine;", COMPAT + "ScriptEngineCompat");
         virtualToStatic("javax/script/ScriptEngineManager", "getEngineFactories", "()Ljava/util/List;", COMPAT + "ScriptEngineCompat");
+        // a script names the game's members by the SRG ids the running game had; the engine is held as any of these types
+        for (String engine : new String[] {"javax/script/ScriptEngine", "javax/script/AbstractScriptEngine"}) {
+            for (String text : new String[] {"Ljava/lang/String;", "Ljava/io/Reader;"}) {
+                for (String with : new String[] {"", "Ljavax/script/ScriptContext;", "Ljavax/script/Bindings;"}) script(engine, "eval", "(" + text + with + ")Ljava/lang/Object;", "javax/script/ScriptEngine");
+            }
+        }
+        for (String text : new String[] {"Ljava/lang/String;", "Ljava/io/Reader;"}) script("javax/script/Compilable", "compile", "(" + text + ")Ljavax/script/CompiledScript;", "javax/script/Compilable");
         // Java 12+: Field.modifiers is filtered from reflection, breaking the classic "remove final" hack.
         // Java 18+: static final fields can no longer be written through reflection at all.
         virtualToStatic("java/lang/Class", "getDeclaredField", "(Ljava/lang/String;)Ljava/lang/reflect/Field;", COMPAT + "ReflectionCompat");
@@ -124,6 +131,11 @@ public final class JavaCompatRedirects {
         staticToStatic("org/apache/commons/io/FileUtils", "deleteQuietly", "(Ljava/io/File;)Z", "org/kylebeep/legacyconnector/core/DimensionFolders", "deleteQuietly");
         virtualToStatic("java/net/URL", "openConnection", "()Ljava/net/URLConnection;", COMPAT + "NetCompat");
         virtualToStatic("java/net/URL", "openStream", "()Ljava/io/InputStream;", COMPAT + "NetCompat");
+        // Forge started the old games with IPv4 only: this computer was 127.0.0.1, not ::1 (NetCompat).
+        for (String[] m : new String[][] {{"getLoopbackAddress", "()Ljava/net/InetAddress;"}, {"getLocalHost", "()Ljava/net/InetAddress;"},
+                {"getByName", "(Ljava/lang/String;)Ljava/net/InetAddress;"}}) {
+            staticToStatic("java/net/InetAddress", m[0], m[1], COMPAT + "NetCompat", m[0]);
+        }
         // Java 11 removed Unsafe.fieldOffset(Field) (deprecated since 1.7): the object or static field offset it gave (LibrarianLib's field access)
         virtualToStatic("sun/misc/Unsafe", "fieldOffset", "(Ljava/lang/reflect/Field;)I", COMPAT + "UnsafeCompat");
         // Java 11 removed Unsafe.defineClass and Java 17 defineAnonymousClass (Objenesis, cglib: a mod's bundled class generators)
@@ -489,6 +501,8 @@ public final class JavaCompatRedirects {
         rename("com/google/common/reflect/TypeToken", "isAssignableFrom", "(Ljava/lang/reflect/Type;)Z", "isSupertypeOf");
         // authlib 1.5 -> 6: profile completeness and property filling moved.
         virtualToStatic("com/mojang/authlib/GameProfile", "isComplete", "()Z", COMPAT + "LibraryCompat");
+        // ... and a profile could be without an id
+        virtualToStatic("com/mojang/authlib/GameProfile", "getId", "()Ljava/util/UUID;", COMPAT + "GameProfileCompat");
         // authlib 6: Property is a record.
         virtualToStatic("com/mojang/authlib/properties/Property", "getName", "()Ljava/lang/String;", COMPAT + "LibraryCompat");
         virtualToStatic("com/mojang/authlib/properties/Property", "getValue", "()Ljava/lang/String;", COMPAT + "LibraryCompat");
@@ -533,6 +547,11 @@ public final class JavaCompatRedirects {
     private static void virtualToStatic(String owner, String name, String desc, String target) {
         String staticDesc = "(L" + owner + ";" + desc.substring(1);
         INVOKES.put(owner + "." + name + desc, new MethodInsnNode(Opcodes.INVOKESTATIC, target, name, staticDesc, false));
+    }
+
+    /** A call on a script engine: {@code type} is the interface the static replacement takes, whatever type the caller holds. */
+    private static void script(String owner, String name, String desc, String type) {
+        INVOKES.put(owner + "." + name + desc, new MethodInsnNode(Opcodes.INVOKESTATIC, COMPAT + "ScriptEngineCompat", name, "(L" + type + ";" + desc.substring(1), false));
     }
 
     /** Same call shape, new name (virtual stays virtual). */

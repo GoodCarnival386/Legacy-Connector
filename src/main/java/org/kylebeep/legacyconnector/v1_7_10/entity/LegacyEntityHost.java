@@ -246,7 +246,7 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
 
     @Override
     public void mcc$superPush(net.minecraft.world.entity.Entity other) {
-        super.push(other);
+        org.kylebeep.legacyconnector.core.LegacyMobRules.collide(this, other, legacy == null ? 0.0F : legacy.entityCollisionReduction, false);
     }
 
     @Override
@@ -482,7 +482,7 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
     /** 1.7.10 {@code canTriggerWalking}: false means no step sounds, no trampling and no step events. */
     @Override
     protected net.minecraft.world.entity.Entity.MovementEmission getMovementEmission() {
-        if (legacy != null && LegacyHookState.customWalking(legacy) && !legacy.mcc$canTriggerWalking()) return net.minecraft.world.entity.Entity.MovementEmission.NONE;
+        if (legacy != null && !legacy.mcc$canTriggerWalking()) return net.minecraft.world.entity.Entity.MovementEmission.NONE;
         return super.getMovementEmission();
     }
 

@@ -115,7 +115,7 @@
 1.12.2	net.minecraft.item.crafting.CraftingManager.getRemainingItems(InventoryCrafting,World)	.	Forge changed it: getContainerItem of the stack decides	233
 1.12.2	net.minecraft.item.crafting.Ingredient.apply(ItemStack)	.	Forge changed it: empty stacks are left out and an item stands for all its kinds	3
 1.12.2	net.minecraft.item.crafting.Ingredient.fromItem(Item)	.	Forge changed it: empty stacks are left out and an item stands for all its kinds	240
-1.12.2	net.minecraft.item.crafting.Ingredient.fromItems(Item[])	.	Forge changed it: empty stacks are left out and an item stands for all its kinds	82
+1.12.2	net.minecraft.item.crafting.Ingredient.fromItems(Item[])	.	Forge changed it: empty stacks are left out and an item stands for all its kinds	83
 1.12.2	net.minecraft.item.crafting.Ingredient.fromStacks(ItemStack[])	.	Forge changed it: empty stacks are left out and an item stands for all its kinds	3
 1.12.2	net.minecraft.item.crafting.Ingredient.getMatchingStacks()	.	Forge changed it: empty stacks are left out and an item stands for all its kinds	3
 1.12.2	net.minecraft.item.crafting.Ingredient.getValidItemStacksPacked()	.	Forge changed it: empty stacks are left out and an item stands for all its kinds	2
@@ -196,7 +196,6 @@
 1.7.10	net.minecraft.item.Item.getIconFromDamageForRenderPass(int,int)	.	no texture atlas outside the client: the original has no icon yet, ours names its sprite	269
 1.7.10	net.minecraft.item.Item.getIconIndex(ItemStack)	.	no texture atlas outside the client: the original has no icon yet, ours names its sprite	266
 1.7.10	net.minecraft.item.Item.getItemById(int)	.	the original has a block and an item of one name without a link between them; ours answers the item of the block, which mods want	18
-1.7.10	net.minecraft.item.Item.getItemFromBlock(Block)	.	the original has a block and an item of one name without a link between them; ours answers the item of the block, which mods want	31
 1.7.10	net.minecraft.item.Item.getItemStackDisplayName(ItemStack)	.	names come from today's language file	141
 1.7.10	net.minecraft.item.Item.getItemStackLimit()	^\w+ minecraft:(iron_door|wooden_door)\W	doors stack to 64 today
 1.7.10	net.minecraft.item.Item.getItemUseAction(ItemStack)	^\w+ minecraft:(potatoes|water)\W	the stack is asked, also for another item or a count of 0

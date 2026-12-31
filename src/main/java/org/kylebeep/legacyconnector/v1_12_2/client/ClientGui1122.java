@@ -36,6 +36,7 @@ public final class ClientGui1122 {
         if (menu.clientGui() instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiEnchantment table) table.mcc$title(title.getString());
         var screen = new LegacyContainerScreen1122(menu, inv, title);
         GuiScreen plain = PLAIN.remove(menu);
+        if (plain == null) ScreenEvents1122.openedByServer(screen);
         if (plain != null) {
             Minecraft mc = Minecraft.getInstance();
             mc.execute(() -> {
@@ -131,12 +132,12 @@ public final class ClientGui1122 {
         Minecraft mc = Minecraft.getInstance();
         // a mod's replacement of the world list builds on 1.12's own list and buttons, which only the modern screen has (World Book, #393)
         if (screen instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiWorldSelection) {
-            return new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(parentOf(mc, screen));
+            return ScreenEvents1122.twin(new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(parentOf(mc, screen)), screen);
         }
         net.minecraft.client.gui.screens.Screen standIn = adoptedStandIn(mc, screen);
         if (standIn != null) return standIn;
         net.minecraft.client.gui.screens.Screen vanilla = vanillaEquivalent(mc, screen);
-        if (vanilla != null) return vanilla;
+        if (vanilla != null) return ScreenEvents1122.twin(vanilla, screen);
         if (screen instanceof GuiContainer gc && gc.inventorySlots != null) {
             net.minecraft.client.gui.screens.Screen container = ClientMenu1122.screen(gc);
             if (container != null) return container;

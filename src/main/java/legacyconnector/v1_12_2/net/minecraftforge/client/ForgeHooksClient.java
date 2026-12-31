@@ -30,6 +30,17 @@ public class ForgeHooksClient {
     /** Items drawn by a tile entity renderer (registerTESRItemStack): item -> meta -> tile entity class. */
     private static final Map<Item, Map<Integer, Class<?>>> TESR_ITEMS = new ConcurrentHashMap<>();
 
+    /** Forge's hook at the end of {@code BlockColors.init}: every mod registers its block tints into the colours given. */
+    public static void onBlockColorsInit(legacyconnector.v1_12_2.net.minecraft.client.renderer.color.BlockColors blockColors) {
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.ColorHandlerEvent.Block(blockColors));
+    }
+
+    /** The same at the end of {@code ItemColors.init}. */
+    public static void onItemColorsInit(legacyconnector.v1_12_2.net.minecraft.client.renderer.color.ItemColors itemColors,
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.color.BlockColors blockColors) {
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.ColorHandlerEvent.Item(itemColors, blockColors));
+    }
+
     /** The end of the world pass: mods' RenderWorldLastEvent listeners draw. */
     public static void dispatchRenderLast(legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderGlobal context, float partialTicks) {
         legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.RenderWorldLastEvent(context, partialTicks));

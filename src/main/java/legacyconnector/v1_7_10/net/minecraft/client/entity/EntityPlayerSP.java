@@ -248,4 +248,20 @@ public class EntityPlayerSP extends AbstractClientPlayer {
     public int mcc125$getDisplayArmorProtection() {
         return getTotalArmorValue();
     }
+
+    /** The health the server told: less than before shows as a hit of that much, more is taken over. */
+    public void setPlayerSPHealth(float health) {
+        float lost = getHealth() - health;
+        if (lost <= 0.0F) {
+            setHealth(health);
+            if (lost < 0.0F) mcc$set$hurtResistantTime(this, mcc$get$maxHurtResistantTime(this) / 2);
+        } else {
+            mcc$set$lastDamage(this, lost);
+            setHealth(getHealth());
+            mcc$set$hurtResistantTime(this, mcc$get$maxHurtResistantTime(this));
+            damageEntity(legacyconnector.v1_7_10.net.minecraft.util.DamageSource.generic, lost);
+            mcc$set$maxHurtTime(this, 10);
+            mcc$set$hurtTime(this, 10);
+        }
+    }
 }

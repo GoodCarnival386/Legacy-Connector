@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
+import org.kylebeep.legacyconnector.client.LatePasses;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.concurrent.ConcurrentHashMap;
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.Render;
@@ -93,6 +94,7 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> implements org.
     @Override
     public void render(Entity entity, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
         boolean ownTag = false;
+        boolean[] later = {false};
         var legacy = entity instanceof LegacyHost h ? h.mcc$legacy() : null;
         Render renderer = legacy == null ? null : RenderManager.instance.getEntityRenderObject(legacy);
         if (renderer instanceof legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderModernEntity) renderer = null;
@@ -125,15 +127,16 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> implements org.
                 // renderer's own translate(x, y, z) put the model at the legacy posY (feet + yShift). Undoing the shifted y too drew
                 // every entity with a posY shift (carts: mid-height, 0.65 for Traincraft's stock) yShift too low, wheels in the ground.
                 pose.translate(-x, -yFeet, -z);
-                long quadsBefore = RenderContext.quadCount();
+                long quadsBefore = RenderContext.quadCount(), drawsBefore = RenderContext.drawCount();
                 float legacyYaw = Mth.lerp(partialTicks, entity.yRotO, entity.getYRot());
                 // a coremod hook may stand in for this call (RenderManager.renderEntityWithPosYaw's renderer call)
                 if (!org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesRender.ENTITY_RENDER.listed()
                         || !org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesRender.legacyEntity(renderer, legacy, x, y, z, legacyYaw, partialTicks)) {
                     Render drawing = renderer;
-                    ownTag = Render.mcc$drawsOwnTag(legacy, () -> inPasses(legacy, () -> drawing.doRender(legacy, x, y, z, legacyYaw, partialTicks)));
+                    ownTag = Render.mcc$drawsOwnTag(legacy, () -> later[0] = inPasses(legacy, LatePasses.defers(buffers),
+                            () -> drawing.doRender(legacy, x, y, z, legacyYaw, partialTicks)));
                 }
-                if (org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampling(renderer.getClass())) org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampled("entity", renderer.getClass(), RenderContext.quadCount() - quadsBefore, RenderContext.texture());
+                if (org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampling(renderer.getClass())) org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampled("entity", renderer.getClass(), RenderContext.quadCount() - quadsBefore, RenderContext.drawCount() - drawsBefore, RenderContext.texture());
                 int logged = LOGGED.merge(renderer.getClass(), 1, Integer::sum);
                 if (logged <= MAX_DRAW_LOGS) {
                     LoggerFactory.getLogger("LegacyConnector/Render").info("Legacy renderer {} drew {} ({}) at {}, {}, {} relative to the camera: {} quads/lines emitted, texture {}",
@@ -157,6 +160,8 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> implements org.
         } else if (renderer != null && NO_RENDERER.add(renderer.getClass())) {
             LoggerFactory.getLogger("LegacyConnector/Render").warn("Legacy entity renderer {} is disabled after repeated failures", renderer.getClass().getName());
         }
+        if (later[0]) LatePasses.add(entity, pose, (p, b) -> render(entity, yaw, partialTicks, p, b, light));
+        if (LatePasses.running()) return; // the name tag and the lead were drawn with the first pass
         tagTaken = ownTag;
         try {
             super.render(entity, yaw, partialTicks, pose, buffers, light);
@@ -233,7 +238,13 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> implements org.
      * default the first only. An aura or a lightning bolt asks for the second, a train for both and draws other parts in each, a seat for none.
      */
     static void inPasses(legacyconnector.v1_7_10.net.minecraft.entity.Entity legacy, Runnable draw) {
-        for (int pass = 0; pass < 2; pass++) {
+        inPasses(legacy, false, draw);
+    }
+
+    /** {@code defer}: pass 1 is not drawn now; true when it is wanted, for {@link LatePasses}. */
+    static boolean inPasses(legacyconnector.v1_7_10.net.minecraft.entity.Entity legacy, boolean defer, Runnable draw) {
+        boolean later = false;
+        for (int pass = LatePasses.running() ? 1 : 0; pass < 2; pass++) {
             boolean wanted;
             try {
                 wanted = legacy.shouldRenderInPass(pass);
@@ -241,8 +252,14 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> implements org.
                 wanted = pass == 0;
             }
             if (!wanted) continue;
+            if (pass == 1 && defer) {
+                later = true;
+                continue;
+            }
             legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$renderPass(pass);
+            if (LatePasses.running()) LatePasses.state(LatePasses.fastGraphics());
             draw.run();
         }
+        return later;
     }
 }

@@ -16,8 +16,9 @@ import org.objectweb.asm.tree.VarInsnNode;
  * {@code synchronized}: the old server only ever used them from one thread. World generation now runs on workers while the
  * server and render threads ask the same mod for biomes, and two threads inside the lists at once leave a null in them,
  * which is handed out from then on (every following chunk fails with "ints is null"). A method that is nothing but such a
- * pool ({@code int[] get(int)}, only list calls and {@code new int[]}) now returns a new array of the pool's minimum size
- * (256) or the requested one: nothing is shared, and the pool's reset has nothing to do.
+ * pool ({@code int[] get(int)}, only list calls and {@code new int[]}) now returns a new array: nothing is shared, and
+ * the pool's reset has nothing to do. It is longer than asked for, by 256 cells or an eighth: the pool's arrays were as long as its largest request so
+ * far, so a layer that goes a little past its own window never failed there.
  */
 public final class IntArrayPools {
     private IntArrayPools() {}
@@ -29,14 +30,18 @@ public final class IntArrayPools {
             if (!method.desc.equals("(I)[I") || !isPool(method)) continue;
             InsnList code = new InsnList();
             code.add(new VarInsnNode(Opcodes.ILOAD, (method.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1));
+            code.add(new InsnNode(Opcodes.DUP));
+            code.add(new InsnNode(Opcodes.ICONST_3));
+            code.add(new InsnNode(Opcodes.ISHR));
             code.add(new IntInsnNode(Opcodes.SIPUSH, 256));
             code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "java/lang/Math", "max", "(II)I", false));
+            code.add(new InsnNode(Opcodes.IADD));
             code.add(new IntInsnNode(Opcodes.NEWARRAY, Opcodes.T_INT));
             code.add(new InsnNode(Opcodes.ARETURN));
             method.instructions = code;
             method.tryCatchBlocks.clear();
             if (method.localVariables != null) method.localVariables.clear();
-            method.maxStack = 2;
+            method.maxStack = 3;
             method.maxLocals = Math.max(method.maxLocals, Type.getArgumentsAndReturnSizes(method.desc) >> 2);
             replaced++;
         }
