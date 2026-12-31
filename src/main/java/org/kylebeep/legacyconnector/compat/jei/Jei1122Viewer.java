@@ -29,8 +29,11 @@ public interface Jei1122Viewer {
     /** One that {@link #removeVanilla} hid is shown again; false for others. */
     boolean showVanilla(Object recipe);
 
-    /** A recipe the viewer has of its own (the game's, a data pack's) leaves its page, or comes back. */
-    void twinHidden(VanillaPages.Twin recipe, boolean hide);
+    /**
+     * A recipe the viewer has of its own (the game's, a data pack's) leaves its page, or comes back. The plugin's {@code wrapper} is the same object both
+     * times; {@code recipe} describes it and is made anew for each call.
+     */
+    void twinHidden(Object wrapper, VanillaPages.Twin recipe, boolean hide);
 
     /** The categories with recipes for the ingredient, the viewer's own among them. */
     @SuppressWarnings("rawtypes")

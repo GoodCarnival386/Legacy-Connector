@@ -422,9 +422,20 @@ public final class VanillaPages {
                 Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS);
         for (ItemStack stack : Helpers.INGREDIENTS.getAllIngredients(VanillaTypes.ITEM)) {
             try {
-                if (stack.isItemEnchantable()) for (Enchantment enchantment : Enchantment.REGISTRY) if (enchantment.canApply(stack)) books(out, stack, enchantment);
+                if (stack.isItemEnchantable()) books(out, stack, Enchantment.REGISTRY);
             } catch (RuntimeException | LinkageError e) {
                 Jei1122Host.LOG.debug("The books for {} are not shown to 1.12.2 plugins: {}", stack, e.toString());
+            }
+        }
+    }
+
+    /** One that fails leaves out its own books only. */
+    static void books(List<IRecipeWrapper> out, ItemStack stack, Iterable<Enchantment> enchantments) {
+        for (Enchantment enchantment : enchantments) {
+            try {
+                if (enchantment.canApply(stack)) books(out, stack, enchantment);
+            } catch (RuntimeException | LinkageError e) {
+                Jei1122Host.LOG.debug("The books of {} for {} are not shown to 1.12.2 plugins: {}", enchantment.getRegistryName(), stack, e.toString());
             }
         }
     }

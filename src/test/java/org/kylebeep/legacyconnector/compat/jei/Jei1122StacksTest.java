@@ -102,6 +102,17 @@ class Jei1122StacksTest {
         assertSame(blue, helper.containsAnyStack(List.of(red, blue), List.of(tagged("colour", "blue"))));
     }
 
+    /** JEI 4 registered its own for the game's items before it asked the mods. */
+    @Test
+    void theGamesOwnSubtypesAreNotReplaced() {
+        var subtypes = new Jei1122Host.Subtypes();
+        for (var item : List.of(Items.POTIONITEM, Items.TIPPED_ARROW, Items.ENCHANTED_BOOK, Items.BANNER, Items.SPAWN_EGG)) {
+            subtypes.registerSubtypeInterpreter(item, s -> "of a mod");
+            assertNotEquals("of a mod", subtypes.getSubtypeInfo(new ItemStack(item)));
+            assertFalse(subtypes.interprets(item));
+        }
+    }
+
     @Test
     void theBlacklistKnowsAnIngredientByItsId() {
         var list = HELPERS.getIngredientBlacklist();

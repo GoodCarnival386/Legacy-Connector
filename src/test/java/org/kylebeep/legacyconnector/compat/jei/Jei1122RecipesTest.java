@@ -83,7 +83,7 @@ class Jei1122RecipesTest {
     private void viewer() {
         Jei1122Host.viewer = (Jei1122Viewer) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {Jei1122Viewer.class}, (proxy, method, args) -> {
             told.add(method.getName());
-            if (method.getName().equals("twinHidden")) twin = (VanillaPages.Twin) args[0];
+            if (method.getName().equals("twinHidden")) twin = (VanillaPages.Twin) args[1];
             if (method.getName().equals("shows") || method.getName().equals("addVanilla")) return true;
             if (method.getReturnType() == boolean.class) return viewerHasIt;
             return method.getReturnType() == List.class ? List.of() : null;
@@ -236,6 +236,52 @@ class Jei1122RecipesTest {
         viewerHasIt = true; // the viewer has a page of the plugin's own
         RECIPES.unhideRecipe((IRecipeWrapper) iron, "minecraft.smelting");
         assertTrue(told.contains("showVanilla") && !told.contains("twinHidden"), told.toString());
+    }
+
+    /** The game's recipes have a class JEI 4 did not know; by the object they go and come as its own did. */
+    @Test
+    void aCraftingRecipeOfTheGameIsRemovedAndAddedByItsObject() {
+        var torch = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH);
+        var made = new net.minecraft.world.item.crafting.ShapelessRecipe("", net.minecraft.world.item.crafting.CraftingBookCategory.MISC, torch,
+                net.minecraft.core.NonNullList.of(net.minecraft.world.item.crafting.Ingredient.EMPTY, net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.world.item.Items.NETHER_STAR)));
+        var manager = new net.minecraft.world.item.crafting.RecipeManager(net.minecraft.core.RegistryAccess.EMPTY);
+        manager.replaceRecipes(List.of(new net.minecraft.world.item.crafting.RecipeHolder<>(ResourceLocation.parse("test:star_torch"), made)));
+        org.kylebeep.legacyconnector.core.ReloadRecipes.applied(manager, net.minecraft.core.RegistryAccess.EMPTY);
+        try {
+            var recipe = org.kylebeep.legacyconnector.v1_12_2.bridge.RecipeViews1122.crafting(manager).stream()
+                    .filter(r -> "test:star_torch".equals(String.valueOf(r.getRegistryName()))).findFirst().orElseThrow();
+            var crafting = RECIPES.getRecipeCategory("minecraft.crafting");
+            assertEquals(1, RECIPES.getRecipeWrappers(crafting, input(stack(Items.NETHER_STAR))).size());
+            RECIPES.removeRecipe(recipe);
+            assertTrue(RECIPES.getRecipeWrappers(crafting, input(stack(Items.NETHER_STAR))).isEmpty());
+            RECIPES.addRecipe(recipe);
+            assertEquals(1, RECIPES.getRecipeWrappers(crafting, input(stack(Items.NETHER_STAR))).size());
+        } finally {
+            org.kylebeep.legacyconnector.core.ReloadRecipes.applied(null, null);
+        }
+    }
+
+    @Test
+    void anEnchantmentThatFailsLeavesOutItsOwnBooksOnly() {
+        List<String> asked = new ArrayList<>();
+        class Asked extends legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment {
+            private final String name;
+
+            Asked(String name) {
+                super(Rarity.COMMON, legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType.WEAPON,
+                        new legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot[] {legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.MAINHAND});
+                this.name = name;
+            }
+
+            @Override
+            public boolean canApply(ItemStack stack) {
+                asked.add(name);
+                if (name.equals("bad")) throw new IllegalStateException("not for this one");
+                return false;
+            }
+        }
+        VanillaPages.books(new ArrayList<>(), stack(Items.IRON_SWORD), List.of(new Asked("bad"), new Asked("good")));
+        assertEquals(List.of("bad", "good"), asked);
     }
 
     @Test

@@ -87,6 +87,13 @@ public class Jei1122HostTest {
         return Jei1122Host.Helpers.INSTANCE.recipeTransferHandlerHelper();
     }
 
+    /** JEI 4's recipe registry over the host made last, with this viewer; for a test of another package. */
+    public static legacyconnector.v1_12_2.mezz.jei.api.IRecipeRegistry recipes(Jei1122Viewer viewer) {
+        internals();
+        Jei1122Host.viewer = viewer;
+        return Jei1122Host.Helpers.RECIPES;
+    }
+
     public static final class Host extends Jei1122Host {
         @Override
         protected Page page(IRecipeCategory<IRecipeWrapper> legacy, String namespace, String path, String uid) {

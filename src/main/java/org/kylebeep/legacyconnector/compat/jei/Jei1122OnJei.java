@@ -97,7 +97,7 @@ final class Jei1122OnJei implements Jei1122Viewer {
     }
 
     @Override
-    public void twinHidden(VanillaPages.Twin twin, boolean hide) {
+    public void twinHidden(Object wrapper, VanillaPages.Twin twin, boolean hide) {
         RecipeType<?> type = bridge.typeOf(twin.uid());
         if (type != null) hide(type, twin, hide);
     }

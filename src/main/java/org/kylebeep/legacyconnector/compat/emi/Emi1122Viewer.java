@@ -42,8 +42,8 @@ final class Emi1122Viewer implements Jei1122Viewer {
     private final Map<Object, VanillaRecipes.Modern> vanilla = new IdentityHashMap<>();
     private final List<Object> vanillaOrder = new ArrayList<>();
     private final Set<Object> vanillaHidden = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
-    /** Recipes of EMI's own (the game's, a data pack's) that are hidden. */
-    private final Set<VanillaPages.Twin> twins = new LinkedHashSet<>();
+    /** Recipes of EMI's own (the game's, a data pack's) that are hidden, by the wrapper the plugin hid. */
+    private final Map<Object, VanillaPages.Twin> twins = new IdentityHashMap<>();
     private final List<EmiStack> listed = new ArrayList<>(), unlisted = new ArrayList<>();
     private volatile Map<Object, List<EmiStack>> hidden = Map.of();
 
@@ -136,14 +136,14 @@ final class Emi1122Viewer implements Jei1122Viewer {
     }
 
     @Override
-    public void twinHidden(VanillaPages.Twin recipe, boolean hide) {
-        if (hide ? twins.add(recipe) : twins.remove(recipe)) changed();
+    public void twinHidden(Object wrapper, VanillaPages.Twin recipe, boolean hide) {
+        if (hide ? twins.put(wrapper, recipe) == null : twins.remove(wrapper) != null) changed();
     }
 
     /** Whether a plugin hid this recipe of EMI's own. */
     java.util.function.Predicate<EmiRecipe> hiddenTwins() {
         Map<EmiRecipeCategory, Map<Object, List<VanillaPages.Twin>>> known = new IdentityHashMap<>();
-        for (var twin : twins) {
+        for (var twin : twins.values()) {
             var category = host.categoryOf(twin.uid());
             var byKey = known.computeIfAbsent(category, k -> new java.util.HashMap<>());
             Set<Object> keys = new java.util.HashSet<>(twin.ids());

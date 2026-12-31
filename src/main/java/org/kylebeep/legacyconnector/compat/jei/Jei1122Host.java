@@ -147,7 +147,8 @@ public abstract class Jei1122Host {
 
         @Override
         public synchronized void registerSubtypeInterpreter(legacyconnector.v1_12_2.net.minecraft.item.Item item, ISubtypeInterpreter interpreter) {
-            if (item == null || interpreter == null || interpreters.containsKey(item)) return; // JEI 4 kept the first and logged the second
+            // JEI 4 kept the first and logged the second; for some of the game's items that was its own
+            if (item == null || interpreter == null || interpreters.containsKey(item) || legacyconnector.v1_12_2.mezz.jei.plugins.vanilla.VanillaSubtypes.of(item) != null) return;
             Map<legacyconnector.v1_12_2.net.minecraft.item.Item, ISubtypeInterpreter> more = new java.util.LinkedHashMap<>(interpreters);
             more.put(item, interpreter);
             interpreters = more;

@@ -30,6 +30,7 @@ import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import org.kylebeep.legacyconnector.compat.jei.Jei1122Host.Helpers;
 import org.kylebeep.legacyconnector.compat.jei.Jei1122Host.Page;
 import org.kylebeep.legacyconnector.compat.jei.Jei1122Host.Recipe;
+import org.kylebeep.legacyconnector.v1_12_2.bridge.GameRecipe1122;
 
 /**
  * JEI 4's recipe registry over what the plugins registered ({@link Jei1122Host}), JEI 4's own categories ({@link VanillaPages}) and the viewer that
@@ -74,7 +75,7 @@ final class Jei1122Recipes extends RecipeRegistry {
         var host = Jei1122Host.current;
         if (host == null) return null;
         // JEI 4 had no handler for what 1.12.2 did not have: these get their wrapper with the category
-        if (recipe instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.GameRecipe1122 && uid.equals(VanillaRecipeCategoryUid.CRAFTING)) page(uid);
+        if (recipe instanceof GameRecipe1122 && uid.equals(VanillaRecipeCategoryUid.CRAFTING)) page(uid);
         return host.registry.wrapper(recipe, uid);
     }
 
@@ -85,9 +86,9 @@ final class Jei1122Recipes extends RecipeRegistry {
         return host == null ? null : host.registry.handlerOf(recipeClass, null);
     }
 
-    /** The category of JEI's own wrapper classes, which need no handler. */
+    /** The category of the game's crafting recipes, whose class JEI 4 did not have, and of JEI's own wrapper classes, which need no handler. */
     private static String uidOfOwn(Object recipe) {
-        return recipe instanceof SmeltingRecipe ? VanillaRecipeCategoryUid.SMELTING : recipe instanceof AnvilRecipeWrapper ? VanillaRecipeCategoryUid.ANVIL
+        return recipe instanceof GameRecipe1122 ? VanillaRecipeCategoryUid.CRAFTING : recipe instanceof SmeltingRecipe ? VanillaRecipeCategoryUid.SMELTING : recipe instanceof AnvilRecipeWrapper ? VanillaRecipeCategoryUid.ANVIL
                 : recipe instanceof BrewingRecipeWrapper ? VanillaRecipeCategoryUid.BREWING : null;
     }
 
@@ -97,13 +98,14 @@ final class Jei1122Recipes extends RecipeRegistry {
         assertMainThread();
         var host = Jei1122Host.current;
         if (host == null) return;
-        IRecipeHandler handler = host.registry.handlerOf(recipe.getClass(), null);
+        // JEI 4's own handler of the game's crafting recipes went before a mod's for all recipes
+        IRecipeHandler handler = recipe instanceof GameRecipe1122 ? null : host.registry.handlerOf(recipe.getClass(), null);
         String uid = handler != null ? handler.getRecipeCategoryUid(recipe) : uidOfOwn(recipe);
         if (uid == null) {
             Log.get().error("Could not determine recipe category for recipe: {}", recipe.getClass());
             return;
         }
-        IRecipeWrapper wrapper = host.registry.wrapper(recipe, uid);
+        IRecipeWrapper wrapper = getRecipeWrapper(recipe, uid);
         if (wrapper == null) Log.get().debug("No recipe wrapper for recipe: {}", ErrorUtil.getNameForRecipe(recipe));
         else addRecipe(wrapper, uid);
     }
@@ -148,7 +150,7 @@ final class Jei1122Recipes extends RecipeRegistry {
         if (host == null) return;
         Set<String> uids = new LinkedHashSet<>();
         for (IRecipeHandler h : host.registry.handlersOf(recipe.getClass())) uids.add(h.getRecipeCategoryUid(recipe));
-        if (uids.isEmpty()) uids.add(uidOfOwn(recipe));
+        if (uids.isEmpty() || recipe instanceof GameRecipe1122) uids.add(uidOfOwn(recipe));
         for (String uid : uids) {
             if (uid == null) continue;
             IRecipeWrapper wrapper = getRecipeWrapper(recipe, uid);
@@ -358,7 +360,7 @@ final class Jei1122Recipes extends RecipeRegistry {
         if (v == null) return;
         var vanilla = Jei1122Host.current.vanilla;
         if (vanilla.page(uid) == page) {
-            if (hide ? !v.removeVanilla(wrapper) : !v.showVanilla(wrapper)) v.twinHidden(vanilla.twin(uid, wrapper), hide);
+            if (hide ? !v.removeVanilla(wrapper) : !v.showVanilla(wrapper)) v.twinHidden(wrapper, vanilla.twin(uid, wrapper), hide);
             return;
         }
         var recipes = page.index().of(wrapper);
