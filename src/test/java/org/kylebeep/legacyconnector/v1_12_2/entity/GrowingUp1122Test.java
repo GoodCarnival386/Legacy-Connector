@@ -23,7 +23,7 @@ class GrowingUp1122Test {
         }
 
         @Override
-        protected void onGrowingAdult() {
+        public void onGrowingAdult() {
             assertEquals(0, getGrowingAge());
             grown++;
         }

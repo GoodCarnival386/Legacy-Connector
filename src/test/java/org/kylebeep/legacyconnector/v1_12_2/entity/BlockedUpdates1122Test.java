@@ -29,7 +29,7 @@ class BlockedUpdates1122Test {
         }
 
         @Override
-        protected void entityInit() {}
+        public void entityInit() {}
 
         @Override
         public void onUpdate() {
@@ -37,10 +37,10 @@ class BlockedUpdates1122Test {
         }
 
         @Override
-        protected void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {}
+        public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {}
 
         @Override
-        protected void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {}
+        public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {}
     }
 
     @Test
