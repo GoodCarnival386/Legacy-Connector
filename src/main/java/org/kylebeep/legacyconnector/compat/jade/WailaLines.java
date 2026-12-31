@@ -22,11 +22,16 @@ final class WailaLines {
 
     /** {@code own}: what Waila itself had put in the list, the line Jade has too first; the others Jade does not show. */
     static Plan plan(List<String> lines, List<String> own) {
+        return plan(lines, own, false);
+    }
+
+    /** {@code other}: Jade took the block for another thing than Waila, so Waila's own line takes the place of Jade's too. */
+    static Plan plan(List<String> lines, List<String> own, boolean other) {
         List<String> rest = new ArrayList<>(lines);
         if (own.isEmpty()) return new Plan(List.of(), null, false, rest);
         for (String more : own.subList(1, own.size())) rest.remove(more);
         int at = rest.indexOf(own.get(0));
-        if (at >= 0) return new Plan(rest.subList(0, at), null, false, rest.subList(at + 1, rest.size()));
+        if (at >= 0) return new Plan(rest.subList(0, at), other ? own.get(0) : null, false, rest.subList(at + 1, rest.size()));
         rest.removeIf(line -> line == null || line.isEmpty());
         if (rest.isEmpty()) return new Plan(List.of(), null, true, List.of());
         return new Plan(List.of(), rest.get(0), false, rest.subList(1, rest.size()));

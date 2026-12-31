@@ -45,7 +45,8 @@ public final class ProviderCalls {
         }
     }
 
-    private static void failed(Object provider, Throwable e) {
+    /** Names a failed provider in the log, once. */
+    public static void failed(Object provider, Throwable e) {
         if (FAILED.add(provider.getClass()))
             LoggerFactory.getLogger("LegacyConnector/Waila").warn("Waila provider {} failed: {}", provider.getClass().getName(), e.toString(), e);
     }

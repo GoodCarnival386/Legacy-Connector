@@ -35,6 +35,12 @@ class WailaLinesTest {
     }
 
     @Test
+    void theNameOfAnotherThingTakesThePlaceOfJades() {
+        assertEquals(new WailaLines.Plan(List.of("above"), "Star", false, List.of("below")), WailaLines.plan(list("above", "Star", "id", "below"), List.of("Star", "id"), true));
+        assertEquals(new WailaLines.Plan(List.of(), "Written over", false, List.of()), WailaLines.plan(list("Written over"), List.of("Star"), true));
+    }
+
+    @Test
     void aProviderThatThrowsCostsItsOwnLinesOnly() {
         List<String> lines = list("Name");
         lines = ProviderCalls.ask(lines, "first", tip -> {
