@@ -138,7 +138,9 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
      * to every player. The view of a player that exists already (a coremod's class swap) gets the event from the bridge.
      */
     protected final void mcc$madeByMod() {
-        if (mcc$entity instanceof net.neoforged.neoforge.common.util.FakePlayer) mcc$fireConstructing();
+        if (!(mcc$entity instanceof net.neoforged.neoforge.common.util.FakePlayer)) return;
+        org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.bind(this, mcc$entity); // what the game answers for it is this object
+        mcc$fireConstructing();
     }
 
     private static Player mcc$fakeFor(World world, GameProfile profile) {

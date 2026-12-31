@@ -87,6 +87,15 @@ class StandInPlayers1710Test {
         }
     }
 
+    @Test
+    void theGameKnowsTheModsFakePlayerAndItsHandler() {
+        var made = new FakePlayer((WorldServer) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), profile);
+        assertSame(made, org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(made.mcc$entity));
+        org.junit.jupiter.api.Assertions.assertNull(EntityPlayerMP.mcc$get$playerNetServerHandler(made));
+        var handler = new legacyconnector.v1_7_10.net.minecraft.network.NetHandlerPlayServer(null, null, made);
+        assertSame(handler, EntityPlayerMP.mcc$get$playerNetServerHandler(made));
+    }
+
     private static Object making(Object now) throws ReflectiveOperationException {
         var field = LegacyFakePlayers.class.getDeclaredField("making");
         field.setAccessible(true);

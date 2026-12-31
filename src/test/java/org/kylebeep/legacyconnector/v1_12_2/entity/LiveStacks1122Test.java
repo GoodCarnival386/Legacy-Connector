@@ -75,6 +75,21 @@ class LiveStacks1122Test {
     }
 
     @Test
+    void aNewStackShowsTheWearOfTheSlotItWasPutInto() {
+        Object owner = new Object();
+        Slot slot = new Slot(ItemStack.EMPTY);
+        try {
+            var tool = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(new ItemStack(Items.IRON_HOE));
+            LiveStacks1122.put(owner, "hand", slot, tool);
+            slot.stack.setDamageValue(3); // the game's own wear, before anybody reads the slot
+            assertEquals(3, tool.getItemDamage());
+            assertSame(tool, LiveStacks1122.view(owner, "hand", slot));
+        } finally {
+            LiveStacks1122.forget(owner, "hand");
+        }
+    }
+
+    @Test
     void anotherSlotKeySeesAStackConsumedBeforeTheRead() {
         Object owner = new Object();
         Slot slot = new Slot(new ItemStack(Items.STICK));

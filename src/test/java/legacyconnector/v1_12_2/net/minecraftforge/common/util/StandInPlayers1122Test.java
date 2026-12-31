@@ -102,6 +102,37 @@ class StandInPlayers1122Test {
     }
 
     @Test
+    void theGameKnowsTheModsObject() {
+        var made = new FakePlayer(world(), profile) {};
+        assertSame(made, org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(made.mcc$entity));
+        assertSame(made, FakePlayerFactory.get(world(), profile));
+    }
+
+    @Test
+    void itsHandlerIsTheModsOrNone() throws Exception {
+        var made = new FakePlayer(world(), profile);
+        var menu = Allocated.of(net.minecraft.world.inventory.InventoryMenu.class);
+        Allocated.set(menu, net.minecraft.world.inventory.AbstractContainerMenu.class, "carried", net.minecraft.world.item.ItemStack.EMPTY);
+        Allocated.set(made.mcc$entity, net.minecraft.world.entity.player.Player.class, "containerMenu", menu);
+        org.junit.jupiter.api.Assertions.assertNull(EntityPlayerMP.mcc$get$connection(made));
+        List<Object> sent = new ArrayList<>();
+        var handler = new legacyconnector.v1_12_2.net.minecraft.network.NetHandlerPlayServer(null, null, made) {
+            @Override
+            public void sendPacket(legacyconnector.v1_12_2.net.minecraft.network.Packet<?> packet) {
+                sent.add(packet.getClass().getSimpleName());
+            }
+        };
+        assertSame(handler, EntityPlayerMP.mcc$get$connection(made));
+        made.sendContainerToPlayer(new legacyconnector.v1_12_2.net.minecraft.inventory.Container() {
+            @Override
+            public boolean canInteractWith(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+                return true;
+            }
+        });
+        assertEquals(List.of("SPacketWindowItems", "SPacketSetSlot"), sent);
+    }
+
+    @Test
     void aServerPlayerIsOneOfItsOwn() throws Exception {
         Object before = making(own());
         try {
