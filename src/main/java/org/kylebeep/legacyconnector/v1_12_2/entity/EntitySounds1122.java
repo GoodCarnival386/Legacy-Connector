@@ -40,6 +40,7 @@ public final class EntitySounds1122 implements EntitySounds.Lane {
     }
 
     static void ask(Entity entity, PlayLevelSoundEvent sound) {
+        if (quiet(sound.getLevel()) && !(sound instanceof PlayLevelSoundEvent.AtEntity at && at.getEntity() instanceof Player own && own.isLocalPlayer())) return;
         if (sound.getSound() == null || !MinecraftForge.EVENT_BUS.mcc$hasListeners(PlaySoundAtEntityEvent.class)) return;
         SoundEvent legacy = Sounds1122.legacy(sound.getSound().value());
         if (legacy == null) return;
@@ -60,7 +61,6 @@ public final class EntitySounds1122 implements EntitySounds.Lane {
 
     @Override
     public void ask(net.minecraft.world.entity.Entity from, Player except, PlayLevelSoundEvent.AtPosition sound) {
-        if (quiet(sound.getLevel())) return;
         ask(except == null ? null : EntityBridge1122.wrap(except), sound);
     }
 }
