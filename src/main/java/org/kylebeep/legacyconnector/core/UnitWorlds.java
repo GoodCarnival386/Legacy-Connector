@@ -47,7 +47,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class UnitWorlds {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/UnitWorlds");
-    static final String FILE = "legacyconnector_units.dat";
+    public static final String FILE = "legacyconnector_units.dat";
     /** In a saved chunk: the era it was saved in. */
     static final String STAMP = "legacyconnector_era";
     /** An owner that is no mod of the legacy versions with names in {@link MissingContent}: the 1.20.1 family or a mod of the game's own version. */

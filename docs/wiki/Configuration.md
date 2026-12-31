@@ -156,6 +156,11 @@ See [Performance](Performance.md#client-memory-and-frame-time-switches) for what
 
 Ores (full blocks whose name has `ore` as a word) get a hidden `<name>_deepslate` twin automatically: the same legacy block (drops, hardness, behaviour) with its stone background replaced by deepslate. Where a generator places an ore into deepslate (the deep layer, and the deepslate band just above y=0) the twin is placed instead. Ores with tile entities are not duplicated. The ore texture of the normal block can also sit on a deepslate background (`oreBackgrounds.stone=deepslate`).
 
+## Worlds of another Legacy Connector version
+
+See [Save format](Save-Format.md): a world whose data has to be changed gets a backup first, and one of a newer version is asked about (a dedicated server
+refuses it unless it is started with `-Dlegacyconnector.openNewerWorld=true`).
+
 ## Worlds with missing mods
 
 Before a world opens, Legacy Connector compares the names it was saved with against the mods that are there now, as Forge did up to 1.15.2. If blocks or

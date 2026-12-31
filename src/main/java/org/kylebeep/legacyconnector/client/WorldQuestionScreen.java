@@ -10,6 +10,7 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import org.kylebeep.legacyconnector.core.WorldQuestion;
+import org.kylebeep.legacyconnector.core.save.SaveVersion;
 
 /** FML's {@code GuiConfirmation} and {@code GuiNotification} for a world with missing blocks and items: what is gone, and go on (after a backup) or not. */
 public final class WorldQuestionScreen extends Screen {
@@ -32,8 +33,11 @@ public final class WorldQuestionScreen extends Screen {
         boolean backup = question.backs();
         Runnable confirmed = () -> {
             if (question.next() != null) ask(question.next(), world, open, close);
-            else if (!backup || backup(world)) open.run();
-            else minecraft.setScreen(new WorldQuestionScreen(Component.translatable("selectWorld.edit.backupFailed"),
+            else if (!backup || backup(world)) {
+                Component closed = SaveVersion.agreed();
+                if (closed == null) open.run();
+                else minecraft.setScreen(new WorldQuestionScreen(Component.translatableWithFallback("legacyconnector.save.failed.title", "This world cannot be opened"), closed, false, null, close));
+            } else minecraft.setScreen(new WorldQuestionScreen(Component.translatable("selectWorld.edit.backupFailed"),
                     Component.translatableWithFallback("legacyconnector.missing.nobackup", "The world stays closed, nothing in it was changed."), false, null, close));
         };
         WorldQuestion.Answer answer = question.preset();

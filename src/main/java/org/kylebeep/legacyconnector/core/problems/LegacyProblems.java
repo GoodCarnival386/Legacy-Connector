@@ -338,9 +338,16 @@ public final class LegacyProblems {
             text = stripSection(text);
             text = stripLedgerSection(text);
             text = strip(text, LAG_SECTION);
+            text = strip(text, SAVE_SECTION);
             StringBuilder sb = new StringBuilder(text);
             if (!text.endsWith("\n")) sb.append('\n');
             sb.append('\n');
+            List<String> saves = org.kylebeep.legacyconnector.core.save.SaveVersion.reportLines();
+            if (!saves.isEmpty()) {
+                sb.append(SAVE_SECTION).append(NL);
+                for (String line : saves) sb.append("  ").append(line).append(NL);
+                sb.append(NL);
+            }
             // what a server that fell behind was busy with (core.ServerLagLog), before the two sections the tools read
             List<String> lag = org.kylebeep.legacyconnector.core.ServerLagLog.reportLines();
             if (!lag.isEmpty()) {
@@ -371,6 +378,8 @@ public final class LegacyProblems {
     }
 
     static final String LEDGER_SECTION = "Runtime diagnostics ledgers (swallowed failures, stub and miss census, world generation, render audit; per mod, with the first stack)";
+
+    static final String SAVE_SECTION = "Saved data of the worlds opened (number of its form, steps for older worlds)";
 
     static final String LAG_SECTION = "Slow server (samples of the server thread while it was behind, and what the levels held)";
 
