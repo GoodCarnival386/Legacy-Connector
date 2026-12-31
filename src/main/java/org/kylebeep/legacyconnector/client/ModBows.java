@@ -28,6 +28,12 @@ public final class ModBows {
         return old(item) instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBow;
     }
 
+    /** The Minecraft version the item's mod was made for, "" when its jar does not say. */
+    static String source(Item item) {
+        Object old = old(item);
+        return old == null ? "" : org.kylebeep.legacyconnector.util.LegacyCallers.sourceVersion(old.getClass());
+    }
+
     private static Object old(Item item) {
         return item instanceof Legacy1122Item i ? i.legacy() : item instanceof Legacy1122BlockItem b ? b.legacy() : item instanceof LegacyItemHolder h ? h.legacyItem() : null;
     }

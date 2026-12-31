@@ -2,15 +2,32 @@ package org.kylebeep.legacyconnector.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 
 /** The narrowed view while an old mod's bow is drawn: the game gives it to its own bow only. */
 public final class OldBowZoom {
     private OldBowZoom() {}
 
-    /** 1.12.2 gave it to every {@code ItemBow}, before {@code FOVUpdateEvent}. */
+    /** Forge 1.12.2 gave it to every {@code ItemBow}, before {@code FOVUpdateEvent}. */
     public static void before1122(ComputeFovModifierEvent event) {
-        if (ModBows.is1122(event.getPlayer().getUseItem().getItem())) zoom(event);
+        Item item = event.getPlayer().getUseItem().getItem();
+        if (ModBows.is1122(item) && !gameBowOnly(ModBows.source(item))) zoom(event);
+    }
+
+    /** A bow of a 1.8 to 1.11.2 mod, once the 1.12.2 event was posted: as {@link #after1710}. */
+    public static void afterOlder(ComputeFovModifierEvent event, float before) {
+        Item item = event.getPlayer().getUseItem().getItem();
+        if (ModBows.is1122(item) && gameBowOnly(ModBows.source(item))) after(event, before, org.kylebeep.legacyconnector.core.LegacyConfig.modernWeaponCombat(), true);
+    }
+
+    /**
+     * Whether the game a mod was made for asked for its own bow by name, so that a mod had to change the view for its own. So the games of 1.8.9 to 1.11.2
+     * did, and Forge 1.8.9 left it so; whether a Forge from 1.9 to 1.11.2 already asked for any {@code ItemBow} is not known, and a bow whose mod did
+     * nothing gets the zoom either way while {@code items.modernCombat} is on.
+     */
+    static boolean gameBowOnly(String sourceVersion) {
+        return sourceVersion.matches("1\\.(8|9|10|11)(\\..*)?");
     }
 
     /**
@@ -23,7 +40,11 @@ public final class OldBowZoom {
     }
 
     static void after1710(ComputeFovModifierEvent event, float before, boolean modernCombat) {
-        if (modernCombat && event.getNewFovModifier() == before && ModBows.is1710(event.getPlayer().getUseItem().getItem())) zoom(event);
+        after(event, before, modernCombat, ModBows.is1710(event.getPlayer().getUseItem().getItem()));
+    }
+
+    static void after(ComputeFovModifierEvent event, float before, boolean modernCombat, boolean bow) {
+        if (bow && modernCombat && event.getNewFovModifier() == before) zoom(event);
     }
 
     private static void zoom(ComputeFovModifierEvent event) {

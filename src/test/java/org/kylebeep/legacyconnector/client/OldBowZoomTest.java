@@ -104,6 +104,25 @@ class OldBowZoomTest {
         assertEquals(1, before1122(bow1122, 20, 1.2F), 1.0E-6F);
     }
 
+    /** Forge 1.8.9 to 1.11.2 mods zoom for their own bows. */
+    @Test
+    void aBowOfAnOlderModIsLeftToItsModFirst() throws Exception {
+        for (String older : new String[] {"1.8", "1.8.9", "1.9", "1.9.4", "1.10.2", "1.11", "1.11.2"}) assertEquals(true, OldBowZoom.gameBowOnly(older), older);
+        for (String every : new String[] {"", "1.12", "1.12.2", "1.7.10", "1.1", "1.13.2"}) assertEquals(false, OldBowZoom.gameBowOnly(every), every);
+        effects(1);
+        var own = drawing(bow1122, 20, 1);
+        own.setNewFovModifier(0.8F);
+        OldBowZoom.after(own, 1, true, true);
+        assertEquals(0.8F, own.getNewFovModifier(), 1.0E-6F, "zoomed once");
+        var alone = drawing(bow1122, 20, 1);
+        OldBowZoom.after(alone, 1, true, true);
+        assertEquals(0.85F, alone.getNewFovModifier(), 1.0E-6F);
+        var twice = drawing(bow1122, 20, 1);
+        OldBowZoom.before1122(twice);
+        OldBowZoom.afterOlder(twice, twice.getNewFovModifier());
+        assertEquals(0.85F, twice.getNewFovModifier(), 1.0E-6F, "a 1.12.2 bow once");
+    }
+
     @Test
     void aBowOf1710WhoseModZoomsItselfZoomsOnce() throws Exception {
         effects(1);

@@ -165,6 +165,8 @@ public final class LegacyConfig {
             # How legacy swords and tools (1.7.10 and older mods) fight. true (default): they follow the current game's combat, fitted the
             # way 1.9 fitted vanilla's: an attack cooldown with the recharge bar (sword 1.6 attacks per second and 1 less damage, pickaxe 1.2,
             # axe and shovel 1.0) and the sword's sweep attack. false: the old game's combat, see combat.legacyAttacks below.
+            # It also decides whether drawing a mod's bow narrows the view as the game's bow does, for mods of 1.11.2 and older that do not do it
+            # themselves (their game did it for its own bow only; false: no change of the view).
             items.modernCombat = true
 
             # Only read while items.modernCombat = false. true (default): legacy weapons (swords, tools and any other item that deals damage,
