@@ -8,6 +8,7 @@ import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.Layer
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerBipedArmor;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerCape;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerCustomHead;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerDeadmau5Head;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerElytra;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerEntityOnShoulder;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerHeldItem;
@@ -43,6 +44,7 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
         addLayer(new LayerBipedArmor(this));
         addLayer(new LayerHeldItem(this));
         addLayer(new LayerArrow(this));
+        addLayer(new LayerDeadmau5Head(this));
         addLayer(new LayerCape(this));
         addLayer(new LayerCustomHead(getMainModel().bipedHead));
         addLayer(new LayerElytra(this));
@@ -147,6 +149,15 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
 
     @Override
     protected void renderEntityName(AbstractClientPlayer entityIn, double x, double y, double z, String name, double distanceSq) {
+        if (distanceSq < 100.0D) {
+            var scoreboard = entityIn.getWorldScoreboard();
+            var objective = scoreboard.getObjectiveInDisplaySlot(2);
+            if (objective != null) {
+                var score = scoreboard.getOrCreateScore(entityIn.getName(), objective);
+                renderLivingLabel(entityIn, score.getScorePoints() + " " + objective.getDisplayName(), x, y, z, 64);
+                y += (double) ((float) getFontRendererFromRenderManager().FONT_HEIGHT * 1.15F * 0.025F);
+            }
+        }
         super.renderEntityName(entityIn, x, y, z, name, distanceSq);
     }
 
@@ -198,9 +209,22 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
             float tilt = Math.min(1.0F, ticks * ticks / 100.0F);
             float pitch = Entity.mcc$get$rotationPitch(entityLiving);
             GlStateManager.rotate(tilt * (-90.0F - pitch), 1.0F, 0.0F, 0.0F);
+            var look = entityLiving.getLook(partialTicks);
+            float yaw = mcc$elytraYaw(Entity.mcc$get$motionX(entityLiving), Entity.mcc$get$motionZ(entityLiving), look.x, look.z);
+            if (yaw != 0.0F) GlStateManager.rotate(yaw, 0.0F, 1.0F, 0.0F);
         } else {
             super.applyRotations(entityLiving, ageInTicks, rotationYaw, partialTicks);
         }
+    }
+
+    /** How far 1.12.2 turned a gliding player's body from where it looks towards where it moves (degrees); 0 without motion or a level look. */
+    static float mcc$elytraYaw(double motionX, double motionZ, double lookX, double lookZ) {
+        double moved = motionX * motionX + motionZ * motionZ;
+        double looked = lookX * lookX + lookZ * lookZ;
+        if (!(moved > 0.0D && looked > 0.0D)) return 0.0F;
+        // held to [-1, 1]: rounding can leave a parallel look and motion just outside, where 1.12.2's acos gave no number
+        double cos = Math.max(-1.0D, Math.min(1.0D, (motionX * lookX + motionZ * lookZ) / (Math.sqrt(moved) * Math.sqrt(looked))));
+        return (float) (Math.signum(motionX * lookZ - motionZ * lookX) * Math.acos(cos)) * 180.0F / 3.1415927F;
     }
 
     /** EntityPlayer.getBedOrientationInDegrees: the yaw of the bed the player sleeps in. */
