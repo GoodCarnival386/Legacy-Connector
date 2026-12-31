@@ -189,6 +189,7 @@ final class LegacyMixinConfigs {
                         }
                         boolean fits = MixinInterfaceParts.reduce(node, hierarchy, changes);
                         MixinsInPlace1710.applied(node, changes, fits, reported, inPlace);
+                        inPlace.state.kept(cls, fits);
                         if (fits) {
                             // the mod casts the API class to the interfaces the mixin adds, whatever becomes of its changes to the game's code
                             ok.add(cls);
@@ -228,6 +229,7 @@ final class LegacyMixinConfigs {
                             kept++;
                         } else {
                             inPlace.dropped(pkg + m.getAsString().replace('.', '/'));
+                            inPlace.state.kept(pkg + m.getAsString().replace('.', '/'), false);
                             dropped.add(m.getAsString());
                             if (droppedOut != null) droppedOut.add((pkg + m.getAsString().replace('.', '/')).replace('/', '.'));
                         }
@@ -270,6 +272,7 @@ final class LegacyMixinConfigs {
                 notes.add("Mixin config " + name + " could not be read: " + ex);
             }
         }
+        inPlace.state.settle(inPlace);
         if (conditionsOff > 0) notes.add(conditionsOff + " mixin config(s) left out: the conditions the mod queues them with do not hold");
         if (toggledOff > 0) {
             int on = 0;

@@ -40,6 +40,7 @@ public class MixinsInPlace1710Test implements Opcodes {
     private final MixinsInPlace1710.Result result = new MixinsInPlace1710.Result();
     private MixinQueue.Decisions own;
     private String extra = "";
+    private boolean secondConstructor;
 
     {
         jar.version = LegacyVersion.V1_7_10;
@@ -88,16 +89,20 @@ public class MixinsInPlace1710Test implements Opcodes {
         ClassInfo object = new ClassInfo("java/lang/Object", null, List.of(), ACC_PUBLIC), cow = new ClassInfo(COW, "java/lang/Object", List.of(), ACC_PUBLIC);
         for (String m : List.of("<init>()V", "getLivingSound()Ljava/lang/String;", "getMaxSafePointTries()I", "heal(F)V", "interact(I)Z", "interact(J)Z", "<clinit>()V")) cow.methods.put(m, ACC_PUBLIC);
         cow.methods.put("count()I", ACC_PUBLIC | ACC_STATIC);
+        cow.fields.put("udder:Ljava/lang/Object;", ACC_PUBLIC);
+        if (secondConstructor) cow.methods.put("<init>(I)V", ACC_PUBLIC);
         cow.methods.put("feed()V", ACC_PUBLIC | ACC_ABSTRACT);
         cow.fields.put("milk:I", ACC_PUBLIC);
         Hierarchy h = new Hierarchy(new ShimIndex(new HashMap<>(Map.of("java/lang/Object", object, COW, cow))), null, Map.of(), LegacyVersion.V1_7_10);
         h.addLocal(ClassInfo.of(mixin));
+        h.addLocal(new ClassInfo("mod/Hook", "java/lang/Object", List.of(), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT));
         Map<String, byte[]> files = new HashMap<>();
         files.put(CONFIG, ("{" + extra + "\"package\":\"mod.mixins\",\"mixins\":[\"CowMixin\"]}").getBytes(StandardCharsets.UTF_8));
         Set<String> reduced = new HashSet<>();
         LegacyMixinConfigs.apply(jar, files, new HashMap<>(Map.of(MIXIN, mixin)), h, new HashSet<>(), UnaryOperator.identity(), LegacyModSet.of(id -> false, List.of(), "1.7.10"), own, reduced, result);
-        assertEquals(!result.applied.isEmpty(), reduced.contains(MIXIN), "a changed mixin class is written anew");
-        assertEquals(!result.applied.isEmpty(), !jar.mixinConfigResources.isEmpty());
+        // (a class whose changes were all taken back at the end stays in the config and changes nothing)
+        if (!result.applied.isEmpty()) assertTrue(reduced.contains(MIXIN), "a changed mixin class is written anew");
+        assertEquals(reduced.contains(MIXIN), !jar.mixinConfigResources.isEmpty());
         return VanillaMixinHooks.finish(List.of(), new HashMap<>(), Set.of(), UnaryOperator.identity(), new LinkReport(), Set.of("net/minecraft/A.a()V#head"), result, Map.of());
     }
 
@@ -170,6 +175,150 @@ public class MixinsInPlace1710Test implements Opcodes {
         assertApplied();
         assertEquals(Set.of("CowMixin.getMaxSafePointTries"), result.lost.keySet());
         assertTrue(result.lost.toString().contains("the field milk"), result.lost.toString());
+    }
+
+    private String verdict(String name) {
+        return result.table().stream().filter(l -> l.startsWith(MIXIN + "." + name + "(")).map(l -> l.substring(l.lastIndexOf('\t') + 1)).findFirst().orElse("");
+    }
+
+    /** The mod moved the state elsewhere and stops whoever asks the old way: here the layer's own code would be stopped. */
+    @Test
+    void aHandlerThatOnlyThrowsIsNotApplied() {
+        MethodNode stop = method(ACC_PRIVATE, "stop", "()V", null);
+        stop.visitTypeInsn(NEW, "java/lang/UnsupportedOperationException");
+        stop.visitInsn(DUP);
+        stop.visitMethodInsn(INVOKESPECIAL, "java/lang/UnsupportedOperationException", "<init>", "()V", false);
+        stop.visitInsn(ATHROW);
+        MethodNode guard = method(ACC_PRIVATE, "guard", "(L" + CI + ";)V", on(M + "injection/Inject;", "heal", new ArrayList<>(List.of(at("HEAD")))));
+        guard.visitVarInsn(ALOAD, 0);
+        guard.visitMethodInsn(INVOKESPECIAL, MIXIN, "stop", "()V", false);
+        guard.visitInsn(RETURN);
+        // a handler that throws on one way only is the mod's own check
+        MethodNode check = method(ACC_PRIVATE, "check", "(FL" + CI + ";)V", on(M + "injection/Inject;", "heal", new ArrayList<>(List.of(at("HEAD")))));
+        var fine = new org.objectweb.asm.Label();
+        check.visitVarInsn(FLOAD, 1);
+        check.visitInsn(FCONST_0);
+        check.visitInsn(FCMPL);
+        check.visitJumpInsn(IFEQ, fine);
+        check.visitVarInsn(ALOAD, 0);
+        check.visitMethodInsn(INVOKESPECIAL, MIXIN, "stop", "()V", false);
+        check.visitLabel(fine);
+        check.visitInsn(RETURN);
+        apply();
+        assertApplied("check");
+        assertEquals(Set.of("CowMixin.guard"), result.lost.keySet());
+        assertEquals("applied", verdict("check"));
+        assertTrue(verdict("guard").startsWith("it only throws"), verdict("guard"));
+    }
+
+    private MethodNode using(String name, int opcode, String field, AnnotationNode a) {
+        MethodNode m = method(ACC_PRIVATE, name, "(L" + CI + ";)V", a);
+        m.visitVarInsn(ALOAD, 0);
+        if (opcode == PUTFIELD) m.visitInsn(ICONST_1);
+        m.visitFieldInsn(opcode, MIXIN, field, "I");
+        if (opcode == GETFIELD) m.visitInsn(POP);
+        m.visitInsn(RETURN);
+        return m;
+    }
+
+    /** One handler counts what another one reads: a part of that is worse than none. What stands on its own stays. */
+    @Test
+    void handlersThatShareAFieldAreAppliedTogetherOrNotAtAll() {
+        mixin.fields.add(new FieldNode(ACC_PRIVATE, "count", "I", null, null));
+        mixin.fields.add(new FieldNode(ACC_PRIVATE, "seen", "I", null, null));
+        String inject = M + "injection/Inject;";
+        using("filled", PUTFIELD, "count", on(inject, "heal", new ArrayList<>(List.of(at("INVOKE", "target", "La;b()V")))));
+        using("read", GETFIELD, "count", on(inject, "heal", new ArrayList<>(List.of(at("HEAD")))));
+        using("marks", PUTFIELD, "seen", on(inject, "heal", new ArrayList<>(List.of(at("HEAD")))));
+        using("asks", GETFIELD, "seen", on(inject, "getMaxSafePointTries", new ArrayList<>(List.of(at("RETURN")))));
+        apply();
+        assertApplied("marks", "asks");
+        assertEquals(Set.of("CowMixin.filled", "CowMixin.read"), result.lost.keySet());
+        assertTrue(result.lost.get("CowMixin.read").contains("the field count"), result.lost.toString());
+        assertTrue(mixin.methods.stream().noneMatch(m -> m.name.equals("read")), "it is taken out of the class as well");
+    }
+
+    /** What the end of one constructor fills is empty in objects the layer makes through another one. */
+    @Test
+    void aFieldOnlySomeConstructorsFillIsNotRead() {
+        for (boolean every : new boolean[] {true, false}) {
+            MixinsInPlace1710Test t = new MixinsInPlace1710Test();
+            t.secondConstructor = !every;
+            t.mixin.fields.add(new FieldNode(ACC_PRIVATE, "count", "I", null, null));
+            t.using("born", PUTFIELD, "count", on(M + "injection/Inject;", "<init>()V", new ArrayList<>(List.of(at("RETURN")))));
+            t.using("read", GETFIELD, "count", on(M + "injection/Inject;", "heal", new ArrayList<>(List.of(at("HEAD")))));
+            t.apply();
+            if (every) t.assertApplied("born", "read");
+            else t.assertApplied();
+            assertEquals(every ? "applied" : "the field count is not filled by every constructor of the layer's class", t.verdict("read"));
+        }
+    }
+
+    /** The layer's class goes on with its own field; a mod that empties it keeps the content in a place the layer does not know. */
+    @Test
+    void aHandlerThatEmptiesTheClassesFieldIsNotApplied() {
+        FieldNode milk = new FieldNode(ACC_PRIVATE, "udder", "Ljava/lang/Object;", null, null);
+        milk.visibleAnnotations = new ArrayList<>(List.of(annotation(M + "Shadow;")));
+        mixin.fields.add(milk);
+        MethodNode m = method(ACC_PRIVATE, "born", "(L" + CI + ";)V", on(M + "injection/Inject;", "<init>", new ArrayList<>(List.of(at("RETURN")))));
+        m.visitVarInsn(ALOAD, 0);
+        m.visitInsn(ACONST_NULL);
+        m.visitFieldInsn(PUTFIELD, MIXIN, "udder", "Ljava/lang/Object;");
+        m.visitInsn(RETURN);
+        apply();
+        assertApplied();
+        assertTrue(verdict("born").contains("empties the field udder"), verdict("born"));
+    }
+
+    /** A cast to an interface that the mixin adding it did not get onto the class would fail in the middle of the game's method. */
+    @Test
+    void aHandlerThatNeedsWhatAnotherMixinWouldAddIsNotApplied() {
+        ClassNode adds = new ClassNode();
+        adds.name = "mod/mixins/Adds";
+        adds.superName = "java/lang/Object";
+        adds.interfaces = new ArrayList<>(List.of("mod/Hook"));
+        Hierarchy h = new Hierarchy(new ShimIndex(Map.of()), null, Map.of(), LegacyVersion.V1_7_10);
+        for (boolean kept : new boolean[] {true, false}) {
+            MixinsInPlace1710Test t = new MixinsInPlace1710Test();
+            MethodNode m = t.method(ACC_PRIVATE, "calls", "(L" + CI + ";)V", on(M + "injection/Inject;", "heal", new ArrayList<>(List.of(at("HEAD")))));
+            m.visitVarInsn(ALOAD, 0);
+            m.visitTypeInsn(CHECKCAST, "mod/Hook");
+            m.visitMethodInsn(INVOKEINTERFACE, "mod/Hook", "run", "()V", true);
+            m.visitInsn(RETURN);
+            t.result.state.read(adds, h, false);
+            t.result.state.kept(adds.name, kept);
+            t.apply();
+            if (kept) t.assertApplied("calls");
+            else t.assertApplied();
+            assertEquals(kept ? "applied" : "it needs Hook, which the layer's class does not get", t.verdict("calls"));
+        }
+    }
+
+    /** The mod's code fills the lists at launch; until then they are missing or empty, which is the same: the mod still casts the class to the interface. */
+    @Test
+    void anInterfaceOfAMixinTheConfigDoesNotListStays() {
+        for (String lists : List.of("", ",\"mixins\":[],\"client\":[],\"server\":[]")) {
+            MixinsInPlace1710Test t = new MixinsInPlace1710Test();
+            t.jar.mixinConfigsAlways.clear();
+            t.mixin.interfaces = new ArrayList<>(List.of("mod/Milked"));
+            MethodNode m = t.method(ACC_PUBLIC, "mod$milk", "()I", null);
+            m.visitInsn(ICONST_1);
+            m.visitInsn(IRETURN);
+            ClassInfo object = new ClassInfo("java/lang/Object", null, List.of(), ACC_PUBLIC), cow = new ClassInfo(COW, "java/lang/Object", List.of(), ACC_PUBLIC);
+            ClassInfo milked = new ClassInfo("mod/Milked", "java/lang/Object", List.of(), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT);
+            milked.methods.put("mod$milk()I", ACC_PUBLIC | ACC_ABSTRACT);
+            Hierarchy h = new Hierarchy(new ShimIndex(new HashMap<>(Map.of("java/lang/Object", object, COW, cow))), null, Map.of(), LegacyVersion.V1_7_10);
+            h.addLocal(ClassInfo.of(t.mixin));
+            h.addLocal(milked);
+            Map<String, byte[]> files = new HashMap<>(Map.of(CONFIG, ("{\"package\":\"mod.mixins\"" + lists + "}").getBytes(StandardCharsets.UTF_8)));
+            Set<String> reduced = new HashSet<>();
+            LegacyMixinConfigs.apply(t.jar, files, new HashMap<>(Map.of(MIXIN, t.mixin)), h, new HashSet<>(), UnaryOperator.identity(), LegacyModSet.of(id -> false, List.of(), "1.7.10"), null, reduced, t.result);
+            assertEquals(Set.of(MIXIN), reduced, lists);
+            assertEquals(List.of("mod/Milked"), t.mixin.interfaces, lists);
+            assertEquals(1, t.jar.mixinConfigResources.size(), lists);
+            String written = new String(files.get(t.jar.mixinConfigResources.iterator().next()), StandardCharsets.UTF_8);
+            assertTrue(written.contains("\"CowMixin\""), written);
+        }
     }
 
     private void onHeal() {
