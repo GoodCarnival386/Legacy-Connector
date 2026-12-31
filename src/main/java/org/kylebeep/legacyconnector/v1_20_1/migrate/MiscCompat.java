@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -18,7 +19,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -464,16 +464,39 @@ public final class MiscCompat {
         return tag;
     }
 
+    /**
+     * 1.20.1 {@code ContainerHelper.loadAllItems}. Each entry is read in either form ({@link ItemStackNbt#of}): 1.20.1's {@code id}/{@code Count}/{@code tag} of
+     * an old world or of a mod's own code, and 1.21.1's {@code id}/{@code count}/{@code components}, which {@link #saveAllItems} of the layer wrote at first.
+     */
     public static void loadAllItems(CompoundTag tag, NonNullList<ItemStack> items) {
-        ContainerHelper.loadAllItems(tag, items, MigrateContext.provider());
+        ListTag list = tag.getList("Items", Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag entry = list.getCompound(i);
+            int slot = entry.getByte("Slot") & 255;
+            if (slot < items.size()) items.set(slot, ItemStackNbt.of(entry));
+        }
     }
 
     public static CompoundTag saveAllItems(CompoundTag tag, NonNullList<ItemStack> items) {
-        return ContainerHelper.saveAllItems(tag, items, MigrateContext.provider());
+        return saveAllItems(tag, items, true);
     }
 
+    /**
+     * 1.20.1 {@code ContainerHelper.saveAllItems}. The entries have 1.20.1's keys, which a mod's own reader (a tooltip, a renderer, another block) asks for,
+     * and 1.21.1's beside them, so 1.21.1's {@code ContainerHelper} reads them too.
+     */
     public static CompoundTag saveAllItems(CompoundTag tag, NonNullList<ItemStack> items, boolean alwaysPutTag) {
-        return ContainerHelper.saveAllItems(tag, items, alwaysPutTag, MigrateContext.provider());
+        ListTag list = new ListTag();
+        for (int i = 0; i < items.size(); i++) {
+            ItemStack stack = items.get(i);
+            if (stack.isEmpty()) continue;
+            CompoundTag entry = new CompoundTag();
+            entry.putByte("Slot", (byte) i);
+            ItemStackNbt.save(stack, entry);
+            list.add(entry);
+        }
+        if (!list.isEmpty() || alwaysPutTag) tag.put("Items", list);
+        return tag;
     }
 
     // ------------------------------------------------------------------ worldgen key helpers (1.20.1 parsed the name: "mymod:feature" kept its namespace)
@@ -498,7 +521,7 @@ public final class MiscCompat {
      */
     public static String toJson(Component c) {
         if (c == null) return "null";
-        return Component.Serializer.toJson(c, MigrateContext.provider());
+        return TextJson1201.toJson(c, MigrateContext.provider());
     }
 
     public static MutableComponent fromJson(String json) {
@@ -521,7 +544,8 @@ public final class MiscCompat {
      * A component's JSON as 1.16.5 to 1.20.1 read it ({@code Component.Serializer}, {@code Style.Serializer}), in the form 1.21.1's codec takes. Those read
      * any JSON primitive as literal text (a number or boolean at the top, in an array, as "text", in "extra"), where the codec takes strings only ("Not a
      * string: 1"). They passed over what a style could not use, where the codec refuses the whole component: a colour nobody knows ("none"), a click or
-     * hover event without a known action or without its value. The rest is left as it is, a hover event's item and entity too.
+     * hover event without a known action or without its value. A hover event's item gets its {@code tag} as components, which are all the
+     * codec reads of one. The rest is left as it is.
      */
     public static JsonElement legacyText(JsonElement j) {
         if (j.isJsonPrimitive() && !j.getAsJsonPrimitive().isString()) return new com.google.gson.JsonPrimitive(j.getAsString());
@@ -589,8 +613,22 @@ public final class MiscCompat {
         String key = event.has("contents") ? "contents" : "value";
         JsonElement shown = event.get(key);
         if (shown == null || shown.isJsonNull()) return null;
-        if (!name.equals("show_text")) return event;
+        if (name.equals("show_entity")) return event;
         com.google.gson.JsonObject out = new com.google.gson.JsonObject();
+        if (name.equals("show_item")) {
+            JsonElement item;
+            if (key.equals("contents")) {
+                item = TextJson1201.readItem(shown);
+                if (item == shown) return event;
+            } else {
+                MutableComponent text = fromJson(shown);
+                item = text == null ? null : TextJson1201.readItemText(text.getString());
+                if (item == null) return event;
+            }
+            out.addProperty("action", name);
+            out.add("contents", item);
+            return out;
+        }
         out.addProperty("action", name);
         out.add("contents", legacyText(shown));
         return out;
@@ -748,9 +786,9 @@ public final class MiscCompat {
     }
 
     /**
-     * Forge's NBT ingredient ({@code {"type": "forge:nbt", "item": id, "nbt": {..} or "{snbt}"}}, partial: {@code "items": [..]}) as a NeoForge data
-     * component ingredient: the item's stack with that NBT set the way a hosted mod sets it ({@link ItemStackNbt#setTag}), matched by the components that
-     * NBT sets. APPROXIMATION: also for Forge's strict {@code nbt} (a strict data component match also compares the components {@code setTag} removes,
+     * Forge's NBT ingredient ({@code {"type": "forge:nbt", "item": id, "nbt": {..} or "{snbt}"}}, partial: {@code "items": [..]}). The partial one is
+     * {@link PartialNbtIngredient1201}, Forge's own test. The strict one becomes a NeoForge data component ingredient: the item's stack with that NBT set the
+     * way a hosted mod sets it ({@link ItemStackNbt#setTag}), matched by the components that NBT sets. APPROXIMATION: not strictly (a strict data component match also compares the components {@code setTag} removes,
      * which a stack the mod made carries as removals and the ingredient's stack does not, so it never matched), and custom data is compared as a whole.
      * Null when the JSON is no NBT ingredient.
      */
@@ -767,6 +805,7 @@ public final class MiscCompat {
         }
         if (items.isEmpty()) throw new com.google.gson.JsonSyntaxException("An NBT ingredient needs an item");
         CompoundTag tag = o.has("nbt") ? legacyconnector.v1_20_1.net.minecraftforge.common.crafting.CraftingHelper.getNBT(o.get("nbt")) : new CompoundTag();
+        if (!strict) return new PartialNbtIngredient1201(new java.util.LinkedHashSet<>(items), o.has("nbt") ? tag : null).toVanilla();
         List<Ingredient> parts = new ArrayList<>();
         for (Item item : items) {
             ItemStack stack = new ItemStack(item);

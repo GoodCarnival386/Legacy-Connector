@@ -1297,11 +1297,13 @@ public final class Mc1201Migration {
             decl.name = newName;
             c.bridges++;
             if (disable) continue;
+            // a super call with a row of its own means something else than the method the override is now (PoseStack.mulPoseMatrix)
+            boolean ownSuper = superCallRow(row, t);
             for (MethodNode m : node.methods) {
                 if (m.instructions == null) continue;
                 for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
                     if (in instanceof MethodInsnNode call && call.name.equals(row[1]) && call.desc.equals(row[2])
-                            && (call.getOpcode() == Opcodes.INVOKESPECIAL ? h.isSubclassOf(call.owner, row[0]) && !call.owner.equals(node.name)
+                            && (call.getOpcode() == Opcodes.INVOKESPECIAL ? !ownSuper && h.isSubclassOf(call.owner, row[0]) && !call.owner.equals(node.name)
                                     : call.getOpcode() == Opcodes.INVOKEVIRTUAL && call.owner.equals(node.name))) {
                         call.name = newName;
                     }
@@ -1310,14 +1312,18 @@ public final class Mc1201Migration {
         }
     }
 
+    private static boolean superCallRow(String[] row, Mc1201Tables t) {
+        return t.calls.containsKey(row[0] + "." + row[1] + row[2] + "@special");
+    }
+
     /**
      * The name an override of the mod has after {@link #renameOverrides}, for a call from another class ({@code dynamicPack.getName()} in a class
      * translated before the pack's own class still finds {@code getName} declared there, and the rename left the call without a target). Only for a row
-     * whose old name is gone from the game (a member row renames it the same way): a widget's {@code render} stays callable. Null: the call keeps its name.
+     * whose old name is gone from the game (a member row renames it the same way, or its super calls have a row): a widget's {@code render} stays callable. Null: the call keeps its name.
      */
     private static String renamedOverride(String owner, String name, String desc, Mc1201Hierarchy h, Mc1201Tables t) {
         for (String[] row : t.overrides) {
-            if (!row[1].equals(name) || !row[2].equals(desc) || row[3].equals("-") || !row[3].equals(t.renamedMember(row[0], name, desc))) continue;
+            if (!row[1].equals(name) || !row[2].equals(desc) || row[3].equals("-") || !row[3].equals(t.renamedMember(row[0], name, desc)) && !superCallRow(row, t)) continue;
             if (h.isSubclassOf(owner, row[0]) && h.nearestDeclares(owner, name + desc, row[3] + desc)) return row[3];
         }
         return null;

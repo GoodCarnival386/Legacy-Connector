@@ -120,6 +120,9 @@ com/mojang/blaze3d/vertex/Tesselator	end	()V	CompatBufferBuilder	end	-
 # static until 1.16, an instance method in 1.21.1: a static invoker of it (a minimap's skin icons) runs it on a texture of its own
 net/minecraft/client/renderer/texture/HttpTexture	processLegacySkin	(Lcom/mojang/blaze3d/platform/NativeImage;)Lcom/mojang/blaze3d/platform/NativeImage;	ClientCompat	processLegacySkin	(Lcom/mojang/blaze3d/platform/NativeImage;)Lcom/mojang/blaze3d/platform/NativeImage;
 net/minecraft/client/Minecraft	getFrameTime	()F	ClientCompat	getFrameTime	-
+# 1.20.1's mulPoseMatrix changed the pose alone; 1.21.1's mulPose(Matrix4f) also changes the normals
+com/mojang/blaze3d/vertex/PoseStack	mulPoseMatrix	(Lorg/joml/Matrix4f;)V	ClientCompat	mulPoseMatrix	-
+com/mojang/blaze3d/vertex/PoseStack	mulPoseMatrix	(Lorg/joml/Matrix4f;)V@special	ClientCompat	superMulPoseMatrix	-
 net/minecraft/world/item/ItemStack	isEdible	()Z	MiscCompat	stackIsEdible
 net/minecraft/client/renderer/MultiBufferSource	immediate	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;	ClientCompat	immediate
 net/minecraft/client/renderer/MultiBufferSource	immediateWithBuffers	(Ljava/util/Map;Lorg/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;)Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;	ClientCompat	immediateWithBuffers

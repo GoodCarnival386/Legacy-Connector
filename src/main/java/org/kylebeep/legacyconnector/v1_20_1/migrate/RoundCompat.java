@@ -248,24 +248,22 @@ public final class RoundCompat {
 
     /** {@code PartialNBTIngredient.of(Item, CompoundTag)}: the item whose NBT contains the given tag. */
     public static net.minecraft.world.item.crafting.Ingredient partialIngredient(net.minecraft.world.item.Item item, CompoundTag nbt) {
-        return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                net.minecraft.world.item.component.CustomData.of(nbt), item);
+        return partialIngredient(nbt, item);
     }
 
     public static net.minecraft.world.item.crafting.Ingredient partialIngredient(CompoundTag nbt, net.minecraft.world.level.ItemLike... items) {
-        return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                net.minecraft.world.item.component.CustomData.of(nbt), items);
+        java.util.Set<net.minecraft.world.item.Item> set = new java.util.LinkedHashSet<>();
+        for (net.minecraft.world.level.ItemLike item : items) set.add(item.asItem());
+        return partialCustom(set, nbt).toVanilla();
     }
 
     /**
      * Argument producer for a mod subclass's {@code super(items, nbt)} call to Forge's {@code PartialNBTIngredient} (renamed to Ingredient): the
-     * NeoForge custom ingredient 1.21.1's {@code Ingredient(ICustomIngredient)} takes, matching those items whose data contains the tag.
+     * NeoForge custom ingredient 1.21.1's {@code Ingredient(ICustomIngredient)} takes, matching those items whose data contains the tag. No tag (a stack
+     * without data): Forge's partial match accepted any of the items.
      */
     public static net.neoforged.neoforge.common.crafting.ICustomIngredient partialCustom(java.util.Set<net.minecraft.world.item.Item> items, CompoundTag nbt) {
-        net.minecraft.world.level.ItemLike[] like = items.toArray(net.minecraft.world.level.ItemLike[]::new);
-        // no tag (a stack without data): Forge's partial match of an empty tag accepted any of the items
-        if (nbt == null) return net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, net.minecraft.core.component.DataComponentPredicate.EMPTY, like).getCustomIngredient();
-        return partialIngredient(nbt, like).getCustomIngredient();
+        return new PartialNbtIngredient1201(items, nbt);
     }
 
     // ------------------------------------------------------------------ recipe holders (1.21.1 hands out RecipeHolder: id plus recipe)
@@ -791,11 +789,11 @@ public final class RoundCompat {
     }
 
     public static String toStableJson(net.minecraft.network.chat.Component component) {
-        return net.minecraft.network.chat.Component.Serializer.toJson(component, MigrateContext.provider());
+        return net.minecraft.util.GsonHelper.toStableString(toJsonTree(component));
     }
 
     public static com.google.gson.JsonElement toJsonTree(net.minecraft.network.chat.Component component) {
-        return com.google.gson.JsonParser.parseString(net.minecraft.network.chat.Component.Serializer.toJson(component, MigrateContext.provider()));
+        return TextJson1201.toTree(component, MigrateContext.provider());
     }
 
     /** {@code FoodProperties.isMeat()} ({@link FoodMeat1201}). */
