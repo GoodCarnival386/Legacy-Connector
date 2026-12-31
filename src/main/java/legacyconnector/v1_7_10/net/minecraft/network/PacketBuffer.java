@@ -65,10 +65,11 @@ public class PacketBuffer extends FriendlyByteBuf {
     }
 
     public void writeItemStackToBuffer(ItemStack stack) throws IOException {
-        if (stack == null) {
+        int id = stack == null ? -1 : Item.getIdFromItem(stack.getItem());
+        if (id < 0) { // also an item never registered: the reader takes nothing after a number below 0
             writeShort(-1);
         } else {
-            writeShort(Item.getIdFromItem(stack.getItem()));
+            writeShort(id);
             writeByte(stack.mcc$count());
             writeShort(stack.getItemDamage());
             writeNBTTagCompoundToBuffer(org.kylebeep.legacyconnector.v1_7_10.bridge.ShareTags1710.sentTag(stack));

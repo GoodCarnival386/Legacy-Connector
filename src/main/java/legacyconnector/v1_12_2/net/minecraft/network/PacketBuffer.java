@@ -181,10 +181,11 @@ public class PacketBuffer extends ByteBuf {
     }
 
     public PacketBuffer writeItemStack(ItemStack stack) {
-        if (stack == null || stack.isEmpty()) {
+        int id = stack == null || stack.isEmpty() ? -1 : Item.getIdFromItem(stack.getItem());
+        if (id < 0) { // also an item never registered: the reader takes nothing after a number below 0
             writeShort(-1);
         } else {
-            writeShort(Item.getIdFromItem(stack.getItem()));
+            writeShort(id);
             writeByte(stack.getCount());
             writeShort(stack.mcc$rawDamage());
             writeCompoundTag(org.kylebeep.legacyconnector.v1_12_2.bridge.ShareTags1122.sentTag(stack.getItem(), stack));
