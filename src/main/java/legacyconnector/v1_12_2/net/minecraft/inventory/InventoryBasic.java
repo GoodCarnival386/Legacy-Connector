@@ -100,10 +100,13 @@ public class InventoryBasic implements IInventory {
 
     @Override
     public void setInventorySlotContents(int index, ItemStack stack) {
-        if (!stack.isEmpty() && stack.getCount() > getInventoryStackLimit()) stack.setCount(getInventoryStackLimit());
         var live = mcc$live();
         if (live == null) inventoryContents.set(index, stack);
         else live.setItem(index, org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModernLive(stack));
+        if (!stack.isEmpty() && stack.getCount() > getInventoryStackLimit()) {
+            stack.setCount(getInventoryStackLimit());
+            if (live != null) live.getItem(index).setCount(getInventoryStackLimit()); // it may hold a copy
+        }
         markDirty();
     }
 

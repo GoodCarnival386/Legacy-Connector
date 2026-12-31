@@ -61,8 +61,9 @@ public final class TracedTitle {
         return calls;
     }
 
-    /** The calls of that name, their arguments as text. */
+    /** The calls of that name, their arguments as text, without the Tessellator they were made on. */
     public static List<String> named(List<RenderTrace.Op> calls, String name) {
-        return calls.stream().filter(c -> c.name().equals(name)).map(c -> java.util.Arrays.toString(c.args())).toList();
+        return calls.stream().filter(c -> c.name().equals(name)).map(c -> java.util.Arrays.stream(c.args()).map(String::valueOf)
+                .filter(a -> !a.contains(".Tessellator@")).toList().toString()).toList();
     }
 }
