@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.core.host;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -14,6 +15,14 @@ class TrackingRangeTest {
         assertEquals(4, TrackingRange.chunks(64));
         assertEquals(16, TrackingRange.chunks(256));
         assertEquals(4, TrackingRange.chunks(0), "none given");
-        assertEquals(134217728, TrackingRange.chunks(Integer.MAX_VALUE));
+    }
+
+    /** The sum of ChunkMap and DedicatedServer.getScaledTrackingDistance, at the highest broadcast percentage a server may set. */
+    @Test
+    void aRangeWithoutEndReachesEverybody() {
+        for (int blocks : new int[] {1 << 20, 1 << 24, Integer.MAX_VALUE - 15, Integer.MAX_VALUE}) {
+            int distance = 1000 * (TrackingRange.chunks(blocks) * 16) / 100;
+            assertTrue(distance >= 1 << 20, blocks + " blocks became " + distance);
+        }
     }
 }
