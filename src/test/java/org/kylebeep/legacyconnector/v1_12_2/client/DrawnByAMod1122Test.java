@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
 import java.util.List;
-import legacyconnector.v1_12_2.net.minecraft.client.entity.AbstractClientPlayer;
+import legacyconnector.v1_12_2.net.minecraft.client.entity.EntityOtherPlayerMP;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderPlayer;
 import legacyconnector.v1_12_2.net.minecraftforge.client.event.RenderPlayerEvent;
 import legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge;
@@ -41,7 +41,7 @@ class DrawnByAMod1122Test {
         var hider = new Hider();
         MinecraftForge.EVENT_BUS.register(hider);
         try (var drawn = new DrawnPlayer1122()) {
-            var player = Allocated.of(AbstractClientPlayer.class);
+            var player = Allocated.of(EntityOtherPlayerMP.class);
             Allocated.set(player, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class, "mcc$entity", drawn.player);
             Allocated.of(RenderPlayer.class).doRender(player, 1.0, 2.0, 3.0, 0.0F, 0.5F);
             assertEquals(List.of("pre 1.0 2.0 3.0 0.5"), hider.heard);
