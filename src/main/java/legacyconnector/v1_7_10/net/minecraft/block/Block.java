@@ -1956,7 +1956,7 @@ public class Block {
         if (drops == null) drops = getDrops(world, x, y, z, meta, fortune);
         if (drops == null) return;
         // listed for the game, whose own drops event the listeners hear afterwards
-        if (mcc$listed() == null) chance = legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, world, this, x, y, z, meta,
+        if (!mcc$isListed(this)) chance = legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, world, this, x, y, z, meta,
                 fortune, chance, false, harvesters.get());
         for (ItemStack stack : drops) {
             if (world.rand.nextFloat() <= chance) dropBlockAsItem(world, x, y, z, stack);

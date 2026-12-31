@@ -105,6 +105,28 @@ class GameEvents1122Test {
         assertEquals(List.of(), dropped());
     }
 
+    /** As Pam's HarvestCraft's crops: its own drop method posts the event itself. */
+    static class Crop extends Ore {
+        @Override
+        public void dropBlockAsItemWithChance(World world, BlockPos pos, IBlockState state, float chance, int fortune) {
+            List<ItemStack> drops = new ArrayList<>(List.of(new ItemStack(Items.WHEAT)));
+            chance = legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, world, pos, state, fortune, chance, false, null);
+            for (ItemStack drop : drops) if (chance >= 1.0F) spawnAsEntity(world, pos, drop);
+        }
+    }
+
+    @Test
+    void aBlockThatPostsTheEventItselfIsHeardOnce() {
+        var crop = new Crop();
+        listener.more = new ItemStack(Items.DIAMOND);
+        var listed = Block.mcc$captureSpawns(crop, () -> crop.dropBlockAsItemWithChance(world, AT, crop.getDefaultState(), 1.0F, 0));
+        assertEquals(List.of(Items.WHEAT), listed.stream().map(ItemStack::getItem).toList(), "the game's event adds the rest");
+        assertEquals(List.of(), listener.drops);
+        var dropped = Block.mcc$captureSpawns(() -> crop.dropBlockAsItemWithChance(world, AT, crop.getDefaultState(), 1.0F, 0));
+        assertEquals(List.of(Items.WHEAT, Items.DIAMOND), dropped.stream().map(ItemStack::getItem).toList());
+        assertEquals(1, listener.drops.size());
+    }
+
     @Test
     void aListForTheGameIsLeftToTheGamesEvent() {
         var drops = Block.mcc$captureSpawns(ore, () -> ore.dropBlockAsItemWithChance(world, AT, ore.getDefaultState(), 1.0F, 0));

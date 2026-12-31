@@ -51,8 +51,9 @@ public final class ForgeEvents1710 {
             if (!(EntityBridge.wrap(e.getEntity()) instanceof EntityItem item)) return;
             ItemStack stack = item.getEntityItem();
             int life = stack == null || stack.getItem() == null ? 6000 : stack.getItem().getEntityLifespan(stack, item.mcc$world());
+            int before = e.getEntity().lifespan;
             var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.item.ItemExpireEvent(item, life);
-            if (forge().post(legacy)) org.kylebeep.legacyconnector.core.ItemExpiry.keep(e, legacy.extraLife);
+            if (forge().post(legacy)) org.kylebeep.legacyconnector.core.ItemExpiry.keep(e, legacy.extraLife, before);
         });
 
         game.addListener(EventPriority.LOW, (net.neoforged.neoforge.event.CommandEvent e) -> {

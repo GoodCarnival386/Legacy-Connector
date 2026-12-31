@@ -8,15 +8,18 @@ public final class ItemExpiry {
 
     /**
      * Old Forge kept a cancelled item whatever extra life it was given, and asked again on the next tick if that was none. The game removes an item whose
-     * age still reaches its life, so it gets at least what lets it live one tick.
+     * age still reaches its life, so it gets at least what lets it live one tick. The game adds to the lifespan it read before the handlers, Forge added
+     * to the one they left: what they raised it by counts as well.
+     *
+     * @param before the item's lifespan before the old handlers were asked
      */
-    public static void keep(ItemExpireEvent event, int extraLife) {
+    public static void keep(ItemExpireEvent event, int extraLife, int before) {
         var item = event.getEntity();
         if (item.getAge() >= Short.MAX_VALUE - 1) { // its age has nowhere to go: Forge's went past the end of its numbers, which means without end
             item.setUnlimitedLifetime();
             return;
         }
-        event.addExtraLife(needed(extraLife, item.getAge(), item.lifespan, event.getExtraLife()));
+        event.addExtraLife(needed((long) extraLife + item.lifespan - before, item.getAge(), before, event.getExtraLife()));
     }
 
     /** What handlers of a 1.13 to 1.20.1 mod said about an event: whether it is cancelled, the extra life they see, and what they have been given of it. */
@@ -24,6 +27,7 @@ public final class ItemExpiry {
         boolean canceled;
         int extraLife;
         int given;
+        int before;
     }
 
     private static final java.util.Map<ItemExpireEvent, Said> SAID = new com.google.common.collect.MapMaker().weakKeys().makeMap();
@@ -33,6 +37,7 @@ public final class ItemExpiry {
         return SAID.computeIfAbsent(event, e -> {
             var said = new Said();
             var item = e.getEntity();
+            said.before = item.lifespan;
             said.extraLife = item.getItem().isEmpty() ? 6000 : item.getItem().getEntityLifespan(item.level());
             return said;
         });
@@ -62,11 +67,11 @@ public final class ItemExpiry {
     private static void settle(ItemExpireEvent event, Said said) {
         event.addExtraLife(-said.given); // what other mods' handlers gave stays
         int others = event.getExtraLife();
-        if (said.canceled) keep(event, said.extraLife);
+        if (said.canceled) keep(event, said.extraLife, said.before);
         said.given = event.getExtraLife() - others;
     }
 
-    static int needed(int extraLife, int age, int lifespan, int given) {
-        return Math.min(Short.MAX_VALUE, Math.max(extraLife, age - lifespan - given + 1)); // a life longer than an age can count is all there is
+    static int needed(long extraLife, int age, int lifespan, int given) {
+        return (int) Math.min(Short.MAX_VALUE, Math.max(extraLife, age - lifespan - given + 1)); // a life longer than an age can count is all there is
     }
 }

@@ -19,6 +19,8 @@ public class ForgeEventFactory {
     /** Posts {@code HarvestDropsEvent} for drops a mod computed; returns the chance each drop should be kept. */
     public static float fireBlockHarvesting(ArrayList<ItemStack> drops, World world, Block block, int x, int y, int z, int meta,
             int fortune, float dropChance, boolean silkTouch, EntityPlayer player) {
+        // a block's own drop method, run for the list of its drops: the game posts the event over that list
+        if (Block.mcc$isListed(block)) return dropChance;
         BlockEvent.HarvestDropsEvent event = new BlockEvent.HarvestDropsEvent(x, y, z, world, block, meta, fortune, dropChance, drops, player, silkTouch);
         MinecraftForge.EVENT_BUS.post(event);
         return event.dropChance;

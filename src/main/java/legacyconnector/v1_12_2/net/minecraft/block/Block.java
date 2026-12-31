@@ -697,6 +697,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     /** The block whose drops the game is asking for a list of: the game posts the drops event for that list itself. */
     private static final ThreadLocal<Block> mcc$LISTED = new ThreadLocal<>();
 
+    /** Whether the game is asking this block for the list of its drops, and posts the event for them itself. */
+    public static boolean mcc$isListed(Block block) {
+        return block != null && mcc$LISTED.get() == block;
+    }
+
     /** {@link #mcc$captureSpawns(Runnable)} for the game, which posts the drops event over the list. */
     public static java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> mcc$captureSpawns(Block listed, Runnable drop) {
         Block outer = mcc$LISTED.get();
@@ -972,8 +977,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     public void dropBlockAsItemWithChance(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, float chance, int fortune) {
         if (world == null || world.isRemote || legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$restoringBlockSnapshots(world)) return;
         java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> drops = new java.util.ArrayList<>(mcc$drops(world, pos, state, fortune));
-        // listed for the game, whose own drops event the listeners hear afterwards
-        if (mcc$LISTED.get() != this) chance = legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, world, pos, state, fortune, chance,
+        if (!mcc$isListed(this)) chance = legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, world, pos, state, fortune, chance,
                 false, harvesters.get());
         for (legacyconnector.v1_12_2.net.minecraft.item.ItemStack drop : drops) {
             if (world.rand.nextFloat() <= chance) spawnAsEntity(world, pos, drop);

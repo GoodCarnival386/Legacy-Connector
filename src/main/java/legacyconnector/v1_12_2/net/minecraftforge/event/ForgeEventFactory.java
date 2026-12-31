@@ -119,6 +119,8 @@ public class ForgeEventFactory {
     /** Posts {@code HarvestDropsEvent}, whose handlers may change the list; the chance each drop is kept. */
     public static float fireBlockHarvesting(List<ItemStack> drops, World world, BlockPos pos, IBlockState state, int fortune, float dropChance,
             boolean silkTouch, EntityPlayer player) {
+        // a block's own drop method, run for the list of its drops: the game posts the event over that list
+        if (state != null && legacyconnector.v1_12_2.net.minecraft.block.Block.mcc$isListed(state.getBlock())) return dropChance;
         var event = new legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent(world, pos, state, fortune, dropChance, drops, player, silkTouch);
         legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
         return event.getDropChance();

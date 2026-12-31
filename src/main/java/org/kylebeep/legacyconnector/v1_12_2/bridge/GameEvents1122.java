@@ -27,8 +27,9 @@ final class GameEvents1122 {
             if (!(EntityBridge1122.wrap(e.getEntity()) instanceof EntityItem item) || item.mcc$hosted()) return;
             var stack = item.getItem();
             if (stack.isEmpty()) return;
+            int before = e.getEntity().lifespan;
             var event = new ItemExpireEvent(item, stack.getItem().getEntityLifespan(stack, item.getEntityWorld()));
-            if (EventBridge1122.post(event) && event.getExtraLife() >= 0) ItemExpiry.keep(e, event.getExtraLife());
+            if (EventBridge1122.post(event) && event.getExtraLife() >= 0) ItemExpiry.keep(e, event.getExtraLife(), before);
         });
         MinecraftForge.TERRAIN_GEN_BUS.mcc$whenListened(SaplingGrowTreeEvent.class, () -> bus.addListener((net.neoforged.neoforge.event.level.BlockGrowFeatureEvent e) -> {
             if (!(e.getLevel() instanceof net.minecraft.world.level.Level level) || !Saplings.growsTree(level.getBlockState(e.getPos()))) return;
@@ -45,8 +46,11 @@ final class GameEvents1122 {
             String line = parse.getReader().getString().trim();
             if (line.startsWith("/")) line = line.substring(1);
             var source = parse.getContext().getSource();
-            ICommand command = MinecraftServer.mcc$instance().getCommandManager().getCommands().get(line.split(" ", 2)[0]);
-            if (command != null && !command.getClass().getName().startsWith("legacyconnector.")) return; // a 1.12.2 mod's: posted when it runs (CommandBridge1122)
+            String name = line.split(" ", 2)[0];
+            if (CommandBridge1122.ours(name)) return; // a 1.12.2 mod's: posted when it runs
+            ICommand command = MinecraftServer.mcc$instance().getCommandManager().getCommands().get(name);
+            // a mod's command of the same name runs as modid:name, this is the game's
+            if (command != null && !command.getClass().getName().startsWith("legacyconnector.")) command = null;
             Answer answer = ask(command, CommandBridge1122.sender(source), line);
             if (answer.canceled) {
                 e.setCanceled(true);
