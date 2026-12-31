@@ -79,7 +79,7 @@ class RenderPlayer1122Test {
         }
 
         @Override
-        protected void renderLivingLabel(AbstractClientPlayer entity, String text, double x, double y, double z, int maxDistance) {
+        public void renderLivingLabel(AbstractClientPlayer entity, String text, double x, double y, double z, int maxDistance) {
             drawn.add(text + " @" + Math.round(y * 100000.0D) / 100000.0D);
         }
     }
