@@ -142,8 +142,8 @@ public class EffectRenderer {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                Class<?> owner = type.getMethod("renderParticle", Tessellator.class, float.class, float.class, float.class, float.class, float.class,
-                        float.class).getDeclaringClass();
+                Class<?> owner = org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "renderParticle", Tessellator.class, float.class, float.class, float.class, float.class, float.class,
+                        float.class);
                 return owner.getName().startsWith("legacyconnector.v1_7_10.net.minecraft.") && owner != EntityLargeExplodeFX.class;
             } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
                 return false;
@@ -173,9 +173,22 @@ public class EffectRenderer {
      */
     public void mcc$render(float partialTicks, float rx, float rxz, float rz, float ryz, float rxy, net.minecraft.client.renderer.culling.Frustum frustum,
             boolean cullBuiltIn, boolean cullMods) {
-        // the lit layer first, as EntityRenderer.renderWorld did: the other layers write no depth, so it would be drawn over those in front of it
+        // 1.7.10's EntityRenderer.renderWorld: the item lighting is off since the entities, then the lit layer, then the others. Those write no depth, so a
+        // lit layer drawn after them would be drawn over those in front of it
+        RenderContext.setLighting(false);
+        mcc$litLayerState();
         mcc$renderLayers(3, 3, partialTicks, rx, rxz, rz, ryz, rxy, frustum, cullBuiltIn, cullMods);
         mcc$renderUnlit(partialTicks, rx, rxz, rz, ryz, rxy, frustum, cullBuiltIn, cullMods);
+        RenderContext.setLighting(true);
+    }
+
+    /**
+     * The GL state the old game entered the lit layer with: blending off (the block damage pass ended so), its additive function
+     * still set, so that a particle switching blending on without a function adds its light.
+     */
+    public static void mcc$litLayerState() {
+        RenderContext.setBlend(false);
+        RenderContext.setBlendFunc(770, 1);
     }
 
     /**
@@ -190,13 +203,14 @@ public class EffectRenderer {
         RenderContext.setAlphaFunc(516, org.kylebeep.legacyconnector.client.FaintParticles.LIMIT);
         // EntityRenderer: RenderHelper.disableStandardItemLighting() before these layers; lit, a flame had three quarters of its colour (#103)
         RenderContext.setLighting(false);
+        RenderContext.setBlend(true); // as renderParticles does for its layers, whatever the lit layer left
+        RenderContext.setBlendFunc(770, 771);
         for (int layer = 0; layer < end; layer = stepped ? org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.nextParticleLayer(layer) : layer + 1) {
             if (layer == 3) continue; // the lit layer is drawn by its own pass
             mcc$renderLayers(layer, layer, partialTicks, rx, rxz, rz, ryz, rxy, frustum, cullBuiltIn, cullMods);
         }
         RenderContext.setAlphaFunc(516, 0.1F);
         mcc$depthMask(true);
-        RenderContext.setLighting(true); // as the lit layer has it, for a renderer that draws its lists in another order
     }
 
     /** glDepthMask, for what goes through the layer's state and for what a particle draws with GL itself. */
@@ -228,8 +242,8 @@ public class EffectRenderer {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("renderParticles", Entity.class, float.class).getDeclaringClass() != EffectRenderer.class
-                        || type.getMethod("renderLitParticles", Entity.class, float.class).getDeclaringClass() != EffectRenderer.class;
+                return org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "renderParticles", Entity.class, float.class) != EffectRenderer.class
+                        || org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "renderLitParticles", Entity.class, float.class) != EffectRenderer.class;
             } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
                 return false;
             }

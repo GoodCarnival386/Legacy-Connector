@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
  * although the name is no block (Botania's special flowers are one block with a subtile per name; their models are the blockstates of the
  * subtiles' names) and the game baked the variant of that file. Here only the files of registered blocks are converted to modern blockstates, so
  * such a location has no baked model; this bakes the variant straight from the mod's own legacy blockstate json (its model, textures and
- * rotation) the way the game bakes a modern variant.
+ * rotation or Forge transform) the way the game bakes a modern variant.
  */
 public final class OrphanVariants1122 {
     private static final Map<String, java.util.Optional<IBakedModel>> CACHE = new ConcurrentHashMap<>();
@@ -35,6 +35,11 @@ public final class OrphanVariants1122 {
     }
 
     private static IBakedModel bakeNow(ModelResourceLocation location) {
+        return bakeNow(location, legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.defaultTextureGetter());
+    }
+
+    static IBakedModel bakeNow(ModelResourceLocation location,
+            java.util.function.Function<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureAtlasSprite> getter) {
         // an OBJ variant: written with the generated assets and baked by the game as a standalone model (Assets1122.orphanModel)
         var generated = org.kylebeep.legacyconnector.v1_12_2.Assets1122.orphanModel(location.toString());
         if (generated != null) {
@@ -63,9 +68,7 @@ public final class OrphanVariants1122 {
             if (!textures.isEmpty()) json.add("textures", textures);
             JsonObject display = display(parent, variant);
             if (display != null) json.add("display", display);
-            int x = variant.has("x") && variant.get("x").isJsonPrimitive() ? variant.get("x").getAsInt() : 0;
-            int y = variant.has("y") && variant.get("y").isJsonPrimitive() ? variant.get("y").getAsInt() : 0;
-            return JsonBake1122.bakeVariant(json.toString(), x, y);
+            return JsonBake1122.bakeVariant(json.toString(), JsonBake1122.turnOf(state(variant)), getter);
         } catch (RuntimeException e) {
             RenderErrors1122.report("baking the blockstate variant " + location, e);
             return null;
@@ -130,7 +133,7 @@ public final class OrphanVariants1122 {
 
     /**
      * The model of a blockstate variant that names a model of a mod's own loader ({@code "base": {"model": "mod:_name.core"}}, a file no json
-     * describes), loaded through that loader with the variant's textures, custom data and rotation, as 1.12's variant loader did. Mods ask for
+     * describes), loaded through that loader with the variant's textures, custom data and state, as 1.12's variant loader did. Mods ask for
      * such variants by their ModelResourceLocation (a multipart block's base and pipe connections); they drew the missing cube. Null when no
      * loader takes the variant's model.
      */
@@ -140,19 +143,25 @@ public final class OrphanVariants1122 {
             JsonObject variant = LegacyVariants1122.resolve(read("assets/" + ns + "/blockstates/" + location.getPath() + ".json"), location.getVariant());
             String model = variant == null ? null : string(variant, "model");
             if (model == null) return null;
-            int colon = model.indexOf(':');
-            // the variant loader's folder is models/block/ (an unqualified name is vanilla's, as in 1.12)
-            var actual = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(colon < 0 ? "minecraft" : model.substring(0, colon),
-                    "models/block/" + model.substring(colon + 1));
+            // the name as the mod wrote it first: a loader reads arguments out of it ("_pipes.con(3)")
+            String written = string(variant, LegacyVariants1122.LEGACY_MODEL);
+            var actual = blockModel(written == null ? model : written);
+            if (written != null && legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoaderRegistry.mcc$loaderFor(actual) == null) actual = blockModel(model);
             if (legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoaderRegistry.mcc$loaderFor(actual) == null) return null;
             var loaded = apply(legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoaderRegistry.getModel(actual), variant);
-            int x = angle(variant, "x"), y = angle(variant, "y");
-            return x == 0 && y == 0 ? loaded
-                    : new Rotated(loaded, legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelRotation.getModelRotation(x, y));
+            var state = state(variant);
+            return state == null ? loaded : new Turned(loaded, state);
         } catch (Exception | LinkageError e) {
             RenderErrors1122.report("loading the model of the blockstate variant " + location, e);
             return null;
         }
+    }
+
+    /** The model a variant names: the variant loader's folder is models/block/ (an unqualified name is vanilla's, as in 1.12). */
+    private static legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation blockModel(String name) {
+        int colon = name.indexOf(':');
+        return new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(colon < 0 ? "minecraft" : name.substring(0, colon),
+                "models/block/" + name.substring(colon + 1));
     }
 
     /**
@@ -191,13 +200,24 @@ public final class OrphanVariants1122 {
         return out;
     }
 
+    /**
+     * How a variant turns or moves its model, as Forge read it: its {@code "transform"} (of the whole model, and the views of the item) or its x/y rotation;
+     * null when it names neither. A tank's frame can be twelve variants of three bars, each moved to its edge of the block.
+     */
+    static legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelState state(JsonObject variant) {
+        var transform = legacyconnector.v1_12_2.net.minecraftforge.client.model.ForgeBlockStateV1.mcc$variantState(variant.get("transform"));
+        if (transform.isPresent()) return transform.get();
+        int x = angle(variant, "x"), y = angle(variant, "y");
+        return x == 0 && y == 0 ? null : legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelRotation.getModelRotation(x, y);
+    }
+
     private static int angle(JsonObject variant, String key) {
         return variant.has(key) && variant.get(key).isJsonPrimitive() ? Math.floorMod(variant.get(key).getAsInt(), 360) : 0;
     }
 
-    /** A loader model whose default state is the variant's rotation. */
-    private record Rotated(legacyconnector.v1_12_2.net.minecraftforge.client.model.IModel model,
-            legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelState rotation)
+    /** A loader model whose default state is the variant's. */
+    private record Turned(legacyconnector.v1_12_2.net.minecraftforge.client.model.IModel model,
+            legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelState own)
             implements legacyconnector.v1_12_2.net.minecraftforge.client.model.IModel {
         @Override
         public java.util.Collection<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation> getDependencies() {
@@ -219,7 +239,7 @@ public final class OrphanVariants1122 {
 
         @Override
         public legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelState getDefaultState() {
-            return rotation;
+            return own;
         }
     }
 
@@ -248,22 +268,23 @@ public final class OrphanVariants1122 {
                 }
             }
             if (textures != null) textures.forEach((k, v) -> merged.put(k, v == null || v.isEmpty() ? v : modernTexture(ns, v)));
-            int x = variant.has("x") && variant.get("x").isJsonPrimitive() ? variant.get("x").getAsInt() : 0;
-            int y = variant.has("y") && variant.get("y").isJsonPrimitive() ? variant.get("y").getAsInt() : 0;
             boolean lock = uvlock || variant.has("uvlock") && variant.get("uvlock").isJsonPrimitive() && variant.get("uvlock").getAsBoolean();
-            return JsonBake1122.bake(parent, merged, x, y, lock, display(parent, variant), getter != null ? getter : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.defaultTextureGetter());
+            return JsonBake1122.bake(parent, merged, JsonBake1122.turnOf(state(variant)), lock, display(parent, variant), getter != null ? getter : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.defaultTextureGetter());
         } catch (RuntimeException e) {
             RenderErrors1122.report("baking the retextured blockstate variant " + location, e);
             return null;
         }
     }
 
-    /** The display views of the variant's Forge {@code "transform"} on a model, as a model file's {@code "display"}; null when it has none. */
+    /**
+     * The display views of the variant's Forge {@code "transform"} on a model, as a model file's {@code "display"}; null when it has none. What the
+     * transform does to the whole model is not in them: the model is baked with it ({@link #state}).
+     */
     static JsonObject display(ResourceLocation parent, JsonObject variant) {
         if (!variant.has("transform")) return null;
         JsonObject model = new JsonObject();
         model.addProperty("parent", parent.toString());
-        org.kylebeep.legacyconnector.v1_12_2.Assets1122.addVariantDisplay(model, variant);
+        org.kylebeep.legacyconnector.v1_12_2.Assets1122.addVariantViews(model, variant.get("transform"));
         return model.has("display") ? model.getAsJsonObject("display") : null;
     }
 
@@ -274,6 +295,8 @@ public final class OrphanVariants1122 {
         int colon = model.indexOf(':');
         String modelNs = colon < 0 ? ns : org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(model.substring(0, colon));
         String name = colon < 0 ? model : model.substring(colon + 1);
+        // "_pipes.con_3_#n": a name with a part for a mod's loader is no file
+        if (ResourceLocation.tryBuild(modelNs, name) == null) return null;
         var resources = Minecraft.getInstance().getResourceManager();
         for (String candidate : new String[] {"block/" + name, name, "item/" + name}) {
             var id = ResourceLocation.fromNamespaceAndPath(modelNs, candidate);

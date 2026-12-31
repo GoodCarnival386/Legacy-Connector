@@ -45,6 +45,60 @@ public class SearchField extends TextField implements ItemFilter.ItemFilterProvi
         }
     }
 
+    /** The providers mods of the later NEI add, asked by {@link #getFilter(String)}. */
+    public static final SearchTokenParser searchParser = new SearchTokenParser();
+
+    /** A provider made of a function from the pattern of a word to a filter. */
+    public static class SearchParserProvider implements SearchTokenParser.ISearchParserProvider {
+        protected final String name;
+        protected final char prefix;
+        protected final EnumChatFormatting highlightedColor;
+        protected final java.util.function.Function<Pattern, ItemFilter> createFilter;
+
+        public SearchParserProvider(char prefix, String name, EnumChatFormatting highlightedColor, java.util.function.Function<Pattern, ItemFilter> createFilter) {
+            this.prefix = prefix;
+            this.name = name;
+            this.highlightedColor = highlightedColor;
+            this.createFilter = createFilter;
+        }
+
+        @Override
+        public ItemFilter getFilter(String searchText) {
+            Pattern pattern = getPattern(searchText);
+            return pattern == null ? new ItemList.NothingItemFilter() : createFilter(pattern);
+        }
+
+        protected ItemFilter createFilter(Pattern pattern) {
+            ItemFilter filter = createFilter.apply(pattern);
+            return filter == null ? new ItemList.NothingItemFilter() : filter;
+        }
+
+        @Override
+        public char getPrefix() {
+            return prefix;
+        }
+
+        @Override
+        public EnumChatFormatting getHighlightedColor() {
+            return highlightedColor;
+        }
+
+        @Override
+        public String getName() {
+            return name;
+        }
+    }
+
+    /** The filter of a search text by the rules of the later NEI. */
+    public static ItemFilter getFilter(String text) {
+        return searchParser.getFilter(text);
+    }
+
+    /** NEI dims slots that do not match after a double click on its field; the viewer's field has no such switch. */
+    public static boolean searchInventories() {
+        return false;
+    }
+
     public SearchField(String ident) {
         super(ident);
         API.addSearchProvider(new DefaultSearchProvider());
@@ -84,6 +138,18 @@ public class SearchField extends TextField implements ItemFilter.ItemFilterProvi
     @Override
     public String filterText(String s) {
         return EnumChatFormatting.getTextWithoutFormattingCodes(s);
+    }
+
+    /** The name of what the stack holds or is, written so that a search for it finds just that. */
+    public static String getEscapedSearchText(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
+        var fluid = legacyconnector.v1_7_10.codechicken.nei.recipe.StackInfo.getFluid(stack);
+        return getEscapedSearchText(fluid == null ? stack.getDisplayName() : fluid.getLocalizedName());
+    }
+
+    /** In quotes when it has spaces, so the later NEI's search takes it as one word. */
+    public static String getEscapedSearchText(String text) {
+        text = EnumChatFormatting.getTextWithoutFormattingCodes(text).replaceAll("[?|*]", "\\\\$0");
+        return text.contains(" ") ? '"' + text + '"' : text;
     }
 
     /** The search text as a pattern, by {@code inventory.searchmode}: 0 plain text, 1 with ? and *, else a regular expression; null for none. */

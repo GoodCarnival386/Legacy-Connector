@@ -71,8 +71,9 @@ public final class LegacyParticles {
                         legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft());
                 EffectRenderer.mcc$beginFrame(event.getFrustum(), CULL_BUILT_IN, CULL_MODS);
                 try {
-                    // EntityRenderer.renderWorld's order: the lit layer with GL lighting, then the others without
-                    RenderContext.setLighting(true);
+                    // EntityRenderer.renderWorld's order: the lit layer, then the others; GL lighting off for both (lit, a flame lost a quarter of its colour, #103)
+                    RenderContext.setLighting(false);
+                    EffectRenderer.mcc$litLayerState();
                     effects.renderLitParticles(viewer, partialTicks);
                     RenderContext.setLighting(false);
                     effects.renderParticles(viewer, partialTicks);

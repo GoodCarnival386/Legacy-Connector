@@ -158,17 +158,13 @@ public abstract class MapGenStructure extends MapGenBase {
         this.world = worldIn;
         try {
             var storage = worldIn.getPerWorldStorage();
-            MapGenStructureData data;
+            String name = this.getStructureName();
             // one data object per world and structure, also when generators of the world start at once (parallel generation)
-            synchronized (storage) {
-                data = (MapGenStructureData) storage.getOrLoadData(MapGenStructureData.class, this.getStructureName());
-                if (data == null) {
-                    data = new MapGenStructureData(this.getStructureName());
-                    storage.setData(this.getStructureName(), data);
-                    this.structureData = data;
-                    return;
-                }
-            }
+            MapGenStructureData data = storage.mcc$one(name, () -> {
+                var saved = (MapGenStructureData) storage.getOrLoadData(MapGenStructureData.class, name);
+                if (saved == null) storage.setData(name, saved = new MapGenStructureData(name));
+                return saved;
+            });
             synchronized (data) {
                 var tag = data.getTagCompound();
                 for (String key : new java.util.ArrayList<>(tag.getKeySet())) {

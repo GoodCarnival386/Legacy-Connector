@@ -41,8 +41,7 @@ public final class Shears1710 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("onBlockStartBreak", ItemStack.class, int.class, int.class, int.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class)
-                        .getDeclaringClass() != legacyconnector.v1_7_10.net.minecraft.item.ItemShears.class;
+                return org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "onBlockStartBreak", ItemStack.class, int.class, int.class, int.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class) != legacyconnector.v1_7_10.net.minecraft.item.ItemShears.class;
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;
             }
@@ -98,6 +97,7 @@ public final class Shears1710 {
     }
 
     static void beforeBreak(BlockEvent.BreakEvent e) {
+        long started = PENDING.generation();
         // a mod that asks whether a player may break a block (ForgeHooks.onBlockBreakEvent) only had the event posted; the shears were asked by tryHarvestBlock
         if (legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.mcc$inLegacyBreak()) return;
         PENDING.remove();
@@ -119,7 +119,7 @@ public final class Shears1710 {
                 }
             }
             if (!e.getPlayer().isCreative() && e.getState().canHarvestBlock(level, p, e.getPlayer())) {
-                PENDING.set(new Sheared(level, p, e.getState(), drops));
+                PENDING.setIfCurrent(started, new Sheared(level, p, e.getState(), drops));
                 return;
             }
             // no drops these could join: Forge 1.7.10 asked neither for the game mode (1.12.2 does) nor whether the shears harvest the block

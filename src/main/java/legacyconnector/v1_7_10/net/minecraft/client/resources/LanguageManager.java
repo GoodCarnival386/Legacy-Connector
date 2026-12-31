@@ -35,17 +35,16 @@ public class LanguageManager implements IResourceManagerReloadListener {
             if (m != null) return of(m.getSelected(), m.getLanguage(m.getSelected()));
             // mods load before the modern client has its language manager; 1.7.10's was there first
             var game = net.minecraft.client.Minecraft.getInstance();
-            return game != null && game.options != null && game.options.languageCode != null ? plain(game.options.languageCode) : null;
+            if (game == null || game.options == null || game.options.languageCode == null) return null;
+            return of(game.options.languageCode, org.kylebeep.legacyconnector.core.client.EarlyLanguages.all().get(game.options.languageCode));
         }
 
         static void select(String code) {
-            var m = modern();
-            if (m != null) m.setSelected(code);
+            org.kylebeep.legacyconnector.core.client.EarlyLanguages.select(code);
         }
 
         static void all(SortedSet<Language> into) {
-            var m = modern();
-            if (m != null) m.getLanguages().forEach((code, info) -> into.add(of(code, info)));
+            org.kylebeep.legacyconnector.core.client.EarlyLanguages.all().forEach((code, info) -> into.add(of(code, info)));
         }
     }
 

@@ -155,10 +155,6 @@ final class LegacyHookState {
         return LegacyHosts.overrides(legacy.getClass(), "isOnLadder") || legacy.mcc$answers("isOnLadder");
     }
 
-    static boolean customBorder(Entity legacy) {
-        return LegacyHosts.overrides(legacy.getClass(), "getCollisionBorderSize");
-    }
-
     static boolean customAttackable(Entity legacy) {
         Class<?> c = legacy.getClass();
         return LegacyHosts.overrides(c, "canAttackWithItem") || LegacyHosts.overrides(c, "hitByEntity", Entity.class) || legacy.mcc$answers("canAttackWithItem");

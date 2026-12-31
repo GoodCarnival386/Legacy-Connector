@@ -42,7 +42,7 @@ final class EggColors {
             var icon = item.getIconFromDamageForRenderPass(0, 0);
             if (icon == null || icon.getIconName() == null || !icon.getIconName().endsWith("spawn_egg")) return;
             List<ItemStack> kinds = new ArrayList<>();
-            item.getSubItems(item, item.getCreativeTab(), kinds);
+            org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.listKinds(item, kinds);
             for (ItemStack kind : kinds) {
                 out.putIfAbsent(kind.getDisplayName(), new int[] {item.getColorFromItemStack(kind, 0) & 0xFFFFFF, item.getColorFromItemStack(kind, 1) & 0xFFFFFF});
             }

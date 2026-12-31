@@ -151,6 +151,39 @@ class ResourceCompatClassOnlyTest {
         assertSame(dropped, ResourceCompat.legacy(dropped));
     }
 
+    /** Ars Magica 2 lists its spell icons from its jar: unchanged pictures, so only the user's jar holds them. */
+    @Test
+    void theSpellIconsAreListedFromTheUsersJar() throws Exception {
+        String icons = "assets/arsmagica2/textures/items/spells/icons/";
+        Path user = dir.resolve("my mods/am2.jar");
+        Map<String, String> files = new LinkedHashMap<>();
+        files.put(icons + "Beta.png", "b");
+        files.put(icons + "alpha-1.png", "a");
+        files.put(icons + "notes.txt", "n");
+        zip(user, files);
+        String name = Probe.class.getName().replace('.', '/') + ".class";
+        Path jar = dir.resolve("cache dir/am2.jar");
+        Files.createDirectories(jar.getParent());
+        try (var out = new ZipOutputStream(Files.newOutputStream(jar)); var in = Probe.class.getClassLoader().getResourceAsStream(name)) {
+            out.putNextEntry(new ZipEntry(name));
+            out.write(in.readAllBytes());
+            out.closeEntry();
+            out.putNextEntry(new ZipEntry(TranslatedJars.INDEX));
+            out.write(("legacyconnector-original-files\t2\n0\t1\t" + icons + "Beta.png\n0\t1\t" + icons + "alpha-1.png\n0\t1\t" + icons + "notes.txt\n")
+                    .getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        Flags.OVERLAY_ORIGINALS.set(jar.toAbsolutePath().normalize() + "\t" + user.toAbsolutePath().normalize() + "\n");
+        TranslatedJars.forget();
+        try (var loader = new java.net.URLClassLoader(new URL[] {jar.toUri().toURL()}, null)) {
+            Class<?> anchor = Class.forName(Probe.class.getName(), false, loader);
+            assertEquals(List.of("spells/icons/alpha-1", "spells/icons/Beta"), ResourceCompat.listAm2SpellIcons(anchor));
+        }
+    }
+
+    /** A class to load from a jar of the test. */
+    static final class Probe {}
+
     @Test
     void everyLookupAnswersTheSameUrl() throws Exception {
         URL union = union("assets/mod/.root");

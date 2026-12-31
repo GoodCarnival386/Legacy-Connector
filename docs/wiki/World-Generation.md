@@ -198,7 +198,7 @@ whatever its size or heights, so an overworld biome that gives one another size 
 
 ### Legacy world types
 
-Since 0.5.3 the world types of 1.12.2 mods are listed as well. A type with its own `getChunkGenerator` generates with the mod's terrain (below legacy y=0 the overworld is deepslate over a bedrock floor), the others use vanilla terrain with the mod's biomes; the layered chain below is for 1.7.10.
+Since 0.5.3 the world types of 1.12.2 mods are listed as well, and those of 1.13.2 to 1.15.2 mods ([1.15.2](Legacy-1.15.2.md)). A type with its own `getChunkGenerator` generates with the mod's terrain (below legacy y=0 the overworld is deepslate over a bedrock floor), the others use vanilla terrain with the mod's biomes; the layered chain below is for 1.7.10.
 
 A world type a mod registers (BoP's "BIOMESOP") appears on the Create World screen's world type button; on a
 dedicated server use `level-type=<modid>:<type>` (e.g. `biomesoplenty:biomesop`). Its world preset brings its own biome
@@ -701,7 +701,9 @@ loot table, so the pack's loot applies. `ChestGenHooks.addItem` additions become
 `Library.strongholdLibraryChestContents`, `RoomCrossing.strongholdRoomCrossingChestContents`, `StructureMineshaftPieces.Corridor.mineshaftChestContents`,
 `House2.villageBlacksmithChestContents`, `DesertPyramid.itemsToGenerateInTemple`, `JunglePyramid.junglePyramidsChestContents`,
 `StructureNetherBridgePieces.Piece.field_111019_a` -> `chests/nether_bridge`): the arrays start empty and the live field is read when the table loads
-(`StructureChestFields`). Forge fluids (`BlockFluidClassic`/`Finite`, `ItemFluidContainer`) flow by scheduled ticks and are drawn
+(`StructureChestFields`). The pool has the draws and the odds of the old list, the same for 1.8.9 (`ChestLoot189`): as many draws as the old chest,
+each by the item's weight in the whole list, with a draw of nothing for the game's own items (`OldChestDraws`). 1.7.10 put a stack into a random slot
+whatever lay there, so the odds are lower by the stacks a later draw replaced. Forge fluids (`BlockFluidClassic`/`Finite`, `ItemFluidContainer`) flow by scheduled ticks and are drawn
 by a built-in renderer; every legacy `Fluid` also gets a modern fluid, and fluid tanks of legacy tiles and containers
 are exposed as NeoForge `FluidHandler` capabilities. `Keyboard`, `Mouse` and `KeyBinding` read the modern window and
 register with the controls screen. ForgeMultipart's runtime mixin compiler works (Scala signatures of translated classes are rewritten to the relocated names, and ASM 5's lenient descriptor parsing is kept). Shaders written for the fixed-function pipeline are virtual (they compile "successfully"

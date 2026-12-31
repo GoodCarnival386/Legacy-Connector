@@ -162,6 +162,17 @@ public final class ApiCompat {
         return stack;
     }
 
+    /** The fluid argument of a fluid stack subclass's super call: 1.21.1 takes the holder. */
+    public static net.minecraft.core.Holder<Fluid> fluidHolder(Fluid fluid) {
+        return fluid.builtInRegistryHolder();
+    }
+
+    /** A 1.20.1 stack tag as the components it becomes: the custom data, or nothing for no tag. */
+    public static net.minecraft.core.component.DataComponentPatch customDataPatch(CompoundTag tag) {
+        if (tag == null || tag.isEmpty()) return net.minecraft.core.component.DataComponentPatch.EMPTY;
+        return net.minecraft.core.component.DataComponentPatch.builder().set(DataComponents.CUSTOM_DATA, CustomData.of(tag.copy())).build();
+    }
+
     // ------------------------------------------------------------------ blocks and block entities
 
     /** {@code Block.getLootTable()}: the id (1.21.1 answers a resource key). */

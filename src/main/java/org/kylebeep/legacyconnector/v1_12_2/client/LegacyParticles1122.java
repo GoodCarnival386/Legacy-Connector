@@ -81,11 +81,11 @@ public final class LegacyParticles1122 {
             var frustum = event.getFrustum();
             boolean cullBuiltIn = CULL_BUILT_IN && frustum != null, cullMods = CULL_MODS && frustum != null;
             double[][] v = QUAD;
+            boolean litLayer = false;
             for (Particle p : list) {
                 try {
+                    litLayer = layerState(p.getFXLayer(), litLayer);
                     // 1.12's renderParticles drew layers 0 to 2 at GL_GREATER 0.003921569F, renderLitParticles layer 3 at 0.1F
-                    // (and without GL lighting: RenderHelper.disableStandardItemLighting() stood between the two)
-                    RenderContext.setLighting(p.getFXLayer() == 3);
                     RenderContext.setAlphaFunc(516, p.getFXLayer() == 3 ? 0.1F : org.kylebeep.legacyconnector.client.FaintParticles.LIMIT);
                     if (custom(p.getClass())) {
                         if (cullMods && p.mcc$outside(frustum, true)) continue;
@@ -126,6 +126,21 @@ public final class LegacyParticles1122 {
             pose.popPose();
         }
         buffers.endBatch();
+    }
+
+    /**
+     * The GL state of a particle's layer; returns whether it is the lit one, to be given back for the next particle. 1.12.2 had GL
+     * lighting off for every layer and entered the lit one with blending off and the block damage pass's additive function; set on
+     * a change of layer only, so that lit particles keep what one of them switched on.
+     */
+    static boolean layerState(int layer, boolean litBefore) {
+        boolean lit = layer == 3;
+        RenderContext.setLighting(false);
+        if (lit != litBefore) {
+            RenderContext.setBlend(!lit);
+            RenderContext.setBlendFunc(770, lit ? 1 : 771);
+        }
+        return lit;
     }
 
     /** A vanilla particle by its 1.12 {@code EnumParticleTypes} id, as the modern particle with the same look. */

@@ -31,9 +31,9 @@ public class LegacyB173BlockItem extends BlockItem {
         legacy = item;
         callbacks = new ItemCallbacksB173(item);
         try {
-            Class<?> owner = Declared.publicMethod(item.getClass(), "useOnBlock", legacyconnector.vb1_7_3.net.minecraft.item.ItemStack.class,
+            Class<?> owner = Declared.publicOwner(item.getClass(), "useOnBlock", legacyconnector.vb1_7_3.net.minecraft.item.ItemStack.class,
                     legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity.class, legacyconnector.vb1_7_3.net.minecraft.world.World.class,
-                    int.class, int.class, int.class, int.class).getDeclaringClass();
+                    int.class, int.class, int.class, int.class);
             ownUse = owner != legacyconnector.vb1_7_3.net.minecraft.item.Item.class && owner != legacyconnector.vb1_7_3.net.minecraft.item.BlockItem.class;
         } catch (NoSuchMethodException e) {
             ownUse = false;

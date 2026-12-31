@@ -14,6 +14,8 @@ import net.minecraft.world.level.storage.loot.entries.LootPoolEntryType;
 import net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
+import org.kylebeep.legacyconnector.core.data.CodeOnlyLoot;
 
 /**
  * 1.12.2 loot in the modern loot system. A legacy entry becomes a modern pool entry with its own weight and quality that runs the
@@ -31,6 +33,8 @@ public final class Loot1122 {
 
     /** A modern entry that runs a legacy one. */
     public static final class LegacyEntry extends LootPoolSingletonContainer {
+        private static final LootPoolEntryType TYPE = new LootPoolEntryType(CodeOnlyLoot.<LegacyEntry>codec("a 1.12.2 loot entry made in code"));
+
         final LootEntry legacy;
 
         LegacyEntry(LootEntry legacy, int weight, int quality, List<LootItemCondition> conditions, List<LootItemFunction> functions) {
@@ -50,7 +54,7 @@ public final class Loot1122 {
 
         @Override
         public LootPoolEntryType getType() {
-            return net.minecraft.world.level.storage.loot.entries.LootPoolEntries.ITEM;
+            return TYPE;
         }
 
         @Override
@@ -112,9 +116,11 @@ public final class Loot1122 {
     }
 
     private record LegacyConditions(LootCondition[] conditions) implements LootItemCondition {
+        private static final LootItemConditionType TYPE = new LootItemConditionType(CodeOnlyLoot.<LegacyConditions>codec("a 1.12.2 loot condition made in code"));
+
         @Override
-        public net.minecraft.world.level.storage.loot.predicates.LootItemConditionType getType() {
-            return net.minecraft.world.level.storage.loot.predicates.LootItemConditions.ALL_OF;
+        public LootItemConditionType getType() {
+            return TYPE;
         }
 
         @Override

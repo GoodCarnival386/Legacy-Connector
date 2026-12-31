@@ -112,13 +112,9 @@ public final class StageInterfaces {
      */
     static int adopt(ClassNode node, Map<String, String> adapters) {
         if (adapters.isEmpty() || node.interfaces == null || (node.access & Opcodes.ACC_INTERFACE) != 0 || !"java/lang/Object".equals(node.superName)) return 0;
-        String adapter = null;
-        String iface = null;
-        for (String i : node.interfaces) if (adapters.containsKey(i)) {
-            adapter = adapters.get(i);
-            iface = i;
-        }
-        if (adapter == null) return 0;
+        String iface = adapted(node.interfaces, adapters);
+        if (iface == null) return 0;
+        String adapter = adapters.get(iface);
         boolean wraps = WRAPS.contains(iface);
         node.superName = adapter;
         for (MethodNode m : node.methods) {
@@ -139,6 +135,31 @@ public final class StageInterfaces {
             }
         }
         return 1;
+    }
+
+    private static String adapted(java.util.List<String> interfaces, Map<String, String> adapters) {
+        String iface = null;
+        for (String i : interfaces) if (adapters.containsKey(i)) iface = i;
+        return iface;
+    }
+
+    /** The superclass that {@link #apply} gives a class of {@code source}: its own where that one still is a class. Asked before or after, the answer is the same. */
+    static String superOf(String superName, java.util.List<String> interfaces, int access, String source) {
+        if (superName == null) return null;
+        String to = successors(source).get(superName);
+        if (to != null) return to;
+        if (interfaces == null || (access & Opcodes.ACC_INTERFACE) != 0 || !superName.equals("java/lang/Object")) return superName;
+        String iface = adapted(interfaces, adaptersOf(source));
+        return iface == null ? superName : adaptersOf(source).get(iface);
+    }
+
+    /** What the other jars of the set see of a class of {@code source}: the superclass it has once its own jar is translated, and the interface that one stands in for. */
+    static org.kylebeep.legacyconnector.loader.shim.ClassInfo moved(org.kylebeep.legacyconnector.loader.shim.ClassInfo c, String source) {
+        String to = superOf(c.superName, c.interfaces, c.access, source);
+        if (java.util.Objects.equals(to, c.superName)) return c;
+        java.util.List<String> interfaces = new java.util.ArrayList<>(c.interfaces);
+        if (!c.superName.equals("java/lang/Object")) interfaces.add(c.superName);
+        return new org.kylebeep.legacyconnector.loader.shim.ClassInfo(c.name, to, java.util.List.copyOf(interfaces), c.access);
     }
 
     /** The local slot of the method's first parameter of type {@code owner}, or -1. */

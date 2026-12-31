@@ -175,6 +175,8 @@ public final class FixedFunctionSource {
         uniform(s, "LegacyFog", "float", 4, "[0,0,1,0]");
         uniform(s, "LegacyFogColor", "float", 4, "[0,0,0,0]");
         uniform(s, "LegacyFogDistance", "float", 1, "[0.0]");
+        uniform(s, "LegacyExtra", "float", 4, "[0,0,0,0]");
+        for (int i = 0; i < 4; i++) uniform(s, "LegacyStipple" + i, "matrix4x4", 16, NO_CLIP);
         uniform(s, "LegacyClipA", "matrix4x4", 16, NO_CLIP);
         uniform(s, "LegacyClipB", "matrix4x4", 16, NO_CLIP);
         uniform(s, "LegacyTexA", "matrix4x4", 16, IDENTITY);

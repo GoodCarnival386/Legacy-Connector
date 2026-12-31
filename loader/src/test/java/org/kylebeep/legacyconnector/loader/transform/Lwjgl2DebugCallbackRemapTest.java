@@ -30,8 +30,20 @@ class Lwjgl2DebugCallbackRemapTest {
 
     @Test
     void classesOfLwjgl3Stay() {
-        for (String name : new String[] {"GL20", "ARBVertexBufferObject", "GLDebugMessageCallback"}) {
+        for (String name : new String[] {"GL20", "GLDebugMessageCallback"}) {
             assertFalse(REMAPPER.relocatedForVersion("org/lwjgl/opengl/" + name), name);
+        }
+    }
+
+    /** The core profile has none of their fixed-function calls: a mod that reached the driver's would end the game. */
+    @Test
+    void fixedFunctionClassesAreRelocatedForEveryShimVersion() {
+        for (LegacyVersion version : new LegacyVersion[] {LegacyVersion.V1_4_7, LegacyVersion.V1_5_2, LegacyVersion.V1_6_4, LegacyVersion.V1_7_10}) {
+            LegacyRemapper r = new LegacyRemapper(version, McpMappings.forVersion(version), null, null);
+            for (String name : new String[] {"GL13", "GL14", "ARBMultitexture", "ARBTransposeMatrix", "ARBVertexBufferObject", "ARBWindowPos", "EXTSecondaryColor", "EXTFogCoord",
+                    "EXTCompiledVertexArray"}) {
+                assertTrue(r.relocatedForVersion("org/lwjgl/opengl/" + name), version + " " + name);
+            }
         }
     }
 }

@@ -36,16 +36,18 @@ public final class TileViews1122 {
     public static TileEntity view(World world, BlockEntity be) {
         if (be == null) return null;
         if (be instanceof LegacyMovingPiston1122 own) return own.legacy();
-        TileEntity view;
+        TileEntity view = existing(be);
         boolean made = false;
-        synchronized (VIEWS) {
-            view = VIEWS.get(be);
-            if (view == null && (view = create(be)) != null) {
-                VIEWS.put(be, view);
-                made = true;
+        if (view == null) {
+            // without the lock: a view may read its block, which can wait for a chunk whose generator asks for a view as well
+            view = create(be);
+            if (view == null) return null;
+            synchronized (VIEWS) {
+                TileEntity first = VIEWS.putIfAbsent(be, view);
+                if (first != null) view = first;
+                else made = true;
             }
         }
-        if (view == null) return null;
         var p = be.getBlockPos();
         view.mcc$bind(world, new BlockPos(p.getX(), p.getY(), p.getZ()), be);
         if (made) TileViewData1122.load(view, be);
