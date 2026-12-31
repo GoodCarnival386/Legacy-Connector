@@ -148,6 +148,7 @@ public final class ClientEvents1122 {
         bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> tickMusic());
         bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> postPushOut());
         bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderGlobal.mcc$countClouds());
+        bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> tickRenderer());
         bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> ClientGui1122.tickManual());
         bus.addListener((net.neoforged.neoforge.client.event.ScreenEvent.Opening e) -> ClientGui1122.leaveAssigned(e.getNewScreen()));
         bus.addListener((net.neoforged.neoforge.client.event.SelectMusicEvent e) -> {
@@ -1313,9 +1314,23 @@ public final class ClientEvents1122 {
     }
 
     private static void onInput(net.neoforged.neoforge.client.event.MovementInputUpdateEvent e) {
-        if (!wants(InputUpdateEvent.class)) return;
         if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player)) return;
-        post(new InputUpdateEvent(player, legacyconnector.v1_12_2.net.minecraft.util.MovementInput.mcc$of(e.getInput())), "input update");
+        var own = player instanceof legacyconnector.v1_12_2.net.minecraft.client.entity.EntityPlayerSP self ? self.mcc$steered() : null;
+        if (own != null) {
+            try {
+                own.updatePlayerMoveState();
+            } catch (RuntimeException | LinkageError ex) {
+                RenderErrors1122.report("a legacy movement input", ex);
+                own = null;
+            }
+        }
+        if (wants(InputUpdateEvent.class)) {
+            post(new InputUpdateEvent(player, own != null ? own : legacyconnector.v1_12_2.net.minecraft.util.MovementInput.mcc$of(e.getInput())), "input update");
+        }
+        if (own != null) {
+            boolean slow = e.getEntity() instanceof net.minecraft.client.player.LocalPlayer local && local.isMovingSlowly();
+            own.mcc$steer(e.getInput(), slow, (float) e.getEntity().getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.SNEAKING_SPEED));
+        }
     }
 
     private static void onScreenshot(net.neoforged.neoforge.client.event.ScreenshotEvent e) {
@@ -1374,6 +1389,16 @@ public final class ClientEvents1122 {
 
     private static legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker replacedMusic() {
         return musicFailed || !Client1122.present() ? null : legacyMc().mcc$replacedMusicTicker();
+    }
+
+    /** {@code EntityRenderer.updateRenderer}, which ran each tick a world was there and the game not paused. */
+    private static void tickRenderer() {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level == null || mc.isPaused() || mc.getCameraEntity() == null) return;
+        var eyes = net.minecraft.core.BlockPos.containing(mc.getCameraEntity().getEyePosition());
+        legacyconnector.v1_12_2.net.minecraft.client.renderer.EntityRenderer.mcc$instance()
+                .mcc$tick(mc.level.getLightLevelDependentMagicValue(eyes), mc.options.renderDistance().get(), mc.gameRenderer);
+        legacyconnector.v1_12_2.net.minecraft.client.renderer.EntityRenderer.mcc$instance().mcc$smooth(mc.options.smoothCamera, mc.options.sensitivity().get().floatValue());
     }
 
     /** A mod's own music ticker (installed by reflection) is updated every tick and owns the music meanwhile. */

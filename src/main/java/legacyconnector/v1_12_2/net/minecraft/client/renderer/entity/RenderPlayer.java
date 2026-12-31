@@ -1,5 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraft.client.renderer.entity;
 
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EnumPlayerModelParts;
 import legacyconnector.v1_12_2.net.minecraft.client.entity.AbstractClientPlayer;
 import legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped;
 import legacyconnector.v1_12_2.net.minecraft.client.model.ModelPlayer;
@@ -121,6 +122,16 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
         return mcc$armPose(!held.isEmpty(), !held.isEmpty() && player.getItemInUseCount() > 0 ? held.getItemUseAction() : null);
     }
 
+    /** The skin's second layer, each part as the player set it in the skin options. */
+    static void mcc$outerLayer(ModelPlayer model, java.util.function.Predicate<EnumPlayerModelParts> worn) {
+        model.bipedHeadwear.showModel = worn.test(EnumPlayerModelParts.HAT);
+        model.bipedBodyWear.showModel = worn.test(EnumPlayerModelParts.JACKET);
+        model.bipedLeftLegwear.showModel = worn.test(EnumPlayerModelParts.LEFT_PANTS_LEG);
+        model.bipedRightLegwear.showModel = worn.test(EnumPlayerModelParts.RIGHT_PANTS_LEG);
+        model.bipedLeftArmwear.showModel = worn.test(EnumPlayerModelParts.LEFT_SLEEVE);
+        model.bipedRightArmwear.showModel = worn.test(EnumPlayerModelParts.RIGHT_SLEEVE);
+    }
+
     private void setModelVisibilities(AbstractClientPlayer clientPlayer) {
         ModelPlayer model = getMainModel();
         if (clientPlayer.isSpectator()) {
@@ -132,6 +143,7 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
         ItemStack main = clientPlayer.getHeldItemMainhand();
         ItemStack off = clientPlayer.getHeldItemOffhand();
         model.setVisible(true);
+        mcc$outerLayer(model, clientPlayer::isWearing);
         model.isSneak = clientPlayer.isSneaking();
         ModelBiped.ArmPose mainPose = mcc$armPose(clientPlayer, main);
         ModelBiped.ArmPose offPose = mcc$armPose(clientPlayer, off);

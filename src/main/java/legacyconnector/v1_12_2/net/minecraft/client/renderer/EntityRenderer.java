@@ -279,6 +279,40 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
     public void updateRenderer() {
     }
 
+    /**
+     * What {@code updateRenderer} kept for mods that work out the fog themselves, each tick: how bright it is at the viewer's eyes, eased, the more alike
+     * everywhere the farther the view, and how dark a boss makes the sky. The second and the tick count are the game renderer's.
+     */
+    public void mcc$tick(float lightAtTheEyes, int renderDistanceChunks, net.minecraft.client.renderer.GameRenderer game) {
+        fogColor2 = fogColor1;
+        float far = renderDistanceChunks / 32.0F;
+        fogColor1 += (lightAtTheEyes * (1.0F - far) + far - fogColor1) * 0.1F;
+        var renderer = net.minecraft.client.renderer.GameRenderer.class;
+        rendererUpdateCount = org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.getInt(renderer, game, "confusionAnimationTick");
+        if (org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(renderer, game, "darkenWorldAmount") instanceof Float now) bossColorModifier = now;
+        if (org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(renderer, game, "darkenWorldAmountO") instanceof Float before) bossColorModifierPrev = before;
+    }
+
+    private final legacyconnector.v1_12_2.net.minecraft.util.MouseFilter mouseFilterXAxis = new legacyconnector.v1_12_2.net.minecraft.util.MouseFilter();
+    private final legacyconnector.v1_12_2.net.minecraft.util.MouseFilter mouseFilterYAxis = new legacyconnector.v1_12_2.net.minecraft.util.MouseFilter();
+
+    /** The cinematic camera's part of {@code updateRenderer}: what mods added to {@code smoothCamYaw} and {@code smoothCamPitch}, eased into the filtered turn they read. */
+    public void mcc$smooth(boolean smoothCamera, float sensitivity) {
+        if (!smoothCamera) {
+            smoothCamFilterX = 0.0F;
+            smoothCamFilterY = 0.0F;
+            mouseFilterXAxis.reset();
+            mouseFilterYAxis.reset();
+            return;
+        }
+        float f = sensitivity * 0.6F + 0.2F, factor = 0.05F * (f * f * f * 8.0F);
+        smoothCamFilterX = mouseFilterXAxis.smooth(smoothCamYaw, factor);
+        smoothCamFilterY = mouseFilterYAxis.smooth(smoothCamPitch, factor);
+        smoothCamPartialTicks = 0.0F;
+        smoothCamYaw = 0.0F;
+        smoothCamPitch = 0.0F;
+    }
+
     public void updateCameraAndRender(float partialTicks, long nanoTime) {
     }
 

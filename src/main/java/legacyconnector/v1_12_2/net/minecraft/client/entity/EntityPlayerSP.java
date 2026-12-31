@@ -131,7 +131,19 @@ public class EntityPlayerSP extends AbstractClientPlayer {
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.util.MovementInput mcc$get$movementInput(EntityPlayerSP p) {
-        return legacyconnector.v1_12_2.net.minecraft.util.MovementInput.mcc$of(p.mcc$local().input);
+        return p.mcc$ownInput != null ? p.mcc$ownInput : legacyconnector.v1_12_2.net.minecraft.util.MovementInput.mcc$of(p.mcc$local().input);
+    }
+
+    private legacyconnector.v1_12_2.net.minecraft.util.MovementInput mcc$ownInput;
+
+    /** A mod's own input steers the player from now on ({@link #mcc$steered}); the game's, or one that reads the keys as the game does, gives it back. */
+    public static void mcc$set$movementInput(EntityPlayerSP p, legacyconnector.v1_12_2.net.minecraft.util.MovementInput v) {
+        p.mcc$ownInput = v == null || v.mcc$isView() || v.getClass() == legacyconnector.v1_12_2.net.minecraft.util.MovementInputFromOptions.class ? null : v;
+    }
+
+    /** The input a mod put in the place of the game's, or null. */
+    public legacyconnector.v1_12_2.net.minecraft.util.MovementInput mcc$steered() {
+        return mcc$ownInput;
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.client.Minecraft mcc$get$mc(EntityPlayerSP p) {

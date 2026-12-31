@@ -44,7 +44,28 @@ public class MovementInput {
 
     /** The view of the game's input (not a 1.12 method). */
     public static MovementInput mcc$of(net.minecraft.client.player.Input modern) {
-        return new MovementInput(modern);
+        return new MovementInputFromOptions(modern); // mods tell the player's own by that class
+    }
+
+    /** Whether this is the game's own input, not a mod's. */
+    public boolean mcc$isView() {
+        return modern != null;
+    }
+
+    /**
+     * Gives the game what a mod's input decided. {@code slow}: the game slows the player to {@code speed} (sneaking, crawling, by an attribute); an input of
+     * 1.12.2 slowed itself to 0.3 while its sneak key was down and knew no other case.
+     */
+    public void mcc$steer(net.minecraft.client.player.Input into, boolean slow, float speed) {
+        float share = !slow ? 1.0F : mcc$get$sneak(this) ? speed / 0.3F : speed;
+        into.leftImpulse = mcc$get$moveStrafe(this) * share;
+        into.forwardImpulse = mcc$get$moveForward(this) * share;
+        into.up = mcc$get$forwardKeyDown(this);
+        into.down = mcc$get$backKeyDown(this);
+        into.left = mcc$get$leftKeyDown(this);
+        into.right = mcc$get$rightKeyDown(this);
+        into.jumping = mcc$get$jump(this);
+        into.shiftKeyDown = mcc$get$sneak(this);
     }
 
     /**
