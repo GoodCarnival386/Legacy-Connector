@@ -3141,7 +3141,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // Outside a generation region's chunks there is no heightmap to read: sample at sea level.
         // A generation worker must not ask the real level for a chunk: that waits on the main thread, which may be
         // waiting for this very chunk (a self-test or player load that generates synchronously).
-        boolean offThread = lvl() instanceof net.minecraft.server.level.ServerLevel sl && !sl.getServer().isSameThread();
+        boolean offThread = lvl() instanceof net.minecraft.server.level.ServerLevel sl
+                && (!sl.getServer().isSameThread() || org.kylebeep.legacyconnector.core.worldgen.OldLand.shaping());
         if (offThread) {
             var holder = generatorBiome(x, lvl().getSeaLevel(), z);
             var key = holder == null ? null : holder.unwrapKey().map(k -> k.location()).orElse(null);
@@ -3171,8 +3172,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             if (land != null) holder = land.getNoiseBiome(x >> 2, y >> 2, z >> 2);
             else if (!present && lvl() instanceof ServerLevel && org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere()) holder = generatorBiome(x, y, z);
             else if (!present && lvl() instanceof ServerLevel sl) {
-                // the same under a monitor of the mod's own, once its generation stands there
-                holder = org.kylebeep.legacyconnector.core.LegacyChunkRead.biome(sl, x >> 2, y >> 2, z >> 2);
+                // a chunk that has its biomes tells them, a mod may have set them; without one the generator does: once per cell, at the surface, as for a worker.
+                // The same under a monitor of the mod's own, once the chunk's generation stands there
+                holder = org.kylebeep.legacyconnector.core.LegacyChunkRead.biome(sl, x >> 2, org.kylebeep.legacyconnector.core.worldgen.ColumnBiome.height(sl, y) >> 2, z >> 2);
                 if (holder == null) holder = generatorBiome(x, y, z);
             } else if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion)) holder = lvl().getNoiseBiome(x >> 2, y >> 2, z >> 2);
             // only the centre chunk is safe to read: hasChunk covers the whole cache, getChunk only the step's radius
@@ -3229,7 +3231,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
                 if (!chunk.getHighestGeneratedStatus().isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.BIOMES)) return null; // far ones have none yet
                 return chunk.getNoiseBiome(x >> 2, region.getSeaLevel() >> 2, z >> 2);
             }
-            if (level == null || level instanceof ServerLevel sl && !sl.getServer().isSameThread()) return null;
+            // old land that is shaped is the same whichever chunks are loaded
+            if (level == null || level instanceof ServerLevel sl && (!sl.getServer().isSameThread() || org.kylebeep.legacyconnector.core.worldgen.OldLand.shaping())) return null;
             chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
             if (chunk == null) return null;
             int y = chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
