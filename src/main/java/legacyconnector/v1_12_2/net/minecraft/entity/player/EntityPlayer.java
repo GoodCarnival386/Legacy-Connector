@@ -1119,7 +1119,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
     private void mcc$setShoulder(java.lang.reflect.Method setter, legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
         if (setter == null) return;
         try {
-            setter.invoke(mcc$player(), tag == null ? new net.minecraft.nbt.CompoundTag() : tag.mcc$modern().copy());
+            setter.invoke(mcc$player(), tag == null ? new net.minecraft.nbt.CompoundTag() : org.kylebeep.legacyconnector.v1_12_2.entity.SavedName1122.toModern(tag.mcc$modern()));
         } catch (ReflectiveOperationException e) {
             // keeps the current shoulder entity
         }
@@ -1135,11 +1135,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
     }
 
     public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound getLeftShoulderEntity() {
-        return new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(mcc$player().getShoulderEntityLeft().copy());
+        return new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(org.kylebeep.legacyconnector.v1_12_2.entity.SavedName1122.toLegacy(mcc$player().getShoulderEntityLeft(), mcc$player().registryAccess()));
     }
 
     public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound getRightShoulderEntity() {
-        return new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(mcc$player().getShoulderEntityRight().copy());
+        return new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(org.kylebeep.legacyconnector.v1_12_2.entity.SavedName1122.toLegacy(mcc$player().getShoulderEntityRight(), mcc$player().registryAccess()));
     }
 
     public void setGameType(legacyconnector.v1_12_2.net.minecraft.world.GameType type) {
