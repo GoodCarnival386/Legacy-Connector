@@ -18,6 +18,11 @@ class OldModAnswersMixinTest {
     @TempDir
     Path dir;
 
+    /** The name the mixin's handler has in the class. */
+    private static String handler(ClassNode node, String name) {
+        return node.methods.stream().map(m -> m.name).filter(n -> n.contains(name)).findFirst().orElseThrow();
+    }
+
     private static List<String> calls(ClassNode node, String name, String start) {
         MethodNode m = node.methods.stream().filter(x -> x.name.equals(name) && x.desc.startsWith(start)).findFirst().orElseThrow();
         List<String> out = new ArrayList<>();
@@ -88,20 +93,21 @@ class OldModAnswersMixinTest {
     @Test
     void aWetBlockIsAsked() throws Exception {
         ClassNode node = PutBackHooks1165MixinTest.applied(dir, "SimpleWaterloggedBlockMixin", "net.minecraft.world.level.block.SimpleWaterloggedBlock");
-        assertTrue(node.methods.stream().anyMatch(m -> m.name.contains("oldWetBlock")));
-        assertEquals(1, calls(node, "canPlaceLiquid", "(").stream().filter(c -> String.valueOf(c).contains("oldWetBlock")).count());
+        inOrder(calls(node, "canPlaceLiquid", "("), "oldWetBlock");
+        inOrder(calls(node, handler(node, "oldWetBlock"), "("), "oldWetBlock", "setReturnValue");
     }
 
     @Test
     void aSignIsOpened() throws Exception {
         ClassNode node = PutBackHooks1165MixinTest.applied(dir, "SignBlockEditorMixin", "net.minecraft.world.level.block.SignBlock");
         inOrder(calls(node, "openTextEdit", "("), "rememberEditor", "setAllowedPlayerEditor");
+        inOrder(calls(node, handler(node, "rememberEditor"), "("), "rememberEditor");
     }
 
     @Test
     void theWorldsServerConfigs() throws Exception {
         ClassNode node = PutBackHooks1165MixinTest.applied(dir, "ServerConfigDefaultsDropMixin", "net.neoforged.neoforge.server.ServerLifecycleHooks");
         inOrder(calls(node, "handleServerAboutToStart", "("), "dropDefaults", "loadConfigs");
-        inOrder(calls(node, node.methods.stream().filter(m -> m.name.contains("dropDefaults")).findFirst().orElseThrow().name, "("), "beforeWorldConfigs", "intoWorld");
+        inOrder(calls(node, handler(node, "dropDefaults"), "("), "beforeWorldConfigs", "intoWorld");
     }
 }

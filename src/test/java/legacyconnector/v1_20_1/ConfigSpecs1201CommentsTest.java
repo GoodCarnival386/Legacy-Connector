@@ -9,7 +9,7 @@ import org.kylebeep.legacyconnector.loader.transform.OneCall1201;
 
 /** The comments of a mod's config file as Forge 36, 40, 43 and 47 wrote them: a range is named without a leading blank, the default is not. */
 class ConfigSpecs1201CommentsTest {
-    private static final String BUILDER = "net/minecraftforge/common/ForgeConfigSpec$Builder";
+    private static final String BUILDER = "net/neoforged/neoforge/common/ModConfigSpec$Builder";
 
     private static CommentedConfig written(ModConfigSpec spec) {
         CommentedConfig file = CommentedConfig.inMemory();
@@ -37,14 +37,14 @@ class ConfigSpecs1201CommentsTest {
     @Test
     void aBuiltSpec() {
         for (String version : new String[] {"1.16.5", "1.18.2", "1.19.2", "1.20.1"}) {
-            forges(written((ModConfigSpec) OneCall1201.virtual(version, BUILDER, "build", "()Lnet/minecraftforge/common/ForgeConfigSpec;", values())));
+            forges(written((ModConfigSpec) OneCall1201.forge(version, BUILDER, "build", "()Lnet/neoforged/neoforge/common/ModConfigSpec;", values())));
         }
     }
 
     @Test
     void aConfiguredSpec() {
         java.util.function.Function<ModConfigSpec.Builder, String> own = b -> "made";
-        var pair = (org.apache.commons.lang3.tuple.Pair<?, ?>) OneCall1201.virtual("1.16.5", BUILDER, "configure",
+        var pair = (org.apache.commons.lang3.tuple.Pair<?, ?>) OneCall1201.forge("1.16.5", BUILDER, "configure",
                 "(Ljava/util/function/Function;)Lorg/apache/commons/lang3/tuple/Pair;", values(), own);
         assertEquals("made", pair.getLeft());
         forges(written((ModConfigSpec) pair.getRight()));
