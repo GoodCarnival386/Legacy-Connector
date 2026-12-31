@@ -242,6 +242,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
 
     /** {@code World.setTileEntity}: this block entity now hosts the given tile entity. */
     public void mcc$setLegacy(TileEntity te) {
+        if (te != null) org.kylebeep.legacyconnector.v1_12_2.bridge.StoppedTiles1122.resume(te);
         if (te == null || te == legacy) return;
         if (legacy != null) {
             try {

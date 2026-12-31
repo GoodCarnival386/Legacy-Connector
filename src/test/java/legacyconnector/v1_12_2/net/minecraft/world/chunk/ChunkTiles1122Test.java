@@ -63,7 +63,10 @@ class ChunkTiles1122Test {
     };
 
     private LevelChunk loaded(BlocksLevel level) throws Exception {
-        LevelChunk chunk = Allocated.of(Anchored.class);
+        return filled(Allocated.of(Anchored.class), level);
+    }
+
+    private LevelChunk filled(LevelChunk chunk, BlocksLevel level) throws Exception {
         Allocated.set(chunk, ChunkAccess.class, "chunkPos", new net.minecraft.world.level.ChunkPos(0, 0));
         Allocated.set(chunk, ChunkAccess.class, "blockEntities", tiles);
         Allocated.set(chunk, ChunkAccess.class, "pendingBlockEntities", new HashMap<>());
@@ -131,6 +134,72 @@ class ChunkTiles1122Test {
         assertEquals(Map.of(at, tile), put);
         map.clear();
         assertTrue(tiles.isEmpty());
+    }
+
+    /** A tile entity that notes what it is told. */
+    private static final class Told extends TileEntity implements legacyconnector.v1_12_2.net.minecraft.util.ITickable {
+        private final java.util.List<String> told = new java.util.ArrayList<>();
+
+        @Override public void update() { told.add("update"); }
+        @Override public void onChunkUnload() { told.add("unload"); }
+        @Override public void invalidate() { told.add("invalidate"); }
+    }
+
+    private org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity host(Told tile) throws Exception {
+        var host = Allocated.of(org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.class);
+        Allocated.set(host, org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.class, "legacy", tile);
+        Allocated.set(host, BlockEntity.class, "worldPosition", FURNACE.above());
+        tile.mcc$host = host;
+        return host;
+    }
+
+    /** 1.12.2 only told them that the chunk unloads and stopped their ticking; the chests and what is in them stayed in the chunk. */
+    @Test
+    void thoseMarkedForRemovalStayInTheChunk() throws Exception {
+        var level = BlocksLevel.of(Map.of(CHEST, Blocks.CHEST.defaultBlockState(), FURNACE, Blocks.FURNACE.defaultBlockState())).withServer();
+        Allocated.set(level, net.minecraft.world.level.Level.class, "thread", Thread.currentThread());
+        World here = new World(level) {};
+        map();
+        var before = Map.copyOf(tiles);
+        LevelChunk chunk = filled(level.getChunkSource().getChunkNow(0, 0), level); // the one the level finds them in
+        for (var tile : tiles.values()) tile.setLevel(level);
+        assertSame(tiles.get(CHEST), level.getBlockEntity(CHEST));
+        here.markTileEntitiesInChunkForRemoval(Chunk.mcc$of(here, chunk));
+        assertEquals(before, tiles);
+        assertSame(before.get(CHEST), level.getBlockEntity(CHEST));
+        assertEquals(false, tiles.get(CHEST).isRemoved());
+        assertEquals(7, ((ChestBlockEntity) tiles.get(CHEST)).getItem(4).getCount());
+    }
+
+    @Test
+    void oneMarkedForRemovalStopsTicking() throws Exception {
+        World here = new World(BlocksLevel.of(Map.of())) {};
+        var tile = new Told();
+        host(tile);
+        here.markTileEntityForRemoval(tile);
+        assertEquals(java.util.List.of("unload"), tile.told);
+        assertTrue(tile.mcc$untickable);
+        assertTrue(org.kylebeep.legacyconnector.v1_12_2.bridge.StoppedTiles1122.listed(new java.util.ArrayList<>(java.util.List.of(tile))).isEmpty());
+        org.kylebeep.legacyconnector.v1_12_2.bridge.StoppedTiles1122.resume(tile);
+        assertEquals(false, tile.mcc$untickable);
+        assertEquals(1, org.kylebeep.legacyconnector.v1_12_2.bridge.StoppedTiles1122.listed(new java.util.ArrayList<>(java.util.List.of(tile))).size());
+        World.mcc$get$tileEntitiesToBeRemoved(here).add(tile);
+        assertEquals(java.util.List.of("unload", "unload"), tile.told);
+        assertTrue(tile.mcc$untickable);
+    }
+
+    /** A mod's own world: out of the list while the mod walks through it. */
+    @Test
+    void oneMarkedInAModsOwnWorldLeavesTheList() {
+        var one = new Told();
+        var two = new Told();
+        var list = World.mcc$get$loadedTileEntityList(world);
+        list.add(one);
+        list.add(two);
+        for (TileEntity t : list) if (t == one) world.markTileEntityForRemoval(t);
+        assertEquals(java.util.List.of(two), World.mcc$get$loadedTileEntityList(world));
+        assertEquals(java.util.List.of("unload"), one.told);
+        assertEquals(java.util.List.of(), two.told);
     }
 
     /** The chunk of an event is the one the world answers. */

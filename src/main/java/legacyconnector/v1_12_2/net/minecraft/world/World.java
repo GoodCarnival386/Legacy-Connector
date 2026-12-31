@@ -820,7 +820,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (!org.kylebeep.legacyconnector.core.EntityUpdates.onOwnThread(w.mcc$full())) return new ArrayList<>();
             long clientKey = mcc$tickKey(w.mcc$full());
             if (w.mcc$tileList == null || w.mcc$tileListKey != clientKey) {
-                w.mcc$tileList = org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$loadedOnClient(w.mcc$full());
+                w.mcc$tileList = org.kylebeep.legacyconnector.v1_12_2.bridge.StoppedTiles1122.listed(org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$loadedOnClient(w.mcc$full()));
                 w.mcc$tileListKey = clientKey;
             }
             return w.mcc$tileList;
@@ -840,7 +840,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (chunk != null) add.accept(chunk);
         }
         org.kylebeep.legacyconnector.core.ExtraChunks.forEach(w.serverLevel(), add); // chunks kept outside the chunk map (ship plots)
-        w.mcc$tileList = out;
+        w.mcc$tileList = org.kylebeep.legacyconnector.v1_12_2.bridge.StoppedTiles1122.listed(out);
         w.mcc$tileListKey = key;
         return out;
     }
@@ -860,7 +860,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private static final class TickableList extends ArrayList<TileEntity> {
         @Override
         public boolean add(TileEntity te) {
-            if (te != null) te.mcc$untickable = false;
+            if (te != null) org.kylebeep.legacyconnector.v1_12_2.bridge.StoppedTiles1122.resume(te);
             return super.add(te);
         }
 
@@ -2672,6 +2672,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public boolean addTileEntity(TileEntity tile) {
         if (tile == null || tile.getPos() == null) return false;
         if (mcc$accessRef == null) return org.kylebeep.legacyconnector.v1_12_2.bridge.OwnWorlds1122.addTile(this, tile);
+        org.kylebeep.legacyconnector.v1_12_2.bridge.StoppedTiles1122.resume(tile);
         setTileEntity(tile.getPos(), tile);
         mcc$tileListKey = Long.MIN_VALUE;
         return true;
@@ -2694,11 +2695,19 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         else acc().getChunk(p).removeBlockEntity(p);
     }
 
+    /** The tile entity leaves the world's lists and is told that its chunk unloads. It stays in its chunk, with all it holds. */
     public void markTileEntityForRemoval(TileEntity tile) {
-        if (tile != null && tile.getPos() != null) removeTileEntity(tile.getPos());
+        if (tile == null) return;
+        if (mcc$accessRef == null) { // a new list: the mod may be walking through the old one
+            List<TileEntity> left = new ArrayList<>(mcc$get$loadedTileEntityList(this));
+            left.removeIf(t -> t == tile);
+            mcc$tileList = left;
+        }
+        mcc$tileListKey = Long.MIN_VALUE;
+        org.kylebeep.legacyconnector.v1_12_2.bridge.StoppedTiles1122.stop(tile);
     }
 
-    /** Forge: the chunk's tile entities all go. */
+    /** Forge: the same for all of a chunk, which called it when it unloaded. */
     @Deprecated
     public void markTileEntitiesInChunkForRemoval(legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk chunk) {
         for (TileEntity tile : new ArrayList<>(chunk.getTileEntityMap().values())) markTileEntityForRemoval(tile);
@@ -4232,7 +4241,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         };
     }
 
-    /** Phantom: redirected to {@link #mcc$get$tileEntitiesToBeRemoved}: tile entities a mod adds are removed from the world. */
+    /** Phantom: redirected to {@link #mcc$get$tileEntitiesToBeRemoved}: tile entities a mod adds stop ticking. */
     @Deprecated
     public List<TileEntity> tileEntitiesToBeRemoved;
     private List<TileEntity> mcc$removals;
@@ -4242,7 +4251,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return w.mcc$removals;
     }
 
-    /** 1.12's list of tile entities to remove after the tick: adding one removes it from the world at once (the modern game has no deferred list). */
+    /** 1.12's list of tile entities the next tick takes out of the world's lists: here it happens at once ({@link #markTileEntityForRemoval}). */
     private static final class RemovalQueue extends ArrayList<TileEntity> {
         private final World world;
 

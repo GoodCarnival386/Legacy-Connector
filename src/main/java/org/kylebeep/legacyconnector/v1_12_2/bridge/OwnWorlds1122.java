@@ -73,6 +73,7 @@ public final class OwnWorlds1122 {
     /** The world's lists take the tile entity in; also of a world whose class answers the blocks itself. */
     public static boolean addTile(World world, TileEntity tile) {
         if (tile.getWorld() != world) tile.setWorld(world);
+        StoppedTiles1122.resume(tile);
         boolean added = World.mcc$get$loadedTileEntityList(world).add(tile);
         tile.onLoad();
         if (world.isRemote) {
