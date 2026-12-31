@@ -35,6 +35,17 @@ public final class BlockClickOnce {
         return at.equals(ITEM_REFUSED.get(player));
     }
 
+    /** The client has used its stack already: it is told what the player still holds, as the old server did after every click. */
+    public static void giveBack(net.minecraft.server.level.ServerPlayer player, net.minecraft.world.InteractionHand hand) {
+        if (player.connection != null) player.connection.send(held(player.getInventory(), hand));
+    }
+
+    static net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket held(net.minecraft.world.entity.player.Inventory inventory,
+            net.minecraft.world.InteractionHand hand) {
+        int slot = hand == net.minecraft.world.InteractionHand.OFF_HAND ? net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND : inventory.selected;
+        return new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(-2, 0, slot, inventory.getItem(slot).copy());
+    }
+
     /** The main hand's answer for this click, or null when it had none. */
     public static Answer offHand(Object player, Object at) {
         Answer answer = (at == null ? ITEM : BLOCK).get(player);

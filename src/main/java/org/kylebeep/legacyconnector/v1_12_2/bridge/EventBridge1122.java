@@ -528,6 +528,7 @@ public final class EventBridge1122 {
             }
             e.setUseBlock(tri(event.getUseBlock()));
             e.setUseItem(tri(event.getUseItem()));
+            if (event.getUseItem() == Event.Result.DENY) org.kylebeep.legacyconnector.core.LeftClicks.refuseTool(e);
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract.class)) return;

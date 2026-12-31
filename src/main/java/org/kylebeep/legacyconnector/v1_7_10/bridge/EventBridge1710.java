@@ -438,7 +438,10 @@ public final class EventBridge1710 {
             if (legacy.isCanceled()) e.setCanceled(true);
             else if (!e.getLevel().isClientSide()) { // the server asked these: the block is not told of the click, or not dug
                 if (legacy.useBlock == Event.Result.DENY) e.setUseBlock(TriState.FALSE);
-                if (legacy.useItem == Event.Result.DENY) e.setUseItem(TriState.FALSE);
+                if (legacy.useItem == Event.Result.DENY) {
+                    e.setUseItem(TriState.FALSE);
+                    org.kylebeep.legacyconnector.core.LeftClicks.refuseTool(e);
+                }
             }
         });
 
