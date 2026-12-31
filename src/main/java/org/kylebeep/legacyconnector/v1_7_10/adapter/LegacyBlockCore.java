@@ -1447,8 +1447,9 @@ public final class LegacyBlockCore {
      * The world holds a legacy fluid as this block (its modern fluid exists for tanks and stacks only), so the engine's fluid physics never see it.
      * 1.7.10 gave every block of the water material water's motion and every block of the lava material lava's, whatever mod made it
      * (Entity.handleWaterMovement / handleLavaMovement, EntityLivingBase.moveEntityWithHeading): drag 0.8 (lava 0.5) and gravity 0.02 instead of the
-     * normal fall, a lift of 0.04 while jumping, the block's flow ({@code velocityToAddToEntity}, scaled 0.014 as handleMaterialAcceleration did),
-     * no fall damage and no fire in water, fire and damage in lava. Other liquid materials had no motion of their own.
+     * normal fall, a lift of 0.04 while jumping, in water the block's flow ({@code velocityToAddToEntity}, scaled 0.014 as handleMaterialAcceleration did),
+     * no fall damage and no fire in water, fire and damage in lava. Other liquid materials had no motion of their own. Only living things were slowed by the
+     * liquid; what else is slowed or lifted, and by how much, stood in the entity's own update ({@link #thingInLiquid}).
      */
     private void liquidMotion(Level level, BlockPos pos, Entity entity) {
         if (bound.underwater) return; // a water-material plant holds vanilla water: the engine moves the entity already
@@ -1460,8 +1461,8 @@ public final class LegacyBlockCore {
         Long last = LIQUID_TICK.put(entity, now);
         if (last != null && last == now) return;
         net.minecraft.world.phys.Vec3 v = entity.getDeltaMovement();
-        // the block's flow (Forge fluid blocks push along their flow vector)
-        try {
+        // the block's flow (Forge fluid blocks push along their flow vector); lava pushed nothing (handleLavaMovement only looks for the material)
+        if (water) try {
             var flow = legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(0, 0, 0);
             legacy.velocityToAddToEntity(world(level), pos.getX(), pos.getY(), pos.getZ(), EntityBridge.wrap(entity), flow);
             double len = Math.sqrt(flow.xCoord * flow.xCoord + flow.yCoord * flow.yCoord + flow.zCoord * flow.zCoord);
@@ -1476,15 +1477,53 @@ public final class LegacyBlockCore {
             if (isJumping(living)) y += 0.04D;
             v = new net.minecraft.world.phys.Vec3(v.x * drag, y, v.z * drag);
         } else {
-            v = v.multiply(0.8D, 0.8D, 0.8D);
+            v = thingInLiquid(entity, v, pos, water);
         }
         entity.setDeltaMovement(v);
-        entity.resetFallDistance();
+        if (water) entity.resetFallDistance();
+        else entity.fallDistance *= 0.5F; // Entity.onEntityUpdate
         if (water) {
             if (entity.isOnFire()) entity.clearFire();
         } else if (!level.isClientSide && !entity.fireImmune()) {
             entity.lavaHurt();
         }
+    }
+
+    /**
+     * What the update of an entity of the game that is not alive did about a liquid. Arrows, thrown things and fireballs kept 0.8 of their motion in water
+     * instead of 0.99 (fireballs 0.95); an item or an experience orb whose position is in lava was thrown up. Everything else (items and orbs in water, falling
+     * blocks, primed TNT, carts) moved as in air. A mod's own entity asks {@code isInWater} in its own update.
+     */
+    private static net.minecraft.world.phys.Vec3 thingInLiquid(Entity entity, net.minecraft.world.phys.Vec3 v, BlockPos pos, boolean water) {
+        if (water) {
+            if (entity instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow) {
+                // the arrow's own 0.99 and its fall are done when it tells the blocks it is in: 0.8 v - g is wanted, 0.99 v - g is there
+                double r = 0.8D / 0.99D, g = arrow.isNoGravity() ? 0 : arrow.getGravity();
+                return new net.minecraft.world.phys.Vec3(v.x * r, (v.y + g) * r - g, v.z * r);
+            }
+            if (entity instanceof net.minecraft.world.entity.projectile.ThrowableProjectile) return v.scale(0.8D / 0.99D); // its 0.99 follows
+            if (entity instanceof net.minecraft.world.entity.projectile.AbstractHurtingProjectile ball
+                    && !(entity instanceof net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge)) {
+                // (v + a) * 0.95 follows, (v + a) * 0.8 is wanted
+                var a = v.normalize().scale(ball.accelerationPower);
+                var slowed = v.add(a).scale(0.8D / 0.95D).subtract(a);
+                return slowed.dot(v) > 0 ? slowed : v.scale(0.8D / 0.95D);
+            }
+            return v;
+        }
+        if (!entity.blockPosition().equals(pos)) return v;
+        var random = entity.getRandom();
+        if (entity instanceof net.minecraft.world.entity.item.ItemEntity) {
+            boolean looks = (int) entity.xo != (int) entity.getX() || (int) entity.yo != (int) entity.getY() || (int) entity.zo != (int) entity.getZ()
+                    || entity.tickCount % 25 == 0;
+            return !looks ? v : new net.minecraft.world.phys.Vec3((random.nextFloat() - random.nextFloat()) * 0.2F, 0.2F, (random.nextFloat() - random.nextFloat()) * 0.2F);
+        }
+        if (entity instanceof net.minecraft.world.entity.ExperienceOrb) {
+            // 1.7.10 did it between the orb's fall (0.03) and its move, here its drag (0.98) and the next fall come before that move
+            return new net.minecraft.world.phys.Vec3((random.nextFloat() - random.nextFloat()) * 0.2F / 0.98D, (0.2F + 0.03D) / 0.98D,
+                    (random.nextFloat() - random.nextFloat()) * 0.2F / 0.98D);
+        }
+        return v;
     }
 
     private static boolean isJumping(net.minecraft.world.entity.LivingEntity living) {
