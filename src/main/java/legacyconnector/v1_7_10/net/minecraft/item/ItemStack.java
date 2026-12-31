@@ -155,6 +155,12 @@ public final class ItemStack {
         // A stack of size 0 is the empty modern stack, which has no damage: mods that name their subtypes build "new ItemStack(block, 0, meta)" keys
         // for LanguageRegistry.addName (Xycraft), and every subtype got the damage 0 name.
         if (count <= 0 && meta > 0) mcc$emptiedMeta = meta;
+        if (item != null && count > 0 && mcc$stack.isEmpty()) {
+            ItemBridge.noteNoModernItem(item, meta);
+            mcc$bare = mcc$stack;
+            mcc$bareCount = count;
+            if (meta > 0) mcc$emptiedMeta = meta;
+        }
         // the wildcard (OreDictionary.WILDCARD_VALUE) is no brewing value: it stays the wildcard (Thaumcraft's aspect lookup of
         // new ItemStack(potion, 1, 32767) read back another value and recursed until the stack overflowed)
         if (meta >= 0 && meta != Short.MAX_VALUE && mcc$stack.is(net.minecraft.world.item.Items.POTION)) {
@@ -232,6 +238,11 @@ public final class ItemStack {
         return mcc$stack;
     }
 
+    /** The item of the modern stack as it stands, before {@link #mcc$modern} looks for the subtype it may have become; null while the stack's own item is not known. */
+    public net.minecraft.world.item.Item mcc$modernItemNow() {
+        return mcc$deferredItem != null || mcc$stack == null ? null : mcc$stack.getItem();
+    }
+
     public static net.minecraft.world.item.ItemStack mcc$toModern(ItemStack legacy) {
         return legacy == null ? net.minecraft.world.item.ItemStack.EMPTY : legacy.mcc$modern();
     }
@@ -263,8 +274,19 @@ public final class ItemStack {
         s.setTagCompound(tag);
     }
 
+    /**
+     * The modern stack of a stack whose item the game has none for: always empty, while the 1.7.10 stack had a size. It is kept here, since mods divide by the
+     * size of every stack they recorded (recipes made of what an item was crafted from). Holds only while that is still the stack's modern stack.
+     */
+    private net.minecraft.world.item.ItemStack mcc$bare;
+    private int mcc$bareCount;
+
+    private boolean mcc$hasNoModernItem() {
+        return mcc$bare != null && mcc$bare == mcc$stack;
+    }
+
     public int mcc$count() {
-        return mcc$stack.getCount();
+        return mcc$hasNoModernItem() ? mcc$bareCount : mcc$stack.getCount();
     }
 
     /** A modern copy of this stack that is not empty: one item where the stack is used up. */
@@ -281,6 +303,10 @@ public final class ItemStack {
     }
 
     public void mcc$setCount(int count) {
+        if (mcc$hasNoModernItem()) {
+            mcc$bareCount = count;
+            return;
+        }
         if (count <= 0 && mcc$stack.isEmpty()) return;
         if (count <= 0) {
             // A modern stack of 0 reads as empty: no components, no item. 1.7.10 kept the tag and damage of a stack used up
@@ -1031,6 +1057,13 @@ public final class ItemStack {
             if (mcc$looseTag != null) c.mcc$looseTag = (NBTTagCompound) mcc$looseTag.copy();
             return c;
         }
+        if (mcc$hasNoModernItem()) {
+            ItemStack c = new ItemStack(mcc$item, 1, getItemDamage());
+            c.mcc$setCount(mcc$bareCount);
+            NBTTagCompound tag = getTagCompound();
+            if (tag != null) c.setTagCompound((NBTTagCompound) tag.copy());
+            return c;
+        }
         if (mcc$item != null && mcc$stack.isEmpty()) {
             // A stack used up to 0 still has its item in 1.7.10, and mods copy it and set the count back (Botania's apothecary decrements the
             // thrown petal, then stores a copy with stackSize 1): the modern copy of an empty stack is the shared empty stack, which kept the copy at 0.
@@ -1076,6 +1109,12 @@ public final class ItemStack {
     public ItemStack splitStack(int amount) {
         // less than none grows this stack, as in 1.7.10 (a click on a slot over its limit); the modern part would answer 0 for it
         int count = Math.min(amount, Math.max(mcc$count(), 0));
+        if (mcc$hasNoModernItem()) {
+            ItemStack part = copy();
+            part.mcc$setCount(count);
+            mcc$bareCount -= count;
+            return part;
+        }
         net.minecraft.world.item.ItemStack split = mcc$stack.copyWithCount(count);
         mcc$setCount(mcc$count() - count);
         ItemStack part = new ItemStack(split, mcc$item);
