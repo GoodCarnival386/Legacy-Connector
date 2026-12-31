@@ -88,6 +88,26 @@ class HandlerStorageTest {
         assertFalse(second.isDirty());
     }
 
+    /** Data without a name goes into null.dat, as in the original. */
+    @Test
+    void dataWithoutANameIsSaved() throws Exception {
+        var data = new LayerSavedDataTest.New(null);
+        data.day = 6;
+        data.markDirty();
+        var storage = later();
+        storage.setData("seasons", data);
+        storage.saveAllData();
+        assertEquals(6, data("null").getInt("day"));
+        assertFalse(data.isDirty());
+        var second = new LayerSavedDataTest.Old(null);
+        second.day = 7;
+        second.markDirty();
+        var before = old();
+        before.setData("weather", second);
+        before.saveAllData();
+        assertFalse(second.isDirty());
+    }
+
     /** The original took the mark away although nothing was written. */
     @Test
     void aFailedWriteIsTriedAgain() throws Exception {

@@ -76,7 +76,7 @@ public final class LayerSavedData extends SavedData {
     private String owner;
     /** Whether the file is behind because its last write failed. */
     private volatile boolean behind;
-    private final java.util.concurrent.atomic.AtomicLong turns = new java.util.concurrent.atomic.AtomicLong();
+    private long turns;
     private final Object file = new Object();
     private long written;
 
@@ -214,11 +214,14 @@ public final class LayerSavedData extends SavedData {
         return tag;
     }
 
-    /** As the game's, but a file that could not be written is written again with the next save; the game takes the change for saved. */
+    /**
+     * As the game's, but a file that could not be written is written again with the next save; the game takes the change for saved. The turn, the mark and
+     * the picture are taken in one step: a save of another thread in between would make the newer picture the one that is dropped.
+     */
     @Override
-    public void save(java.io.File target, HolderLookup.Provider registries) {
+    public synchronized void save(java.io.File target, HolderLookup.Provider registries) {
         if (!isDirty()) return;
-        long turn = turns.incrementAndGet();
+        long turn = ++turns;
         setDirty(false);
         CompoundTag root = new CompoundTag();
         root.put("data", save(new CompoundTag(), registries));

@@ -156,6 +156,13 @@ class LayerSavedDataTest {
         assertEquals(time - 60_000, Files.getLastModifiedTime(dir.resolve("seasons.dat")).toMillis(), "written once is enough");
     }
 
+    /** Another thread's save between this one's turn and its picture of the data made the newer picture the overtaken one. */
+    @Test
+    void aSaveIsOneStep() throws Exception {
+        assertTrue(java.lang.reflect.Modifier.isSynchronized(
+                LayerSavedData.class.getMethod("save", java.io.File.class, net.minecraft.core.HolderLookup.Provider.class).getModifiers()));
+    }
+
     public static class Wordy extends New {
         String word = "x".repeat(70_000);
 
