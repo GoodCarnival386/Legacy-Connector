@@ -55,7 +55,7 @@ class RecipeTableReplacedTest {
         var level = BlocksLevel.of(Map.of()).withServer();
         MinecraftServer server = level.getServer();
         Allocated.set(server, MinecraftServer.class, "levels", Map.of(net.minecraft.world.level.Level.OVERWORLD, level));
-        Allocated.set(server, MinecraftServer.class, "registries", net.minecraft.server.RegistryLayer.createRegistryAccess());
+        Allocated.set(server, MinecraftServer.class, "registries", new net.minecraft.core.LayeredRegistryAccess<net.minecraft.server.RegistryLayer>(List.of())); // the real ones cannot be closed while a test left a block unregistered
         var data = Allocated.of(ReloadableServerResources.class);
         Allocated.set(data, ReloadableServerResources.class, "recipes", manager);
         var packs = Class.forName("net.minecraft.server.MinecraftServer$ReloadableResources").getDeclaredConstructors()[0];
