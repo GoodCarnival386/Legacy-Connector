@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.core;
 import it.unimi.dsi.fastutil.doubles.DoubleList;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
@@ -10,6 +11,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -95,6 +97,53 @@ public final class OwnBoxShape extends VoxelShape {
     @Override
     public double collide(Direction.Axis axis, AABB other, double by) {
         return Math.abs(by) < 1.0E-7 ? 0.0 : boxes.stop(axis, other.move(-x, -y, -z), by);
+    }
+
+    /**
+     * Whether a box in the world lies beside the boxes, in the empty half of a slope for example: it gets there from outside along one of the axes
+     * without being stopped. The old boxes answer how far something may go, not whether it touches them.
+     */
+    boolean free(AABB box) {
+        for (Direction way : Direction.values()) {
+            Direction.Axis axis = way.getAxis();
+            boolean forward = way.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+            // from one block before the boxes' extents up to its place
+            double by = forward ? box.max(axis) - bounds.min(axis) + 1.0 : box.min(axis) - bounds.max(axis) - 1.0;
+            AABB start = box.move(axis.choose(-by, 0, 0), axis.choose(0, -by, 0), axis.choose(0, 0, -by));
+            if (Math.abs(collide(axis, start, by)) >= Math.abs(by) - roughly(box)) return true;
+        }
+        return false;
+    }
+
+    /** What a mod's box may be off by: such boxes count with floats, which get coarser far from the world's middle. */
+    private static double roughly(AABB box) {
+        double far = Math.max(Math.max(Math.abs(box.minX), Math.abs(box.maxX)), Math.max(Math.abs(box.minZ), Math.abs(box.maxZ)));
+        return 1.0E-4 + 2.0 * Math.ulp((float) far);
+    }
+
+    /** The shapes without those of this class a box lies beside: only their bounds touch it. */
+    public static Iterable<VoxelShape> touching(Iterable<VoxelShape> shapes, AABB box) {
+        if (!made) return shapes;
+        List<VoxelShape> out = new ArrayList<>();
+        for (VoxelShape shape : shapes) if (!(shape instanceof OwnBoxShape own) || !own.free(box)) out.add(shape);
+        return out;
+    }
+
+    /**
+     * Whether an entity has room in a box: the game's answer {@code room}, or yes when only bounds of such boxes were in the way. {@code shapes}: what the
+     * game found there, blocks and entities. Asked where the game now puts a player back or keeps a pose; a player on a slope is within its bounds.
+     */
+    public static boolean room(Entity entity, AABB box, boolean room, Supplier<Iterable<VoxelShape>> shapes) {
+        if (room || !made || entity == null) return room;
+        boolean own = false;
+        for (VoxelShape shape : shapes.get()) {
+            if (shape.isEmpty()) continue;
+            if (!(shape instanceof OwnBoxShape mine) || !mine.free(box)) return false;
+            own = true;
+        }
+        if (!own) return false;
+        var border = entity.level().getWorldBorder();
+        return !border.isInsideCloseToBorder(entity, box) || !Shapes.joinIsNotEmpty(border.getCollisionShape(), Shapes.create(box), BooleanOp.AND);
     }
 
     /**
