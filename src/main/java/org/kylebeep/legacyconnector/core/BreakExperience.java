@@ -32,8 +32,8 @@ public final class BreakExperience {
 
     /** The experience the block would drop for this player: nothing when the player cannot harvest it (silk touch already answers 0). */
     public static int of(net.minecraft.world.entity.player.Player player, Level level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-        // the block is asked first, as when it breaks: some legacy blocks name their tool per question
-        if (player == null || !state.canHarvestBlock(level, pos, player)) return 0;
+        // the player and the event, not the block's own canHarvestBlock: Forge 1.20.1's break event asked ForgeHooks.isCorrectToolForDrops
+        if (player == null || !net.neoforged.neoforge.event.EventHooks.doPlayerHarvestCheck(player, state, level, pos)) return 0;
         return state.getExpDrop(level, pos, level.getBlockEntity(pos), player, player.getMainHandItem());
     }
 
@@ -100,7 +100,8 @@ public final class BreakExperience {
 
     /**
      * The experience due for a block whose own legacy {@code harvestBlock} runs instead of the game's drops (no drops event comes then): what a handler of the
-     * break event set, else the block's {@code own}. Legacy versions gave it apart from the drops.
+     * break event set, else the block's {@code own}. Legacy versions gave it apart from the drops. Limit: {@code own} is worked out now, when the block is gone;
+     * the legacy versions had asked before the removal, so a block that reads its place in the world for it finds air.
      */
     public static int due(net.minecraft.server.level.ServerLevel level, BlockPos pos, java.util.function.IntSupplier own) {
         Integer set = take(level, pos);
