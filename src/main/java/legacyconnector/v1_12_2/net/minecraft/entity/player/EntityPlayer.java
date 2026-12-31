@@ -499,6 +499,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     /** Throws one item of the held stack, or all of it, with the toss event; null with an empty hand, when the item refuses or when a mod cancels it. */
     public EntityItem dropItem(boolean dropAll) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesClicks.dropRefused(this, dropAll)) return null;
         var p = mcc$player();
         var held = p.getInventory().getSelected();
         if (held.isEmpty() || !held.onDroppedByPlayer(p)) return null;

@@ -624,6 +624,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     /** Throws one item of the held stack, or all of it, and returns the item entity (null with an empty hand, when the item refuses or when a mod cancels it). */
     public EntityItem dropOneItem(boolean wholeStack) {
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.dropRefused(this, wholeStack)) return null;
         var inventory = mcc$player().getInventory();
         var held = inventory.getSelected();
         if (held.isEmpty() || !held.onDroppedByPlayer(mcc$player())) return null;

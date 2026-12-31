@@ -1201,8 +1201,13 @@ the one a mod was seen reading):
 
 ## Stack sizes, windows and players of 1.7.10 and 1.12.2 mods
 
+- **Stacks over 64:** a mod's item may ask for more than 64 per stack, up to 99. 1.12.2 took any number in `setMaxStackSize`; the modern game
+  stores the number in the `max_stack_size` component, whose own range ends at 99, and it neither saves nor sends a larger stack. A larger number
+  is therefore cut to 99.
 - **Windows a mod's own player opens:** a mod can make a player object of its own (a machine that acts as a player) and override
   `displayGui`, `displayGUIChest`, `openEditSign` and their kin. The game's blocks and entities ask that object, not only the modern player behind it.
+- **Locked slots:** a coremod's question at the start of `Container.slotClick` or `EntityPlayer.dropItem(boolean)` is asked for every window, the
+  player's inventory included, and for the drop key (`CoremodSitesClicks`).
 
 ## Enchantments in a stack's NBT
 
