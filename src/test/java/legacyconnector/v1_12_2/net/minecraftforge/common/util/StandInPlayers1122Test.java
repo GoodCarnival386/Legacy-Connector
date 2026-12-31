@@ -81,6 +81,9 @@ class StandInPlayers1122Test {
     private net.neoforged.neoforge.common.util.FakePlayer modern(Class<? extends net.neoforged.neoforge.common.util.FakePlayer> type) throws ReflectiveOperationException {
         var modern = Allocated.of(type);
         Allocated.set(modern, net.minecraft.world.entity.Entity.class, "level", level);
+        Allocated.set(modern, net.minecraft.world.entity.Entity.class, "passengers", com.google.common.collect.ImmutableList.of());
+        Allocated.set(modern, net.minecraft.world.entity.LivingEntity.class, "attributes",
+                new net.minecraft.world.entity.ai.attributes.AttributeMap(net.minecraft.world.entity.player.Player.createAttributes().build()));
         Allocated.set(modern, net.minecraft.world.entity.player.Player.class, "inventory", new net.minecraft.world.entity.player.Inventory(modern));
         Allocated.set(modern, net.minecraft.world.entity.player.Player.class, "foodData", new net.minecraft.world.food.FoodData());
         Allocated.set(modern, net.minecraft.server.level.ServerPlayer.class, "server", level.getServer());

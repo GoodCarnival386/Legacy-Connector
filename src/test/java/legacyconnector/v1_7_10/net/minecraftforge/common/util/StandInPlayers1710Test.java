@@ -207,11 +207,19 @@ class StandInPlayers1710Test {
         var digging = Allocated.of(Digging.class);
         digging.broken = new ArrayList<>();
         Allocated.set(digging, net.minecraft.server.level.ServerPlayerGameMode.class, "gameModeForPlayer", net.minecraft.world.level.GameType.ADVENTURE);
-        Allocated.set(modern, net.minecraft.server.level.ServerPlayer.class, "gameMode", digging);
+        var its = modern(LegacyFakePlayers.Own.class);
+        Allocated.set(its, net.minecraft.server.level.ServerPlayer.class, "gameMode", digging);
         var world = (WorldServer) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
         var manager = new legacyconnector.v1_7_10.net.minecraft.server.management.ItemInWorldManager(world);
         assertEquals(false, manager.tryHarvestBlock(1, 64, 3), "nobody's yet");
-        var made = new EntityPlayerMP(null, world, profile, manager);
+        java.util.function.BiFunction<net.minecraft.server.level.ServerLevel, GameProfile, net.neoforged.neoforge.common.util.FakePlayer> own = (l, p) -> its;
+        Object before = making(own);
+        EntityPlayerMP made;
+        try {
+            made = new EntityPlayerMP(null, world, profile, manager);
+        } finally {
+            making(before);
+        }
         assertSame(manager, EntityPlayerMP.mcc$get$theItemInWorldManager(made));
         assertEquals(true, manager.tryHarvestBlock(1, 64, 3));
         assertEquals(List.of(new net.minecraft.core.BlockPos(1, 64, 3)), digging.broken);

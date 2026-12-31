@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.renderer.FogRenderer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ class WorldPassParts1122Test {
         return f;
     }
     private float[] colour;
+    private float[] level;
 
     @BeforeEach
     void frame() throws Exception {
@@ -35,6 +37,9 @@ class WorldPassParts1122Test {
         RenderSystem.setShaderFogStart(100.0F);
         RenderSystem.setShaderFogEnd(128.0F);
         RenderSystem.setShaderFogColor(0.5F, 0.5F, 0.5F, 1.0F);
+        // the colour of the frame's fog, which the game works out once per frame and 1.12.2 kept in fogColorRed and the two others
+        level = new float[] {FogRenderer.fogRed, FogRenderer.fogGreen, FogRenderer.fogBlue};
+        FogRenderer.fogRed = FogRenderer.fogGreen = FogRenderer.fogBlue = 0.5F;
         LegacyFog.resetWorld();
     }
 
@@ -44,6 +49,9 @@ class WorldPassParts1122Test {
         RenderSystem.setShaderFogStart(start);
         RenderSystem.setShaderFogEnd(end);
         RenderSystem.setShaderFogColor(colour[0], colour[1], colour[2], colour[3]);
+        FogRenderer.fogRed = level[0];
+        FogRenderer.fogGreen = level[1];
+        FogRenderer.fogBlue = level[2];
         renderThread().set(null, thread);
     }
 
