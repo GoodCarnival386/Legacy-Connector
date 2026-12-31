@@ -21,7 +21,7 @@ import org.kylebeep.legacyconnector.GameForTests;
 class BlockReach1710Test {
     @BeforeAll
     static void boot() {
-        GameForTests.boot();
+        GameForTests.living();
     }
 
     @Test
