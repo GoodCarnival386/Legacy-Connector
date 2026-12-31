@@ -55,6 +55,10 @@ public class CrashReportCategory {
         return value instanceof Throwable t ? "~~ERROR~~ " + t.getClass().getSimpleName() + ": " + t.getMessage() : value.toString();
     }
 
+    Map<String, String> mcc$details() {
+        return details;
+    }
+
     public void addCrashSection(String name, Object value) {
         details.put(name, mcc$text(value));
     }
