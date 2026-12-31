@@ -576,6 +576,7 @@ public final class Registries1122 {
 
         /** {@link #find} for such an answer. */
         V mcc$unasked(ResourceLocation name) {
+            Vanilla1122.ensureLoaded(); // before the locks, see there
             synchronized (makersLock()) {
                 synchronized (this) {
                     V known = byName.get(name);
@@ -1255,6 +1256,7 @@ public final class Registries1122 {
             }
             // Making a vanilla wrapper takes Vanilla1122's lock, whose own methods hold it while they take this registry's: taken in the other
             // order here, the render thread (tooltips for the search tree) and the server thread froze each other for good.
+            Vanilla1122.ensureLoaded(); // the same for the constants' initializers, which make waits for
             synchronized (makersLock()) {
                 V made = make(key);
                 // an item of a bridged mod may get another name while a world loads (the game's aliases)
