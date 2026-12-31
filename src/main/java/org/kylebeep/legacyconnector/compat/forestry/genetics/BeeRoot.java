@@ -319,8 +319,7 @@ public final class BeeRoot extends IBeeRootBase {
         IBeekeepingMode known = mode;
         if (known != null) return known;
         String name = getBreedingTracker(world, null).getModeName();
-        setBeekeepingMode(world, name == null || name.isEmpty() ? "NORMAL" : name);
-        return mode;
+        return changeMode(world, name == null || name.isEmpty() ? "NORMAL" : name);
     }
 
     @Override
@@ -333,8 +332,15 @@ public final class BeeRoot extends IBeeRootBase {
 
     @Override
     public void setBeekeepingMode(World world, String name) {
-        mode = getBeekeepingMode(name);
+        changeMode(world, name);
+    }
+
+    /** The mode itself: another thread may leave the world, which forgets it, at any moment. */
+    private IBeekeepingMode changeMode(World world, String name) {
+        IBeekeepingMode chosen = getBeekeepingMode(name);
+        mode = chosen;
         getBreedingTracker(world, null).setModeName(name);
+        return chosen;
     }
 
     // ---- housing logic: modern Forestry's ----

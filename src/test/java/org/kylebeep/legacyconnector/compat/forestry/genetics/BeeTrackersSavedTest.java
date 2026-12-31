@@ -12,6 +12,8 @@ import java.nio.file.Path;
 import java.util.UUID;
 import legacyconnector.v1_7_10.forestry.api.genetics.IAllele;
 import legacyconnector.v1_7_10.forestry.api.genetics.IAlleleSpecies;
+import legacyconnector.v1_7_10.forestry.api.genetics.IGenome;
+import legacyconnector.v1_7_10.forestry.api.genetics.IIndividual;
 import legacyconnector.v1_7_10.forestry.api.genetics.IMutation;
 import legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage;
 import net.minecraft.core.RegistryAccess;
@@ -52,6 +54,16 @@ class BeeTrackersSavedTest {
         });
     }
 
+    private static IIndividual bee(String primary, String secondary) {
+        var genome = (IGenome) Proxy.newProxyInstance(IGenome.class.getClassLoader(), new Class<?>[] {IGenome.class}, (p, m, a) -> switch (m.getName()) {
+            case "getPrimary" -> species(primary);
+            case "getSecondary" -> species(secondary);
+            default -> null;
+        });
+        return (IIndividual) Proxy.newProxyInstance(IIndividual.class.getClassLoader(), new Class<?>[] {IIndividual.class},
+                (p, m, a) -> m.getName().equals("getGenome") ? genome : null);
+    }
+
     /** A start of the game with this world. */
     private DimensionDataStorage start() {
         return new DimensionDataStorage(data.toFile(), DataFixers.getDataFixer(), RegistryAccess.EMPTY);
@@ -84,6 +96,33 @@ class BeeTrackersSavedTest {
         var others = new BeeTrackers(() -> {}, () -> again).of(new GameProfile(new UUID(3, 4), "Other"));
         assertEquals(0, others.getSpeciesBred());
         assertNull(others.getModeName());
+    }
+
+    /** A hybrid tells of both its species, and a file that was saved before is written again. */
+    @Test
+    void bornBeesTellOfBothTheirSpecies() {
+        var files = start();
+        var maps = new MapStorage(files);
+        var tracker = new BeeTrackers(() -> {}, () -> maps).of(PLAYER);
+        tracker.registerSpecies(species("forest"));
+        files.save();
+        net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
+
+        tracker.registerBirth(bee("forest", "meadows"));
+        tracker.registerPrincess(bee("common", "cultivated"));
+        tracker.registerDrone(bee("noble", "majestic"));
+        tracker.registerBirth(null);
+        files.save();
+        net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
+        WorldStateReset.serverStopped();
+
+        var again = new MapStorage(start());
+        var known = new BeeTrackers(() -> {}, () -> again).of(PLAYER);
+        for (String uid : new String[] {"forest", "meadows", "common", "cultivated", "noble", "majestic"}) assertTrue(known.isDiscovered(species(uid)), uid);
+        assertEquals(6, known.getSpeciesBred());
+        assertEquals(1, known.getPrincessCount());
+        assertEquals(1, known.getDroneCount());
+        assertEquals(0, known.getQueenCount());
     }
 
     /** A file as the old game wrote it: the fields right under data, no DataVersion. */

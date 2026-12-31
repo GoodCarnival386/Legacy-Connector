@@ -559,7 +559,9 @@ public final class Mutations {
 
         @Override
         public void registerBirth(IIndividual ind) {
-            if (ind != null && ind.getGenome() != null) registerSpecies(ind.getGenome().getPrimary());
+            if (ind == null || ind.getGenome() == null) return;
+            registerSpecies(ind.getGenome().getPrimary());
+            registerSpecies(ind.getGenome().getSecondary());
         }
 
         /** Only a pure bee of a species that nothing is bred from tells its finder something. */
