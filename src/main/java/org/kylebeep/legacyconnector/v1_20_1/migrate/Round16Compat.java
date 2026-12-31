@@ -84,9 +84,9 @@ public final class Round16Compat {
         return gravity;
     }
 
-    /** {@code super.getGravity()} of a throwable projectile: the 1.20.1 default. */
-    public static float superThrowableGravity(Object projectile) {
-        return 0.03F;
+    /** What {@code super.getGravity()} of a throwable projectile got from the parent's {@code getDefaultGravity()}. */
+    public static float gravityAsFloat(double gravity) {
+        return (float) gravity;
     }
 
     // ------------------------------------------------------------------ structures

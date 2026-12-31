@@ -2161,7 +2161,8 @@ public final class Mc1201Migration {
         String key = call.name + call.desc;
         AbstractInsnNode before = call.getPrevious();
         if (!redirect(m, call, h, t)) return false;
-        if (!mark) return true;
+        // rewritten in place, it still is the super call: nothing comes back (and what stands in front of it may be a converter of its arguments)
+        if (!mark || m.instructions.contains(call)) return true;
         AbstractInsnNode now = before == null ? m.instructions.getFirst() : before.getNext();
         if (!(now instanceof MethodInsnNode helper) || helper.getOpcode() != Opcodes.INVOKESTATIC) return true;
         if (selfSuper) superReentryGuard(m, key, caller);

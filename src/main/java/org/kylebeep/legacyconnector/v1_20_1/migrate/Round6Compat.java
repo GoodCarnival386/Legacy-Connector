@@ -914,10 +914,10 @@ public final class Round6Compat {
         setPoolEntries((net.minecraft.world.level.storage.loot.LootPool) pool, entries);
     }
 
-    /** {@code Block.appendHoverText(stack, level, tooltip, flag)} called on a block: the 1.21.1 method with an empty tooltip context. */
+    /** {@code Block.appendHoverText(stack, level, tooltip, flag)} called on a block: the 1.21.1 method, with the context of that level. */
     public static void blockHover(net.minecraft.world.level.block.Block block, net.minecraft.world.item.ItemStack stack, net.minecraft.world.level.BlockGetter level,
             java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
-        block.appendHoverText(stack, net.minecraft.world.item.Item.TooltipContext.EMPTY, tooltip, flag);
+        block.appendHoverText(stack, BridgeHelpers.tooltipContext(level), tooltip, flag);
     }
 
     /**
