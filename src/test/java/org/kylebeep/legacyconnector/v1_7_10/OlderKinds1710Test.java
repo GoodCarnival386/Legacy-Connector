@@ -14,7 +14,6 @@ import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import legacyconnector.v1_7_10.net.minecraft.block.BlockSand;
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister;
 import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
-import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
 import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
@@ -148,6 +147,24 @@ class OlderKinds1710Test {
     }
 
     @Test
+    void anOldLogHasFourWoodsToShow() throws Exception {
+        Block log = (Block) make("1.6.4", "Log");
+        log.setBlockTextureName("own:trunk");
+        assertEquals(List.of("own:trunk_oak", "own:trunk_oak_top", "own:trunk_spruce", "own:trunk_spruce_top", "own:trunk_birch", "own:trunk_birch_top",
+                "own:trunk_jungle", "own:trunk_jungle_top"), registers(log));
+        assertEquals("own:trunk_birch", log.getIcon(2, 2).getIconName());
+        assertEquals("own:trunk_birch_top", log.getIcon(1, 2).getIconName());
+        Block older = (Block) make("1.5.2", "Log");
+        older.setBlockTextureName("own:trunk");
+        assertEquals(List.of("log_oak", "log_oak_top", "log_spruce", "log_birch", "log_jungle"), registers(older));
+        assertEquals("log_birch", older.getIcon(2, 2).getIconName());
+        assertEquals("log_oak_top", older.getIcon(1, 2).getIconName());
+        Block now = (Block) make(null, "Log");
+        now.setBlockTextureName("own:trunk");
+        assertEquals(List.of("own:trunk"), registers(now), "1.7.10 leaves them to the mod");
+    }
+
+    @Test
     void manyThreadsGetOneAnswer() throws Exception {
         Block sand = (Block) make("1.6.4", "Sand");
         AtomicReference<String> wrong = new AtomicReference<>();
@@ -183,15 +200,33 @@ class OlderKinds1710Test {
 
     @Test
     void a147HelmetStaysInTheHand() throws Exception {
-        // a player that would have to answer: only the versions that ask it for its armour fail on it
-        EntityPlayer player = (EntityPlayer) testmod1710Player();
-        ItemStack stack = new ItemStack((Item) make("1.4.7", "Helmet"));
-        assertSame(stack, stack.getItem().onItemRightClick(stack, null, player));
-        assertEquals(1, ItemStack.mcc$get$stackSize(stack));
+        for (String version : new String[] {"1.4.7", "1.5.2", "1.6.4", null}) {
+            Wearer player = org.kylebeep.legacyconnector.Allocated.of(Wearer.class);
+            ItemStack stack = new ItemStack((Item) make(version, "Helmet"));
+            assertSame(stack, stack.getItem().onItemRightClick(stack, null, player));
+            boolean stays = "1.4.7".equals(version);
+            assertEquals(stays ? 1 : 0, ItemStack.mcc$get$stackSize(stack), version + ": left in the hand");
+            assertEquals(stays, player.worn == null, version + ": on the head");
+        }
     }
 
-    private static Object testmod1710Player() throws ReflectiveOperationException {
-        return org.kylebeep.legacyconnector.Allocated.of(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.class);
+    /** A player with nothing on its head. */
+    static class Wearer extends legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP {
+        ItemStack worn;
+
+        Wearer() {
+            super((net.minecraft.server.level.ServerPlayer) null);
+        }
+
+        @Override
+        public ItemStack getCurrentArmor(int slot) {
+            return worn;
+        }
+
+        @Override
+        public void setCurrentItemOrArmor(int slot, ItemStack stack) {
+            worn = stack;
+        }
     }
 
     @Test
