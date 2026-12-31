@@ -543,7 +543,7 @@ public class EntityItem extends Entity {
     /** An item is only pushed by water: it stays on fire in it. */
     @Override
     public boolean handleWaterMovement() {
-        return mcc$entity != null && mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D);
+        return mcc$entity != null && mcc$inWaterBlocks();
     }
 
     @Override

@@ -336,7 +336,11 @@ public class EntityArrow extends Entity implements IProjectile {
             mcc$set$rotationPitch(this, mcc$get$prevRotationPitch(this) + (mcc$get$rotationPitch(this) - mcc$get$prevRotationPitch(this)) * 0.2F);
             mcc$set$rotationYaw(this, mcc$get$prevRotationYaw(this) + (mcc$get$rotationYaw(this) - mcc$get$prevRotationYaw(this)) * 0.2F);
             float drag = 0.99F;
-            if (isInWater()) drag = 0.8F;
+            if (isInWater()) {
+                org.kylebeep.legacyconnector.v1_7_10.entity.ModWater1710.bubbles(this);
+                drag = 0.8F;
+            }
+            if (isWet()) extinguish();
             mcc$set$motionX(this, mcc$get$motionX(this) * (drag));
             mcc$set$motionY(this, mcc$get$motionY(this) * (drag));
             mcc$set$motionZ(this, mcc$get$motionZ(this) * (drag));

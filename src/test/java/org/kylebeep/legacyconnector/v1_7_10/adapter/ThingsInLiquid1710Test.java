@@ -123,6 +123,35 @@ class ThingsInLiquid1710Test {
         moves(0.08, -0.16, 0.24, ball);
     }
 
+    /** Tells every block the entity's box touches, in the game's order. */
+    private static Vec3 touching(BlocksLevel level, Entity entity, double x, double y) {
+        entity.setPos(x, y, 5.5);
+        entity.xo = x;
+        entity.yo = y;
+        entity.zo = 5.5;
+        entity.tickCount = 25;
+        entity.setDeltaMovement(MOVES);
+        var box = entity.getBoundingBox().deflate(1.0E-7);
+        for (var at : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+            level.getBlockState(at).entityInside(level, at.immutable(), entity);
+        }
+        return entity.getDeltaMovement();
+    }
+
+    /** Only the cell of the position throws up, whichever cell of lava is met first. */
+    @Test
+    void lavaThrowsUpWhatLiesAcrossTwoCells() throws ReflectiveOperationException {
+        var state = ((net.minecraft.world.level.block.Block) lava.mcc$modern).defaultBlockState();
+        var both = BlocksLevel.of(Map.of(AT, state, AT.east(), state)).withWorldData().withDamage().withServer();
+        for (double x : new double[] {3.95, 4.05}) {
+            assertEquals(0.2, touching(both, new ItemEntity(EntityType.ITEM, both), x, 70.5).y, 1e-6, "item at " + x);
+            assertEquals(0.2, touching(both, new ExperienceOrb(EntityType.EXPERIENCE_ORB, both), x, 70.2).y * 0.98 - 0.03, 1e-6, "orb at " + x);
+        }
+        var west = BlocksLevel.of(Map.of(AT, state)).withWorldData().withDamage().withServer();
+        assertEquals(MOVES, touching(west, new ItemEntity(EntityType.ITEM, west), 4.05, 70.5), "its position is beside the lava");
+        assertEquals(MOVES, touching(west, new ItemEntity(EntityType.ITEM, west), 3.5, 70.95), "its middle is above the lava");
+    }
+
     @Test
     void lavaThrowsUpItemsAndOrbsAndPushesNothing() throws ReflectiveOperationException {
         var level = level(lava);

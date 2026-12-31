@@ -787,7 +787,9 @@ do not see it. `LegacyBlockCore.entityInside` gives entities in it the motion 1.
 whatever mod made it: drag 0.8 in water and 0.5 in lava, a fall of 0.02 per tick instead of the normal one, a lift of 0.04 while jumping,
 the block's own flow (`velocityToAddToEntity`, scaled 0.014 as `handleMaterialAcceleration` did), no fall damage, fire put out in water,
 fire and damage in lava. It runs once per entity per tick, skips flying players and water-material plants (those hold vanilla water already),
-and other liquid materials get no motion, as in 1.7.10. Swimming poses, the underwater fog and drowning are not emulated.
+and other liquid materials get no motion, as in 1.7.10. Of what is not alive, the game's arrows, thrown things and fireballs keep 0.8 of their motion in
+water, and items and experience orbs are thrown up by lava. A mod's own entity that is not alive looks for a mod's water itself at the start of its tick
+(`ModWater1710`, 1.7.10's `handleWaterMovement`), so `isInWater`, the splash, the fire and the drag of its own update are the old ones. Swimming poses, the underwater fog and drowning are not emulated.
 
 ## Waterlogging of legacy blocks
 
