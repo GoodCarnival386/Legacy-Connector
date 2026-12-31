@@ -128,12 +128,8 @@ final class CustomRenderTypeModels1122 {
                     List<RenderType> types = new ArrayList<>(4);
                     for (var layer : legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.values()) {
                         if (!legacy.canRenderInLayer(legacyState, layer)) continue;
-                        types.add(switch (layer) {
-                            case SOLID -> RenderType.solid();
-                            case CUTOUT_MIPPED -> RenderType.cutoutMipped();
-                            case CUTOUT -> RenderType.cutout();
-                            case TRANSLUCENT -> RenderType.translucent();
-                        });
+                        RenderType type = legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.CompiledChunk.mcc$type(layer);
+                        if (type != null) types.add(type);
                     }
                     if (!types.isEmpty()) return ChunkRenderTypeSet.of(types.toArray(new RenderType[0]));
                 }

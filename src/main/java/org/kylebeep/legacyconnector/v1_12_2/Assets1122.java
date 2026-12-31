@@ -3338,12 +3338,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             var layers = legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.values();
             for (var layer : layers) {
                 if (!block.canRenderInLayer(state, layer)) continue;
-                switch (layer) {
-                    case SOLID -> solid = true;
-                    case CUTOUT -> cutout = true;
-                    case CUTOUT_MIPPED -> mipped = true;
-                    case TRANSLUCENT -> translucent = true;
-                }
+                // compared, not a switch: a layer a mod adds later is outside the table a switch keeps, which ended the loop and made the block solid
+                solid |= layer == legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.SOLID;
+                cutout |= layer == legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.CUTOUT;
+                mipped |= layer == legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.CUTOUT_MIPPED;
+                translucent |= layer == legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.TRANSLUCENT;
             }
         } catch (RuntimeException | LinkageError e) {
             solid = true; // a layer check that needs a world: the solid default

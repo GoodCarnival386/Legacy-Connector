@@ -154,12 +154,8 @@ final class AskedPerMesh1122 {
             List<RenderType> types = new ArrayList<>(4);
             for (BlockRenderLayer layer : BlockRenderLayer.values()) {
                 if ((now & 1 << layer.ordinal()) == 0) continue;
-                types.add(switch (layer) {
-                    case SOLID -> RenderType.solid();
-                    case CUTOUT_MIPPED -> RenderType.cutoutMipped();
-                    case CUTOUT -> RenderType.cutout();
-                    case TRANSLUCENT -> RenderType.translucent();
-                });
+                RenderType type = legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.CompiledChunk.mcc$type(layer);
+                if (type != null) types.add(type);
             }
             return types.isEmpty() ? ChunkRenderTypeSet.none() : ChunkRenderTypeSet.of(types);
         }
