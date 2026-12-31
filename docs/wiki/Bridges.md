@@ -389,6 +389,10 @@ translated in place) meet through that modern object. One copy of a mod serves t
   fields through their `mcc$get$` accessor). A list whose generic type names a mod's own type and no game type (`List<ICorporeaSpark>`)
   passes as it is: the hook removes entries from the caller's live list. A check for an interface that one of the add-on's hybrid classes
   implements (`instanceof ICustomWrappedInventory` on a tile its world handed out as a view) sees through views, as checks for the class do.
+- **What a client is told about a 1.12.2 tile entity** is what 1.12.2 told it: a block update sends the tile's `getUpdatePacket` and nothing when that is null
+  (the default); a chunk being sent carries its `getUpdateTag`, by default id, position and `ForgeData`. A mod whose machine sends nothing itself shows its
+  contents only in its own window, as in the original. 1.8.9 had no update tag: the `getDescriptionPacket` of a 1.8.9 mod's tiles follows the chunk
+  (`v1_8_9/bridge/TileDescriptions189`).
 - **Tiles built on another version's tile.** A 1.12.2 tile entity whose superclass is a 1.7.10 mod's tile lives in the 1.7.10 world, where
   mods find inventories by `instanceof IInventory`. If it answers 1.12.2's item handler capability, it also gets 1.7.10's `IInventory`
   over that capability (`CrossVersionCalls`, `v1_12_2/bridge/HybridInventory1122`), unless a class above it already is one. Incorporeal's red

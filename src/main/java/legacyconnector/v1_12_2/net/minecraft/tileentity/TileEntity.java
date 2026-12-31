@@ -211,8 +211,7 @@ public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraf
     }
 
     /**
-     * What a client gets with the chunk: id, place and what Forge keeps with the tile entity. A tile entity that shows more overrides this (up to batch L all it
-     * saves was sent, so a client knew what is in a machine).
+     * What a client gets with the chunk: id, place and what Forge keeps with the tile entity. A tile entity that shows more overrides this.
      */
     public NBTTagCompound getUpdateTag() {
         return writeInternal(new NBTTagCompound());
