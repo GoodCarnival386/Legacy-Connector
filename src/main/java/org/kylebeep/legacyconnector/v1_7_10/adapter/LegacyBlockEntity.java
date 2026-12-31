@@ -614,7 +614,7 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
                 data = data.copy();
                 data.putString("id", tag.getString("mcc$tileId"));
             }
-            te = TileEntityBridge.createAndLoad(new NBTTagCompound(data));
+            te = TileEntityBridge.createFrom(new NBTTagCompound(data));
             if (te != null) replaceLegacy(te);
             else te = legacy();
             if (te == null) return;

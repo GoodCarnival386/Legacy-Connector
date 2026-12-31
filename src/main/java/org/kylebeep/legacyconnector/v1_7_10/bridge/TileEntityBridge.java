@@ -185,7 +185,14 @@ public final class TileEntityBridge {
         }
     }
 
+    /** {@code TileEntity.createAndLoadEntity}. */
     public static TileEntity createAndLoad(NBTTagCompound tag) {
+        // coremod place at its head
+        return createFrom(CoremodSitesEdits.TILE_LOADING.listed() || CoremodSitesEdits.TILE_LOADING_TAG.listed() ? CoremodSitesEdits.tileLoading(tag) : tag);
+    }
+
+    /** The same where 1.7.10 did not go through that method. */
+    public static TileEntity createFrom(NBTTagCompound tag) {
         TileEntity te = create(tag.getString("id"));
         if (te == null) return null;
         try {

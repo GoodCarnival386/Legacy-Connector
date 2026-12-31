@@ -150,6 +150,20 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    - `GuiInventory.drawEntityOnScreen`, right after the scale: a hook's model lift (Fisk's Superheroes answers `yOffset - 1.62`; only the local client
      player had yOffset 1.62 in 1.7.10, and its legacy view keeps it) -> `INVENTORY_ENTITY_LIFT`, added to the post-scale model translation of
      `renderEntityInInventoryFollowsAngle` (`InventoryScreenEntityHookMixin`). Client scenario `fisk1710-inventory-lift`.
+   - Code a coremod put at the start of a method or before its returns, in a method only legacy mods call (`NBTTagCompound.hasNoTags`,
+     `TileEntityBanner.getPatterns`): no place is written for it. The loader copies it into the shim's method (`CoremodMethodEnds`, a generated mixin
+     `<Class>Ends` in the coremod's jar, for 1.7.10 and 1.12.2). It asks `CoremodShimPlaces` first and does nothing when a place of the modern game, or the modern
+     game itself, has the hook. A method no coremod changes has no extra code. Left to the places: changes inside a method, code that writes a parameter,
+     has a switch or a lambda, throws, or reads the method's own variables; the loader's debug log names them. Where the modern game does the work of such a
+     method there are places too (`CoremodEnds1122`: `FunctionManager.update`, `KeyBinding.isKeyDown`, `Biome.canRain`; the ends of the profiler's section
+     switch and the start of `EnchantmentHelper.getEnchantmentLevel`), with mixins applied only for such a hook. Of Forge's own classes only the ones
+     in `CoremodHookScan.FORGE_CLASSES` are shown to the coremods, under the names their jar has for Minecraft's, as Minecraft's own are: `TerrainGen` (code
+     at the start and the returns runs in the shim's method, and a sapling of the game asks `saplingGrowTree` when a coremod hooks it or a mod listens to its event)
+     and the loading screen's colours.
+   - What a transformer noted in static fields while it patched Minecraft (`coremod-state-<mc>.txt`, `CoremodStatics`): the original had one copy of a
+     coremod's classes, here the game loads a second one, which gets the changed fields once the coremod plugins are set up (`CoremodStaticState`). Values:
+     primitives, strings, enum constants, arrays, atomics and the JDK's collections of these; a class that changed a field of another kind keeps its own. What it
+     notes about other mods' classes is not carried.
    - Places that 1.21's chunk meshing threads reach (`SKY_LIGHT`, `SIDE_RENDERED`; 1.7.10 meshed on the client thread) run their hooks one call at
      a time, and a hook that fails off the client thread makes the place answer its own value there for 10 s (`CoremodSites.Client.meshing`; logged
      at most once a minute). Client scenario `fisk1710-meshing-guard`.
@@ -185,6 +199,24 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.
+   - 1.7.10 starts and ends of whole methods (`CoremodSitesEdits`): `ItemStack.loadItemStackFromNBT` and `TileEntity.createAndLoadEntity` (`STACK_LOADING`,
+     `TILE_LOADING`: told, or answering the tag to read), a player's own saved data (`PLAYER_WRITE`, `PLAYER_READ`), `EntityPlayer.damageEntity`
+     (`PLAYER_HURT_*`, before `LivingHurtEvent`), `Explosion.doExplosionA` (`EXPLOSION`), the anvil's result (`ANVIL`), the enchanting table's levels
+     (`ENCHANTING`), `CraftingManager.findMatchingRecipe` (`CRAFTING`), leaves, trapdoors, slab bounds, lava beside water, the temperature of a biome at a
+     place, `EntityTracker.addEntityToTracker`, `MobSpawnerBaseLogic.isActivated`; on the client `Tessellator.draw`, `RenderGlobal.renderEntities`,
+     `EntityPlayerSP.onLivingUpdate`. The mixins behind them apply only when a coremod hooks the method (`LegacyMixinPlugin.ONLY_WITH_HOOK`); the shim's own
+     methods, which mods call and extend, ask the same places. The game draws its entities and its own geometry whatever a hook of the two drawing methods
+     answers, and slab models keep their shape: only the outline and the collision box follow the bounds.
+   - The head of `EffectRenderer.addEffect` / `ParticleManager.addEffect` (`PARTICLE`, `PARTICLE_1122`) is asked for a mod's own particles by the shim and for the
+     game's by `ParticleEngine.add` (`ParticleAddedHookMixin`, only with such a hook). A hook that takes the particle gets a view of the base class (`EntityFX`,
+     `Particle`) with place, motion, colour, size and age, and what it changes is given to the game's particle (`GameParticles`); the old class of the kind
+     (`EntityDiggingFX`, ...) is not told apart. A hook in `FoodStats.addStats` gets the object the method was called on.
+   - 1.7.10 classes of FML's own (`CoremodHookScan.FORGE_CLASSES`): `FMLClientHandler.getGuiFactoryFor` (`GUI_FACTORY`: the config screen of a mod in
+     NeoForge's list) and `GuiModList.initGui` (`MOD_LIST`: buttons a hook adds appear on NeoForge's list).
+   - A static field of the mod's that a transformer reads in place of a constant is listed under `const:<value>` with the field's type in the descriptor
+     column; the place reads it each time (`MinecraftServer.run`'s 50 ms: `TICK_MILLIS`).
+   - A place's key that starts with `^` is matched by a hook's real key only, never by its earlier one: the start of a method, whose first load is also the
+     earlier key of hooks further down (`CoremodHookIndex.heads`).
    - 1.6.4, 1.5.2, 1.4.7: the lists are rewritten to 1.7.10 names by `PreSeventeenKeys` (flat `net.minecraft.src` names and the forward class renames;
      methods MCP renumbered for 1.7, most of `Block` and `Item`, are joined to their 1.7.10 SRG id by class, MCP name and descriptor in
      `PreSeventeenMethods`) and replayed by the `CoremodSites` places: OpenBlocks' in-bed check, Xcraft's harvest bracket
@@ -203,6 +235,7 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    instead of a missing-member stub. A coremod jar without `@Mod` gets these mixins too when it is listed by its plugin's mod container
    ([Architecture](Architecture.md), `CoreModContainers`): a game library has no `neoforge.mods.toml` to register them in. Not applied: static members, added constructors, and methods another jar's transformer adds without an interface
    (`tools/dev/agent-tasks/coremod-structural-additions.md` has the table).
+   An annotation a jar's own transformer puts on the class (kept at run time) goes on the same mixin, and Mixin copies it to the shim class.
    **Constructor insertions** (`CoremodConstructorTails`): code a transformer inserted right after the super constructor call and right before the
    one return of a constructor of a class the shim has runs in the same mixin, the head part first. When the shim class has a constructor with the same
    parameters (`DamageSource(String)`, `PotionEffect(int, int, int, boolean)`, most classes, 1.7.10 and 1.12.2 alike), the code runs at the end of that

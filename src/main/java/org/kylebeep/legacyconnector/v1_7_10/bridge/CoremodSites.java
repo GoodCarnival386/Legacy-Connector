@@ -534,12 +534,11 @@ public final class CoremodSites {
 
         /**
          * EntityPlayerSP.onLivingUpdate, right after the keyboard was read (MovementInput.updatePlayerMoveState), before the slowdown of an item in use.
-         * Values: player, its movement input. The second key is the one hook lists written before the loader found the real anchor carry.
+         * Values: player, its movement input.
          */
         public static final Site MOVEMENT_INPUT = site("movement input",
                 new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP.class, legacyconnector.v1_7_10.net.minecraft.util.MovementInput.class},
-                "net/minecraft/client/entity/EntityPlayerSP.func_70636_d()V#after:invokevirtual net/minecraft/util/MovementInput.func_78898_a()V",
-                "net/minecraft/client/entity/EntityPlayerSP.func_70636_d()V#after:aload 0");
+                "net/minecraft/client/entity/EntityPlayerSP.func_70636_d()V#after:invokevirtual net/minecraft/util/MovementInput.func_78898_a()V");
         /** Minecraft.rightClickMouse, first thing: true drops the click. */
         public static final Site USE_CLICK = site("right click", new Class<?>[0], "net/minecraft/client/Minecraft.func_147121_ag()V#head-cancel");
         /** Minecraft.startGame, last thing. */
@@ -1698,6 +1697,7 @@ public final class CoremodSites {
             return new int[] {cancelAsked, cancelAnswered};
         }
         private Class<?> result;
+        private boolean besideShim;
         private boolean plain;
         private boolean ofModel;
         private String constant;
@@ -1713,6 +1713,12 @@ public final class CoremodSites {
         /** Only hooks returning this type answer here (a place can be listed by hooks of other shapes, which stand for other changes). */
         public Site returns(Class<?> type) {
             this.result = type;
+            return this;
+        }
+
+        /** A place where the modern game does what the legacy method did without the shim's method being called: that one runs the hook as well when it is ({@link #taken}). */
+        public Site besideShim() {
+            this.besideShim = true;
             return this;
         }
 
@@ -1787,6 +1793,35 @@ public final class CoremodSites {
                 String how = b.op.substring(ANSWERS.length());
                 if (how.equals("itself")) return said;
                 if (how.startsWith(said + ":")) return how.endsWith(":1");
+            }
+            return null;
+        }
+
+        /**
+         * For a head hook that answers true or false in a method that returns a number: the number the method returned because of the hook (the constant the
+         * transformer returns on it, or the hook's own), or null when the method went on. The first hook that ends the method is the last one asked.
+         */
+        public Number constant(Object... values) {
+            for (Bound b : bound()) {
+                if (b.apart()) continue;
+                Object[] answered = attempt(b, values);
+                if (answered == null || !b.op.startsWith(ANSWERS)) continue;
+                String how = b.op.substring(ANSWERS.length());
+                if (how.equals("itself")) {
+                    if (answered[0] instanceof Number own) return own;
+                    continue;
+                }
+                if (answered[0] instanceof Boolean said && how.startsWith(said + ":")) return Double.valueOf(how.substring(how.indexOf(':') + 1));
+            }
+            return null;
+        }
+
+        /** The first answer that is something, as the only element of an array, or null when every hook left the matter alone. */
+        public Object[] first(Object... values) {
+            for (Bound b : bound()) {
+                if (b.apart()) continue;
+                Object[] answered = attempt(b, values);
+                if (answered != null && answered[0] != null) return answered;
             }
             return null;
         }
@@ -2054,6 +2089,16 @@ public final class CoremodSites {
         return java.util.Collections.unmodifiableSet(LISTED.keySet());
     }
 
+    /** Whether the loader listed a hook anywhere in this method ({@code owner.name(}); a look through the whole list: for a constant or a registration. */
+    public static boolean lists(String method) {
+        return lists(LISTED.keySet(), method);
+    }
+
+    static boolean lists(java.util.Set<String> keys, String method) {
+        for (String key : keys) if (key.startsWith(method) || key.startsWith(SWAPPED) && key.startsWith(method, SWAPPED.length())) return true;
+        return false;
+    }
+
     /** Whether the loader listed any hook at all (cheap; false in a pack without coremods that patch Minecraft). */
     public static boolean any() {
         return !LISTED.isEmpty();
@@ -2065,6 +2110,7 @@ public final class CoremodSites {
         reportOnStart(gameBus);
         CoremodSitesWorld.register(gameBus);
         CoremodSitesMobs.register(gameBus);
+        CoremodSitesEdits.register(gameBus);
         if (ENTITY_REMOVED.listed()) {
             gameBus.addListener((net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent e) -> {
                 net.minecraft.world.entity.Entity entity = e.getEntity();
@@ -2093,9 +2139,8 @@ public final class CoremodSites {
         if (PLAYER_DAMAGE.listed()) {
             gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
                 if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player player) || !PLAYER_DAMAGE.active()) return;
-                float amount = e.getAmount();
-                float changed = ((Number) PLAYER_DAMAGE.modify(2, EntityBridge.wrap(player), EventBridge1710.legacySource(e.getSource()), amount)).floatValue();
-                if (changed != amount) e.setAmount(changed);
+                CoremodSitesEdits.damaged(e, player, (victim, source, amount) ->
+                        ((Number) PLAYER_DAMAGE.modify(2, EntityBridge.wrap(victim), EventBridge1710.legacySource(source), amount)).floatValue());
             });
         }
         if (PLAYER_DAMAGE_LEFT.listed()) {
@@ -2161,10 +2206,8 @@ public final class CoremodSites {
         gameBus.addListener((net.neoforged.neoforge.event.server.ServerStartingEvent e) -> report());
     }
 
-    /** One line: how many of the listed hooks have a place here. */
-    private static void report() {
-        if (!ready()) return;
-        CoremodSitesMobs.damageCurves();
+    /** Makes every place there is (their classes make them when they are first used). */
+    private static void makeAll() {
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             Client.RENDER_PRE.listed();
             CoremodSitesClient.touch();
@@ -2173,6 +2216,7 @@ public final class CoremodSites {
             CoremodSitesShader.touch();
             CoremodSitesSprite.touch();
             CoremodSitesHeads.Client.touch();
+            CoremodSitesEdits.Client.touch();
             org.kylebeep.legacyconnector.v1_12_2.client.CoremodLightmap1122.touch(); // the lightmap places, shared with 1.12.2
         } // registers the client places too (their classes initialise on first use)
         CoremodSitesWorld.touch(); // the second part of the catalog
@@ -2180,6 +2224,7 @@ public final class CoremodSites {
         CoremodSitesGen.touch(); // generation and block updates
         CoremodSitesPlants.touch(); // the random tick of the vanilla plants
         CoremodSitesFood.touch(); // hunger, eating, the peaceful heal
+        CoremodSitesEdits.touch(); // saved data, a player's damage, explosions, anvil, enchanting, crafting, leaves, trapdoors, slabs, fluids, temperature
         CoremodSitesHeads.touch(); // the heads of short methods, for both versions
         CoremodSitesCollision.touch(); // block ray trace, extra collision boxes, placement and block change vetoes
         CoremodSitesServer.touch(); // biome mutation, zombie data, server loop, crafting table
@@ -2188,6 +2233,43 @@ public final class CoremodSites {
         // every place exists now: a place that resolved its hooks earlier may hold one by its earlier key that a place made since asks for by its
         // real key; it resolves again so the hook runs at one place only
         for (Site s : SITES) if (!s.viaFallback.isEmpty()) s.hooks = null;
+    }
+
+    private static final java.util.concurrent.locks.ReentrantLock MAKING = new java.util.concurrent.locks.ReentrantLock();
+    private static volatile boolean allMade;
+
+    /**
+     * Whether a place, or the modern game itself, has this hook, so that the shim's method must not call it too; null while that is not known (the mods are
+     * not constructed yet, or the places are being made: another thread must not wait for them, it may hold a class they need).
+     */
+    static Boolean taken(String site, String owner, String name, String desc) {
+        if (!ready()) return null;
+        if (!allMade) {
+            if (MAKING.isHeldByCurrentThread() || !MAKING.tryLock()) return null;
+            try {
+                if (!allMade) makeAll();
+                allMade = true;
+            } finally {
+                MAKING.unlock();
+            }
+        }
+        if (CoremodSitesWorld.handledNatively(site)) return true;
+        String method = owner.replace('/', '.') + "." + name + desc;
+        for (Site s : List.copyOf(SITES)) {
+            if (s.besideShim) continue;
+            boolean here = false;
+            for (Listed l : s.listed) here |= l.site.equals(site) && l.owner.equals(owner) && l.name.equals(name) && l.desc.equals(desc);
+            if (!here || !s.active()) continue;
+            for (Bound b : s.bound()) if (b.name.equals(method)) return true;
+        }
+        return false;
+    }
+
+    /** One line: how many of the listed hooks have a place here. */
+    private static void report() {
+        if (!ready()) return;
+        CoremodSitesMobs.damageCurves();
+        makeAll();
         Map<String, Boolean> replayed = new HashMap<>();
         int sites = 0;
         for (Site s : SITES) {
@@ -2202,7 +2284,7 @@ public final class CoremodSites {
         for (List<Listed> list : LISTED.values()) {
             for (Listed l : list) {
                 if (!INDEX.applies(l, CoreModPlugins::listsMixin)) continue; // its coremod leaves that mixin out
-                String name = l.owner.replace('/', '.') + "." + l.name + l.desc;
+                String name = l.owner.replace('/', '.') + "." + l.name + (l.desc.startsWith("(") ? "" : " ") + l.desc;
                 if (seen.put(l.site + name, true) != null) continue;
                 total++;
                 if (replayed.containsKey(name)) continue;
@@ -2211,6 +2293,7 @@ public final class CoremodSites {
                     total--;
                     continue;
                 }
+                if (CoremodShimPlaces.has(l.site, l.owner, l.name, l.desc)) continue; // runs in the shim's method
                 if (CoremodSitesWorld.handledNatively(l.site)) handled.merge(l.site, 1, Integer::sum);
                 else missing.merge(l.site, 1, Integer::sum);
             }
@@ -2256,6 +2339,7 @@ public final class CoremodSites {
                 LOG.debug("Coremod hook {}.{}: the class is not loaded (its mod is not in this pack any more)", className, l.name);
                 return null;
             }
+            if (!l.desc.startsWith("(")) return field(l, owner, result);
             // an instance hook: the method is called on what the coremod's static getter answers (asked at every call: a singleton made late)
             boolean instance = l.op.startsWith(INSTANCE);
             String[] params = parameters(l.desc);
@@ -2343,6 +2427,26 @@ public final class CoremodSites {
             LOG.warn("Coremod hook {}.{} is not available: {}", className, l.name, e.toString());
             return null;
         }
+    }
+
+    /** A static field the transformer reads where the game had a constant: a hook that takes nothing and answers what the field holds now. */
+    private static Bound field(Listed l, Class<?> owner, Class<?> result) {
+        for (Class<?> c = owner; c != null; c = c.getSuperclass()) {
+            try {
+                var f = c.getDeclaredField(l.name);
+                if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !f.getType().descriptorString().equals(l.desc) && f.getType().isPrimitive()) continue;
+                if (result != null && f.getType() != result) return null;
+                f.setAccessible(true);
+                MethodHandle handle = MethodHandles.lookup().unreflectGetter(f).asType(MethodType.methodType(Object.class)).asSpreader(Object[].class, 0);
+                return new Bound(owner.getName() + "." + l.name + " " + l.desc, handle, new int[0], new Class<?>[0], new Object[0], false, owner.getClassLoader(), null, l.op);
+            } catch (NoSuchFieldException e) {
+                // a superclass may have it
+            } catch (IllegalAccessException e) {
+                break;
+            }
+        }
+        LOG.warn("Coremod hook {}.{} (a field) was not found in the translated mod", owner.getName(), l.name);
+        return null;
     }
 
     /** The constants of {@link Listed#pushed} as values of the last parameters' types. */
