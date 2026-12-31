@@ -194,6 +194,7 @@ public final class OriginalForgeItemsRun {
         line("round trips", OriginalForgeItemsRun::roundTrips);
         line("changed by a mod", OriginalForgeItemsRun::changed);
         line("not 1.12.2's", OriginalForgeItemsRun::whose);
+        line("name taken out of 1.7.10's tag", OriginalForgeItemsRun::unnamed);
         System.exit(0);
     }
 
@@ -648,10 +649,7 @@ public final class OriginalForgeItemsRun {
         return out;
     }
 
-    /**
-     * Whatever version's mod wrote a stack of 64 with a tag and a component of today, whoever reads it gets the same stack. 1.7.10's form has no place for the
-     * component: number and tag are what counts there.
-     */
+    /** Whatever version's mod wrote a stack of 64 with a tag and a component of today, whoever reads it gets the same stack. */
     private static String roundTrips() {
         List<String> wrong = new java.util.ArrayList<>();
         int cells = 0;
@@ -660,9 +658,7 @@ public final class OriginalForgeItemsRun {
             String got;
             try {
                 ItemStack read = r.getValue().read(w.getValue().copy());
-                ItemStack all = full();
-                if (w.getKey().equals("1.7.10")) all.remove(net.minecraft.core.component.DataComponents.FIRE_RESISTANT);
-                if (ItemStack.matches(all, read)) continue;
+                if (ItemStack.matches(full(), read)) continue;
                 got = number(read) + " " + read.getComponentsPatch();
             } catch (Exception | LinkageError e) {
                 got = e.toString();
@@ -675,7 +671,7 @@ public final class OriginalForgeItemsRun {
     /** What a mod changed in the old keys of an entry it wrote counts, and the component beside them stays. */
     private static String changed() {
         List<String> wrong = new java.util.ArrayList<>();
-        for (String w : new String[] {"1.20.1 save", "1.20.1 codec with components"}) for (var r : readersOfAll().entrySet()) {
+        for (String w : new String[] {"1.7.10", "1.20.1 save", "1.20.1 codec with components"}) for (var r : readersOfAll().entrySet()) {
             CompoundTag entry = writers().get(w).copy();
             if (entry.contains("Count", Tag.TAG_BYTE)) entry.putByte("Count", (byte) 5);
             else entry.putInt("Count", 5);
@@ -705,6 +701,22 @@ public final class OriginalForgeItemsRun {
         for (String key : List.copyOf(number.getAllKeys())) if (key.startsWith("mcc:")) number.remove(key);
         return "today's " + whose(today, "1.20.1") + " " + number(ItemStack.parseOptional(provider, today)) + ", 1.20.1's " + whose(forge, "1.20.1") + " " + number(ItemStackNbt.of(forge))
                 + ", 1.7.10's " + whose(old, "1.7.10") + " " + number(OldStackTags.foreign(old, "")) + ", the original's " + whose(number, "1.7.10") + " " + (number.contains("id", Tag.TAG_SHORT) ? "SHORT" : "?");
+    }
+
+    /** A mod of 1.7.10 takes the name out of an entry it saved: it stays out, and the component beside the entry stays in. */
+    private static String unnamed() {
+        ItemStack stack = full();
+        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Named"));
+        CompoundTag entry = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack).writeToNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound()).mcc$modern();
+        CompoundTag bare = entry.copy();
+        bare.getCompound("tag").remove("display");
+        StringBuilder found = new StringBuilder("in the tag " + entry.getCompound("tag").contains("display"));
+        for (CompoundTag e : List.of(entry, bare)) {
+            ItemStack read = OldStackTags.foreign(e, "");
+            found.append(", read ").append(number(read)).append(' ').append(read.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)).append(' ')
+                    .append(read.has(net.minecraft.core.component.DataComponents.FIRE_RESISTANT));
+        }
+        return found.toString();
     }
 
     private static String whose(CompoundTag entry, String own) {
