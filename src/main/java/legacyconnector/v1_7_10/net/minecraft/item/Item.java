@@ -85,7 +85,7 @@ public class Item {
 
     // ------------------------------------------------------------------ static lookups
 
-    /** The block face the player is looking at (reach 4.5 survival / 5 creative), or null. */
+    /** The block face the player is looking at (as far as {@link #mcc$reach}), or null. */
     protected legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition getMovingObjectPositionFromPlayer(
             legacyconnector.v1_7_10.net.minecraft.world.World world, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, boolean liquids) {
         var hooked = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.itemRayTrace(world, player, liquids);

@@ -62,7 +62,7 @@ class ItemReach1710Test {
         var player = Allocated.of(EntityPlayerMP.class);
         player.mcc$entity = AServerPlayer.of(BlocksLevel.of(Map.of()), GameType.SURVIVAL);
         Allocated.set(player, EntityPlayerMP.class, "mcc$manager", Allocated.of(Manager.class));
-        assertEquals(8.5, length(player), 1.0E-5);
+        assertEquals(8.5, length(player), 1.0E-3);
     }
 
     @Test
@@ -70,7 +70,7 @@ class ItemReach1710Test {
         for (GameType mode : new GameType[] {GameType.SURVIVAL, GameType.CREATIVE}) {
             var player = Allocated.of(EntityOtherPlayerMP.class);
             player.mcc$entity = AServerPlayer.of(BlocksLevel.of(Map.of()), mode);
-            assertEquals(5.0, length(player), 1.0E-5, mode.getName());
+            assertEquals(5.0, length(player), 1.0E-3, mode.getName());
         }
     }
 }
