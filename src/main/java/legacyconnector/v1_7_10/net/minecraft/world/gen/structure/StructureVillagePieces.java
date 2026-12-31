@@ -18,6 +18,7 @@ public class StructureVillagePieces {
         MapGenStructureIO.registerStructureComponent(House1.class, "ViBH");
         MapGenStructureIO.registerStructureComponent(Field1.class, "ViDF");
         MapGenStructureIO.registerStructureComponent(Field2.class, "ViF");
+        MapGenStructureIO.registerStructureComponent(Torch.class, "ViL");
         MapGenStructureIO.registerStructureComponent(Hall.class, "ViPH");
         MapGenStructureIO.registerStructureComponent(House4Garden.class, "ViSH");
         MapGenStructureIO.registerStructureComponent(WoodHut.class, "ViSmH");
