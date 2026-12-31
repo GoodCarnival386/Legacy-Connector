@@ -277,6 +277,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return REGION.get() == null;
     }
 
+    /** The region this thread's access to the level's world goes to now, or null. */
+    public static LevelAccessor mcc$regionIn(Level full) {
+        var region = REGION.get();
+        return full != null && region != null && !(region instanceof Level) && region.getLevel() == full ? region : null;
+    }
+
     /** Whether this thread's access to the level's world goes to that region now ({@link #mcc$enterRegion}). */
     public static boolean mcc$inRegion(LevelAccessor region) {
         return region != null && REGIONS.get() != 0 && REGION.get() == region;
@@ -1914,10 +1920,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // a chunk being generated has no light yet and canSeeSky reads the sky light: the heightmap answers, as 1.12's did (#326)
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion) {
             // past the region the terrain is read as it will be, as for blocks; a chunk nobody has sees no sky (1.12.2's EmptyChunk)
-            if (outsideRegion(p) && !shifted()) return p.getY() >= surface(p.getX(), p.getZ(), Heightmap.Types.MOTION_BLOCKING);
-            var land = mcc$land(p);
-            if (land != acc()) return land != null && land.canSeeSky(p);
-            return p.getY() >= acc().getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ());
+            // (the map by light, as in Chunk.canSeeSky: glass, fences and torches hide no sky, cobwebs do)
+            if (!outsideRegion(p) || shifted()) {
+                var land = mcc$land(p);
+                if (land != acc()) return land != null && land.canSeeSky(p);
+            }
+            return p.getY() >= getHeight(p.getX(), p.getZ());
         }
         return !unloaded(p) && acc().canSeeSky(p);
     }
@@ -2283,7 +2291,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** The light in a chunk being generated, all of it or one kind; what no chunk was answered (EmptyChunk) where none can be read. */
     private int mcc$unlit(net.minecraft.core.BlockPos p, EnumSkyBlock kind) {
         if (kind != null && kind != EnumSkyBlock.SKY) return acc().getBrightness(kind.mcc$modern(), p);
-        if (outsideRegion(p) && !shifted()) return p.getY() >= surface(p.getX(), p.getZ(), Heightmap.Types.MOTION_BLOCKING) ? 15 : 0;
+        if (outsideRegion(p) && !shifted()) return p.getY() >= getHeight(p.getX(), p.getZ()) ? 15 : 0; // (as canSeeSky)
         var land = mcc$land(p);
         if (land == null) return kind == null ? 0 : kind.defaultLightValue;
         if (land != acc()) return kind == null ? land.getRawBrightness(p, 0) : land.getBrightness(kind.mcc$modern(), p);

@@ -69,7 +69,11 @@ public final class BlockBridge1122 {
      * collision box alone, the whole bounding box unless its class answered another one. Hosts ask a class that does.
      */
     static void solidity(BlockBehaviour.Properties p, Block block, Material m) {
-        if (m == null || m.blocksMovement()) return;
+        if (m == null) return;
+        if (m.blocksMovement()) {
+            p.forceSolidOn(); // the modern game goes by the size of the collision box: a thin or moving block was no ground, and water washed it away
+            return;
+        }
         p.forceSolidOff();
         Class<?> state = legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class;
         Class<?> pos = legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class;
