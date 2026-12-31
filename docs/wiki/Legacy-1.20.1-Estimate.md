@@ -1335,6 +1335,11 @@ layer's deferred register, so one failing entry ended that registrar's `Register
   (`HumanoidArmorResourceLegacy1201Mixin`, an `E` row in `mixin-targets.tsv`), so a mod's injection into it lands. The layer asks it for each piece it draws
   (type null, "overlay" for the untinted second texture); without a mod it answers with the texture the game chose, and for any other stack by Forge's rule
   (`ArmorTexture1201`). Before, such an injection was dropped and the worn piece looked for a texture named after its material.
+- **A mod's own copy of a put-back method** (Hexerei brings `getArmorResource` and `renderModel` in its mixin of the armor layer) takes the put-back's place
+  when Mixin merges it, and then answered for the armour of modern mods too. A plain or `@Unique` copy that the jar itself calls gets a name of its own
+  (`MixinAddedMembers1201`), its calls follow; `@Overwrite`, injections and a copy that nothing in the jar calls still reach the put-back. An `E` row says
+  `override` where Forge declared the method in an interface or a class above (`getCapability`, `onSheared`): such an answer keeps its name.
+- **`ArmorMaterial.getName()` of a modern material** has its namespace (`mod:name`, the first layer's id), as 1.20.1's texture path needed it.
 - **Capabilities of an entity that is still being made.** Forge 1.16.5 to 1.20.1 gathered them last in `Entity`'s constructor. The layer attaches them at the
   first question, so a mob that asked for its own in `defineSynchedData` got an answer too early and used fields its class had not set yet ("Mob.armorItems is
   null"); it could not be made at all. Until that constructor has ended, `getCapability` answers empty and nothing is attached (`Caps1201`, `EntityForgeCapsMixin`).

@@ -54,6 +54,24 @@ class ArmorTexture1201Test {
         assertSame(GAME, ask(own, "overlay"), "null is no answer");
     }
 
+    /** A mod that builds the path of every piece from the material's name, as Forge did, finds a modern mod's texture. */
+    @Test
+    void aModernMaterialsNameLeadsToItsTexture() {
+        var iron = net.minecraft.world.item.ArmorMaterials.IRON.value();
+        for (String id : new String[] {"modern:robe", "minecraft:robe"}) {
+            var layer = new net.minecraft.world.item.ArmorMaterial.Layer(ResourceLocation.parse(id));
+            var material = new net.minecraft.world.item.ArmorMaterial(iron.defense(), 1, iron.equipSound(), iron.repairIngredient(), java.util.List.of(layer), 0, 0);
+            String name = ArmorCompat.material(net.minecraft.core.Holder.direct(material)).getName(), domain = "minecraft";
+            int colon = name.indexOf(':');
+            if (colon >= 0) {
+                domain = name.substring(0, colon);
+                name = name.substring(colon + 1);
+            }
+            assertEquals(layer.texture(false).toString(), domain + ":textures/models/armor/" + name + "_layer_1.png");
+        }
+        assertEquals("iron", ArmorCompat.material(net.minecraft.world.item.ArmorMaterials.IRON).getName());
+    }
+
     /** A mod asks the layer by itself, in the middle of a piece or at any time: Forge's rule for that stack, not the piece being drawn. */
     @Test
     void anotherStackIsAnsweredByForgesRule() {

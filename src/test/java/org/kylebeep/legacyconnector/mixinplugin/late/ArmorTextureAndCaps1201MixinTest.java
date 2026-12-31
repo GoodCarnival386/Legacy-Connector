@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.mixinplugin.late;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,23 @@ class ArmorTextureAndCaps1201MixinTest {
         MethodNode drawn = n.methods.stream().filter(m -> m.name.equals("renderArmorPiece") && m.desc.endsWith("FFFFFF)V")).findFirst().orElseThrow();
         List<String> draw = PutBackHooks1165MixinTest.calls(drawn);
         assertTrue(at(draw, "legacyconnector$ownTexture") >= 0 && !draw.contains("getArmorTexture"), draw.toString());
+    }
+
+    private static List<String> putBackWith(Path dir, String modMixin) throws Exception {
+        ClassNode n = PutBackHooks1165MixinTest.applied(dir, List.of("HumanoidArmorLayerResource1201Mixin", "HumanoidArmorResourceLegacy1201Mixin"),
+                "net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer", OldArmor.class, modMixin);
+        return PutBackHooks1165MixinTest.method(n, "getArmorResource");
+    }
+
+    /**
+     * Why the loader renames a mod's own copy of a put-back method: Mixin lets the later one (999 after 100) take its place without a word. Under its new name
+     * the put-back stays the layer's; an overwrite the mod means still takes it.
+     */
+    @Test
+    void aCopyTakesThePlaceOfThePutBackUnlessItHasItsOwnName(@TempDir Path dir) throws Exception {
+        assertEquals(List.of("withDefaultNamespace"), putBackWith(Files.createDirectory(dir.resolve("a")), "OldModArmorCopyMixin"));
+        assertEquals(List.of("answer"), putBackWith(Files.createDirectory(dir.resolve("b")), "OldModArmorRenamedMixin"));
+        assertEquals(List.of("withDefaultNamespace"), putBackWith(Files.createDirectory(dir.resolve("c")), "OldModArmorOverwriteMixin"));
     }
 
     /** Forge gathered an entity's capabilities last in {@code Entity}'s constructor: after {@code defineSynchedData} and the constructing event. */
