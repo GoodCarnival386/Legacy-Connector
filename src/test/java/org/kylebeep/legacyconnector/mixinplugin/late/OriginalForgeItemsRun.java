@@ -31,6 +31,7 @@ import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
@@ -45,6 +46,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.core.OldForgeStacks;
 import org.kylebeep.legacyconnector.core.data.CompatComponents;
+import org.kylebeep.legacyconnector.util.OpenItemRegistry;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.HolderCompat;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.ItemStackNbt;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyComponents;
@@ -79,6 +81,48 @@ public final class OriginalForgeItemsRun {
         }
     }
 
+    /** An item whose {@code initCapabilities} gives a small inventory, as a translated mod's; Forge saved it under {@code Parent}. */
+    private static final class Holding extends Item implements Caps1201.InitCapabilities1201 {
+        Holding() {
+            super(new Item.Properties());
+        }
+
+        @Override
+        public ICapabilityProvider initCapabilities(ItemStack stack, CompoundTag nbt) {
+            return lastHeld = new Held();
+        }
+    }
+
+    private static Held lastHeld;
+
+    static final class Held implements ICapabilityProvider, INBTSerializable<CompoundTag> {
+        ItemStack stack = ItemStack.EMPTY;
+
+        @Override
+        public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+            return LazyOptional.empty();
+        }
+
+        @Override
+        public CompoundTag serializeNBT() {
+            ListTag items = new ListTag();
+            if (!stack.isEmpty()) {
+                CompoundTag entry = new CompoundTag();
+                entry.putInt("Slot", 0);
+                items.add(ItemStackNbt.save(stack, entry));
+            }
+            CompoundTag tag = new CompoundTag();
+            tag.put("Items", items);
+            tag.putInt("Size", 1);
+            return tag;
+        }
+
+        @Override
+        public void deserializeNBT(CompoundTag tag) {
+            stack = ItemStackNbt.of(tag.getList("Items", Tag.TAG_COMPOUND).getCompound(0));
+        }
+    }
+
     private interface Case {
         String run() throws Exception;
     }
@@ -99,6 +143,11 @@ public final class OriginalForgeItemsRun {
         GameForTests.boot();
         register("forge_caps", CompatComponents.FORGE_CAPS, DataComponentType.<CompoundTag>builder().persistent(CompoundTag.CODEC).build());
         register("fluid_content", LegacyComponents.FLUID_CONTENT, DataComponentType.<SimpleFluidContent>builder().persistent(SimpleFluidContent.CODEC).build());
+        OpenItemRegistry items = OpenItemRegistry.open();
+        for (String name : new String[] {"abyss_staff", "dark_wand"}) Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath("goety", name), new Holding());
+        for (String name : new String[] {"steaming_focus", "recall_focus"})
+            Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath("goety", name), new Item(new Item.Properties()));
+        items.restore();
         NeoForge.EVENT_BUS.start();
         NeoForge.EVENT_BUS.addListener((Class) AttachCapabilitiesEvent.class, (Consumer) (Consumer<AttachCapabilitiesEvent<?>>) event -> {
             if (event.getObject() instanceof ItemStack stack && stack.is(Items.STICK)) {
@@ -117,6 +166,11 @@ public final class OriginalForgeItemsRun {
             line("effects " + from, () -> effects(from));
             line("item modifier " + from, () -> itemModifier(from));
         }
+        line("real staff", OriginalForgeItemsRun::realStaff);
+        line("real wand", OriginalForgeItemsRun::realWand);
+        line("real mob", OriginalForgeItemsRun::realMob);
+        line("real effect", OriginalForgeItemsRun::realEffect);
+        line("tag of an earlier build", OriginalForgeItemsRun::earlierTag);
         line("chunk", OriginalForgeItemsRun::chunk);
         line("empty data", () -> "caps " + read(fixed(References.ITEM_STACK, "{id:\"minecraft:stick\",Count:1b,ForgeCaps:{}}", 3465)).has(CompatComponents.FORGE_CAPS.get()));
         line("nested in a mod's data", OriginalForgeItemsRun::nested);
@@ -180,6 +234,99 @@ public final class OriginalForgeItemsRun {
         last.value = 0;
         ItemStack emptied = read(write(changed));
         return answer + " emptied " + caps(emptied) + " " + emptied.has(CompatComponents.FORGE_CAPS.get());
+    }
+
+    // the next four were saved by Forge 1.20.1 itself: they are in structures mods ship (Goety Awaken, Goety Revelation)
+    private static final String STAFF = "{Slot:0,ForgeCaps:{Parent:{Size:1,Items:[{Slot:0,id:\"goety:steaming_focus\",Count:1b}]}},id:\"goety:abyss_staff\",Count:1b,"
+            + "tag:{\"Soul Cost\":4,cap:{Size:1,Items:[{Slot:0,id:\"goety:steaming_focus\",Count:1b}]},\"Soul Use\":4,\"goety-dirty\":0b,Cooldown:8,Duration:72000,"
+            + "\"Cast Time\":72000,Shots:0}}";
+    private static final String NAMED = "RepairCost:0,display:{Name:\"{\\\"text\\\":\\\"\u8ff7\u955c\u8f6e\u56de\\\"}\"}";
+    private static final String WAND = "{ForgeCaps:{Parent:{Size:1,Items:[{Slot:0,id:\"goety:recall_focus\",Count:1b,tag:{" + NAMED + "}}]}},id:\"goety:dark_wand\",Count:1b,"
+            + "tag:{RepairCost:0,\"Soul Cost\":1000,\"Soul Use\":1,\"goety-dirty\":1b,Cooldown:0,\"Cast Time\":10,Duration:10,Shots:0}}";
+    private static final String HEALTH = "{Base:20.0d,Modifiers:[{Operation:0,UUID:[I;-1618072756,979197198,-1618072756,979177119],Amount:14.0d,"
+            + "Name:\"Snareling Enhancement Health Bonus\"},{Operation:0,UUID:[I;0,0,0,0],Amount:266.0d,Name:\"\u6c38\u4e45\u751f\u547d\"}],Name:\"minecraft:generic.max_health\"}";
+    private static final String DAMAGE = "{Base:3.0d,Modifiers:[{Operation:0,UUID:[I;-876951851,2092977046,-1212533328,694677692],Amount:3.5d,"
+            + "Name:\"Blastling Enhancement Damage Bonus\"},{Operation:0,UUID:[I;-265047930,-1973533454,-2041214835,-687838948],Amount:3.0d,Name:\"effect.goety.buff 2\"}],"
+            + "Name:\"minecraft:generic.attack_damage\"}";
+
+    /** What the item of this stack holds after it was read. */
+    private static ItemStack held(ItemStack stack) {
+        Caps1201.attach(stack);
+        return lastHeld.stack;
+    }
+
+    private static String heldName(ItemStack stack) {
+        ItemStack held = held(stack);
+        return held.isEmpty() ? "-" : BuiltInRegistries.ITEM.getKey(held.getItem()).getPath();
+    }
+
+    private static String realStaff() throws Exception {
+        CompoundTag old = TagParser.parseTag(STAFF).getCompound("tag");
+        ItemStack stack = read(fixed(References.ITEM_STACK, STAFF, 3465));
+        String answer = "holds " + heldName(stack) + " tag " + old.equals(ItemStackNbt.getTag(stack).copy());
+        ItemStack again = read(write(stack));
+        answer += " again " + heldName(again) + " tag " + old.equals(ItemStackNbt.getTag(again).copy());
+        lastHeld.stack = ItemStack.EMPTY;
+        answer += " taken out " + heldName(again);
+        return answer + " again " + heldName(read(write(again)));
+    }
+
+    private static String realWand() throws Exception {
+        ItemStack stack = read(fixed(References.ITEM_STACK, WAND, 3465));
+        String answer = "holds " + heldName(stack) + " name " + held(stack).getHoverName().getString().equals("\u8ff7\u955c\u8f6e\u56de");
+        ItemStack again = read(write(stack));
+        return answer + " again " + heldName(again) + " name " + held(again).getHoverName().getString().equals("\u8ff7\u955c\u8f6e\u56de");
+    }
+
+    private static AttributeInstance ofMob(Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute, String saved) throws Exception {
+        CompoundTag now = fixed(References.ENTITY, "{id:\"minecraft:zombie\",Attributes:[" + saved + "]}", 3465);
+        AttributeInstance a = new AttributeInstance(attribute, x -> {});
+        a.load(now.getList("attributes", Tag.TAG_COMPOUND).getCompound(0));
+        return a;
+    }
+
+    private static String exact(AttributeInstance a) {
+        return a.getValue() + "/" + a.getModifiers().size();
+    }
+
+    private static String again(AttributeInstance a) {
+        AttributeInstance read = new AttributeInstance(a.getAttribute(), x -> {});
+        read.load(a.save());
+        return exact(a) + " again " + exact(read);
+    }
+
+    private static UUID uuid(int... ints) {
+        return net.minecraft.core.UUIDUtil.uuidFromIntArray(ints);
+    }
+
+    private static String amount(AttributeInstance a, UUID id) {
+        AttributeModifier found = HolderCompat.getModifier(a, id);
+        return found == null ? "none" : String.valueOf(found.amount());
+    }
+
+    private static String realMob() throws Exception {
+        AttributeInstance health = ofMob(Attributes.MAX_HEALTH, HEALTH);
+        UUID bonus = uuid(-1618072756, 979197198, -1618072756, 979177119);
+        String answer = exact(health) + " found " + amount(health, bonus) + " " + amount(health, uuid(0, 0, 0, 0)) + again(health).substring(exact(health).length());
+        HolderCompat.removeModifier(health, bonus);
+        return answer + " one removed " + again(health);
+    }
+
+    private static String realEffect() throws Exception {
+        AttributeInstance damage = ofMob(Attributes.ATTACK_DAMAGE, DAMAGE);
+        String answer = again(damage);
+        damage.removeModifier(HolderCompat.modifierId(uuid(-265047930, -1973533454, -2041214835, -687838948)));
+        return answer + " ended " + again(damage);
+    }
+
+    /** Written by an earlier build into a tag of an original world, which still has the old data; then one this build wrote and a mod changed. */
+    private static String earlierTag() throws Exception {
+        CompoundTag tag = TagParser.parseTag(STICK.replaceFirst("\\{", "{count:1,components:{\"legacyconnector:forge_caps\":{\"test:counter\":{value:9}}},"));
+        ItemStack stack = ItemStackNbt.of(tag);
+        String answer = "component " + caps(stack);
+        CompoundTag saved = ItemStackNbt.save(stack, new CompoundTag());
+        saved.getCompound("ForgeCaps").getCompound("test:counter").putInt("value", 4);
+        return answer + " changed by a mod " + caps(ItemStackNbt.of(saved));
     }
 
     private static String player(int from) throws Exception {
