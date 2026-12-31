@@ -153,7 +153,8 @@ public class TileEntityBanner extends TileEntity implements legacyconnector.v1_1
             net.minecraft.world.level.block.entity.BannerBlockEntity target = mcc$banner;
             var level = target.getLevel();
             var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-            net.minecraft.core.HolderLookup.Provider lookup = level != null ? level.registryAccess() : server != null ? server.registryAccess() : null;
+            var access = getWorld() == null ? null : getWorld().mcc$access(); // a chunk that is generated: the banner has no level yet
+            net.minecraft.core.HolderLookup.Provider lookup = level != null ? level.registryAccess() : access != null ? access.registryAccess() : server != null ? server.registryAccess() : null;
             if (lookup == null) return;
             var builder = new net.minecraft.world.level.block.entity.BannerPatternLayers.Builder();
             if (patterns != null && !patterns.isEmpty()) {

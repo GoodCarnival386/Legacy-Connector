@@ -55,7 +55,7 @@ public class VanillaInventoryTile extends TileEntity implements IInventory {
 
     @Override
     public void setInventorySlotContents(int slot, ItemStack stack) {
-        inv.setItem(slot, ItemStack.mcc$toModern(stack));
+        org.kylebeep.legacyconnector.core.BlockEntitiesInGeneration.slot(inv, slot, ItemStack.mcc$toModern(stack));
     }
 
     @Override

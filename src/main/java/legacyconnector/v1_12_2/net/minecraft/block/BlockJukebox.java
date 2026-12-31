@@ -175,8 +175,8 @@ public class BlockJukebox extends BlockContainer {
         /** The game's jukebox plays what is put into it. */
         public void setRecord(ItemStack recordStack) {
             if (mcc$jukebox != null) {
-                mcc$jukebox.setTheItem(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(recordStack));
-                mcc$jukebox.setChanged();
+                org.kylebeep.legacyconnector.core.BlockEntitiesInGeneration.disc(mcc$jukebox, org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(recordStack),
+                        world == null ? null : world.mcc$access());
                 return;
             }
             this.record = recordStack;

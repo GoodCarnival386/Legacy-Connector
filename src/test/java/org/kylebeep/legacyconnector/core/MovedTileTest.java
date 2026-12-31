@@ -3,7 +3,9 @@ package org.kylebeep.legacyconnector.core;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Map;
@@ -17,16 +19,19 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.AbstractBannerBlock;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.GenRegionForTests;
 
 /**
  * A mod takes a tile entity of one of the game's own blocks, or one it made, and sets it on another block of that kind. In the old games the chunk kept
@@ -43,7 +48,7 @@ class MovedTileTest {
 
     /** What is read of the block at a place: one of the numbers that were written, or -1. */
     private interface Read {
-        int of(BlocksLevel level, BlockPos pos);
+        int of(LevelAccessor level, BlockPos pos);
     }
 
     /** {@code same}: whether the world hands the object itself out again (the blocks that are only a state have a view made for each question). */
@@ -84,7 +89,7 @@ class MovedTileTest {
         return text.matches("n\\d") ? text.charAt(1) - '0' : -1;
     }
 
-    private static CompoundTag saved(BlocksLevel level, BlockPos pos) {
+    private static CompoundTag saved(LevelAccessor level, BlockPos pos) {
         return level.getBlockEntity(pos).saveCustomOnly(level.registryAccess());
     }
 
@@ -241,17 +246,17 @@ class MovedTileTest {
         return all().filter(c -> c.own() != null);
     }
 
-    private static Function<BlockPos, Object> tiles(BlocksLevel level, boolean of1710) {
+    private static Function<BlockPos, Object> tiles(LevelAccessor level, boolean of1710) {
         if (of1710) return pos -> legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level).getTileEntity(pos.getX(), pos.getY(), pos.getZ());
         var world = world1122(level);
         return pos -> world.getTileEntity(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
     }
 
-    private static legacyconnector.v1_12_2.net.minecraft.world.World world1122(BlocksLevel level) {
-        return new legacyconnector.v1_12_2.net.minecraft.world.World(level) {};
+    private static legacyconnector.v1_12_2.net.minecraft.world.World world1122(LevelAccessor level) {
+        return level instanceof BlocksLevel blocks ? new legacyconnector.v1_12_2.net.minecraft.world.World(blocks) {} : org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level);
     }
 
-    private static void set(BlocksLevel level, BlockPos pos, Object tile) {
+    private static void set(LevelAccessor level, BlockPos pos, Object tile) {
         if (tile instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity old) {
             legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level).setTileEntity(pos.getX(), pos.getY(), pos.getZ(), old);
         } else {
@@ -338,8 +343,121 @@ class MovedTileTest {
         }
     }
 
+    /** A chunk that is generated: its block entities have no level. */
+    private static GenRegionForTests region(net.minecraft.world.level.block.state.BlockState state) throws Exception {
+        var region = GenRegionForTests.empty().withTiles(0, 0);
+        org.kylebeep.legacyconnector.Allocated.set(region.getLevel(), net.minecraft.world.level.Level.class, "registryAccess",
+                net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+        org.kylebeep.legacyconnector.Allocated.set(region, net.minecraft.server.level.WorldGenRegion.class, "level", region.getLevel());
+        region.setBlock(A, state, 2);
+        region.setBlock(B, state, 2);
+        if (state.hasBlockEntity()) assertNull(region.getBlockEntity(A).getLevel());
+        return region;
+    }
+
+    /** A mod's generator fills the block it placed, and sets the tile entity on another one. */
+    @ParameterizedTest
+    @MethodSource("all")
+    void aSetterWhileTheChunkIsGenerated(Case c) throws Exception {
+        var region = region(c.block().defaultBlockState());
+        var tiles = tiles(region, c.of1710());
+        Object tile = tiles.apply(A);
+        c.write().accept(tile, 2);
+        assertEquals(2, c.read().of(region, A), "the block it shows");
+        set(region, B, tile);
+        assertEquals(2, c.read().of(region, B), "what it held");
+        c.write().accept(tile, 4);
+        assertEquals(4, c.read().of(region, B), "what is written afterwards");
+        assertEquals(2, c.read().of(region, A), "the old block is left alone");
+    }
+
+    private static final legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos A1122 = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(5, 64, 5);
+
+    private static void holds(LevelAccessor level, net.minecraft.world.item.Item disc) {
+        assertSame(disc, ((net.minecraft.world.level.block.entity.JukeboxBlockEntity) level.getBlockEntity(A)).getTheItem().getItem());
+        assertEquals(disc != Items.AIR, level.getBlockState(A).getValue(net.minecraft.world.level.block.JukeboxBlock.HAS_RECORD));
+        assertEquals(level.getBlockState(A), level.getBlockEntity(A).getBlockState());
+    }
+
+    @Test
+    void aDiscPutIntoAGeneratedJukebox1710() throws Exception {
+        var region = region(Blocks.JUKEBOX.defaultBlockState());
+        var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(region);
+        var disc = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(new ItemStack(Items.MUSIC_DISC_13));
+        var tile = (legacyconnector.v1_7_10.net.minecraft.block.BlockJukebox.TileEntityJukebox) world.getTileEntity(5, 64, 5);
+        tile.func_145857_a(disc);
+        holds(region, Items.MUSIC_DISC_13);
+        tile.func_145857_a(null);
+        holds(region, Items.AIR);
+        legacyconnector.v1_7_10.net.minecraft.block.BlockJukebox.mcc$insert(world, 5, 64, 5, disc); // func_149926_b of the game's jukebox
+        holds(region, Items.MUSIC_DISC_13);
+        assertSame(Items.MUSIC_DISC_13, disc.mcc$modern().getItem(), "the mod keeps its stack");
+    }
+
+    @Test
+    void aDiscPutIntoAGeneratedJukebox1122() throws Exception {
+        var region = region(Blocks.JUKEBOX.defaultBlockState());
+        var world = world1122(region);
+        var disc = stack1122(new ItemStack(Items.MUSIC_DISC_13));
+        var tile = (legacyconnector.v1_12_2.net.minecraft.block.BlockJukebox.TileEntityJukebox) world.getTileEntity(A1122);
+        tile.setRecord(disc);
+        holds(region, Items.MUSIC_DISC_13);
+        tile.setRecord(legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY);
+        holds(region, Items.AIR);
+        ((legacyconnector.v1_12_2.net.minecraft.block.BlockJukebox) legacyconnector.v1_12_2.net.minecraft.init.Blocks.JUKEBOX).insertRecord(world, A1122, world.getBlockState(A1122), disc);
+        holds(region, Items.MUSIC_DISC_13);
+    }
+
+    /** What is to be smelted asks the recipes in the modern game. */
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"true,furnace", "true,smoker", "true,blast_furnace", "false,furnace", "false,smoker", "false,blast_furnace"})
+    void theThingToSmeltInAGeneratedFurnace(boolean of1710, String block) throws Exception {
+        var region = region(BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(block)).defaultBlockState());
+        Object tile = tiles(region, of1710).apply(A);
+        if (of1710) ((legacyconnector.v1_7_10.net.minecraft.inventory.IInventory) tile).setInventorySlotContents(0, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(new ItemStack(Items.BEEF, 3)));
+        else ((legacyconnector.v1_12_2.net.minecraft.inventory.IInventory) tile).setInventorySlotContents(0, stack1122(new ItemStack(Items.BEEF, 3)));
+        var furnace = (net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity) region.getBlockEntity(A);
+        assertSame(Items.BEEF, furnace.getItem(0).getItem());
+        assertEquals(3, furnace.getItem(0).getCount());
+        assertEquals(200, org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaOps.getInt(furnace, net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.class, "cookingTotalTime", -1));
+    }
+
+    /** The loot goes along unrolled, and the old chest keeps its own. */
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
+    void aGeneratedChestWhoseLootIsStillToBeRolled(boolean of1710) throws Exception {
+        var region = region(Blocks.CHEST.defaultBlockState());
+        var from = (net.minecraft.world.level.block.entity.ChestBlockEntity) region.getBlockEntity(A);
+        var table = net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON;
+        from.setLootTable(table, 7L);
+        Object tile = tiles(region, of1710).apply(A);
+        set(region, B, tile);
+        var to = (net.minecraft.world.level.block.entity.ChestBlockEntity) region.getBlockEntity(B);
+        for (var chest : List.of(from, to)) {
+            assertEquals(table, chest.getLootTable());
+            assertEquals(7L, chest.getLootTableSeed());
+        }
+        assertSame(tile, tiles(region, of1710).apply(B));
+        assertEquals(table, to.getLootTable(), "asking for it rolls nothing");
+        assertTrue(to.isEmpty());
+    }
+
+    @Test
+    void aConditionalCommandBlockInAGeneratedChunk() throws Exception {
+        var region = region(Blocks.COMMAND_BLOCK.defaultBlockState().setValue(net.minecraft.world.level.block.CommandBlock.CONDITIONAL, true)
+                .setValue(net.minecraft.world.level.block.CommandBlock.FACING, net.minecraft.core.Direction.EAST));
+        var tile = (legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityCommandBlock) world1122(region).getTileEntity(A1122);
+        assertTrue(tile.isConditional());
+        assertFalse(tile.setConditionMet(), "nothing behind it");
+        assertFalse(tile.isConditionMet());
+        region.setBlock(A.west(), Blocks.COMMAND_BLOCK.defaultBlockState(), 2);
+        ((net.minecraft.world.level.block.entity.CommandBlockEntity) region.getBlockEntity(A.west())).getCommandBlock().setSuccessCount(1);
+        assertTrue(tile.setConditionMet());
+        assertTrue(tile.isConditionMet());
+    }
+
     /** A moving block that is taken on: the half way it has gone comes along, and the old place keeps its own. */
-    @org.junit.jupiter.api.Test
+    @Test
     void aMovingPistonOf1710() {
         var registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
         var state = Blocks.MOVING_PISTON.defaultBlockState();

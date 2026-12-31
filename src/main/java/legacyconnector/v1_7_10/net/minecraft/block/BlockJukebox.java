@@ -53,7 +53,14 @@ public class BlockJukebox extends BlockContainer {
     public static void mcc$insert(World world, int x, int y, int z, ItemStack record) {
         if (world == null || world.isRemote || record == null) return;
         var level = VanillaOps.server(world);
-        if (level == null) return;
+        if (level == null) { // a generator's: the disc and the metadata, as 1.7.10 wrote them
+            if (!(world.getTileEntity(x, y, z) instanceof TileEntityJukebox tile)) return;
+            ItemStack one = record.copy();
+            ItemStack.mcc$set$stackSize(one, 1);
+            tile.func_145857_a(one);
+            world.setBlockMetadataWithNotify(x, y, z, 1, 2);
+            return;
+        }
         if (level.getBlockEntity(VanillaOps.pos(x, y, z)) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox) {
             var copy = record.mcc$modern().copyWithCount(1);
             jukebox.setTheItem(copy);
@@ -120,8 +127,8 @@ public class BlockJukebox extends BlockContainer {
         /** Puts a record in (null empties it). */
         public void func_145857_a(ItemStack stack) {
             if (mcc$jukebox != null) {
-                mcc$jukebox.setTheItem(stack == null ? net.minecraft.world.item.ItemStack.EMPTY : ItemStack.mcc$toModern(stack));
-                mcc$jukebox.setChanged();
+                org.kylebeep.legacyconnector.core.BlockEntitiesInGeneration.disc(mcc$jukebox, stack == null ? net.minecraft.world.item.ItemStack.EMPTY : ItemStack.mcc$toModern(stack),
+                        worldObj == null ? null : worldObj.mcc$level());
             } else {
                 record = stack;
                 markDirty();
