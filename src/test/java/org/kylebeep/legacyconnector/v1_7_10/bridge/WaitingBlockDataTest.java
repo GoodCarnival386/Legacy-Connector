@@ -206,6 +206,29 @@ class WaitingBlockDataTest {
         assertEquals(LOOT, loot(level, POS));
     }
 
+    private String mob() {
+        var next = ((net.minecraft.world.level.block.entity.SpawnerBlockEntity) level.getBlockEntity(POS)).getSpawner().nextSpawnData;
+        return next == null ? null : next.entityToSpawn().getString("id");
+    }
+
+    /** A monster spawner of an old generator starts with a pig, also when it is written later. */
+    @Test
+    void aSpawnerPlacedLaterHoldsAPig() throws Exception {
+        DeferredGenWrites.block(level, POS, Blocks.SPAWNER.defaultBlockState());
+        tick(level);
+        assertSame(Blocks.SPAWNER, level.getBlockState(POS).getBlock());
+        assertEquals("minecraft:pig", mob());
+    }
+
+    @Test
+    void soDoesOneThatIsPlacedByItself() throws Exception {
+        waitingOneByOne();
+        DeferredGenWrites.block(level, POS, Blocks.SPAWNER.defaultBlockState());
+        tick(level);
+        assertSame(Blocks.SPAWNER, level.getBlockState(POS).getBlock());
+        assertEquals("minecraft:pig", mob());
+    }
+
     /** Beta's writes keep a saved record each, which goes when they are placed. */
     private static org.kylebeep.legacyconnector.vb1_7_3.BetaDeferredGenData records(ServerLevel level, org.kylebeep.legacyconnector.vb1_7_3.BetaDeferredGenData data) throws Exception {
         var f = org.kylebeep.legacyconnector.vb1_7_3.BetaDeferredGenData.class.getDeclaredField("LIVE");
