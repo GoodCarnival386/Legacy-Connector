@@ -16,8 +16,8 @@ public class ForgeBlockModelRenderer extends BlockModelRenderer {
     /** Private in Forge too; CreativeCore draws LittleTiles' blocks through them, found by reflection. One of each per meshing thread. */
     private final ThreadLocal<VertexLighterFlat> lighterFlat;
     private final ThreadLocal<VertexLighterSmoothAo> lighterSmooth;
-    private final ThreadLocal<VertexBufferConsumer> consumerFlat = new ThreadLocal<>();
-    private final ThreadLocal<VertexBufferConsumer> consumerSmooth = new ThreadLocal<>();
+    private final ThreadLocal<VertexBufferConsumer> consumerFlat = ThreadLocal.withInitial(VertexBufferConsumer::new);
+    private final ThreadLocal<VertexBufferConsumer> consumerSmooth = ThreadLocal.withInitial(VertexBufferConsumer::new);
 
     public ForgeBlockModelRenderer(BlockColors colors) {
         super(colors);
