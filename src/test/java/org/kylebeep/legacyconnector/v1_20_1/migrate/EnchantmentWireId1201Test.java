@@ -82,6 +82,17 @@ class EnchantmentWireId1201Test {
         }
     }
 
+    /** 1.20.1's {@code getAvailableEnchantmentResults(power, stack, treasure)} has the world's enchantments to choose from, on a client too. */
+    @Test
+    void whatABookMayGetAtAPower() {
+        assertTrue(EnchantCandidates1201.results(20, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK), true).isEmpty(), "no world yet");
+        MigrateContext.remember(world);
+        var found = EnchantCandidates1201.results(20, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK), true);
+        assertEquals(List.of("fortune 1"), found.stream().filter(e -> e.enchantment.unwrapKey().orElseThrow().location().getPath().equals("fortune"))
+                .map(e -> "fortune " + e.level).toList());
+        found.clear(); // the caller's own list
+    }
+
     @Test
     void everyFormReadsBackTheEnchantmentItWrote() {
         MigrateContext.remember(world);
