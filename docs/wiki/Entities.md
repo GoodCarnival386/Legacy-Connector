@@ -124,7 +124,8 @@ and `getFireAfterDampener` are not asked: no mod with one is known.
 A mod's mixin on `EntityLivingBase` changes the legacy API class, which the game does not call for players and vanilla mobs. `LivingSteps1122` runs these
 methods there when (and only when) a mod hooks them: `frostWalk`, `checkTotemDeathProtection` (around the modern totem check) and `damageEntity`. The last one runs
 for the armour's share of a hit only: a hook on its `applyArmorCalculations` call changes that share, a cancel at its start means no damage, but code after
-that call runs before the health is taken. For players the hook is Forge's `ISpecialArmor.ArmorProperties.applyArmor`, as in 1.12.2.
+that call runs before the health is taken. For players the hook is Forge's `ISpecialArmor.ArmorProperties.applyArmor`, as in 1.12.2. That method also wears
+every `ItemArmor` down by a quarter of what the special pieces left of the hit (mods of 1.11 and later; before, a piece paid only for the share it took).
 
 ## Mixins on 1.12.2's enchanting table
 
