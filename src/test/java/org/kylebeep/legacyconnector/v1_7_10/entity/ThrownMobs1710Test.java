@@ -113,6 +113,19 @@ class ThrownMobs1710Test {
         assertFalse(record().containsKey(mob.mcc$entity));
     }
 
+    /** Put into the world the way a mod does it: the host still knows its mob, so the record stays without it. */
+    @Test
+    void aSpawnedMobIsNotRecorded() throws ReflectiveOperationException {
+        var level = BlocksLevel.of(Map.of());
+        var mob = HostedMob1710.in(Plain.class, level);
+        level.entities.clear();
+        assertTrue(EntityBridge.spawn(Entity.mcc$get$worldObj(mob), mob));
+        assertTrue(level.entities.contains(mob.mcc$entity), "in the world");
+        assertFalse(record().containsKey(mob.mcc$entity), "recorded");
+        assertSame(mob, EntityBridge.existing(mob.mcc$entity));
+        assertSame(mob, EntityBridge.wrap(mob.mcc$entity));
+    }
+
     /** An object bound to a host that has another one is found as before. */
     @Test
     void anotherObjectOfAHostIsRecorded() throws ReflectiveOperationException {
