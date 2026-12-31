@@ -401,26 +401,10 @@ public final class ForgeEvents1122 {
             if (event.getResult() == Event.Result.ALLOW) e.setResult(net.neoforged.neoforge.event.entity.living.MobDespawnEvent.Result.ALLOW);
             else if (event.getResult() == Event.Result.DENY) e.setResult(net.neoforged.neoforge.event.entity.living.MobDespawnEvent.Result.DENY);
         });
+        org.kylebeep.legacyconnector.core.EntitySounds.add(EntitySounds1122.LANE);
         game.addListener((net.neoforged.neoforge.event.PlayLevelSoundEvent.AtEntity e) -> {
-            if (e.getSound() == null || !wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.PlaySoundAtEntityEvent.class)) return;
             var view = entity(e.getEntity());
-            var sound = Sounds1122.legacy(e.getSound().value());
-            if (view == null || sound == null) return;
-            var category = legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.mcc$of(e.getSource());
-            var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.PlaySoundAtEntityEvent(view, sound, category, e.getNewVolume(), e.getNewPitch());
-            if (post(event)) {
-                e.setCanceled(true);
-                return;
-            }
-            if (event.getSound() == null) {
-                e.setCanceled(true);
-            } else if (event.getSound() != sound) {
-                var modern = event.getSound().mcc$event();
-                if (modern != null) e.setSound(net.minecraft.core.Holder.direct(modern));
-            }
-            if (event.getCategory() != null && event.getCategory() != category) e.setSource(event.getCategory().mcc$modern());
-            e.setNewVolume(event.getVolume());
-            e.setNewPitch(event.getPitch());
+            if (view != null) EntitySounds1122.ask(view, e);
         });
         game.addListener((net.neoforged.neoforge.event.entity.living.LivingEvent.LivingVisibilityEvent e) -> {
             if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player)

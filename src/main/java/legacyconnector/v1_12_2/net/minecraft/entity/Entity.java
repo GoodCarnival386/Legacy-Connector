@@ -2671,8 +2671,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public void playSound(legacyconnector.v1_12_2.net.minecraft.util.SoundEvent sound, float volume, float pitch) {
         var m = mcc$entity;
         if (m == null || sound == null || m.isSilent()) return;
-        var event = sound.mcc$event();
-        if (event != null) m.level().playSound(null, m.getX(), m.getY(), m.getZ(), event, getSoundCategory().mcc$modern(), volume, pitch);
+        var world = getEntityWorld();
+        if (world != null) world.playSound(null, m.getX(), m.getY(), m.getZ(), sound, getSoundCategory(), volume, pitch);
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.SoundCategory getSoundCategory() {

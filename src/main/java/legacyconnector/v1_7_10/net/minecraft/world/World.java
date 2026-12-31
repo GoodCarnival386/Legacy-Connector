@@ -3588,11 +3588,13 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         mcc$tell(l -> l.playSound(name, x, y, z, volume, pitch));
     }
 
-    public void playSoundAtEntity(Entity entity, String name, float volume, float pitch) {
+    public void playSoundAtEntity(Entity entity, String asked, float volume, float pitch) {
+        String name = org.kylebeep.legacyconnector.v1_7_10.bridge.EntitySounds1710.asked(entity, asked, volume, pitch);
+        if (entity == null || name == null) return;
         Level level = mcc$liveLevel();
         if (level != null && !level.isClientSide()) SoundBridge.play(level, null, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), name, volume, pitch,
                 entity.mcc$entity != null ? entity.mcc$entity.getSoundSource() : net.minecraft.sounds.SoundSource.NEUTRAL);
-        if (entity != null) mcc$tell(l -> l.playSound(name, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), volume, pitch));
+        mcc$tell(l -> l.playSound(name, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), volume, pitch));
     }
 
     /** Forge 1.6 hook: the client world returns the updater that plays a minecart's rolling sound, a server world null; the modern game plays that sound itself. */
@@ -3600,10 +3602,12 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         return null;
     }
 
-    public void playSoundToNearExcept(EntityPlayer player, String name, float volume, float pitch) {
+    public void playSoundToNearExcept(EntityPlayer player, String asked, float volume, float pitch) {
+        String name = org.kylebeep.legacyconnector.v1_7_10.bridge.EntitySounds1710.asked(player, asked, volume, pitch);
+        if (player == null || name == null) return;
         Level level = mcc$liveLevel();
         if (level != null && !level.isClientSide()) SoundBridge.play(level, player.mcc$player(), player.mcc$x(), player.mcc$y(), player.mcc$z(), name, volume, pitch);
-        if (player != null) mcc$tell(l -> l.playSoundToNearExcept(player, name, player.mcc$x(), player.mcc$y(), player.mcc$z(), volume, pitch));
+        mcc$tell(l -> l.playSoundToNearExcept(player, name, player.mcc$x(), player.mcc$y(), player.mcc$z(), volume, pitch));
     }
 
     public void playSound(double x, double y, double z, String name, float volume, float pitch, boolean distanceDelay) {
