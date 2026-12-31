@@ -1,6 +1,7 @@
 package legacyconnector.v1_20_1;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,10 +29,14 @@ class CapabilityByName1201Test {
 
     /** The exact call of such a mod: an instance method of the manager that gives a Capability. */
     private static Capability<?> get(Class<?> type, boolean registering) throws Throwable {
+        return get(type.getName().replace('.', '/'), registering);
+    }
+
+    private static Capability<?> get(String type, boolean registering) throws Throwable {
         var method = CapabilityManager.class.getDeclaredMethod("get", String.class, boolean.class);
         method.setAccessible(true);
         var handle = MethodHandles.lookup().unreflect(method);
-        return (Capability) handle.invokeExact(CapabilityManager.INSTANCE, type.getName().replace('.', '/'), registering);
+        return (Capability) handle.invokeExact(CapabilityManager.INSTANCE, type, registering);
     }
 
     @Test
@@ -52,5 +57,25 @@ class CapabilityByName1201Test {
         assertEquals(List.of(registered), told);
         assertTrue(registered.isRegistered());
         assertThrows(IllegalArgumentException.class, () -> get(Honey.class, true));
+    }
+
+    /** Asked for before anything else by a mod that works with another one: Forge says "not registered" until that mod registers the type. */
+    @Test
+    void aTypeOfAMissingModIsNotRegisteredUntilItsModRegistersIt() throws Throwable {
+        String type = "missingmod/api/INectar";
+        Capability<?> asked = get(type, false);
+        assertFalse(asked.isRegistered());
+        List<Object> told = new ArrayList<>();
+        asked.addListener(told::add);
+        assertFalse(get(type, false).isRegistered());
+        assertEquals(List.of(), told);
+
+        assertSame(asked, get(type, true));
+        assertTrue(asked.isRegistered());
+        assertEquals(List.of(asked), told);
+
+        assertSame(asked, get(type, false));
+        assertTrue(get(type, false).isRegistered());
+        assertEquals(List.of(asked), told);
     }
 }
