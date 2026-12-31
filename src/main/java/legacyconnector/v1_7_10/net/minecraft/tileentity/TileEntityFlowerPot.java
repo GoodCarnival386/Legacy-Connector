@@ -12,7 +12,7 @@ public class TileEntityFlowerPot extends TileEntity implements org.kylebeep.lega
     private Item flowerPotItem;
     private int flowerPotData;
     /** The modern flower pot this views; null for a standalone tile entity. */
-    private final net.minecraft.world.level.LevelAccessor mcc$level;
+    private final org.kylebeep.legacyconnector.core.worldgen.RegionRef mcc$level;
     private final net.minecraft.core.BlockPos mcc$pos;
 
     public TileEntityFlowerPot() {
@@ -28,9 +28,15 @@ public class TileEntityFlowerPot extends TileEntity implements org.kylebeep.lega
 
     /** View of the vanilla flower pot at a position. */
     public TileEntityFlowerPot(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
-        this.mcc$level = level;
+        this.mcc$level = new org.kylebeep.legacyconnector.core.worldgen.RegionRef(level);
         this.mcc$pos = pos.immutable();
-        mcc$from(level.getBlockState(pos));
+        var now = org.kylebeep.legacyconnector.core.worldgen.KeptLand.state(level, pos);
+        if (now != null) mcc$from(now);
+    }
+
+    /** Where the pot is now: a tile entity a generator kept outlives its region, which refuses every read then, and its world knows. */
+    private net.minecraft.world.level.LevelAccessor mcc$at() {
+        return mcc$level.isRegion() && worldObj != null ? worldObj.mcc$level() : mcc$level.get();
     }
 
     @Override
@@ -69,16 +75,19 @@ public class TileEntityFlowerPot extends TileEntity implements org.kylebeep.lega
 
     @Override
     public net.minecraft.world.level.block.state.BlockState mcc$told(net.minecraft.world.level.block.state.BlockState now) {
-        var legacyBlock = flowerPotItem == null ? null : legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(flowerPotItem);
-        var plant = legacyBlock == null ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(legacyBlock, flowerPotData);
-        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.pot(now, plant == null ? null : plant.getBlock());
+        return org.kylebeep.legacyconnector.core.flatten.ToldByTile.pot(now, mcc$block());
     }
 
-    /** Replaces the modern pot by the pot holding the plant's block (the empty pot when the plant cannot be potted). */
+    private net.minecraft.world.level.block.Block mcc$block() {
+        var legacyBlock = flowerPotItem == null ? null : legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(flowerPotItem);
+        var plant = legacyBlock == null ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(legacyBlock, flowerPotData);
+        return plant == null ? null : plant.getBlock();
+    }
+
+    /** Replaces the modern pot by the pot holding the plant's block (the empty pot when the plant cannot be potted). The original set two fields: no neighbour is told. */
     private void mcc$plant() {
-        if (!(mcc$level.getBlockState(mcc$pos).getBlock() instanceof net.minecraft.world.level.block.FlowerPotBlock current)) return;
-        var then = mcc$told(current.defaultBlockState());
-        if (then.getBlock() != current) mcc$level.setBlock(mcc$pos, then, 3);
+        var plant = mcc$block(); // now: another thread may write it later
+        org.kylebeep.legacyconnector.core.flatten.ToldByTile.change(mcc$at(), mcc$pos, now -> org.kylebeep.legacyconnector.core.flatten.ToldByTile.pot(now, plant));
     }
 
     public Item getFlowerPotItem() {
