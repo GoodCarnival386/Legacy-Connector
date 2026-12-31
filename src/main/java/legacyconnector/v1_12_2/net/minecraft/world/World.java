@@ -3489,7 +3489,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (live == null) return new Explosion(this, entity, x, y, z, strength, causesFire, damagesTerrain);
         var modern = live.explode(modernOf(entity), x, y, z, strength, causesFire,
                 damagesTerrain ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
-        return Explosion.mcc$of(this, entity, modern);
+        Explosion done = Explosion.mcc$of(this, entity, modern);
+        if (modern != null) done.mcc$takeBlocks();
+        return done;
     }
 
     public void makeFireworks(double x, double y, double z, double motionX, double motionY, double motionZ,

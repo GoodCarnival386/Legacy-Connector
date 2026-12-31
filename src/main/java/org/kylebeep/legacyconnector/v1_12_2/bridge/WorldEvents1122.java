@@ -254,17 +254,18 @@ public final class WorldEvents1122 {
             if (!listens(ExplosionEvent.Detonate.class)) return;
             World w = world(e.getLevel());
             var explosion = legacyconnector.v1_12_2.net.minecraft.world.Explosion.mcc$of(w, null, e.getExplosion());
-            List<legacyconnector.v1_12_2.net.minecraft.entity.Entity> entities = new ArrayList<>();
-            for (var m : e.getAffectedEntities()) entities.add(EntityBridge1122.wrap(m));
-            List<legacyconnector.v1_12_2.net.minecraft.entity.Entity> before = new ArrayList<>(entities);
-            post(new ExplosionEvent.Detonate(w, explosion, entities));
-            // what handlers removed is not destroyed or hit
-            var kept = new java.util.HashSet<net.minecraft.core.BlockPos>();
-            for (BlockPos p : explosion.getAffectedBlockPositions()) kept.add(new net.minecraft.core.BlockPos(p.getX(), p.getY(), p.getZ()));
-            e.getAffectedBlocks().removeIf(p -> !kept.contains(p));
-            for (var gone : before) {
-                if (!entities.contains(gone) && gone != null) e.getAffectedEntities().remove(gone.mcc$modern());
-            }
+            detonate(w, explosion, e.getAffectedEntities());
         });
+    }
+
+    /** Handlers change what the explosion destroys and hits. */
+    static void detonate(World world, legacyconnector.v1_12_2.net.minecraft.world.Explosion explosion, List<net.minecraft.world.entity.Entity> hit) {
+        explosion.mcc$takeBlocks();
+        List<legacyconnector.v1_12_2.net.minecraft.entity.Entity> entities = new ArrayList<>();
+        for (var m : hit) entities.add(EntityBridge1122.wrap(m));
+        List<legacyconnector.v1_12_2.net.minecraft.entity.Entity> before = new ArrayList<>(entities);
+        post(new ExplosionEvent.Detonate(world, explosion, entities));
+        explosion.mcc$giveBlocks();
+        org.kylebeep.legacyconnector.core.ExplosionViews.entities(hit, before, entities, legacyconnector.v1_12_2.net.minecraft.entity.Entity::mcc$modern);
     }
 }

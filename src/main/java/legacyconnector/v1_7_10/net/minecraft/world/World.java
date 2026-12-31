@@ -3789,7 +3789,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (level == null) return new Explosion(this, entity, x, y, z, strength);
         var modern = level.explode(entity == null ? null : entity.mcc$entity(), x, y, z, strength, fire,
                 smoke ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
-        Explosion done = new Explosion(this, entity, x, y, z, strength);
+        Explosion done = modern == null ? new Explosion(this, entity, x, y, z, strength) : Explosion.mcc$of(this, modern); // the one the events had
         done.isFlaming = fire;
         done.isSmoking = smoke;
         if (modern != null) done.mcc$hit(modern);
