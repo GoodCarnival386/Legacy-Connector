@@ -25,6 +25,10 @@ import org.kylebeep.legacyconnector.v1_20_1.migrate.MissingMappings1201;
 
 /** The deepslate forms of old ores follow every new name of their ore, as block and as item. */
 class TwinNamesTest {
+    static {
+        org.kylebeep.legacyconnector.GameForTests.boot(); // before the registries below: the class may be the first of its process
+    }
+
     private static final Registry<Block> BLOCKS = BuiltInRegistries.BLOCK;
     private static final Registry<Item> ITEMS = BuiltInRegistries.ITEM;
     private static final List<Registry<?>> BOTH = List.of(BLOCKS, ITEMS);
