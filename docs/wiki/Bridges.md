@@ -504,6 +504,9 @@ translated in place) meet through that modern object. One copy of a mod serves t
   mod renames it again, the first name leads to the newest one. An alias whose target is gone is kept, and works again when the mod is back; so are the aliases of
   mods that are not installed at the moment and parts a later build wrote. A damaged list is used as far as it can be read and stays in the file beside the new one
   (`legacyconnector_names_unreadable`).
+- **Deepslate ores of saved worlds (`core/TwinNames`; 1.7.10, 1.12.2, 1.16.5).** The deepslate forms the layer gives old ores follow the ore through every new name
+  it gets, as block and as item: one of a new id rule, of a renamed subtype, or of the mod itself. They are listed in `level.dat` beside the version's names
+  (`twins`); one that is not made any more reads as the plain ore, and one whose ore is gone is asked about with it.
 - **Mods' own game rules (1.7.10).** Rules a mod creates with `addGameRule` are shared by every dimension of the server, as 1.7.10's
   were. The modern `/gamerule` cannot reach them, so a mod's rule named after a vanilla one (`<prefix>_doWeatherCycle`, ...) also
   answers false while that vanilla rule is off: `/gamerule doWeatherCycle false` stops a mod's own weather cycle (seasonal rain

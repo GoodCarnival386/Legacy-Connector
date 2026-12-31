@@ -323,6 +323,8 @@ public final class MissingContent {
                     }
                 });
                 if (!registries.isEmpty()) kinds.put(REGISTRIES, registries);
+                CompoundTag twins = TwinNames.saved(version);
+                if (!twins.isEmpty()) kinds.put(TWINS, twins);
                 if (!kinds.isEmpty()) names.put(version, kinds);
             });
         }
@@ -392,6 +394,8 @@ public final class MissingContent {
 
     /** Beside the kinds of a version: its other registries. */
     static final String REGISTRIES = "registries";
+    /** Beside them: the deepslate forms the layer gave the version's ores. Not among the kinds: no mod has ever had these names. */
+    static final String TWINS = "twins";
 
     private static CompoundTag entry(String name, ResourceLocation modern) {
         CompoundTag e = new CompoundTag();
@@ -443,15 +447,16 @@ public final class MissingContent {
                 Registry<?> registry = kind.registry;
                 Map<String, Missing> byName = new LinkedHashMap<>();
                 ListTag list = kinds.getList(kind.key, Tag.TAG_COMPOUND);
+                java.util.Set<Integer> forms = formsIn(list);
                 java.util.Set<String> present = new java.util.HashSet<>(); // only a subtype is gone: the mod still has the item
                 for (int i = 0; i < list.size(); i++) {
                     ResourceLocation key = ResourceLocation.tryParse(list.getCompound(i).getString("K"));
-                    if (key != null && registry.containsKey(key)) present.add(nameOf(list.getCompound(i)));
+                    if (key != null && !forms.contains(i) && registry.containsKey(key)) present.add(nameOf(list.getCompound(i)));
                 }
                 for (int i = 0; i < list.size(); i++) {
                     CompoundTag e = list.getCompound(i);
                     ResourceLocation key = ResourceLocation.tryParse(e.getString("K"));
-                    if (key == null || registry.containsKey(registry.resolve(key))) continue;
+                    if (key == null || forms.contains(i) || registry.containsKey(registry.resolve(key))) continue;
                     String name = nameOf(e);
                     if (current.isEmpty()) collect(lane, current);
                     Map<Integer, ResourceLocation> now = current.get(kind).get(name);
@@ -524,6 +529,7 @@ public final class MissingContent {
             if (!left.isEmpty()) LOG.warn("Missing from this world's {} mods (they load as nothing): {}", version, sample(left));
         });
         settle();
+        for (String version : saved.getCompound("names").getAllKeys()) twins(version, saved.getCompound("names").getCompound(version));
         for (Moved m : open) {
             boolean moved = false;
             for (Moved n : List.copyOf(MOVED)) {
@@ -534,6 +540,74 @@ public final class MissingContent {
             Lane lane = lanes.get(m.version);
             if (!moved && (lane == null || !lane.has(m.registry, m.from))) WAITING_MOVED.add(m);
         }
+    }
+
+    /** The deepslate forms go where their ores went; a form this build does not make any more is the ore. */
+    private static void twins(String version, CompoundTag kinds) {
+        int renamed = 0;
+        for (Kind kind : List.of(Kind.BLOCK, Kind.ITEM)) {
+            Registry<?> registry = kind.registry;
+            java.util.Set<String> asked = new java.util.HashSet<>();
+            ListTag ores = kinds.getList(kind.key, Tag.TAG_COMPOUND), list = kinds.getCompound(TWINS).getList(kind.key, Tag.TAG_COMPOUND);
+            for (int i = 0; i < ores.size(); i++) asked.add(ores.getCompound(i).getString("K"));
+            list = list.copy();
+            for (int i : formsIn(ores)) {
+                String form = ores.getCompound(i).getString("K");
+                CompoundTag e = new CompoundTag();
+                e.putString("K", form);
+                e.putString("B", form.substring(0, form.length() - TwinNames.SUFFIX.length()));
+                list.add(e);
+            }
+            for (int i = 0; i < list.size(); i++) {
+                ResourceLocation twin = ResourceLocation.tryParse(list.getCompound(i).getString("K")), base = ResourceLocation.tryParse(list.getCompound(i).getString("B"));
+                if (twin == null || base == null || registry.containsKey(registry.resolve(twin))) continue;
+                ResourceLocation now = registry.resolve(base);
+                if (registry.containsKey(now)) {
+                    if (alias(kind, twin, TwinNames.twinOf(registry, now))) renamed++;
+                } else if (!asked.contains(base.toString())) {
+                    WorldQuestion.gone(kind.key, twin.toString()); // else the question about the ore is the question about this
+                }
+            }
+        }
+        if (version.equals("1.7.10") && !kinds.contains(TWINS)) renamed += unlistedTwins(kinds.getList(Kind.BLOCK.key, Tag.TAG_COMPOUND));
+        if (renamed > 0) LOG.info("{} deepslate ore(s) of this world's {} mods have another name now", renamed, version);
+    }
+
+    /** The deepslate forms among the entries: earlier builds listed those of 1.7.10's items like subtypes of the ore's item, under its name. */
+    private static java.util.Set<Integer> formsIn(ListTag list) {
+        java.util.Set<Integer> out = new java.util.LinkedHashSet<>();
+        java.util.Set<String> all = new java.util.HashSet<>();
+        for (int pass = 0; pass < 2; pass++) {
+            for (int i = 0; i < list.size(); i++) {
+                String key = list.getCompound(i).getString("K"), name = nameOf(list.getCompound(i));
+                if (pass == 0) all.add(key + " " + name);
+                else if (key.endsWith(TwinNames.SUFFIX) && all.contains(key.substring(0, key.length() - TwinNames.SUFFIX.length()) + " " + name)) out.add(i);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Builds that did not list the forms: those of an ore's subtypes are called after its first block and the subtype's number, which the list of blocks tells.
+     * The others were found with the ore's own name ({@link TwinNames#following}).
+     */
+    private static int unlistedTwins(ListTag blocks) {
+        Registry<?> registry = Kind.BLOCK.registry;
+        Map<String, ResourceLocation> first = new java.util.HashMap<>();
+        for (int i = 0; i < blocks.size(); i++) {
+            ResourceLocation key = ResourceLocation.tryParse(blocks.getCompound(i).getString("K"));
+            if (key != null && blocks.getCompound(i).getInt("M") == 0) first.put(nameOf(blocks.getCompound(i)), key);
+        }
+        int renamed = 0;
+        for (int i = 0; i < blocks.size(); i++) {
+            CompoundTag e = blocks.getCompound(i);
+            ResourceLocation key = ResourceLocation.tryParse(e.getString("K")), stem = first.get(nameOf(e));
+            if (key == null || stem == null || e.getInt("M") == 0 || registry.containsKey(key) || !registry.containsKey(registry.resolve(key))) continue;
+            ResourceLocation twin = stem.withSuffix(TwinNames.SUFFIX + "_" + e.getInt("M")), ore = registry.resolve(key), now = TwinNames.twinOf(registry, ore);
+            if (now.equals(ore) && !TwinNames.soundsLikeOre(key) && !TwinNames.soundsLikeOre(stem) || registry.containsKey(registry.resolve(twin))) continue;
+            if (alias(Kind.BLOCK, twin, now)) renamed++;
+        }
+        return renamed;
     }
 
     /**

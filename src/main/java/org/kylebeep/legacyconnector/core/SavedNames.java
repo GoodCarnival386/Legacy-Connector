@@ -26,6 +26,11 @@ final class SavedNames {
                 String wrong = list(kinds.get(kind.key), version + " " + kind.key, "K");
                 if (wrong != null) return wrong;
             }
+            if (kinds.contains(MissingContent.TWINS) && !(kinds.get(MissingContent.TWINS) instanceof CompoundTag)) return version + " twins is no compound";
+            for (var kind : java.util.List.of(MissingContent.Kind.BLOCK, MissingContent.Kind.ITEM)) {
+                String wrong = list(kinds.getCompound(MissingContent.TWINS).get(kind.key), version + " twins " + kind.key, "K", "B");
+                if (wrong != null) return wrong;
+            }
             Tag registries = kinds.get(MissingContent.REGISTRIES);
             if (registries == null) continue;
             if (!(registries instanceof CompoundTag c)) return version + " registries is no compound";
@@ -62,6 +67,7 @@ final class SavedNames {
         put(out, "", saved, PARTS);
         put(out, "aliases", saved.getCompound("aliases"), kinds);
         kinds.add(MissingContent.REGISTRIES);
+        kinds.add(MissingContent.TWINS);
         CompoundTag names = saved.getCompound("names");
         for (String version : names.getAllKeys()) put(out, "names." + version, names.getCompound(version), kinds);
         return out;

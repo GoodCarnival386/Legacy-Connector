@@ -267,4 +267,17 @@ class MissingMappingsQuestionTest {
             MissingMappings1201.clear();
         }
     }
+
+    @Test
+    void theLayersDeepslateFormOfAnOreThatIsThere() {
+        var items = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var name = net.minecraft.resources.ResourceLocation.parse("minecraft:stick_deepslate");
+        try {
+            org.junit.jupiter.api.Assertions.assertFalse(MissingMappings1201.twin(items.key().location(), items, name, ns -> false), "another version's mod has its own");
+            org.junit.jupiter.api.Assertions.assertTrue(MissingMappings1201.twin(items.key().location(), items, name, ns -> true));
+            assertEquals("minecraft:stick", items.resolve(name).toString());
+        } finally {
+            MissingMappings1201.clear();
+        }
+    }
 }

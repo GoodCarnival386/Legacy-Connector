@@ -361,10 +361,23 @@ public final class MissingMappings1201 {
                 }
                 if (m.getAction() != MissingMappingsEvent.Action.DEFAULT && m.getAction() != MissingMappingsEvent.Action.REMAP) HANDLED.computeIfAbsent(rn, k -> new HashSet<>()).add(m.getKey());
             }
+            left.removeIf(key -> twin(rn, registry, key, org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime::upTo1165));
             LOG.info("World registry snapshot: {} name(s) of {} are gone, {} remapped by their mods", missing.size(), rn, remapped);
             if (!left.isEmpty()) LOG.warn("Entries of {} missing from this world's mods (they load as nothing): {}", rn, sample(left));
             if (!failed.isEmpty()) LOG.error("Mods asked to refuse this world for missing entries of {}: {}", rn, sample(failed));
         }
+    }
+
+    /**
+     * Whether a name that is gone is found all the same: as the layer's deepslate form of an ore that was renamed, or of one that has no such form any more (then it
+     * is the ore). {@code ours}: a mod of a version without deepslate, in which only the layer gives such names.
+     */
+    static boolean twin(ResourceLocation rn, Registry<?> registry, ResourceLocation key, java.util.function.Predicate<String> ours) {
+        if (registry.containsKey(registry.resolve(key))) return true;
+        String path = key.getPath(), suffix = org.kylebeep.legacyconnector.core.TwinNames.SUFFIX;
+        if (registry != BuiltInRegistries.BLOCK && registry != BuiltInRegistries.ITEM || !path.endsWith(suffix) || !ours.test(key.getNamespace())) return false;
+        ResourceLocation ore = key.withPath(path.substring(0, path.length() - suffix.length()));
+        return registry.containsKey(registry.resolve(ore)) && alias(rn, registry, key, ore);
     }
 
     /**
@@ -418,6 +431,7 @@ public final class MissingMappings1201 {
                 if (map != null) e.getValue().forEach(map::remove);
             }
             ADDED.clear();
+            FOLLOWED.clear();
             ALIASES.clear();
         }
     }
@@ -427,12 +441,33 @@ public final class MissingMappings1201 {
         names = null;
     }
 
+    /** Aliases no mod made: the deepslate forms that went with their ore. What a mod or the save says of such a name comes first. */
+    private static final Map<Registry<?>, Set<ResourceLocation>> FOLLOWED = new IdentityHashMap<>();
+
     /** Adds a registry alias for the open world ({@link #clear} takes it off again). */
     public static boolean alias(ResourceLocation rn, Registry<?> registry, ResourceLocation from, ResourceLocation to) {
+        if (!add(rn, registry, from, to)) return false;
+        // mods for versions with deepslate have their own such ores and answer for them
+        String mod = from.getNamespace();
+        if (org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.modIds().contains(mod) && !org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.upTo1165(mod)) return true;
+        org.kylebeep.legacyconnector.core.TwinNames.following(registry, from, to).forEach((old, now) -> {
+            if (!registry.containsKey(registry.resolve(now)) || !add(rn, registry, old, now)) return;
+            synchronized (ADDED) {
+                FOLLOWED.computeIfAbsent(registry, k -> new HashSet<>()).add(old);
+            }
+        });
+        return true;
+    }
+
+    private static boolean add(ResourceLocation rn, Registry<?> registry, ResourceLocation from, ResourceLocation to) {
         if (from.equals(to)) return false;
         synchronized (ADDED) {
             ALIASES.computeIfAbsent(rn, k -> new LinkedHashMap<>()).put(from, to);
             Map<ResourceLocation, ResourceLocation> map = aliasMap(registry);
+            if (map != null && FOLLOWED.getOrDefault(registry, Set.of()).contains(from)) {
+                FOLLOWED.get(registry).remove(from);
+                map.remove(from);
+            }
             boolean had = map != null && map.containsKey(from);
             try {
                 registry.addAlias(from, to);
@@ -471,7 +506,7 @@ public final class MissingMappings1201 {
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<ResourceLocation, ResourceLocation> aliasMap(Registry<?> registry) {
+    public static Map<ResourceLocation, ResourceLocation> aliasMap(Registry<?> registry) {
         if (registry instanceof org.kylebeep.legacyconnector.mixin.BaseMappedRegistryAliasesAccessor a) return a.legacyconnector$aliases();
         try {
             var f = net.neoforged.neoforge.registries.BaseMappedRegistry.class.getDeclaredField("aliases");
