@@ -62,9 +62,9 @@ public final class UnregisteredItemSentRun {
                 String found;
                 try {
                     found = place.getValue().get();
-                } catch (RuntimeException e) { // here the game closes the connection
+                } catch (RuntimeException e) { // here the game closes the connection, or stops
                     e.printStackTrace();
-                    found = "not sent";
+                    found = "refused";
                 }
                 lines.add(place.getKey() + ": " + found);
             }
@@ -88,6 +88,13 @@ public final class UnregisteredItemSentRun {
     private static Map<String, java.util.function.Supplier<String>> places() {
         Map<String, java.util.function.Supplier<String>> out = new LinkedHashMap<>();
         out.put("an apple", () -> name(sent(ItemStack.STREAM_CODEC, good())) + " in " + sent(ClientboundCooldownPacket.STREAM_CODEC, new ClientboundCooldownPacket(Items.APPLE, 20)).duration());
+        out.put("asked", () -> {
+            var apples = net.minecraft.advancements.critereon.ItemPredicate.Builder.item().of(Items.APPLE).build();
+            var fuel = net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps.FURNACE_FUELS;
+            var holders = java.util.Set.of(never.builtInRegistryHolder(), Items.APPLE.builtInRegistryHolder());
+            return "an apple " + apples.test(good()) + ", this " + apples.test(bad()) + ", fuel " + never.builtInRegistryHolder().getData(fuel)
+                    + ", in a set " + holders.contains(never.builtInRegistryHolder()) + " " + holders.contains(Items.STICK.builtInRegistryHolder());
+        });
         out.put("window", () -> {
             var held = NonNullList.of(ItemStack.EMPTY, good(), bad(), good());
             var read = sent(ClientboundContainerSetContentPacket.STREAM_CODEC, new ClientboundContainerSetContentPacket(1, 2, held, bad()));
