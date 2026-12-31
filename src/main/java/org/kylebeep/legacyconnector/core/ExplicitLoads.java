@@ -36,6 +36,8 @@ public final class ExplicitLoads {
     static final int GAP = 20;
     /** How many chunks of a level are kept for tick handlers at a time. */
     static final int MOST_FETCHED = 128;
+    /** How many of them are read from the disk in one tick; the others have their turn in the next ones. */
+    static final int READ_AT_ONCE = 4;
     private static final TicketType<ChunkPos> ASKED = TicketType.create("legacyconnector_asked", Comparator.comparingLong(ChunkPos::toLong), KEPT);
     /** The chunks that are kept, with the tick until which each is. */
     private static final Map<ServerLevel, Long2IntOpenHashMap> OPEN = new WeakHashMap<>();
@@ -103,7 +105,14 @@ public final class ExplicitLoads {
     /** The chunks of one level that tick handlers fetched lately: in how many ticks (high half) and when last (low half). */
     private static final class Runs {
         final Long2LongOpenHashMap chunks = new Long2LongOpenHashMap();
-        int swept;
+        int swept, readIn, read;
+
+        /** Whether one more may be read from the disk in this tick. */
+        boolean mayRead(int tick) {
+            if (readIn != tick) read = 0;
+            readIn = tick;
+            return read < READ_AT_ONCE;
+        }
 
         int fetched(int tick, long pos) {
             if (tick - swept > GAP || tick < swept) {
@@ -128,10 +137,37 @@ public final class ExplicitLoads {
         if (!handler) return;
         var server = level.getServer();
         if (!server.isSameThread() || !server.isRunning()) return;
-        if (RUNS.computeIfAbsent(level, l -> new Runs()).fetched(server.getTickCount(), ChunkPos.asLong(x, z)) < RUNNING) return;
-        if (now(level, x, z, false, true)) return;
+        var runs = RUNS.computeIfAbsent(level, l -> new Runs());
+        if (runs.fetched(server.getTickCount(), ChunkPos.asLong(x, z)) < RUNNING) return;
+        // asked before it is loaded: one that finds no room would be let go of at once, and read again in the next tick
+        if (!ReadyChunks.ready(level, x, z) && (!room(level, x, z) || !runs.mayRead(server.getTickCount()))) return;
+        long before = loaded;
+        boolean there = now(level, x, z, false, true);
+        if (loaded != before) runs.read++;
+        if (there) return;
         asked++;
         keep(level, x, z, false, true);
+    }
+
+    /** Whether a chunk of a tick handler is kept already or can be. */
+    private static boolean room(ServerLevel level, int x, int z) {
+        int tick = level.getServer().getTickCount();
+        synchronized (OPEN) {
+            var open = FETCHED.get(level);
+            if (open == null) return true;
+            open.values().removeIf(until -> until - tick <= 0);
+            if (open.size() < MOST_FETCHED || open.containsKey(ChunkPos.asLong(x, z))) return true;
+        }
+        noRoom(level, x, z);
+        return false;
+    }
+
+    private static void noRoom(ServerLevel level, int x, int z) {
+        refused++;
+        if (told) return;
+        told = true;
+        LOG.warn("Old mods keep more than {} chunks of {} loaded from their tick handlers: chunk {}, {} and others are not (said once)", MOST_FETCHED,
+                level.dimension().location(), x, z);
     }
 
     /** Keeps the chunk from now on for {@link #KEPT} ticks; with {@code again} only one that is kept already. */
@@ -145,12 +181,8 @@ public final class ExplicitLoads {
             if (!open.containsKey(ChunkPos.asLong(x, z))) {
                 if (again) return;
                 if (open.size() >= (fetched ? MOST_FETCHED : MOST)) {
-                    refused++;
-                    if (fetched && !told) {
-                        told = true;
-                        LOG.warn("Old mods keep more than {} chunks of {} loaded from their tick handlers: chunk {}, {} and others are not (said once)", MOST_FETCHED,
-                                level.dimension().location(), x, z);
-                    }
+                    if (fetched) noRoom(level, x, z);
+                    else refused++;
                     return;
                 }
                 kept++;

@@ -54,6 +54,8 @@ class ExplicitLoadsTest {
         boolean there;
         List<String> loads, tickets;
         Runnable meanwhile;
+        /** Where every chunk can be loaded: the ones that are, and the ones with a ticket. The game lets go of the others after each tick. */
+        java.util.Set<Long> many, ticketed;
 
         private Chunks() {
             super(null, null, null, null, null, null, 0, 0, false, null, null, null);
@@ -62,8 +64,8 @@ class ExplicitLoadsTest {
         /** A loaded chunk always has one. */
         ChunkHolder ready;
 
-        @Override public ChunkHolder getVisibleChunkIfPresent(long pos) { return there && pos == 0 ? ready : holders.get(pos); }
-        @Override public LevelChunk getChunkNow(int x, int z) { return there && x == 0 && z == 0 ? chunk : null; }
+        @Override public ChunkHolder getVisibleChunkIfPresent(long pos) { return there && pos == 0 || many != null && many.contains(pos) ? ready : holders.get(pos); }
+        @Override public LevelChunk getChunkNow(int x, int z) { return there && x == 0 && z == 0 || many != null && many.contains(ChunkPos.asLong(x, z)) ? chunk : null; }
 
         @Override
         public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean required) {
@@ -71,6 +73,7 @@ class ExplicitLoadsTest {
                 loads.add(x + "," + z);
                 if (meanwhile != null) meanwhile.run();
                 there |= x == 0 && z == 0;
+                if (many != null) many.add(ChunkPos.asLong(x, z));
             }
             return getChunkNow(x, z);
         }
@@ -78,6 +81,7 @@ class ExplicitLoadsTest {
         @Override
         public <T> void addRegionTicket(TicketType<T> type, ChunkPos pos, int distance, T value) {
             assertEquals(ExplicitLoads.KEPT, type.timeout(), "it runs out by itself");
+            if (ticketed != null) ticketed.add(pos.toLong());
             tickets.add(pos.x + "," + pos.z + (distance == 0 ? "" : " ticking " + distance));
         }
     }
@@ -528,6 +532,25 @@ class ExplicitLoadsTest {
         chunks.tickets.clear();
         of1710(5, 5);
         assertEquals(List.of("5,5"), chunks.tickets);
+    }
+
+    @Test
+    void savedChunksAboveTheBoundAreNotReadAgainAndAgainAndTheOthersAFewAtATime() throws Exception {
+        for (int x = 9; x < 23; x++) for (int z = 9; z < 23; z++) save(x, z, "minecraft:full");
+        chunks.many = new java.util.HashSet<>();
+        chunks.ticketed = new java.util.HashSet<>();
+        for (int tick = 1; tick <= 120; tick++) {
+            int before = chunks.loads.size();
+            tick(tick);
+            ExplicitLoads.inHandlers(() -> {
+                for (int x = 10; x < 22; x++) for (int z = 10; z < 22; z++) fetch(x, z);
+            });
+            assertTrue(chunks.loads.size() - before <= ExplicitLoads.READ_AT_ONCE, "in tick " + tick);
+            chunks.many.retainAll(chunks.ticketed);
+        }
+        assertEquals(ExplicitLoads.MOST_FETCHED, chunks.loads.size());
+        assertEquals(ExplicitLoads.MOST_FETCHED, new java.util.HashSet<>(chunks.loads).size());
+        assertEquals(ExplicitLoads.MOST_FETCHED, chunks.ticketed.size());
     }
 
     private int tick(int tick, int first) throws ReflectiveOperationException {
