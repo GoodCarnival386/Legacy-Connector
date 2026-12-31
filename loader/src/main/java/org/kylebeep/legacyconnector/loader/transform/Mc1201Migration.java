@@ -1588,6 +1588,8 @@ public final class Mc1201Migration {
                     // narrows the constants to the legacy set (ArmorItem.Type) is not applied here
                 } else if (c.standInSuperCalls.contains(call)) {
                     // a super call the superclass swap pointed at its stand-in's own method
+                } else if (ModConfigSubclass1201.standInHas(call)) {
+                    // super.getConfigData() and super.save() of a mod's config class: the stand-in's own methods, not the helper, which asks the mod's object again
                 } else if (superChangeDimension(m, call, h)) {
                     c.calls++;
                 } else if (redirectMarked(m, call, h, t, c.current)) {
