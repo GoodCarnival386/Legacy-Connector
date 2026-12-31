@@ -334,23 +334,24 @@ public final class LegacyProblems {
         try {
             Path report = reportPath();
             if (!Files.isRegularFile(report)) return; // the loader writes the file first; nothing to extend without it
-            Files.writeString(report, withRuntimeSections(Files.readString(report, StandardCharsets.UTF_8)), StandardCharsets.UTF_8);
+            Files.writeString(report, withRuntimeSections(Files.readString(report, StandardCharsets.UTF_8), org.kylebeep.legacyconnector.core.degraded.UnfinishedMarks.of(report.resolveSibling("legacyconnector-audit.json"))), StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException e) {
             LOG.debug("could not write the problems section: {}", e.toString());
         }
     }
 
-    /** The loader's report with the sections of this session in place of older ones. */
-    static String withRuntimeSections(String text) {
+    /** The loader's report with the sections and marks of this session in place of older ones. */
+    static String withRuntimeSections(String text, org.kylebeep.legacyconnector.core.degraded.UnfinishedMarks marks) {
         text = stripSection(text);
         text = stripLedgerSection(text);
         text = strip(text, LAG_SECTION);
         text = strip(text, org.kylebeep.legacyconnector.core.degraded.UnfinishedCalls.SECTION);
         org.kylebeep.legacyconnector.core.degraded.Degraded.flushForReport();
+        text = marks.mark(text);
         StringBuilder sb = new StringBuilder(text);
         if (!text.endsWith("\n")) sb.append('\n');
         sb.append('\n');
-        for (String line : org.kylebeep.legacyconnector.core.degraded.UnfinishedCalls.reportLines()) sb.append(line).append(NL);
+        for (String line : org.kylebeep.legacyconnector.core.degraded.UnfinishedCalls.reportLines(marks)) sb.append(line).append(NL);
         sb.append(NL);
         // what a server that fell behind was busy with (core.ServerLagLog), before the two sections the tools read
         List<String> lag = org.kylebeep.legacyconnector.core.ServerLagLog.reportLines();

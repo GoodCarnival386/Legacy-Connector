@@ -24,12 +24,17 @@ public final class UnfinishedCalls {
 
     /** The section of {@code logs/legacyconnector-report.txt}. */
     public static List<String> reportLines() {
-        return lines(20, 10);
+        return lines(20, 10, UnfinishedMarks.NONE);
+    }
+
+    /** With a line per mod that says how many of the members its jar refers to were called at all. */
+    public static List<String> reportLines(UnfinishedMarks marks) {
+        return lines(20, 10, marks);
     }
 
     /** The shorter one of the bundle's {@code summary.txt}. */
     public static List<String> summaryLines() {
-        return lines(8, 5);
+        return lines(8, 5, UnfinishedMarks.NONE);
     }
 
     private static final class Mod {
@@ -44,7 +49,7 @@ public final class UnfinishedCalls {
     }
 
     /** At most {@code maxMods} mods with {@code perMod} members each, the most called first. The ledgers are flushed by the caller. */
-    static List<String> lines(int maxMods, int perMod) {
+    static List<String> lines(int maxMods, int perMod, UnfinishedMarks marks) {
         TreeMap<String, Mod> byOwner = new TreeMap<>();
         Map<String, Long> rest = Degraded.unfinishedRest();
         for (Called c : Degraded.unfinished()) {
@@ -85,6 +90,8 @@ public final class UnfinishedCalls {
             }
             if (sorted.size() > perMod) out.add("    and " + (sorted.size() - perMod) + " more");
             if (rest.containsKey(m.owner)) out.add("    and " + times(rest.get(m.owner)) + " of others past the limit, whose names were not kept");
+            String all = marks.summary(m.owner);
+            if (all != null) out.add("    " + all);
         }
         if (mods.size() > maxMods) out.add("  and " + (mods.size() - maxMods) + " more mods");
         out.add("  The whole list is in logs/" + Degraded.FILE + ". When several mods call the same thing, the counts per mod are approximate.");

@@ -25,7 +25,7 @@ class UnfinishedCallsTest {
 
     /** Without the callers: here they are JUnit's, as the frames of this package are left out of every stack. */
     private static List<String> lines(int mods, int members) {
-        return UnfinishedCalls.lines(mods, members).stream().map(l -> l.replaceFirst("; first from .*$", "")).toList();
+        return UnfinishedCalls.lines(mods, members, UnfinishedMarks.NONE).stream().map(l -> l.replaceFirst("; first from .*$", "")).toList();
     }
 
     private static String text(int mods, int members) {
@@ -87,7 +87,7 @@ class UnfinishedCallsTest {
         assertNull(UnfinishedCalls.caller(""));
         LedgerStage.clientJoined();
         calls("alpha", "a.B.c()V", 1);
-        String first = UnfinishedCalls.lines(9, 9).stream().filter(l -> l.startsWith("    1 x B.c()")).findFirst().orElseThrow();
+        String first = UnfinishedCalls.lines(9, 9, UnfinishedMarks.NONE).stream().filter(l -> l.startsWith("    1 x B.c()")).findFirst().orElseThrow();
         assertTrue(first.startsWith("    1 x B.c(); first from "), first);
         assertNull(UnfinishedCalls.caller("  at net.minecraft.world.level.Level.tick(Level.java:1)"));
     }

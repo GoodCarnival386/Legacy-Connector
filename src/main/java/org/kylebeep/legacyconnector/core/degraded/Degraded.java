@@ -439,6 +439,15 @@ public final class Degraded {
         return out;
     }
 
+    /** Whether a mod called more members of unfinished API than are kept, so that one without a record may have been called all the same. */
+    static boolean unfinishedCut(String owner) {
+        for (Category c : Category.values()) {
+            Cell cell = c.staged() ? BY_CATEGORY[c.ordinal()].get(owner) : null;
+            if (cell != null && cell.overflow.get() > 0) return true;
+        }
+        return false;
+    }
+
     /** The kept entry of one event, or null. */
     static Entry entry(Category category, String owner, String key) {
         Cell cell = BY_CATEGORY[category.ordinal()].get(owner);

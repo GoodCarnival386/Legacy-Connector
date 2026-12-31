@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.core.degraded.UnfinishedMarks;
 import org.kylebeep.legacyconnector.core.problems.LegacyProblems.Kind;
 
 class LegacyProblemsTest {
@@ -88,7 +89,7 @@ class LegacyProblemsTest {
     @Test
     void theRuntimeSectionsComeOnceInTheirOrder() {
         String head = "Legacy Connector compatibility report\n\nx.jar  [1.7.10]\n  mod x -> x  (X 1)\n";
-        String twice = LegacyProblems.withRuntimeSections(LegacyProblems.withRuntimeSections(head));
+        String twice = LegacyProblems.withRuntimeSections(LegacyProblems.withRuntimeSections(head, UnfinishedMarks.NONE), UnfinishedMarks.NONE);
         assertTrue(twice.startsWith(head), twice);
         int last = 0;
         for (String title : List.of("Unfinished API called while playing", LegacyProblems.LEDGER_SECTION, LegacyProblems.SECTION)) {
