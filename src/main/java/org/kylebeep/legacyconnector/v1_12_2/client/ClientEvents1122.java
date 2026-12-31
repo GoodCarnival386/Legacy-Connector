@@ -1113,7 +1113,7 @@ public final class ClientEvents1122 {
             if (density) {
                 var event = new EntityViewRenderEvent.FogDensity(entityRenderer(), entity, state, e.getPartialTick(), 0.1F);
                 if (post(event, "fog density")) {
-                    LegacyFog.setExp(e, event.getDensity());
+                    LegacyFog.setExpDensity(e, event.getDensity());
                     e.setCanceled(true);
                     if (!set) return;
                     render = false; // 1.12.2 posts RenderFogEvent only where no density was given

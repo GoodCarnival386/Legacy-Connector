@@ -111,8 +111,23 @@ public final class LegacyFog {
         mode = -1;
     }
 
+    /** The mode and the density the frame's fog events left in GL, as mods read them back during the world: NaN and -1 while none set any. */
+    private static float eventDensity = Float.NaN;
+    private static int eventMode = -1;
+
+    /** Both old games set the mode before every fog and the density only with an exponential one: a density stays until the next, a mode does not. */
     public static void end() {
+        if (capturing) {
+            if (!Float.isNaN(density)) eventDensity = density;
+            eventMode = mode;
+        }
         capturing = false;
+    }
+
+    /** The density of the frame's exponential fog, given by the FogDensity event (both old games handed it to GL). */
+    public static void setExpDensity(net.neoforged.neoforge.client.event.ViewportEvent.RenderFog e, float value) {
+        density = value;
+        setExp(e, value);
     }
 
     /** What {@code glGet} answers for a fog parameter: the legacy code's own, else the frame's (linear, as the old game's world fog; GL's density of 1). */
@@ -128,8 +143,8 @@ public final class LegacyFog {
         return switch (pname) {
             case GL_FOG_START -> frame ? com.mojang.blaze3d.systems.RenderSystem.getShaderFogStart() : 0.0F;
             case GL_FOG_END -> frame ? com.mojang.blaze3d.systems.RenderSystem.getShaderFogEnd() : 1.0F;
-            case GL_FOG_DENSITY -> 1.0F;
-            default -> 0x2601; // GL_LINEAR
+            case GL_FOG_DENSITY -> frame && !Float.isNaN(eventDensity) ? eventDensity : 1.0F;
+            default -> frame && eventMode >= 0 ? eventMode : 0x2601; // GL_LINEAR
         };
     }
 
@@ -155,7 +170,10 @@ public final class LegacyFog {
                     worldEnd = value == com.mojang.blaze3d.systems.RenderSystem.getShaderFogEnd() ? Float.NaN : value;
                 }
                 case GL_FOG_DENSITY -> skyDensity = worldDensity = value;
-                case GL_FOG_MODE -> skyMode = worldMode = (int) value;
+                case GL_FOG_MODE -> {
+                    skyMode = (int) value;
+                    worldMode = skyMode == eventMode ? -1 : skyMode;
+                }
                 default -> {
                 }
             }
