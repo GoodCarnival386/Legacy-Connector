@@ -1593,10 +1593,15 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     public boolean setBlock(int x, int y, int z, Block block, int meta, int flags) {
         if (mcc$level == null) return org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorlds1710.setBlock(this, x, y, z, block, meta, flags);
-        flags = mcc$flags(flags);
         // this thread's level (or generation region) and deep pass, looked up once: every write asked for them again, a thread-local
         // lookup each, in legacy generators' tight loops
         LevelAccessor genLevel = lvl();
+        // coremod hook site (no-op unless listed): a generator writing into chunks being made; a level asks in LevelSetBlockHookMixin
+        if (!(genLevel instanceof Level) && org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.SET_BLOCK.active()) {
+            Boolean hooked = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesHeads.setBlock(this, x, y, z, block, meta, flags);
+            if (hooked != null) return hooked;
+        }
+        flags = mcc$flags(flags);
         boolean genDeep = inDeepPass();
         if (mcc$pastTheEdge(genLevel, x, y, z)) return false;
         BlockState asked = BlockBridge.toModern(block, meta);

@@ -110,7 +110,8 @@ public final class CoremodSitesWorld {
 
     /** MobSpawnerBaseLogic.isActivated, the player range check: true activates the spawner. Value: spawner. */
     public static final Site SPAWNER_PLAYER = CoremodSites.site("spawner: a player is near", new Class<?>[] {SPAWNER},
-            "net/minecraft/tileentity/MobSpawnerBaseLogic.func_98279_f()Z#replace:func_98271_a()Lnet/minecraft/world/World;").returns(boolean.class);
+            // also where the coremod replaced the whole method: the game's own spawner never calls the shim's
+            CoremodSites.withSwapped("net/minecraft/tileentity/MobSpawnerBaseLogic.func_98279_f()Z#replace:func_98271_a()Lnet/minecraft/world/World;")).returns(boolean.class);
 
     /** The places that are game events rather than code (tilling and trampling come with NeoForge events of their own). */
     static void register(net.neoforged.bus.api.IEventBus gameBus) {

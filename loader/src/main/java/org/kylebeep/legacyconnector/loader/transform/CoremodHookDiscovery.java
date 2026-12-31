@@ -257,6 +257,7 @@ public final class CoremodHookDiscovery {
             String jump = a.added().getLast();
             if (!jump.equals("ifeq") && !jump.equals("ifne") || !"iconst_0".equals(a.next()) && !"iconst_1".equals(a.next())) continue;
             if (!b.added().getFirst().equals("ireturn") || !b.added().getLast().equals(a.next())) continue;
+            if (b.added().stream().anyMatch(s -> s.startsWith("invokestatic "))) continue; // a second hook keeps the place it has
             List<String> added = new ArrayList<>(a.added());
             added.add(a.next());
             added.addAll(b.added().subList(0, b.added().size() - 1));

@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.GenRegionForTests;
 import org.kylebeep.legacyconnector.core.LegacyModRecord;
 import org.kylebeep.legacyconnector.core.LegacyMods;
 
@@ -120,6 +121,16 @@ class CoremodSitesHeadsTest {
                 () -> assertEquals(true, CoremodSitesHeads.setBlock(level, new BlockPos(1, 120, 3), Blocks.STONE.defaultBlockState(), 3)));
         with(CoremodSitesHeads.SET_BLOCK, "place", desc, "",
                 () -> assertNull(CoremodSitesHeads.setBlock(level, new BlockPos(1, 120, 3), Blocks.STONE.defaultBlockState(), 3), "a hook that is only told"));
+    }
+
+    /** A generator writes into chunks being made, which are no level: the legacy call asks there. */
+    @Test
+    void aGeneratorsBlockIsRefusedToo() throws Exception {
+        var region = GenRegionForTests.readable();
+        with(CoremodSitesHeads.SET_BLOCK, "place", "(" + WORLD + "IIILnet/minecraft/block/Block;II)Z", "answers:true:0",
+                () -> assertFalse(World.mcc$wrap(region).setBlock(1, 120, 3, legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone, 0, 2)));
+        assertEquals(List.of("place 1 120 3 true 0 2"), TOLD);
+        assertTrue(region.blocks.isEmpty());
     }
 
     @Test

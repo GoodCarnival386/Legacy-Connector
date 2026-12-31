@@ -103,6 +103,12 @@ public final class CoremodSitesHeads {
                 BlockBridge.legacyMeta(state), flags & 7);
     }
 
+    /** The same for the legacy call itself, where no level is written to (a generator's region). */
+    public static Boolean setBlock(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.block.Block block,
+            int meta, int flags) {
+        return SET_BLOCK.active() ? SET_BLOCK.answers(world, x, y, z, block, meta, flags) : null;
+    }
+
     // ---- FoodStats.addStats
 
     private static Object[] foodValues(Site site, Object data, int food, float modifier) {
