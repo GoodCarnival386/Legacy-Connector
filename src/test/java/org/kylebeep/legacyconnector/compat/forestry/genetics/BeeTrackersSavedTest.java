@@ -22,6 +22,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.world.level.storage.DimensionDataStorage;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -38,6 +39,12 @@ class BeeTrackersSavedTest {
     @BeforeAll
     static void boot() {
         GameForTests.boot();
+    }
+
+    /** Reading a file queues a clean-up of the folder too: it fails once the folder is gone, in whichever test waits for the IO worker next. */
+    @AfterEach
+    void finishFileWork() {
+        net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
     }
 
     private static IAlleleSpecies species(String uid) {
