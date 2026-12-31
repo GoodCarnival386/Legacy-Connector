@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
+import java.util.function.Supplier;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -20,16 +21,16 @@ public final class StackLimits1201 {
     private static final int OLD = 64;
     private static final int NEW = Item.ABSOLUTE_MAX_STACK_SIZE;
 
-    private static final ClassValue<Boolean> CONTAINERS_OWN = own("getMaxStackSize");
-    private static final ClassValue<Boolean> SLOTS_OWN_FOR_A_STACK = own("getMaxStackSize", ItemStack.class);
-    private static final ClassValue<Boolean> HANDLERS_OWN = own("getSlotLimit", int.class);
+    private static final ClassValue<Boolean> CONTAINERS_OWN = own("getMaxStackSize", () -> new Class<?>[0]);
+    private static final ClassValue<Boolean> SLOTS_OWN_FOR_A_STACK = own("getMaxStackSize", () -> new Class<?>[] {ItemStack.class});
+    private static final ClassValue<Boolean> HANDLERS_OWN = own("getSlotLimit", () -> new Class<?>[] {int.class});
 
-    /** Whether a class that is neither the game's nor NeoForge's answers. */
-    private static ClassValue<Boolean> own(String name, Class<?>... params) {
+    /** Whether a class that is neither the game's nor NeoForge's answers. The parameters are named on first use: this class may be loaded before the game's may. */
+    private static ClassValue<Boolean> own(String name, Supplier<Class<?>[]> params) {
         return new ClassValue<>() {
             @Override
             protected Boolean computeValue(Class<?> type) {
-                return OwnMethods1201.nearest(type, StackLimits1201::ofAMod, name, int.class, params) != null;
+                return OwnMethods1201.nearest(type, StackLimits1201::ofAMod, name, int.class, params.get()) != null;
             }
         };
     }

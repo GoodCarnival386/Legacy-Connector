@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -29,16 +30,17 @@ import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockHostBase;
 public final class BlockExperience1201 {
     private BlockExperience1201() {}
 
-    private static final ClassValue<Boolean> OWN_EXPERIENCE = own("getExpDrop", int.class, BlockState.class, LevelAccessor.class, BlockPos.class,
-            BlockEntity.class, Entity.class, ItemStack.class);
-    private static final ClassValue<Boolean> OWN_AFTER_BREAK = own("spawnAfterBreak", void.class, BlockState.class, ServerLevel.class, BlockPos.class,
-            ItemStack.class, boolean.class);
+    private static final ClassValue<Boolean> OWN_EXPERIENCE = own("getExpDrop", int.class, () -> new Class<?>[] {BlockState.class, LevelAccessor.class,
+            BlockPos.class, BlockEntity.class, Entity.class, ItemStack.class});
+    private static final ClassValue<Boolean> OWN_AFTER_BREAK = own("spawnAfterBreak", void.class, () -> new Class<?>[] {BlockState.class, ServerLevel.class,
+            BlockPos.class, ItemStack.class, boolean.class});
 
-    private static ClassValue<Boolean> own(String name, Class<?> returns, Class<?>... params) {
+    /** The parameters are named on first use: this class may be loaded before the game's may. */
+    private static ClassValue<Boolean> own(String name, Class<?> returns, Supplier<Class<?>[]> params) {
         return new ClassValue<>() {
             @Override
             protected Boolean computeValue(Class<?> type) {
-                OwnMethods1201.Own own = OwnMethods1201.nearest(type, OwnMethods1201::belowTheGame, name, returns, params);
+                OwnMethods1201.Own own = OwnMethods1201.nearest(type, OwnMethods1201::belowTheGame, name, returns, params.get());
                 return own != null && LegacyCallers.fromTranslatedJar(own.owner());
             }
         };
