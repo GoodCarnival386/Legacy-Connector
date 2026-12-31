@@ -1035,6 +1035,7 @@ public final class EventBridge1710 {
         PlayerSwaps1710.register(gameBus); // a coremod's subclass of the player class: its overrides are forwarded from the modern player
         CoremodSites.register(gameBus); // hooks of legacy coremods in Minecraft's own classes, replayed generically
         org.kylebeep.legacyconnector.v1_7_10.compat.fiskheroes.FiskHeroesHooks.register(gameBus);
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_6_4.compat.craftingdead.CraftingDeadPlayers.register(gameBus);
     }
 
     /**
