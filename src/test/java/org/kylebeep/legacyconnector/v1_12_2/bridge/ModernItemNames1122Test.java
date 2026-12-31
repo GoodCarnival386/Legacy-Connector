@@ -55,12 +55,17 @@ class ModernItemNames1122Test {
 
     @Test
     void theListStaysAsItWas() {
-        var before = java.util.List.copyOf(Registries1122.ITEMS.getValuesCollection());
+        var before = listedOfMods();
         register();
         Item byName = Item.getByNameOrId(NAME.toString());
         assertNotNull(byName);
-        assertEquals(before, java.util.List.copyOf(Registries1122.ITEMS.getValuesCollection()));
+        assertEquals(before, listedOfMods());
         for (Item listed : Item.REGISTRY) assertNotSame(byName, listed);
+    }
+
+    /** The first lookup brings the game's own items in, whoever asks. */
+    private static java.util.List<Item> listedOfMods() {
+        return Registries1122.ITEMS.getValuesCollection().stream().filter(i -> !"minecraft".equals(i.getRegistryName().getNamespace())).toList();
     }
 
     @Test
