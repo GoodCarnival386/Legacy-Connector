@@ -182,6 +182,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         @Override
         public void blockChanged(BlockPos pos) {
             if (changed != null) changed.add(pos.immutable());
+            if (chunk != null) chunk.in.told.add(pos.immutable());
         }
 
         /** No generator: the land is what the test put there. */
@@ -198,11 +199,6 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         /** Nobody watches. */
         @Override
         public void broadcast(net.minecraft.world.entity.Entity entity, net.minecraft.network.protocol.Packet<?> packet) {}
-
-        @Override
-        public void blockChanged(BlockPos pos) {
-            chunk.in.told.add(pos.immutable());
-        }
 
         @Override
         public net.minecraft.world.level.chunk.LevelChunk getChunkNow(int x, int z) {
