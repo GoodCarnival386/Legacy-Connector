@@ -148,12 +148,24 @@ class OwnWorlds1122Test {
         assertTrue(world.isBlockNormalCube(new BlockPos(100, 5, 1), true));
         assertFalse(world.isBlockNormalCube(new BlockPos(100, 5, 1), false));
         assertFalse(world.isBlockNormalCube(new BlockPos(1, 256, 1), true));
+        var up = legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP;
+        assertTrue(world.isSideSolid(new BlockPos(1, 5, 1), up, false));
+        assertFalse(world.isSideSolid(new BlockPos(1, 6, 1), up, true));
+        assertTrue(world.isSideSolid(new BlockPos(1, 256, 1), up, true), "out of the world the asker's answer holds");
+        assertTrue(world.isBlockFullCube(new BlockPos(1, 5, 1)));
+        assertFalse(world.isBlockFullCube(new BlockPos(1, 6, 1)));
     }
 
     /** World.getLightBrightness: the provider's table at the light the world itself answers. */
     @Test
     void theBrightnessFollowsTheWorldsOwnLight() {
-        var world = new World(null, null, new legacyconnector.v1_12_2.net.minecraft.world.WorldProviderSurface(), null, false) {
+        // World's constructor leaves the provider as it got it; the mod fills its table
+        var provider = new legacyconnector.v1_12_2.net.minecraft.world.WorldProviderSurface() {
+            {
+                generateLightBrightnessTable();
+            }
+        };
+        var world = new World(null, null, provider, null, false) {
             @Override
             public int getLightFromNeighbors(BlockPos pos) {
                 return pos.getX();

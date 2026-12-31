@@ -2214,6 +2214,13 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public boolean checkChunksExist(int x1, int y1, int z1, int x2, int y2, int z2) {
+        if (mcc$level == null) { // a world of a mod's own
+            if (y2 < 0 || y1 >= 256) return false;
+            for (int cx = x1 >> 4; cx <= x2 >> 4; cx++) {
+                for (int cz = z1 >> 4; cz <= z2 >> 4; cz++) if (!chunkExists(cx, cz)) return false;
+            }
+            return true;
+        }
         if (y2 < mcc$buildBottom() || y1 >= lvl().getMaxBuildHeight()) return false; // wholly above or below the world
         if (lvl() instanceof ServerLevel sl) {
             for (int cx = Math.min(x1, x2) >> 4; cx <= Math.max(x1, x2) >> 4; cx++) {
@@ -2228,19 +2235,27 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         return checkChunksExist(x - range, y - range, z - range, x + range, y + range, z + range);
     }
 
+    /** A mod's own world answers these for the chunks its provider has; anywhere else the asker's own answer holds. */
+    private boolean mcc$ownLand(int x, int z) {
+        if (mcc$ownChunks == null || x < -30000000 || z < -30000000 || x >= 30000000 || z >= 30000000) return false;
+        var chunk = mcc$ownChunks.provideChunk(x >> 4, z >> 4);
+        return chunk != null && !chunk.isEmpty();
+    }
+
     public boolean isBlockNormalCubeDefault(int x, int y, int z, boolean def) {
+        if (mcc$level == null) return mcc$ownLand(x, z) ? getBlock(x, y, z).isNormalCube(this, x, y, z) : def;
         int under = mcc$underWorld(y);
         if (under != 0) return under == 1;
         BlockPos p = pos(x, y, z);
         var land = mcc$land(p);
-        if (land == null && mcc$ownChunks != null) { // a world of a mod's own
-            var chunk = mcc$ownChunks.provideChunk(x >> 4, z >> 4);
-            return chunk != null && !chunk.isEmpty() ? getBlock(x, y, z).isNormalCube(this, x, y, z) : def;
-        }
         return land == null ? def : org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.normalCube(land, p, land.getBlockState(p));
     }
 
     public boolean isBlockFullCube(int x, int y, int z) {
+        if (mcc$level == null) {
+            var box = getBlock(x, y, z).getCollisionBoundingBoxFromPool(this, x, y, z);
+            return box != null && box.getAverageEdgeLength() >= 1.0D;
+        }
         int under = mcc$underWorld(y);
         if (under != 0) return under == 1;
         BlockPos p = pos(x, y, z);
@@ -2250,6 +2265,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     @Override
     public boolean isSideSolid(int x, int y, int z, ForgeDirection side, boolean defaultValue) {
+        if (mcc$level == null) return mcc$ownLand(x, z) ? getBlock(x, y, z).isSideSolid(this, x, y, z, side) : defaultValue;
         int under = mcc$underWorld(y);
         if (under != 0) return under == 1;
         BlockPos p = pos(x, y, z);
@@ -2847,12 +2863,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
                 TileEntity te = block.createTileEntity(this, meta);
                 // a vanilla block whose shim has no factory of its own (chests, dispensers, hoppers): the view of a detached modern
                 // block entity holds what the populator puts in until the block is placed, else far chests came out empty (#124)
-                if (te == null && modernState.getBlock() instanceof net.minecraft.world.level.block.EntityBlock provider) {
-                    var detached = provider.newBlockEntity(p.immutable(), modernState);
-                    if (detached != null && !(detached instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockEntity)) {
-                        te = TileEntityBridge.viewOf(detached);
-                    }
-                }
+                if (te == null) te = TileEntityBridge.detached(modernState, p);
                 if (te == null && modernState.getBlock() instanceof net.minecraft.world.level.block.NoteBlock) {
                     te = new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityNote(); // has no block entity today
                 }

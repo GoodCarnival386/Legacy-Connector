@@ -1777,6 +1777,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean isBlockFullCube(BlockPos pos) {
+        if (mcc$ownChunks != null) {
+            var box = getBlockState(pos).getCollisionBoundingBox(this, pos);
+            return box != null && box.getAverageEdgeLength() >= 1.0D;
+        }
         int under = mcc$underWorld(pos);
         if (under != 0) return under == 1;
         var p = modern(pos);
@@ -1790,6 +1794,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @Override
     public boolean isSideSolid(BlockPos pos, EnumFacing side, boolean _default) {
+        if (mcc$ownChunks != null) {
+            if (!isValid(pos)) return _default;
+            Chunk own = getChunk(pos);
+            if (own == null || own.isEmpty()) return _default;
+            IBlockState there = getBlockState(pos);
+            return there.getBlock().isSideSolid(there, this, pos, side);
+        }
         int under = mcc$underWorld(pos);
         if (under != 0) return under == 1;
         var p = modern(pos);
