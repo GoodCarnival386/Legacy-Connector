@@ -1128,6 +1128,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (chunk == null) {
                 mcc$loadForAction(live, cx, cz);
                 chunk = live.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) chunk = org.kylebeep.legacyconnector.core.ReadyChunks.kept(live, cx, cz);
             }
             return chunk == null ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : chunk.getBlockState(p);
         }
@@ -1679,7 +1680,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     protected boolean isChunkLoaded(int x, int z, boolean allowEmpty) {
         if (mcc$ownChunks != null) return mcc$ownChunks.getLoadedChunk(x, z) != null;
         if (acc() == null) return false;
-        if (acc() instanceof ServerLevel sl) return sl.getChunkSource().getChunkNow(x, z) != null;
+        if (acc() instanceof ServerLevel sl) return org.kylebeep.legacyconnector.core.ReadyChunks.whole(sl, x, z) != null;
         // (a finished region a mod kept: the live world has it)
         return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.hasTerrain(acc(), x, z) || org.kylebeep.legacyconnector.core.worldgen.RegionChunks.letGo(acc(), x, z) != null;
     }
@@ -1835,7 +1836,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             }
             return region.getMinBuildHeight();
         }
-        if (unloaded(new net.minecraft.core.BlockPos(x, 0, z)) || mcc$neverArrives(x, z)) return 0;
+        if (unloaded(new net.minecraft.core.BlockPos(x, 0, z)) || mcc$neverArrives(x, z)) {
+            var kept = mcc$kept(x, z);
+            return kept == null ? 0 : kept.getHeight(type, x & 15, z & 15) + 1;
+        }
         return acc().getHeight(type, x, z);
     }
 
@@ -1880,7 +1884,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         boolean readable = farRegion != null || (acc() instanceof net.minecraft.server.level.WorldGenRegion region ? org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)
                 : acc() != null && !unloaded(new net.minecraft.core.BlockPos(x, 0, z)) && !mcc$neverArrives(x, z));
         // a finished generation region a mod kept: the live land, whose height came from there too
-        net.minecraft.world.level.LevelReader land = readable ? acc() : acc() instanceof net.minecraft.server.level.WorldGenRegion ? mcc$land(new net.minecraft.core.BlockPos(x, 0, z)) : null;
+        net.minecraft.world.level.BlockGetter land = readable ? acc() : acc() instanceof net.minecraft.server.level.WorldGenRegion ? mcc$land(new net.minecraft.core.BlockPos(x, 0, z)) : mcc$kept(x, z);
         if (land == null) return y;
         int min = land.getMinBuildHeight();
         net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
@@ -2466,7 +2470,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private static void mcc$saveTileChunk(Level live, BlockPos pos) {
         if (!(live instanceof ServerLevel sl)) return;
         net.minecraft.core.BlockPos mp = modern(pos);
-        var chunk = sl.getChunkSource().getChunkNow(mp.getX() >> 4, mp.getZ() >> 4);
+        var chunk = org.kylebeep.legacyconnector.core.ReadyChunks.whole(sl, mp.getX() >> 4, mp.getZ() >> 4);
         if (chunk != null && chunk.getBlockEntity(mp) != null) chunk.setUnsaved(true);
     }
 
@@ -2705,7 +2709,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (acc() != null && (outsideRegion(p) || waitsInRegion(p))) {
             return deferredTile(p, pos);
         }
-        if (acc() == null || unloaded(p) || mcc$neverArrives(p.getX(), p.getZ())) return null;
+        if (acc() == null || unloaded(p) || mcc$neverArrives(p.getX(), p.getZ())) return mcc$keptTile(p);
         var land = mcc$land(p);
         if (land != acc()) { // a region a mod kept: 1.12 had the live world there
             var kept = land == null ? null : land.getBlockEntity(p);
@@ -2727,6 +2731,21 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         if (be == null) return org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.blockView(this, acc(), p); // a note block, a flower pot
         return org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.view(this, be); // the game's own block entities
+    }
+
+    /** The chunk of a column that is on its way out and still whole ({@link org.kylebeep.legacyconnector.core.ReadyChunks#kept}), else null. */
+    private net.minecraft.world.level.chunk.LevelChunk mcc$kept(int x, int z) {
+        return acc() instanceof ServerLevel sl ? org.kylebeep.legacyconnector.core.ReadyChunks.kept(sl, x >> 4, z >> 4) : null;
+    }
+
+    /** What is there: nothing is made in such a chunk. */
+    private TileEntity mcc$keptTile(net.minecraft.core.BlockPos p) {
+        var chunk = mcc$kept(p.getX(), p.getZ());
+        var be = chunk == null ? null : chunk.getBlockEntities().get(p);
+        if (be == null) return null;
+        // the game marks a chunk for a change of its block entity only while it hands it out: what a mod puts in now has to reach the disk too
+        chunk.setUnsaved(true);
+        return be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l ? l.legacy() : org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.view(this, be);
     }
 
     /** The scratch tile entity of a block the shifted pass wrote (and refused) at {@code p}, or null. */

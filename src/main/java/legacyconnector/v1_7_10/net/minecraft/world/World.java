@@ -1208,6 +1208,21 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         return !mcc$tileWaits(sl, x >> 4, z >> 4);
     }
 
+    /** The block in a chunk that is on its way out and still whole ({@link org.kylebeep.legacyconnector.core.ReadyChunks#kept}), null where there is none. */
+    private BlockState mcc$keptState(int x, int y, int z) {
+        var kept = mcc$kept(x >> 4, z >> 4);
+        return kept == null ? null : kept.getBlockState(mcc$readPos(x, y, z));
+    }
+
+    private net.minecraft.world.level.chunk.LevelChunk mcc$kept(int cx, int cz) {
+        return lvl() instanceof ServerLevel sl ? org.kylebeep.legacyconnector.core.ReadyChunks.kept(sl, cx, cz) : null;
+    }
+
+    /** Whether the old game had the chunk in its table: every question about that has to agree with what a read finds. */
+    private static boolean mcc$isThere(ServerLevel sl, int cx, int cz) {
+        return org.kylebeep.legacyconnector.core.ReadyChunks.whole(sl, cx, cz) != null;
+    }
+
     /**
      * Waits for a chunk that a tile entity reads in its own tick, where {@link org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads} says so. False
      * when this read does not wait; the chunk is not ready then.
@@ -1387,7 +1402,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         int under = mcc$underWorld(y);
         if (under != 0) return under == 1 ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock : legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
         BlockState far = mcc$farGenState(x, y, z);
-        if (far == null && unloaded(x, z) || mcc$aboveLegacyTop(y)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
+        if (mcc$aboveLegacyTop(y)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
+        if (far == null && unloaded(x, z) && (far = mcc$keptState(x, y, z)) == null) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
         if (mcc$aboveDeepLayer(y)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
         BlockState offThread = far != null ? far : mcc$offThreadState(x, y, z);
         BlockState state = offThread != null ? offThread : lvl().getBlockState(mcc$readPos(x, y, z));
@@ -1488,7 +1504,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (own != null) return BlockBridge.legacyMeta(own);
         if (mcc$underWorld(y) != 0) return 0;
         BlockState far = mcc$farGenState(x, y, z);
-        if (far == null && unloaded(x, z) || mcc$aboveDeepLayer(y)) return 0;
+        if (mcc$aboveDeepLayer(y)) return 0;
+        if (far == null && unloaded(x, z) && (far = mcc$keptState(x, y, z)) == null) return 0;
         BlockState offThread = far != null ? far : mcc$offThreadState(x, y, z);
         return BlockBridge.legacyMeta(offThread != null ? offThread : lvl().getBlockState(mcc$readPos(x, y, z)));
     }
@@ -2184,7 +2201,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         BlockState far = mcc$farGenState(x, y, z);
         // a chunk that is not ready is air, as for getBlock: the level would generate it on the server thread and wait (a world-tick
         // generator's cluster reaching past the generated chunks stood the server still for seconds each time a player moved)
-        if (far == null && unloaded(x, z)) return true;
+        if (far == null && unloaded(x, z) && (far = mcc$keptState(x, y, z)) == null) return true;
         BlockState offThread = far != null ? far : mcc$offThreadState(x, y, z);
         BlockState state = offThread != null ? offThread : lvl().getBlockState(pos(x, y, z));
         return state.isAir() && !mcc$bedrockFloor(x, y, z, state);
@@ -2203,14 +2220,14 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             if (made && reads != null) reads.rememberExists(x, z);
             return made;
         }
-        return mcc$hasChunkAt(pos(x, y, z));
+        return mcc$hasChunkAt(pos(x, y, z)) || mcc$kept(x >> 4, z >> 4) != null;
     }
 
     public boolean checkChunksExist(int x1, int y1, int z1, int x2, int y2, int z2) {
         if (y2 < mcc$buildBottom() || y1 >= lvl().getMaxBuildHeight()) return false; // wholly above or below the world
         if (lvl() instanceof ServerLevel sl) {
             for (int cx = Math.min(x1, x2) >> 4; cx <= Math.max(x1, x2) >> 4; cx++) {
-                for (int cz = Math.min(z1, z2) >> 4; cz <= Math.max(z1, z2) >> 4; cz++) if (!mcc$chunkReady(sl, cx, cz)) return false;
+                for (int cz = Math.min(z1, z2) >> 4; cz <= Math.max(z1, z2) >> 4; cz++) if (!mcc$isThere(sl, cx, cz)) return false;
             }
             return true;
         }
@@ -2298,7 +2315,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // a server chunk that is not ready: its height is read without waiting for it (sea level), as for blocks (unloaded()), except inside
         // one explicit action (MCC_LOAD_ON_READ: a teleporter, a command, a player's packet), where 1.7.10 loaded the chunk and the player
         // needs the real ground. The modern level answers the bottom of the world for a chunk it has not loaded, so load it first.
-        if (level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)) {
+        var kept = level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4) ? org.kylebeep.legacyconnector.core.ReadyChunks.kept(sl, x >> 4, z >> 4) : null;
+        net.minecraft.world.level.BlockGetter land = kept != null ? kept : level;
+        if (kept == null && level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)) {
             if (!mcc$mayLoadChunks(sl) || !org.kylebeep.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, x >> 4, z >> 4)) return sl.getSeaLevel();
             if (!org.kylebeep.legacyconnector.core.LegacyChunkRead.ready(sl, x, z)) return sl.getSeaLevel();
         }
@@ -2306,21 +2325,25 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             // down from the top of the column (a client level keeps no ocean floor heightmap): the first block that blocks movement and is no leaves
             int min = level.getMinBuildHeight();
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-            for (int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1; y >= min; y--) {
-                var state = level.getBlockState(p.set(x, y, z));
+            for (int y = mcc$top(level, kept, Heightmap.Types.MOTION_BLOCKING, x, z) - 1; y >= min; y--) {
+                var state = land.getBlockState(p.set(x, y, z));
                 if (org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.ground(this, state, x, legacyY(y), z)) return y + 1;
             }
             return min;
         }
-        int top = level.getHeight(type, x, z);
+        int top = mcc$top(level, kept, type, x, z);
         if (type != Heightmap.Types.MOTION_BLOCKING) return top;
         // the modern map also counts hosted blocks of a passable material that have a collision box
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int min = level.getMinBuildHeight(); top > min; top--) {
-            var state = level.getBlockState(p.set(x, top - 1, z));
+            var state = land.getBlockState(p.set(x, top - 1, z));
             if (org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(state) || !state.getFluidState().isEmpty()) break;
         }
         return top;
+    }
+
+    private static int mcc$top(net.minecraft.world.level.LevelReader level, net.minecraft.world.level.chunk.LevelChunk kept, Heightmap.Types type, int x, int z) {
+        return kept != null ? kept.getHeight(type, x & 15, z & 15) + 1 : level.getHeight(type, x, z);
     }
 
     /**
@@ -2330,11 +2353,16 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     private int mcc$modernLightHeight(int x, int z) {
         var level = org.kylebeep.legacyconnector.core.worldgen.KeptLand.or(lvl(), x >> 4, z >> 4);
         int y = modernSurface(x, z, Heightmap.Types.WORLD_SURFACE);
-        if (level == null || level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)) return y; // sea level, for a chunk that is not read
+        if (level == null) return y;
+        net.minecraft.world.level.BlockGetter land = level;
+        if (level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)) {
+            land = org.kylebeep.legacyconnector.core.ReadyChunks.kept(sl, x >> 4, z >> 4);
+            if (land == null) return y; // sea level, for a chunk that is not read
+        }
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int min = level.getMinBuildHeight(); y > min; y--) {
-            var state = level.getBlockState(p.set(x, y - 1, z));
-            if (org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.dimsLight(this, level, state, p, legacyY(y - 1))) break;
+            var state = land.getBlockState(p.set(x, y - 1, z));
+            if (org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.dimsLight(this, land, state, p, legacyY(y - 1))) break;
         }
         return y;
     }
@@ -2345,7 +2373,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     public int getHeightValue(int x, int z) {
         if (x < -30000000 || z < -30000000 || x >= 30000000 || z >= 30000000) return 64;
-        if (lvl() instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4) && !mcc$loadedBefore(sl, x >> 4, z >> 4)) return 0;
+        if (lvl() instanceof ServerLevel sl && !mcc$isThere(sl, x >> 4, z >> 4) && !mcc$loadedBefore(sl, x >> 4, z >> 4)) return 0;
         return mcc$lightHeight(x, z);
     }
 
@@ -3413,7 +3441,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region) {
             return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, cx, cz) && region.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false) != null;
         }
-        return lvl() instanceof ServerLevel sl ? mcc$chunkReady(sl, cx, cz) : lvl().hasChunk(cx, cz);
+        return lvl() instanceof ServerLevel sl ? mcc$isThere(sl, cx, cz) : lvl().hasChunk(cx, cz);
     }
 
     /** The world's chunks as a 1.7.10 chunk provider (only chunks that are loaded or generating here are provided). */

@@ -269,12 +269,23 @@ public final class TileEntityBridge {
         // as 1.7.10's World.getTileEntity, before anything takes the chunk: Lithium's Level.getBlockState takes it first and looks at the height
         // afterwards, and a chunk made for a position that has run over (ChromatiCraft's lone pylon block: 2147483647) never gets ready
         if (world.mcc$level() != null && world.mcc$level().isOutsideBuildHeight(pos)) return null;
+        net.minecraft.world.level.block.entity.BlockEntity still = null;
+        if (world.mcc$level() instanceof net.minecraft.server.level.ServerLevel server && server.getServer().isSameThread()
+                && server.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) {
+            var kept = org.kylebeep.legacyconnector.core.ReadyChunks.kept(server, pos.getX() >> 4, pos.getZ() >> 4);
+            if (kept != null) {
+                still = kept.getBlockEntities().get(pos);
+                if (still == null && !mayBeTold(kept.getBlockState(pos))) return null;
+                // the game marks a chunk for a change of its block entity only while it hands it out: what a mod puts in now has to reach the disk too
+                if (still != null) kept.setUnsaved(true);
+            }
+        }
         // the level loads the chunk and waits for it: never under a monitor its generation may need (a pipe that asks its neighbour for its own shape)
-        if (world.mcc$level() instanceof net.minecraft.server.level.ServerLevel live && live.getServer().isSameThread()
+        if (still == null && world.mcc$level() instanceof net.minecraft.server.level.ServerLevel live && live.getServer().isSameThread()
                 && live.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null
                 && (org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere() || live.getServer().isRunning()
                         && !org.kylebeep.legacyconnector.core.LegacyChunkRead.ready(live, pos.getX(), pos.getZ()))) return null;
-        var be = blockEntityAt(world.mcc$level(), pos);
+        var be = still != null ? still : blockEntityAt(world.mcc$level(), pos);
         if (be == null && world.mcc$level() instanceof net.minecraft.server.level.ServerLevel stopping && !stopping.getServer().isRunning()) return stateView(world, pos); // which waits for nothing
         // "none" on another thread does not mean that it was never made: a new one here took the place of the full tank, with every frame drawn (#770)
         if (be == null && otherThread(world.mcc$level())) return stateView(world, pos); // a note block's is never "not made yet"
@@ -367,6 +378,13 @@ public final class TileEntityBridge {
             case NORTH -> chest.adjacentChestZNeg = oc;
             default -> chest.adjacentChestZPos = oc;
         }
+    }
+
+    /** Whether a place without a block entity may still answer one: a block whose own is not made yet, and those {@link #stateView} knows. */
+    private static boolean mayBeTold(net.minecraft.world.level.block.state.BlockState state) {
+        var block = state.getBlock();
+        return state.hasBlockEntity() || block instanceof net.minecraft.world.level.block.NoteBlock || block instanceof net.minecraft.world.level.block.FlowerPotBlock
+                || block instanceof net.minecraft.world.WorldlyContainerHolder;
     }
 
     /**
