@@ -156,7 +156,7 @@ class Navigation1710Test {
         return state;
     }
 
-    /** The four cells under the mob in the order 1.7.10 looked at them. Water is told by its tag in the game, and a unit test has no tags. */
+    /** The four cells under the mob in the order 1.7.10 looked at them. The game's last question for a cell, asked here at once: a unit test has no fluid types. */
     private static PathfindingContext under(Walker mob, net.minecraft.world.level.block.state.BlockState... under) throws ReflectiveOperationException {
         var at = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
         for (int i = 0; i < 4; i++) at.put(new BlockPos(i / 2, 99, i % 2), under[i]);
@@ -164,8 +164,9 @@ class Navigation1710Test {
         return new PathfindingContext(level, mob) {
             @Override
             public PathType getPathTypeFromState(int x, int y, int z) {
-                PathType type = super.getPathTypeFromState(x, y, z);
-                return level.getBlockState(new BlockPos(x, y, z)).is(Blocks.WATER) ? PathType.WATER : type;
+                var state = level.getBlockState(new BlockPos(x, y, z));
+                if (state.is(Blocks.WATER)) return PathType.WATER;
+                return state.isPathfindable(net.minecraft.world.level.pathfinder.PathComputationType.LAND) ? PathType.OPEN : PathType.BLOCKED;
             }
         };
     }
