@@ -112,4 +112,58 @@ class FrameStepsTest {
         for (int i = 0; i < 12; i++, now += each) if (steps.begin(now, true)) n++; // 50 ms
         assertTrue(n <= 4, n + " in the 50 ms after a stall");
     }
+
+    /** An angle, a bar that goes to its value (two forms) and a glow, after two seconds of even frames; they start after the rate is known. */
+    private static double[] moved(double rate, double uneven, boolean on) {
+        FrameSteps steps = new FrameSteps();
+        LongSupplier gaps = frames(rate, uneven, 3);
+        long now = 0;
+        double[] v = {0, 0, 0, 1};
+        for (; now < SECOND; now += gaps.getAsLong()) steps.begin(now, on);
+        long to = now + 2 * SECOND;
+        for (; now < to; now += gaps.getAsLong()) {
+            steps.begin(now, on);
+            v[0] += steps.partOf(2.0);
+            v[1] += (10 - v[1]) * steps.easeOf(0.02);
+            v[2] += (10 - v[2]) / steps.easeByOf(50.0);
+            v[3] *= steps.fadeOf(0.98);
+        }
+        return v;
+    }
+
+    @Test
+    void whatMovesInFractionsMovesAsAtSixty() {
+        double[] sixty = {240, 10 * (1 - Math.pow(0.98, 120)), 10 * (1 - Math.pow(0.98, 120)), Math.pow(0.98, 120)};
+        for (double rate : new double[] {100, 120, 144, 165, 240, 360}) {
+            double[] v = moved(rate, 0, true), un = moved(rate, 0.3, true);
+            for (int i = 0; i < 4; i++) {
+                assertEquals(sixty[i], v[i], sixty[i] * 0.025, i + " at " + rate);
+                assertEquals(sixty[i], un[i], sixty[i] * 0.04, i + " at uneven " + rate);
+            }
+        }
+        assertTrue(moved(240, 0, false)[0] > 900, "without the repair the angle turns four times as fast");
+    }
+
+    /** No arithmetic at all at 60 and below, and none when switched off. */
+    @Test
+    void atSixtyItIsTheConstantItself() {
+        for (double rate : new double[] {10, 30, 60, 62, 144}) {
+            FrameSteps steps = new FrameSteps();
+            LongSupplier gaps = frames(rate, 0, 5);
+            long now = 0;
+            for (int i = 0; i < 500; i++, now += gaps.getAsLong()) {
+                steps.begin(now, rate < 100);
+                for (double k : new double[] {0.1, 0.05F, 0.98, 1.0E-4, -0.3}) {
+                    assertEquals(k, steps.partOf(k), 0);
+                    assertEquals(k, steps.easeOf(k), 0);
+                    assertEquals(k, steps.easeByOf(k), 0);
+                    assertEquals(k, steps.fadeOf(k), 0);
+                }
+            }
+        }
+        FrameSteps steps = new FrameSteps();
+        for (long i = 0; i < 100; i++) steps.begin(i * SECOND / 240, true);
+        steps.begin(30 * SECOND, true);
+        assertEquals(2.0, steps.partOf(2.0), 0, "a pause is one step at most");
+    }
 }

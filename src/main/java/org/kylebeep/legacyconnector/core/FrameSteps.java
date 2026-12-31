@@ -19,6 +19,8 @@ public final class FrameSteps {
     private long gapSum, last;
     private boolean started, counts = true;
     private double due = SAVED;
+    /** The part of a sixtieth of a second this frame took, at most the whole. */
+    private double share = 1;
 
     FrameSteps() {}
 
@@ -29,6 +31,60 @@ public final class FrameSteps {
 
     public static long step(long by) {
         return GAME.counts ? by : 0;
+    }
+
+    // The parts of a constant by which old mods move a value in each frame. At 60 frames a second and fewer it is the constant itself, bit for bit.
+
+    /** {@code f += by}: the part of the way. */
+    public static float part(float by) {
+        return GAME.share == 1 ? by : (float) GAME.partOf(by);
+    }
+
+    public static double part(double by) {
+        return GAME.partOf(by);
+    }
+
+    /** {@code f += (to - f) * k}: after a sixtieth of a second in several frames as much is left of the way as after one. */
+    public static float ease(float k) {
+        return GAME.share == 1 ? k : (float) GAME.easeOf(k);
+    }
+
+    public static double ease(double k) {
+        return GAME.easeOf(k);
+    }
+
+    /** {@code f += (to - f) / n}. */
+    public static float easeBy(float n) {
+        return GAME.share == 1 ? n : (float) GAME.easeByOf(n);
+    }
+
+    public static double easeBy(double n) {
+        return GAME.easeByOf(n);
+    }
+
+    /** {@code f *= k}, {@code f /= k}. */
+    public static float fade(float k) {
+        return GAME.share == 1 ? k : (float) GAME.fadeOf(k);
+    }
+
+    public static double fade(double k) {
+        return GAME.fadeOf(k);
+    }
+
+    double partOf(double by) {
+        return share == 1 ? by : by * share;
+    }
+
+    double easeOf(double k) {
+        return share == 1 ? k : 1 - Math.pow(1 - k, share);
+    }
+
+    double easeByOf(double n) {
+        return share == 1 ? n : 1 / easeOf(1 / n);
+    }
+
+    double fadeOf(double k) {
+        return share == 1 ? k : Math.pow(k, share);
     }
 
     /** A frame begins (client, before anything of it is drawn). */
@@ -50,8 +106,10 @@ public final class FrameSteps {
         boolean slow = gapSum * NEARLY >= Math.min(gapsSeen, gaps.length) * SECOND;
         if (!on || slow) {
             due = SAVED;
+            share = 1;
             return counts = true;
         }
+        share = Math.min(1, gap * RATE / SECOND);
         counts = due >= 1;
         if (counts) due -= 1;
         return counts;
