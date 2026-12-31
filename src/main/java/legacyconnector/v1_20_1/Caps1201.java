@@ -206,9 +206,14 @@ public final class Caps1201 {
             return (LazyOptional<T>) handed(e, cap, side, game, () -> c.getCapability(e, context(c, side)));
         } else if (recv instanceof ItemStack stack && cap.mcc$item != null) {
             ItemCapability c = cap.mcc$item;
-            return LazyOptional.ofNullable((T) c.getCapability(stack, context(c, side)));
+            return LazyOptional.ofNullable((T) seen(cap, c.getCapability(stack, context(c, side))));
         }
         return LazyOptional.empty();
+    }
+
+    /** What a mod sees of a handler: the handler, or for one of several types a library merged into one the view of that type (null: nothing of the kind). */
+    private static Object seen(Object cap, Object instance) {
+        return instance != null && cap instanceof Capability<?> c && c.mcc$view != null ? c.mcc$view.apply(instance) : instance;
     }
 
     private static boolean ofTheGame(net.minecraft.resources.ResourceLocation type) {
@@ -232,11 +237,13 @@ public final class Caps1201 {
             if (game && last != null && last.handle.isPresent() && (held.changes != null || last.state == state)) return last.handle;
         }
         Object instance = ask.get();
-        LazyOptional<?> made = LazyOptional.ofNullable(instance);
+        // the same handler keeps its handle: a view of it is made anew each time
+        Object seen = seen(cap, instance);
+        LazyOptional<?> made = LazyOptional.ofNullable(seen);
         synchronized (held) {
             last = held.handed.get(key);
-            if (last != null && last.handle.isPresent() && instance == last.instance) return last.handle;
-            if (instance == null) held.handed.remove(key);
+            if (last != null && last.handle.isPresent() && instance == last.instance && seen != null) return last.handle;
+            if (seen == null) held.handed.remove(key);
             else {
                 held.handed.put(key, new Handed(instance, made, state));
                 if (held.changes == null && object instanceof BlockEntity be && be.getLevel() instanceof net.minecraft.server.level.ServerLevel level
@@ -248,7 +255,7 @@ public final class Caps1201 {
                     level.registerCapabilityListener(be.getBlockPos(), held.changes);
                 }
             }
-            if (last != null && !game && instance != null) {
+            if (last != null && !game && seen != null) {
                 // still good, only no longer the one handed out
                 held.earlier.put(last.handle, true);
                 last = null;

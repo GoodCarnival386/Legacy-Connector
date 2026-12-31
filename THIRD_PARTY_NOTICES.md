@@ -67,6 +67,16 @@ SOFTWARE.
 
 Not bundled: an optional mod. When it is installed, its public API (`terrablender.api.Regions`) places legacy mod biomes in the overworld. Source and license text: the project page above.
 
+## Mekanism
+
+[Mekanism](https://github.com/mekanism/Mekanism) 10.4, MIT License, Copyright (c) 2017-2024 Aidan C. Brady.
+
+| Our file | Taken from | Changes |
+|---|---|---|
+| `src/main/java/org/kylebeep/legacyconnector/compat/mekanism/FloatingLong.java` | `mekanism/api/math/FloatingLong.java` | The arithmetic of the 1.20.1 build's energy number, which the 1.21.1 build no longer has, rewritten method by method with the same results |
+
+The licence is the MIT License as printed above, with the copyright line given here.
+
 ## Netty (HTTP codec)
 
 [Netty](https://netty.io/) `io.netty:netty-codec-http` 4.1.97.Final, Apache License 2.0, Copyright The Netty Project.

@@ -203,6 +203,12 @@ public final class Forge1201Runtime {
         // the mods and channels of the other side, told before the login payloads as in Forge's handshake
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.ConnectionExchange::register);
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.ConnectionExchange::registerTask);
+        // the order of the tool tiers, which a data pack may give
+        modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.common.TierOrderSync::register);
+        NeoForge.EVENT_BUS.addListener(legacyconnector.v1_20_1.net.minecraftforge.common.TierOrderSync::onDatapackSync);
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            NeoForge.EVENT_BUS.addListener(legacyconnector.v1_20_1.net.minecraftforge.common.TierOrderSync.Client::onLogin);
+        }
         // raw custom payloads on channels no 1.20.1 channel object owns; the login payloads of legacy channels (configuration phase)
         modBus.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyRawPayload::register);
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.LoginExchange::registerTask);
@@ -527,6 +533,7 @@ public final class Forge1201Runtime {
                 LOG.warn("Curios item capabilities are not bridged: the installed Curios is not the NeoForge 1.21.1 build ({}); install Curios for 1.21.1", e.toString());
             }
         }
+        org.kylebeep.legacyconnector.compat.LibraryCompat.registerCapabilities(event);
         LOG.info("Capabilities of {} legacy block entity type(s) and {} item(s) are visible to NeoForge", types, items);
     }
 
