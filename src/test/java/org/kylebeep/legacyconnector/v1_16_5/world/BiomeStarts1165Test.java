@@ -109,12 +109,13 @@ class BiomeStarts1165Test {
         loading(cleared).remove(0);
         loading(given).add(() -> village);
         Holder<Biome> cave = biome(ResourceLocation.withDefaultNamespace("lush_caves"));
-        assertEquals(false, BiomeStarts1165.starts(SHAFT, true, cave, () -> biome(cleared)), "a mod took the mineshaft out of the land above");
-        assertEquals(true, BiomeStarts1165.starts(SHAFT, true, cave, () -> biome(untouched)));
-        assertEquals(false, BiomeStarts1165.starts(SHAFT, false, cave, () -> biome(untouched)));
-        assertEquals(true, BiomeStarts1165.starts(plains, false, cave, () -> biome(given)), "a mod gave it to the land above");
-        assertEquals(true, BiomeStarts1165.starts(plains, true, cave, () -> biome(cleared)), "another structure than the one taken out");
-        assertEquals(true, BiomeStarts1165.starts(SHAFT, true, biome(ResourceLocation.withDefaultNamespace("plains")), () -> {
+        assertEquals(false, BiomeStarts1165.starts(SHAFT, true, h -> false, cave, () -> biome(cleared)), "a mod took the mineshaft out of the land above");
+        assertEquals(true, BiomeStarts1165.starts(SHAFT, true, h -> true, cave, () -> biome(cleared)), "/place structure takes any biome");
+        assertEquals(true, BiomeStarts1165.starts(SHAFT, true, h -> false, cave, () -> biome(untouched)));
+        assertEquals(false, BiomeStarts1165.starts(SHAFT, false, h -> true, cave, () -> biome(untouched)));
+        assertEquals(true, BiomeStarts1165.starts(plains, false, h -> true, cave, () -> biome(given)), "a mod gave it to the land above");
+        assertEquals(true, BiomeStarts1165.starts(plains, true, h -> false, cave, () -> biome(cleared)), "another structure than the one taken out");
+        assertEquals(true, BiomeStarts1165.starts(SHAFT, true, h -> false, biome(ResourceLocation.withDefaultNamespace("plains")), () -> {
             throw new AssertionError("no cave biome: the ground above is not asked");
         }));
     }

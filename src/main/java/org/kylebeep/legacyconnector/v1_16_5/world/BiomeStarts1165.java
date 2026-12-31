@@ -130,17 +130,20 @@ public final class BiomeStarts1165 {
         var sampler = context.randomState().sampler();
         net.minecraft.core.BlockPos at = stub.position();
         int x = net.minecraft.core.QuartPos.fromBlock(at.getX()), z = net.minecraft.core.QuartPos.fromBlock(at.getZ());
-        return starts(id, valid, biomes.getNoiseBiome(x, net.minecraft.core.QuartPos.fromBlock(at.getY()), z, sampler), () -> biomes.getNoiseBiome(x,
+        return starts(id, valid, context.validBiome(), biomes.getNoiseBiome(x, net.minecraft.core.QuartPos.fromBlock(at.getY()), z, sampler), () -> biomes.getNoiseBiome(x,
                 net.minecraft.core.QuartPos.fromBlock(generator.getFirstFreeHeight(at.getX(), at.getZ(), net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,
                         context.heightAccessor(), context.randomState())), z, sampler));
     }
 
-    /** {@code ground} is asked only below a cave biome: it costs a height. */
-    static boolean starts(ResourceLocation structure, boolean valid, Holder<Biome> at, Supplier<Holder<Biome>> ground) {
+    /**
+     * {@code ground} is asked only below a cave biome: it costs a height. {@code rule} is the one the start was judged by: the structure's biomes, which hold what mods
+     * changed, or any biome with {@code /place}.
+     */
+    static boolean starts(ResourceLocation structure, boolean valid, java.util.function.Predicate<Holder<Biome>> rule, Holder<Biome> at, Supplier<Holder<Biome>> ground) {
         if (org.kylebeep.legacyconnector.v1_18_2.world.BiomeCategory1182.of(at) != org.kylebeep.legacyconnector.v1_18_2.world.BiomeCategory1182.UNDERGROUND) return valid;
-        ResourceLocation above = ground.get().unwrapKey().map(ResourceKey::location).orElse(null);
-        Boolean said = above == null ? null : change(structure, above);
-        return said == null ? valid : said;
+        Holder<Biome> land = ground.get();
+        ResourceLocation above = land.unwrapKey().map(ResourceKey::location).orElse(null);
+        return above == null || change(structure, above) == null ? valid : rule.test(land);
     }
 
     private static synchronized boolean changedByMods(ResourceLocation structure) {
