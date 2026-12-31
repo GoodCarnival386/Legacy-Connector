@@ -2227,6 +2227,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         return crossVersion.fingerprint() + "|fmlIds=" + new java.util.TreeMap<>(LegacyModDecl.fmlIds()) + "|" + SideBySide.current().fingerprint()
                 + "|fallbackLibs=" + org.kylebeep.legacyconnector.loader.transform.Mc1201Tables.fallbackRootsKey() + "|hostedRoots=" + LegacyVersion.hostedRootsKey()
                 + "|oldTextures=" + org.kylebeep.legacyconnector.loader.resource.OldGameTextures.enabled()
+                // a multi-release jar's classes are the copies for the running Java (MultiReleaseCopies)
+                + "|java=" + java.util.jar.JarFile.runtimeVersion().feature()
                 // the files of an add-on are renamed by these pairs too, and it does not ask for them
                 + "|unitNamespaces=" + LoaderFlags.UNIT_NAMESPACES_1122.get("");
     }

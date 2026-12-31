@@ -537,7 +537,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     }
 
     public boolean isItemStackDamageable() {
-        if (item == null || item.getMaxDamage(this) <= 0) return false;
+        if (isEmpty() || item.getMaxDamage(this) <= 0) return false; // an empty stack takes no damage and keeps what it has
         NBTTagCompound tag = getTagCompound();
         return tag == null || !tag.getBoolean("Unbreakable");
     }

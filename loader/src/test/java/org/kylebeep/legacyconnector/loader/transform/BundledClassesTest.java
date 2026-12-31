@@ -2,7 +2,9 @@ package org.kylebeep.legacyconnector.loader.transform;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -18,6 +20,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.kylebeep.legacyconnector.loader.LegacyJar;
 import org.kylebeep.legacyconnector.loader.LegacyVersion;
@@ -30,7 +33,7 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 
-/** What a mod's jar holds beside its own classes is there as LaunchWrapper's class loader and Java 8 gave it. */
+/** What a mod's jar holds beside its own classes is there as LaunchWrapper's class loader gave it, on the Java that runs the game. */
 class BundledClassesTest {
     private static final String EXTRA = "legacyconnector_extra/";
 
@@ -137,19 +140,133 @@ class BundledClassesTest {
         assertArrayEquals(nested, out.get("META-INF/libs/library.jar"));
     }
 
+    private static final int NOW = JarFile.runtimeVersion().feature();
+    private static final String COPIES = "META-INF/versions/";
+
+    private static byte[] text(String s) {
+        return s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** {@code pack/Mine} outside the folder, for Java 9, this one and the next; {@code OnlyNine} and {@code OnlyLater} have no file outside it. */
+    private static Map<String, byte[]> copies(String pack) {
+        var jar = new LinkedHashMap<String, byte[]>();
+        // the highest first: neither the first nor the last file of the archive is the answer
+        jar.put(COPIES + NOW + "/" + pack + "/Mine.class", type(pack + "/Mine", List.of(), "now"));
+        jar.put(COPIES + (NOW + 1) + "/" + pack + "/Mine.class", type(pack + "/Mine", List.of(), "later"));
+        jar.put(COPIES + (NOW + 1) + "/" + pack + "/OnlyLater.class", type(pack + "/OnlyLater", List.of()));
+        jar.put(COPIES + "9/" + pack + "/Mine.class", type(pack + "/Mine", List.of(), "nine"));
+        jar.put(COPIES + "9/" + pack + "/OnlyNine.class", type(pack + "/OnlyNine", List.of(), "nine"));
+        jar.put(COPIES + "9/module-info.class", type("module-info", List.of()));
+        jar.put(pack + "/Mine.class", type(pack + "/Mine", List.of(), "base"));
+        jar.put(pack + "/Plain.class", type(pack + "/Plain", List.of(), "base"));
+        return jar;
+    }
+
+    /** The files with a manifest that has {@code line}, before or after them. */
+    private static Map<String, byte[]> withManifest(String line, boolean last, Map<String, byte[]> files) {
+        var jar = new LinkedHashMap<String, byte[]>();
+        byte[] manifest = text("Manifest-Version: 1.0\n" + line + "\n");
+        if (!last) jar.put(JarFile.MANIFEST_NAME, manifest);
+        jar.putAll(files);
+        if (last) jar.put(JarFile.MANIFEST_NAME, manifest);
+        return jar;
+    }
+
+    /** What {@code use} of the class loads when Java itself opens the jar; null when it has no such class. */
+    private List<String> asJavaReadsIt(Map<String, byte[]> jar, String name) throws Exception {
+        try (JarFile zip = new JarFile(Files.write(temp.resolve("java.jar"), zip(jar)).toFile(), false, JarFile.OPEN_READ, JarFile.runtimeVersion())) {
+            JarEntry e = zip.getJarEntry(name);
+            return e == null ? null : uses(zip.getInputStream(e).readAllBytes());
+        }
+    }
+
+    private void holds(Map<String, byte[]> out, String name, String use) {
+        if (use == null) assertFalse(out.containsKey(name), name + " in " + out.keySet());
+        else {
+            assertTrue(out.containsKey(name), name + " in " + out.keySet());
+            assertEquals(List.of(use), uses(out.get(name)), name);
+        }
+    }
+
     @ParameterizedTest
-    @EnumSource(value = LegacyVersion.class, names = {"V1_7_10", "V1_12_2"})
-    void aCopyForALaterJavaIsNotTheClass(LegacyVersion version) throws Exception {
-        var mine = new LinkedHashMap<String, byte[]>();
-        mine.put("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\nMulti-Release: true\n\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        mine.put("mod/Mine.class", type("mod/Mine", List.of(), "base"));
-        byte[] nine = type("mod/Mine", List.of(), "nine");
-        mine.put("META-INF/versions/9/mod/Mine.class", nine);
-        mine.put("META-INF/versions/9/mod/OnlyNine.class", type("mod/OnlyNine", List.of()));
+    @CsvSource({"V1_7_10, false", "V1_7_10, true", "V1_12_2, false", "V1_12_2, true"})
+    void ofAMultiReleaseJarTheHighestCopyUpToThisJavaIsTheClass(LegacyVersion version, boolean manifestLast) throws Exception {
+        var files = copies("mod");
+        var mine = withManifest("Multi-Release: true\n", manifestLast, files);
         var out = translated(version, mine, Map.of());
-        assertEquals(List.of("base"), uses(out.get("mod/Mine.class")));
-        assertTrue(!out.containsKey("mod/OnlyNine.class"), out.keySet().toString());
-        assertArrayEquals(nine, out.get("META-INF/versions/9/mod/Mine.class"), "a file like any other");
+        holds(out, "mod/Mine.class", "now");
+        holds(out, "mod/OnlyNine.class", "nine");
+        holds(out, "mod/OnlyLater.class", null);
+        holds(out, "mod/Plain.class", "base");
+        for (String name : List.of("mod/Mine.class", "mod/OnlyNine.class", "mod/OnlyLater.class", "mod/Plain.class"))
+            assertEquals(asJavaReadsIt(mine, name), out.containsKey(name) ? uses(out.get(name)) : null, name);
+        assertEquals(List.of(COPIES + "9/module-info.class"), out.keySet().stream().filter(n -> n.endsWith("module-info.class")).toList(), "no class to load");
+        for (var e : files.entrySet()) if (e.getKey().startsWith(COPIES)) assertArrayEquals(e.getValue(), out.get(e.getKey()), e.getKey() + " is still a file");
+        assertFalse(new String(out.get(JarFile.MANIFEST_NAME), java.nio.charset.StandardCharsets.UTF_8).contains("Multi-Release"),
+                "the game would take the untranslated file over the class");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"V1_7_10, ''", "V1_7_10, 'Multi-Release: false;'", "V1_7_10, ';Name: mod/;Multi-Release: true;'", "V1_12_2, ''"})
+    void withoutTheLineTheCopiesAreFiles(LegacyVersion version, String line) throws Exception {
+        var files = copies("mod");
+        var mine = withManifest(line.replace(';', '\n'), false, files);
+        var out = translated(version, mine, Map.of());
+        holds(out, "mod/Mine.class", "base");
+        holds(out, "mod/OnlyNine.class", null);
+        holds(out, "mod/OnlyLater.class", null);
+        for (String name : List.of("mod/Mine.class", "mod/OnlyNine.class", "mod/OnlyLater.class"))
+            assertEquals(asJavaReadsIt(mine, name), out.containsKey(name) ? uses(out.get(name)) : null, name);
+        for (var e : files.entrySet()) if (e.getKey().startsWith(COPIES)) assertArrayEquals(e.getValue(), out.get(e.getKey()), e.getKey());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"V1_7_10, true, false", "V1_7_10, true, true", "V1_7_10, false, false", "V1_12_2, true, true", "V1_12_2, false, false"})
+    void aNestedJarHasItsOwnLine(LegacyVersion version, boolean declared, boolean manifestLast) throws Exception {
+        byte[] nested = zip(withManifest(declared ? "Multi-Release: true\n" : "", manifestLast, copies("other")));
+        // the mod's own manifest says the opposite: each jar counts for itself
+        var mine = withManifest(declared ? "" : "Multi-Release: true\n", false, Map.of("mod/Mine.class", type("mod/Mine", List.of("other/Mine")), "libs/library.jar", nested));
+        var out = translated(version, mine, Map.of());
+        holds(out, "other/Mine.class", declared ? "now" : "base");
+        holds(out, "other/OnlyNine.class", declared ? "nine" : null);
+        holds(out, "other/OnlyLater.class", null);
+        holds(out, "other/Plain.class", "base");
+        assertTrue(out.keySet().stream().noneMatch(n -> n.endsWith("module-info.class")), out.keySet().toString());
+        assertArrayEquals(nested, out.get("libs/library.jar"));
+    }
+
+    @Test
+    void theModsOwnClassComesBeforeANestedJarsCopy() throws Exception {
+        var mine = new LinkedHashMap<String, byte[]>();
+        mine.put("libs/library.jar", zip(withManifest("Multi-Release: true\n", false, copies("other"))));
+        mine.put("other/Mine.class", type("other/Mine", List.of(), "the mod's"));
+        holds(translated(LegacyVersion.V1_7_10, mine, Map.of()), "other/Mine.class", "the mod's");
+    }
+
+    @Test
+    void serviceFilesHaveNoCopies() throws Exception {
+        var files = copies("mod");
+        files.put("META-INF/services/some.Service", text("mod.Mine\n"));
+        files.put(COPIES + "9/META-INF/services/some.Service", text("mod.OnlyNine\n"));
+        var out = translated(LegacyVersion.V1_7_10, withManifest("Multi-Release: true\n", false, files), Map.of());
+        assertEquals("mod.Mine", new String(out.get("META-INF/services/some.Service"), java.nio.charset.StandardCharsets.UTF_8).strip());
+    }
+
+    /** A coremod is handed the class the game will run, once; the other jars of the set know the names a copy brings. */
+    @Test
+    void coremodsAndOtherJarsSeeTheCopyThatIsTaken() throws Exception {
+        LegacyJar jar = jar("mine.jar", LegacyVersion.V1_7_10, withManifest("Multi-Release: true\n", true, copies("mod")));
+        Map<String, List<String>> seen = new java.util.TreeMap<>();
+        LegacyJarTransformer transformer = new LegacyJarTransformer(new ShimIndex(Map.of()), getClass().getClassLoader()).patcher((of, name, bytes) -> {
+            assertNull(seen.put(name, uses(bytes)), name + " twice");
+            return bytes;
+        });
+        transformer.transform(jar, temp.resolve("translated.jar"), new PeerClasses().classes());
+        assertEquals(Map.of("mod/Mine", List.of("now"), "mod/OnlyNine", List.of("nine"), "mod/Plain", List.of("base")), seen);
+        assertEquals(java.util.Set.of("mod/Mine", "mod/OnlyNine", "mod/Plain"), transformer.originalClassNames(jar));
+        byte[] library = zip(withManifest("Multi-Release: true\n", true, copies("other")));
+        assertEquals(java.util.Set.of("other/Mine", "other/OnlyNine", "other/Plain"),
+                transformer.originalClassNames(jar("holder.jar", LegacyVersion.V1_7_10, Map.of("lib/library.jar", library))));
     }
 
     @ParameterizedTest
