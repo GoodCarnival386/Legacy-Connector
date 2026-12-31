@@ -369,27 +369,13 @@ public final class ClientEvents1710 {
 
     // ---------------------------------------------------------------- armor
 
-    /**
-     * SetArmorModel for a piece of legacy armor about to be drawn on a player ({@code type}: 0 helmet .. 3 boots, the
-     * event's slot counts the other way). False when a handler answered that nothing is drawn for it.
-     */
-    public static boolean armorPiece(net.minecraft.world.entity.LivingEntity entity, int type, net.minecraft.world.item.ItemStack stack, float partial) {
-        if (!(entity instanceof net.minecraft.world.entity.player.Player) || !wants(RenderPlayerEvent.SetArmorModel.class)) return true;
-        if (!(EntityBridge.wrap(entity) instanceof EntityPlayer player)) return true;
-        try {
-            var event = new RenderPlayerEvent.SetArmorModel(player,
-                    legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.instance.mcc$playerRenderer(), 3 - type, partial,
-                    legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack));
-            MinecraftForge.EVENT_BUS.post(event);
-            return event.result == -1 || event.result > 0;
-        } catch (RuntimeException | LinkageError ex) {
-            failed("armor model", ex);
-            return true;
-        }
+    /** Whether a mod listens to SetArmorModel (see {@link ArmorPasses1710}). */
+    static boolean wantsArmorPasses() {
+        return wants(RenderPlayerEvent.SetArmorModel.class);
     }
 
     /**
-     * SetArmorModel for an armour pass of the legacy player renderer ({@code slot}: 3 helmet .. 0 boots): the handler's answer is the result of the pass,
+     * SetArmorModel for an armour pass of the player ({@code slot}: 3 helmet .. 0 boots): the handler's answer is the result of the pass,
      * -1 when nobody answered.
      */
     public static int armorPass(EntityPlayer player, legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer renderer, int slot, float partial,
