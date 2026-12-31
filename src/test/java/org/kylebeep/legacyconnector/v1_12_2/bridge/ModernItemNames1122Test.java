@@ -66,19 +66,25 @@ class ModernItemNames1122Test {
     @Test
     void itIsTheItemOfItsBlock() throws Exception {
         var blocks = RegistryAsItWas.open(BuiltInRegistries.BLOCK);
+        var placed = new java.util.ArrayList<net.minecraft.world.level.block.Block>();
         try {
             for (boolean blockFirst : new boolean[] {true, false}) {
                 var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("modernitemnames", blockFirst ? "crate" : "chute");
                 var block = Registry.register(BuiltInRegistries.BLOCK, id,
                         new net.minecraft.world.level.block.Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()));
-                Registry.register(BuiltInRegistries.ITEM, id, new net.minecraft.world.item.BlockItem(block, new net.minecraft.world.item.Item.Properties()));
-                var legacy = Vanilla1122.blockForModern(block);
+                var modern = Registry.register(BuiltInRegistries.ITEM, id,
+                        new net.minecraft.world.item.BlockItem(block, new net.minecraft.world.item.Item.Properties()));
+                net.minecraft.world.item.Item.BY_BLOCK.put(block, modern); // as the loader does
+                placed.add(block);
+                var legacy = legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromName(id.toString());
+                assertNotNull(legacy);
                 Item first = blockFirst ? Item.getItemFromBlock(legacy) : Item.getByNameOrId(id.toString());
-                assertInstanceOf(legacyconnector.v1_12_2.net.minecraft.item.ItemBlock.class, first);
+                assertSame(modern, first.mcc$vanillaModern);
                 assertSame(first, blockFirst ? Item.getByNameOrId(id.toString()) : Item.getItemFromBlock(legacy));
                 assertSame(first, Item.getByNameOrId(id.toString()), "once more, from memory");
             }
         } finally {
+            net.minecraft.world.item.Item.BY_BLOCK.keySet().removeAll(placed);
             for (String path : new String[] {"crate", "chute"}) {
                 Registries1122.ITEMS.remove(new ResourceLocation("modernitemnames", path));
                 Registries1122.BLOCKS.remove(new ResourceLocation("modernitemnames", path));
