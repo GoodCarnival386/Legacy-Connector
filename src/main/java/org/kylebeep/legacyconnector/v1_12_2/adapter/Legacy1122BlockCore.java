@@ -655,12 +655,13 @@ public final class Legacy1122BlockCore {
 
     /**
      * 1.12's {@code observedNeighborChange}: a neighbour's state changed, told apart from {@code neighborChanged} (a mod's own observers, crops and
-     * detectors). The old world told all six neighbours on the server, where the modern one asks them for their shape; not while a chunk is made.
+     * detectors). The old world told all six neighbours on the server, where the modern one asks them for their shape; not while a chunk is made. It told the
+     * blocks that stand in the world: the modern game also asks one that is about to be put there, whose tile entity does not exist yet.
      */
     @HostOverride
     protected BlockState updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState neighbor, net.minecraft.world.level.LevelAccessor level,
             BlockPos pos, BlockPos neighborPos) {
-        if (observes && level instanceof ServerLevel server) {
+        if (observes && level instanceof ServerLevel server && server.getBlockState(pos).is(state.getBlock())) {
             try {
                 legacy.observedNeighborChange(state(state, server, pos), world(server), pos(pos), StatesBridge1122.toLegacy(neighbor).getBlock(), pos(neighborPos));
             } catch (RuntimeException | LinkageError e) {

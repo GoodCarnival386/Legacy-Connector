@@ -475,7 +475,7 @@
     "PlayerKeepInventoryHookMixin",
     "ServerPlayerKeepInventoryHookMixin",
     "LivingEntityApplyEffectHookMixin",
-    "LavaFluidFireHookMixin",
+    "LavaFluidFireHookMixin", "FluidStateOwnLiquidMixin",
     "ServerLevelBlockTickHookMixin",
     "EnderManDodgeHookMixin",
     "BaseSpawnerHookMixin",
