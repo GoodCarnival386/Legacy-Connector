@@ -280,6 +280,12 @@ public final class Caps1201 {
         if (state(object) == null) attachNow(object);
     }
 
+    /** Drops what was attached to the object: the next question gathers its capabilities again. */
+    public static void forget(Object object) {
+        if (object instanceof Holder1201 h) h.legacyconnector$caps(null);
+        else (gameObject(object) ? WITHOUT_MIXIN : ATTACHED).remove(object);
+    }
+
     private static <T> Attached attachNow(T object) {
         Attached attached = new Attached();
         List<ICapabilityProvider> providers = attached.providers;

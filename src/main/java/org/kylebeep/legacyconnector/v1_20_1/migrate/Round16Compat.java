@@ -119,7 +119,7 @@ public final class Round16Compat {
     /** {@code LeverBlock.pull(state, level, pos)} (1.20.1 returned the new state; 1.21.1 takes the pulling player and returns nothing). */
     public static net.minecraft.world.level.block.state.BlockState pullLever(net.minecraft.world.level.block.LeverBlock lever,
             net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level, BlockPos pos) {
-        lever.pull(state, level, pos, null);
+        lever.pull(state, level, pos, AskedOverrides1201.userOf(lever));
         return level.getBlockState(pos);
     }
 

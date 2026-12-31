@@ -235,6 +235,40 @@ public final class ItemStackNbt {
         }
     }
 
+    /** Forge's field {@code ItemStack.delegate}, the holder {@code getItem()} read. */
+    public static net.minecraft.core.Holder.Reference<Item> delegate(ItemStack stack) {
+        if (ITEM == null) return stack.isEmpty() ? null : stack.getItem().builtInRegistryHolder();
+        try {
+            Item item = (Item) ITEM.get(stack);
+            return item == null ? null : item.builtInRegistryHolder();
+        } catch (IllegalAccessException e) {
+            return null;
+        }
+    }
+
+    /**
+     * A write of {@code ItemStack.delegate}: the stack becomes one of that item and keeps its count and tag (Create: Steam 'n' Rails fills a paint pitcher
+     * in place). 1.21.1's components sit on the item's defaults, so what the stack changed goes onto the new item's.
+     */
+    public static void setDelegate(ItemStack stack, net.minecraft.core.Holder.Reference<Item> delegate) {
+        if (stack == ItemStack.EMPTY || delegate == null || ITEM == null || COMPONENTS == null) return;
+        try {
+            Item item = delegate.value();
+            var old = (net.minecraft.core.component.PatchedDataComponentMap) COMPONENTS.get(stack);
+            if (old == null) return;
+            var patch = old.asPatch();
+            ITEM.set(stack, item);
+            COMPONENTS.set(stack, net.minecraft.core.component.PatchedDataComponentMap.fromPatch(item.components(), patch));
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("The item of a stack cannot be changed", e);
+        }
+    }
+
+    /** Forge's private {@code ItemStack.forgeInit()}: the capabilities are gathered anew, for the item the stack is of now (here on the next question). */
+    public static void forgeInit(ItemStack stack) {
+        legacyconnector.v1_20_1.Caps1201.forget(stack);
+    }
+
     /** The stack of one sharing the components of {@code stack}, whose count is 0; null for a stack without an item. */
     private static ItemStack emptied(ItemStack stack) {
         if (stack == ItemStack.EMPTY || ITEM == null || COMPONENTS == null || OVER == null) return null;
