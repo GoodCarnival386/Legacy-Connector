@@ -95,11 +95,31 @@ public class Gui {
         // blit draws at once while legacy Tessellator geometry waits in the batch: flush it first so the order stays 1.7.10's
         // (Thaumcraft's darkening overlay, batched, covered the Thaumonomicon frame blitted after it)
         RenderContext.mcc$flushGui(gui);
+        mcc$blitRaised(gui, x, y, u, v, width, height);
+    }
+
+    /** Where the item on the cursor begins: the game draws it at 232 + 150, its model reaches some way towards the player and away. */
+    private static final float BELOW_CARRIED = 370.0F;
+
+    /** How far a rectangle at zLevel is raised from {@code base}: one below the old tooltips' 300 lay under the carried item, wherever the screen draws now. */
+    public static float mcc$raise(float base, float zLevel) {
+        if (zLevel <= 0.0F) return 0.0F;
+        return zLevel >= 300.0F ? zLevel : Math.max(0.0F, Math.min(zLevel, BELOW_CARRIED - base));
+    }
+
+    /** The rectangle at zLevel, as 1.7.10's quad was: one that is raised above the items of a screen covers them. A lowered one stays at 0, like the gradient. */
+    public final void mcc$blitRaised(net.minecraft.client.gui.GuiGraphics gui, int x, int y, int u, int v, int width, int height) {
+        float z = mcc$raise(gui.pose().last().pose().m32(), zLevel);
         // a key list's translucent black background (it came out as a piece of the bound texture, narrower than its text)
-        if (RenderContext.mcc$flat(gui, x, y, 0.0F, width, height)) return;
+        if (RenderContext.mcc$flat(gui, x, y, z, width, height)) return;
         org.kylebeep.legacyconnector.v1_7_10.client.SidePanels.drawn(gui.pose(), x, y, width, height);
-        if (mcc$blitVanillaSheet(gui, x, y, u, v, width, height)) return;
-        gui.blit(RenderContext.texture(), x, y, u, v, width, height);
+        gui.pose().pushPose();
+        gui.pose().translate(0.0F, 0.0F, z);
+        try {
+            if (!mcc$blitVanillaSheet(gui, x, y, u, v, width, height)) gui.blit(RenderContext.texture(), x, y, u, v, width, height);
+        } finally {
+            gui.pose().popPose();
+        }
     }
 
     /**
@@ -157,7 +177,17 @@ public class Gui {
         RenderContext.mcc$flushGui(gui);
         var sprite =net.minecraft.client.Minecraft.getInstance().getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS)
                 .apply(net.minecraft.resources.ResourceLocation.parse(icon.mcc$modernName()));
+        gui.pose().pushPose();
+        gui.pose().translate(0.0F, 0.0F, Math.max(0.0F, zLevel));
         gui.blit(x, y, 0, width, height, sprite);
+        gui.pose().popPose();
+    }
+
+    /** An icon at the zLevel of the renderer that draws it ({@code RenderItem.renderIcon}). */
+    public static void mcc$iconAt(int x, int y, IIcon icon, int width, int height, float zLevel) {
+        Gui at = new Gui();
+        at.zLevel = zLevel;
+        at.drawTexturedModelRectFromIcon(x, y, icon, width, height);
     }
 
     public static void drawModalRectWithCustomSizedTexture(int x, int y, float u, float v, int width, int height, float texW, float texH) {

@@ -203,11 +203,16 @@ public class RenderBiped extends RenderLiving {
         if (modelBipedMain != null) mcc$renderHeldItem(entity, modelBipedMain.bipedRightArm, this);
     }
 
+    /** 1.7.10 drew a block or a mob head on the head; any other item there that is no armour stayed unseen. */
+    public static boolean mcc$worn(legacyconnector.v1_7_10.net.minecraft.item.Item item) {
+        return item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock || item != null && item == legacyconnector.v1_7_10.net.minecraft.init.Items.skull;
+    }
+
     /** The head item of a biped drawn with {@code model} (also the player renderer's, {@link RenderPlayer#renderEquippedItems}). */
     static void mcc$renderHeadItem(ModelBiped modelBipedMain, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity) {
         legacyconnector.v1_7_10.net.minecraft.item.ItemStack head = entity.getEquipmentInSlot(4);
         var pose = RenderContext.pose();
-        if (modelBipedMain == null || head == null || pose == null || head.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor) return;
+        if (modelBipedMain == null || head == null || pose == null || !mcc$worn(head.getItem())) return;
         RenderContext.push();
         try {
             modelBipedMain.bipedHead.postRender(0.0625F);

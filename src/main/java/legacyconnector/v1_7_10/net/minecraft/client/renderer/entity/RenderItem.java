@@ -244,7 +244,7 @@ public class RenderItem extends Render {
     }
 
     public void renderIcon(int x, int y, legacyconnector.v1_7_10.net.minecraft.util.IIcon icon, int width, int height) {
-        new legacyconnector.v1_7_10.net.minecraft.client.gui.Gui().drawTexturedModelRectFromIcon(x, y, icon, width, height);
+        legacyconnector.v1_7_10.net.minecraft.client.gui.Gui.mcc$iconAt(x, y, icon, width, height, zLevel);
     }
 
     /**
