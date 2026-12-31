@@ -88,10 +88,23 @@ public class FurnaceRecipes {
     }
 
     private static volatile Object mcc$cacheOwner;
+    private static volatile Map<net.minecraft.world.item.Item, Modern> MCC$MODERN = new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile long mcc$generation;
+
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onWorldLeft(FurnaceRecipes::mcc$forgetResults);
+    }
+
+    private static synchronized void mcc$forgetResults() {
+        mcc$generation++;
+        mcc$cacheOwner = null;
+        // A recipe callback may still be computing in the old map. Never clear and reuse it.
+        MCC$MODERN = new java.util.concurrent.ConcurrentHashMap<>();
+    }
+
     /** What the game smelts an item to, and the recipe's id (null: to nothing). */
     private record Modern(net.minecraft.resources.ResourceLocation id, net.minecraft.world.item.ItemStack result) {}
     private static final Modern NOTHING = new Modern(null, net.minecraft.world.item.ItemStack.EMPTY);
-    private static final Map<net.minecraft.world.item.Item, Modern> MCC$MODERN = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * Whether a recipe of the game may answer for {@code input}: not when a mod took its entry out of the list, which was the end of it in 1.7.10. The
@@ -117,17 +130,23 @@ public class FurnaceRecipes {
      * built on {@code getSmeltingResult} smelt ores and food as before.
      */
     private static ItemStack mcc$modernResult(ItemStack input) {
+        long started = mcc$generation;
         if (input == null || input.getItem() == null) return null;
         var level = mcc$recipeLevel();
         if (level == null) return null;
         var manager = level.getRecipeManager();
-        if (mcc$cacheOwner != manager) {
-            MCC$MODERN.clear();
-            mcc$cacheOwner = manager;
+        Map<net.minecraft.world.item.Item, Modern> results;
+        synchronized (FurnaceRecipes.class) {
+            if (started != mcc$generation) return null;
+            if (mcc$cacheOwner != manager) {
+                MCC$MODERN = new java.util.concurrent.ConcurrentHashMap<>();
+                mcc$cacheOwner = manager;
+            }
+            results = MCC$MODERN;
         }
         net.minecraft.world.item.ItemStack modern = ItemStack.mcc$toModern(input);
         if (modern.isEmpty()) return null;
-        Modern known = MCC$MODERN.get(modern.getItem());
+        Modern known = results.get(modern.getItem());
         if (known == null || known.id != null && !mcc$answers(known.id, input)) {
             boolean refused = false;
             try {
@@ -142,7 +161,7 @@ public class FurnaceRecipes {
             } catch (RuntimeException e) {
                 known = NOTHING;
             }
-            if (!refused) MCC$MODERN.put(modern.getItem(), known);
+            if (!refused) results.put(modern.getItem(), known);
         }
         return known.result.isEmpty() ? null : ItemStack.mcc$wrap(known.result.copy());
     }
