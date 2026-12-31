@@ -14,12 +14,15 @@ public class SaveHandler implements ISaveHandler, IPlayerFileData {
     private final net.minecraft.world.level.Level level;
 
     public SaveHandler(File savesDirectory, String directoryName, boolean playersDirectoryIn, legacyconnector.v1_12_2.net.minecraft.util.datafix.DataFixer dataFixer) {
-        this(new File(savesDirectory, directoryName), null);
+        this(new File(savesDirectory, directoryName), directoryName, null);
+        mapDataDir.mkdirs(); // and the world's folder with it
+        if (playersDirectoryIn) new File(worldDirectory, "playerdata").mkdirs();
+        // the original's session.lock is not written: the game holds that file for the world that is open
     }
 
-    private SaveHandler(File worldDirectory, net.minecraft.world.level.Level level) {
+    private SaveHandler(File worldDirectory, String name, net.minecraft.world.level.Level level) {
         this.worldDirectory = worldDirectory;
-        this.saveDirectoryName = worldDirectory.getName();
+        this.saveDirectoryName = name;
         this.mapDataDir = new File(worldDirectory, "data");
         this.level = level;
     }
@@ -33,7 +36,7 @@ public class SaveHandler implements ISaveHandler, IPlayerFileData {
         } catch (java.io.IOException e) {
             dir = dir.getAbsoluteFile();
         }
-        return new SaveHandler(dir, level);
+        return new SaveHandler(dir, dir.getName(), level);
     }
 
     @Override
