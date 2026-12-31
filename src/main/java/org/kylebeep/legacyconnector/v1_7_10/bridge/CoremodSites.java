@@ -43,6 +43,8 @@ public final class CoremodSites {
     /** A discovered hook call: where, and the static method. */
     /** The loader's op column for a head hook that returns on false (CoremodHookDiscovery.RETURNS_ON_FALSE). */
     static final String RETURNS_ON_FALSE = "ifne_return";
+    /** The op prefix of a hook whose answer the method returned, or returned a constant on (CoremodHookDiscovery.ANSWERS). */
+    static final String ANSWERS = "answers:";
     /** The op of an instance hook (the loader's {@code CoremodHookDiscovery.INSTANCE}): a method called on what a static getter returned. */
     static final String INSTANCE = "instance:";
     /** Operation of a mixin's handler at a method's return: it takes the result first and answers the one to return ({@code VanillaMixinHooks}). */
@@ -1767,6 +1769,28 @@ public final class CoremodSites {
             return cancel;
         }
 
+        /** Whether a hook here takes offered value {@code index}: one that is dear to make is made only then. */
+        public boolean wants(int index) {
+            for (Bound b : bound()) if (CoremodSites.takes(b, index)) return true;
+            return false;
+        }
+
+        /**
+         * For a head hook in a method that answers true or false: what the method returned because of the hook (its own answer, or the constant the transformer
+         * returns on it, see {@link #ANSWERS}), or null when the method went on. The first hook that ends the method is the last one asked.
+         */
+        public Boolean answers(Object... values) {
+            for (Bound b : bound()) {
+                if (b.apart()) continue;
+                Object[] answered = attempt(b, values);
+                if (answered == null || !(answered[0] instanceof Boolean said) || !b.op.startsWith(ANSWERS)) continue;
+                String how = b.op.substring(ANSWERS.length());
+                if (how.equals("itself")) return said;
+                if (how.startsWith(said + ":")) return how.endsWith(":1");
+            }
+            return null;
+        }
+
         /** Calls every hook; true when one answered false (a hook after which the patched method gave up: "may this happen" asked of the mod). */
         public boolean vetoes(Object... values) {
             boolean veto = false;
@@ -1818,7 +1842,7 @@ public final class CoremodSites {
                 Object r = call(b, values);
                 if (r == null) continue;
                 boolean duplicated = b.op.endsWith("_dup");
-                String op = RETURNS_ON_FALSE.equals(b.op) ? "" : duplicated ? b.op.substring(0, b.op.length() - 4) : b.op;
+                String op = RETURNS_ON_FALSE.equals(b.op) || b.op.startsWith(ANSWERS) ? "" : duplicated ? b.op.substring(0, b.op.length() - 4) : b.op;
                 boolean useOp = !op.isEmpty() && (duplicated || !takes(b, index));
                 Bound combine = takes(b, index) || useOp ? null : combiner(all, b);
                 if (useOp && values[index] instanceof Boolean v && r instanceof Boolean n) {
