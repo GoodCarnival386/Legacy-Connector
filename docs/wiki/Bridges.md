@@ -497,6 +497,9 @@ translated in place) meet through that modern object. One copy of a mod serves t
   compound beside `Data` under its mod id, as in Forge; `readData` runs before the first world is made and not for a new world. If it fails to write, its last data
   stays. 1.12.2's `WorldProvider.onWorldSave` is asked for every dimension but the overworld before the overworld is saved. 1.7.10's `getChunkSaveLocation` is the dimension's own folder;
   files a mod wrote through it from another dimension with an earlier build are still in the world's folder, where the mod no longer looks: move them to `DIM-1`, `DIM1` or `dimensions/<mod>/<name>` by hand.
+- **"Optimize World" keeps what mods and the layer have in `level.dat` (all versions; `core/UnreadWorld`).** The game writes that file anew without opening the
+  world. The old names, aliases, numbers, game rules, dimension data and coremod data, and every other part the game does not know, are taken from the file as it was;
+  what is missing is asked about at the next opening.
 - **Mods' own game rules (1.7.10).** Rules a mod creates with `addGameRule` are shared by every dimension of the server, as 1.7.10's
   were. The modern `/gamerule` cannot reach them, so a mod's rule named after a vanilla one (`<prefix>_doWeatherCycle`, ...) also
   answers false while that vanilla rule is off: `/gamerule doWeatherCycle false` stops a mod's own weather cycle (seasonal rain

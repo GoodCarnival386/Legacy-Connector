@@ -234,6 +234,7 @@ public final class MissingContent {
         clear();
         MissingMappings1201.clear();
         WorldNotes.clear();
+        UnreadWorld.forget();
     }
 
     private static Map<String, Lane> lanes() {
