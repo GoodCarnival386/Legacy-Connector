@@ -7,8 +7,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -53,6 +55,9 @@ public final class SaveVersion {
     /** Parts of {@code level.dat} this build writes or leaves out itself; others in a newer world are kept as they are. */
     private static final Set<String> KNOWN = Set.of("legacyconnector_numbers", "legacyconnector_names", "legacyconnector_world", "legacyconnector_units", "legacyconnector_original",
             SaveMark.KEY);
+
+    /** The part of {@code WorldNotes}. */
+    private static final String NOTES = "legacyconnector_world";
 
     static SaveChain chain = new SaveChain(CURRENT, STEPS);
 
@@ -144,11 +149,12 @@ public final class SaveVersion {
 
     private static CompoundTag read(Open now, CompoundTag root) {
         SaveMark mark = now.mark = SaveMark.read(root);
-        for (String key : root.getAllKeys()) if (key.startsWith(SaveMark.UNREADABLE)) now.also.put(key, root.get(key).copy());
-        if (mark.damaged()) {
-            String keep = SaveMark.UNREADABLE;
-            for (int n = 2; now.also.contains(keep); n++) keep = SaveMark.UNREADABLE + n;
-            now.also.put(keep, mark.tag().copy());
+        for (String key : root.getAllKeys()) if (key.startsWith(SaveMark.UNREADABLE) || key.startsWith(NOTES + "_unreadable")) now.also.put(key, root.get(key).copy());
+        if (mark.damaged()) keep(now, SaveMark.UNREADABLE, mark.tag());
+        Tag notes = damagedNotes(root.get(NOTES));
+        if (notes != null) {
+            keep(now, NOTES + "_unreadable", notes);
+            warn("A part of " + NOTES + " in level.dat cannot be read. It stays there as " + NOTES + "_unreadable");
         }
         int target = chain.target;
         String found = mark.damaged() ? "a number that cannot be read" : mark.missing() ? "no number (saved before there was one, or never with this layer)" : "number " + mark.number();
@@ -199,6 +205,31 @@ public final class SaveVersion {
         CompoundTag level = draft.level().copy(); // the readers may keep parts of it
         for (String key : level.getAllKeys()) out.put(key, level.get(key));
         return out;
+    }
+
+    /** Beside what was kept earlier; the same thing once. */
+    private static void keep(Open now, String as, Tag tag) {
+        String key = as;
+        for (int n = 2; now.also.contains(key); n++) {
+            if (tag.equals(now.also.get(key))) return;
+            key = as + n;
+        }
+        now.also.put(key, tag.copy());
+    }
+
+    /** What {@code WorldNotes} cannot read of its part and writes anew with the next save; null when there is nothing. */
+    static Tag damagedNotes(Tag notes) {
+        if (notes == null) return null;
+        if (!(notes instanceof CompoundTag all)) return notes;
+        CompoundTag out = new CompoundTag();
+        for (String part : new String[] {"GameRules", "DimensionData", "UsedDimensions", "ModernDimensions"}) {
+            Tag tag = all.get(part);
+            if (tag == null) continue;
+            boolean good = tag instanceof CompoundTag;
+            if (good && part.equals("UsedDimensions")) for (String version : ((CompoundTag) tag).getAllKeys()) good &= ((CompoundTag) tag).get(version) instanceof IntArrayTag;
+            if (!good) out.put(part, tag);
+        }
+        return out.isEmpty() ? null : out;
     }
 
     private static void tellSkipped(SaveDraft draft) {

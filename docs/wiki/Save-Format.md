@@ -51,6 +51,21 @@ What a newer version saved in another form can be read wrongly by an older one a
 The number of the world stays, and today's goes into `WrittenBy`: the same version does not ask again, and the newer one runs its steps again from the lowest
 number that wrote the world. Parts of `level.dat` that only the newer version knows are kept.
 
+## Damaged files
+
+A file of Legacy Connector's own that cannot be read is copied before anything is written there: `<name>.damaged-1`, then `-2` and so on for a file with other
+content. No copy is replaced. If the copy cannot be made (a full disk), the file is left as it is, and new data of that kind is not saved until the next start.
+This holds for the weather of mod dimensions, the list of old structures, chunk tickets, waiting generation, the dimension data of 1.13.2 to 1.15.2 mods,
+`data/legacyconnector_units.dat`, and `config/legacyconnector/learned-names.txt`, of which every whole line is still used.
+
+- `data/legacyconnector_units.dat` (which version of a mod owned a name, and when) is also in `level.dat` in full, and is read from there when it is damaged or gone.
+  `level.dat` of 0.6.3 and older had it only when the file could not be written. Without it, names both versions have are read as the newer version's; what is saved then is
+  marked, so that it stays right when the file is put back from a backup.
+- Parts of `legacyconnector_world` in `level.dat` that cannot be read stay there as `legacyconnector_world_unreadable`.
+- A file that is damaged but can still be read as a whole (wrong values) is not noticed.
+
+The backup before a change holds the whole world folder. `config/legacyconnector/learned-names.txt` is outside of it: keep it together with the world.
+
 ## Changing the format (for developers)
 
 1. Raise `SaveVersion.CURRENT` by one and add a `SaveStep` from the old number to the new one to `SaveVersion.STEPS`. `SaveChainTest` fails on a gap, a double or a conflict.

@@ -389,6 +389,39 @@ class SaveVersionTest {
 
     // ------------------------------------------------------------------ one after the other
 
+    /** What the reader of these notes cannot use would be written over with the next save. */
+    @Test
+    void notesThatCannotBeReadStayBesideTheNewOnes() throws IOException {
+        Path world = SaveWorlds.make(dir.resolve("w"), 1);
+        CompoundTag root = SaveWorlds.level(world), notes = root.getCompound("legacyconnector_world"), used = new CompoundTag();
+        used.put("1.12.2", new IntArrayTag(new int[] {0, 5}));
+        notes.put("UsedDimensions", used);
+        assertNull(SaveVersion.damagedNotes(notes), "as it is written");
+        used.put("1.7.10", StringTag.valueOf("?"));
+        notes.put("GameRules", IntTag.valueOf(3));
+        SaveWorlds.write(world.resolve("level.dat"), root);
+        CompoundTag damaged = new CompoundTag();
+        damaged.put("UsedDimensions", used.copy());
+        damaged.put("GameRules", IntTag.valueOf(3));
+        for (int start = 0; start < 2; start++) {
+            SaveWorlds.open(world);
+            CompoundTag parts = new CompoundTag();
+            parts.put("legacyconnector_world", notes);
+            CompoundTag saved = SaveWorlds.save(world, world, parts);
+            assertEquals(damaged, saved.get("legacyconnector_world_unreadable"));
+            assertFalse(saved.contains("legacyconnector_world_unreadable2"), "the same thing once");
+            SaveVersion.closed();
+        }
+        SaveWorlds.open(world);
+        CompoundTag parts = new CompoundTag();
+        parts.put("legacyconnector_world", StringTag.valueOf("all of it"));
+        SaveWorlds.save(world, world, parts);
+        SaveWorlds.open(world);
+        CompoundTag saved = SaveWorlds.save(world, world, NOTHING);
+        assertEquals(damaged, saved.get("legacyconnector_world_unreadable"));
+        assertEquals(StringTag.valueOf("all of it"), saved.get("legacyconnector_world_unreadable2"));
+    }
+
     @Test
     void twoWorldsInOneSession() throws IOException {
         SaveWorlds.steps(SaveWorlds.STEPS, 3);
