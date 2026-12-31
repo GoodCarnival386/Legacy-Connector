@@ -225,7 +225,7 @@ public final class Platform1122 implements LegacyPlatform {
             listens |= m.getParameterTypes()[0].isAssignableFrom(legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLFingerprintViolationEvent.class);
         }
         if (!listens && annotation.certificateFingerprint().isEmpty()) return;
-        var event = Fingerprints1122.violation(mod.legacyId, annotation.certificateFingerprint(), mod.originalFile(), mod.mainClassName);
+        var event = Fingerprints1122.violation(mod.legacyId, annotation.certificateFingerprint(), mod.installedFile(), mod.mainClassName);
         if (event != null && listens) dispatch(mod, event);
     }
 

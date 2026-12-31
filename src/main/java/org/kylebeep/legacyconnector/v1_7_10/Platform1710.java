@@ -97,8 +97,15 @@ public final class Platform1710 implements LegacyPlatform {
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_7_10.client.LegacyConfigScreens.register(mod);
     }
 
-    /** FML's check of the jar's signature, asked of the jar as the user installed it; the event FML posted, or null. It was posted to a mod that asks for no fingerprint too. */
+    /**
+     * FML's check of the jar's signature, asked of the jar as the user installed it; the event FML posted, or null. It was posted to a mod that asks for no
+     * fingerprint too. {@code source} is null when that jar is not there any more: the translated one has no signature and says nothing about the author's.
+     */
     static legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLFingerprintViolationEvent fingerprintViolation(String modId, String asked, java.nio.file.Path source, String mainClass) {
+        if (source == null) {
+            LOG.warn("{}: its original jar is not where it was, so its signature is not checked", modId);
+            return null;
+        }
         java.util.List<String> found = new java.util.ArrayList<>();
         try {
             for (var certificate : org.kylebeep.legacyconnector.core.OriginalSignature.of(source, mainClass.replace('.', '/') + ".class")) {
@@ -127,7 +134,7 @@ public final class Platform1710 implements LegacyPlatform {
             listens |= m.getParameterTypes()[0].isAssignableFrom(legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLFingerprintViolationEvent.class);
         }
         if (!listens && annotation.certificateFingerprint().isEmpty()) return;
-        var event = fingerprintViolation(mod.legacyId, annotation.certificateFingerprint(), mod.originalFile(), mod.mainClassName);
+        var event = fingerprintViolation(mod.legacyId, annotation.certificateFingerprint(), mod.installedFile(), mod.mainClassName);
         if (event != null && listens) dispatch(mod, event);
     }
 

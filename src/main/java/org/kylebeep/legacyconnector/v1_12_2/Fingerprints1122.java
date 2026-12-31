@@ -9,8 +9,15 @@ final class Fingerprints1122 {
 
     private Fingerprints1122() {}
 
-    /** FML's check of the jar's signature, asked of the jar as the user installed it; the event FML posted, or null. It was posted to a mod that asks for no fingerprint too. */
+    /**
+     * FML's check of the jar's signature, asked of the jar as the user installed it; the event FML posted, or null. It was posted to a mod that asks for no
+     * fingerprint too. {@code source} is null when that jar is not there any more: the translated one has no signature and says nothing about the author's.
+     */
     static legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLFingerprintViolationEvent violation(String modId, String asked, java.nio.file.Path source, String mainClass) {
+        if (source == null) {
+            LOG.warn("{}: its original jar is not where it was, so its signature is not checked", modId);
+            return null;
+        }
         java.util.List<String> found = new java.util.ArrayList<>();
         try {
             for (var certificate : org.kylebeep.legacyconnector.core.OriginalSignature.of(source, mainClass.replace('.', '/') + ".class")) {

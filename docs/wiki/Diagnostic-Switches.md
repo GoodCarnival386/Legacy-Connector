@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-240 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+241 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (41)
 
@@ -263,7 +263,7 @@ How they behave:
 | `survey.sample` | int | `30` | loader | 1.20.1 mixin survey: number of samples per target. |
 | `triage.tables` | path | `unset` | loader | 1.20.1 mixin triage: directory with the rename tables. |
 
-### Internal (22)
+### Internal (23)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -279,6 +279,7 @@ How they behave:
 | `legacyconnector.forge1201.mods` | string | empty | both | Set by the loader: ids of the 1.20.1 mods translated in place. |
 | `legacyconnector.forge1201.services` | string | empty | both | Set by the loader: ModLauncher transformation service classes of 1.20.1 service jars, run by the runtime before the game reads its options. |
 | `legacyconnector.forge1201.sources` | string | empty | both | Set by the loader: id=version of the translated mods of an older version hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2). |
+| `legacyconnector.installedFiles` | string | empty | both | Set by the loader: one line per hosted legacy mod, its mod id and the user's jar or folder it was translated from in this launch, tab separated. |
 | `legacyconnector.legacyApiPackages` | string | empty | both | Set by the loader: packages of the legacy APIs found in the jars. |
 | `legacyconnector.legacyApis` | string | empty | both | Set by the loader: legacy API ids and versions found in the jars. |
 | `legacyconnector.legacySplash` | flag | `false` | both | Set by the loader: the legacy-style early loading screen is showing (the runtime's model loading progress follows it). |

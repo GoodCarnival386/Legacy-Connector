@@ -270,6 +270,7 @@ public enum Flags implements Switch {
     FORGE1201_LEFT_OUT("legacyconnector.forge1201.leftOut", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the translated mods left out because they broke an earlier launch (quarantine)."),
     CONTENT_PACKS("legacyconnector.contentPacks", Type.STRING, "", Category.INTERNAL, "Set by the loader: the content packs, one path per line, whose classes were translated with the mod that adds them to the class path."),
     FORGE1201_SERVICES("legacyconnector.forge1201.services", Type.STRING, "", Category.INTERNAL, "Set by the loader: ModLauncher transformation service classes of 1.20.1 service jars, run by the runtime before the game reads its options."),
+    INSTALLED_FILES("legacyconnector.installedFiles", Type.STRING, "", Category.INTERNAL, "Set by the loader: one line per hosted legacy mod, its mod id and the user's jar or folder it was translated from in this launch, tab separated."),
     OVERLAY_ORIGINALS("legacyconnector.overlayOriginals", Type.STRING, "", Category.INTERNAL, "Set by the loader: one line per class-only translated jar, the translated jar and the user's jar it reads its unchanged files from, tab separated."),
     NATIVE_CALLED("legacyconnector.nativeCalled", Type.STRING, "", Category.INTERNAL, "Set by the loader: the legacy ids of hosted mods whose classes native 1.21.1 mods call; their postInit and loadComplete run after the native mods' common setup."),
     /** Set by the loader: mods with missing dependencies (shown in the load report). */
