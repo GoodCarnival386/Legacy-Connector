@@ -269,7 +269,8 @@ class OwnTiles1710Test {
             assertTrue(shown instanceof Pushed);
             assertEquals(List.of(), crowd.added);
             assertTrue(shown == cage.getEntityToRender());
-            var real = new Pushed(crowd);
+            var real = new Pushed(null);
+            real.setWorld(crowd);
             cage.spawnEntity(real);
             assertEquals(List.of(real), crowd.added, "one with a world is added to it");
         } finally {
