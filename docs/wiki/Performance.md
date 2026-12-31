@@ -194,8 +194,8 @@ as not loaded without waiting. Only one explicit action loads and waits, as 1.7.
 a command, a teleporter placing an entity); the same rule covers `AnvilChunkLoader.loadChunk`. A mod that calls `ChunkProviderServer.loadChunk` (or Forge's
 `originalLoadChunk`) itself in a tick or an event gets a chunk that is saved as finished on the spot, since the server only waits for the disk then; not in a structure
 search, in the load event of a chunk, or while a worker has the chunk in hand. In 1.7.10, where the call also made chunks, one that is not made yet is the empty chunk
-for now and the game makes it: it is kept for 30 seconds from the last call, at most 32 chunks of a dimension at a time (`core/ExplicitLoads`). 1.12.2's call answers
-null for such a chunk, as it did. Event
+for now and the game makes it. 1.12.2's call answers null for such a chunk, as it did. Either way the chunk is kept for 30 seconds from the last call, at most 32
+chunks of a dimension at a time (`core/ExplicitLoads`): the game itself would let go of it at once, and a mod that calls every tick would have it read again each time. Event
 handlers are not such an action: LOTR's chunk-unwatch handler, which reads the chunk a flying player leaves behind, stood the server
 still until the watchdog killed it when that read waited for the chunk. With C2ME
 the feature step of different chunks runs in parallel; the per-mod locks keep one mod's generators on one chunk at a time, so a pack's

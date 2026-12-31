@@ -177,6 +177,57 @@ class ExplicitLoadsTest {
         chunks.there = false;
         assertTrue(of1122(0, 0));
         assertEquals(List.of("0,0", "0,0"), chunks.loads);
+    }
+
+    private void tick(int tick) throws ReflectiveOperationException {
+        Allocated.set(level.getServer(), MinecraftServer.class, "tickCount", tick);
+        chunks.tickets.clear();
+    }
+
+    /** The game itself keeps a chunk loaded this way for one tick: a mod that calls every tick had it read and unloaded over and over. */
+    private void keptFromTheLastCall(java.util.function.BooleanSupplier call) throws Exception {
+        explored();
+        tick(0);
+        assertTrue(call.getAsBoolean());
+        assertEquals(List.of("0,0"), chunks.tickets, "loaded on the spot");
+        for (int now : new int[] {1, ExplicitLoads.KEPT, 2 * ExplicitLoads.KEPT - 1}) {
+            tick(now);
+            assertTrue(call.getAsBoolean());
+            assertEquals(List.of("0,0"), chunks.tickets, "its time starts anew at " + now);
+        }
+        assertEquals(List.of("0,0"), chunks.loads);
+        tick(3 * ExplicitLoads.KEPT - 1);
+        assertTrue(call.getAsBoolean());
+        assertEquals(List.of(), chunks.tickets, "the time is over, and it is there because somebody else keeps it");
+    }
+
+    @Test
+    void aLoadedChunkIsKeptFromTheLastCallIn1710() throws Exception {
+        keptFromTheLastCall(() -> of1710(0, 0));
+    }
+
+    @Test
+    void aLoadedChunkIsKeptFromTheLastCallIn1122() throws Exception {
+        keptFromTheLastCall(() -> of1122(0, 0));
+    }
+
+    @Test
+    void anAskedChunkThatHasComeIsKeptFromTheLastCall() throws Exception {
+        tick(0);
+        assertFalse(of1710(0, 0));
+        assertEquals(List.of("0,0"), chunks.tickets);
+        chunks.there = true; // the game has made it
+        tick(ExplicitLoads.KEPT - 1);
+        assertTrue(of1710(0, 0));
+        assertEquals(List.of("0,0"), chunks.tickets);
+        assertEquals(List.of(), chunks.loads);
+    }
+
+    @Test
+    void aChunkThatIsThereAnywayGetsNoTicket() {
+        chunks.there = true;
+        assertTrue(of1710(0, 0));
+        assertTrue(of1122(0, 0));
         assertEquals(List.of(), chunks.tickets);
     }
 
