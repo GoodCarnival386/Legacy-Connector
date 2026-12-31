@@ -1434,6 +1434,7 @@ public final class DeferredGenWrites {
                     }, false);
                     return;
                 }
+                if (org.kylebeep.legacyconnector.core.NeighbourUpdates.lookedNow(level, pos, e.getValue())) return;
                 BlockState there = level.getBlockState(pos);
                 WaitingBlockReach.placing(level, there.getBlock(), pos.getX(), pos.getZ(), () -> {
                     there.handleNeighborChanged(level, pos, e.getValue().getBlock(), pos, false);
