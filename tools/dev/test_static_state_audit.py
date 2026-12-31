@@ -111,7 +111,7 @@ class SingletonFields(unittest.TestCase):
         fields = []
         list(audit.singleton_fields({path: '''@Mixin(value = Example.class, priority = 100) class Outer {
     static class Inner {
-        private final ThreadLocal<Object[]> lc$slot = new ThreadLocal<>();
+        @Unique private final ThreadLocal<Object[]> lc$slot = new ThreadLocal<>();
         private static final WorldLocal<World> VIEW = new WorldLocal<>();
         void save() {
             ThreadLocal<String> alias = new ThreadLocal<>();

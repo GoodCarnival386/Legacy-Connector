@@ -183,7 +183,8 @@ def declared_fields(text):
     scopes, header = [], ""
     for i, line in enumerate(masked.splitlines()):
         if scopes and scopes[-1]:
-            left = line.lstrip()
+            # Same-line annotations (notably @Unique) can precede the modifiers.
+            left = re.sub(r'^(?:@[\w$.]+(?:\([^()]*\))?\s+)+', '', line.lstrip())
             mods = MODIFIERS.match(left)
             match = INSTANCE_FIELD.match(left[mods.end():])
             if match:

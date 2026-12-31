@@ -46,6 +46,9 @@ vb1_7_3.WorldStorageB173	client	ok	client-installed function, evaluated per call
 v1_12_2.entity.LiveStacks1122	SERVER	keyed	entries flushed and forgotten after every legacy call and tick (flushAll)
 v1_12_2.net.minecraft.client.renderer.entity.RenderHorse	*	ok	texture names
 v1_12_2.net.minecraftforge.fml.client.config.GuiUtils	cachedTooltipStack	fixed	client tooltip stack cleared after each paired tooltip and on client logout even if a mod does not close its tooltip
+v1_12_2.net.minecraftforge.fml.common.registry.EntityRegistry	entityClassEntries	ok	Phantom field. The getter derives class-to-entry mappings on demand from ForgeRegistries.ENTITIES. The singleton never stores the view or live entities.
+v1_12_2.net.minecraftforge.fml.common.registry.EntityRegistry	entityClassRegistrations	ok	Phantom field. The live BiMap creates registration wrappers for the current entity classes on access. The singleton never stores the view or live entities.
+v1_12_2.net.minecraftforge.fml.common.registry.EntityRegistry	entityRegistrations	ok	Phantom field. The forwarding multimap rebuilds registrations by container from ForgeRegistries.ENTITIES for each delegate call. The singleton never stores the view or live entities.
 v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry	*	ok	world generators registered by mods at load
 v1_7_10.cpw.mods.fml.common.registry.GameRegistry	*	ok	world generators registered by mods at load
 v1_12_2.net.minecraft.world.biome.Biome	MCC_IDS	ok	ids of the mods' shim biomes
