@@ -90,7 +90,7 @@ class EntityAnswers1710Test {
 
     @Test
     void sightHasNoEnd() throws ReflectiveOperationException {
-        var level = BlocksLevel.of(Map.of(new BlockPos(5, 65, 40), Blocks.SHORT_GRASS.defaultBlockState())).withWorldData();
+        var level = BlocksLevel.of(Map.of(new BlockPos(5, 65, 40), Blocks.SHORT_GRASS.defaultBlockState())).withWorldData().withServer();
         var cow = new Viewed(level);
         var far = new Viewed(level);
         cow.setPos(0.5D, 64.0D, 0.5D);
@@ -144,7 +144,7 @@ class EntityAnswers1710Test {
     void theBlockNamedIsTheOneHeard() throws ReflectiveOperationException {
         var walker = Allocated.of(Walker.class);
         walker.played = new ArrayList<>();
-        walker.mcc$entity = EntityType.COW.create(BlocksLevel.of(Map.of(new BlockPos(1, 64, 1), Blocks.STONE.defaultBlockState())).withWorldData());
+        walker.mcc$entity = EntityType.COW.create(BlocksLevel.of(Map.of(new BlockPos(1, 64, 1), Blocks.STONE.defaultBlockState())).withWorldData().withServer());
         var carpet = Allocated.of(Carpet.class);
         carpet.stepSound = new Block.SoundType("cloth", 2.0F, 0.5F);
         walker.step(carpet);
