@@ -16,6 +16,8 @@ net/minecraft/advancements/FrameType	net/minecraft/advancements/AdvancementType
 net/minecraft/advancements/RequirementsStrategy	net/minecraft/advancements/AdvancementRequirements$Strategy
 net/minecraft/world/entity/SpawnPlacements$Type	net/minecraft/world/entity/SpawnPlacementType
 net/minecraft/world/level/block/GlassBlock	net/minecraft/world/level/block/TransparentBlock
+# what a block entity with a listener of its own implements (new in 1.20): the chunk asks for the new name only
+net/minecraft/world/level/gameevent/GameEventListener$Holder	net/minecraft/world/level/gameevent/GameEventListener$Provider
 net/minecraft/world/level/block/AbstractGlassBlock	net/minecraft/world/level/block/TransparentBlock
 net/minecraft/world/entity/animal/IronGolem$Crackiness	net/minecraft/world/entity/Crackiness$Level
 net/minecraft/world/inventory/RecipeHolder	net/minecraft/world/inventory/RecipeCraftingHolder
