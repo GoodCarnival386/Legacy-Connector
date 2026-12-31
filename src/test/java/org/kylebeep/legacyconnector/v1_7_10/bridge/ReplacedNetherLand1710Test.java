@@ -21,13 +21,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.ProtoChunk;
-import net.minecraft.world.level.levelgen.GenerationStep;
-import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
-import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
-import net.minecraft.world.level.levelgen.structure.structures.NetherFortressStructure;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.Allocated;
@@ -37,7 +33,7 @@ import org.kylebeep.legacyconnector.core.worldgen.OwnLandForTests;
 import org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyBiomeSource;
 import org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator;
 
-/** A mod's Nether stands beside the game's in a world that had one: the game's land keeps its mobs, the mod's plans no fortress nobody builds. */
+/** A mod's Nether stands beside the game's in a world that had one: the game's land keeps its mobs, the mod's gets the structures of the modern game but the fortress. */
 class ReplacedNetherLand1710Test {
     @BeforeAll
     static void boot() {
@@ -88,21 +84,41 @@ class ReplacedNetherLand1710Test {
         for (int dimension : new int[] {-1, 7}) {
             var generator = generator(dimension, OwnLandForTests.biome());
             Allocated.set(generator, LegacyChunkGenerator.class, "failed", true); // no mod is there: the land stays empty
-            var chunk = Allocated.of(ProtoChunk.class);
+            var chunk = OwnLandForTests.ready(Allocated.of(ProtoChunk.class));
             Allocated.set(chunk, net.minecraft.world.level.chunk.ChunkAccess.class, "chunkPos", new net.minecraft.world.level.ChunkPos(0, 0));
             assertSame(chunk, generator.fillFromNoise(null, null, null, chunk).join());
             assertEquals(dimension == -1, OwnLandForTests.marked(chunk), "dimension " + dimension);
         }
     }
 
+    /** A modern structure on the mod's land that names its mobs has them, as in the game. */
     @Test
-    void noModernStructureIsPlannedThere() throws Exception {
+    void aModernStructureOnTheModsLandHasItsMobs() throws Exception {
+        var level = OwnLandForTests.nether(empty());
+        OwnLand.made(level.getChunkSource().getChunkNow(0, 0), -1);
+        OwnLandForTests.insideAStructure(level);
+        var asked = OwnLandForTests.blazes(level);
+        ProviderSpawns1710.onPotentialSpawns(asked);
+        assertEquals(1, asked.getSpawnerDataList().size());
+        assertFalse(OwnLand.keepsItsMobs(level, new BlockPos(3, 110, 3), net.minecraft.world.entity.MobCategory.MONSTER), "above it");
+    }
+
+    /** The fortress is the mod's to build: a set that has nothing else is not planned in its Nether. The heights are those the game's Nether counts from. */
+    @Test
+    void theModsNetherPlansTheGamesOtherStructures() throws Exception {
         var biome = OwnLandForTests.biome();
-        var fortress = new NetherFortressStructure(new Structure.StructureSettings(HolderSet.direct(List.of(biome)), Map.of(), GenerationStep.Decoration.UNDERGROUND_DECORATION, TerrainAdjustment.NONE));
+        var spread = new RandomSpreadStructurePlacement(27, 4, RandomSpreadType.LINEAR, 30084232);
         var sets = new MappedRegistry<>(Registries.STRUCTURE_SET, Lifecycle.stable());
         sets.register(ResourceKey.create(Registries.STRUCTURE_SET, ResourceLocation.withDefaultNamespace("fortresses")),
-                new StructureSet(Holder.direct(fortress), new RandomSpreadStructurePlacement(27, 4, RandomSpreadType.LINEAR, 30084232)), RegistrationInfo.BUILT_IN);
-        assertEquals(1, generator(7, biome).createState(sets.asLookup(), null, 1L).possibleStructureSets().size(), "a dimension of the mod's own");
-        assertEquals(0, generator(-1, biome).createState(sets.asLookup(), null, 1L).possibleStructureSets().size(), "the Nether");
+                new StructureSet(Holder.direct(OwnLandForTests.fortress(biome)), spread), RegistrationInfo.BUILT_IN);
+        sets.register(ResourceKey.create(Registries.STRUCTURE_SET, ResourceLocation.withDefaultNamespace("others")),
+                new StructureSet(Holder.direct(OwnLandForTests.fossil(biome, java.util.Map.of())), spread), RegistrationInfo.BUILT_IN);
+        var own = generator(7, biome);
+        assertEquals(2, own.createState(sets.asLookup(), null, 1L).possibleStructureSets().size(), "a dimension of the mod's own");
+        assertEquals(List.of(256, 63), List.of(own.getGenDepth(), own.getSeaLevel()));
+        // the mod's biomes are not the game's: they are in no structure's list
+        var nether = generator(-1, OwnLandForTests.biome()).mcc$adding(OwnLandForTests.additions(biome));
+        assertEquals(1, nether.createState(sets.asLookup(), null, 1L).possibleStructureSets().size(), "the Nether");
+        assertEquals(List.of(128, 32), List.of(nether.getGenDepth(), nether.getSeaLevel()));
     }
 }

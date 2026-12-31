@@ -149,7 +149,9 @@ public final class LegacyConfig {
             dimensions.replacedEnd = true
 
             # A mod that replaced the Nether's world provider and brings a chunk generator makes the Nether: chunks that exist stay as they are,
-            # new ones are the mod's (with a hard border between the two in a world that is already explored). false: the game's Nether.
+            # new ones are the mod's (with a hard border between the two in a world that is already explored). The mod's land also gets what its version of the
+            # game did not have yet: ancient debris, bastions and what modern mods add to the Nether. The modern Nether biomes cannot stand beside the
+            # mod's own. false: the game's Nether, with its biomes.
             dimensions.replacedNether = true
 
             # The climate a mod of 1.12.2 or older writes into a vanilla biome (a mod that makes the forests snowy: temperature, rainfall, setEnableSnow) is applied to the

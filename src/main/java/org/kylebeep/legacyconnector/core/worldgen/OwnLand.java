@@ -3,8 +3,11 @@ package org.kylebeep.legacyconnector.core.worldgen;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.structure.StructureSpawnOverride;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -35,5 +38,25 @@ public final class OwnLand {
         if (level.dimension() != Level.NETHER) return false;
         ChunkAccess chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
         return chunk == null || !chunk.hasData(type);
+    }
+
+    /**
+     * Whether the game answers for the mobs at {@code pos} in a Nether that a mod's generator makes: on its own land, and inside a modern structure on the mod's
+     * land that names its mobs. On the server's thread.
+     */
+    public static boolean keepsItsMobs(ServerLevel level, BlockPos pos, MobCategory category) {
+        if (level.dimension() != Level.NETHER) return false;
+        if (isTheGames(level, pos)) return true;
+        StructureManager structures = level.structureManager();
+        ChunkAccess chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        for (var reaching : chunk.getAllReferences().entrySet()) {
+            StructureSpawnOverride mobs = reaching.getKey().spawnOverrides().get(category);
+            if (mobs == null) continue;
+            boolean[] inside = {false};
+            structures.fillStartsForStructure(reaching.getKey(), reaching.getValue(), start -> inside[0] |= mobs.boundingBox() == StructureSpawnOverride.BoundingBoxType.PIECE
+                    ? structures.structureHasPieceAt(pos, start) : start.getBoundingBox().isInside(pos));
+            if (inside[0]) return true;
+        }
+        return false;
     }
 }

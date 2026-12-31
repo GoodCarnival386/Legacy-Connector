@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.core.worldgen;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
@@ -10,10 +11,20 @@ import net.minecraft.util.random.WeightedRandomList;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+import net.minecraft.world.level.levelgen.heightproviders.ConstantHeight;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureSpawnOverride;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
+import net.minecraft.world.level.levelgen.structure.structures.NetherFortressStructure;
+import net.minecraft.world.level.levelgen.structure.structures.NetherFossilStructure;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -29,6 +40,49 @@ public final class OwnLandForTests {
         ((MappedRegistry<?>) NeoForgeRegistries.ATTACHMENT_TYPES).unfreeze();
         AttachmentType<Boolean> type = Registry.register(NeoForgeRegistries.ATTACHMENT_TYPES, ResourceLocation.fromNamespaceAndPath("legacyconnector", "own_land"), OwnLand.newType());
         OwnLand.type = () -> type;
+        AttachmentType<NetherAdditions.Waiting> waiting = Registry.register(NeoForgeRegistries.ATTACHMENT_TYPES,
+                ResourceLocation.fromNamespaceAndPath("legacyconnector", "nether_additions"), NetherAdditions.newType());
+        NetherAdditions.type = () -> waiting;
+    }
+
+    /** What a chunk made without its constructor lacks to be marked and to be asked for its structures. */
+    public static <C extends ChunkAccess> C ready(C chunk) throws ReflectiveOperationException {
+        Allocated.set(chunk, ChunkAccess.class, "attachmentHolder", new net.neoforged.neoforge.attachment.AttachmentHolder.AsField(chunk));
+        Allocated.set(chunk, ChunkAccess.class, "structuresRefences", new java.util.HashMap<>());
+        return chunk;
+    }
+
+    public static Structure fortress(Holder<net.minecraft.world.level.biome.Biome> biome) {
+        return new NetherFortressStructure(new Structure.StructureSettings(HolderSet.direct(java.util.List.of(biome)), java.util.Map.of(),
+                GenerationStep.Decoration.UNDERGROUND_DECORATION, TerrainAdjustment.NONE));
+    }
+
+    /** A structure that is no fortress. */
+    public static Structure fossil(Holder<net.minecraft.world.level.biome.Biome> biome, java.util.Map<MobCategory, StructureSpawnOverride> mobs) {
+        return new NetherFossilStructure(new Structure.StructureSettings(HolderSet.direct(java.util.List.of(biome)), mobs, GenerationStep.Decoration.UNDERGROUND_DECORATION,
+                TerrainAdjustment.NONE), ConstantHeight.of(VerticalAnchor.absolute(40)));
+    }
+
+    public static NetherAdditions additions(Holder<net.minecraft.world.level.biome.Biome> biome) {
+        return new NetherAdditions(biome, false);
+    }
+
+    /** Lets a structure that names blazes as its mobs reach over the level's one chunk. */
+    public static void insideAStructure(BlocksLevel level) throws ReflectiveOperationException {
+        var structure = fossil(biome(), java.util.Map.of(MobCategory.MONSTER, new StructureSpawnOverride(StructureSpawnOverride.BoundingBoxType.PIECE,
+                WeightedRandomList.create(List.of(new SpawnerData(EntityType.BLAZE, 10, 2, 3))))));
+        level.getChunkSource().getChunkNow(0, 0).addReferenceForStructure(structure, 0L);
+        Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "structureManager", new StructureManager(level, null, null) {
+            @Override
+            public void fillStartsForStructure(Structure asked, it.unimi.dsi.fastutil.longs.LongSet at, java.util.function.Consumer<StructureStart> out) {
+                if (asked == structure) out.accept(StructureStart.INVALID_START);
+            }
+
+            @Override
+            public boolean structureHasPieceAt(BlockPos pos, StructureStart start) {
+                return pos.getY() < 100;
+            }
+        });
     }
 
     public static boolean marked(ChunkAccess chunk) {
@@ -48,6 +102,7 @@ public final class OwnLandForTests {
         var biome = biome();
         Allocated.set(level, Level.class, "biomeManager", new BiomeManager((x, y, z) -> biome, 0));
         level.generator = generator;
+        ready(level.getChunkSource().getChunkNow(0, 0));
         return level;
     }
 
