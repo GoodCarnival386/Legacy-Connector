@@ -866,11 +866,14 @@ public class BiomeGenBase {
         return true;
     }
 
-    /** {@link #plantFlower} in a biome of the game: false, and nothing planted, when the flower drawn is one of the game's own. */
+    /**
+     * {@link #plantFlower} in a biome of the game: false, and nothing planted, when the flower drawn is one of the game's own and
+     * the game may choose for itself. A biome a mod took one of them from gets the drawn one.
+     */
     public boolean mcc$plantAdded(legacyconnector.v1_7_10.net.minecraft.world.World world, Random rand, int x, int y, int z) {
         if (mcc$firstFlowers == null || mcc$firstFlowers.equals(flowers)) return false;
         FlowerEntry f = mcc$drawFlower(rand);
-        if (f != null && mcc$firstFlowers.contains(f)) return false;
+        if (f != null && mcc$firstFlowers.contains(f) && flowers.containsAll(mcc$firstFlowers)) return false;
         mcc$plant(f, world, x, y, z);
         return true;
     }

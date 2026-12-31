@@ -896,11 +896,14 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         return mcc$firstFlowers != null && !mcc$firstFlowers.equals(flowers);
     }
 
-    /** {@link #plantFlower} in a biome of the game: false, and nothing planted, when the flower drawn is one of the game's own. */
+    /**
+     * {@link #plantFlower} in a biome of the game: false, and nothing planted, when the flower drawn is one of the game's own and
+     * the game may choose for itself. A biome a mod took one of them from gets the drawn one.
+     */
     public boolean mcc$plantAdded(legacyconnector.v1_12_2.net.minecraft.world.World world, java.util.Random rand, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
         if (!mcc$flowersChanged()) return false;
         FlowerEntry f = mcc$drawFlower(rand);
-        if (f != null && mcc$firstFlowers.contains(f)) return false;
+        if (f != null && mcc$firstFlowers.contains(f) && flowers.containsAll(mcc$firstFlowers)) return false;
         mcc$plant(f, world, pos);
         return true;
     }
