@@ -157,8 +157,34 @@ public final class EntityCompat {
 
     // ------------------------------------------------------------------ items
 
-    /** {@code Tier.getLevel()}: the mining level, derived from the tag of blocks the tier cannot drop. */
+    /** The {@code getLevel()} a legacy mod's tier class has. */
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> TIER_LEVEL = new ClassValue<>() {
+        @Override
+        protected java.util.Optional<java.lang.invoke.MethodHandle> computeValue(Class<?> type) {
+            org.kylebeep.legacyconnector.util.OwnMethods.Found found = org.kylebeep.legacyconnector.util.OwnMethods.find(type, "getLevel", java.lang.invoke.MethodType.methodType(int.class));
+            return found == null ? java.util.Optional.empty() : java.util.Optional.of(found.handle());
+        }
+    };
+
+    /** The level of a vanilla tier in 1.20.1 or the one a legacy tier answers itself; -1 for a tier that has none. */
+    public static int declaredTierLevel(Tier tier) {
+        if (tier instanceof net.minecraft.world.item.Tiers vanilla) {
+            return switch (vanilla) {
+                case WOOD, GOLD -> 0;
+                case STONE -> 1;
+                case IRON -> 2;
+                case DIAMOND -> 3;
+                case NETHERITE -> 4;
+            };
+        }
+        java.lang.invoke.MethodHandle own = tier == null ? null : TIER_LEVEL.get(tier.getClass()).orElse(null);
+        return own == null ? -1 : (Integer) org.kylebeep.legacyconnector.util.OwnMethods.invoke(own, tier);
+    }
+
+    /** {@code Tier.getLevel()}: the mining level; that of a 1.21.1 mod's tier is derived from the tag of blocks the tier cannot drop. */
     public static int tierLevel(Tier tier) {
+        int declared = declaredTierLevel(tier);
+        if (declared >= 0) return declared;
         var tag = tier.getIncorrectBlocksForDrops();
         if (tag.equals(BlockTags.INCORRECT_FOR_WOODEN_TOOL) || tag.equals(BlockTags.INCORRECT_FOR_GOLD_TOOL)) return 0;
         if (tag.equals(BlockTags.INCORRECT_FOR_STONE_TOOL)) return 1;

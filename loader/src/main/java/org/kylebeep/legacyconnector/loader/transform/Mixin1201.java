@@ -4741,6 +4741,9 @@ final class Mixin1201 {
     }
 
     /** True/false when the class chain is known, null when it leaves into classes the index does not know (then nothing is claimed). */
+    /** Fields 1.21.1 dropped that a mixin of the layer adds to the class again under their old name. */
+    private static final java.util.Set<String> PUT_BACK_FIELDS = java.util.Set.of("net/minecraft/world/effect/MobEffectInstance.factorData:Ljava/util/Optional;");
+
     private static Boolean hasMember(String owner, String key, boolean method, Mc1201Hierarchy h, java.util.Set<String> seen) {
         // Record declares nothing else: without it every member a record lacks (MapDecoration.getType) was "unknown" and the shadow stayed
         if (owner.equals("java/lang/Object") || owner.equals("java/lang/Record")) return method && java.util.Set.of("equals(Ljava/lang/Object;)Z", "hashCode()I", "toString()Ljava/lang/String;").contains(key);
@@ -4755,6 +4758,7 @@ final class Mixin1201 {
             return null;
         }
         if ((method ? mm.methods() : mm.fields()).contains(key)) return true;
+        if (!method && PUT_BACK_FIELDS.contains(owner + "." + key)) return true;
         // a method the layer puts back on the class (mixin-targets.tsv E row) is there when legacy mixins apply, so a shadow of it holds
         if (method && key.indexOf('(') > 0
                 && org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(owner, key.substring(0, key.indexOf('('))).contains(key.substring(key.indexOf('('))))

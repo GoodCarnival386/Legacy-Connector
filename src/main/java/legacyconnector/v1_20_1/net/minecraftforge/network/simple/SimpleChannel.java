@@ -87,6 +87,13 @@ public class SimpleChannel {
         return out;
     }
 
+    /** Adds every channel's name and version to {@code out}. */
+    public static void versions(java.util.Map<ResourceLocation, String> out) {
+        synchronized (CHANNELS) {
+            for (SimpleChannel c : CHANNELS) out.putIfAbsent(c.name, c.version == null ? "" : c.version);
+        }
+    }
+
     /** The first channel created under this name, or null: {@code NetworkRegistry.findTarget}. */
     public static SimpleChannel existing(ResourceLocation name) {
         synchronized (CHANNELS) {

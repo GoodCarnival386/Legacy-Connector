@@ -918,6 +918,11 @@ public final class MiscCompat {
         };
     }
 
+    /** The same for a mod's own tier class, whose {@code getLevel()} answered {@code level}: also the tier's place in Forge's order counts. */
+    public static net.minecraft.tags.TagKey<Block> incorrectBlocksForTier(int level, Object tier) {
+        return tier instanceof net.minecraft.world.item.Tier own ? TierTags1201.incorrectFor(own) : incorrectBlocksForLevel(level);
+    }
+
     /** {@code ResourceLocation.isValidResourceLocation(String)}. */
     public static boolean isValidResourceLocation(String s) {
         return net.minecraft.resources.ResourceLocation.tryParse(s) != null;

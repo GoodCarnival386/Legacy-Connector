@@ -356,8 +356,13 @@ net/neoforged/neoforge/common/Tags$Blocks	GLASS_BLACK	Lnet/minecraft/tags/TagKey
 net/neoforged/neoforge/common/Tags$Blocks	STAINED_GLASS	Lnet/minecraft/tags/TagKey;	-	none	TagStandIns1201.stainedGlass
 net/neoforged/neoforge/common/Tags$Items	HEADS	Lnet/minecraft/tags/TagKey;	-	none	TagStandIns1201.heads
 net/neoforged/neoforge/common/Tags$Biomes	IS_WATER	Lnet/minecraft/tags/TagKey;	-	none	TagStandIns1201.isWater
-net/minecraft/core/particles/BlockParticleOption	DESERIALIZER	Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;	-	none	RoundCompat.noParticleDeserializer
-net/minecraft/core/particles/ItemParticleOption	DESERIALIZER	Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;	-	none	RoundCompat.noParticleDeserializer
+net/minecraft/core/particles/BlockParticleOption	DESERIALIZER	Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;	-	none	ParticleDeserializers1201.block
+net/minecraft/core/particles/ItemParticleOption	DESERIALIZER	Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;	-	none	ParticleDeserializers1201.item
+net/minecraft/core/particles/DustParticleOptions	DESERIALIZER	Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;	-	none	ParticleDeserializers1201.dust
+net/minecraft/core/particles/DustColorTransitionOptions	DESERIALIZER	Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;	-	none	ParticleDeserializers1201.dustTransition
+net/minecraft/core/particles/SculkChargeParticleOptions	DESERIALIZER	Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;	-	none	ParticleDeserializers1201.sculkCharge
+net/minecraft/core/particles/ShriekParticleOption	DESERIALIZER	Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;	-	none	ParticleDeserializers1201.shriek
+net/minecraft/core/particles/VibrationParticleOption	DESERIALIZER	Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;	-	none	ParticleDeserializers1201.vibration
 net/minecraft/advancements/critereon/NbtPredicate	ANY	Lnet/minecraft/advancements/critereon/NbtPredicate;	-	none	PredicateCompat.nbtAny
 net/minecraft/advancements/critereon/StatePropertiesPredicate	ANY	Lnet/minecraft/advancements/critereon/StatePropertiesPredicate;	-	none	PredicateCompat.stateAny
 net/minecraft/advancements/critereon/EnchantmentPredicate	NONE	[Lnet/minecraft/advancements/critereon/EnchantmentPredicate;	-	none	PredicateCompat.enchantmentNone

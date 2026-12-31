@@ -245,14 +245,14 @@ public final class Round9Compat {
 
     // ---- effect blend data ------------------------------------------------------------------------------------------------------------------
 
-    /** {@code MobEffectInstance.getFactorData()}: 1.21.1 blends through {@code getBlendFactor}; the 1.20.1 data object is not kept (empty). */
+    /** {@code MobEffectInstance.getFactorData()}: the instance's running fade data. */
     public static Optional<LegacyFactorData> getFactorData(MobEffectInstance instance) {
-        return Optional.empty();
+        return FactorData1201.of(instance);
     }
 
     /** {@code MobEffect.createFactorData()}. */
     public static Optional<LegacyFactorData> createFactorData(MobEffect effect) {
-        return Optional.empty();
+        return FactorData1201.create(effect);
     }
 
     // ---- Forge API leftovers ----------------------------------------------------------------------------------------------------------------
