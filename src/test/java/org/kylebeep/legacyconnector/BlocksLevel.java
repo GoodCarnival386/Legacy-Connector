@@ -118,6 +118,16 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         return true;
     }
 
+    /** The particles sent from it, by their text. */
+    public java.util.List<String> particles;
+
+    @Override
+    public <T extends net.minecraft.core.particles.ParticleOptions> int sendParticles(T type, double x, double y, double z, int count, double dx, double dy, double dz, double speed) {
+        if (particles == null) particles = new java.util.ArrayList<>();
+        particles.add((type instanceof net.minecraft.core.particles.ItemParticleOption item ? item.getItem().toString() : type.toString()) + " x" + count + " " + speed);
+        return 0;
+    }
+
     /** Time stands still. */
     @Override
     public long getGameTime() {

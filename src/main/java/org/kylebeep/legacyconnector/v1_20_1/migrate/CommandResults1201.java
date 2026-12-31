@@ -56,6 +56,7 @@ public final class CommandResults1201 {
             source.sendFailure(Component.translatable("command.failed").withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, why))));
             return 0;
         } finally {
+            parse.getContext().withSource(source); // mapSource changed the caller's own: run again, this run would have heard that one
             if (outer == null) running.remove();
             else running.set(outer);
         }
