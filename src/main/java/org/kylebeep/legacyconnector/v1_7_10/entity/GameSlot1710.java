@@ -55,7 +55,7 @@ public final class GameSlot1710 extends DataWatcher.WatchableObject {
     public void setObject(Object value) {
         if (!takes(value)) return;
         if (value instanceof Number n) value = GameSlots1710.number(row.type(), row.type() == 3 ? (Number) n.floatValue() : (Number) n.intValue());
-        if (held()) row.write().of(view, view.mcc$entity, value);
+        if (held() && !says(value)) row.write().of(view, view.mcc$entity, value);
         if (!held()) { // also a mob that became one of another kind by this write
             keep(value, null);
             return;
@@ -68,6 +68,15 @@ public final class GameSlot1710 extends DataWatcher.WatchableObject {
             if (now.equals(value) || row.fleeting()) keeps = false;
             else keep(value, now);
         }
+    }
+
+    /**
+     * Whether the game's entity says this already: 1.7.10's updateObject left a slot alone that had the value. What a number stands for can be more than the
+     * number tells (a villager without work reads as a farmer), so writing back what was read must not reach the entity.
+     */
+    private boolean says(Object value) {
+        if (row.type() == 5) return false; // stacks are the same object or not: the rows compare them
+        return row.known() != 0 ? ((number(value) ^ number(now())) & row.known()) == 0 : now().equals(value);
     }
 
     private void keep(Object value, Object now) {

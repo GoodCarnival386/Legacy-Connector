@@ -44,7 +44,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -82,6 +81,7 @@ import net.minecraft.world.entity.vehicle.MinecartFurnace;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.item.Items;
 import org.kylebeep.legacyconnector.core.EntityKinds;
+import org.kylebeep.legacyconnector.core.entity.ArmourByNumber;
 import org.kylebeep.legacyconnector.core.entity.GameData;
 import org.kylebeep.legacyconnector.core.itemdata.PlainItemData;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge;
@@ -282,10 +282,7 @@ public final class GameSlots1710 {
             var saddle = new GameData<Boolean>(Pig.class, "DATA_SADDLE_ID");
             flags(EntityPig.class, 16, (byte) 0, Pig.class, 1, (v, m) -> bit(saddle.get(m)), (v, m, value) -> saddle.set(m, (integer(value) & 1) != 0));
             horses();
-            value(EntityVillager.class, 16, 0, Villager.class, (v, m) -> VillagerBridge.idOf(m.getVillagerData().getProfession()), (v, m, value) -> {
-                var now = m.getVillagerData().getProfession();
-                if (now == net.minecraft.world.entity.npc.VillagerProfession.NONE || VillagerBridge.idOf(now) != integer(value)) EntityVillager.mcc$employ(m, integer(value));
-            });
+            value(EntityVillager.class, 16, 0, Villager.class, (v, m) -> VillagerBridge.idOf(m.getVillagerData().getProfession()), (v, m, value) -> EntityVillager.mcc$employ(m, integer(value)));
         }
 
         private static int tameFlags(TamableAnimal animal) {
@@ -329,15 +326,8 @@ public final class GameSlots1710 {
                 else if (uuid((String) value) != null) m.setOwnerUUID(uuid((String) value));
             });
             value(EntityHorse.class, 22, 0, AbstractHorse.class, (v, m) -> armour(m), (v, m, value) -> {
-                if (armour(m) == integer(value)) return;
-                var item = switch (integer(value)) {
-                    case 0 -> Items.AIR;
-                    case 1 -> Items.IRON_HORSE_ARMOR;
-                    case 2 -> Items.GOLDEN_HORSE_ARMOR;
-                    case 3 -> Items.DIAMOND_HORSE_ARMOR;
-                    default -> null;
-                };
-                if (item != null) m.setItemSlot(EquipmentSlot.BODY, new net.minecraft.world.item.ItemStack(item));
+                // the number beside the item in its chest: over an item it wears the number stays in the watcher
+                if (m instanceof Horse horse) ArmourByNumber.horse(horse, integer(value));
             });
         }
 
@@ -450,6 +440,11 @@ public final class GameSlots1710 {
             TABLE.add(new Row(EntityEnderCrystal.class, 8, 5, m -> false, 0, false, false, (v, m) -> 5, (v, m, value) -> {}));
             var rocket = new GameData<net.minecraft.world.item.ItemStack>(FireworkRocketEntity.class, "DATA_ID_FIREWORKS_ITEM");
             value(EntityFireworkRocket.class, 8, null, FireworkRocketEntity.class, (v, m) -> m.getItem().isEmpty() ? null : ItemStack.mcc$wrap(m.getItem()), (v, m, value) -> {
+                var stack = ItemStack.mcc$toModern((ItemStack) value);
+                if (!stack.isEmpty() && net.minecraft.world.item.ItemStack.isSameItemSameComponents(stack, m.getItem())) {
+                    rocket.set(m, stack.copy()); // its own, with all it says
+                    return;
+                }
                 var tag = value == null ? null : ((ItemStack) value).getTagCompound();
                 rocket.set(m, PlainItemData.rocketOf(tag == null ? null : tag.mcc$modern()));
             });

@@ -282,7 +282,7 @@ public abstract class EntityMinecart extends Entity implements legacyconnector.v
         if (c == null) {
             // as the game's own number of the state, which server and client agree on; 0 is air in both versions
             getDataManager().set(DISPLAY_TILE, net.minecraft.world.level.block.Block.getId(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(displayTile)));
-        } else if (displayTile != null) {
+        } else if (displayTile != null && !(c.hasCustomDisplay() && displayTile.equals(getDisplayTile()))) {
             var modern = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(displayTile);
             if (modern != null) c.setDisplayBlockState(modern);
         }

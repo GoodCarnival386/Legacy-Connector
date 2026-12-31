@@ -316,6 +316,7 @@ public class DataWatcher {
             // EntityLiving's own slots: 10 is the custom name, 11 whether it always renders (Witchery's coven witches write their generated
             // names with updateObject(10, name), and read them back through hasCustomNameTag)
             if (id == 10 && living(id) && value instanceof String str && m instanceof net.minecraft.world.entity.Mob) {
+                if (m.hasCustomName() && m.getCustomName().getString().equals(str)) return; // its colours are not in the text
                 m.setCustomName(str.isEmpty() ? null : net.minecraft.network.chat.Component.literal(str));
                 return;
             }

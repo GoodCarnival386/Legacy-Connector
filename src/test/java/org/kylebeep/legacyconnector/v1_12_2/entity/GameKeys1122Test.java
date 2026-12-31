@@ -20,6 +20,7 @@ import legacyconnector.v1_12_2.net.minecraft.init.Items;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter;
 import legacyconnector.v1_12_2.net.minecraft.village.MerchantRecipe;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.entity.animal.*;
@@ -29,6 +30,7 @@ import net.minecraft.world.entity.animal.horse.Llama;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.*;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Minecart;
 import net.minecraft.world.item.DyeColor;
@@ -40,6 +42,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.AServerPlayer;
 import org.kylebeep.legacyconnector.BlocksLevel;
+import org.kylebeep.legacyconnector.EntityState;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
@@ -303,5 +306,113 @@ class GameKeys1122Test {
         var pig = new Pig(EntityType.PIG, level);
         pig.setAge(-300);
         assertEquals(true, new EntityPig(pig) {}.getDataManager().get(key(EntityAgeable.class, "BABY")));
+    }
+
+    /** EntityDataManager.set with the value a key has does nothing in 1.12.2, and a number can say less than the game's mob holds. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void whatIsReadAndWrittenBackChangesNothing() throws ReflectiveOperationException {
+        var fisherman = new Villager(EntityType.VILLAGER, level);
+        fisherman.setVillagerData(fisherman.getVillagerData().setProfession(VillagerProfession.FISHERMAN));
+        var horse = new Horse(EntityType.HORSE, level);
+        horse.setBodyArmorItem(named(net.minecraft.world.item.Items.LEATHER_HORSE_ARMOR));
+        var llama = new Llama(EntityType.LLAMA, level);
+        llama.setBodyArmorItem(named(net.minecraft.world.item.Items.RED_CARPET));
+        var slime = new Slime(EntityType.SLIME, level);
+        slime.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).setBaseValue(7);
+        List<Entity> views = List.of(view(new Villager(EntityType.VILLAGER, level)), view(fisherman), new EntityHorse(horse) {}, new EntityLlama(llama) {},
+                new EntitySlime(slime) {}, new EntityWolf(new Wolf(EntityType.WOLF, level)) {}, new EntityEnderman(new EnderMan(EntityType.ENDERMAN, level)) {});
+        for (var view : views) {
+            for (Class<?> c = view.getClass().getSuperclass(); c != Entity.class; c = c.getSuperclass()) {
+                for (var field : c.getDeclaredFields()) {
+                    if (field.getType() != DataParameter.class || !Modifier.isStatic(field.getModifiers())) continue;
+                    field.setAccessible(true);
+                    var key = (DataParameter<Object>) field.get(null);
+                    var before = EntityState.of(view.mcc$entity);
+                    view.getDataManager().set(key, view.getDataManager().get(key));
+                    assertEquals(before, EntityState.of(view.mcc$entity), c.getSimpleName() + "." + field.getName());
+                }
+            }
+        }
+    }
+
+    private static net.minecraft.world.item.ItemStack named(net.minecraft.world.item.Item item) {
+        var stack = new net.minecraft.world.item.ItemStack(item);
+        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("Heirloom"));
+        return stack;
+    }
+
+    /** The same through the setters mods call. */
+    @Test
+    void whatIsReadAndSetAgainChangesNothing() {
+        var jobless = new Villager(EntityType.VILLAGER, level);
+        var villager = view(jobless);
+        villager.setProfession(villager.getProfession());
+        assertSame(VillagerProfession.NONE, jobless.getVillagerData().getProfession());
+        villager.setProfession(1);
+        assertSame(VillagerProfession.LIBRARIAN, jobless.getVillagerData().getProfession());
+        var risen = new ZombieVillager(EntityType.ZOMBIE_VILLAGER, level);
+        risen.setVillagerData(risen.getVillagerData().setProfession(VillagerProfession.FISHERMAN));
+        var zombie = new EntityZombieVillager(risen) {};
+        zombie.setProfession(zombie.getProfession());
+        assertSame(VillagerProfession.FISHERMAN, risen.getVillagerData().getProfession());
+        var boat = new net.minecraft.world.entity.vehicle.Boat(EntityType.BOAT, level);
+        boat.setVariant(net.minecraft.world.entity.vehicle.Boat.Type.CHERRY);
+        var rowed = new legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat(boat) {};
+        rowed.setBoatType(rowed.getBoatType());
+        assertSame(net.minecraft.world.entity.vehicle.Boat.Type.CHERRY, boat.getVariant());
+        var name = Component.literal("Red").withStyle(net.minecraft.ChatFormatting.RED);
+        jobless.setCustomName(name);
+        villager.setCustomNameTag(villager.getCustomNameTag());
+        villager.getDataManager().set(Entity.CUSTOM_NAME, "Red");
+        assertEquals(name, jobless.getCustomName());
+        villager.setCustomNameTag("Blue");
+        assertEquals(Component.literal("Blue"), jobless.getCustomName());
+    }
+
+    /** {@code new EntityVillager(world)} is a farmer in 1.12.2. */
+    @Test
+    void aVillagerAModMakesIsAFarmer() {
+        var made = new Villager(EntityType.VILLAGER, level);
+        org.kylebeep.legacyconnector.core.EntityKinds.made(made);
+        view(made).setProfession(0);
+        assertSame(VillagerProfession.FARMER, made.getVillagerData().getProfession());
+    }
+
+    /** getHorseArmorType asks the stack first and the number only without one; no write to the number touches the item. */
+    @Test
+    void theArmoursNumberLeavesTheArmour() throws ReflectiveOperationException {
+        var horse = new Horse(EntityType.HORSE, level);
+        horse.setBodyArmorItem(named(net.minecraft.world.item.Items.DIAMOND_HORSE_ARMOR));
+        DataParameter<Integer> number = key(EntityHorse.class, "HORSE_ARMOR");
+        var view = new EntityHorse(horse) {};
+        for (int i : new int[] {2, 0}) {
+            view.getDataManager().set(number, i);
+            assertTrue(net.minecraft.world.item.ItemStack.matches(named(net.minecraft.world.item.Items.DIAMOND_HORSE_ARMOR), horse.getBodyArmorItem()), "after " + i);
+        }
+        var bare = new Horse(EntityType.HORSE, level);
+        var other = new EntityHorse(bare) {};
+        acts(other, EntityHorse.class, "HORSE_ARMOR", 3, () -> bare.getBodyArmorItem().is(net.minecraft.world.item.Items.DIAMOND_HORSE_ARMOR));
+        assertSame(HorseArmorType.DIAMOND, other.getHorseArmorType());
+        other.getDataManager().set(number, 0);
+        assertTrue(bare.getBodyArmorItem().isEmpty());
+    }
+
+    @Test
+    void aLlamasCarpetIsDyedNotLost() throws ReflectiveOperationException {
+        var llama = new Llama(EntityType.LLAMA, level);
+        llama.setBodyArmorItem(named(net.minecraft.world.item.Items.WHITE_CARPET));
+        DataParameter<Integer> colour = key(EntityLlama.class, "DATA_COLOR_ID");
+        var view = new EntityLlama(llama) {};
+        view.getDataManager().set(colour, 14);
+        assertTrue(net.minecraft.world.item.ItemStack.matches(named(net.minecraft.world.item.Items.RED_CARPET), llama.getBodyArmorItem()));
+        view.getDataManager().set(colour, -1);
+        assertFalse(llama.getBodyArmorItem().isEmpty());
+        var bare = new Llama(EntityType.LLAMA, level);
+        var other = new EntityLlama(bare) {};
+        other.getDataManager().set(colour, 14);
+        assertSame(DyeColor.RED, bare.getSwag());
+        other.getDataManager().set(colour, -1);
+        assertTrue(bare.getBodyArmorItem().isEmpty());
     }
 }

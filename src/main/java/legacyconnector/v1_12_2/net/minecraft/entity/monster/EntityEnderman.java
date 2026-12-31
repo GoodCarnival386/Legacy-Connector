@@ -116,6 +116,7 @@ public class EntityEnderman extends EntityMob {
 
     public void setHeldBlockState(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
         var m = mcc$self();
+        if (m != null && state != null && state.equals(getHeldBlockState())) return;
         if (m != null) m.setCarriedBlock(state == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(state));
         else dataManager.set(CARRIED_BLOCK, com.google.common.base.Optional.fromNullable(state));
     }
