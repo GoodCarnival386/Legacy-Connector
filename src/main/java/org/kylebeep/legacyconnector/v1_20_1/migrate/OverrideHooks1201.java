@@ -189,9 +189,23 @@ public final class OverrideHooks1201 {
         }
     }
 
-    /** {@code super.canBeLeashed(player)} in a mod override: Minecraft's own answer (it must not dispatch back into the override). */
+    /**
+     * {@code super.canBeLeashed(player)} in a mod override: the parent's own answer (a zoglin may be leashed though it is an enemy, a turtle may not),
+     * invoked specially, as it must not dispatch back into the override. In 1.20.1 the methods also asked for a mob that is not leashed yet; 1.21.1 asks
+     * that beside them.
+     */
     public static boolean superCanBeLeashed(Mob mob, Player player) {
-        return !(mob instanceof Enemy);
+        if (mob.isLeashed()) return false;
+        String caller = SuperCalls.superCaller(mob, "canBeLeashed(Lnet/minecraft/world/entity/player/Player;)Z");
+        java.lang.invoke.MethodHandle parents = SuperCalls.superMethod(mob, caller, "canBeLeashed", java.lang.invoke.MethodType.methodType(boolean.class));
+        if (parents == null) return !(mob instanceof Enemy);
+        try {
+            return (boolean) parents.invokeExact();
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
     }
 
     /** {@code mob.canBeLeashed(player)} on a Minecraft type: the answer of the mob's own (possibly bridged) {@code canBeLeashed()}. */

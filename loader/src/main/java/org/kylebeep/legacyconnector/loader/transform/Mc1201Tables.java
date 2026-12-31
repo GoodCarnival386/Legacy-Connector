@@ -87,21 +87,32 @@ public final class Mc1201Tables {
 
     private Map<String, Call> specialByDesc;
 
-    /** The {@code @special} (super call) rule for a method name and descriptor whatever its owner, if exactly one owner has one; else null. */
+    /**
+     * The {@code @special} (super call) rule for a method name and descriptor whatever its owner, if exactly one owner has one; else null. A row with a
+     * helper goes before one that rewrites the call in place ({@code =args}: the same super call in 1.21.1's shape, which the unknown class inherits or
+     * declares as any other). Constructors are never rewritten so: another class's may well have the same parameters.
+     */
     synchronized Call specialRuleFor(String name, String desc) {
         if (specialByDesc == null) {
-            Map<String, Call> m = new HashMap<>();
-            Set<String> ambiguous = new HashSet<>();
-            for (Map.Entry<String, Call> e : calls.entrySet()) {
-                String k = e.getKey();
-                if (!k.endsWith("@special") || e.getValue().helper().startsWith("=")) continue;
-                String key = k.substring(k.indexOf('.') + 1, k.length() - "@special".length());
-                if (m.putIfAbsent(key, e.getValue()) != null) ambiguous.add(key);
-            }
-            for (String a : ambiguous) m.remove(a);
+            Map<String, Call> m = specials(true);
+            m.putAll(specials(false));
             specialByDesc = m;
         }
         return specialByDesc.get(name + desc);
+    }
+
+    private Map<String, Call> specials(boolean inPlace) {
+        Map<String, Call> m = new HashMap<>();
+        Set<String> ambiguous = new HashSet<>();
+        for (Map.Entry<String, Call> e : calls.entrySet()) {
+            String k = e.getKey();
+            if (!k.endsWith("@special") || e.getValue().helper().startsWith("=") != inPlace) continue;
+            String key = k.substring(k.indexOf('.') + 1, k.length() - "@special".length());
+            if (inPlace && key.startsWith("<init>")) continue;
+            if (m.putIfAbsent(key, e.getValue()) != null) ambiguous.add(key);
+        }
+        for (String a : ambiguous) m.remove(a);
+        return m;
     }
 
     /**

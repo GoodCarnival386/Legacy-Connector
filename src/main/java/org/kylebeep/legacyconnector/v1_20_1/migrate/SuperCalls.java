@@ -58,6 +58,19 @@ public final class SuperCalls {
     }
 
     /**
+     * The class whose {@code super.<key>} on {@code self} a helper is answering, as {@link #superMethod} wants it: the marked one ({@link #consume}), else
+     * (a static accessor made for a nested class carries no mark) the mod's class right below Minecraft's. A redirected super call has no mod method
+     * above it, so both find the same method.
+     */
+    public static String superCaller(Object self, String key) {
+        String marked = consume(self, key);
+        if (marked != null) return marked;
+        Class<?> c = self.getClass();
+        while (c.getSuperclass() != null && !c.getSuperclass().getName().startsWith("net.minecraft.")) c = c.getSuperclass();
+        return c.getName().replace('.', '/');
+    }
+
+    /**
      * For a helper that answers a {@link #consume consumed} super call itself: {@code super.<name>} of the class named {@code caller} (an internal name,
      * a class of {@code self}'s hierarchy) as an {@code invokespecial} from that class, bound to {@code self}; null when the super class neither declares
      * nor inherits such a method (the helper then tries the next shape, the 1.21.1 one).

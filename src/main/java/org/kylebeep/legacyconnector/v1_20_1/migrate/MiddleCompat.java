@@ -382,9 +382,9 @@ public final class MiddleCompat {
         return be.getUpdateTag(provider(be));
     }
 
-    /** The 1.20.1 {@code super.getUpdateTag()} base implementation, without virtual redispatch to a translated override. */
-    public static CompoundTag getUpdateTagSuper(BlockEntity be) {
-        return be.saveWithoutMetadata(provider(be));
+    /** The registries {@code super.getUpdateTag()} hands to the parent's method, which takes them since 1.20.5. */
+    public static net.minecraft.core.HolderLookup.Provider providerOf(BlockEntity be) {
+        return provider(be);
     }
 
     /** {@code BlockEntity.saveWithId()}. */

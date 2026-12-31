@@ -881,10 +881,17 @@ public final class LinkGaps1192 {
         return (net.minecraft.world.level.Level) reader;
     }
 
-    /** 1.19.2's default {@code Fallable.getFallDamageSource()} (a falling-block source; 1.19.4 passes the falling entity): the source with no entity. */
+    /**
+     * 1.19.2's own {@code getFallDamageSource()} (1.19.4 passes the falling entity), as a source with no entity: an anvil's, a stalactite's
+     * ({@code PointedDripstoneBlock}), else {@code Fallable}'s falling block. No mod's method is above the caller, so the game's class decides.
+     */
     public static net.minecraft.world.damagesource.DamageSource superFallDamageSource(net.minecraft.world.level.block.Fallable fallable) {
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        return server == null ? null : server.overworld().damageSources().fallingBlock(null);
+        if (server == null) return null;
+        var sources = server.overworld().damageSources();
+        if (fallable instanceof net.minecraft.world.level.block.AnvilBlock) return sources.anvil(null);
+        if (fallable instanceof net.minecraft.world.level.block.PointedDripstoneBlock) return sources.fallingStalactite(null);
+        return sources.fallingBlock(null);
     }
 
     /** 1.19.2 {@code GameEvent.is(tag)}: the event's registry holder in the tag. */

@@ -2110,16 +2110,17 @@ class Mc1201MigrationTest implements Opcodes {
         Mc1201Migration.Counts counts = apply(c);
         assertEquals(2, counts.calls);
 
-        MethodInsnNode superCall = find(legacyOverride, MIGRATE + "MiddleCompat", "getUpdateTagSuper");
+        MethodInsnNode superCall = find(legacyOverride, BE, "getUpdateTag");
         assertNotNull(superCall);
-        assertEquals(INVOKESTATIC, superCall.getOpcode());
-        assertEquals("(L" + BE + ";)L" + CT + ";", superCall.desc);
+        assertEquals(INVOKESPECIAL, superCall.getOpcode(), "the parent's own answer, in 1.21.1's shape");
+        assertEquals("(Lnet/minecraft/core/HolderLookup$Provider;)L" + CT + ";", superCall.desc);
+        assertNotNull(find(legacyOverride, MIGRATE + "MiddleCompat", "providerOf"));
         assertNull(find(legacyOverride, MIGRATE + "MiddleCompat", "getUpdateTag"));
 
         MethodInsnNode virtualCall = find(ordinaryCall, MIGRATE + "MiddleCompat", "getUpdateTag");
         assertNotNull(virtualCall);
         assertEquals(INVOKESTATIC, virtualCall.getOpcode());
-        assertNull(find(ordinaryCall, MIGRATE + "MiddleCompat", "getUpdateTagSuper"));
+        assertNull(find(ordinaryCall, MIGRATE + "MiddleCompat", "providerOf"));
         verify(c);
     }
 
