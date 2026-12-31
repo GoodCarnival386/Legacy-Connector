@@ -8,10 +8,12 @@ import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.Layer
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerBipedArmor;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerCape;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerCustomHead;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerDeadmau5Head;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerElytra;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerEntityOnShoulder;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerHeldItem;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EnumPlayerModelParts;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumHandSide;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
@@ -42,6 +44,7 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
         addLayer(new LayerBipedArmor(this));
         addLayer(new LayerHeldItem(this));
         addLayer(new LayerArrow(this));
+        addLayer(new LayerDeadmau5Head(this));
         addLayer(new LayerCape(this));
         addLayer(new LayerCustomHead(getMainModel().bipedHead));
         addLayer(new LayerElytra(this));
@@ -62,7 +65,8 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
      * skips every item that is no vanilla {@code ArmorItem}, which all legacy armour is).
      */
     public legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerRenderer<AbstractClientPlayer> mcc$armorLayer() {
-        return layerRenderers.isEmpty() ? null : layerRenderers.get(0);
+        for (var layer : layerRenderers) if (layer.getClass() == LayerBipedArmor.class && mcc$builtIn(layer)) return layer;
+        return null; // a mod took it out, or put its own there
     }
 
     /** The layers mods added (drawn over modern players). */
@@ -70,8 +74,32 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
         // by identity, not position: mods insert their layers among vanilla's (Techguns puts its jetpack and back items right after the armour
         // layer; counted by position it was taken for a vanilla layer and never drawn, and the last vanilla layer was drawn twice)
         java.util.List<legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerRenderer<AbstractClientPlayer>> mods = new java.util.ArrayList<>();
-        for (var layer : layerRenderers) if (!mcc$builtInLayers.contains(layer)) mods.add(layer);
+        for (var layer : layerRenderers) if (!mcc$builtIn(layer)) mods.add(layer);
         return mods;
+    }
+
+    /** One of vanilla's layers, or one of the same class that a mod made anew and put in its place. */
+    private boolean mcc$builtIn(Object layer) {
+        if (mcc$builtInLayers.contains(layer)) return true;
+        boolean likeOne = false;
+        for (Object own : mcc$builtInLayers) {
+            if (own.getClass() != layer.getClass()) continue;
+            for (Object listed : layerRenderers) if (listed == own) return false; // vanilla's is still there: this one is drawn besides it
+            likeOne = true;
+        }
+        if (!likeOne) return false;
+        for (Object listed : layerRenderers) if (listed.getClass() == layer.getClass()) return listed == layer; // of several the first
+        return false;
+    }
+
+    /**
+     * Whether the list still has vanilla's layer of this class, which the modern renderer then draws. An empty list is that of a renderer that
+     * keeps its layers elsewhere, and says nothing.
+     */
+    public boolean mcc$keeps(Class<?> vanillaLayer) {
+        if (layerRenderers.isEmpty()) return true;
+        for (var layer : layerRenderers) if (layer.getClass() == vanillaLayer && mcc$builtIn(layer)) return true;
+        return false;
     }
 
     @Override
@@ -96,6 +124,16 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
         return mcc$armPose(!held.isEmpty(), !held.isEmpty() && player.getItemInUseCount() > 0 ? held.getItemUseAction() : null);
     }
 
+    /** The skin's second layer, each part as the player set it in the skin options. */
+    public static void mcc$outerLayer(ModelPlayer model, java.util.function.Predicate<EnumPlayerModelParts> worn) {
+        model.bipedHeadwear.showModel = worn.test(EnumPlayerModelParts.HAT);
+        model.bipedBodyWear.showModel = worn.test(EnumPlayerModelParts.JACKET);
+        model.bipedLeftLegwear.showModel = worn.test(EnumPlayerModelParts.LEFT_PANTS_LEG);
+        model.bipedRightLegwear.showModel = worn.test(EnumPlayerModelParts.RIGHT_PANTS_LEG);
+        model.bipedLeftArmwear.showModel = worn.test(EnumPlayerModelParts.LEFT_SLEEVE);
+        model.bipedRightArmwear.showModel = worn.test(EnumPlayerModelParts.RIGHT_SLEEVE);
+    }
+
     private void setModelVisibilities(AbstractClientPlayer clientPlayer) {
         ModelPlayer model = getMainModel();
         if (clientPlayer.isSpectator()) {
@@ -107,6 +145,7 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
         ItemStack main = clientPlayer.getHeldItemMainhand();
         ItemStack off = clientPlayer.getHeldItemOffhand();
         model.setVisible(true);
+        mcc$outerLayer(model, clientPlayer::isWearing);
         model.isSneak = clientPlayer.isSneaking();
         ModelBiped.ArmPose mainPose = mcc$armPose(clientPlayer, main);
         ModelBiped.ArmPose offPose = mcc$armPose(clientPlayer, off);
@@ -155,8 +194,7 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
             legacyconnector.v1_12_2.net.minecraft.client.model.ModelRenderer wear, boolean right) {
         GlStateManager.color(1.0F, 1.0F, 1.0F);
         ModelPlayer model = getMainModel();
-        setModelVisibilities(clientPlayer);
-        bindTexture(getEntityTexture(clientPlayer));
+        setModelVisibilities(clientPlayer); // no texture is bound here: 1.12.2 drew the arm with what the caller (ItemRenderer, a mod) had bound
         GlStateManager.enableBlend();
         model.swingProgress = 0.0F;
         model.isSneak = false;
