@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.v1_12_2.entity.MobHost1122;
 
 /** EntityRenderer.orientCamera's look and height from another entity than the player (1.7.10, 1.12.2). */
 class OldMobViewTest {
@@ -76,6 +77,18 @@ class OldMobViewTest {
         var cow = mob(Cow.class);
         OldMobView.from1122(cow);
         assertEquals(80, look(cow).getYaw(), 1.0E-4F);
+    }
+
+    @Test
+    void in1122AModsOwnAnimalLooksAlongItsHeadToo() throws ReflectiveOperationException {
+        var animal = mob(MobHost1122.class);
+        Allocated.set(animal, MobHost1122.class, "legacy", Allocated.of(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityCow.class));
+        OldMobView.from1122(animal);
+        assertEquals(80, look(animal).getYaw(), 1.0E-4F);
+        var monster = mob(MobHost1122.class);
+        Allocated.set(monster, MobHost1122.class, "legacy", Allocated.of(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie.class));
+        OldMobView.from1122(monster);
+        assertEquals(20, look(monster).getYaw(), 1.0E-4F);
     }
 
     @Test
