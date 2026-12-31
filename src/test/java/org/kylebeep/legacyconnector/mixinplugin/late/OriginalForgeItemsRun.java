@@ -182,6 +182,7 @@ public final class OriginalForgeItemsRun {
         line("modifier added unasked", OriginalForgeItemsRun::unasked);
         line("modifier of worn equipment", OriginalForgeItemsRun::worn);
         line("block state", OriginalForgeItemsRun::blockState);
+        line("item handler", OriginalForgeItemsRun::handler);
         System.exit(0);
     }
 
@@ -511,6 +512,23 @@ public final class OriginalForgeItemsRun {
         String answer = value(health);
         health.addOrUpdateTransientModifier(HolderCompat.newModifier(BONUS, "A bonus", 7, ADD));
         return answer + " " + value(health);
+    }
+
+    /** What a machine or a bag of the original game holds in Forge's own handler, read, saved and read again; the last slot has a stack of none. */
+    private static String handler() throws Exception {
+        CompoundTag saved = TagParser.parseTag("{Size:3,Items:[{Slot:0,id:\"minecraft:cobblestone\",Count:5b,tag:{own:7}},"
+                + "{Slot:1,id:\"minecraft:stick\",Count:2b,ForgeCaps:{\"test:counter\":{value:7}}},{Slot:2,id:\"minecraft:dirt\",Count:0b}]}");
+        StringBuilder line = new StringBuilder();
+        for (int i = 0; i < 2; i++) {
+            var handler = new net.neoforged.neoforge.items.ItemStackHandler();
+            handler.deserializeNBT(MigrateContext.provider(), saved);
+            CompoundTag tag = ItemStackNbt.getTag(handler.getStackInSlot(0)), caps = handler.getStackInSlot(1).get(CompatComponents.FORGE_CAPS.get());
+            line.append(i == 0 ? "" : " again ").append(handler.getStackInSlot(0).getCount()).append(" own ").append(tag == null ? 0 : tag.getInt("own")).append(", ")
+                    .append(handler.getStackInSlot(1).getCount()).append(" counter ").append(caps == null ? 0 : caps.getCompound("test:counter").getInt("value")).append(", ")
+                    .append(handler.getStackInSlot(2).getCount());
+            saved = handler.serializeNBT(MigrateContext.provider());
+        }
+        return line.toString();
     }
 
     /** A full and an empty cauldron as 1.16.5 wrote them into a mod's own data. */

@@ -3,7 +3,7 @@
 
 - **Please read if you converted a world of the original 1.7.10 or 1.12.2 with nightly 793 or 794:** what mods had saved for the whole world, such as networks, teams, quests or ore veins, was lost, because the mods started with empty data. This version reads it. To get it back, unpack the zip file that was made before the conversion and open that copy with this version. What you built since is not in it, so keep the converted world too. In 1.7.10 worlds, creatures also keep their weapons in their hands and their armor on now.
 - **Worlds of the original 1.7.10 and 1.12.2 Forge can be opened with their mods:** land, the mods' blocks and creatures, chests, machines, inventories and what mods saved on players (and, from 1.7.10, Baubles) come over, after a backup. Worlds made with an ID extender (NotEnoughIDs, EndlessIDs, JustEnoughIDs, RoughlyEnoughIDs) open too. The mods' dimensions and biomes come over too (copy their configs so they keep their numbers).
-- **Worlds made by the original Forge 1.13.2 to 1.20.1 keep what their items carried:** energy, fluids and the contents of backpacks and tool belts, full cauldrons a mod
+- **Worlds made by the original Forge 1.13.2 to 1.20.1 keep what their items carried:** energy, fluids, the contents of backpacks and tool boxes and of machines in full number (each slot came back as a single item), full cauldrons a mod
   had stored, and, for 1.14.4 and 1.15.2, the land of mods' dimensions and the players standing in them. Not yet seen in a game with a converted world. One limit: if an
   earlier version of Legacy Connector has already opened such a world and you emptied a tank or bucket there, its original fluid comes back once, because that version left no
   note of it.

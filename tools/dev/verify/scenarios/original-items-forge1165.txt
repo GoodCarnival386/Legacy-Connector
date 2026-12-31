@@ -1,5 +1,5 @@
 # A small world of the ORIGINAL 1.16.5 Forge server (spec forge1165items) opened here: what a mod keeps in an item's capabilities (a toolbox with 5 cobblestone and
-# 2 diamonds, in a chest, in a shulker box, in a zombie's hand), an item's fluid (a jerrycan with 750 water) and an attribute modifier with a UUID.
+# 2 diamonds, in a chest, in a shulker box, in a husk's hand (a zombie burns in the sun)), an item's fluid (a jerrycan with 750 water) and an attribute modifier with a UUID.
 # Second load: the same is there. Then the mod's own ways take it out; third load: it does not come back.
 # Control: the build without the repair fails at the first expect ("empty" or "no handler").
 mods: 1.16.5 ImmersiveEngineering-1.16.5-5.1.0-148
