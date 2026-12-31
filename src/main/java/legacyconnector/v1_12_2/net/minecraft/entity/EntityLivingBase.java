@@ -1259,11 +1259,11 @@ public abstract class EntityLivingBase extends Entity {
 
     protected void applyEntityAttributes() {
         var map = getAttributeMap();
-        map.registerAttribute(SharedMonsterAttributes.MAX_HEALTH);
-        map.registerAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE);
-        map.registerAttribute(SharedMonsterAttributes.MOVEMENT_SPEED);
-        map.registerAttribute(SharedMonsterAttributes.ARMOR);
-        map.registerAttribute(SharedMonsterAttributes.ARMOR_TOUGHNESS);
+        map.mcc$register(SharedMonsterAttributes.MAX_HEALTH);
+        map.mcc$register(SharedMonsterAttributes.KNOCKBACK_RESISTANCE);
+        map.mcc$register(SharedMonsterAttributes.MOVEMENT_SPEED);
+        map.mcc$register(SharedMonsterAttributes.ARMOR);
+        map.mcc$register(SharedMonsterAttributes.ARMOR_TOUGHNESS);
     }
 
     /** The attribute map if one was made already (no map is made). */

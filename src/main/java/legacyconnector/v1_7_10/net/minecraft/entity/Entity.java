@@ -278,7 +278,8 @@ public abstract class Entity implements ICommandSender {
     /** Modern entity this view represents (null for a legacy entity that is not in a world yet). */
     public net.minecraft.world.entity.Entity mcc$entity;
     private World mcc$world;
-    private UUID mcc$uuid = UUID.randomUUID();
+    /** Only of an entity without a modern one, made when it is first asked for (a random UUID comes from the slow source every thread shares). */
+    private UUID mcc$uuid;
     private NBTTagCompound mcc$customData;
 
     protected DataWatcher dataWatcher;
@@ -1501,7 +1502,9 @@ public abstract class Entity implements ICommandSender {
 
     public static java.util.UUID mcc$get$entityUniqueID(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? m.getUUID() : e.mcc$uuid;
+        if (m != null) return m.getUUID();
+        if (e.mcc$uuid == null) e.mcc$uuid = UUID.randomUUID();
+        return e.mcc$uuid;
     }
 
     // ------------------------------------------------------------------ shim-internal accessors

@@ -153,7 +153,7 @@ public abstract class EntityLiving extends EntityLivingBase {
     @Override
     protected void applyEntityAttributes() {
         super.applyEntityAttributes();
-        getAttributeMap().registerAttribute(SharedMonsterAttributes.FOLLOW_RANGE);
+        getAttributeMap().mcc$register(SharedMonsterAttributes.FOLLOW_RANGE);
     }
 
     protected PathNavigate createNavigator(World world) {
