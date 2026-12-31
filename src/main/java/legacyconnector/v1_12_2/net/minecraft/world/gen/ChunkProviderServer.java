@@ -103,7 +103,7 @@ public class ChunkProviderServer implements IChunkProvider {
         var access = access();
         if (access == null) return null;
         if (access instanceof net.minecraft.server.level.ServerLevel sl) {
-            var chunk = sl.getChunkSource().getChunkNow(x, z);
+            var chunk = org.kylebeep.legacyconnector.core.ReadyChunks.whole(sl, x, z);
             return chunk == null ? null : Chunk.mcc$of(mcc$world, chunk);
         }
         // a generation region throws for a chunk outside of it even when told not to require it; mods (structure planners) probe far around
@@ -296,7 +296,7 @@ public class ChunkProviderServer implements IChunkProvider {
 
     public boolean chunkExists(int x, int z) {
         var access = access();
-        if (access instanceof net.minecraft.server.level.ServerLevel sl) return sl.getChunkSource().getChunkNow(x, z) != null;
+        if (access instanceof net.minecraft.server.level.ServerLevel sl) return org.kylebeep.legacyconnector.core.ReadyChunks.whole(sl, x, z) != null;
         return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.generatedBefore(access, x, z);
     }
 

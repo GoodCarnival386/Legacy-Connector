@@ -1,0 +1,136 @@
+package org.kylebeep.legacyconnector;
+
+import java.util.HashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ChunkHolder;
+import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+/** A server level's only chunk, at 2, 3: stone up to 40. The game hands it out, or only keeps it, or has let go of it. Nobody may ask for it to be loaded. */
+public final class LeavingChunk extends ServerChunkCache {
+    public static final int X = 2, Z = 3;
+
+    private Whole chunk;
+    private Holder holder;
+    private boolean ready, kept;
+
+    private LeavingChunk() {
+        super(null, null, null, null, null, null, 0, 0, false, null, null, null);
+    }
+
+    public static LeavingChunk of(BlocksLevel level) throws ReflectiveOperationException {
+        LeavingChunk source = Allocated.of(LeavingChunk.class);
+        source.chunk = Allocated.of(Whole.class);
+        Allocated.set(source.chunk, ChunkAccess.class, "chunkPos", new ChunkPos(X, Z));
+        Allocated.set(source.chunk, ChunkAccess.class, "blockEntities", new HashMap<>());
+        Allocated.set(source.chunk, LevelChunk.class, "level", level);
+        source.holder = Allocated.of(Holder.class);
+        source.holder.source = source;
+        Allocated.set(level, BlocksLevel.class, "chunks", source);
+        Allocated.set(level, ServerLevel.class, "chunkSource", source);
+        source.isNeeded();
+        return source;
+    }
+
+    /** A player is near: the first time, and when one comes back in time. */
+    public void isNeeded() {
+        ready = kept = chunk.loaded = true;
+    }
+
+    /** Nobody needs it fully loaded any more; its unload event has not been posted. */
+    public void isOnItsWay() {
+        ready = false;
+    }
+
+    /** The game takes the mark off, posts the unload event, saves it and lets go. */
+    public void isGone() {
+        ready = kept = chunk.loaded = false;
+    }
+
+    public void put(BlockEntity tile) {
+        chunk.getBlockEntities().put(tile.getBlockPos(), tile);
+    }
+
+    public LevelChunk chunk() {
+        return chunk;
+    }
+
+    @Override
+    public ChunkHolder getVisibleChunkIfPresent(long at) {
+        return kept && at == ChunkPos.asLong(X, Z) ? holder : null;
+    }
+
+    @Override
+    public LevelChunk getChunkNow(int x, int z) {
+        return ready && x == X && z == Z ? chunk : null;
+    }
+
+    @Override
+    public boolean hasChunk(int x, int z) {
+        return getChunkNow(x, z) != null;
+    }
+
+    @Override
+    public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean load) {
+        if (load && !hasChunk(x, z)) throw new AssertionError("the server thread would wait for chunk " + x + "," + z);
+        return getChunkNow(x, z);
+    }
+
+    @Override
+    public ChunkGenerator getGenerator() {
+        return null;
+    }
+
+    private static final class Holder extends ChunkHolder {
+        private LeavingChunk source;
+
+        private Holder() {
+            super(null, 0, null, null, null, null);
+        }
+
+        @Override
+        public ChunkAccess getChunkIfPresent(ChunkStatus wanted) {
+            return source.ready ? source.chunk : null;
+        }
+
+        @Override
+        public ChunkAccess getChunkIfPresentUnchecked(ChunkStatus wanted) {
+            return source.chunk;
+        }
+
+        @Override
+        public ChunkAccess getLatestChunk() {
+            return source.chunk;
+        }
+
+        @Override
+        public int getTicketLevel() {
+            return source.ready ? 33 : 34;
+        }
+    }
+
+    private static final class Whole extends LevelChunk {
+        private Whole() {
+            super(null, (ChunkPos) null);
+        }
+
+        @Override
+        public BlockState getBlockState(BlockPos pos) {
+            return (pos.getY() <= 40 ? Blocks.STONE : Blocks.AIR).defaultBlockState();
+        }
+
+        @Override
+        public int getHeight(Heightmap.Types type, int x, int z) {
+            return 40;
+        }
+    }
+}
