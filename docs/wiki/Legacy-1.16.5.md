@@ -495,7 +495,9 @@ Suite `mc1161` (server: 8 mods load, blocks placed), client scenario `mc1161-con
   compares chunks with 1.16.5's own classes, block for block. In Ancient Realms' three dimensions, on servers with the same seed, 92 to 99 % of the cave
   cells of a 1.16.5 server are the same cells here (before: 0; decoration placed later covers some in either game). Not the same: an ocean biome built in
   code starts caves as often as land does (1.16: about half as often). One in a biome file has 1.16's own chance (`ocean_cave` becomes
-  a cave carver of that chance). 1.17.1 asked the biome of each chunk a cave starts in; here its dimensions ask the carved chunk's, as 1.16.5.
+  a cave carver of that chance; the loader marks a cave, canyon or nether cave from a 1.16 file, and `in1165` gives it 1.16's code, which leaves water alone).
+  The game's underwater caves and canyons in a biome file are dropped; 1.21.1 has no step that carves under water. A jar's own file for one is
+  converted to 1.21.1's cave or canyon. 1.17.1 asked the biome of each chunk a cave starts in; here its dimensions ask the carved chunk's, as 1.16.5.
 - 1.16 surface builders of code-built biomes run as surface rules and are followed by the settings' bedrock, as in 1.16; settings' structure lists become biome tags. A builder's code gets 1.16's own
   surface noise (simplex, or Perlin where the settings turned simplex off; from the dimension file's seed, else the world's; values checked against
   1.16.5's classes in `SurfaceNoiseValues1165Test`). A mod structure keeps the spacing its dimension's settings give it; a vanilla structure keeps

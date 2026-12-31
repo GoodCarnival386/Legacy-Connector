@@ -139,27 +139,42 @@ public final class Carvers1165 {
 
     private static final WorldCarver1165 NONE = new WorldCarver1165(null);
 
-    /** The game's configured carvers 1.16 had, as 1.16 configured them. */
-    private static final Map<ResourceKey<ConfiguredWorldCarver<?>>, ConfiguredWorldCarver<?>> IN_1165 = new ConcurrentHashMap<>();
+    /** One of the game's carvers with a chance. */
+    private record Chance(WorldCarver<?> game, float probability) {}
+
+    /** The game's carvers with a chance, on 1.16's code. */
+    private static final Map<Chance, ConfiguredWorldCarver<?>> IN_1165 = new ConcurrentHashMap<>();
 
     /**
      * What a biome's carvers were in 1.16: for the game's cave, canyon and nether cave 1.16's code and chance (1.18 made them start more or less often,
      * at other heights, wider), in the order the biome lists them; the second overworld cave of 1.18 ({@code cave_extra_underground}, which 1.21.1's
-     * biomes and the layer's defaults list between the two) was not there. Any other carver stays as it is.
+     * biomes and the layer's defaults list between the two) was not there. A carver from a 1.16 jar's own file (also the ocean's cave the layer brings) is
+     * the game's of that time with the file's chance. Any other carver stays as it is.
      */
     static List<ConfiguredWorldCarver<?>> in1165(Iterable<Holder<ConfiguredWorldCarver<?>>> carvers) {
         List<ConfiguredWorldCarver<?>> out = new ArrayList<>();
         for (Holder<ConfiguredWorldCarver<?>> holder : carvers) {
             ResourceKey<ConfiguredWorldCarver<?>> key = holder.unwrapKey().orElse(null);
             if (key == Carvers.CAVE_EXTRA_UNDERGROUND) continue;
-            WorldCarver<?> game = key == Carvers.CAVE ? WorldCarver.CAVE : key == Carvers.CANYON ? WorldCarver.CANYON
-                    : key == Carvers.NETHER_CAVE ? WorldCarver.NETHER_CAVE : null;
-            out.add(game == null ? holder.value() : IN_1165.computeIfAbsent(key, k -> new ConfiguredWorldCarver<>(legacy(game),
-                    new CarverConfiguration(game == WorldCarver.CAVE ? 0.14285715F : game == WorldCarver.CANYON ? 0.02F : 0.2F,
-                            ConstantHeight.of(VerticalAnchor.absolute(0)), ConstantFloat.of(1.0F), VerticalAnchor.absolute(0), CarverDebugSettings.DEFAULT,
-                            HolderSet.direct()))));
+            ConfiguredWorldCarver<?> value = holder.value();
+            Chance chance = ofAFile(value) ? new Chance(value.worldCarver(), value.config().probability)
+                    : key == Carvers.CAVE ? new Chance(WorldCarver.CAVE, 0.14285715F) : key == Carvers.CANYON ? new Chance(WorldCarver.CANYON, 0.02F)
+                    : key == Carvers.NETHER_CAVE ? new Chance(WorldCarver.NETHER_CAVE, 0.2F) : null;
+            out.add(chance == null ? value : IN_1165.computeIfAbsent(chance, c -> new ConfiguredWorldCarver<>(legacy(c.game()),
+                    new CarverConfiguration(c.probability(), ConstantHeight.of(VerticalAnchor.absolute(0)), ConstantFloat.of(1.0F), VerticalAnchor.absolute(0),
+                            CarverDebugSettings.DEFAULT, HolderSet.direct()))));
         }
         return out;
+    }
+
+    /**
+     * Whether it is one of the game's carvers as a 1.16 file described it (such a file says the chance only): the loader marks what it converted
+     * ({@code Worldgen1165.carver}). An underwater carver has no mark: it stays what the loader made of it.
+     */
+    private static boolean ofAFile(ConfiguredWorldCarver<?> carver) {
+        WorldCarver<?> game = carver.worldCarver();
+        return (game == WorldCarver.CAVE || game == WorldCarver.CANYON || game == WorldCarver.NETHER_CAVE)
+                && carver.config().debugSettings.getBarrierState().is(Blocks.STRUCTURE_VOID);
     }
 
     /** 1.16's {@code configuredCarver.isStartChunk(random, chunkX, chunkZ)}. */

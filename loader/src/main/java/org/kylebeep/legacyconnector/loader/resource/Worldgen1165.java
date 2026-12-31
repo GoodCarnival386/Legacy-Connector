@@ -1080,6 +1080,14 @@ final class Worldgen1165 {
                 return null;   // a mod's carver type: its own codec reads the configuration
             }
         }
+        if (type.equals(t)) {
+            // the mark by which the runtime (Carvers1165.in1165) knows 1.16's own dry carver; the underwater ones have none. The game reads these states in debug mode only
+            JsonObject debug = new JsonObject(), state = new JsonObject();
+            state.addProperty("Name", "minecraft:structure_void");
+            debug.addProperty("debug_mode", false);
+            debug.add("barrier_state", state);
+            n.add("debug_settings", debug);
+        }
         JsonObject out = new JsonObject();
         out.addProperty("type", t);
         out.add("config", n);

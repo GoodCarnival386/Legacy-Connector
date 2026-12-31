@@ -125,6 +125,56 @@ class DefaultCarvers1165Test {
         assertNotEquals(carved.air(), carve(biome(cave()), 54321L).air());
     }
 
+    /** A configured carver as the loader writes it for a 1.16 jar's file. */
+    private static ConfiguredWorldCarver<?> ofAFile(String type, float probability) throws ReflectiveOperationException {
+        var file = com.google.gson.JsonParser.parseString("{\"type\": \"minecraft:" + type + "\", \"config\": {\"probability\": " + probability + "}}").getAsJsonObject();
+        var convert = Class.forName("org.kylebeep.legacyconnector.loader.resource.Worldgen1165").getDeclaredMethod("carver", com.google.gson.JsonObject.class);
+        convert.setAccessible(true);
+        var ops = net.minecraft.data.registries.VanillaRegistries.createLookup().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+        var converted = (com.google.gson.JsonObject) convert.invoke(null, file);
+        converted.getAsJsonObject("config").addProperty("replaceable", "minecraft:stone"); // block tags are not bound in a unit test
+        return ConfiguredWorldCarver.DIRECT_CODEC.parse(ops, (com.google.gson.JsonElement) converted).getOrThrow();
+    }
+
+    private static BiomeGenerationSettings only(Holder<ConfiguredWorldCarver<?>> carver) {
+        return new BiomeGenerationSettings.PlainBuilder().addCarver(GenerationStep.Carving.AIR, carver).build();
+    }
+
+    /** A jar's own file for one of the game's carvers, and the ocean's cave the loader brings: 1.16's code with the file's chance, which leaves water alone. */
+    @Test
+    void aCarverOfA116FileIsTheGamesOfThatTime() throws ReflectiveOperationException {
+        var games = net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(Registries.CONFIGURED_CARVER);
+        for (var kind : Map.of("cave", net.minecraft.data.worldgen.Carvers.CAVE, "canyon", net.minecraft.data.worldgen.Carvers.CANYON,
+                "nether_cave", net.minecraft.data.worldgen.Carvers.NETHER_CAVE).entrySet()) {
+            float chance = kind.getKey().equals("cave") ? 0.14285715F : kind.getKey().equals("canyon") ? 0.02F : 0.2F;
+            var game = Carvers1165.in1165(only(games.getOrThrow(kind.getValue())).getCarvers(GenerationStep.Carving.AIR));
+            var own = Carvers1165.in1165(only(Holder.direct(ofAFile(kind.getKey(), chance))).getCarvers(GenerationStep.Carving.AIR));
+            assertEquals(game, own, kind.getKey() + ": the same carver as the game's, which was compared with 1.16.5's");
+        }
+        ConfiguredWorldCarver<?> ocean = ofAFile("cave", 0.06666667F);
+        var carver = Carvers1165.in1165(only(Holder.direct(ocean)).getCarvers(GenerationStep.Carving.AIR)).get(0);
+        assertTrue(carver.worldCarver() instanceof CaveWorldCarver1165, carver.toString());
+        assertEquals(0.06666667F, carver.config().probability);
+        int opened = 0;
+        for (int x = 0; x < 12; x++) {
+            opened += carve(biome(ocean), 1710L, new ChunkPos(x, 0), Blocks.STONE).caveAir();
+            assertEquals(0, carve(biome(ocean), 1710L, new ChunkPos(x, 0), Blocks.WATER).caveAir(), "air in the sea at chunk " + x);
+        }
+        assertTrue(opened > 0, "caves in rock");
+        // the underwater carvers are no dry caves: they stay what the loader made of them
+        for (String type : List.of("underwater_cave", "underwater_canyon")) {
+            ConfiguredWorldCarver<?> underwater = ofAFile(type, 0.06666667F);
+            assertEquals(List.of(underwater), Carvers1165.in1165(only(Holder.direct(underwater)).getCarvers(GenerationStep.Carving.AIR)), type);
+        }
+        // so does a newer mod's cave, also at 1.16's heights
+        ConfiguredWorldCarver<?> newer = new ConfiguredWorldCarver<>(WorldCarver.CAVE, new CaveCarverConfiguration(0.5F,
+                net.minecraft.world.level.levelgen.heightproviders.BiasedToBottomHeight.of(VerticalAnchor.absolute(0), VerticalAnchor.absolute(127), 8),
+                ConstantFloat.of(1.0F), VerticalAnchor.aboveBottom(10), CarverDebugSettings.DEFAULT, HolderSet.direct(Block::builtInRegistryHolder, Blocks.STONE),
+                ConstantFloat.of(1.0F), ConstantFloat.of(1.0F), ConstantFloat.of(-0.7F)));
+        assertEquals(List.of(newer), Carvers1165.in1165(only(Holder.direct(newer)).getCarvers(GenerationStep.Carving.AIR)));
+        assertEquals(WorldCarver.CAVE, Carvers1165.in1165(only(Holder.direct(cave())).getCarvers(GenerationStep.Carving.AIR)).get(0).worldCarver());
+    }
+
     @Test
     void noCarverNoCaves() {
         Carved carved = carve(biome(null), 12345L);
