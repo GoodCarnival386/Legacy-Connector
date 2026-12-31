@@ -25,6 +25,7 @@ public class ForgeHooks {
         var modern = player == null || item == null ? net.minecraft.world.item.ItemStack.EMPTY : item.mcc$modern();
         if (modern.isEmpty()) return null;
         var dropped = net.neoforged.neoforge.common.CommonHooks.onPlayerTossEvent(player.mcc$player(), modern, includeName);
+        if (!includeName) player.mcc$countDrop(); // the drop came before the event: a cancelled toss counted too
         return dropped != null && org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(dropped)
                 instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem entity ? entity : null;
     }
