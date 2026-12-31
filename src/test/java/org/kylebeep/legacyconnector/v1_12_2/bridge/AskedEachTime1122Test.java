@@ -146,6 +146,36 @@ class AskedEachTime1122Test {
         for (var each : state.getBlock().getStateDefinition().getPossibleStates()) assertTrue(each.blocksMotion(), "water does not wash a solid block away");
     }
 
+    /**
+     * What 1.12.2's flowing water asked (BlockDynamicLiquid.isBlocked): the material's blocksMovement, whatever the block's shape or offset. The game keeps
+     * no shape of these blocks and would call every one of them not solid.
+     */
+    @Test
+    void waterStopsAtASolidBlockWhateverItsOffset() throws Exception {
+        for (var type : Block.EnumOffsetType.values()) {
+            assertWashedAway(false, legacyconnector.v1_12_2.net.minecraft.block.material.Material.ROCK, type, "rock");
+            assertWashedAway(false, legacyconnector.v1_12_2.net.minecraft.block.material.Material.GLASS, type, "glass");
+            assertWashedAway(true, legacyconnector.v1_12_2.net.minecraft.block.material.Material.PLANTS, type, "plant");
+            assertWashedAway(true, legacyconnector.v1_12_2.net.minecraft.block.material.Material.CIRCUITS, type, "ladder");
+            assertWashedAway(true, legacyconnector.v1_12_2.net.minecraft.block.material.Material.WEB, type, "web");
+        }
+    }
+
+    private static void assertWashedAway(boolean washed, legacyconnector.v1_12_2.net.minecraft.block.material.Material material, Block.EnumOffsetType type,
+            String name) throws Exception {
+        var block = new Asked1122.Shifty(material);
+        block.type = type;
+        String id = "testmod:washed_" + name + "_" + type.name().toLowerCase(java.util.Locale.ROOT);
+        block.setRegistryName(new ResourceLocation(id));
+        BlockBridge1122.register(block);
+        for (var state : ((net.minecraft.world.level.block.Block) block.mcc$modern).getStateDefinition().getPossibleStates()) {
+            state.initCache();
+            assertTrue(state.getBlock().hasDynamicShape(), id);
+            assertEquals(!washed, state.blocksMotion(), id);
+            assertEquals(washed, state.canBeReplaced(net.minecraft.world.level.material.Fluids.WATER), id);
+        }
+    }
+
     private static Spell spell(String name) {
         return new Spell().setRegistryName(new ResourceLocation(name));
     }
