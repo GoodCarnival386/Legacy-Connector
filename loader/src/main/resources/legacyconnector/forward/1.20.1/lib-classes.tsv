@@ -1081,3 +1081,36 @@ vectorwing/farmersdelight/common/mixin/accessor/RecipeManagerAccessor	net/minecr
 # Create 6 (1.20.1) on Create 6 for 1.21.1: the packet base add-ons extend, and the services of its Catnip library
 com/simibubi/create/foundation/networking/SimplePacketBase	org/kylebeep/legacyconnector/v1_20_1/compat/create/SimplePacketBase
 net/createmod/catnip/platform/ForgeCatnipServices	net/createmod/catnip/platform/NeoForgeCatnipServices
+# Mekanism 10.4: modules with settings of their own, tanks of one kind, places with a dimension, an add-on's own messages
+mekanism/api/gear/ICustomModule	org/kylebeep/legacyconnector/compat/mekanism/LegacyModule
+mekanism/common/content/gear/Module	org/kylebeep/legacyconnector/compat/mekanism/ModuleView
+mekanism/api/gear/config/IModuleConfigItem	org/kylebeep/legacyconnector/compat/mekanism/IModuleConfigItem
+mekanism/api/gear/config/ModuleConfigItemCreator	org/kylebeep/legacyconnector/compat/mekanism/ModuleConfigItemCreator
+mekanism/api/gear/config/ModuleConfigData	org/kylebeep/legacyconnector/compat/mekanism/ModuleConfigData
+mekanism/api/gear/config/ModuleBooleanData	org/kylebeep/legacyconnector/compat/mekanism/ModuleBooleanData
+mekanism/api/gear/config/ModuleIntegerData	org/kylebeep/legacyconnector/compat/mekanism/ModuleIntegerData
+mekanism/api/gear/config/ModuleColorData	org/kylebeep/legacyconnector/compat/mekanism/ModuleColorData
+mekanism/api/gear/config/ModuleEnumData	org/kylebeep/legacyconnector/compat/mekanism/ModuleEnumData
+mekanism/api/chemical/ChemicalTankBuilder	org/kylebeep/legacyconnector/compat/mekanism/ChemicalTankBuilder
+mekanism/api/chemical/ChemicalTankBuilder$BasicGasTank	org/kylebeep/legacyconnector/compat/mekanism/ChemicalTankBuilder$BasicGasTank
+mekanism/api/chemical/ChemicalTankBuilder$BasicInfusionTank	org/kylebeep/legacyconnector/compat/mekanism/ChemicalTankBuilder$BasicInfusionTank
+mekanism/api/chemical/ChemicalTankBuilder$BasicPigmentTank	org/kylebeep/legacyconnector/compat/mekanism/ChemicalTankBuilder$BasicPigmentTank
+mekanism/api/chemical/ChemicalTankBuilder$BasicSlurryTank	org/kylebeep/legacyconnector/compat/mekanism/ChemicalTankBuilder$BasicSlurryTank
+mekanism/api/chemical/gas/IGasTank	mekanism/api/chemical/IChemicalTank
+mekanism/api/chemical/infuse/IInfusionTank	mekanism/api/chemical/IChemicalTank
+mekanism/api/chemical/pigment/IPigmentTank	mekanism/api/chemical/IChemicalTank
+mekanism/api/chemical/slurry/ISlurryTank	mekanism/api/chemical/IChemicalTank
+mekanism/api/chemical/gas/attribute/GasAttributes$Coolant	mekanism/api/chemical/attribute/ChemicalAttributes$Coolant
+mekanism/api/chemical/gas/attribute/GasAttributes$CooledCoolant	mekanism/api/chemical/attribute/ChemicalAttributes$CooledCoolant
+mekanism/api/chemical/gas/attribute/GasAttributes$HeatedCoolant	mekanism/api/chemical/attribute/ChemicalAttributes$HeatedCoolant
+mekanism/api/chemical/gas/attribute/GasAttributes$Radiation	mekanism/api/chemical/attribute/ChemicalAttributes$Radiation
+mekanism/api/chemical/gas/attribute/GasAttributes$Fuel	mekanism/api/chemical/attribute/ChemicalAttributes$Fuel
+mekanism/common/registries/MekanismGases$Coolants	org/kylebeep/legacyconnector/compat/mekanism/Coolants
+mekanism/api/Coord4D	org/kylebeep/legacyconnector/compat/mekanism/Coord4D
+mekanism/common/network/BasePacketHandler	org/kylebeep/legacyconnector/compat/mekanism/BasePacketHandler
+mekanism/common/network/IMekanismPacket	org/kylebeep/legacyconnector/compat/mekanism/IMekanismPacket
+mekanism/common/registration/impl/CreativeTabRegistryObject	mekanism/common/registration/MekanismDeferredHolder
+mekanism/api/recipes/ingredients/ChemicalStackIngredient$GasStackIngredient	mekanism/api/recipes/ingredients/ChemicalStackIngredient
+mekanism/api/recipes/ingredients/ChemicalStackIngredient$InfusionStackIngredient	mekanism/api/recipes/ingredients/ChemicalStackIngredient
+mekanism/api/recipes/ingredients/ChemicalStackIngredient$PigmentStackIngredient	mekanism/api/recipes/ingredients/ChemicalStackIngredient
+mekanism/api/recipes/ingredients/ChemicalStackIngredient$SlurryStackIngredient	mekanism/api/recipes/ingredients/ChemicalStackIngredient

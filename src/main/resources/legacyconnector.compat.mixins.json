@@ -93,6 +93,10 @@
     "JeiRecipeSpillMixin",
     "JeiRecipeSpillMouseMixin",
     "JeiRecipesScreenMixin",
+    "MekanismModuleObjectMixin",
+    "MekanismItemObjectMixin",
+    "MekanismBlockObjectMixin",
+    "MekanismChemicalObjectMixin",
     "EmiStackListMixin"
   ],
   "injectors": {

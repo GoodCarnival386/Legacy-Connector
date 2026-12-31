@@ -107,6 +107,10 @@ public final class ChemicalCapabilities {
                 ICapabilityProvider p = Caps1201.itemProvider(stack);
                 return p == null ? null : Caps1201.bridged(stack, () -> handlers(p, null));
             }, entry.getValue());
+            event.registerItem(Capabilities.RADIATION_SHIELDING, (stack, context) -> {
+                ICapabilityProvider p = Caps1201.itemProvider(stack);
+                return p == null ? null : Caps1201.bridged(stack, () -> p.getCapability(RadiationCapability.shielding(), null).resolve().orElse(null));
+            }, entry.getValue());
         }
         for (var entry : BuiltInRegistries.ENTITY_TYPE.entrySet()) {
             if (!mods.contains(entry.getKey().location().getNamespace())) continue;

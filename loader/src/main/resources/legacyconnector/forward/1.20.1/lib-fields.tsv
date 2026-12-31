@@ -408,3 +408,8 @@ mekanism/common/capabilities/Capabilities	STRICT_ENERGY	Llegacyconnector/v1_20_1
 io/redspace/ironsspellbooks/render/StaffArmPose	STAFF_ARM_POS	Lnet/minecraft/client/model/HumanoidModel$ArmPose;	-	none	org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/StaffPoseClient.pose
 # Curios: its channel; the packets are payloads now
 top/theillusivec4/curios/common/network/NetworkHandler	INSTANCE	Llegacyconnector/v1_20_1/net/minecraftforge/network/simple/SimpleChannel;	-	none	legacyconnector/v1_20_1/net/minecraftforge/network/simple/LibraryChannel.shared
+mekanism/common/capabilities/Capabilities	RADIATION_SHIELDING	Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/Capability;	-	none	org/kylebeep/legacyconnector/compat/mekanism/RadiationCapability.shielding
+mekanism/common/lib/transmitter/TransmissionType	GAS	Lmekanism/common/lib/transmitter/TransmissionType;	CHEMICAL	-	-
+mekanism/common/lib/transmitter/TransmissionType	INFUSION	Lmekanism/common/lib/transmitter/TransmissionType;	CHEMICAL	-	-
+mekanism/common/lib/transmitter/TransmissionType	PIGMENT	Lmekanism/common/lib/transmitter/TransmissionType;	CHEMICAL	-	-
+mekanism/common/lib/transmitter/TransmissionType	SLURRY	Lmekanism/common/lib/transmitter/TransmissionType;	CHEMICAL	-	-

@@ -35,8 +35,12 @@ public final class LibraryCompat {
 
     /** The capability of a type that an installed library still has under its 1.20.1 name, with the library's own keys; null for any other type. */
     public static legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.Capability<?> capability(String type) {
-        if (!type.equals("mekanism/api/energy/IStrictEnergyHandler") || !org.kylebeep.legacyconnector.core.NativeMods.isLoaded("mekanism")) return null;
-        return new org.kylebeep.legacyconnector.compat.mekanism.EnergyCapability().get();
+        if (!type.startsWith("mekanism/") || !org.kylebeep.legacyconnector.core.NativeMods.isLoaded("mekanism")) return null;
+        return switch (type) {
+            case "mekanism/api/energy/IStrictEnergyHandler" -> new org.kylebeep.legacyconnector.compat.mekanism.EnergyCapability().get();
+            case "mekanism/api/radiation/capability/IRadiationShielding" -> new org.kylebeep.legacyconnector.compat.mekanism.RadiationCapability().get();
+            default -> null;
+        };
     }
 
     private static boolean forestryInstalled() {

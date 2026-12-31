@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.compat.mekanism;
 import java.lang.reflect.Field;
 import java.util.function.LongUnaryOperator;
 import mekanism.api.Action;
+import mekanism.api.AutomationType;
 import mekanism.api.energy.IEnergyContainer;
 import mekanism.api.energy.IEnergyConversion;
 import mekanism.api.energy.ISidedStrictEnergyHandler;
@@ -41,7 +42,7 @@ public final class EnergyCompat {
         return taken <= 0 ? amount : amount.subtract(taken);
     }
 
-    private static FloatingLong extract(FloatingLong amount, LongUnaryOperator from) {
+    static FloatingLong extract(FloatingLong amount, LongUnaryOperator from) {
         long got = amount.isZero() ? 0 : from.applyAsLong(up(amount));
         return got <= 0 ? FloatingLong.ZERO : FloatingLong.create(got).min(amount).copy();
     }
@@ -93,6 +94,32 @@ public final class EnergyCompat {
         return FloatingLong.create(matrix.getEnergy());
     }
 
+    // ---- containers
+
+    public static FloatingLong getEnergy(IEnergyContainer container) {
+        return FloatingLong.create(container.getEnergy());
+    }
+
+    public static void setEnergy(IEnergyContainer container, FloatingLong energy) {
+        container.setEnergy(energy.longValue());
+    }
+
+    public static FloatingLong getMaxEnergy(IEnergyContainer container) {
+        return FloatingLong.create(container.getMaxEnergy());
+    }
+
+    public static FloatingLong getNeeded(IEnergyContainer container) {
+        return FloatingLong.create(container.getNeeded());
+    }
+
+    public static FloatingLong insert(IEnergyContainer container, FloatingLong amount, Action action, AutomationType automationType) {
+        return insert(amount, whole -> container.insert(whole, action, automationType));
+    }
+
+    public static FloatingLong extract(IEnergyContainer container, FloatingLong amount, Action action, AutomationType automationType) {
+        return extract(amount, whole -> container.extract(whole, action, automationType));
+    }
+
     // ---- units
 
     private static FloatingLong rate(IEnergyConversion unit) {
@@ -132,6 +159,7 @@ public final class EnergyCompat {
 
     /** A 10.4 module knew its item; 10.7 is told it. The wearer's: the very module first, then an equal one. */
     private static ItemStack stackOf(LivingEntity wearer, IModule<?> module) {
+        if (module instanceof ModuleView view) return view.getContainer();
         ItemStack equal = ItemStack.EMPTY;
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack stack = wearer.getItemBySlot(slot);
