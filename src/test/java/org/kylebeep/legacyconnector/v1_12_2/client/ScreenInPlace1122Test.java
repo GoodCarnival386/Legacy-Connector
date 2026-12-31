@@ -51,4 +51,42 @@ class ScreenInPlace1122Test {
             assertSame(id == 0 ? chest : menu, player.containerMenu, "the clicks of a server's window go to it");
         }
     }
+
+    /** A container that only shows the game's menu, as a mod's GuiMerchant has. */
+    public static class Shown extends Own implements org.kylebeep.legacyconnector.v1_12_2.gui.ModernMenuView1122 {
+        AbstractContainerMenu modern;
+
+        @Override
+        public AbstractContainerMenu mcc$modern() {
+            return modern;
+        }
+
+        @Override
+        public void mcc$sync() {}
+
+        @Override
+        public void mcc$tickListeners() {}
+    }
+
+    @Test
+    void aViewOfTheWindowLeavesItOpen() throws ReflectiveOperationException {
+        var chest = Allocated.of(ChestMenu.class);
+        Allocated.set(chest, AbstractContainerMenu.class, "containerId", 7);
+        var meant = Allocated.of(ContainerScreen.class);
+        Allocated.set(meant, AbstractContainerScreen.class, "menu", chest);
+        var player = Allocated.of(ServerPlayer.class);
+        player.containerMenu = chest;
+        var view = new Shown();
+        view.modern = chest;
+        var menu = Allocated.of(ClientMenu1122.class);
+        Allocated.set(menu, LegacyMenu1122.class, "legacy", view);
+        Allocated.set(menu, ClientMenu1122.class, "owner", player);
+        var shown = Allocated.of(LegacyContainerScreen1122.class);
+        Allocated.set(shown, AbstractContainerScreen.class, "menu", menu);
+        assertSame(shown, ScreenEvents1122.inPlaceOf(meant, shown));
+        assertSame(chest, player.containerMenu);
+        view.modern = Allocated.of(ChestMenu.class);
+        ScreenEvents1122.inPlaceOf(meant, shown);
+        assertSame(menu, player.containerMenu, "another menu's view");
+    }
 }
