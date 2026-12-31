@@ -910,6 +910,9 @@ public class Chunk implements legacyconnector.v1_7_10.com.falsepattern.endlessid
             int meta = getBlockMetadata(x, y, z);
             if (!block.hasTileEntity(meta)) return null;
             te = block.createTileEntity(worldObj, meta);
+            if (te == null && mcc$alone()) {
+                te = org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge.ownTile(block, meta, new net.minecraft.core.BlockPos(wx(x), y, wz(z)));
+            }
             if (mcc$alone()) worldObj.setTileEntity(wx(x), y, wz(z), te);
             else if (te != null) setBlockTileEntityInChunk(x, y, z, te); // the world would load this very chunk for it
             return te;

@@ -252,7 +252,10 @@ public final class WorldBridge1122 {
 
         @Override
         public boolean isAirBlock(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-            return getter.getBlockState(modern(pos)).isAir();
+            var there = getter.getBlockState(modern(pos));
+            if (!(there.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)) return there.isAir();
+            var state = getBlockState(pos);
+            return state.getBlock().isAir(state, this, pos);
         }
 
         @Override

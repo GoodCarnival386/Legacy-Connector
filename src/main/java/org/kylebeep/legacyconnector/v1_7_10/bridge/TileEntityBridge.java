@@ -437,6 +437,23 @@ public final class TileEntityBridge {
         return view;
     }
 
+    /** The view of a block entity of the game's (or a modern mod's) that is in no level: what a block without a factory of its own would have there. */
+    public static TileEntity detached(net.minecraft.world.level.block.state.BlockState state, BlockPos pos) {
+        var made = org.kylebeep.legacyconnector.core.SwappedTiles.make(pos.immutable(), state);
+        return made == null || made instanceof LegacyBlockEntity ? null : viewOf(made);
+    }
+
+    /** The tile entity 1.7.10 had for one of the game's blocks, for a world a mod made itself: of the same class as the view, but on its own. */
+    public static TileEntity ownTile(legacyconnector.v1_7_10.net.minecraft.block.Block block, int meta, BlockPos pos) {
+        TileEntity view = detached(BlockBridge.toModern(block, meta), pos);
+        if (view == null) return null;
+        try {
+            return view.getClass().getConstructor().newInstance();
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return view; // a class that is nothing but a view
+        }
+    }
+
     /** A legacy view over a vanilla or foreign block entity (a fresh one; the cached one is TileEntityBridge.legacyAt). */
     public static TileEntity viewOf(net.minecraft.world.level.block.entity.BlockEntity be) {
         // a block entity hosting a 1.7.10 tile is that tile (a 1.12.2 add-on's tile built on a 1.7.10 mod's, met through its 1.12.2 view)

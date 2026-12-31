@@ -336,8 +336,11 @@ public class Minecraft {
     }
 
     public static legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition mcc$get$objectMouseOver(Minecraft m) {
-        var hit = mc().hitResult;
-        if (hit == null || hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return null;
+        return org.kylebeep.legacyconnector.v1_7_10.client.LegacyHits.of(mc().hitResult);
+    }
+
+    /** The old object for what the crosshair is on; {@code LegacyHits} keeps one for each result. */
+    public static legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition mcc$hit(net.minecraft.world.phys.HitResult hit) {
         var at = hit.getLocation();
         var vec = legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(at.x, at.y, at.z);
         if (hit instanceof net.minecraft.world.phys.EntityHitResult e) {

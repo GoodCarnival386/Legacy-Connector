@@ -1684,7 +1684,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
         int under = mcc$underWorld(pos);
         if (under != 0) return under == 2;
-        return mcc$state(modern(pos)).isAir();
+        BlockState there = mcc$state(modern(pos));
+        if (!(there.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)) return there.isAir();
+        IBlockState state = getBlockState(pos); // a mod's block says itself whether it is air
+        return state.getBlock().isAir(state, this, pos);
     }
 
     public boolean isBlockLoaded(BlockPos pos) {
@@ -1779,6 +1782,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean isBlockNormalCube(BlockPos pos, boolean _default) {
+        if (mcc$ownChunks != null) {
+            if (isOutsideBuildHeight(pos)) return false;
+            Chunk own = mcc$ownChunks.getLoadedChunk(pos.getX() >> 4, pos.getZ() >> 4);
+            if (own == null || own.isEmpty()) return _default;
+            IBlockState there = getBlockState(pos);
+            return there.getBlock().isNormalCube(there, this, pos);
+        }
         int under = mcc$underWorld(pos);
         if (under != 0) return under == 1;
         var p = modern(pos);
@@ -1788,6 +1798,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean isBlockFullCube(BlockPos pos) {
+        if (mcc$ownChunks != null) {
+            var box = getBlockState(pos).getCollisionBoundingBox(this, pos);
+            return box != null && box.getAverageEdgeLength() >= 1.0D;
+        }
         int under = mcc$underWorld(pos);
         if (under != 0) return under == 1;
         var p = modern(pos);
@@ -1801,6 +1815,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @Override
     public boolean isSideSolid(BlockPos pos, EnumFacing side, boolean _default) {
+        if (mcc$ownChunks != null) {
+            if (!isValid(pos)) return _default;
+            Chunk own = getChunk(pos);
+            if (own == null || own.isEmpty()) return _default;
+            IBlockState there = getBlockState(pos);
+            return there.getBlock().isSideSolid(there, this, pos, side);
+        }
         int under = mcc$underWorld(pos);
         if (under != 0) return under == 1;
         var p = modern(pos);
@@ -2432,7 +2453,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public float getLightBrightness(BlockPos pos) {
-        return mcc$full() == null ? 1.0F : mcc$full().getLightLevelDependentMagicValue(modern(pos));
+        if (mcc$full() == null) return mcc$get$provider(this).getLightBrightnessTable()[getLightFromNeighbors(pos)]; // a mod's own world may answer the light itself
+        return mcc$full().getLightLevelDependentMagicValue(modern(pos));
     }
 
     public int getBlockLightOpacity(BlockPos pos) {
@@ -2537,14 +2559,19 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void notifyNeighborsOfStateChange(BlockPos pos, Block blockType, boolean updateObservers) {
         if (mcc$ownChunks != null) {
-            if (org.kylebeep.legacyconnector.v1_12_2.bridge.OwnWorlds1122.tellNeighbours(this, pos, blockType, null) && updateObservers) updateObservingBlocksAt(pos, blockType);
+            if (org.kylebeep.legacyconnector.v1_12_2.bridge.OwnWorlds1122.tellNeighbours(this, pos, blockType, null, updateObservers) && updateObservers) updateObservingBlocksAt(pos, blockType);
             return;
         }
         Level live = mcc$liveLevel();
-        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(pos), () -> {
-            live.updateNeighborsAt(modern(pos), modernBlock(blockType));
-            org.kylebeep.legacyconnector.core.NeighbourUpdates.dropUnsupported(live, modern(pos), null);
-        });
+        if (live != null) {
+            try (var call = org.kylebeep.legacyconnector.v1_12_2.bridge.NeighbourNotices1122.calling(modern(pos), updateObservers)) {
+                org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(pos), () -> {
+                    live.updateNeighborsAt(modern(pos), modernBlock(blockType));
+                    if (!call.refused()) org.kylebeep.legacyconnector.core.NeighbourUpdates.dropUnsupported(live, modern(pos), null);
+                });
+                if (call.refused()) return;
+            }
+        }
         if (updateObservers) updateObservingBlocksAt(pos, blockType);
     }
 
@@ -2554,14 +2581,16 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void notifyNeighborsOfStateExcept(BlockPos pos, Block blockType, EnumFacing skipSide) {
         if (mcc$ownChunks != null) {
-            org.kylebeep.legacyconnector.v1_12_2.bridge.OwnWorlds1122.tellNeighbours(this, pos, blockType, skipSide);
+            org.kylebeep.legacyconnector.v1_12_2.bridge.OwnWorlds1122.tellNeighbours(this, pos, blockType, skipSide, false);
             return;
         }
         Level live = mcc$liveLevel();
         if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(pos), () -> {
             var skip = skipSide == null ? null : skipSide.mcc$modern();
-            live.updateNeighborsAtExceptFromFacing(modern(pos), modernBlock(blockType), skip);
-            org.kylebeep.legacyconnector.core.NeighbourUpdates.dropUnsupported(live, modern(pos), skip);
+            try (var call = org.kylebeep.legacyconnector.v1_12_2.bridge.NeighbourNotices1122.calling(modern(pos), false)) {
+                live.updateNeighborsAtExceptFromFacing(modern(pos), modernBlock(blockType), skip);
+                if (!call.refused()) org.kylebeep.legacyconnector.core.NeighbourUpdates.dropUnsupported(live, modern(pos), skip);
+            }
         });
     }
 
@@ -2629,13 +2658,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public void scheduleUpdate(BlockPos pos, Block blockIn, int delay) {
-        if (acc() == null) return;
-        if (mcc$get$scheduledUpdatesAreImmediate(this)) {
-            updateBlockTick(pos, blockIn, delay, 0);
-            return;
-        }
-        if (acc() instanceof ServerLevel sl && org.kylebeep.legacyconnector.v1_12_2.bridge.ScheduledTicks1122.schedule(sl, modern(pos), modernBlock(blockIn), delay)) return;
-        org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.schedule(acc(), modern(pos), modernBlock(blockIn), delay, net.minecraft.world.ticks.TickPriority.NORMAL);
+        updateBlockTick(pos, blockIn, delay, 0);
     }
 
     public void scheduleBlockUpdate(BlockPos pos, Block blockIn, int delay, int priority) {
@@ -2645,6 +2668,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 net.minecraft.world.ticks.TickPriority.byValue(Math.max(-3, Math.min(3, priority))));
     }
 
+    /** While {@link #scheduledUpdatesAreImmediate} is set, the update runs at once, or a tick later for a block that does not want that ({@code requiresUpdates}). */
     public void updateBlockTick(BlockPos pos, Block blockIn, int delay, int priority) {
         if (blockIn != null && acc() instanceof net.minecraft.world.level.WorldGenLevel && mcc$get$scheduledUpdatesAreImmediate(this)
                 && blockIn.getDefaultState().getMaterial() != legacyconnector.v1_12_2.net.minecraft.block.material.Material.AIR) {
@@ -3539,7 +3563,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (live == null) return new Explosion(this, entity, x, y, z, strength, causesFire, damagesTerrain);
         var modern = live.explode(modernOf(entity), x, y, z, strength, causesFire,
                 damagesTerrain ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
-        return Explosion.mcc$of(this, entity, modern);
+        Explosion done = Explosion.mcc$of(this, entity, modern);
+        if (modern != null) done.mcc$takeBlocks();
+        return done;
     }
 
     public void makeFireworks(double x, double y, double z, double motionX, double motionY, double motionZ,

@@ -210,8 +210,9 @@ public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraf
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/TileEntities").warn("Could not create the tile entity {}: {}", compound.getString("id"), e.toString());
     }
 
+    /** What a client gets with the chunk: the name, the place and what others attached, not the tile entity's own data. One that wants to send that overrides this. */
     public NBTTagCompound getUpdateTag() {
-        return writeToNBT(new NBTTagCompound());
+        return writeInternal(new NBTTagCompound());
     }
 
     public void handleUpdateTag(NBTTagCompound tag) {

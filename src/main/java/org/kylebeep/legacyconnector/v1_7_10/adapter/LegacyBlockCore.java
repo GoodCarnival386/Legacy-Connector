@@ -2341,6 +2341,13 @@ public final class LegacyBlockCore {
         }
     }
 
+    private static final ClassValue<Boolean> OWN_BOXES = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return org.kylebeep.legacyconnector.core.OwnBoxShape.hasRules(type, AxisAlignedBB.class, "calculateXOffset", "calculateYOffset", "calculateZOffset");
+        }
+    };
+
     private VoxelShape collisionShape(BlockState state, BlockGetter level, LevelAccessor viewed, BlockPos pos, CollisionContext context) {
         if (bound.collisionList && viewed instanceof LevelAccessor acc) {
             // Several boxes (machines, frames): collect what the legacy block adds for a mask around the block.
@@ -2359,11 +2366,27 @@ public final class LegacyBlockCore {
                 }
             }
             var shape = new org.kylebeep.legacyconnector.core.BoxShapes();
+            boolean own = false;
             for (Object o : boxes) {
                 if (!(o instanceof AxisAlignedBB b)) continue;
+                own |= OWN_BOXES.get(b.getClass());
                 shape.add(b.minX - pos.getX(), b.minY - pos.getY(), b.minZ - pos.getZ(), b.maxX - pos.getX(), b.maxY - pos.getY(), b.maxZ - pos.getZ());
             }
-            return shape.shape();
+            if (!own) return shape.shape();
+            // a turned box or a slope: Entity.moveEntity asked each box how far the entity may go
+            return org.kylebeep.legacyconnector.core.OwnBoxShape.of(shape.shape(), pos, (axis, other, by) -> {
+                AxisAlignedBB box = AxisAlignedBB.getBoundingBox(other.minX, other.minY, other.minZ, other.maxX, other.maxY, other.maxZ);
+                double left = by;
+                for (Object o : boxes) {
+                    if (!(o instanceof AxisAlignedBB b)) continue;
+                    left = switch (axis) {
+                        case X -> b.calculateXOffset(box, left);
+                        case Y -> b.calculateYOffset(box, left);
+                        case Z -> b.calculateZOffset(box, left);
+                    };
+                }
+                return left;
+            });
         }
         Settled settled = bound.settled;
         if (settled != null && !bound.customCollisionBox) return settled.shape; // the default box is made of the bounds, which a draw may be changing now
@@ -2534,11 +2557,7 @@ public final class LegacyBlockCore {
 
     /** The legacy {@code Explosion} of a modern one: its exploder (a creeper, TNT), centre and radius as the legacy hooks read them. */
     private static legacyconnector.v1_7_10.net.minecraft.world.Explosion legacyExplosion(Level level, net.minecraft.world.level.Explosion explosion) {
-        World world = World.mcc$wrap(level);
-        var center = explosion.center();
-        var source = explosion.getDirectSourceEntity();
-        return new legacyconnector.v1_7_10.net.minecraft.world.Explosion(world, source == null ? null : EntityBridge.wrap(source), center.x, center.y, center.z,
-                explosion.radius());
+        return legacyconnector.v1_7_10.net.minecraft.world.Explosion.mcc$of(World.mcc$wrap(level), explosion);
     }
 
     /** Whether the mod says how well the block resists an explosion by the place or by who exploded (Forge's form asks the game's). */

@@ -535,6 +535,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.beforeWrite(this, pos, old, state, false);
         put(pos, state);
         old.onRemove(this, pos, state, false);
+        org.kylebeep.legacyconnector.core.worldgen.FelledTrees.gone(this, pos, old, state);
         if (!getBlockState(pos).is(state.getBlock())) return false;
         if (!captureBlockSnapshots) state.onPlace(this, pos, old, false);
         return true;

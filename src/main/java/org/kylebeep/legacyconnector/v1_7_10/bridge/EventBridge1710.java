@@ -1783,10 +1783,7 @@ public final class EventBridge1710 {
     }
 
     public static legacyconnector.v1_7_10.net.minecraft.world.Explosion legacyExplosion(World world, net.minecraft.world.level.Explosion modern) {
-        var source = modern.getDirectSourceEntity();
-        var center = modern.center();
-        return new legacyconnector.v1_7_10.net.minecraft.world.Explosion(world, source == null ? null : EntityBridge.wrap(source),
-                center.x, center.y, center.z, modern.radius());
+        return legacyconnector.v1_7_10.net.minecraft.world.Explosion.mcc$of(world, modern);
     }
 
     /** Legacy listeners see the blocks and entities the explosion hits; what they remove is spared. */
@@ -1799,18 +1796,18 @@ public final class EventBridge1710 {
     private static void explosionDetonate(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate e) {
         if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ExplosionEvent.Detonate.class)) return;
         World world = World.mcc$wrap(e.getLevel());
-        var explosion = legacyExplosion(world, e.getExplosion());
-        for (net.minecraft.core.BlockPos p : e.getAffectedBlocks()) {
-            explosion.affectedBlockPositions.add(new legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition(p.getX(), p.getY(), p.getZ()));
-        }
+        detonate(world, legacyExplosion(world, e.getExplosion()), e.getAffectedBlocks(), e.getAffectedEntities());
+    }
+
+    static void detonate(World world, legacyconnector.v1_7_10.net.minecraft.world.Explosion explosion, List<net.minecraft.core.BlockPos> blocks,
+            List<net.minecraft.world.entity.Entity> hit) {
+        explosion.mcc$takeBlocks(blocks);
         List<legacyconnector.v1_7_10.net.minecraft.entity.Entity> entities = new ArrayList<>();
-        for (net.minecraft.world.entity.Entity entity : e.getAffectedEntities()) entities.add(EntityBridge.wrap(entity));
+        for (net.minecraft.world.entity.Entity entity : hit) entities.add(EntityBridge.wrap(entity));
+        List<legacyconnector.v1_7_10.net.minecraft.entity.Entity> before = new ArrayList<>(entities);
         forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.world.ExplosionEvent.Detonate(world, explosion, entities));
-        java.util.Set<Object> keptBlocks = new java.util.HashSet<>(explosion.affectedBlockPositions);
-        e.getAffectedBlocks().removeIf(p -> !keptBlocks.contains(new legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition(p.getX(), p.getY(), p.getZ())));
-        java.util.Set<net.minecraft.world.entity.Entity> keptEntities = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        for (var entity : entities) if (entity != null) keptEntities.add(entity.mcc$entity());
-        e.getAffectedEntities().removeIf(entity -> !keptEntities.contains(entity));
+        explosion.mcc$giveBlocks(blocks);
+        org.kylebeep.legacyconnector.core.ExplosionViews.entities(hit, before, entities, legacyconnector.v1_7_10.net.minecraft.entity.Entity::mcc$entity);
     }
 
     /** Provider classes that declare their own {@code updateWeather} and {@code calculateInitialWeather} (a mod's dimension), by class. */

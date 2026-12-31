@@ -126,6 +126,12 @@ public abstract class BlockFluidBase extends Block implements IFluidBlock {
         return this;
     }
 
+    /** Its updates never run at once, only a tick later. */
+    @Override
+    public boolean requiresUpdates() {
+        return false;
+    }
+
     public BlockFluidBase setTickRate(int tickRate) {
         if (tickRate <= 0) tickRate = 20;
         this.tickRate = tickRate;

@@ -30,6 +30,11 @@ public final class WorldEvents1122 {
         return legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
     }
 
+    /** Whether a 1.12.2 mod decides which fluids become sources. */
+    public static boolean asksForSources() {
+        return listens(BlockEvent.CreateFluidSourceEvent.class);
+    }
+
     private static boolean listens(Class<? extends Event> type) {
         return bus().mcc$hasListeners(type);
     }
@@ -214,8 +219,10 @@ public final class WorldEvents1122 {
             if (!listens(BlockEvent.NeighborNotifyEvent.class) || !(e.getLevel() instanceof Level l)) return;
             var sides = java.util.EnumSet.noneOf(legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.class);
             for (var d : e.getNotifiedSides()) sides.add(legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.mcc$of(d));
-            var legacy = new BlockEvent.NeighborNotifyEvent(world(l), pos(e.getPos()), state(e.getState()), sides, e.getForceRedstoneUpdate());
-            if (post(legacy)) {
+            var legacy = new BlockEvent.NeighborNotifyEvent(world(l), pos(e.getPos()), state(e.getState()), sides, NeighbourNotices1122.observers(e));
+            boolean cancelled = post(legacy);
+            NeighbourNotices1122.heard(e, cancelled);
+            if (cancelled) {
                 e.setCanceled(true);
                 org.kylebeep.legacyconnector.core.NeighborRefusals.refuse(e);
             }
@@ -228,9 +235,13 @@ public final class WorldEvents1122 {
         // water (or a fluid with that rule) turning into a source: ALLOW and DENY of a 1.12.2 handler decide it
         b.addListener((net.neoforged.neoforge.event.level.block.CreateFluidSourceEvent e) -> {
             if (!listens(BlockEvent.CreateFluidSourceEvent.class)) return;
-            var legacy = new BlockEvent.CreateFluidSourceEvent(world(e.getLevel()), pos(e.getPos()), state(e.getState()));
-            post(legacy);
-            if (legacy.getResult() != Event.Result.DEFAULT) e.setCanConvert(legacy.getResult() == Event.Result.ALLOW);
+            // 1.12.2 asked once, about the place that would become a source; the modern game asks about each source beside it
+            Boolean answer = org.kylebeep.legacyconnector.core.FluidGaps.answer(e.getLevel(), e.getPos(), e.getState(), (gap, state) -> {
+                var legacy = new BlockEvent.CreateFluidSourceEvent(world(e.getLevel()), pos(gap), state(state));
+                post(legacy);
+                return legacy.getResult() == Event.Result.DEFAULT ? null : legacy.getResult() == Event.Result.ALLOW;
+            });
+            if (answer != null) e.setCanConvert(answer);
         });
         b.addListener((net.neoforged.neoforge.event.level.BlockEvent.PortalSpawnEvent e) -> {
             if (!listens(BlockEvent.PortalSpawnEvent.class) || !(e.getLevel() instanceof Level l)) return;
@@ -257,17 +268,18 @@ public final class WorldEvents1122 {
             if (!listens(ExplosionEvent.Detonate.class)) return;
             World w = world(e.getLevel());
             var explosion = legacyconnector.v1_12_2.net.minecraft.world.Explosion.mcc$of(w, null, e.getExplosion());
-            List<legacyconnector.v1_12_2.net.minecraft.entity.Entity> entities = new ArrayList<>();
-            for (var m : e.getAffectedEntities()) entities.add(EntityBridge1122.wrap(m));
-            List<legacyconnector.v1_12_2.net.minecraft.entity.Entity> before = new ArrayList<>(entities);
-            post(new ExplosionEvent.Detonate(w, explosion, entities));
-            // what handlers removed is not destroyed or hit
-            var kept = new java.util.HashSet<net.minecraft.core.BlockPos>();
-            for (BlockPos p : explosion.getAffectedBlockPositions()) kept.add(new net.minecraft.core.BlockPos(p.getX(), p.getY(), p.getZ()));
-            e.getAffectedBlocks().removeIf(p -> !kept.contains(p));
-            for (var gone : before) {
-                if (!entities.contains(gone) && gone != null) e.getAffectedEntities().remove(gone.mcc$modern());
-            }
+            detonate(w, explosion, e.getAffectedEntities());
         });
+    }
+
+    /** Handlers change what the explosion destroys and hits. */
+    static void detonate(World world, legacyconnector.v1_12_2.net.minecraft.world.Explosion explosion, List<net.minecraft.world.entity.Entity> hit) {
+        explosion.mcc$takeBlocks();
+        List<legacyconnector.v1_12_2.net.minecraft.entity.Entity> entities = new ArrayList<>();
+        for (var m : hit) entities.add(EntityBridge1122.wrap(m));
+        List<legacyconnector.v1_12_2.net.minecraft.entity.Entity> before = new ArrayList<>(entities);
+        post(new ExplosionEvent.Detonate(world, explosion, entities));
+        explosion.mcc$giveBlocks();
+        org.kylebeep.legacyconnector.core.ExplosionViews.entities(hit, before, entities, legacyconnector.v1_12_2.net.minecraft.entity.Entity::mcc$modern);
     }
 }
