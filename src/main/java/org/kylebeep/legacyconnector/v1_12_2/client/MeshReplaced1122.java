@@ -20,7 +20,6 @@ import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122;
-import org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122;
 
 /**
@@ -57,8 +56,14 @@ public final class MeshReplaced1122 {
         return now == null || now == BlockRendererDispatcher.mcc$instance() ? null : now;
     }
 
-    /** Whether 1.12.2 had the block. */
     private static final java.util.Map<net.minecraft.world.level.block.Block, Boolean> KNOWN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Whether 1.12.2 had the block, by the game's own table of its states: which blocks have a legacy object by now depends on who asked for one. */
+    static boolean known(net.minecraft.world.level.block.Block block) {
+        return KNOWN.computeIfAbsent(block, b -> b instanceof Legacy1122Block
+                || net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals("minecraft")
+                && b.getStateDefinition().getPossibleStates().stream().anyMatch(state -> org.kylebeep.legacyconnector.core.flatten.OldVanillaStates.of(state) != null));
+    }
 
     /** One question to the mod's renderer; its buffer is the thread's, kept for the next one. */
     private static final class Asking {
@@ -87,7 +92,7 @@ public final class MeshReplaced1122 {
     }
 
     static BakedModel of(BlockRendererDispatcher dispatcher, BakedModel model, BlockAndTintGetter level, BlockPos pos, BlockState state) {
-        if (!KNOWN.computeIfAbsent(state.getBlock(), block -> block instanceof Legacy1122Block || Vanilla1122.legacyBlockOf(block) != null)) return model;
+        if (!known(state.getBlock())) return model;
         try {
             IBlockState legacy = StatesBridge1122.toLegacy(state);
             if (legacy == null) return model;

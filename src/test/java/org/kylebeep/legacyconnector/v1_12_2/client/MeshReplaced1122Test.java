@@ -141,10 +141,27 @@ class MeshReplaced1122Test {
         assertNotSame(model, drawn);
         assertEquals(1, quads(drawn, RenderType.solid()).size());
         ASKED.clear();
+        // a legacy object of the block does not make it one of 1.12.2's
+        org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.blockForModern(net.minecraft.world.level.block.Blocks.CHERRY_PLANKS);
+        org.junit.jupiter.api.Assertions.assertNotNull(org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.legacyBlockOf(net.minecraft.world.level.block.Blocks.CHERRY_PLANKS), "a mod has met it");
         assertSame(model, MeshReplaced1122.of(Allocated.of(Draws.class), model, level, pos, net.minecraft.world.level.block.Blocks.CHERRY_PLANKS.defaultBlockState()));
         assertEquals(List.of(), ASKED, "1.12.2 had no cherry planks");
         active(false);
         assertSame(model, MeshReplaced1122.of(model, level, pos, stone));
+    }
+
+    /** By the table of the game, whether or not anything asked for the block before. */
+    @Test
+    void whichBlocks1122Had() {
+        for (var block : List.of(net.minecraft.world.level.block.Blocks.STONE, net.minecraft.world.level.block.Blocks.WALL_TORCH, net.minecraft.world.level.block.Blocks.WATER_CAULDRON,
+                net.minecraft.world.level.block.Blocks.POTTED_POPPY, net.minecraft.world.level.block.Blocks.ATTACHED_MELON_STEM, net.minecraft.world.level.block.Blocks.OAK_LEAVES,
+                net.minecraft.world.level.block.Blocks.PRISMARINE_BRICKS, net.minecraft.world.level.block.Blocks.PURPLE_CONCRETE_POWDER)) {
+            assertTrue(MeshReplaced1122.known(block), "" + block);
+        }
+        for (var block : List.of(net.minecraft.world.level.block.Blocks.CHERRY_PLANKS, net.minecraft.world.level.block.Blocks.DEEPSLATE, net.minecraft.world.level.block.Blocks.BLAST_FURNACE,
+                net.minecraft.world.level.block.Blocks.DEEPSLATE_IRON_ORE, net.minecraft.world.level.block.Blocks.POTTED_CHERRY_SAPLING)) {
+            assertFalse(MeshReplaced1122.known(block), "" + block);
+        }
     }
 
     /** Only the question's own block in the question's own buffer is handed on; anything else a mod has the game's renderer draw is drawn. */
