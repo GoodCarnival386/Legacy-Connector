@@ -187,7 +187,7 @@ public class TileEntityBeacon extends TileEntity implements IInventory {
         primaryEffect = tag.getInteger("Primary");
         secondaryEffect = tag.getInteger("Secondary");
         levels = tag.getInteger("Levels");
-        if (mcc$beacon != null && tag.hasKey("Levels")) {
+        if (mcc$beacon != null && tag.hasKey("Primary")) {
             mcc$setEffect("primaryPower", primaryEffect);
             mcc$setEffect("secondaryPower", secondaryEffect);
             VanillaOps.setInt(mcc$beacon, BeaconBlockEntity.class, "levels", levels);

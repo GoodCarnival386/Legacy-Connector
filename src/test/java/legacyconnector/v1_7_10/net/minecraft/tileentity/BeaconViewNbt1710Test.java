@@ -35,5 +35,10 @@ class BeaconViewNbt1710Test {
         assertEquals(10, out.getInteger("Secondary"));
         assertEquals(4, out.getInteger("Levels"));
         assertEquals(4, view.getLevels());
+        NBTTagCompound modern = new NBTTagCompound(); // the shape the game itself writes
+        modern.setInteger("Levels", 1);
+        view.readFromNBT(modern);
+        assertEquals(1, view.getPrimaryEffect());
+        assertEquals(4, view.getLevels());
     }
 }
