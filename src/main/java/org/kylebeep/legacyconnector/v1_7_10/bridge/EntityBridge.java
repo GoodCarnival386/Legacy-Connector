@@ -86,7 +86,7 @@ public final class EntityBridge {
                 && slot.legacyconnector$slot1710() instanceof Entity known) {
             return known;
         }
-        return VIEWS.get(modern);
+        return recorded(modern);
     }
 
     /** The modern player a mod subclass of the player class (a coremod's class swap) is being constructed as a view of, on this thread. */
@@ -160,13 +160,13 @@ public final class EntityBridge {
         if (modern == null) return null;
         if (modern instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity part && part.legacy() instanceof Entity legacy) return legacy;
         // perf.entityViewCache: the view kept on the entity (wrapped for every legacy event and callback of every entity each tick);
-        // VIEWS stays the record of all views (saving, sweeping), the field only mirrors it
+        // VIEWS stays the record of the views of all entities that are no hosts (saving, sweeping), the field only mirrors it
         if (org.kylebeep.legacyconnector.core.perf.Perf.ENTITY_VIEW_CACHE && modern instanceof org.kylebeep.legacyconnector.core.perf.LegacySlot slot
                 && slot.legacyconnector$slot1710() instanceof Entity known) {
             return known;
         }
         if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Own own && own.view instanceof Entity mods) return mods;
-        Entity view = VIEWS.get(modern);
+        Entity view = recorded(modern);
         if (view != null) {
             remember(modern, view);
             return view;
@@ -268,10 +268,34 @@ public final class EntityBridge {
         legacy.mcc$entity = modern;
         noteClass(modern, legacy);
         if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Own own) own.view = legacy;
-        else if (MAKING.bind(modern, legacy)) remember(modern, legacy);
+        else record(modern, legacy);
     }
 
-    /** Mirrors a VIEWS entry into the entity's own field (perf.entityViewCache). */
+    /** The legacy entity a host was made for; null for the game's own entities, and while the host is being made. */
+    private static Entity own(net.minecraft.world.entity.Entity modern) {
+        return modern instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost host ? host.mcc$legacy() : null;
+    }
+
+    /** The view an entity has, or null: from the map, else the host's own. */
+    private static Entity recorded(net.minecraft.world.entity.Entity modern) {
+        Entity view = VIEWS.get(modern);
+        return view != null ? view : own(modern);
+    }
+
+    /**
+     * Records a view. The value of an entry holds its key, so a host, which knows its own, gets none: a mob that a mod builds and throws away would be
+     * kept until a sweep. What was recorded while the host was being made goes.
+     */
+    private static void record(net.minecraft.world.entity.Entity modern, Entity view) {
+        if (own(modern) == view) {
+            VIEWS.remove(modern);
+            remember(modern, view);
+        } else if (MAKING.bind(modern, view)) {
+            remember(modern, view);
+        }
+    }
+
+    /** Mirrors the recorded view into the entity's own field (perf.entityViewCache). */
     private static void remember(net.minecraft.world.entity.Entity modern, Entity view) {
         if (org.kylebeep.legacyconnector.core.perf.Perf.ENTITY_VIEW_CACHE && modern instanceof org.kylebeep.legacyconnector.core.perf.LegacySlot slot) slot.legacyconnector$setSlot1710(view);
     }
@@ -364,7 +388,7 @@ public final class EntityBridge {
             entity.mcc$hosted(host.mcc$self());
         }
         noteClass(entity.mcc$entity, entity);
-        if (MAKING.bind(entity.mcc$entity, entity)) remember(entity.mcc$entity, entity);
+        record(entity.mcc$entity, entity);
         org.kylebeep.legacyconnector.core.EntityKinds.spawning(entity.mcc$entity);
         return true;
     }

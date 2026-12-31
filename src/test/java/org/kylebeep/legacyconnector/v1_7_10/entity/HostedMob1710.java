@@ -14,6 +14,8 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
 public final class HostedMob1710 extends LegacyMobHost implements org.kylebeep.legacyconnector.core.perf.LegacySlot {
     /** The mixin that gives entities their view slot is not applied in a unit test. */
     private Object view;
+    /** The slot keeps nothing, as with perf.entityViewCache off. */
+    static boolean noSlot;
     float width;
     float height;
 
@@ -56,6 +58,6 @@ public final class HostedMob1710 extends LegacyMobHost implements org.kylebeep.l
 
     @Override
     public void legacyconnector$setSlot1710(Object value) {
-        view = value;
+        view = noSlot ? null : value;
     }
 }
