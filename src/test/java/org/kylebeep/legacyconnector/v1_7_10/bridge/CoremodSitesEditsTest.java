@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import legacyconnector.v1_7_10.cpw.mods.fml.client.GuiModList;
 import legacyconnector.v1_7_10.cpw.mods.fml.client.IModGuiFactory;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.DummyModContainer;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer;
@@ -22,6 +23,9 @@ import legacyconnector.v1_7_10.net.minecraft.client.gui.GuiScreen;
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.Tessellator;
 import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer;
+import legacyconnector.v1_7_10.net.minecraft.inventory.ContainerEnchantment;
+import legacyconnector.v1_7_10.net.minecraft.inventory.ContainerRepair;
+import legacyconnector.v1_7_10.net.minecraft.inventory.IInventory;
 import legacyconnector.v1_7_10.net.minecraft.inventory.InventoryCrafting;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
@@ -36,6 +40,9 @@ import legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk;
 import legacyconnector.v1_7_10.net.minecraft.world.storage.ISaveHandler;
 import legacyconnector.v1_7_10.net.minecraft.world.storage.SaveHandler;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -136,6 +143,20 @@ class CoremodSitesEditsTest {
 
         public static boolean skipDraw(Tessellator t) {
             return true;
+        }
+
+        public static void dearer(ContainerRepair c) {
+            TOLD.add("anvil " + c.maximumCost);
+            c.maximumCost += 5;
+        }
+
+        public static void levels(ContainerEnchantment c, IInventory changed) {
+            TOLD.add("enchanting " + (changed == c.tableInventory));
+            c.enchantLevels = new int[] {5, 0, 9};
+        }
+
+        public static void buttons(GuiModList list) {
+            TOLD.add("list of mods");
         }
 
         public static IModGuiFactory factory(ModContainer mod) {
@@ -277,6 +298,31 @@ class CoremodSitesEditsTest {
         assertEquals(List.of("lookup"), TOLD);
     }
 
+    /** The number a hook leaves in the container of the anvil is the cost the player sees. */
+    @Test
+    void theAnvilCostsWhatTheHookLeft() throws Exception {
+        var menu = new AnvilMenu(2, new Inventory(null));
+        menu.setMaximumCost(12);
+        assertNull(CoremodSitesEdits.anvil(menu), "no hook");
+        with(CoremodSitesEdits.ANVIL, "dearer", "(Lnet/minecraft/inventory/ContainerRepair;)V", "", () -> assertEquals(17, CoremodSitesEdits.anvil(menu)[0]));
+        assertEquals(List.of("anvil 12"), TOLD);
+    }
+
+    /** An array a hook puts into the container's field is what the table offers, and the field is the table's own again. */
+    @Test
+    void theTableOffersTheLevelsTheHookLeft() throws Exception {
+        var unsafe = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafe.setAccessible(true);
+        // the menu asks its player for the seed: a player without a world is enough
+        var player = (net.minecraft.world.entity.player.Player) ((sun.misc.Unsafe) unsafe.get(null)).allocateInstance(net.minecraft.server.level.ServerPlayer.class);
+        var menu = new EnchantmentMenu(2, new Inventory(player));
+        with(CoremodSitesEdits.ENCHANTING, "levels", "(Lnet/minecraft/inventory/ContainerEnchantment;Lnet/minecraft/inventory/IInventory;)V", "",
+                () -> CoremodSitesEdits.enchanting(menu, menu.slots.get(0).container));
+        assertEquals(List.of("enchanting true"), TOLD);
+        assertEquals(List.of(5, 0, 9), java.util.Arrays.stream(menu.costs).boxed().toList());
+        assertSame(menu.costs, ((ContainerEnchantment) org.kylebeep.legacyconnector.v1_7_10.gui.ModernContainers1710.of(menu)).enchantLevels);
+    }
+
     @Test
     void leavesTrapdoorsAndFluidsAskFirst() throws Exception {
         BlockPos high = new BlockPos(1, 70, 3), low = new BlockPos(1, 50, 3);
@@ -370,7 +416,8 @@ class CoremodSitesEditsTest {
         assertNull(CoremodSitesEdits.Client.guiFactory(mod));
         with(CoremodSitesEdits.Client.GUI_FACTORY, "factory", "(Lcpw/mods/fml/common/ModContainer;)Lcpw/mods/fml/client/IModGuiFactory;", "",
                 () -> assertSame(FACTORY, CoremodSitesEdits.Client.guiFactory(mod)));
-        assertEquals(List.of("factory"), TOLD);
+        with(CoremodSitesEdits.Client.MOD_LIST, "buttons", "(Lcpw/mods/fml/client/GuiModList;)V", "", () -> CoremodSitesEdits.Client.modList(null));
+        assertEquals(List.of("factory", "list of mods"), TOLD);
     }
 
     /** What a mod puts into {@code World.saveHandler} is what the world answers from then on. */
