@@ -3323,3 +3323,5 @@ net/minecraft/advancements/critereon/LightningBoltPredicate	$get$entityStruck	()
 net/minecraft/world/level/storage/loot/functions/SequenceFunction	$get$functions	()[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;	LootGaps1201	functions	-
 # super.codec() of a SimpleParticleType subclass: the game's own unit codec, not the override again
 net/minecraft/core/particles/SimpleParticleType	codec	()Lcom/mojang/serialization/Codec;@special	LootGaps1201	simpleParticleCodec	-
+# Forge's BaseContainerBlockEntity.createUnSidedHandler: the handler the game's own container answers with, for a mod's super call
+net/minecraft/world/level/block/entity/BaseContainerBlockEntity	createUnSidedHandler	()Lnet/neoforged/neoforge/items/IItemHandler;	legacyconnector/v1_20_1/Caps1201	defaultUnSidedHandler	(Ljava/lang/Object;)Lnet/neoforged/neoforge/items/IItemHandler;
