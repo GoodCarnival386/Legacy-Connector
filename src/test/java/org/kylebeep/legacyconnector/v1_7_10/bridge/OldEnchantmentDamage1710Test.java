@@ -44,6 +44,29 @@ class OldEnchantmentDamage1710Test {
         assertEquals(13, Forward152Calls.superCalcModifierLiving(grudge, 3, zombie));
     }
 
+    /** Read in the EnchantmentHelper of 1.4.7 and 1.5.2: 1 + nextInt(sum); 1.6.4 deals the sum. */
+    @Test
+    void aHitDrawsFromOneToTheSum() {
+        assertEquals(1, Enchantments1710.hit(13, bound -> 0));
+        assertEquals(13, Enchantments1710.hit(13, bound -> bound - 1));
+        assertEquals(0, Enchantments1710.hit(0, bound -> { throw new AssertionError("nothing to draw"); }));
+    }
+
+    /** Two enchantments of old mods draw once together, one of a 1.7.10 mod adds its number whole. */
+    @Test
+    void theWeaponsOldEnchantmentsDrawOnce() throws Exception {
+        int[] bounds = new int[2];
+        var old = (Enchantment) OldMods.of("1.4.7", OldAnswers1710.Blessing.class).getConstructor(int.class).newInstance(216);
+        var other = (Enchantment) OldMods.of("1.5.2", OldAnswers1710.Blessing.class).getConstructor(int.class).newInstance(217);
+        float dealt = Enchantments1710.dealt(java.util.List.of(java.util.Map.entry(old, 3), java.util.Map.entry(new OldAnswers1710.Blessing(218), 3), java.util.Map.entry(other, 1)), zombie, bound -> {
+            bounds[bounds[0] == 0 ? 0 : 1] = bound;
+            return 4;
+        });
+        assertEquals(17, bounds[0], "13 and 4");
+        assertEquals(0, bounds[1], "one draw");
+        assertEquals(5 + 7.5F, dealt);
+    }
+
     @Test
     void anOldModsSubclassKeepsTheOldFactors() throws Exception {
         assertEquals(7.5F, Enchantments1710.damage(new OldAnswers1710.Blessing(214), 3, zombie));
