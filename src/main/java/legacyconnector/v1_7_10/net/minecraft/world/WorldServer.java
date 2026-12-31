@@ -44,7 +44,9 @@ public class WorldServer extends World {
 
     /** Saves the world's chunks and level data (1.7.10 {@code saveAllChunks(flush, progress)}). */
     public void saveAllChunks(boolean flush, legacyconnector.v1_7_10.net.minecraft.util.IProgressUpdate progress) {
-        if (mcc$fullLevel() instanceof ServerLevel s) s.save(null, flush, false);
+        if (!(mcc$fullLevel() instanceof ServerLevel s) || s.noSave) return; // levelSaving is off
+        if (flush) org.kylebeep.legacyconnector.core.UnchangedChunkSaves.beforeFullSave(s);
+        s.save(null, flush, false);
     }
 
     public MinecraftServer func_73046_m() {

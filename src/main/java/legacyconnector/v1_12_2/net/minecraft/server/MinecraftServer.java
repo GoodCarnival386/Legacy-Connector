@@ -687,7 +687,9 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
 
     public void saveAllWorlds(boolean isSilent) {
         var server = mcc$modern();
-        if (server != null) server.saveAllChunks(isSilent, false, false);
+        if (server == null) return;
+        for (var level : server.getAllLevels()) org.kylebeep.legacyconnector.core.UnchangedChunkSaves.beforeFullSave(level);
+        server.saveAllChunks(isSilent, false, false);
     }
 
     public void setAllowFlight(boolean allow) {

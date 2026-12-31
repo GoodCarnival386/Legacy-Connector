@@ -216,7 +216,9 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
 
     public void saveAllChunks(boolean all, legacyconnector.v1_12_2.net.minecraft.util.IProgressUpdate progress) {
         ServerLevel s = server();
-        if (s != null && mcc$liveLevel() != null) s.save(null, true, false);
+        if (s == null || mcc$liveLevel() == null || s.noSave) return; // disableLevelSaving
+        if (all) org.kylebeep.legacyconnector.core.UnchangedChunkSaves.beforeFullSave(s);
+        s.save(null, true, false);
     }
 
     public void flushToDisk() {
