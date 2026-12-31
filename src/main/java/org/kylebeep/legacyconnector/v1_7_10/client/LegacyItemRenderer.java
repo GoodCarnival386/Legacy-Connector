@@ -50,6 +50,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
     }
     private EntityItem entityItem;
     private Object entityItemLevel;
+    private static final RenderBlocks dropBlocks = new RenderBlocks();
 
     public LegacyItemRenderer() {
         super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
@@ -305,6 +306,85 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
         } catch (RuntimeException | LinkageError e) {
             return false;
         }
+    }
+
+    /**
+     * A dropped item whose renderer draws it, as 1.7.10's RenderItem placed it: at the entity's own position (the middle of its quarter block box),
+     * turning and bobbing only if the renderer asks, sized and counted by the old rules, and handed the dropped entity itself. The game's item
+     * entity renderer always turns and bobs, and its ground transform sized a 3D one by the item model. False: not such an item, the game draws it.
+     */
+    public static boolean drawDropped(EntityItem entity, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
+        return drawAsEntity(entity, 0.125, partialTicks, pose, buffers, light); // EntityItem.yOffset
+    }
+
+    private static EntityItem framed;
+    private static Object framedLevel;
+
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            framed = null; // both hold the world that was left
+            framedLevel = null;
+        });
+    }
+
+    /**
+     * An item in a frame whose renderer draws it: RenderItemFrame of 1.7.10 drew it as a dropped item 0.18 below the middle of the frame, with
+     * {@code RenderItem.renderInFrame} set, by which a renderer tells a frame from the ground (a map shows its picture only there, an emblem no longer turns
+     * to the viewer). {@code pose} is that of the game's call: the frame's middle at half size. False: no such item, the game draws it.
+     */
+    public static boolean drawFramed(net.minecraft.world.item.ItemStack stack, net.minecraft.world.level.Level level, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (level == null || !MinecraftForgeClient.mcc$anyRenderer()) return false;
+        if (framed == null || framedLevel != level) {
+            framed = new EntityItem(World.mcc$wrap(level));
+            framedLevel = level;
+        }
+        framed.setEntityItemStack(ItemStack.mcc$wrap(stack));
+        EntityItem.mcc$set$hoverStart(framed, 0.0F);
+        return drawFramed(framed, pose, buffers, light);
+    }
+
+    static boolean drawFramed(EntityItem entity, PoseStack pose, MultiBufferSource buffers, int light) {
+        boolean before = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderItem.renderInFrame;
+        legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderItem.renderInFrame = true;
+        pose.pushPose();
+        try {
+            // the game's frame looks into the wall and its models' own transform turns them round again; 1.7.10's looked out of it
+            pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+            pose.scale(2.0F, 2.0F, 2.0F);
+            return drawAsEntity(entity, -0.18F, 0.0F, pose, buffers, light);
+        } finally {
+            pose.popPose();
+            legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderItem.renderInFrame = before;
+        }
+    }
+
+    private static boolean drawAsEntity(EntityItem entity, double up, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
+        ItemStack view = entity.getEntityItem();
+        if (view == null || view.getItem() == null || MinecraftForgeClient.getItemRenderer(view, ItemRenderType.ENTITY) == null) return false;
+        DeepSprites.draw(view.mcc$modern().getItem() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.TwinOreItem1710, () -> {
+            boolean itemLock = RenderContext.holdItemLock();
+            pose.pushPose();
+            pose.translate(0, up, 0);
+            int outer = RenderContext.saveCull();
+            RenderContext.beginItem(pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+            try {
+                RenderContext.setCull(true);
+                RenderContext.setSheet(ownSheet(view));
+                var textures = Minecraft.getInstance() == null ? null : legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getTextureManager();
+                DroppedItemLook.draw(legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderItem.getInstance(), entity, 0, 0, 0,
+                        partialTicks, textures, dropBlocks);
+            } catch (RuntimeException | LinkageError e) {
+                logOnce(view.getItem().getClass().getName() + "#dropped", e);
+            } finally {
+                RenderContext.setSheet(null);
+                RenderContext.restoreCull(outer);
+                RenderContext.endItem();
+                pose.popPose();
+                RenderContext.releaseItemLock(itemLock);
+            }
+            return null;
+        });
+        return true;
     }
 
     /**
@@ -608,7 +688,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
      * The mod sprite sheet a pre-1.6 stack names (its item's texture file, or its block's for a block item): Forge bound it before the item renderer ran,
      * and 1.4.7 face renderers take tile indices of it. Null for 1.6.4/1.7.10 items and the vanilla sheets (no sheet is bound then, and a stale one must not stay).
      */
-    private static String ownSheet(ItemStack view) {
+    static String ownSheet(ItemStack view) {
         var item = view.getItem();
         String sheet = item.getTextureFile();
         if (isModSheet(sheet)) return sheet;
