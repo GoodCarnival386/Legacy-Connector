@@ -56,6 +56,13 @@ public final class PackPaths1201 {
         return plural == null ? path : plural + rest;
     }
 
+    /** The data folder ({@code loot_table}) under its 1.20.1 name; any other name as it is. */
+    static String oldFolder(String folder) {
+        int s = folder.indexOf('/');
+        String old = DIRS.get(s < 0 ? folder : folder.substring(0, s));
+        return old == null ? folder : s < 0 ? old : old + folder.substring(s);
+    }
+
     /** A 1.20.1 data path in the 1.21.1 spelling. */
     static String toModern(String path) {
         int s = path.indexOf('/');

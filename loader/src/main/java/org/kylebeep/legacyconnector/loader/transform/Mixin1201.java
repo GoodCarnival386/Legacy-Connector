@@ -1092,6 +1092,8 @@ final class Mixin1201 {
         if (targets.size() == 1) {
             int views = RecipeJsonHooks1201.apply(node, targets.get(0));
             if (views > 0) st.repair.notes.add("Mixin " + node.name + ": " + views + " recipe JSON hook(s) see the recipes in the legacy shape");
+            int scans = ScanHooks1201.apply(node, targets.get(0));
+            if (scans > 0) st.repair.notes.add("Mixin " + node.name + ": " + scans + " hook(s) on the reading of data folders know them by their former names");
         }
         if (targets.size() == 1) {
             boolean stoodIn = false;
