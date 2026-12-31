@@ -44,8 +44,10 @@ public class ItemInWorldManager {
         m.mcc$thisPlayer = player;
     }
 
+    /** What was set, without the modifiers of other mods: Forge 1.7.10 kept a plain field, and a mod that adds to it takes the same away again. */
     public double getBlockReachDistance() {
-        return mcc$player != null ? org.kylebeep.legacyconnector.core.host.BlockReach.of(mcc$player) : 5.0D;
+        var reach = mcc$player == null ? null : mcc$player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE);
+        return reach != null ? org.kylebeep.legacyconnector.core.host.BlockReach.base(reach) : 5.0D;
     }
 
     /** The player's block reach: the host's block-interaction-range attribute, which also bounds what the server accepts. */
