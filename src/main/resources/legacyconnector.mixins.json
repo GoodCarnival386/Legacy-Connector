@@ -715,7 +715,7 @@
     "ClipContextRayPassedMixin", "ServerSneakBypass1122Mixin"
   ],
   "client": [
-    "ClientLevelTellsMixin",
+    "ClientLevelTellsMixin", "ClientSentSoundsMixin",
     "ClientItemMinedMixin", "BlockFaceAsked1122Mixin",
     "LegacySlotHover1122Mixin",
     "ClientPassengerTickMixin", "NativeImageOtherFormatsMixin", "ResourcePackPictureMixin",
