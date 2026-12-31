@@ -317,7 +317,7 @@ public final class CommandBridge1122 {
     }
 
     /** The console, a command block or another source without an entity. */
-    private record SourceSender(CommandSourceStack source) implements ICommandSender {
+    private record SourceSender(CommandSourceStack source) implements ICommandSender, org.kylebeep.legacyconnector.core.commands.GamesSender {
         @Override
         public String getName() {
             return source.getTextName();

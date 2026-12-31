@@ -67,9 +67,27 @@ class OldAnswers1710Test {
         for (String key : new String[] {"setblock.noChange", "setblock.outOfWorld", "fill.tooManyBlocks", "fill.outOfWorld", "clone.tooManyBlocks", "clone.noOverlap", "clone.outOfWorld",
                 "summon.outOfWorld", "clear.success", "clear.testing", "clear.failure", "tp.success", "tp.success.coordinates", "weather.clear", "weather.rain", "weather.thunder",
                 "gamerule.success", "effect.success", "effect.success.removed", "effect.success.removed.all", "effect.failure.notActive.all", "xp.success", "xp.success.levels",
-                "xp.success.negative.levels", "spawnpoint.success", "playsound.success", "kill.success", "kill.successful", "time.added", "enchant.success", "give.success",
+                "xp.success.negative.levels", "spawnpoint.success", "playsound.success", "kill.success", "kill.successful", "time.added", "enchant.success", "give.success", "enchant.cantEnchant", "enchant.cantCombine",
+                "effect.failure.notActive", "downfall.success", "generic.num.tooBig",
                 "setblock.usage", "fill.usage", "clone.usage", "give.usage", "clear.usage", "kill.usage", "tp.usage", "teleport.usage", "time.usage", "weather.usage", "gamemode.usage",
                 "gamerule.usage", "difficulty.usage", "enchant.usage", "effect.usage", "summon.usage", "xp.usage", "spawnpoint.usage", "setworldspawn.usage", "playsound.usage"})
             assertNotNull(VanillaLangKeys.text("commands." + key, k -> true, k -> k), key);
+    }
+
+    /** A command block shows what it is told: today's words, not old keys. */
+    @Test
+    void theGamesOwnSendersReadTodaysWords() {
+        org.junit.jupiter.api.Assertions.assertTrue(OldAnswers1710.read(CommandBridge1710.sender(new net.minecraft.commands.CommandSourceStack(net.minecraft.commands.CommandSource.NULL, net.minecraft.world.phys.Vec3.ZERO,
+                net.minecraft.world.phys.Vec2.ZERO, null, 2, "@", Component.literal("@"), null, null))));
+    }
+
+    @Test
+    void anItemThatTakesNoEnchantment() {
+        var not = words(new OldAnswers1710("enchant A 16 1").old(failure(Component.translatable("commands.enchant.failed.incompatible", "Boots"))));
+        assertEquals("commands.enchant.cantEnchant", not.getKey());
+        assertEquals(0, not.getFormatArgs().length);
+        var high = words(new OldAnswers1710("enchant A 16 9").old(failure(Component.translatable("commands.enchant.failed.level", 9, 5))));
+        assertEquals("commands.generic.num.tooBig", high.getKey());
+        assertArrayEquals(new Object[] {9, 5}, high.getFormatArgs());
     }
 }

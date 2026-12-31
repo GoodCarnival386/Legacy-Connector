@@ -79,6 +79,12 @@ final class OldAnswers1122 extends OldAnswers<ITextComponent> {
         return potion == null ? -1 : Potion.getIdFromPotion(potion);
     }
 
+    /** What {@code /xp} counts: the levels (of a line in levels) or the points the player has before; null for another line. */
+    Integer experience() {
+        if (!words[0].equals("xp") || words.length < 2 || !(target() instanceof net.minecraft.world.entity.player.Player player)) return null;
+        return words[1].endsWith("l") || words[1].endsWith("L") ? player.experienceLevel : player.totalExperience;
+    }
+
     /** A message of the command handler itself. */
     static ITextComponent failure(String key) {
         var text = new TextComponentTranslation(key);

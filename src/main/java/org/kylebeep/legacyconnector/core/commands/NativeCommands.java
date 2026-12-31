@@ -77,6 +77,11 @@ public final class NativeCommands {
         return done[0];
     }
 
+    /** {@code /toggledownfall} is gone: the game's {@code /weather} with the other weather. Any other line as it is. */
+    public static String downfall(String line, boolean raining) {
+        return !line.matches("(minecraft:)?toggledownfall( .*)?") ? line : raining ? "weather clear" : "weather rain";
+    }
+
     /** Whether the game takes the command (without its slash) as it is, from the first word to the last. */
     public static <S> boolean understands(com.mojang.brigadier.CommandDispatcher<S> dispatcher, S source, String command) {
         var parsed = dispatcher.parse(command, source);

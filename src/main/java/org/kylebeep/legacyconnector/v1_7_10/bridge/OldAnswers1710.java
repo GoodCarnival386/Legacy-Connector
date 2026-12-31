@@ -61,6 +61,12 @@ final class OldAnswers1710 extends OldAnswers<IChatComponent> {
         return argument.getContents() instanceof PlainTextContents ? argument.getString() : IChatComponent.mcc$fromModern(argument);
     }
 
+    /** The level of one that has a single level was named too. */
+    @Override
+    protected String enchantment(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment, int level) {
+        return enchantment.value().description().getString() + " " + Component.translatable("enchantment.level." + level).getString();
+    }
+
     @Override
     protected int effect(String word) {
         return word.matches("\\d{1,3}") ? Integer.parseInt(word) : -1;

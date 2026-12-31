@@ -92,4 +92,22 @@ class OldAnswers1122Test {
         assertEquals(CommandResultStats.Type.QUERY_RESULT, OldAnswers1122.counted("time query day"));
         assertNull(OldAnswers1122.counted("time set 0"));
     }
+
+    /** The console, a remote console and a command block show what they are told: today's words, not old keys. */
+    @Test
+    void theGamesOwnSendersReadTodaysWords() throws Exception {
+        org.junit.jupiter.api.Assertions.assertTrue(OldAnswers1122.read(CommandBridge1122.sender(new net.minecraft.commands.CommandSourceStack(net.minecraft.commands.CommandSource.NULL,
+                net.minecraft.world.phys.Vec3.ZERO, net.minecraft.world.phys.Vec2.ZERO, null, 4, "Server", Component.literal("Server"), null, null))));
+        org.junit.jupiter.api.Assertions.assertFalse(OldAnswers1122.read(new Object()));
+    }
+
+    @Test
+    void anItemThatTakesNoEnchantment() {
+        var not = words(new OldAnswers1122("enchant A 16 1").old(failure(Component.translatable("commands.enchant.failed.incompatible", "Boots"))));
+        assertEquals("commands.enchant.cantEnchant", not.getKey());
+        assertEquals(0, not.getFormatArgs().length);
+        var high = words(new OldAnswers1122("enchant A 16 9").old(failure(Component.translatable("commands.enchant.failed.level", 9, 5))));
+        assertEquals("commands.generic.num.tooBig", high.getKey());
+        assertArrayEquals(new Object[] {9, 5}, high.getFormatArgs());
+    }
 }
