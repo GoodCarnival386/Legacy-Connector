@@ -66,6 +66,9 @@ shown. The way back through the End's portal and the dimensions of modern mods a
 This differs from the original on purpose: up to 1.12.2 a bed in another dimension did not count, so a player with a bed at home who died in a dimension
 that allows respawning came back there.
 
+A mod that makes the player anew itself (`respawnPlayer`, `recreatePlayerEntity`) names the dimension: there only the point the player has in that
+dimension counts, not a bed elsewhere.
+
 The old game kept one spawn point per dimension, and mods still read and set them so (`getBedLocation(dimension)`, `setSpawnChunk`; `core/SpawnPoints`).
 The bed slept in last is the game's one point. A point a mod sets for its own dimension without a bed (a portal's arrival place) is kept for that
 dimension alone and does not take the bed at home away.
