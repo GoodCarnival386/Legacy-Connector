@@ -52,7 +52,7 @@ class TargetTeam1122Test {
             }
 
             @Override
-            protected double getTargetDistance() {
+            public double getTargetDistance() {
                 return 16.0D;
             }
         };
