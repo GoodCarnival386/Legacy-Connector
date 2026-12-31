@@ -69,7 +69,8 @@ class ModPlayerAsked1122Test {
         var mode = Allocated.of(net.minecraft.server.level.ServerPlayerGameMode.class);
         Allocated.set(mode, net.minecraft.server.level.ServerPlayerGameMode.class, "gameModeForPlayer", net.minecraft.world.level.GameType.SURVIVAL);
         Allocated.set(modern, net.minecraft.server.level.ServerPlayer.class, "gameMode", mode);
-        // an open chest looks again a moment later
+        // an open chest tells of its lid and looks again a moment later
+        Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "blockEvents", new it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet<>());
         Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "blockTicks", new net.minecraft.world.ticks.LevelTicks<net.minecraft.world.level.block.Block>(
                 chunk -> true, () -> net.minecraft.util.profiling.InactiveProfiler.INSTANCE));
         players().put(level, new HashMap<>(Map.of(profile, modern)));
