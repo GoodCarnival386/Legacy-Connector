@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.List;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites;
@@ -28,6 +29,12 @@ class CoremodConstantPlaces1122Test {
         CoremodSites.Site s = (CoremodSites.Site) (first ? CoremodSites1122.class : CoremodSitesMore1122.class).getField(site).get(null);
         assertTrue(Arrays.stream(CoremodSiteView.keys(s)).anyMatch(k -> k.endsWith(key)), () -> Arrays.toString(CoremodSiteView.keys(s)));
         assertEquals(List.of("Entity", number), Arrays.stream(CoremodSiteView.offered(s)).map(Class::getSimpleName).toList());
+    }
+
+    @Test
+    void theSpawnerTestIsAPlace() {
+        assertTrue(Arrays.asList(CoremodSiteView.keys(CoremodSitesMore1122.SPAWNER_ACTIVE))
+                .contains("net/minecraft/tileentity/MobSpawnerBaseLogic.func_98279_f()Z#tail"));
     }
 
     /** What a place was made with. */

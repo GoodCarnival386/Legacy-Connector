@@ -461,7 +461,7 @@
     "LightningFireHookMixin",
     "PistonPushHookMixin",
     "BucketPlaceHookMixin",
-    "BaseSpawnerSpawnedHookMixin",
+    "BaseSpawnerSpawnedHookMixin", "BaseSpawnerActiveHook1122Mixin",
     "NaturalSpawnerHeightHookMixin", "NaturalSpawnerPackSizeMixin", "MobCategoryCapMixin",
     "MonsterLightHookMixin",
     "SpiderLightHookMixin",

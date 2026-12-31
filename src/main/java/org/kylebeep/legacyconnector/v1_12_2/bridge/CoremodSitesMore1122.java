@@ -38,6 +38,8 @@ public final class CoremodSitesMore1122 {
     private static final Class<?> BIOME = legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.class;
 
     private static final String MC = "net/minecraft/";
+    private static final Class<?> SPAWNER = legacyconnector.v1_12_2.net.minecraft.tileentity.MobSpawnerBaseLogic.class;
+    private static final String SPAWNER_ACTIVE_KEY = MC + "tileentity/MobSpawnerBaseLogic.func_98279_f()Z#";
 
     // ---- gravity constants: a hook answers the number in place of the constant; the modern gravity is scaled by answer / constant
 
@@ -99,6 +101,63 @@ public final class CoremodSitesMore1122 {
         if (!ITEM_GRAVITY_APPLIED.listed() || !ITEM_GRAVITY_APPLIED.active()) return false;
         Object legacy = EntityBridge1122.wrap(item);
         return legacy != null && ITEM_GRAVITY_APPLIED.stands(legacy);
+    }
+
+    // ---- mob spawners
+
+    /**
+     * MobSpawnerBaseLogic.isActivated, the player test of every spawner (block and minecart): the hooks answer whether it works. 1.21: BaseSpawner.isNearPlayer.
+     * Values: the game's answer, the spawner.
+     */
+    public static final Site SPAWNER_ACTIVE = CoremodSites.site("mob spawner near a player", new Class<?>[] {boolean.class, SPAWNER},
+            CoremodSites.withSwapped(SPAWNER_ACTIVE_KEY + "head-cancel", SPAWNER_ACTIVE_KEY + "head", SPAWNER_ACTIVE_KEY + "tail")).returns(boolean.class);
+
+    /**
+     * {@link #SPAWNER_ACTIVE}: the hooks' answer, or the game's. {@code cartView}: where the spawner keeps the view of a minecart's spawner (one element);
+     * a block's spawner is that of its tile entity.
+     */
+    public static boolean spawnerActive(net.minecraft.world.level.BaseSpawner spawner, Object[] cartView, net.minecraft.world.level.Level level, BlockPos pos, boolean near) {
+        if (!SPAWNER_ACTIVE.active()) return near;
+        try {
+            var world = WorldBridge1122.wrap(level);
+            var legacyPos = legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos);
+            legacyconnector.v1_12_2.net.minecraft.tileentity.MobSpawnerBaseLogic logic = null;
+            var owner = spawner.getOwner();
+            if (owner == null || owner.right().isEmpty()) {
+                if (world.getTileEntity(legacyPos) instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityMobSpawner tile) logic = tile.getSpawnerBaseLogic();
+            } else {
+                if (cartView[0] == null) cartView[0] = new CartSpawner(spawner, owner.right().get());
+                logic = (CartSpawner) cartView[0];
+            }
+            return logic != null && SPAWNER_ACTIVE.modify(0, near, logic) instanceof Boolean b ? b : near;
+        } catch (RuntimeException | LinkageError e) {
+            return near;
+        }
+    }
+
+    /** The view of a minecart's spawner: at the cart, in its world. */
+    private static final class CartSpawner extends legacyconnector.v1_12_2.net.minecraft.tileentity.MobSpawnerBaseLogic {
+        private final Entity cart;
+
+        CartSpawner(net.minecraft.world.level.BaseSpawner modern, Entity cart) {
+            super(modern);
+            this.cart = cart;
+        }
+
+        @Override
+        public void broadcastEvent(int id) {
+            cart.level().broadcastEntityEvent(cart, (byte) id);
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.world.World getSpawnerWorld() {
+            return WorldBridge1122.wrap(cart.level());
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos getSpawnerPosition() {
+            return legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(cart.blockPosition());
+        }
     }
 
     // ---- blocks
