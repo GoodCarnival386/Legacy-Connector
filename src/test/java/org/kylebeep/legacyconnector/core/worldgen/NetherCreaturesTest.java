@@ -86,6 +86,18 @@ class NetherCreaturesTest {
         }
     }
 
+    /** As in the game: land is made off the server thread, where a view of a region that is done stands for the level. */
+    private static void onAWorker(Runnable what) throws Exception {
+        var failed = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+        var worker = new Thread(what, "land");
+        worker.setDaemon(true);
+        worker.setUncaughtExceptionHandler((t, e) -> failed.set(e));
+        worker.start();
+        worker.join(60_000);
+        assertTrue(!worker.isAlive(), "it does not end");
+        if (failed.get() != null) throw new AssertionError(failed.get());
+    }
+
     /** Counts what is drawn from it. */
     private static final class Counted extends Random {
         int drawn;
@@ -111,13 +123,16 @@ class NetherCreaturesTest {
                 var region = region(generators.get(i));
                 region.biome = nether;
                 var random = new Counted();
-                if (i == 0) {
-                    legacyconnector.v1_7_10.net.minecraft.world.SpawnerAnimals.performWorldGenSpawning(
-                            legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(region), null, 8, 8, 16, 16, random);
-                } else {
-                    legacyconnector.v1_12_2.net.minecraft.world.WorldEntitySpawner.performWorldGenSpawning(
-                            org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(region), null, 0, 0, 16, 16, random);
-                }
+                boolean older = i == 0;
+                onAWorker(() -> {
+                    if (older) {
+                        legacyconnector.v1_7_10.net.minecraft.world.SpawnerAnimals.performWorldGenSpawning(
+                                legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(region), null, 8, 8, 16, 16, random);
+                    } else {
+                        legacyconnector.v1_12_2.net.minecraft.world.WorldEntitySpawner.performWorldGenSpawning(
+                                org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(region), null, 0, 0, 16, 16, random);
+                    }
+                });
                 String what = (i == 0 ? "1.7.10" : "1.12.2") + (on ? " on" : " off");
                 if (on) assertEquals(0, random.drawn, what);
                 else assertTrue(random.drawn > 0, what);
