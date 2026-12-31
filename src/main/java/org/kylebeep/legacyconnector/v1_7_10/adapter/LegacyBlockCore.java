@@ -607,6 +607,8 @@ public final class LegacyBlockCore {
             p.noCollission();
             if (waterPlant) p.forceSolidOn();
         }
+        // the material alone said so: a carpet or a circuit with a collision box of the mod's own still gives way to water and is no ground
+        else if (!material.blocksMovement() && !waterPlant) p.forceSolidOff();
         // 1.7.10 flowing liquids displaced only blocks whose material does not block movement (BlockDynamicLiquid.isBlockSolid); the modern
         // fluid spreads into every block whose collision shape is smaller than ~73% of a cube (blocksMotion), which washed away
         // Traincraft's thin rails (material iron) and the trains' tracks. Blocks that block movement are solid for fluids.
