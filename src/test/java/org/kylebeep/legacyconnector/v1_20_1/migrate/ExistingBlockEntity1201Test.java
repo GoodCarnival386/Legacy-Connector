@@ -66,7 +66,7 @@ class ExistingBlockEntity1201Test {
         LevelChunk chunk;
 
         private LitChunks() {
-            super(null, null, null, null, null, 0, 0, false, null, null, null);
+            super(null, null, null, null, null, null, 0, 0, false, null, null, null);
         }
 
         @Override
