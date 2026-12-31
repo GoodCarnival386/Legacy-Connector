@@ -8,6 +8,11 @@ import org.junit.jupiter.api.Test;
 
 /** 1.12.2's ItemStack.isItemStackDamageable says no for an empty stack before it asks the item: a used up stack keeps its damage value. */
 class ItemStackEmptyDamageTest {
+    @org.junit.jupiter.api.BeforeAll
+    static void game() {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+    }
+
     @Test
     void anEmptyStackIsNotDamaged() {
         Item item = new Item();
