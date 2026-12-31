@@ -437,6 +437,13 @@ net/minecraft/client/color/item/ItemColors	$get$itemColors	()Ljava/util/Map;	Cli
 # Screen.width/height of a tooltip hook that moved to GuiGraphics: the window's scaled size, which the game gave the screen up to 1.19.2 (shadows only)
 net/minecraft/client/gui/GuiGraphics	$get$width	()I	ClientCompat	guiWidth	-
 net/minecraft/client/gui/GuiGraphics	$get$height	()I	ClientCompat	guiHeight	-
+net/minecraft/client/color/item/ItemColors	getColor	(Lnet/minecraft/world/item/ItemStack;I)I	ClientItemTints1201	getColor	-
+net/minecraft/client/color/block/BlockColors	getColor	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;I)I	ClientVanillaTints1201	blockColor	-
+net/minecraft/client/color/block/BlockColors	getColor	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I	ClientVanillaTints1201	blockColor	-
+net/minecraft/world/level/FoliageColor	getEvergreenColor	()I	ClientVanillaTints1201	evergreen	-
+net/minecraft/world/level/FoliageColor	getBirchColor	()I	ClientVanillaTints1201	birch	-
+net/minecraft/world/level/FoliageColor	getDefaultColor	()I	ClientVanillaTints1201	foliage	-
+net/minecraft/world/level/FoliageColor	getMangroveColor	()I	ClientVanillaTints1201	mangrove	-
 net/minecraft/client/color/item/ItemColors	register	(Lnet/minecraft/client/color/item/ItemColor;[Lnet/minecraft/world/level/ItemLike;)V	ClientCompat	registerItemColor
 net/neoforged/neoforge/client/event/RegisterColorHandlersEvent$Item	register	(Lnet/minecraft/client/color/item/ItemColor;[Lnet/minecraft/world/level/ItemLike;)V	ClientCompat	registerItemColor
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasAquaAffinity	(Lnet/minecraft/world/entity/LivingEntity;)Z	MiddleCompat	hasAquaAffinity
