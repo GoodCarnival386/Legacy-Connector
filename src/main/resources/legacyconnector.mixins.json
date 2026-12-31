@@ -56,6 +56,8 @@
     "LegacyEnchantedBookFillMixin",
     "AdvancementHook1122Mixin",
     "OpenContainerEvent1122Mixin",
+    "ServerLevelNeighbourRefused1122Mixin",
+    "FlowingFluidGap1122Mixin",
     "ItemStackSameComponentsHook1122Mixin",
     "AdvancementVisibilityHook1122Mixin",
     "CriterionListenerHook1122Mixin",

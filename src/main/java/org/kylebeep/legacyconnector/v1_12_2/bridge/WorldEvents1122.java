@@ -30,6 +30,11 @@ public final class WorldEvents1122 {
         return legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
     }
 
+    /** Whether a 1.12.2 mod decides which fluids become sources. */
+    public static boolean asksForSources() {
+        return listens(BlockEvent.CreateFluidSourceEvent.class);
+    }
+
     private static boolean listens(Class<? extends Event> type) {
         return bus().mcc$hasListeners(type);
     }
@@ -214,8 +219,10 @@ public final class WorldEvents1122 {
             if (!listens(BlockEvent.NeighborNotifyEvent.class) || !(e.getLevel() instanceof Level l)) return;
             var sides = java.util.EnumSet.noneOf(legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.class);
             for (var d : e.getNotifiedSides()) sides.add(legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.mcc$of(d));
-            var legacy = new BlockEvent.NeighborNotifyEvent(world(l), pos(e.getPos()), state(e.getState()), sides, e.getForceRedstoneUpdate());
-            if (post(legacy)) e.setCanceled(true);
+            var legacy = new BlockEvent.NeighborNotifyEvent(world(l), pos(e.getPos()), state(e.getState()), sides, NeighbourNotices1122.observers(e));
+            boolean cancelled = post(legacy);
+            NeighbourNotices1122.heard(e, cancelled);
+            if (cancelled) e.setCanceled(true);
         });
         b.addListener((net.neoforged.neoforge.event.level.BlockEvent.FarmlandTrampleEvent e) -> {
             if (!listens(BlockEvent.FarmlandTrampleEvent.class) || !(e.getLevel() instanceof Level l)) return;
@@ -225,9 +232,13 @@ public final class WorldEvents1122 {
         // water (or a fluid with that rule) turning into a source: ALLOW and DENY of a 1.12.2 handler decide it
         b.addListener((net.neoforged.neoforge.event.level.block.CreateFluidSourceEvent e) -> {
             if (!listens(BlockEvent.CreateFluidSourceEvent.class)) return;
-            var legacy = new BlockEvent.CreateFluidSourceEvent(world(e.getLevel()), pos(e.getPos()), state(e.getState()));
-            post(legacy);
-            if (legacy.getResult() != Event.Result.DEFAULT) e.setCanConvert(legacy.getResult() == Event.Result.ALLOW);
+            // 1.12.2 asked once, about the place that would become a source; the modern game asks about each source beside it
+            Boolean answer = org.kylebeep.legacyconnector.core.FluidGaps.answer(e.getLevel(), e.getPos(), e.getState(), (gap, state) -> {
+                var legacy = new BlockEvent.CreateFluidSourceEvent(world(e.getLevel()), pos(gap), state(state));
+                post(legacy);
+                return legacy.getResult() == Event.Result.DEFAULT ? null : legacy.getResult() == Event.Result.ALLOW;
+            });
+            if (answer != null) e.setCanConvert(answer);
         });
         b.addListener((net.neoforged.neoforge.event.level.BlockEvent.PortalSpawnEvent e) -> {
             if (!listens(BlockEvent.PortalSpawnEvent.class) || !(e.getLevel() instanceof Level l)) return;
