@@ -1079,12 +1079,13 @@ public final class FluidBridge1122 {
     }
 
     /**
-     * Whether the game's water or lava flows into the fluid block, the rest being the block's own say ({@code FluidProof}). Lava stays out of the water
-     * material: 1.12.2 made stone, cobblestone or obsidian where the two met, which the game does for water alone.
+     * Whether the game's water or lava flows into the fluid block, the rest being the block's own say ({@code FluidProof}). Lava goes into the water
+     * material: down it makes stone there, and what meets it beside hardens first ({@code LavaOnOldWater}).
      */
     static boolean givesWay(legacyconnector.v1_12_2.net.minecraft.block.material.Material material, Fluid fluid) {
-        return material != legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER && material != legacyconnector.v1_12_2.net.minecraft.block.material.Material.LAVA
-                && (net.minecraft.world.level.material.Fluids.WATER.isSame(fluid) || net.minecraft.world.level.material.Fluids.LAVA.isSame(fluid));
+        if (material == legacyconnector.v1_12_2.net.minecraft.block.material.Material.LAVA) return false;
+        return net.minecraft.world.level.material.Fluids.LAVA.isSame(fluid)
+                || material != legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER && net.minecraft.world.level.material.Fluids.WATER.isSame(fluid);
     }
 
     /** {@link #givesWay(legacyconnector.v1_12_2.net.minecraft.block.material.Material, Fluid)} of a mod's block; it stays when its own code fails. */

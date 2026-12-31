@@ -72,6 +72,14 @@ class AskedByTheGame1710Test {
         assertTrue(org.kylebeep.legacyconnector.core.FluidProof.refuses(iron, water));
     }
 
+    /** func_149805_n and updateTick asked the material of the block beside and below. */
+    @Test
+    void lavaOnTheWaterMaterial() throws Exception {
+        org.kylebeep.legacyconnector.core.LavaOnOldWaterCheck.of(
+                LegacyBlockAdapter.create(new Asked1710.Of(legacyconnector.v1_7_10.net.minecraft.block.material.Material.water)).block().defaultBlockState(),
+                LegacyBlockAdapter.create(new Asked1710.Of(legacyconnector.v1_7_10.net.minecraft.block.material.Material.plants)).block().defaultBlockState());
+    }
+
     /** A mod whose material fails: the liquid's tick goes on. */
     @Test
     void aMaterialThatFailsDoesNotStopTheLiquid() {

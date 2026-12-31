@@ -221,10 +221,18 @@ class AskedEachTime1122Test {
         for (var liquid : List.of(net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.FLOWING_WATER,
                 net.minecraft.world.level.material.Fluids.LAVA, net.minecraft.world.level.material.Fluids.FLOWING_LAVA)) {
             assertTrue(FluidBridge1122.givesWay(own, liquid));
-            assertFalse(FluidBridge1122.givesWay(legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER, liquid));
+            assertEquals(net.minecraft.world.level.material.Fluids.LAVA.isSame(liquid),
+                    FluidBridge1122.givesWay(legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER, liquid));
             assertFalse(FluidBridge1122.givesWay(legacyconnector.v1_12_2.net.minecraft.block.material.Material.LAVA, liquid));
         }
         assertFalse(FluidBridge1122.givesWay(own, net.minecraft.world.level.material.Fluids.EMPTY));
+    }
+
+    /** checkForMixing and updateTick asked the material of the block beside and below. */
+    @Test
+    void lavaOnTheWaterMaterial() throws Exception {
+        org.kylebeep.legacyconnector.core.LavaOnOldWaterCheck.of(host(new Asked1122.Thin(legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER)),
+                host(new Asked1122.Thin(legacyconnector.v1_12_2.net.minecraft.block.material.Material.PLANTS)));
     }
 
     /** A mod whose material fails: the liquid's tick goes on, into a plain block and not into a fluid. */

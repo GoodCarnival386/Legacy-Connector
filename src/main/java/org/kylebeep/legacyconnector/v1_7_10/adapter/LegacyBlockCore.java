@@ -2682,6 +2682,16 @@ public final class LegacyBlockCore {
         }
     }
 
+    /** What BlockLiquid.func_149805_n and BlockDynamicLiquid.updateTick ask of the block beside or below lava. */
+    boolean mcc$waterMaterial() {
+        try {
+            return legacy.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.water;
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getMaterial", legacy, e, null);
+            return false;
+        }
+    }
+
     /** Whether a ray trace goes through the block, by its own canCollideCheck. */
     boolean mcc$passedByRays(BlockState state, boolean liquids) {
         if (!bound.rayRule) return false;

@@ -38,6 +38,12 @@ public interface LegacyBlockAdapter extends LegacyBlockHostBase, net.minecraft.w
         return core != null && core.mcc$fluidProof(fluid);
     }
 
+    @Override
+    default boolean mcc$waterMaterial(BlockState state) {
+        LegacyBlockCore core = mcc$core();
+        return core != null && core.mcc$waterMaterial();
+    }
+
     /** The host of a legacy block: a rail for a mod's track, an entity block when the legacy block has tile entities. */
     static LegacyBlockAdapter create(Block legacy) {
         return LegacyBlockCore.create(legacy);
