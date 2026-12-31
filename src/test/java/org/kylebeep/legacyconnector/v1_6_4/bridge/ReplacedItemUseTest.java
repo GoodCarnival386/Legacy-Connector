@@ -43,6 +43,7 @@ class ReplacedItemUseTest {
         ItemStack held;
         java.util.function.Function<ItemStack, ItemStack> does = s -> s;
         int duration;
+        boolean inHand = true;
 
         Mods() {
             super(new Item.Properties());
@@ -58,7 +59,7 @@ class ReplacedItemUseTest {
         @Override
         public InteractionResult useOn(UseOnContext at) {
             held = at.getItemInHand();
-            assertSame(held, at.getPlayer().getItemInHand(at.getHand()));
+            if (inHand) assertSame(held, at.getPlayer().getItemInHand(at.getHand()));
             does.apply(held);
             return InteractionResult.SUCCESS;
         }
@@ -144,6 +145,42 @@ class ReplacedItemUseTest {
         };
         ReplacedItemUse.use(mods, hold(new ItemStack(Items.BOW)), level, player, HAND);
         assertSame(other, player.getItemInHand(HAND));
+    }
+
+    /** Another mod uses a stack from its own slot, or through a stand-in player: the hand keeps what it holds. */
+    @Test
+    void aStackThatIsNotInTheHandLeavesTheHandAlone() {
+        ItemStack diamonds = hold(new ItemStack(Items.DIAMOND, 5)), carts = new ItemStack(Items.MINECART, 3);
+        mods.inHand = false;
+        mods.does = s -> {
+            s.shrink(1);
+            s.set(DataComponents.DAMAGE, 7);
+            return s;
+        };
+        var hit = new BlockHitResult(Vec3.ZERO, Direction.UP, BlockPos.ZERO, false);
+        ReplacedItemUse.useOn(mods, carts, new UseOnContext(level, player, HAND, carts, hit));
+        assertTrue(mods.held.is(mods));
+        assertSame(diamonds, player.getItemInHand(HAND));
+        assertEquals(5, diamonds.getCount());
+        assertEquals(2, carts.getCount());
+        assertEquals(7, carts.get(DataComponents.DAMAGE));
+        assertTrue(carts.is(Items.MINECART));
+        mods.does = s -> s;
+        ReplacedItemUse.use(mods, carts, level, player, HAND);
+        assertSame(diamonds, player.getItemInHand(HAND));
+        assertEquals(5, diamonds.getCount());
+    }
+
+    /** The last one is used up and the mod hands out a new one of its own. */
+    @Test
+    void aNewStackForTheLastOneIsTheGamesItem() {
+        ItemStack bucket = hold(new ItemStack(Items.WATER_BUCKET));
+        mods.does = s -> {
+            s.shrink(1);
+            return new ItemStack(mods);
+        };
+        ItemStack left = ReplacedItemUse.use(mods, bucket, level, player, HAND).getObject();
+        assertEquals("1 minecraft:water_bucket", left.toString());
     }
 
     @Test

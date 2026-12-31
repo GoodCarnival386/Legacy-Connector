@@ -1338,7 +1338,7 @@ for a later one (loadComplete, a postInit deferred for native callers, in game) 
 own component map, so the adapters answer stack size and durability from the item's current defaults (`getMaxStackSize`/`getMaxDamage` of
 `IItemExtension`) and `ItemBridge.onAttributeModifiers` (`ItemAttributeModifierEvent`) gives them the current modifiers. One thing stays: whether
 such an old stack wears by damage, which `ItemStack.isDamageableItem` reads from the stack's own map (logged with the swap when it differs). A
-vanilla item replaced on its id stays `VanillaReplacements`' case (its recipes make the replacement, and a right click with the game's own item runs the replacement: `ReplacedItemUse`, for one click the stack in the hand is the mod's) (`ItemSwapRebindTest`, `NumericIdItemSwapTest`, `ReplacedItemUseTest`).
+vanilla item replaced on its id stays `VanillaReplacements`' case (its recipes make the replacement, and a right click with the game's own item runs the replacement: `ReplacedItemUse`, for the click the stack in the hand is the mod's, and a bow once drawn stays it) (`ItemSwapRebindTest`, `NumericIdItemSwapTest`, `ReplacedItemUseTest`).
 
 **Beta 1.7.3.** ModLoader mods replace a block the same two ways through `Block.BLOCKS`. Mods load before the bridge registers anything
 (`BridgeB173.registerAll` runs after `ModsLoaded()`), so the block that holds an id then is the one that becomes the modern block and the replaced

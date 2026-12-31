@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
  * A right click with a vanilla item that a mod of a numeric-id version replaced ({@link VanillaReplacements}). There was one item with that number, so a bucket
  * filled in the world was the mod's bucket and ran the mod's code (Aether 1.2.5 lights its portal from its own water bucket, Railcraft places its own carts).
  * Here the world hands out the game's item. Its stack becomes the mod's for the click and the game's again afterwards: cauldrons, recipes and other mods go on
- * seeing the item they know. A stack the player goes on using (a drawn bow) stays the mod's.
+ * seeing the item they know. A stack the player goes on using (a drawn bow) stays the mod's. A stack that is not the one in the hand is used without touching the hand.
  */
 public final class ReplacedItemUse {
     private ReplacedItemUse() {}
@@ -32,11 +32,12 @@ public final class ReplacedItemUse {
     }
 
     static InteractionResultHolder<ItemStack> use(Item mods, ItemStack stack, Level level, Player player, InteractionHand hand) {
+        Item vanilla = stack.getItem();
         ItemStack own = stack.transmuteCopy(mods);
         var result = held(own, stack, player, hand, () -> own.use(level, player, hand));
         ItemStack left = result.getObject();
         if (player.isUsingItem() && player.getUseItem().is(mods)) return result;
-        return new InteractionResultHolder<>(result.getResult(), left == own ? given(own, stack) : left.is(mods) ? left.transmuteCopy(stack.getItem()) : left);
+        return new InteractionResultHolder<>(result.getResult(), left == own ? given(own, stack, vanilla) : left.is(mods) ? left.transmuteCopy(vanilla) : left);
     }
 
     static InteractionResult useOn(Item mods, ItemStack stack, UseOnContext at) {
@@ -48,20 +49,20 @@ public final class ReplacedItemUse {
 
     private static <T> T held(ItemStack own, ItemStack stack, Player player, InteractionHand hand, Supplier<T> click) {
         Item vanilla = stack.getItem();
-        if (player != null) put(player, hand, own);
+        boolean fromHand = player != null && player.getItemInHand(hand) == stack;
+        if (fromHand) put(player, hand, own);
         try {
             return click.get();
         } finally {
+            if (!fromHand) {
+                stack.applyComponents(own.getComponentsPatch());
+                stack.setCount(own.getCount());
+            }
             // what the mod put into the hand itself stays there; the count goes to the stack the caller holds
-            boolean inHand = player != null && player.getItemInHand(hand) == own;
-            boolean goesOn = player != null && player.isUsingItem() && player.getUseItem().is(own.getItem());
+            boolean inHand = fromHand && player.getItemInHand(hand) == own;
+            boolean goesOn = inHand && player.isUsingItem() && player.getUseItem().is(own.getItem());
             if (inHand && !goesOn) put(player, hand, given(own, stack, vanilla));
-            else if (player == null) given(own, stack, vanilla);
         }
-    }
-
-    private static ItemStack given(ItemStack own, ItemStack stack) {
-        return given(own, stack, stack.getItem());
     }
 
     /** {@code own} as the vanilla item: the stack the click began with, unless the mod changed more than its count. */
