@@ -162,6 +162,14 @@ public class JsonUtils {
         }
     }
 
+    public static <T> T gsonDeserialize(Gson gson, String json, Class<T> adapter) {
+        return gsonDeserialize(gson, json, adapter, false);
+    }
+
+    public static <T> T gsonDeserialize(Gson gson, String json, java.lang.reflect.Type type) {
+        return fromJson(gson, json, type, false);
+    }
+
     public static <T> T fromJson(Gson gson, java.io.Reader reader, Class<T> adapter) {
         return gsonDeserialize(gson, reader, adapter, false);
     }

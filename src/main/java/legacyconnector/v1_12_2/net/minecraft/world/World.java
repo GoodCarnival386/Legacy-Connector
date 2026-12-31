@@ -40,8 +40,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private Level level;
 
     public final boolean isRemote;
-    /** 1.12's {@code World.advancementManager} (a mod reads it reflectively): the one manager of the server. */
-    protected final legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager advancementManager =
+    /** 1.12's {@code World.advancementManager} (a mod reads it reflectively, or puts its own there): the one manager of the server. */
+    protected legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager advancementManager =
             legacyconnector.v1_12_2.net.minecraft.advancements.AdvancementManager.INSTANCE;
     /** True while the world looks for a player's spawn point (1.12 sets it around its own search; mods read it to skip work). */
     public boolean findingSpawnPoint;
@@ -2170,6 +2170,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (acc() instanceof ServerLevel live && live.getServer().isSameThread() && org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.of(live) == null) {
             var chunk = live.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
             if (chunk != null) {
+                var written = org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkBiomes1122.written(chunk, p.getX(), p.getZ());
+                if (written != null) return written;
                 // a column has one biome, except under a ceiling (ColumnBiome)
                 int top = live.dimensionType().hasCeiling() ? p.getY() : chunk.getHeight(Heightmap.Types.WORLD_SURFACE, p.getX() & 15, p.getZ() & 15) + 1;
                 return org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(mcc$biomeIn(live, chunk, p.atY(top)));
@@ -2231,8 +2233,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             int qx = p.getX() >> 2, qy = p.getY() >> 2, qz = p.getZ() >> 2;
             var chunk = acc() instanceof ServerLevel sl ? sl.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) : null;
             if (chunk == null && acc() instanceof ServerLevel) return null; // not here: the caller asked the provider
+            if (chunk != null && level.getServer().isSameThread()) {
+                var written = org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkBiomes1122.written(chunk, p.getX(), p.getZ());
+                if (written != null) return written;
+            }
             var cell = chunk != null ? chunk.getNoiseBiome(qx, qy, qz) : acc().getNoiseBiome(qx, qy, qz);
-            return org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.exact(level, cell, p.getX(), p.getZ());
+            return org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.exact(level, chunk, cell, p.getX(), p.getZ());
         } catch (RuntimeException e) {
             return null;
         }
@@ -2875,7 +2881,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** 1.12.2's addTileEntity put it on the lists of the loaded and of the ticked ones, a marked and dropped one ({@link #mcc$dropMarked}) again. */
     private void mcc$listed(TileEntity tile) {
         if (!tile.mcc$unlisted && !tile.mcc$untickable) return;
+        boolean dropped = tile.mcc$unlisted;
         tile.mcc$unlisted = tile.mcc$untickable = false;
+        if (dropped) org.kylebeep.legacyconnector.v1_12_2.bridge.StoppedTiles1122.ticks(tile);
         mcc$tileListKey = Long.MIN_VALUE;
     }
 
@@ -2905,8 +2913,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public final void mcc$dropMarked() {
         if (mcc$removals == null || mcc$removals.isEmpty()) return;
         var marked = new ArrayList<>(mcc$removals);
-        for (TileEntity tile : marked) if (tile != null) tile.onChunkUnload();
-        for (TileEntity tile : marked) if (tile != null) tile.mcc$unlisted = tile.mcc$untickable = true;
+        for (TileEntity tile : marked) if (tile != null) org.kylebeep.legacyconnector.v1_12_2.bridge.StoppedTiles1122.unloads(tile);
+        for (TileEntity tile : marked) {
+            if (tile == null) continue;
+            tile.mcc$unlisted = tile.mcc$untickable = true;
+            org.kylebeep.legacyconnector.v1_12_2.bridge.StoppedTiles1122.stops(tile);
+        }
         if (mcc$accessRef == null && mcc$tileList != null) mcc$tileList.removeAll(marked); // a mod's own world keeps its list
         mcc$removals.clear();
         mcc$tileListKey = Long.MIN_VALUE;
@@ -4291,7 +4303,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      */
     public legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult rayTraceBlocks(Vec3d start, Vec3d end, boolean stopOnLiquid,
             boolean ignoreBlockWithoutBoundingBox, boolean returnLastUncollidableBlock) {
-        if (start == null || end == null || acc() == null) return null;
+        if (start == null || end == null) return null;
+        if (acc() == null) return org.kylebeep.legacyconnector.v1_12_2.bridge.OwnWorldTrace1122.trace(this, start, end, stopOnLiquid, ignoreBlockWithoutBoundingBox, returnLastUncollidableBlock);
         if (Double.isNaN(start.x) || Double.isNaN(start.y) || Double.isNaN(start.z) || Double.isNaN(end.x) || Double.isNaN(end.y) || Double.isNaN(end.z)) {
             return null;
         }
