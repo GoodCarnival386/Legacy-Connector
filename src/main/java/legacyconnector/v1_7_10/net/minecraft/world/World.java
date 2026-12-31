@@ -4337,7 +4337,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             }
             return;
         }
-        if (mcc$levelObject() instanceof ServerLevel s) s.setDefaultSpawnPos(new BlockPos(x, y, z), 0.0F);
+        // it went to the world's info, and another dimension's (DerivedWorldInfo) does nothing with it
+        if (mcc$levelObject() instanceof ServerLevel s && s.dimension() == net.minecraft.world.level.Level.OVERWORLD) s.setDefaultSpawnPos(new BlockPos(x, y, z), 0.0F);
     }
 
     /**

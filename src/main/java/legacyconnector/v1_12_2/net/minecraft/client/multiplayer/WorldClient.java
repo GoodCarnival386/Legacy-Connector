@@ -38,6 +38,10 @@ public class WorldClient extends World {
         this.connection = netHandler;
         var provider = getProvider();
         if (provider != null) provider.setWorld(this);
+        // 1.12.2's client world sets these on its new info; setSpawnPoint here does nothing without a level
+        var info = getWorldInfo();
+        info.setDifficulty(difficulty);
+        info.setSpawn(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(8, 64, 8));
     }
 
     // ------------------------------------------------------------------ area R2b: the client world's own methods

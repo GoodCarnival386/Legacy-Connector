@@ -3662,7 +3662,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             }
             return;
         }
-        if (mcc$full() instanceof ServerLevel sl) sl.setDefaultSpawnPos(modern(pos), 0.0F);
+        // it went to the world's info, and another dimension's (DerivedWorldInfo) does nothing with it
+        if (mcc$full() instanceof ServerLevel sl && sl.dimension() == net.minecraft.world.level.Level.OVERWORLD) sl.setDefaultSpawnPos(modern(pos), 0.0F);
     }
 
     private static void mcc$askedSpawn(World before) {

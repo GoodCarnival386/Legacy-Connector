@@ -59,7 +59,7 @@ public final class WorldNotes1122 implements WorldNotes.Lane {
     public void read(CompoundTag file, Path world) {
         java.io.File folder = world.toFile();
         SaveHandler handler = new SaveHandler(folder.getAbsoluteFile().getParentFile(), folder.getName(), false, null);
-        WorldInfo info = new WorldInfo(new NBTTagCompound(file.getCompound("Data")));
+        WorldInfo info = WorldInfo.mcc$ofHostSave(new NBTTagCompound(file.getCompound("Data")));
         Map<String, NBTBase> properties = new HashMap<>();
         info.setAdditionalProperties(properties);
         WorldInfo.mcc$properties = properties;

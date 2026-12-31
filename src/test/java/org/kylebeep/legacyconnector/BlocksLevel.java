@@ -43,6 +43,14 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     }
 
     /** Puts a block into the level, without telling anything about it. */
+    /** Where the world spawn was last put; the game's own method also tells the players and moves a chunk ticket. */
+    public BlockPos spawn;
+
+    @Override
+    public void setDefaultSpawnPos(BlockPos pos, float angle) {
+        spawn = pos;
+    }
+
     public void put(BlockPos pos, BlockState state) {
         blocks.put(pos.immutable(), state);
     }
