@@ -99,6 +99,34 @@ class ForgeBucketUses1122Test {
                 "the dispenser throws the filled bucket out");
     }
 
+    /** UniversalBucket.getSubItems. */
+    @Test
+    void theBucketListsTheFluidsThatHaveOne() {
+        var bucketed = new Fluid("testlisted", new ResourceLocation("testmod:blocks/a"), new ResourceLocation("testmod:blocks/a"));
+        FluidRegistry.registerFluid(bucketed);
+        FluidRegistry.addBucketForFluid(bucketed);
+        FluidRegistry.registerFluid(new Fluid("testunlisted", new ResourceLocation("testmod:blocks/b"), new ResourceLocation("testmod:blocks/b")));
+        FluidRegistry.addBucketForFluid(milk());
+        FluidRegistry.enableUniversalBucket();
+        assertEquals(List.of("testlisted 1000"), listed(new UniversalBucket(), legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs.MISC));
+        assertEquals(List.of("testlisted 1000"), listed(new UniversalBucket(), legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs.SEARCH));
+        assertEquals(List.of(), listed(new UniversalBucket(), legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs.FOOD), "not its tab");
+        assertEquals(List.of(), listed(new UniversalBucket(500, new ItemStack(Items.BUCKET), false),
+                legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs.MISC), "Forge's bucket takes a whole bucket or nothing");
+    }
+
+    private static List<String> listed(UniversalBucket bucket, legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs tab) {
+        legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> items = legacyconnector.v1_12_2.net.minecraft.util.NonNullList.create();
+        bucket.getSubItems(tab, items);
+        List<String> out = new ArrayList<>();
+        for (ItemStack stack : items) {
+            var held = bucket.getFluid(stack);
+            // another test class of the same run may have left a fluid of its own behind
+            if (held == null || held.getFluid().getName().startsWith("test") || held.getFluid().getName().equals("milk")) out.add(held == null ? "empty" : held.getFluid().getName() + " " + held.amount);
+        }
+        return out;
+    }
+
     @Test
     void aDispenserEmptiesTheBucketMadeForAModsFluid() throws Exception {
         var fluid = new Fluid("testbroth", new ResourceLocation("testmod:blocks/broth"), new ResourceLocation("testmod:blocks/broth"));

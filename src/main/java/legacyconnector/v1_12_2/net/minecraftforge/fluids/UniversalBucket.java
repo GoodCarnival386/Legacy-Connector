@@ -42,6 +42,19 @@ public class UniversalBucket extends Item {
         return bucket;
     }
 
+    /** One filled bucket for each fluid that has Forge's bucket; the game's own buckets of water, lava and milk list themselves, and an empty one is not listed. */
+    @Override
+    public void getSubItems(legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs tab,
+            legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> items) {
+        if (!isInCreativeTab(tab) || !FluidRegistry.isUniversalBucketEnabled()) return;
+        for (Fluid fluid : java.util.List.copyOf(FluidRegistry.getRegisteredFluids().values())) {
+            if (fluid == FluidRegistry.WATER || fluid == FluidRegistry.LAVA || "milk".equals(fluid.getName()) || !FluidRegistry.hasBucket(fluid)) continue;
+            var filled = new FluidStack(fluid, getCapacity());
+            var handler = new legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.wrappers.FluidBucketWrapper(new ItemStack(this));
+            if (handler.fill(filled, true) == filled.amount) items.add(handler.getContainer());
+        }
+    }
+
     /** The fluid in the bucket's tag (Forge's format), or null. */
     public FluidStack getFluid(ItemStack container) {
         return container == null ? null : FluidStack.loadFluidStackFromNBT(container.getTagCompound());
