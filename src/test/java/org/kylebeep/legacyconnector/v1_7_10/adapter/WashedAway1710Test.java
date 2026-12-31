@@ -88,7 +88,7 @@ class WashedAway1710Test {
     void aKeptBlockGetsNoStateOfItsOwn() {
         var plain = host("plain_box", new Asked1710.Of(legacyconnector.v1_7_10.net.minecraft.block.material.Material.iron));
         var kept = host("kept_candle", new Asked1710.Of(legacyconnector.v1_7_10.net.minecraft.block.material.Material.circuits));
-        assertEquals(plain.getProperties(), kept.getProperties());
+        assertEquals(java.util.Set.copyOf(plain.getProperties()), java.util.Set.copyOf(kept.getProperties()));
         assertEquals(false, kept.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED));
         assertEquals(true, kept.getFluidState().isEmpty());
         var saved = BlockState.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, kept).getOrThrow();
@@ -110,7 +110,13 @@ class WashedAway1710Test {
     void itGivesItselfAndItsContentsOnce() throws Exception {
         var holder = new Asked1710.Holder();
         var state = host("holder", holder);
-        var level = BlocksLevel.of(Map.of(AT, state)).withServer();
+        var level = BlocksLevel.of(Map.of(AT, state)).withWorldData().withServer();
+        // the water asks for its next tick as soon as it is there
+        org.kylebeep.legacyconnector.Allocated.set(level, net.minecraft.server.level.ServerLevel.class, "fluidTicks",
+                new net.minecraft.world.ticks.LevelTicks<net.minecraft.world.level.material.Fluid>(chunk -> true, () -> net.minecraft.util.profiling.InactiveProfiler.INSTANCE) {
+                    @Override
+                    public void schedule(net.minecraft.world.ticks.ScheduledTick<net.minecraft.world.level.material.Fluid> tick) {}
+                });
         var tile = new LegacyBlockEntity(AT, Blocks.STONE.defaultBlockState());
         var held = new Asked1710.Holder.Tile();
         held.items = 3;
