@@ -23,23 +23,28 @@ public final class LightMapTicks {
         }
     };
 
-    /** The game's own answer (other mods' changes to it included) to the last question of the light map whether the player has night vision. */
-    private static boolean nightVision;
+    /** Whether the last yes to the light map's question for night vision is a legacy coremod's alone. */
+    private static boolean coremodsYes;
 
     private LightMapTicks() {}
 
     /** The light map asks whether the player has night vision; {@code has}: the answer without a legacy coremod. */
     public static boolean nightVisionActive(boolean has) {
-        nightVision = has;
-        return CoremodSites.Client.NIGHT_VISION_ACTIVE.listed() ? CoremodSites.Client.nightVisionActive(has) : has;
+        return answered(has, CoremodSites.Client.NIGHT_VISION_ACTIVE.listed() ? CoremodSites.Client.nightVisionActive(has) : has);
+    }
+
+    static boolean answered(boolean has, boolean withCoremods) {
+        coremodsYes = withCoremods && !has;
+        return withCoremods;
     }
 
     /**
      * The light map asks how strong it is. {@code own}: the game's answer, which another mod may give for an effect of its own (its mixins sit in both
-     * questions), so it is asked whenever the first answer was yes. The game's needs the effect: where only a coremod's hook said yes, the base is nothing.
+     * questions), so it is asked, also when that mod turned a no into a yes after this layer had answered. The game's needs the effect: where only a
+     * coremod's hook said yes, the base is nothing.
      */
     public static float nightVisionAmount(LivingEntity entity, float partialTick, Supplier<Float> own) {
-        boolean counts = nightVision && (!CoremodSites.Client.NIGHT_VISION_GATE.listed() || CoremodSites.Client.nightVisionCounts(entity));
+        boolean counts = !coremodsYes && (!CoremodSites.Client.NIGHT_VISION_GATE.listed() || CoremodSites.Client.nightVisionCounts(entity));
         float amount = counts ? own.get() : 0.0F;
         return CoremodSites.Client.NIGHT_VISION_AMOUNT.listed() ? CoremodSites.Client.nightVisionAmount(entity, amount, partialTick) : amount;
     }

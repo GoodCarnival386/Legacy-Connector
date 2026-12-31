@@ -31,8 +31,17 @@ class LightMapTicksTest {
     /** A coremod's hook turned it on without any effect: the game's amount would need the effect, so it is not asked. */
     @Test
     void withoutAnyEffectTheGameIsNotAsked() {
-        assertFalse(LightMapTicks.nightVisionActive(false));
+        assertTrue(LightMapTicks.answered(false, true));
         assertEquals(0.0F, LightMapTicks.nightVisionAmount(null, 0.5F, () -> { throw new AssertionError("asked"); }));
+    }
+
+    /** The other mod's hook sits outside this layer's: it changes the no given here, and only then is the amount asked. */
+    @Test
+    void aYesGivenAfterThisLayerAnsweredCounts() {
+        assertFalse(LightMapTicks.nightVisionActive(false));
+        assertEquals(0.7F, LightMapTicks.nightVisionAmount(null, 0.5F, () -> 0.7F));
+        assertFalse(LightMapTicks.answered(true, false), "a coremod took it away");
+        assertEquals(0.7F, LightMapTicks.nightVisionAmount(null, 0.5F, () -> 0.7F));
     }
 
     @AfterEach
