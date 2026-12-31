@@ -55,4 +55,18 @@ class BoundTextureCallsTest {
         assertEquals(List.of(), without);
         assertTrue(seen.containsAll(CALLS), () -> "all of them were looked at: " + seen);
     }
+
+    /** DynamicTexture.updateDynamicTexture bound its texture and left it bound (TextureUtil.uploadTexture). */
+    @Test
+    void anUploadedDynamicTextureIsTheBoundOne() throws Exception {
+        for (String version : List.of("v1_7_10", "v1_12_2")) {
+            var method = read("legacyconnector/" + version + "/net/minecraft/client/renderer/texture/DynamicTexture").methods.stream()
+                    .filter(m -> m.name.equals("updateDynamicTexture")).findFirst().orElseThrow();
+            List<String> calls = new ArrayList<>();
+            for (var insn : method.instructions) {
+                if (insn instanceof MethodInsnNode call && (call.name.equals("show") || call.name.equals("mcc$boundById"))) calls.add(call.name);
+            }
+            assertEquals(List.of("show", "mcc$boundById"), calls, version);
+        }
+    }
 }

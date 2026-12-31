@@ -3057,7 +3057,7 @@ public final class RenderContext {
             boolean colorSum, float[] secondary, boolean polygonStipple, int[] stippleRows, float[] rasterAt, float[] rasterColour,
             boolean rasterValid, float zoomX, float zoomY, boolean fogCoord, boolean colorMaterial, int colorMaterialMode,
             PixelTransfer.Modes pixels, Evaluators.Saved evaluators, float fogAt, boolean edge, Buffers buffers,
-            int polygonFront, int polygonBack) {}
+            int polygonFront, int polygonBack, int boundById) {}
 
     /**
      * The buffers read from (GL_PIXEL_MODE_BIT) and drawn to (GL_COLOR_BUFFER_BIT) as they were before the code after a push chose others. They are asked for only
@@ -3167,7 +3167,7 @@ public final class RenderContext {
                 org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterial(), org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().colorMaterialMode(),
                 (mask & GL_PIXEL_MODE_BIT) != 0 ? PixelTransfer.modes() : null,
                 (mask & (GL_ENABLE_BIT | GL_EVAL_BIT)) != 0 ? Evaluators.modes() : null, s.fogAt, s.immediate.edge(),
-                (mask & (GL_COLOR_BUFFER_BIT | GL_PIXEL_MODE_BIT)) != 0 ? new Buffers() : null, s.polygonFront, s.polygonBack));
+                (mask & (GL_COLOR_BUFFER_BIT | GL_PIXEL_MODE_BIT)) != 0 ? new Buffers() : null, s.polygonFront, s.polygonBack, boundById));
     }
 
     private static float[][] copyPlanes(float[][] planes) {
@@ -3293,6 +3293,7 @@ public final class RenderContext {
             bindTexture(s.texture());
             st.sheet = s.sheet();
         }
+        if ((m & GL_TEXTURE_BIT) != 0 && RenderSystem.isOnRenderThread()) boundById = s.boundById();
         st.activeUnit = (m & GL_TEXTURE_BIT) != 0 ? s.activeUnit() : current;
         st.bakeOwn = own;
     }
