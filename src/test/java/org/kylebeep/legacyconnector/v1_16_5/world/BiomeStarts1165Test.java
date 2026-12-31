@@ -100,4 +100,22 @@ class BiomeStarts1165Test {
         loading(here).add(() -> village);
         assertEquals(List.of(biome(here)), after(ResourceLocation.withDefaultNamespace("village_plains")));
     }
+
+    @Test
+    void theGroundAboveACaveBiomeSaysWhatAModChanged() {
+        ResourceLocation cleared = id("cleared"), untouched = id("untouched"), given = id("given");
+        ConfiguredStructureFeature1171<?> village = StructureFeatures1165.field("VILLAGE_PLAINS");
+        ResourceLocation plains = ResourceLocation.withDefaultNamespace("village_plains");
+        loading(cleared).remove(0);
+        loading(given).add(() -> village);
+        Holder<Biome> cave = biome(ResourceLocation.withDefaultNamespace("lush_caves"));
+        assertEquals(false, BiomeStarts1165.starts(SHAFT, true, cave, () -> biome(cleared)), "a mod took the mineshaft out of the land above");
+        assertEquals(true, BiomeStarts1165.starts(SHAFT, true, cave, () -> biome(untouched)));
+        assertEquals(false, BiomeStarts1165.starts(SHAFT, false, cave, () -> biome(untouched)));
+        assertEquals(true, BiomeStarts1165.starts(plains, false, cave, () -> biome(given)), "a mod gave it to the land above");
+        assertEquals(true, BiomeStarts1165.starts(plains, true, cave, () -> biome(cleared)), "another structure than the one taken out");
+        assertEquals(true, BiomeStarts1165.starts(SHAFT, true, biome(ResourceLocation.withDefaultNamespace("plains")), () -> {
+            throw new AssertionError("no cave biome: the ground above is not asked");
+        }));
+    }
 }
