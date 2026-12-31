@@ -154,6 +154,53 @@ class ChangedDrops1122Test {
         changed(of(new ManyBooks(), "bookshelf"), false, () -> assertEquals(before, numbers()));
     }
 
+    /** Each of the game's blocks with a number in the table, given one there no block answers: with the class changed that counts its drops, the method is asked. */
+    @Test
+    void everyBlockWithANumberInTheTableAsksTheChangedMethod() throws Exception {
+        Set<String> open = new java.util.TreeSet<>(), wrong = new java.util.TreeSet<>();
+        try (var in = new java.io.BufferedReader(new java.io.InputStreamReader(
+                VanillaTable1122.class.getResourceAsStream("/legacyconnector/vanilla-1122.tsv"), java.nio.charset.StandardCharsets.UTF_8))) {
+            in.lines().filter(l -> l.startsWith("B\t") && l.contains("\tqty=")).forEach(l -> open.add(l.split("\t")[1].replace("minecraft:", "")));
+        }
+        assertTrue(open.size() > 200, "blocks in the table: " + open.size());
+        for (var field : legacyconnector.v1_12_2.net.minecraft.init.Blocks.class.getFields()) {
+            if (!(field.get(null) instanceof Block block) || block.mcc$vanilla == null || !open.remove(block.mcc$vanilla.name)) continue;
+            var states = states(block);
+            var row = block.mcc$vanilla;
+            var never = new VanillaTable1122.Row(row.name);
+            never.all.put("qty", "77");
+            never.finish();
+            block.mcc$vanilla = never;
+            try {
+                for (var state : states) if (block.quantityDropped(state, 0, new Random(7)) != 77) wrong.add(row.name + " unchanged");
+                Class<?> counts = block.getClass().getMethod("quantityDropped", Random.class).getDeclaringClass();
+                ChangedGetter.with(CoremodGetters1122.QUANTITY, counts, Set.of(block.getClass()), () -> {
+                    for (var state : states) {
+                        // 1.12.2's snow layers count by their height and never come to the plain number
+                        int expected = block instanceof BlockSnow ? 77 : block.quantityDroppedWithBonus(0, new Random(7));
+                        if (block.quantityDropped(state, 0, new Random(7)) != expected) wrong.add(row.name);
+                    }
+                });
+            } finally {
+                block.mcc$vanilla = row;
+            }
+        }
+        assertEquals(Set.of(), open, "blocks nobody asked");
+        assertEquals(Set.of(), wrong);
+    }
+
+    private static List<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState> states(Block block) {
+        List<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState> out = new ArrayList<>(List.of(block.getDefaultState()));
+        for (int meta = 0; meta < 16; meta++) {
+            try {
+                out.add(block.getStateFromMeta(meta));
+            } catch (RuntimeException e) {
+                // no such state
+            }
+        }
+        return out;
+    }
+
     private static List<String> numbers() {
         List<String> out = new ArrayList<>();
         for (var modern : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
