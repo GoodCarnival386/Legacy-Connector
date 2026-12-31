@@ -88,6 +88,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         }
         super.init();
         if (legacy != null) {
+            oldPlaces(true);
             failed = !ScreenGuard.run(this, () -> {
                 legacy.setWorldAndResolution(Minecraft.getMinecraft(), width, height);
                 // A GUI whose initGui does not call super.initGui keeps guiLeft/guiTop at 0 in the legacy game, and the foreground layer is drawn
@@ -449,6 +450,14 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
     @Override
     public void removed() {
         if (legacy != null && !failed) failed = !ScreenGuard.runQuiet(this, legacy::onGuiClosed);
+        oldPlaces(false);
         super.removed();
+    }
+
+    /** Over a window of the game (a mod's own trading screen): its slots lie where the old window had them as long as this screen is open. */
+    private void oldPlaces(boolean open) {
+        if (legacy == null || !(legacy.inventorySlots instanceof org.kylebeep.legacyconnector.v1_7_10.gui.ModernMenuView1710 view)) return;
+        view.mcc$oldScreen(open);
+        syncSlotPositions();
     }
 }

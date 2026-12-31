@@ -80,6 +80,7 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
         super.init();
         if (legacy != null && !initGuard.running()) {
             failed = false;
+            oldPlaces(true);
             initGuard.run(() -> guard(() -> {
                 if (resizing) legacy.onResize(Minecraft.getMinecraft(), width, height);
                 else legacy.setWorldAndResolution(Minecraft.getMinecraft(), width, height);
@@ -414,6 +415,14 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
     @Override
     public void removed() {
         if (legacy != null && !failed) ScreenGuard.runQuiet(this, legacy::onGuiClosed);
+        oldPlaces(false);
         super.removed();
+    }
+
+    /** Over a window of the game (a mod's own trading screen): its slots lie where the old window had them as long as this screen is open. */
+    private void oldPlaces(boolean open) {
+        if (legacy == null || !(legacy.inventorySlots instanceof org.kylebeep.legacyconnector.v1_12_2.gui.ModernMenuView1122 view)) return;
+        view.mcc$oldScreen(open);
+        syncSlots();
     }
 }
