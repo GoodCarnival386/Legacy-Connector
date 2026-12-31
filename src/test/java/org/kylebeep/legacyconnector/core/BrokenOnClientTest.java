@@ -54,7 +54,7 @@ class BrokenOnClientTest {
 
     private static final class By1122 extends legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving {
         By1122() {
-            super(null);
+            super((legacyconnector.v1_12_2.net.minecraft.world.World) null);
         }
     }
 
