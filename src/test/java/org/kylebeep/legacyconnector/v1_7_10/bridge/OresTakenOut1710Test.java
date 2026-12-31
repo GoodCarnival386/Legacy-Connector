@@ -28,14 +28,19 @@ class OresTakenOut1710Test {
         try (var tags = new BoundItemTags(Map.of(OreDictBridge.tagFor(name), List.of(Items.IRON_ORE), OreDictBridge.tagFor(other), List.of(Items.IRON_ORE),
                 OreDictBridge.tagFor(mirrored), List.of(Items.GOLD_ORE)))) {
             OreDictBridge.tagsChanged();
+            List<ItemStack> kept = OreDictionary.getOres(name);
+            assertEquals(1, kept.size());
             Runnable undo = OreDictionary.mcc$takeOut(name, List.of(new ItemStack(Blocks.iron_ore)));
             Runnable undoMirror = OreDictionary.mcc$mirror(mirrored, name);
             assertEquals(0, OreDictBridge.publishModernOres(name));
             assertEquals(0, OreDictBridge.publishModernOres(mirrored));
             assertTrue(OreDictionary.getOres(name).isEmpty());
+            assertTrue(kept.isEmpty(), "a list a mod kept follows the script");
+            assertTrue(OreDictionary.getOres(mirrored).isEmpty(), "the mirrored name shows the other list");
             assertEquals(1, OreDictBridge.publishModernOres(other));
             undoMirror.run();
             undo.run();
+            assertEquals(1, kept.size());
             assertEquals(1, OreDictBridge.publishModernOres(name));
             assertEquals(1, OreDictBridge.publishModernOres(mirrored));
         } finally {

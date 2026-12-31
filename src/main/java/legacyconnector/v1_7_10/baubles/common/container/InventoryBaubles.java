@@ -36,7 +36,7 @@ public class InventoryBaubles implements IInventory {
 
     public InventoryBaubles(EntityPlayer player) {
         this.player = new WeakReference<>(player);
-        this.stackList = new ItemStack[BaubleExpandedSlots.getSlotsCurrentlyUsed()];
+        this.stackList = new ItemStack[BaubleExpandedSlots.slotsCurrentlyUsed()];
     }
 
     /** The inventory over the slots that hold the player's baubles. */

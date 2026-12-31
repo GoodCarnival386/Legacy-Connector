@@ -11,9 +11,14 @@ import org.kylebeep.legacyconnector.loader.LibraryBridges.Bridge;
 public final class CompatLibraryBridges {
     private CompatLibraryBridges() {}
 
+    /** Second mod ids of a library's other edition: the bridge has them only when a jar of the pack has or requires that edition. */
+    public static final java.util.Set<String> ONLY_WHEN_ASKED = java.util.Set.of("Baubles|Expanded");
+
     public static final List<Bridge> BRIDGES = java.util.stream.Stream.concat(java.util.stream.Stream.concat(java.util.stream.Stream.of(
             // Avaritiaddons (1.12.2) extreme crafting is mapped to the native Re:Avaritia recipes and content. Only the classes for that are in the shim.
             new Bridge("avaritia", "morph/avaritia/", "avaritia", "avaritia1122", LegacyVersion.V1_12_2, true),
+            // Baubles Expanded (1.7.10) is Baubles under its own id and a second one, which mods ask for before they add slots.
+            new Bridge("Baubles|Expanded", "baubles/api/expanded/", "curios", "baubles", LegacyVersion.V1_7_10),
             // Better Questing (1.7.10 and 1.12.2): with FTB Quests installed the legacy jar (and its bq_standard expansion) is not loaded and its
             // book is converted to FTB Quests at server start (runtime compat/betterquesting). The API root names no real package: the layer
             // provides no Better Questing API, so add-ons that call it are not supported with the bridge on.

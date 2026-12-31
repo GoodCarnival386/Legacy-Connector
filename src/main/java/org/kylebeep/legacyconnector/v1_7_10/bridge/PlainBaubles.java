@@ -8,14 +8,14 @@ import legacyconnector.v1_7_10.net.minecraft.inventory.IInventory;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 
 /**
- * Baubles' slots (amulet, two rings, belt; Baubles Expanded's head, body, charm, trinket) held in memory per player, for packs that have the Baubles API (shaded in
+ * Baubles' slots (amulet, two rings, belt; Baubles Expanded's head, body, charm, trinket and what mods add) held in memory per player, for packs that have the Baubles API (shaded in
  * mods such as Extra Utilities) but neither Baubles nor Curios: {@code BaublesApi.getBaubles} used to return null there and
  * Thaumcraft's runic shielding crashed every tick. Not persisted; with Curios installed the Curios-backed inventory is used.
  */
 public final class PlainBaubles implements IInventory {
     /** By the player object itself: the client's and the server's object of one player count as equal (same entity id). */
     private static final Map<EntityPlayer, PlainBaubles> BY_PLAYER = new MapMaker().weakKeys().makeMap();
-    private final ItemStack[] slots = new ItemStack[8];
+    private final ItemStack[] slots = new ItemStack[legacyconnector.v1_7_10.baubles.api.expanded.BaubleExpandedSlots.slotsCurrentlyUsed()];
 
     private PlainBaubles() {}
 
@@ -62,7 +62,7 @@ public final class PlainBaubles implements IInventory {
 
     /** Whether the stack is a bauble of the slot's kind. */
     public static boolean takes(int slot, ItemStack stack) {
-        if (slot < 0 || slot >= legacyconnector.v1_7_10.baubles.api.expanded.BaubleExpandedSlots.getSlotsCurrentlyUsed()
+        if (slot < 0 || slot >= legacyconnector.v1_7_10.baubles.api.expanded.BaubleExpandedSlots.slotsCurrentlyUsed()
                 || stack == null || !(stack.getItem() instanceof IBauble b)) return false;
         if (b instanceof legacyconnector.v1_7_10.baubles.api.expanded.IBaubleExpanded ex) {
             String[] names = ex.getBaubleTypes(stack);
