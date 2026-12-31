@@ -262,6 +262,7 @@ class FieldAccessRows1201Test {
     /** Fields of an unchanged erased type whose elements, or whose readers, are others now: what a mod of the version reads by reflection is its row's answer. */
     @Test
     void keptTypesWithOtherElementsAnswerByTheirRow() throws ReflectiveOperationException {
+        var wrong = new java.util.ArrayList<String>();
         for (String[] c : new String[][] {
                 {"1.16.5", "net.minecraft.client.renderer.DimensionSpecialEffects", "EFFECTS", "effects", null},
                 {"1.18.2", "net.minecraft.client.renderer.DimensionSpecialEffects", "EFFECTS", "effects", null},
@@ -284,15 +285,10 @@ class FieldAccessRows1201Test {
                 {"1.16.5", "net.minecraft.world.level.biome.BiomeGenerationSettings", "features", "get", "set"}}) {
             var field = Class.forName(c[1], false, getClass().getClassLoader()).getDeclaredField(c[2]);
             var accessor = FieldAccessRows1201.retyped(field, FieldAccessRows1201.stageOf(c[0]));
-            String what = c[0] + " " + c[1] + "." + c[2];
-            if (c[3] == null) {
-                assertNull(accessor, what);
-                continue;
-            }
-            org.junit.jupiter.api.Assertions.assertNotNull(accessor, what);
-            assertEquals(c[3], info(accessor.getter()).getName(), what);
-            assertEquals(c[4], accessor.setter() == null ? null : info(accessor.setter()).getName(), what);
+            String getter = accessor == null ? null : info(accessor.getter()).getName(), setter = accessor == null || accessor.setter() == null ? null : info(accessor.setter()).getName();
+            if (!java.util.Objects.equals(c[3], getter) || !java.util.Objects.equals(c[4], setter)) wrong.add(c[0] + " " + c[1] + "." + c[2] + ": " + getter + ", " + setter);
         }
+        assertEquals(java.util.List.of(), wrong);
     }
 
     /** The common way of 1.16.5 mods to add their dimension's sky: the private map by reflection, then a put. The game's manager answers it. */

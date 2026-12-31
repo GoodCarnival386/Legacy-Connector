@@ -172,9 +172,10 @@ public final class FieldAccessRows1201 {
         for (int stage = fromStage; stage < staged.length; stage++) {
             Row row = staged[stage];
             if (row == null) continue;
-            if (row.getter == null || row.oldType == null || row.oldType.length() == 1 || !REKEYED.contains(key) && fits(real.getType(), row.oldType)) return null;
+            // a REKEYED field's type says nothing (and the row of a static field, from mc-fields.tsv, carries none)
+            if (row.getter == null || !REKEYED.contains(key) && (row.oldType == null || row.oldType.length() == 1 || fits(real.getType(), row.oldType))) return null;
             // loot lists that were arrays: Early1201.fieldGet/fieldSet convert those on the real field, by what the calling mod's Forge had there
-            if (row.oldType.startsWith("[") && real.getType() == List.class && row.owner.startsWith("net/minecraft/world/level/storage/loot/")) return null;
+            if (row.oldType != null && row.oldType.startsWith("[") && real.getType() == List.class && row.owner.startsWith("net/minecraft/world/level/storage/loot/")) return null;
             Accessor a = ACCESSORS.computeIfAbsent(key + "#" + stage, k -> java.util.Optional.ofNullable(accessor(key, row))).orElse(null);
             return a == null || a.getter() == null ? null : a;
         }
