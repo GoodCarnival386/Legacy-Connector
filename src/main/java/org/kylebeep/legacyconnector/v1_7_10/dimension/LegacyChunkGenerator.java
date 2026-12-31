@@ -106,16 +106,6 @@ public class LegacyChunkGenerator extends ChunkGenerator
         return asked.size() == 0 ? null : super.findNearestMapStructure(level, asked, pos, radius, skipKnown);
     }
 
-    /**
-     * Whether a chunk of a legacy-generated level is in memory with its legacy terrain, full or not: once {@code provideChunk} ran, what a mod noted
-     * for the chunk belongs to it and is saved with it. Not whether the chunk can be read, which {@code World.chunkExists} says.
-     */
-    public static boolean generatedInMemory(net.minecraft.world.level.Level level, int chunkX, int chunkZ) {
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server) || !isLegacy(server)) return false;
-        var holder = org.kylebeep.legacyconnector.core.ReadyChunks.holder(server, chunkX, chunkZ);
-        return holder != null && holder.getChunkIfPresentUnchecked(net.minecraft.world.level.chunk.status.ChunkStatus.NOISE) != null;
-    }
-
     /** Whether a level's terrain comes from a legacy chunk provider. */
     public static boolean isLegacy(net.minecraft.server.level.ServerLevel level) {
         ChunkGenerator generator = level.getChunkSource().getGenerator();

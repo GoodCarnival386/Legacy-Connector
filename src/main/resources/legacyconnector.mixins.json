@@ -68,6 +68,7 @@
     "GenerationChunkHolderLegacyStatusMixin",
     "GenerationChunkHolderStallMixin",
     "ChunkMapWorldGenContextAccess",
+    "ChunkMapDroppedChunksAccess",
     "StructureManagerLevelAccess",
     "PlayerJumpTriggerAccess",
     "PlayerFoodDataAccess",
