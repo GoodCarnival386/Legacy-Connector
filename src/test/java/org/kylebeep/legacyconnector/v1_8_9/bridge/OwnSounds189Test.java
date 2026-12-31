@@ -53,7 +53,7 @@ class OwnSounds189Test {
     @Test
     void eachPlaysItsOwnWay() throws Exception {
         var level = BlocksLevel.of(Map.of()).withServer();
-        var player = EntityBridge1122.wrap(AServerPlayer.of(level));
+        var player = EntityBridge1122.wrap(AServerPlayer.of(level, net.minecraft.world.level.GameType.SURVIVAL));
         var cow = new Cow(EntityType.COW, level);
         var world = new Noted();
         Redirects189.playSound(world, player, true, "random.click", 0.25F, 1.0F);
