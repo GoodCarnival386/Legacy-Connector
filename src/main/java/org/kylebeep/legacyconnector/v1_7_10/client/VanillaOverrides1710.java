@@ -40,7 +40,8 @@ import org.kylebeep.legacyconnector.v1_7_10.entity.VanillaEntities;
 import org.slf4j.LoggerFactory;
 
 /**
- * A mod that registers a renderer for one of the game's own entity classes ({@code registerEntityRenderingHandler(EntityZombie.class, ...)}) replaced the
+ * A mod that registers a renderer for one of the game's own entity classes ({@code registerEntityRenderingHandler(EntityZombie.class, ...)}), or changes
+ * {@code RenderManager.entityRenderMap} itself, replaced the
  * game's in 1.7.10: every zombie was drawn by it. The modern renderer of the type is put behind one that asks the mod's first, for the entity's 1.7.10 view.
  * It stays for what the mod's does not draw: an entity of a class with a renderer of its own, one whose renderer keeps failing, and the look a mod's renderer
  * asks for itself by calling the original. 1.7.10 mods register while the game loads, so this happens when the renderers are built, and again for a late one.
@@ -77,7 +78,12 @@ public final class VanillaOverrides1710 {
         return types;
     }
 
-    /** The renderer map got a renderer for a class of the game. */
+    /** Whether the map's renderer of this class was ever changed. */
+    static boolean known(Class<?> cls) {
+        return CLASSES.contains(cls);
+    }
+
+    /** The renderer map's entry of a class of the game was changed. */
     public static void registered(Class<?> cls) {
         if (CLASSES.add(cls)) Live.late(cls);
     }

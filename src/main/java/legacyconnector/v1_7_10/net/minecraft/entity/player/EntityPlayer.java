@@ -330,7 +330,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public GameProfile getGameProfile() {
-        return mcc$player().getGameProfile();
+        return mcc$entity instanceof Player player ? player.getGameProfile() : null;
     }
 
     public legacyconnector.v1_7_10.net.minecraft.scoreboard.Scoreboard getWorldScoreboard() {
@@ -340,7 +340,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     @Override
     public String getCommandSenderName() {
         String override = mcc$username;
-        return override != null ? override : getGameProfile().getName();
+        return override != null ? override : org.kylebeep.legacyconnector.core.PlayerNames.of(getGameProfile());
     }
 
     /** A name a pre-1.7 mod assigned to {@code player.username} (custom and fake players name themselves that way); null leaves the profile's. */
@@ -359,7 +359,8 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     /** Whether a mod's player is named otherwise than its profile (its own getCommandSenderName): the modern player knows nothing of that name. */
     private boolean mcc$ownName() {
-        return !java.util.Objects.equals(getCommandSenderName(), getGameProfile().getName());
+        GameProfile profile = getGameProfile();
+        return profile == null || !java.util.Objects.equals(getCommandSenderName(), profile.getName());
     }
 
     /** Forge: asks the NameFormat handlers again. */

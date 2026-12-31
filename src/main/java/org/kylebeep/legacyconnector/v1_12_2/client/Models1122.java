@@ -386,8 +386,17 @@ public final class Models1122 {
         List<net.minecraft.client.resources.model.ModelResourceLocation> viaMapper = viaCurrentMapper(location);
         if (viaMapper != null) return viaMapper;
         if (variant.equals("normal") && namedFiles.contains(id)) return List.of(net.minecraft.client.resources.model.ModelResourceLocation.standalone(id));
+        if (id.getNamespace().equals("minecraft") && !"inventory".equals(variant)) {
+            List<net.minecraft.client.resources.model.ModelResourceLocation> old = VANILLA.computeIfAbsent(location.toString(),
+                    name -> org.kylebeep.legacyconnector.v1_12_2.VanillaLooks1122.named(id.getPath(), variant).stream()
+                            .map(net.minecraft.client.renderer.block.BlockModelShaper::stateToModelLocation).toList());
+            if (!old.isEmpty()) return old;
+        }
         return List.of(new net.minecraft.client.resources.model.ModelResourceLocation(id, variant.equals("normal") ? "" : variant));
     }
+
+    /** The places of the game's own blocks by 1.12.2's names, as they were asked for; the same for every bake. */
+    private static final Map<String, List<net.minecraft.client.resources.model.ModelResourceLocation>> VANILLA = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** The metadata value each value of a block is drawn as, or null when all of them have states of their own (see Assets1122.metaAliases). */
     private static int[] metaAliases(Block block) {
