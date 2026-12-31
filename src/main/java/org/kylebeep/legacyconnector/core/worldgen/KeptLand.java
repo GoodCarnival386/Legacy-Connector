@@ -61,6 +61,15 @@ public final class KeptLand implements LevelReader {
     }
 
     /**
+     * What the reads round a block entity go through: {@link #leaving} where the level would load the chunk and wait for it, else {@code level}. A mod
+     * can hold the block entity of such a chunk, so its views must not ask the level.
+     */
+    public static LevelReader at(LevelAccessor level, BlockPos pos) {
+        KeptLand land = leaving(level, pos.getX() >> 4, pos.getZ() >> 4);
+        return land != null ? land : level;
+    }
+
+    /**
      * What a read of this chunk may ask: the live land where a region has let go of it, null where a region has nothing to answer with, else
      * {@code level} itself.
      */

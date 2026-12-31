@@ -47,6 +47,7 @@
     "LivingEntityAddedStepHeightFabricMixin",
     "ReiFabricPluginsMixin",
     "C2meOpenClBiomesMixin",
+    "C2meLateWritesMixin",
     "C2meRawChunkUnitWorldsMixin",
     "DistantHorizonsIdleQueueMixin",
     "DistantHorizonsOldGroundMixin",

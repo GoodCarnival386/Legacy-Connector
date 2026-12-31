@@ -45,8 +45,11 @@ public final class ReadChunk extends ServerChunkCache {
         source.holder.source = source;
         source.lights = Allocated.of(Lights.class);
         source.lights.asked = new ArrayList<>();
+        source.lights.level = level;
         Allocated.set(level, BlocksLevel.class, "chunks", source);
         Allocated.set(level, ServerLevel.class, "chunkSource", source);
+        Allocated.set(level, net.minecraft.world.level.Level.class, "thread", Thread.currentThread());
+        level.asksItsChunks = true;
         Allocated.set(level, ServerLevel.class, "capListenerHolder", new net.neoforged.neoforge.capabilities.CapabilityListenerHolder());
         return source;
     }
@@ -57,6 +60,13 @@ public final class ReadChunk extends ServerChunkCache {
         ImposterProtoChunk read = Allocated.of(ImposterProtoChunk.class);
         Allocated.set(read, ImposterProtoChunk.class, "wrapped", chunk);
         seen = read;
+        return chunk;
+    }
+
+    /** The game's own reading of what a save wrote; the level needs biomes and structures for it ({@link SavedLand}). */
+    public LevelChunk isReadFrom(net.minecraft.nbt.CompoundTag tag) {
+        seen = net.minecraft.world.level.chunk.storage.ChunkSerializer.read(level, level.places, null, new ChunkPos(X, Z), tag);
+        chunk = ((ImposterProtoChunk) seen).getWrapped();
         return chunk;
     }
 
@@ -78,6 +88,11 @@ public final class ReadChunk extends ServerChunkCache {
     public void isGone() {
         chunk.loaded = false;
         seen = null;
+    }
+
+    /** The chunk as the game's table holds it. */
+    public ChunkAccess seen() {
+        return seen;
     }
 
     /** What the game asks before it writes a chunk to the disk. */
@@ -155,6 +170,7 @@ public final class ReadChunk extends ServerChunkCache {
 
     private static final class Lights extends ThreadedLevelLightEngine {
         private List<BlockPos> asked;
+        private BlocksLevel level;
 
         private Lights() {
             super(null, null, false, null, null);
@@ -167,6 +183,27 @@ public final class ReadChunk extends ServerChunkCache {
 
         @Override
         public void updateSectionStatus(net.minecraft.core.SectionPos pos, boolean empty) {}
+
+        @Override
+        public void retainData(ChunkPos chunk, boolean keep) {}
+
+        @Override
+        public void queueSectionData(net.minecraft.world.level.LightLayer layer, net.minecraft.core.SectionPos pos, net.minecraft.world.level.chunk.DataLayer data) {}
+
+        @Override
+        public net.minecraft.world.level.lighting.LayerLightEventListener getLayerListener(net.minecraft.world.level.LightLayer layer) {
+            return net.minecraft.world.level.lighting.LayerLightEventListener.DummyLightLayerEventListener.INSTANCE;
+        }
+
+        @Override
+        public int getMinLightSection() {
+            return level.getMinSection() - 1;
+        }
+
+        @Override
+        public int getMaxLightSection() {
+            return level.getMaxSection() + 1;
+        }
     }
 
     private static final class Holder extends ChunkHolder {

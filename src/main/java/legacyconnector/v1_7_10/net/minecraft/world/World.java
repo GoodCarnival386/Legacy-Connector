@@ -1946,8 +1946,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     private BlockState mcc$attachTorch(BlockPos p, BlockState state) {
         if (!org.kylebeep.legacyconnector.core.LegacyTorchSupport.standing(state)) return state;
         LevelAccessor level = lvl();
-        return org.kylebeep.legacyconnector.core.LegacyTorchSupport.attach(state, p, (at, side) -> !outsideRegion(at) && level.hasChunkAt(at)
-                && level.getBlockState(at).isFaceSturdy(level, at, side));
+        return org.kylebeep.legacyconnector.core.LegacyTorchSupport.attach(state, p, (at, side) -> {
+            if (outsideRegion(at)) return false;
+            var land = org.kylebeep.legacyconnector.core.worldgen.KeptLand.at(level, at);
+            return land.hasChunkAt(at) && land.getBlockState(at).isFaceSturdy(land, at, side);
+        });
     }
 
     /**
@@ -2785,11 +2788,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public int getIndirectPowerLevelTo(int x, int y, int z, int side) {
-        return lvl() instanceof SignalGetter s ? s.getSignal(pos(x, y, z), Direction.from3DDataValue(side)) : 0;
+        return lvl() != null && org.kylebeep.legacyconnector.core.worldgen.KeptLand.at(lvl(), pos(x, y, z)) instanceof SignalGetter s ? s.getSignal(pos(x, y, z), Direction.from3DDataValue(side)) : 0;
     }
 
     public int getBlockPowerInput(int x, int y, int z) {
-        return lvl() instanceof SignalGetter s ? s.getDirectSignalTo(pos(x, y, z)) : 0;
+        return lvl() != null && org.kylebeep.legacyconnector.core.worldgen.KeptLand.at(lvl(), pos(x, y, z)) instanceof SignalGetter s ? s.getDirectSignalTo(pos(x, y, z)) : 0;
     }
 
     @Override
@@ -2985,7 +2988,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             org.kylebeep.legacyconnector.v1_7_10.bridge.OwnWorlds1710.removeTile(this, x, y, z);
             return;
         }
-        if (outsideRegion(pos(x, y, z))) return;
+        if (outsideRegion(pos(x, y, z)) || org.kylebeep.legacyconnector.core.LateWrites.removeTile(lvl(), pos(x, y, z))) return;
         lvl().getChunk(pos(x, y, z)).removeBlockEntity(pos(x, y, z));
     }
 
