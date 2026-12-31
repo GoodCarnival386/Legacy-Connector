@@ -740,12 +740,19 @@ public final class ReflectiveEventBus {
         return dispatchCache.computeIfAbsent(eventType, this::collect);
     }
 
+    private static int depth(Class<?> eventType) {
+        int depth = 0;
+        for (Class<?> c = eventType.getSuperclass(); c != null; c = c.getSuperclass()) depth++;
+        return depth;
+    }
+
     private List<Listener> collect(Class<?> eventType) {
         List<Listener> out = new ArrayList<>();
         for (Listener l : listeners) {
             if (l.eventType.isAssignableFrom(eventType)) out.add(l);
         }
-        out.sort(Comparator.comparingInt((Listener l) -> -l.priority));
+        // Forge's ListenerList (1.4.7 to 1.12.2): in one priority the listeners of the event's own class, then those of its parent, each in order of registration
+        out.sort(Comparator.comparingInt((Listener l) -> -l.priority).thenComparingInt(l -> -depth(l.eventType)));
         return out;
     }
 

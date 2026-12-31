@@ -5,7 +5,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ObserverBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites;
 
@@ -26,6 +28,32 @@ public final class NeighbourUpdates {
 
     /** {@code level.setBlock}, with the updates of neighbours in chunks that are not loaded put off. */
     public static boolean setBlock(LevelAccessor level, BlockPos pos, BlockState state, int flags) {
+        return setBlock(level, pos, state, flags, 4);
+    }
+
+    /** {@code lampOff}: the ticks after which a lit lamp written where there is no power goes out (up to 1.7.10 four, in 1.12.2 at once: 0). */
+    public static boolean setBlock(LevelAccessor level, BlockPos pos, BlockState state, int flags, int lampOff) {
+        if (!state.is(Blocks.REDSTONE_LAMP) || !(level instanceof ServerLevel server)) return write(level, pos, state, flags);
+        BlockState before = level.getBlockState(pos);
+        if (!write(level, pos, state, flags)) return false;
+        if (before != state) lampAdded(server, pos, state, lampOff);
+        return true;
+    }
+
+    /**
+     * {@code BlockRedstoneLight.onBlockAdded}: a lamp looked at its power when it was written. Today's does so only when a player places it
+     * ({@code getStateForPlacement}), so one that a mod set beside power stayed dark until something changed there. Beside a chunk that is not loaded
+     * it stays as written: asking for the power would wait for that chunk.
+     */
+    private static void lampAdded(ServerLevel level, BlockPos pos, BlockState state, int lampOff) {
+        if (level.captureBlockSnapshots || !level.getServer().isSameThread() || level.getBlockState(pos) != state || besideMissing(pos, (cx, cz) -> ReadyChunks.ready(level, cx, cz))) return;
+        boolean lit = state.getValue(RedstoneLampBlock.LIT);
+        if (level.hasNeighborSignal(pos) == lit) return;
+        if (lit && lampOff > 0) level.scheduleTick(pos, state.getBlock(), lampOff);
+        else level.setBlock(pos, state.cycle(RedstoneLampBlock.LIT), Block.UPDATE_CLIENTS);
+    }
+
+    private static boolean write(LevelAccessor level, BlockPos pos, BlockState state, int flags) {
         if (UnloadingChunk.writing()) UnloadingChunk.wrote(level, pos);
         if (!enter(level, pos)) return level.setBlock(pos, state, flags);
         try {

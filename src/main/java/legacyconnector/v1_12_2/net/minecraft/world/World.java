@@ -1467,7 +1467,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private boolean mcc$writeLevel(net.minecraft.core.BlockPos p, BlockState modernState, int flags) {
         var level = acc();
         legacyconnector.v1_12_2.net.minecraft.block.BlockFalling.mcc$wrote(level, p);
-        boolean placed = org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(level, p, modernState, flags);
+        boolean placed = org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(level, p, modernState, flags, 0);
         if (placed) org.kylebeep.legacyconnector.core.ClickAim.wrote(level, p, flags);
         return placed;
     }
@@ -1605,7 +1605,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (under != 0) return under == 1;
         var p = modern(pos);
         if (acc() == null || !isBlockLoaded(pos)) return _default;
-        return mcc$state(p).isRedstoneConductor(acc(), p);
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.BlockBridge1122.normalCube(acc(), p, mcc$state(p));
     }
 
     public boolean isBlockFullCube(BlockPos pos) {

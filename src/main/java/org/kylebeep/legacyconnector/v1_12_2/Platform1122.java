@@ -627,36 +627,22 @@ public final class Platform1122 implements LegacyPlatform {
                 org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS));
         injectObjectHolders(); // later registry events (recipes) read the holders
         step("the block items", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.flushPendingBlockItems()); // an ItemBlock whose block came after its item is registered now
-        // Forge 1.12 posted the other registries sorted by name and filled the object holders after each one: Vampirism's skills
-        // (vampirism:skills) are built from the actions registered before them (vampirism:actions) through holder fields; and a
-        // mod registry named before "minecraft:" (bloodmagic:blood_orbs) is complete before the recipes event reads its holders
-        var customs = new java.util.ArrayList<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.customRegistries());
-        customs.sort(java.util.Comparator.comparing(r -> {
-            var name = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.customName(r);
-            return name == null ? "~" : name.toString().toLowerCase(java.util.Locale.ROOT);
-        }));
-        java.util.List<org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.Reg<?>> early = new java.util.ArrayList<>();
-        java.util.List<org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.Reg<?>> late = new java.util.ArrayList<>();
-        for (var custom : customs) {
-            var name = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.customName(custom);
-            (name != null && name.toString().toLowerCase(java.util.Locale.ROOT).compareTo("minecraft:") < 0 ? early : late).add(custom);
+        // Forge posted the other registries, the mods' own among them, sorted by name. The holders are filled around each: Vampirism's skills
+        // (vampirism:skills) are built from the actions registered before them (vampirism:actions) through holder fields. All are populated before
+        // the recipes: mods such as CraftTweaker snapshot entity and biome definitions at the start of the recipe registry event.
+        for (var registry : org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122R.afterItems()) {
+            if (registry == org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS) {
+                step("the potion effects", () -> org.kylebeep.legacyconnector.v1_12_2.entity.Effects1122.flush());
+            } else if (registry == org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.POTION_TYPES || registry == org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.VILLAGER_PROFESSIONS) {
+                injectObjectHolders();
+                step("the potion types and villagers", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122R.postSynthesized(registry, Platform1122::post));
+                continue;
+            } else if (org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.customRegistries().contains(registry)) {
+                step("a mod's own registry", () -> postCustom(registry));
+                continue;
+            }
+            postRegister(registry);
         }
-        for (var custom : early) step("a mod's own registry", () -> postCustom(custom));
-        // Forge sorts the remaining registries by name. Both must be populated before recipes: mods such as
-        // CraftTweaker snapshot entity and biome definitions at the start of the recipe registry event.
-        post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.BIOMES));
-        post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ENTITIES));
-        post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.SOUND_EVENTS));
-        step("the potion effects", () -> org.kylebeep.legacyconnector.v1_12_2.entity.Effects1122.flush());
-        post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS));
-        post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ENCHANTMENTS));
-        // vanilla potion types are registry entries before any mod code runs (JSON recipe ingredients and constants name them)
-        step("the vanilla potion types", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122R.registerVanillaPotionTypes());
-        post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.DATA_SERIALIZERS));
-        injectObjectHolders();
-        // registries typed by classes only the synthesizer has; the events go out once the type is known
-        step("the potion types and villagers", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122R.postSynthesized(Platform1122::post));
-        for (var custom : late) step("a mod's own registry", () -> postCustom(custom));
         if (FMLEnvironment.dist.isClient()) {
             post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelRegistryEvent());
             step("the game's font renderers", () -> legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$makeFonts());
@@ -680,6 +666,11 @@ public final class Platform1122 implements LegacyPlatform {
         org.kylebeep.legacyconnector.core.crossversion.VersionBridges.registerItems("1.12.2",
                 org.kylebeep.legacyconnector.v1_12_2.bridge.CrossVersion1122.BRIDGE_ITEMS);
         org.kylebeep.legacyconnector.core.crossversion.VersionBridges.itemsReady("1.12.2");
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void postRegister(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.Reg<?> registry) {
+        post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register(registry));
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

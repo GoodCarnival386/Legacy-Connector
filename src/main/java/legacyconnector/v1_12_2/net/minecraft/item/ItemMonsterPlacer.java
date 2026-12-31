@@ -29,10 +29,12 @@ public class ItemMonsterPlacer extends Item {
         return entity == null ? name : name + " " + I18n.translateToLocal("entity." + entity + ".name");
     }
 
-    /** Sets the spawner it is used on, or spawns its entity beside the block. */
+    /**
+     * Sets the spawner it is used on, or spawns its entity beside the block: the entity the stack in the hand names, whichever egg item was asked (1.12.2
+     * had one for all). A player's own click on a modern egg does not come here.
+     */
     @Override
     public EnumActionResult onItemUse(EntityPlayer player, World world, BlockPos pos, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
-        if (mcc$namedEntity() != null) return super.onItemUse(player, world, pos, hand, facing, hitX, hitY, hitZ);
         ItemStack stack = player.getHeldItem(hand);
         if (world.isRemote) return EnumActionResult.SUCCESS;
         BlockPos beside = pos.offset(facing);
@@ -64,7 +66,6 @@ public class ItemMonsterPlacer extends Item {
     /** On water or lava it spawns its entity in the liquid. */
     @Override
     public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
-        if (mcc$namedEntity() != null) return super.onItemRightClick(world, player, hand);
         ItemStack stack = player.getHeldItem(hand);
         if (world.isRemote) return new ActionResult<>(EnumActionResult.PASS, stack);
         var ray = rayTrace(world, player, true);

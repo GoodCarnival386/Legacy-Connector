@@ -357,6 +357,21 @@ public final class BlockBridge1122 {
         }
     }
 
+    /** Forge's positional {@code isNormalCube}, by which {@code World.isBlockNormalCube} answered; a modern block conducts or not. */
+    public static boolean normalCube(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        if (state.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block) {
+            try {
+                var legacy = StatesBridge1122.toLegacy(state);
+                if (legacy != null) return legacy.getBlock().isNormalCube(legacy, WorldBridge1122.access(level), legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos));
+            } catch (RuntimeException | LinkageError e) {
+                if (cubeFailures++ < 3) {
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/Blocks").warn("isNormalCube of {} at a position failed; the rule of its state applies", state, e);
+                }
+            }
+        }
+        return state.isRedstoneConductor(level, pos);
+    }
+
     private static boolean normalCube(Block block, net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level,
             net.minecraft.core.BlockPos pos) {
         try {

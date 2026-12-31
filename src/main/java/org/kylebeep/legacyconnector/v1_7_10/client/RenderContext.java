@@ -239,7 +239,7 @@ public final class RenderContext {
         int depthFunc = 515; // GL_LEQUAL
         boolean depthWrite = true;
         int colorWrite = 0xF; // r, g, b, a bits
-        long quadCount;
+        long quadCount, gameDraws;
         /** While the box of a list is found ({@link #measure}): it, and what takes corners back to the space the list was called in. */
         float[] box;
         org.joml.Matrix4f boxSpace;
@@ -1120,8 +1120,11 @@ public final class RenderContext {
         return f == null ? null : f.pose;
     }
 
+    /** The buffers for one of the game's own renderers to draw into, for legacy code that asked for an item, a text or an entity ({@link #drawCount}). */
     public static MultiBufferSource buffers() {
-        return buffers(st());
+        State s = st();
+        s.gameDraws++;
+        return buffers(s);
     }
 
     private static MultiBufferSource buffers(State s) {
@@ -2672,6 +2675,12 @@ public final class RenderContext {
     /** Quads handed to quad() on this thread so far (diagnostics: did a legacy renderer draw anything). */
     public static long quadCount() {
         return st().quadCount;
+    }
+
+    /** {@link #quadCount} and what was handed to the game's own renderers: whether a legacy renderer drew at all, an item through RenderItem included. */
+    public static long drawCount() {
+        State s = st();
+        return s.quadCount + s.gameDraws;
     }
 
     /** Diagnostics: min x,y,z / max x,y,z of the quads this thread draws while non-null. */
