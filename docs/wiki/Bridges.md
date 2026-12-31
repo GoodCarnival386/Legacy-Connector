@@ -500,6 +500,10 @@ translated in place) meet through that modern object. One copy of a mod serves t
 - **"Optimize World" keeps what mods and the layer have in `level.dat` (all versions; `core/UnreadWorld`).** The game writes that file anew without opening the
   world. The old names, aliases, numbers, game rules, dimension data and coremod data, and every other part the game does not know, are taken from the file as it was;
   what is missing is asked about at the next opening.
+- **Renamed content of saved worlds (`core/MissingContent`, `MissingMappings1201`).** What a mod renamed is an alias saved in `level.dat`. When a later version of the
+  mod renames it again, the first name leads to the newest one. An alias whose target is gone is kept, and works again when the mod is back; so are the aliases of
+  mods that are not installed at the moment and parts a later build wrote. A damaged list is used as far as it can be read and stays in the file beside the new one
+  (`legacyconnector_names_unreadable`).
 - **Mods' own game rules (1.7.10).** Rules a mod creates with `addGameRule` are shared by every dimension of the server, as 1.7.10's
   were. The modern `/gamerule` cannot reach them, so a mod's rule named after a vanilla one (`<prefix>_doWeatherCycle`, ...) also
   answers false while that vanilla rule is off: `/gamerule doWeatherCycle false` stops a mod's own weather cycle (seasonal rain
