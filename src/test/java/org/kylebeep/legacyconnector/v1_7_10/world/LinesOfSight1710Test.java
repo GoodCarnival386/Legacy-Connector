@@ -28,7 +28,7 @@ class LinesOfSight1710Test {
         blocks.put(new BlockPos(2, 64, 0), Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 3));
         blocks.put(new BlockPos(4, 64, 0), Blocks.WATER.defaultBlockState());
         blocks.put(new BlockPos(2, 80, 0), Blocks.OAK_FENCE.defaultBlockState());
-        return (World) World.mcc$wrap(BlocksLevel.of(blocks).withWorldData());
+        return (World) World.mcc$wrap(BlocksLevel.of(blocks).withWorldData().withServer());
     }
 
     private static Vec3 at(double x, double y) {

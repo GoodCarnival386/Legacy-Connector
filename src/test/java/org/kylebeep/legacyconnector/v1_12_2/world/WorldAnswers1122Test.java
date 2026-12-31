@@ -69,7 +69,7 @@ class WorldAnswers1122Test {
 
     @Test
     void aSolidEntityIsInTheWay() throws ReflectiveOperationException {
-        var level = BlocksLevel.of(Map.of()).withWorldData();
+        var level = BlocksLevel.of(Map.of()).withWorldData().withServer();
         var solid = HostedMob1122.in(Solid.class, level);
         var walker = HostedMob1122.in(Walker.class, level);
         solid.mcc$entity.setPos(0.5D, 64.0D, 0.5D);
@@ -134,7 +134,7 @@ class WorldAnswers1122Test {
         var blocks = new HashMap<net.minecraft.core.BlockPos, BlockState>();
         blocks.put(new net.minecraft.core.BlockPos(2, 64, 0), net.minecraft.world.level.block.Blocks.OAK_FENCE.defaultBlockState());
         blocks.put(new net.minecraft.core.BlockPos(2, 70, 0), net.minecraft.world.level.block.Blocks.SHORT_GRASS.defaultBlockState());
-        World world = WorldBridge1122.wrap(BlocksLevel.of(blocks).withWorldData());
+        World world = WorldBridge1122.wrap(BlocksLevel.of(blocks).withWorldData().withServer());
         assertNull(world.rayTraceBlocks(new Vec3d(0, 65.2D, 0.5D), new Vec3d(5, 65.2D, 0.5D), false, true, false), "over the fence");
         assertNotNull(world.rayTraceBlocks(new Vec3d(0, 64.9D, 0.5D), new Vec3d(5, 64.9D, 0.5D), false, true, false));
         assertNull(world.rayTraceBlocks(new Vec3d(0, 70.3D, 0.5D), new Vec3d(5, 70.3D, 0.5D), false, true, false), "grass has no box");
