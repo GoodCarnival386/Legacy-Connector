@@ -44,11 +44,22 @@ class AskedPlaces1122MixinTest {
         return checked;
     }
 
+    /** What a mixin asks of the shapes with rules of their own. */
+    private static List<String> ownBoxes(String mixin) throws IOException {
+        ClassNode hooks = InjectorTargetsKeepThisTest.read(InjectorTargetsKeepThisTest.classBytes("org/kylebeep/legacyconnector/mixin/" + mixin));
+        return hooks.methods.stream().flatMap(m -> java.util.Arrays.stream(m.instructions.toArray()))
+                .filter(i -> i instanceof org.objectweb.asm.tree.MethodInsnNode c && c.owner.equals("org/kylebeep/legacyconnector/core/OwnBoxShape"))
+                .map(i -> ((org.objectweb.asm.tree.MethodInsnNode) i).name).sorted().toList();
+    }
+
     @Test
     void theCallsAreThere() throws IOException {
         assertEquals(1, check("LevelChunkFelledTreeMixin", "net/minecraft/world/level/chunk/LevelChunk"));
         assertEquals(2, check("ServerLevelNeighbourRefused1122Mixin", "net/minecraft/server/level/ServerLevel"));
         assertEquals(1, check("EntityOwnBoxStepMixin", "net/minecraft/world/entity/Entity"));
+        // the server's look at a player's move and the room for a pose, where a slope's bounds are no wall
+        assertEquals(List.of("room", "touching"), ownBoxes("ServerMoveCollisions1122Mixin"));
+        assertEquals(List.of("room"), ownBoxes("PlayerCollisions1122Mixin"));
         assertEquals(1, check("FlowingFluidGap1122Mixin", "net/minecraft/world/level/material/FlowingFluid"));
     }
 }
