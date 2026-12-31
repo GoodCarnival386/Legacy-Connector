@@ -245,8 +245,9 @@ public final class TileViews1122 {
      * the flower pot its plant in the block): the class named by the vanilla table, bound to the position, or null.
      */
     public static TileEntity blockView(World world, net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos p) {
-        if (level == null) return null;
-        var block = level.getBlockState(p).getBlock();
+        var state = org.kylebeep.legacyconnector.core.worldgen.KeptLand.state(level, p); // in a region a mod kept the live land's, as getBlockState says
+        if (state == null) return null;
+        var block = state.getBlock();
         if (block instanceof net.minecraft.world.level.block.EntityBlock) return null;
         var type = BLOCK_TILES.computeIfAbsent(block, TileViews1122::vanillaTile);
         if (type.isEmpty()) return null;
