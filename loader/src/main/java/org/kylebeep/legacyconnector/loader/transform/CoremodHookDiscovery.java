@@ -46,14 +46,16 @@ public final class CoremodHookDiscovery {
 
     /**
      * {@link Hook#combineOp()} prefix of a hook that answers true or false in a method that does too, and after which the transformer returned: what
-     * follows is {@code itself} (the hook's answer is the method's), or {@code <answer>:<constant>} (on that answer the method returns 0 or 1).
+     * follows is {@code itself} (the hook's answer is the method's), or {@code <answer>:<constant>} (on that answer the method returns 0 or 1), for both
+     * answers {@code true:<constant>,false:<constant>}. In a method that returns a number the constant is that number.
      */
     public static final String ANSWERS = "answers:";
 
     /**
      * {@link Hook#combineOp()} prefix of an instance hook: the transformer added a static call that returns an object of the mod's own class (a
      * singleton getter, {@code Handler.get()}) and then called a method on it; the hook is that method, and the rest of the op names the getter
-     * ({@code instance:<owner>.<name><desc>}), which the place calls for the receiver every time.
+     * ({@code instance:<owner>.<name><desc>}), which the place calls for the receiver every time. A static field that holds the object is named
+     * {@code instance:<owner>.<name>:<desc>}. What the method did on the hook's answer follows after a space ({@link #ANSWERS}, {@link #RETURNS_ON_FALSE}).
      */
     public static final String INSTANCE = "instance:";
 
@@ -63,8 +65,14 @@ public final class CoremodHookDiscovery {
      *
      * <p>{@code pushed}: the constants the transformer passes for the last parameters of the hook (an id that tells one hook method which place calls it), or
      * "" when there are none; see {@link #pushed(List, List, int, String)} for the form.
+     *
+     * <p>{@code ends}: what the patched method does on the answers of a hook that says true or false, as {@link CoremodHookAnswer} reads it, or "".
      */
-    public record Hook(String site, String owner, String name, String desc, List<String> added, List<String> removed, String raw, String via, String pushed) {
+    public record Hook(String site, String owner, String name, String desc, List<String> added, List<String> removed, String raw, String via, String pushed, String ends) {
+        public Hook(String site, String owner, String name, String desc, List<String> added, List<String> removed, String raw, String via, String pushed) {
+            this(site, owner, name, desc, added, removed, raw, via, pushed, "");
+        }
+
         public Hook(String site, String owner, String name, String desc, List<String> added, List<String> removed, String raw, String via) {
             this(site, owner, name, desc, added, removed, raw, via, "");
         }
@@ -82,8 +90,9 @@ public final class CoremodHookDiscovery {
          * without a helper method), or "" when there is none.
          */
         public String combineOp() {
-            // an instance hook: the place calls the getter for the receiver (the call's own use of the answer is the place's to know)
-            if (!via.isEmpty()) return INSTANCE + via;
+            // an instance hook: the place calls the getter for the receiver
+            if (!via.isEmpty()) return INSTANCE + via + (ends.isEmpty() ? "" : " " + ends);
+            if (!ends.isEmpty()) return ends;
             int at = added.indexOf("invokestatic " + owner + "." + name + desc);
             if (at < 0 || at + 1 >= added.size()) return "";
             String next = added.get(at + 1);
@@ -168,21 +177,29 @@ public final class CoremodHookDiscovery {
             Map<String, Integer> seenRaw = new HashMap<>();
             List<String> was = text(old);
             String method = before.name + "." + m.name + m.desc + "#";
-            List<Run> all = whole(runs(was, text(m)));
+            List<String> now = text(m);
+            List<Run> all = whole(runs(was, now));
+            boolean[] added = added(all, now.size());
+            Map<String, Integer> calls = new HashMap<>();
             for (int k = 0; k < all.size(); k++) {
                 Run found = all.get(k);
                 Run run = canonical(found, was);
                 Map<String, Integer> occurrence = new HashMap<>();
                 for (int i = 0; i < run.added.size(); i++) {
                     String insn = run.added.get(i);
-                    if (!insn.startsWith("invokestatic ")) continue;
-                    String target = insn.substring("invokestatic ".length());
+                    boolean field = insn.startsWith("getstatic ");
+                    if (!field && !insn.startsWith("invokestatic ")) continue;
+                    String target = insn.substring(insn.indexOf(' ') + 1);
                     int dot = target.indexOf('.');
-                    int paren = target.indexOf('(');
+                    int paren = target.indexOf(field ? ' ' : '(');
                     String owner = target.substring(0, dot);
                     if (isPlatform(owner)) continue;
                     String name = target.substring(dot + 1, paren);
-                    String desc = target.substring(paren);
+                    // a static field that holds the mod's handler is a getter without a call; any other field is no hook
+                    String desc = field ? "()" + target.substring(paren + 1) : target.substring(paren);
+                    int called = nthIndex(now, insn, calls.merge(insn, 1, Integer::sum));
+                    String[] call = instanceCall(all, k, run, i, desc);
+                    if (field && call == null) continue;
                     // a constant the transformer pushes for its own hook is no constant of the method: the hook sits where the edit does
                     Run edit = run;
                     int at = i;
@@ -208,12 +225,14 @@ public final class CoremodHookDiscovery {
                         if (r > 1) raw += "@" + r;
                         if (raw.equals(site)) raw = "";
                     }
-                    String[] call = instanceCall(all, k, run, i, desc);
                     if (call != null) {
-                        out.add(new Hook(site, call[0], call[1], call[2], List.copyOf(run.added), List.copyOf(run.removed), raw, owner + "." + name + desc));
+                        String asked = " " + call[0] + "." + call[1] + call[2];
+                        while (called >= 0 && called < now.size() && !(now.get(called).startsWith("invoke") && now.get(called).endsWith(asked))) called++;
+                        out.add(new Hook(site, call[0], call[1], call[2], List.copyOf(run.added), List.copyOf(run.removed), raw,
+                                owner + "." + name + (field ? ":" + desc.substring(2) : desc), "", ends(m, added, called, call[2])));
                     } else {
                         out.add(new Hook(site, owner, name, desc, List.copyOf(run.added), List.copyOf(run.removed), raw, "",
-                                passes ? pushed(all, edit.added, at, desc) : ""));
+                                passes ? pushed(all, edit.added, at, desc) : "", ends(m, added, called, desc)));
                     }
                 }
             }
@@ -257,6 +276,25 @@ public final class CoremodHookDiscovery {
             }
         }
         return null;
+    }
+
+    /** Which instructions of the patched method the edits added. */
+    private static boolean[] added(List<Run> all, int size) {
+        boolean[] out = new boolean[size];
+        int moved = 0;
+        for (Run r : all) {
+            for (int i = 0; i < r.added().size(); i++) out[r.index() + moved + i] = true;
+            moved += r.added().size() - r.removed().size();
+        }
+        return out;
+    }
+
+    /** {@link Hook#ends()} of the hook called at instruction {@code at} of the patched method. */
+    private static String ends(MethodNode m, boolean[] added, int at, String desc) {
+        if (at < 0 || at >= added.length || !desc.endsWith(")Z")) return "";
+        int goesOn = at + 1;
+        while (goesOn < added.length && added[goesOn]) goesOn++;
+        return CoremodHookAnswer.op(m, at, goesOn);
     }
 
     /** The index of the {@code nth} (from 1) occurrence of {@code insn} in {@code list}, or -1. */
