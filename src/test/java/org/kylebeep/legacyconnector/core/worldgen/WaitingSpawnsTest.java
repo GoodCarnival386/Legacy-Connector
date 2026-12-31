@@ -38,9 +38,9 @@ class WaitingSpawnsTest {
             super(world);
         }
 
-        @Override protected void entityInit() {}
-        @Override protected void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {}
-        @Override protected void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {}
+        @Override public void entityInit() {}
+        @Override public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {}
+        @Override public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {}
     }
 
     public static class Unregistered1122 extends legacyconnector.v1_12_2.net.minecraft.entity.Entity {
@@ -48,9 +48,9 @@ class WaitingSpawnsTest {
             super(world);
         }
 
-        @Override protected void entityInit() {}
-        @Override protected void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {}
-        @Override protected void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {}
+        @Override public void entityInit() {}
+        @Override public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {}
+        @Override public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {}
     }
 
     /** With the field a mixin gives every entity in the game. */
