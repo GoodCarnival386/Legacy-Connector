@@ -25,7 +25,7 @@ class FirstUseLocksTest {
     Path folder;
 
     @ParameterizedTest
-    @ValueSource(strings = {"classes1122", "wrapped1122", "looked1122", "classes1710", "numbered1710", "named1710", "placed1710", "carried1710"})
+    @ValueSource(strings = {"classes1122", "wrapped1122", "looked1122", "classes1710", "numbered1710", "named1710", "placed1710", "carried1710", "placed1122"})
     void neitherWaitsForGood(String which) throws Exception {
         Path arguments = folder.resolve("arguments"), said = folder.resolve("said");
         Files.write(arguments, List.of("-cp", '"' + System.getProperty("java.class.path").replace("\\", "\\\\") + '"'));
@@ -65,6 +65,10 @@ class FirstUseLocksTest {
                     net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()), () -> made(older + "Blocks"));
             case "carried1710" -> List.of(() -> org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.legacyItemOf(
                     new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE)), () -> made(older + "Items"));
+            case "placed1122" -> List.of(() -> {
+                var stone = Vanilla1122.blockForModern(net.minecraft.world.level.block.Blocks.STONE);
+                return stone == legacyconnector.v1_12_2.net.minecraft.init.Blocks.STONE ? stone : null;
+            }, () -> made(later + "Blocks"));
             default -> throw new IllegalArgumentException(args[0]);
         };
         var start = new CyclicBarrier(both.size());

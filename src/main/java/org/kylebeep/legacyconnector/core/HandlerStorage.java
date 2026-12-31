@@ -85,7 +85,7 @@ public final class HandlerStorage {
             }
         }
         IOUtilities.writeNbtCompressed(root, file.toPath().toAbsolutePath());
-        failing.remove(name);
+        failing.remove(String.valueOf(name));
     }
 
     /** Whether this failed write is the first of {@code name} since one worked: a mod may save each tick. */
