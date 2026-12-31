@@ -13,9 +13,12 @@ import legacyconnector.v1_7_10.baubles.api.expanded.BaubleExpandedSlots;
 import legacyconnector.v1_7_10.baubles.api.expanded.IBaubleExpanded;
 import legacyconnector.v1_7_10.baubles.common.container.InventoryBaubles;
 import legacyconnector.v1_7_10.baubles.common.container.SlotBauble;
+import legacyconnector.v1_7_10.baubles.common.lib.ItemStackHelper;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.Loader;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
+import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
+import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +30,13 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.PlainBaubles;
 /** A pack that lists its bauble slots in {@code Baubles.cfg}: exactly these, in this order, with its stack limits and its rule for the universal slot. */
 class BaublesConfigTest {
     private static final String FILE = """
+            general {
+                I:soulBoundEnchantments <
+                    8
+                    82
+                 >
+            }
+
             menu {
                 B:manualSlotSelection=%s
             }
@@ -136,6 +146,38 @@ class BaublesConfigTest {
         assertEquals(1, new SlotBauble(inventory, BaubleType.RING, 1, 0, 0).getSlotStackLimit());
         assertTrue(new SlotBauble(inventory, "universal", 5, 0, 0).isItemValid(new ItemStack(new Bauble("ring"))));
         assertFalse(new SlotBauble(inventory, "universal", 5, 0, 0).isItemValid(new ItemStack(new Bauble("amulet"))));
+    }
+
+    @Test
+    void theBaublesThatStayOnADeadPlayer() throws java.io.IOException {
+        ItemStack ring = new ItemStack(new Bauble("ring"));
+        ItemStack bound = new ItemStack(new Bauble("ring"));
+        ItemStack other = new ItemStack(new Bauble("ring"));
+        bound.setTagCompound(enchanted(82));
+        other.setTagCompound(enchanted(83));
+        assertFalse(ItemStackHelper.isSoulBound(bound), "no enchantment is listed");
+        read(false);
+        assertTrue(ItemStackHelper.isSoulBound(bound));
+        assertFalse(ItemStackHelper.isSoulBound(other));
+        assertFalse(ItemStackHelper.isSoulBound(ring));
+    }
+
+    private static NBTTagCompound enchanted(int id) {
+        var entry = new NBTTagCompound();
+        entry.setShort("id", (short) id);
+        entry.setShort("lvl", (short) 1);
+        var list = new NBTTagList();
+        list.appendTag(entry);
+        var tag = new NBTTagCompound();
+        tag.setTag("ench", list);
+        return tag;
+    }
+
+    @Test
+    void aSlotNamesItsKind() {
+        var inventory = new InventoryBaubles(null);
+        assertEquals("test_heart", new SlotBauble(inventory, "test_heart", 4, 0, 0).getSlotType());
+        assertEquals("ring", new SlotBauble(inventory, BaubleType.RING, 1, 0, 0).getSlotType());
     }
 
     @Test

@@ -79,6 +79,12 @@ public final class BaubleSlotLayout {
         return indexes.get(slot);
     }
 
+    /** The Baubles place that stands for a Curios slot, -1 for none (a slot another mod added). */
+    int slot(String id, int index) {
+        for (int i = 0; i < ids.size(); i++) if (ids.get(i).equals(id) && indexes.get(i) == index) return i;
+        return -1;
+    }
+
     /** The Curios slots the players get in any case: none where the pack lists its slots itself. */
     static List<String> always() {
         return BaubleExpandedSlots.mcc$listed() ? List.of() : BASE;

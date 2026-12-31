@@ -39,6 +39,11 @@ public class SlotBauble extends Slot {
         this.mcc$type = type == null ? "unknown" : type;
     }
 
+    /** Baubles Expanded's name of the slot's kind. */
+    public String getSlotType() {
+        return mcc$type == null ? "unknown" : mcc$type;
+    }
+
     @Override
     public boolean isItemValid(ItemStack stack) {
         if (stack == null || !(stack.getItem() instanceof IBauble bauble)) return false;

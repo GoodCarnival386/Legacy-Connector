@@ -11,11 +11,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Baubles Expanded's settings that say which slots there are and what goes into them ({@code config/Baubles.cfg}). The pack's file is only read, never
+ * Baubles Expanded's settings that say which slots there are, what goes into them and what stays there on death ({@code config/Baubles.cfg}). The pack's file is only read, never
  * written or made; the settings of the original's own screen have nothing here they could change.
  */
 public class BaublesConfig {
     private static final Logger LOG = LoggerFactory.getLogger("Baubles");
+    public static int[] soulBoundEnchantments = {};
     public static boolean manualSlotSelection;
     public static String[] overrideSlotTypes = {};
     public static String[] slotStackLimitOverrides = {};
@@ -36,6 +37,7 @@ public class BaublesConfig {
     }
 
     public static void loadConfig(Configuration config) {
+        soulBoundEnchantments = config.get("general", "soulBoundEnchantments", soulBoundEnchantments, "").getIntList();
         manualSlotSelection = config.getBoolean("manualSlotSelection", "menu", manualSlotSelection, "");
         overrideSlotTypes = config.getStringList("slotTypeOverrides", "override", overrideSlotTypes, "");
         slotStackLimitOverrides = config.getStringList("slotStackLimitOverrides", "override", slotStackLimitOverrides, "");
@@ -98,6 +100,7 @@ public class BaublesConfig {
 
     /** For tests: as without a file. */
     public static void mcc$reset() {
+        soulBoundEnchantments = new int[0];
         manualSlotSelection = false;
         overrideSlotTypes = new String[0];
         slotStackLimitOverrides = new String[0];

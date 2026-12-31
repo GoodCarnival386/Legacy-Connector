@@ -640,7 +640,10 @@ public final class Platform1710 implements LegacyPlatform {
             if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) {
                 org.kylebeep.legacyconnector.compat.curios.CuriosBaubles.registerItems();
                 // not with the bridge switched off: the real Baubles has the same channel and numbers
-                if (org.kylebeep.legacyconnector.core.LegacyMods.isBridged("Baubles", "1.7.10")) legacyconnector.v1_7_10.baubles.common.network.PacketHandler.init();
+                if (org.kylebeep.legacyconnector.core.LegacyMods.isBridged("Baubles", "1.7.10")) {
+                    legacyconnector.v1_7_10.baubles.common.network.PacketHandler.init();
+                    if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.compat.curios.BaublesClient.register();
+                }
             }
         });
         step("the Waila registrations", () -> org.kylebeep.legacyconnector.compat.waila.WailaBridge.processRegistrations());

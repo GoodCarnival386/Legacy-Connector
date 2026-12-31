@@ -49,9 +49,10 @@ public class BaubleItemHelper {
         IInventory baubles = BaublesApi.getBaubles(player);
         if (baubles == null) return stack;
         for (int i = 0; i < baubles.getSizeInventory(); i++) {
-            if (baubles.getStackInSlot(i) == null && baubles.isItemValidForSlot(i, stack) && bauble.canEquip(stack, player)) {
+            if (baubles.getStackInSlot(i) == null && baubles.isItemValidForSlot(i, stack)) {
                 baubles.setInventorySlotContents(i, stack.copy());
                 if (!PlayerCapabilities.mcc$get$isCreativeMode(player.capabilities)) {
+                    ItemStack.mcc$set$stackSize(stack, 0);
                     player.inventory.setInventorySlotContents(legacyconnector.v1_7_10.net.minecraft.entity.player.InventoryPlayer.mcc$get$currentItem(player.inventory), null);
                 }
                 bauble.onEquipped(stack, player);

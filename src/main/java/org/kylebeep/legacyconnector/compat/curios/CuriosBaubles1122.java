@@ -24,6 +24,9 @@ import legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge;
 import legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.ItemCapabilities1122;
@@ -108,7 +111,17 @@ public final class CuriosBaubles1122 {
             if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) BaubleRender1122.register(modern, stack.getItem());
             n[0]++;
         });
-        if (n[0] > 0) LOG.info("Registered {} 1.12.2 bauble item(s) with Curios", n[0]);
+        if (n[0] == 0) return;
+        LOG.info("Registered {} 1.12.2 bauble item(s) with Curios", n[0]);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (PlayerEvent.PlayerLoggedInEvent e) -> settle(e.getEntity()));
+    }
+
+    /** What a player comes in with is on already: Baubles called no {@code onEquipped} for it, Curios "equips" everything it finds then. */
+    private static void settle(LivingEntity player) {
+        for (int i = 0; i < INV_ID.length; i++) {
+            var place = place(player, INV_ID[i], INV_INDEX[i]);
+            if (place != null) TOLD.settle(player, key(INV_ID[i], INV_INDEX[i]), place.get());
+        }
     }
 
     /** Curios slot tags for the bauble items, the second ring slot and the player's slots, for the generated data pack. */
