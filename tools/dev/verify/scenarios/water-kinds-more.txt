@@ -1,6 +1,6 @@
 # Water let loose beside old mods' blocks: one of a kind today's game has does as today's does, every other goes by its material as in the original,
 # and what is washed away gives itself and what it held, once. Each block stands in a stall of its own, with a source of water put in front of it.
-# Also a 1.12.2 mod's fluid that is lighter than water beside water. The other kinds: water-kinds.
+# Also a 1.12.2 mod's fluid that is lighter than water beside water, and what a teleport takes for ground. The other kinds: water-kinds.
 mods: 1.7.10 Thaumcraft-1.7.10-4.2.3.5
 mods: 1.7.10 Baubles-1.7.10-1.0.1.10
 mods: 1.7.10 OpenBlocks-1.7.10-1.6
@@ -46,3 +46,12 @@ expect ^OIL beside=minecraft:water source=true$ :: lcOn(function(l){var s=l.getB
 cmd /tp @s 6 103 -2 0 40
 wait 20
 shot wk-oil
+# a rope ladder does not block movement, so no teleport lands on it
+js lcOn(function(l){var w=lcOW.mcc$wrap(l);w.setBlock(4,101,9,lcOB.stone,0,2);w.setBlock(4,101,8,lcO.ropeLadder,0,2);return "low";})
+expect ^LADDER ground=false$ :: lcOn(function(l){return "LADDER ground="+l.getBlockState(new lcP(4,101,8)).blocksMotion();})
+# what a search costs among old blocks (no expectation: read the number). 60 searches across 32x32 cells with a candle in every third, the kept cell types thrown away each time
+js lcOn(function(l){var w=lcOW.mcc$wrap(l);for(var x=0;x<32;x++)for(var z=16;z<48;z++){w.setBlock(x,100,z,lcOB.stone,0,2);if((x+2*z)%3==0)w.setBlock(x,101,z,lcPut[0][0],0,2);}return "field";})
+wait 20
+js lcCost=function(){return lcOn(function(l){var z=Java.type("net.minecraft.world.entity.EntityType").ZOMBIE.create(l),S=Java.type("java.lang.System"),c=l.getPathTypeCache(),sum=0,n=0,all=[];z.setPos(1.5,101,17.5);z.setOnGround(true);for(var i=0;i<60;i++){for(var x=-1;x<33;x++)for(var y=98;y<104;y++)for(var k=15;k<49;k++)c.invalidate(new lcP(x,y,k));var a=S.nanoTime(),p=z.getNavigation().createPath(new lcP(30,101,46),1);all.push((S.nanoTime()-a)/1000);if(p!=null)n=p.getNodeCount();}all.sort(function(a,b){return a-b;});return "COST median="+all[30].toFixed(0)+"us low="+all[5].toFixed(0)+"us nodes="+n;});}; lcCost()
+js lcCost()
+js lcCost()

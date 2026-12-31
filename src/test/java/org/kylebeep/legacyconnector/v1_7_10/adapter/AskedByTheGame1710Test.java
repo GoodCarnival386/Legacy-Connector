@@ -105,8 +105,8 @@ class AskedByTheGame1710Test {
 
         var boxed = LegacyBlockAdapter.create(new Asked1710.Boxed(legacyconnector.v1_7_10.net.minecraft.block.material.Material.circuits)).block().defaultBlockState();
         boxed.initCache();
-        assertTrue(boxed.blocksMotion(), "a box of its own");
-        assertTrue(org.kylebeep.legacyconnector.core.FluidProof.holds(!boxed.blocksMotion(), boxed, water, s -> true));
+        assertFalse(boxed.blocksMotion(), "its box stops an entity, but it is no ground to land on");
+        assertTrue(org.kylebeep.legacyconnector.core.FluidProof.holds(false, boxed, water, s -> true));
         var from = Blocks.WATER.defaultBlockState();
         var east = net.minecraft.core.Direction.EAST;
         var level = BlocksLevel.of(Map.of(AT, from, AT.relative(east), boxed));

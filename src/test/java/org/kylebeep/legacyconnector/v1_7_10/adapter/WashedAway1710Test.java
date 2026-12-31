@@ -105,6 +105,36 @@ class WashedAway1710Test {
         check(false, "iron_torch", new Asked1710.Of(legacyconnector.v1_7_10.net.minecraft.block.material.Material.iron));
     }
 
+    /** Mobs do not plan their way through a low machine, but through a wire with a box; a teleport lands on what blocks movement, whatever its box. */
+    @Test
+    void theMaterialDecidesForMobsAndTeleports() {
+        for (boolean blocks : new boolean[] {true, false}) {
+            var state = host("low_" + blocks, new Asked1710.Low(blocks ? legacyconnector.v1_7_10.net.minecraft.block.material.Material.iron : legacyconnector.v1_7_10.net.minecraft.block.material.Material.circuits));
+            assertEquals(!blocks, state.isPathfindable(net.minecraft.world.level.pathfinder.PathComputationType.LAND), "path " + blocks);
+            assertEquals(blocks, state.blocksMotion(), "ground " + blocks);
+        }
+    }
+
+    /** Entity.isEntityInsideOpaqueBlock asked isNormalCube: a whole cube, but none that gives power. */
+    @Test
+    void whatGivesPowerDoesNotSuffocate() {
+        var level = net.minecraft.world.level.EmptyBlockGetter.INSTANCE;
+        assertEquals(true, host("cube", new Asked1710.Of(legacyconnector.v1_7_10.net.minecraft.block.material.Material.iron)).isSuffocating(level, BlockPos.ZERO));
+        assertEquals(false, host("powering", new Asked1710.Powering()).isSuffocating(level, BlockPos.ZERO));
+    }
+
+    /** A path asks for many cells: the material is asked once for a state. */
+    @Test
+    void theMaterialIsAskedOnceForAllPaths() {
+        var gate = new Asked1710.Gate();
+        gate.shut = true;
+        var state = host("gated", new Asked1710.Of(gate));
+        assertEquals(false, state.isPathfindable(net.minecraft.world.level.pathfinder.PathComputationType.LAND));
+        int asked = gate.asked;
+        for (int i = 0; i < 50; i++) state.isPathfindable(net.minecraft.world.level.pathfinder.PathComputationType.LAND);
+        assertEquals(asked, gate.asked);
+    }
+
     /** WaterFluid.beforeDestroyingBlock asks for the drops while the tile entity is there, then the block is set. */
     @Test
     void itGivesItselfAndItsContentsOnce() throws Exception {

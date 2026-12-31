@@ -137,6 +137,35 @@ public final class Asked1710 {
 
     public static class Flame extends legacyconnector.v1_7_10.net.minecraft.block.BlockTorch {}
 
+    /** Has a low box of its own whatever its material. */
+    public static class Low extends Of {
+        public Low(Material material) {
+            super(material);
+        }
+
+        @Override
+        public legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
+            return legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.getBoundingBox(x, y, z, x + 1, y + 0.5, z + 1);
+        }
+
+        @Override
+        public boolean isOpaqueCube() {
+            return false;
+        }
+    }
+
+    /** A whole cube that gives power. */
+    public static class Powering extends Of {
+        public Powering() {
+            super(Material.iron);
+        }
+
+        @Override
+        public boolean canProvidePower() {
+            return true;
+        }
+    }
+
     /** Says its material itself, as a mod that wants its own answer does. */
     public static class SaysItself extends Of {
         public SaysItself() {

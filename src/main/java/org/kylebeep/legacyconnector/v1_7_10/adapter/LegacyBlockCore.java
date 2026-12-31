@@ -99,6 +99,20 @@ public final class LegacyBlockCore {
         return type != null ? type : host.mcc$super$getBlockPathType(state, level, pos, mob);
     }
 
+    /** The last question about a block on a mob's path: 1.7.10 asked {@code getBlocksMovement} (its material), the modern game asks whether the collision box is a full cube. */
+    @HostOverride
+    protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) {
+        Binding b = bound;
+        if (type == net.minecraft.world.level.pathfinder.PathComputationType.LAND && !b.ownWalkable) { // one that looks at its place was asked before
+            if (b.walked == 0) {
+                var walked = PlacedAnswers1710.walkable(legacy, net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+                b.walked = (byte) (walked == null ? 3 : walked == net.minecraft.world.level.pathfinder.PathType.OPEN ? 1 : 2);
+            }
+            if (b.walked != 3) return b.walked == 1;
+        }
+        return host.mcc$super$isPathfindable(state, type);
+    }
+
     /** A block placed against or into this one takes its place when the block says so for the place. */
     @HostOverride
     protected boolean canBeReplaced(BlockState state, net.minecraft.world.item.context.BlockPlaceContext context) {
@@ -199,6 +213,8 @@ public final class LegacyBlockCore {
         final boolean customExplosion;
         /** The mod overrides {@code isReplaceable}, {@code isBeaconBase}, {@code getBlocksMovement} (see {@link PlacedAnswers1710}). */
         final boolean ownReplaceable, ownBeaconBase, ownWalkable;
+        /** What the material said about a mob's way through, kept because a path asks for many cells: 0 not asked yet, 1 open, 2 blocked, 3 a liquid (the game's own rule). */
+        byte walked;
         /** The mod overrides Forge's {@code isFertile(world, x, y, z)}: crops on its soil grow as on wet farmland. */
         final boolean ownFertile;
         /** The mod overrides {@code canConnectRedstone(world, x, y, z, side)}: it decides whether redstone dust connects to it. */
@@ -588,6 +604,15 @@ public final class LegacyBlockCore {
             p.noOcclusion();
             p.isViewBlocking((s, g, pos) -> false);
             p.isSuffocating((s, g, pos) -> false);
+        } else {
+            p.isSuffocating((s, g, pos) -> { // Entity.isEntityInsideOpaqueBlock: isNormalCube, so none that gives power
+                try {
+                    return s.blocksMotion() && s.isCollisionShapeFullBlock(g, pos) && legacy.isNormalCube();
+                } catch (RuntimeException | LinkageError e) {
+                    LegacyCall.failed("isNormalCube", legacy, e, null);
+                    return true;
+                }
+            });
         }
         // the isNormalCube without a position: what 1.7.10's dust, comparators and Block.shouldCheckWeakPower went by (Forge's positional one: normalCube)
         boolean otherwise = legacy.isOpaqueCube();
@@ -605,9 +630,11 @@ public final class LegacyBlockCore {
         // A plant that lives IN water (Material.water, no fluid block; see the underwater field): flowing water must neither replace it nor
         // break it as a replaceable block, so it is solid for fluids and not replaceable (Aquatic Abyss' seaweed was washed away, #520).
         boolean waterPlant = isWaterPlant(legacy);
-        if (!material.blocksMovement() && !modCollisionBox(legacy)) {
-            p.noCollission();
+        if (!material.blocksMovement()) {
+            if (!modCollisionBox(legacy)) p.noCollission();
+            // a rope ladder's box stops an entity, but nobody lands on it from a teleport, and rain falls past it
             if (waterPlant) p.forceSolidOn();
+            else p.forceSolidOff();
         }
         // 1.7.10 flowing liquids displaced only blocks whose material does not block movement (BlockDynamicLiquid.isBlockSolid); the modern
         // fluid spreads into every block whose collision shape is smaller than ~73% of a cube (blocksMotion), which washed away

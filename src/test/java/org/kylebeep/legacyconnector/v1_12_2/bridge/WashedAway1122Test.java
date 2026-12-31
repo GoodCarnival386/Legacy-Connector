@@ -106,6 +106,28 @@ class WashedAway1122Test {
         check(false, "iron_torch", new Asked1122.Of(legacyconnector.v1_12_2.net.minecraft.block.material.Material.IRON));
     }
 
+    /** Mobs do not plan their way through a low machine, but through a wire with a box; a teleport lands on what blocks movement, whatever its box. */
+    @Test
+    void theMaterialDecidesForMobsAndTeleports() {
+        for (boolean blocks : new boolean[] {true, false}) {
+            var state = host("low_" + blocks, new Asked1122.Low(blocks ? legacyconnector.v1_12_2.net.minecraft.block.material.Material.IRON : legacyconnector.v1_12_2.net.minecraft.block.material.Material.CIRCUITS));
+            assertEquals(!blocks, state.isPathfindable(net.minecraft.world.level.pathfinder.PathComputationType.LAND), "path " + blocks);
+            assertEquals(blocks, state.blocksMotion(), "ground " + blocks);
+        }
+    }
+
+    /** A path asks for many cells: the material is asked once for a state. */
+    @Test
+    void theMaterialIsAskedOnceForAllPaths() {
+        var gate = new Asked1122.Gate();
+        gate.shut = true;
+        var state = host("gated", new Asked1122.Of(gate));
+        assertEquals(false, state.isPathfindable(net.minecraft.world.level.pathfinder.PathComputationType.LAND));
+        int asked = gate.asked;
+        for (int i = 0; i < 50; i++) state.isPathfindable(net.minecraft.world.level.pathfinder.PathComputationType.LAND);
+        assertEquals(asked, gate.asked);
+    }
+
     /** WaterFluid.beforeDestroyingBlock asks for the drops while the tile entity is there, then the block is set. */
     @Test
     void itGivesItselfAndItsContentsOnce() throws Exception {

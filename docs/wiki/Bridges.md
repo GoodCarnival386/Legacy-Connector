@@ -843,6 +843,9 @@ answers counts:
 A block that is washed away gives its drops while its tile entity is still there, then its `breakBlock` runs, as in the original. Nothing happens when a world
 loads; it happens when water beside the block flows or gets a block update. A mod's own fluid (`BlockFluidBase`) asks the material alone, as Forge's did.
 
+Two more questions the old games asked the material: the last one about a block on a mob's path (`getBlocksMovement`, `isPassable`; `isPathfindable` here), and
+what a teleport lands on and rain stops at (`blocksMotion`, set when the block registers).
+
 ## 1.12.2 fluids
 
 `FluidBridge1122` registers every Forge 1.12.2 `Fluid` the way a 1.21.1 mod adds a fluid. Each one gets a `FluidType` (density, viscosity

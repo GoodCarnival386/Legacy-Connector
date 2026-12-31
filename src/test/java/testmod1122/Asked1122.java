@@ -100,6 +100,23 @@ public final class Asked1122 {
 
     public static class Flame extends legacyconnector.v1_12_2.net.minecraft.block.BlockTorch {}
 
+    /** Has a low box of its own whatever its material. */
+    public static class Low extends Of {
+        public Low(Material material) {
+            super(material);
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+            return new legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB(0, 0, 0, 1, 0.5, 1);
+        }
+
+        @Override
+        public boolean isOpaqueCube(IBlockState state) {
+            return false;
+        }
+    }
+
     /** Says its material itself, as a mod that wants its own answer does. */
     public static class SaysItself extends Of {
         public SaysItself() {
