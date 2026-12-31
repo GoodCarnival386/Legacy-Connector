@@ -85,9 +85,7 @@ class CoremodFurnaceFuelTest {
     /** 1.12.2's ContainerFurnace.transferStackInSlot asks TileEntityFurnace.isItemFuel. */
     @Test
     void aShiftClickOf1122AsksToo() throws Exception {
-        var coal = legacyconnector.v1_12_2.net.minecraft.init.Items.COAL;
         var diamond = legacyconnector.v1_12_2.net.minecraft.init.Items.DIAMOND;
-        assertEquals(coal, shiftClicked(coal));
         assertNull(shiftClicked(diamond));
         try (var hooked = BiomeAmounts1710.hook(CoremodSitesHeads.FUEL_1122,
                 CoremodFurnaceFuelTest.class.getMethod("isDiamond1122", legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class),

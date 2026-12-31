@@ -38,19 +38,21 @@ class WearOnTheServerTest {
     }
 
     /** The wear left on a mod's shears after they broke {@code block}. */
-    private static int sheared(net.minecraft.world.level.Level level, legacyconnector.v1_7_10.net.minecraft.block.Block block) {
+    private static int sheared(legacyconnector.v1_7_10.net.minecraft.world.World world, legacyconnector.v1_7_10.net.minecraft.block.Block block) {
         var stack = new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.shears);
-        assertTrue(stack.getItem().onBlockDestroyed(stack, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), block, 1, 64, 1, new By1710()));
+        assertTrue(stack.getItem().onBlockDestroyed(stack, world, block, 1, 64, 1, new By1710()));
         return stack.getItemDamage();
     }
 
     @Test
     void shearsOf1710WearOnTheServerForWhatTheyShear() throws Exception {
-        var server = BlocksLevel.of(Map.of());
+        var server = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(BlocksLevel.of(Map.of()));
+        var client = Allocated.of(legacyconnector.v1_7_10.net.minecraft.world.World.class);
+        Allocated.set(client, legacyconnector.v1_7_10.net.minecraft.world.World.class, "isRemote", true);
         assertEquals(1, sheared(server, legacyconnector.v1_7_10.net.minecraft.init.Blocks.leaves));
         assertEquals(0, sheared(server, legacyconnector.v1_7_10.net.minecraft.init.Blocks.web));
         assertEquals(0, sheared(server, legacyconnector.v1_7_10.net.minecraft.init.Blocks.tripwire));
-        assertEquals(0, sheared(AClientLevel.of(), legacyconnector.v1_7_10.net.minecraft.init.Blocks.leaves));
+        assertEquals(0, sheared(client, legacyconnector.v1_7_10.net.minecraft.init.Blocks.leaves));
     }
 
     /** ItemTool.onBlockDestroyed of 1.12.2 leaves the client alone; the sword's does not ask. */

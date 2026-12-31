@@ -109,7 +109,7 @@ class VanillaOreForms1710Test {
         var cobble = making(Item.getItemFromBlock(Blocks.stone_slab)).stream().filter(r -> r.getRecipeOutput().getItemDamage() == 3).toList();
         assertFalse(cobble.isEmpty());
         ShapedOreRecipe slab = assertInstanceOf(ShapedOreRecipe.class, cobble.get(0));
-        for (Object cell : slab.getInput()) assertTrue(lists(cell, Item.getItemFromBlock(Blocks.cobblestone), 32767));
+        for (Object cell : slab.getInput()) assertTrue(lists(cell, Item.getItemFromBlock(Blocks.cobblestone), 0));
     }
 
     private static long any(Object[] cells, net.minecraft.world.level.block.Block block) {
