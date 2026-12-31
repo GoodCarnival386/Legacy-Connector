@@ -10,6 +10,10 @@ public final class HeadPlaces1710 {
         return CoremodSites.staysAsleep(problem, stays, null);
     }
 
+    public static void askBed(net.neoforged.neoforge.event.entity.player.CanContinueSleepingEvent event) {
+        CoremodSites.askBed(event);
+    }
+
     public static boolean turnsOn() {
         return CoremodSitesWorld.turnsOn(null, null, 1);
     }
