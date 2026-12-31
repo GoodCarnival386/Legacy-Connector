@@ -163,7 +163,7 @@ public final class ForgeEvents1122 {
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent e) -> {
             EntityPlayer p = player(e.getEntity());
             if (p != null) post(new PlayerWakeUpEvent(p, e.wakeImmediately(), e.updateLevel(),
-                    org.kylebeep.legacyconnector.core.HostedBeds.setsSpawn(e.wakeImmediately())));
+                    org.kylebeep.legacyconnector.core.HostedBeds.setsSpawn(e.getEntity().level().isClientSide(), e.wakeImmediately())));
         });
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent e) -> {
             if (org.kylebeep.legacyconnector.core.event.SpawnSet.changesNothing(e)) return;

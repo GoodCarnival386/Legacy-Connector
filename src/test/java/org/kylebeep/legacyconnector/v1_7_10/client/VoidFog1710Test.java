@@ -72,4 +72,14 @@ class VoidFog1710Test {
         assertEquals(0, seen[7]);
         assertEquals(0, seen[8]);
     }
+
+    /** The original sets the dense fog of the provider last, over the sky's values too. */
+    @Test
+    void theDenseFogOfTheProviderIsInTheSkyToo() {
+        assertArrayEquals(new float[] {2.0F, 20.0F}, VoidFog1710.planes(true, true, 40.0F));
+        assertArrayEquals(new float[] {2.0F, 20.0F}, VoidFog1710.planes(false, true, 40.0F));
+        assertArrayEquals(new float[] {0.0F, 40.0F}, VoidFog1710.planes(true, false, 40.0F));
+        assertArrayEquals(new float[] {30.0F, 40.0F}, VoidFog1710.planes(false, false, 40.0F));
+        assertEquals(96.0F, VoidFog1710.planes(true, true, 200.0F)[1]);
+    }
 }

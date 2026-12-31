@@ -487,10 +487,11 @@ public final class LegacyLifecycle {
         return null;
     }
 
-    private static List<LegacyModRecord> steps(List<LegacyModRecord> mods) {
+    /** The order of the next step, with what the mods changed in their loader's list since the last one. */
+    static List<LegacyModRecord> steps(List<LegacyModRecord> mods) {
         List<LegacyModRecord> out = mods;
         for (LegacyPlatform p : LegacyMods.platforms()) out = p.steps(out);
-        if (!out.equals(mods)) LOG.info("A mod changed the order of the loading steps, which is now: {}", out);
+        if (!out.equals(mods)) LOG.info("A mod changed which mods load and in what order, which is now: {}", out);
         return out;
     }
 

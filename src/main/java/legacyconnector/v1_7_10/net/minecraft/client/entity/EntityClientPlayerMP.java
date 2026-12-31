@@ -51,6 +51,7 @@ public class EntityClientPlayerMP extends EntityPlayerSP {
     }
 
     /** Asks the server to respawn the (dead) player. */
+    @Override
     public void respawnPlayer() {
         if (mcc$player() instanceof net.minecraft.client.player.LocalPlayer local) local.respawn();
     }

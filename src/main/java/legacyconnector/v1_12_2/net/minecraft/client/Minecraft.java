@@ -809,7 +809,7 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
 
     private static void mcc$addExtraPack(java.util.List<legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack> packs,
                                          legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack pack) {
-        if (pack != null && (!(pack instanceof legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLContainerHolder)
+        if (pack != null && (!(pack instanceof legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLContainerHolder)
                     || legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.mcc$isAddedPack(pack))
                 && !(pack instanceof legacyconnector.v1_12_2.net.minecraft.client.resources.DefaultResourcePack)
                 && !(pack instanceof legacyconnector.v1_12_2.net.minecraft.client.resources.ResourcePackRepository.ModernPack) && !packs.contains(pack)) packs.add(pack);

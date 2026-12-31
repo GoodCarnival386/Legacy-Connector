@@ -4192,6 +4192,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         mcc$particle(type, type != null && type.getShouldIgnoreRange() || ignoreRange, false, x, y, z, xSpeed, ySpeed, zSpeed, parameters);
     }
 
+    /** The particle of a number, told to every listener (private in 1.12.2; mods open it). */
+    public void spawnParticle(int id, boolean ignoreRange, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, int... parameters) {
+        mcc$particle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.getParticleFromId(id), ignoreRange, false, x, y, z, xSpeed, ySpeed, zSpeed,
+                parameters);
+    }
+
     public void spawnAlwaysVisibleParticle(int id, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, int... parameters) {
         mcc$particle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.getParticleFromId(id), false, true, x, y, z, xSpeed, ySpeed, zSpeed,
                 parameters);

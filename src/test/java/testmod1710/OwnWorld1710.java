@@ -18,7 +18,7 @@ public final class OwnWorld1710 {
         public final World world;
         public final Map<Long, Chunk> made = new HashMap<>();
 
-        Chunks(World world) {
+        public Chunks(World world) {
             this.world = world;
         }
 

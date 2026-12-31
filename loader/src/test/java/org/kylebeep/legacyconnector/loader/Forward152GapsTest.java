@@ -119,12 +119,21 @@ class Forward152GapsTest {
         }
     }
 
+    /** The two old constructors stay two: with settings first the world asks for its chunk provider, with the provider first (Forge) it does not. */
     @Test
-    void worldConstructorSwapsSettingsAndProvider() {
-        String[] rule = ForwardMembers.forVersion(LegacyVersion.V1_5_2).constructorRules().get(
-                "net/minecraft/world/World.<init>(Lnet/minecraft/world/storage/ISaveHandler;Ljava/lang/String;Lnet/minecraft/world/WorldSettings;Lnet/minecraft/world/WorldProvider;Lnet/minecraft/profiler/Profiler;Lnet/minecraft/logging/ILogAgent;)V");
-        assertNotNull(rule);
-        assertEquals(List.of("0", "1", "3", "2", "4"), List.of(rule).subList(5, rule.length));
+    void worldConstructorsOnlyLoseTheLogAgent() {
+        String start = "(Lnet/minecraft/world/storage/ISaveHandler;Ljava/lang/String;", profiler = "Lnet/minecraft/profiler/Profiler;";
+        String settingsFirst = "Lnet/minecraft/world/WorldSettings;Lnet/minecraft/world/WorldProvider;";
+        String providerFirst = "Lnet/minecraft/world/WorldProvider;Lnet/minecraft/world/WorldSettings;";
+        for (LegacyVersion v : List.of(LegacyVersion.V1_6_4, LegacyVersion.V1_5_2)) {
+            for (String middle : List.of(settingsFirst, providerFirst)) {
+                String[] rule = ForwardMembers.forVersion(v).constructorRules()
+                        .get("net/minecraft/world/World.<init>" + start + middle + profiler + "Lnet/minecraft/logging/ILogAgent;)V");
+                assertNotNull(rule, v + " " + middle);
+                assertEquals(start + middle + profiler + ")V", rule[3], v.toString());
+                assertEquals(List.of("0", "1", "2", "3", "4"), List.of(rule).subList(5, rule.length), v.toString());
+            }
+        }
         assertNotNull(H17.get("net/minecraft/world/World"));
     }
 

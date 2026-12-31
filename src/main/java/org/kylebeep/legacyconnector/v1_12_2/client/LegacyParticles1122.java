@@ -169,7 +169,7 @@ public final class LegacyParticles1122 {
             case 4 -> ParticleTypes.BUBBLE;
             case 5 -> ParticleTypes.SPLASH;
             case 6 -> ParticleTypes.FISHING;
-            case 7, 8 -> ParticleTypes.UNDERWATER;
+            case 7 -> ParticleTypes.UNDERWATER;
             case 9 -> ParticleTypes.CRIT;
             case 10 -> ParticleTypes.ENCHANTED_HIT;
             case 11 -> ParticleTypes.SMOKE;
@@ -182,7 +182,7 @@ public final class LegacyParticles1122 {
             case 19 -> ParticleTypes.DRIPPING_LAVA;
             case 20 -> ParticleTypes.ANGRY_VILLAGER;
             case 21 -> ParticleTypes.HAPPY_VILLAGER;
-            case 22 -> ParticleTypes.MYCELIUM;
+            case 8, 22 -> ParticleTypes.MYCELIUM; // one particle class in 1.12.2 (EnumParticleTypes has the same pair)
             case 23 -> ParticleTypes.NOTE;
             case 24 -> ParticleTypes.PORTAL;
             case 25 -> ParticleTypes.ENCHANT;

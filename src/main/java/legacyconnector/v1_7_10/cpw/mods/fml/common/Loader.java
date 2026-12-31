@@ -61,12 +61,16 @@ public class Loader {
         MCC$CORE_BUSES.add(LoadController.mcc$master());
     }
     /** FML's load controller (mods reach the lifecycle bus through it by reflection). */
-    private final LoadController modController = new LoadController();
+    private final LoadController modController = new LoadController(this);
+
+    LoadController mcc$controller() {
+        return modController;
+    }
 
     public static void mcc$registerCoreModBus(ModContainer container) {
         try {
             com.google.common.eventbus.EventBus bus = new com.google.common.eventbus.EventBus(container.getModId());
-            if (container.registerBus(bus, new LoadController())) {
+            if (container.registerBus(bus, INSTANCE.modController)) {
                 MCC$BUS_CONTAINERS.put(bus, container);
                 MCC$CORE_BUSES.add(bus);
                 var after = container.getDependencies();
@@ -273,8 +277,9 @@ public class Loader {
         return out;
     }
 
+    /** The load controller's live list. */
     public List<ModContainer> getActiveModList() {
-        return getModList();
+        return modController.getActiveModList();
     }
 
     private static final Map<String, ModContainer> PSEUDO = new java.util.concurrent.ConcurrentHashMap<>();
