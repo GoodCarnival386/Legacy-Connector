@@ -236,6 +236,21 @@ class ColumnBiomes1710Test {
         assertNull(source.exactLegacy(6400, 0), "no cell of it is known");
     }
 
+    /** A pack with raised limits has biomes above 255; such an id is not the biome its lower byte names. */
+    @Test
+    void anIdAbove255IsNotItsLowerByte() throws Exception {
+        var manager = new Border1710();
+        var source = source(manager);
+        source.getNoiseBiome(16 >> 2, 0, 0, null); // chunk 1,0: plains everywhere
+        int[] ids = new int[256];
+        Arrays.fill(ids, 256 + BiomeGenBase.plains.biomeID);
+        source.rememberGenerated(1, 0, ids);
+        assertNull(source.exactLegacy(16, 0));
+        Arrays.fill(ids, BiomeGenBase.plains.biomeID);
+        source.rememberGenerated(1, 0, ids);
+        assertSame(BiomeGenBase.plains, source.exactLegacy(16, 0));
+    }
+
     /** As the old constructor left it. */
     @Test
     void aNewChunksArrayIsUnsetAndAsksTheManager() {
