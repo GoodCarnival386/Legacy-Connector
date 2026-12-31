@@ -18,7 +18,8 @@ import org.slf4j.LoggerFactory;
 public final class WorldNotes {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/WorldNotes");
     static final String KEY = "legacyconnector_world";
-    private static final String RULES = "GameRules", DIMENSIONS = "DimensionData", USED = "UsedDimensions";
+    static final String RULES = "GameRules", DIMENSIONS = "DimensionData";
+    private static final String USED = "UsedDimensions";
 
     /** A version's part in the reading and writing of a world. */
     public interface Lane {
