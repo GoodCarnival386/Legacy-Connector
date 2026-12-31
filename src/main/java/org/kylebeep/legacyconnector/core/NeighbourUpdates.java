@@ -93,12 +93,64 @@ public final class NeighbourUpdates {
         if (!(access instanceof ServerLevel level) || !level.getServer().isSameThread() || level.isOutsideBuildHeight(pos)
                 || !ReadyChunks.ready(level, pos.getX() >> 4, pos.getZ() >> 4)) return;
         BlockState state = level.getBlockState(pos);
+        if (looksAround(state) && missingBeside(level, pos)) {
+            DeferredGenWrites.updateWhenLoaded(level, pos, LOOK_LATER);
+            return;
+        }
         BlockState now = told(state, level, pos);
         if (now.isAir()) {
             if (!state.isAir()) Block.updateOrDestroy(state, now, level, pos, Block.UPDATE_ALL);
         } else if (now != state) {
             setBlock(level, pos, now, Block.UPDATE_CLIENTS);
         }
+    }
+
+    /** Written beside no block: what stands for the question of {@link #dropIfUnsupported} among the updates that wait. */
+    private static final BlockState LOOK_LATER = net.minecraft.world.level.block.Blocks.STRUCTURE_VOID.defaultBlockState();
+
+    /** Whether an update that waited is a block's look for its support; it takes that look now. */
+    public static boolean lookedNow(ServerLevel level, BlockPos pos, BlockState source) {
+        if (source != LOOK_LATER) return false;
+        dropIfUnsupported(level, pos);
+        return true;
+    }
+
+    /** Whether the chunk of a block right beside this one is not loaded. 1.7.10 and 1.12.2 loaded it to see the wall of a torch; here the torch waits for it. */
+    private static boolean missingBeside(ServerLevel level, BlockPos pos) {
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            int cx = pos.getX() + side.getStepX() >> 4, cz = pos.getZ() + side.getStepZ() >> 4;
+            if ((cx != pos.getX() >> 4 || cz != pos.getZ() >> 4) && !ReadyChunks.ready(level, cx, cz)) return true;
+        }
+        return false;
+    }
+
+    /** The kinds of the game that ask what is around them: all with a {@code canSurvive} of their own, vines and halves. */
+    private static final ClassValue<Boolean> OWN_SUPPORT = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                for (Class<?> c = type; c != null && c != net.minecraft.world.level.block.state.BlockBehaviour.class; c = c.getSuperclass()) {
+                    for (var m : c.getDeclaredMethods()) {
+                        if (m.getName().equals("canSurvive") && m.getParameterCount() == 3) return true;
+                    }
+                }
+                return false;
+            } catch (LinkageError e) {
+                return true;
+            }
+        }
+    };
+
+    private static boolean looksAround(BlockState state) {
+        Block block = state.getBlock();
+        return !(block instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockHostBase)
+                && !(block instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockHostBase)
+                && (isHalf(block) || block instanceof net.minecraft.world.level.block.VineBlock || OWN_SUPPORT.get(block.getClass()));
+    }
+
+    private static boolean isHalf(Block block) {
+        return block instanceof net.minecraft.world.level.block.BedBlock || block instanceof net.minecraft.world.level.block.DoorBlock
+                || block instanceof net.minecraft.world.level.block.DoublePlantBlock;
     }
 
     /** The same for a block of a building that is generated, which leaves nothing behind. */
@@ -128,9 +180,7 @@ public final class NeighbourUpdates {
         if (state.isAir() || block instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockHostBase
                 || block instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockHostBase) return state;
         boolean vine = block instanceof net.minecraft.world.level.block.VineBlock;
-        boolean half = block instanceof net.minecraft.world.level.block.BedBlock || block instanceof net.minecraft.world.level.block.DoorBlock
-                || block instanceof net.minecraft.world.level.block.DoublePlantBlock;
-        if (!vine && !half && state.canSurvive(level, pos)) return state;
+        if (!vine && !isHalf(block) && state.canSurvive(level, pos)) return state;
         for (Direction side : SHAPE_ORDER) {
             BlockPos beside = pos.relative(side);
             if (!level.hasChunkAt(beside)) continue;
