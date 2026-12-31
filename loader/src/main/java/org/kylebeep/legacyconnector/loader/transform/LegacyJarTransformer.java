@@ -365,7 +365,8 @@ public final class LegacyJarTransformer {
                 String name = e.getName();
                 if (name.matches("(?i)(.*/)?(lib|libs|libraries)/[^/]+\\.jar")) {
                     // A library bundled inside the mod (IC2's EJML): its classes join the mod's own, as if it had
-                    // been put on the classpath by the mod's coremod.
+                    // been put on the classpath by the mod's coremod. The file itself stays: a mod may open or unpack it.
+                    other.put(name, data);
                     try (java.util.zip.ZipInputStream nested = new java.util.zip.ZipInputStream(new ByteArrayInputStream(data))) {
                         for (ZipEntry n; (n = nested.getNextEntry()) != null; ) {
                             String nn = n.getName();

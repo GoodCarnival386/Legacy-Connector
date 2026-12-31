@@ -1,0 +1,116 @@
+package org.kylebeep.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.ByteArrayOutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+import java.util.jar.JarOutputStream;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.kylebeep.legacyconnector.loader.LegacyJar;
+import org.kylebeep.legacyconnector.loader.LegacyVersion;
+import org.kylebeep.legacyconnector.loader.shim.ShimIndex;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.LdcInsnNode;
+import org.objectweb.asm.tree.TypeInsnNode;
+
+/** What a mod's jar holds beside its own classes is there as LaunchWrapper's class loader and Java 8 gave it. */
+class BundledClassesTest {
+    private static final String EXTRA = "legacyconnector_extra/";
+
+    @TempDir Path temp;
+
+    /** A class whose method makes one of each of {@code news} and loads {@code texts}. */
+    private static byte[] type(String name, List<String> news, String... texts) {
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        w.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", null);
+        MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC, "use", "()V", null, null);
+        m.visitCode();
+        for (String n : news) {
+            m.visitTypeInsn(Opcodes.NEW, n);
+            m.visitInsn(Opcodes.POP);
+        }
+        for (String t : texts) {
+            m.visitLdcInsn(t);
+            m.visitInsn(Opcodes.POP);
+        }
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        return w.toByteArray();
+    }
+
+    private static byte[] zip(Map<String, byte[]> entries) throws Exception {
+        var bytes = new ByteArrayOutputStream();
+        try (JarOutputStream out = new JarOutputStream(bytes)) {
+            for (var e : entries.entrySet()) {
+                out.putNextEntry(new JarEntry(e.getKey()));
+                out.write(e.getValue());
+                out.closeEntry();
+            }
+        }
+        return bytes.toByteArray();
+    }
+
+    private LegacyJar jar(String file, LegacyVersion version, Map<String, byte[]> entries) throws Exception {
+        LegacyJar jar = new LegacyJar(Files.write(temp.resolve(file), zip(entries)));
+        jar.version = version;
+        return jar;
+    }
+
+    private Map<String, byte[]> translated(LegacyVersion version, Map<String, byte[]> mine, Map<String, byte[]> library) throws Exception {
+        LegacyJarTransformer transformer = new LegacyJarTransformer(new ShimIndex(Map.of()), getClass().getClassLoader());
+        PeerClasses peers = new PeerClasses();
+        if (!library.isEmpty()) peers.add(transformer.scan(jar("library.jar", version, library)));
+        Path output = temp.resolve("translated.jar");
+        transformer.transform(jar("mine.jar", version, mine), output, peers.classes());
+        Map<String, byte[]> out = new LinkedHashMap<>();
+        // as the game's Java opens it, which would take a versioned copy
+        try (JarFile zip = new JarFile(output.toFile(), false, JarFile.OPEN_READ, Runtime.version())) {
+            for (var e : zip.stream().filter(e -> !e.isDirectory()).toList()) out.put(e.getName(), zip.getInputStream(e).readAllBytes());
+        }
+        return out;
+    }
+
+    /** {@code [made classes..., texts...]} of the class's {@code use}. */
+    private static List<String> uses(byte[] bytes) {
+        ClassNode node = new ClassNode();
+        new ClassReader(bytes).accept(node, 0);
+        var use = node.methods.stream().filter(m -> m.name.equals("use")).findFirst().orElseThrow();
+        List<String> out = new java.util.ArrayList<>();
+        for (var i : use.instructions) if (i instanceof TypeInsnNode t) out.add(t.desc);
+        for (var i : use.instructions) if (i instanceof LdcInsnNode l) out.add(String.valueOf(l.cst));
+        return out;
+    }
+
+    private static String only(java.util.Set<String> names, String end) {
+        var found = names.stream().filter(n -> n.endsWith(end)).collect(Collectors.toList());
+        assertEquals(1, found.size(), end + " in " + names);
+        return found.get(0);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = LegacyVersion.class, names = {"V1_7_10", "V1_12_2"})
+    void aNestedJarIsUnpackedAndStillAFile(LegacyVersion version) throws Exception {
+        byte[] nested = zip(Map.of("other/Library.class", type("other/Library", List.of())));
+        var out = translated(version, Map.of("mod/Mine.class", type("mod/Mine", List.of("other/Library")), "META-INF/libs/library.jar", nested), Map.of());
+        assertTrue(out.containsKey("other/Library.class"));
+        assertArrayEquals(nested, out.get("META-INF/libs/library.jar"));
+    }
+}
