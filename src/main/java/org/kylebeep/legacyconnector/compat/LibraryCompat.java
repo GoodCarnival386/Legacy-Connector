@@ -28,6 +28,17 @@ public final class LibraryCompat {
         }
     }
 
+    /** Asked by the 1.20.1 runtime in NeoForge's own registration event, after the capabilities NeoForge has itself. */
+    public static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
+        org.kylebeep.legacyconnector.core.NativeMods.startOptional("mekanism", () -> org.kylebeep.legacyconnector.compat.mekanism.ChemicalCapabilities.register(event));
+    }
+
+    /** The capability of a type that an installed library still has under its 1.20.1 name, with the library's own keys; null for any other type. */
+    public static legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.Capability<?> capability(String type) {
+        if (!type.equals("mekanism/api/energy/IStrictEnergyHandler") || !org.kylebeep.legacyconnector.core.NativeMods.isLoaded("mekanism")) return null;
+        return new org.kylebeep.legacyconnector.compat.mekanism.EnergyCapability().get();
+    }
+
     private static boolean forestryInstalled() {
         try {
             // the MODERN Forestry, not the legacy one: a translated Forestry 4.x has the same mod id, and its presence alone made the

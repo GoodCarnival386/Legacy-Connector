@@ -363,6 +363,7 @@ dependencies {
     compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
     compileOnly("maven.modrinth:QeB3NRC5:RN6Eu9Y3") { transitive = false } // Re:Avaritia 1.21.1-1.4.4
     compileOnly "maven.modrinth:jade:${jade_version}"
+    compileOnly("maven.modrinth:Ce6I4WUE:5KzzycBT") { transitive = false } // Mekanism 1.21.1-10.7.19.85 (compat/mekanism)
     compileOnly("com.blamejared.crafttweaker:CraftTweaker-neoforge-1.21.1:${crafttweaker_version}") { transitive = false }
     compileOnly "mezz.jei:jei-1.21.1-neoforge-api:${jei_version}"
     compileOnly "dev.emi:emi-neoforge:${emi_version}:api"

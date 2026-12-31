@@ -111,6 +111,18 @@ public final class TierSortingRegistry {
         recalculate();
     }
 
+    /** Client: the order the server told. A tier only the server has cannot be asked about here. */
+    static synchronized void follow(List<ResourceLocation> names) {
+        List<Tier> order = new ArrayList<>();
+        for (ResourceLocation name : names) {
+            Tier tier = BY_NAME.get(name);
+            if (tier == null) LOGGER.warn("The server sorts a tier this game does not have: {}", name);
+            else order.add(tier);
+        }
+        dataOrder = List.copyOf(order);
+        recalculate();
+    }
+
     private static void recalculate() {
         if (dataOrder != null) {
             SORTED = dataOrder;
@@ -157,7 +169,8 @@ public final class TierSortingRegistry {
     public static boolean isCorrectTierForDrops(Tier tier, BlockState state) {
         if (!isTierSorted(tier)) {
             // a tier of a 1.21.1 mod has no level: its own tag tells
-            return EntityCompat.declaredTierLevel(tier) >= 0 ? isCorrectTierVanilla(EntityCompat.declaredTierLevel(tier), state) : !state.is(tier.getIncorrectBlocksForDrops());
+            java.util.OptionalInt level = EntityCompat.declaredTierLevel(tier);
+            return level.isPresent() ? isCorrectTierVanilla(level.getAsInt(), state) : !state.is(tier.getIncorrectBlocksForDrops());
         }
         List<Tier> order = SORTED;
         for (int i = order.indexOf(tier) + 1; i < order.size(); i++) {

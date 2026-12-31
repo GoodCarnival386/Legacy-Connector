@@ -1046,3 +1046,31 @@ mekanism/api/chemical/pigment/Pigment	mekanism/api/chemical/Chemical
 mekanism/api/chemical/pigment/PigmentBuilder	mekanism/api/chemical/ChemicalBuilder
 mekanism/api/chemical/slurry/Slurry	mekanism/api/chemical/Chemical
 mekanism/api/chemical/slurry/SlurryBuilder	mekanism/api/chemical/ChemicalBuilder
+# the stacks, providers and handlers of the four kinds: one stack and one provider in 10.7; the handler interfaces are the layer's, over 10.7's one
+mekanism/api/chemical/gas/GasStack	mekanism/api/chemical/ChemicalStack
+mekanism/api/providers/IGasProvider	mekanism/api/providers/IChemicalProvider
+mekanism/api/chemical/gas/IGasHandler	org/kylebeep/legacyconnector/compat/mekanism/IGasHandler
+mekanism/api/chemical/gas/IGasHandler$ISidedGasHandler	org/kylebeep/legacyconnector/compat/mekanism/SidedKindHandler
+mekanism/api/chemical/infuse/InfusionStack	mekanism/api/chemical/ChemicalStack
+mekanism/api/providers/IInfuseTypeProvider	mekanism/api/providers/IChemicalProvider
+mekanism/api/chemical/infuse/IInfusionHandler	org/kylebeep/legacyconnector/compat/mekanism/IInfusionHandler
+mekanism/api/chemical/infuse/IInfusionHandler$ISidedInfusionHandler	org/kylebeep/legacyconnector/compat/mekanism/SidedKindHandler
+mekanism/api/chemical/pigment/PigmentStack	mekanism/api/chemical/ChemicalStack
+mekanism/api/providers/IPigmentProvider	mekanism/api/providers/IChemicalProvider
+mekanism/api/chemical/pigment/IPigmentHandler	org/kylebeep/legacyconnector/compat/mekanism/IPigmentHandler
+mekanism/api/chemical/pigment/IPigmentHandler$ISidedPigmentHandler	org/kylebeep/legacyconnector/compat/mekanism/SidedKindHandler
+mekanism/api/chemical/slurry/SlurryStack	mekanism/api/chemical/ChemicalStack
+mekanism/api/providers/ISlurryProvider	mekanism/api/providers/IChemicalProvider
+mekanism/api/chemical/slurry/ISlurryHandler	org/kylebeep/legacyconnector/compat/mekanism/ISlurryHandler
+mekanism/api/chemical/slurry/ISlurryHandler$ISidedSlurryHandler	org/kylebeep/legacyconnector/compat/mekanism/SidedKindHandler
+mekanism/api/chemical/ChemicalType	org/kylebeep/legacyconnector/compat/mekanism/ChemicalType
+mekanism/api/chemical/merged/BoxedChemical	org/kylebeep/legacyconnector/compat/mekanism/BoxedChemical
+mekanism/api/chemical/ChemicalTags	org/kylebeep/legacyconnector/compat/mekanism/ChemicalTags
+mekanism/common/registries/MekanismGases	mekanism/common/registries/MekanismChemicals
+mekanism/common/registration/impl/GasRegistryObject	mekanism/common/registration/impl/DeferredChemical
+# energy: 10.4 counted in FloatingLong (four decimals), 10.7 in whole joules (a long); the numbers a mod holds stay the old ones, EnergyCompat meets the library
+mekanism/api/math/FloatingLong	org/kylebeep/legacyconnector/compat/mekanism/FloatingLong
+mekanism/api/math/FloatingLongSupplier	org/kylebeep/legacyconnector/compat/mekanism/FloatingLongSupplier
+mekanism/common/config/value/CachedFloatingLongValue	org/kylebeep/legacyconnector/compat/mekanism/CachedFloatingLongValue
+mekanism/common/util/text/EnergyDisplay	org/kylebeep/legacyconnector/compat/mekanism/EnergyDisplay
+mekanism/common/registration/WrappedDeferredRegister	org/kylebeep/legacyconnector/compat/mekanism/WrappedDeferredRegister

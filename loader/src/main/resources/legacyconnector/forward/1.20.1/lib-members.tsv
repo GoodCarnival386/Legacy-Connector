@@ -1,0 +1,5 @@
+# Library bridges: renamed methods and fields of libraries whose 1.21.1 build changed (format of mc-members.tsv, read after it).
+# Mekanism Generators 10.4 to 10.7: gases are chemicals
+mekanism/generators/common/config/GeneratorsConfig	turbineVentGasFlow	:*	turbineVentChemicalFlow
+mekanism/generators/common/config/GeneratorsConfig	turbineDisperserGasFlow	:*	turbineDisperserChemicalFlow
+mekanism/generators/common/config/GeneratorsConfig	turbineGasPerTank	:*	turbineChemicalPerTank
