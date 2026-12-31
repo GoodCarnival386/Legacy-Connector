@@ -659,7 +659,12 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public boolean canEntityBeSeen(Entity other) {
-        return mcc$entity != null && other.mcc$entity != null && mcc$living().hasLineOfSight(other.mcc$entity);
+        if (mcc$entity == null || other == null || other.mcc$entity == null || mcc$entity.level() != other.mcc$entity.level()) return false;
+        var from = mcc$entity.getEyePosition();
+        var to = org.kylebeep.legacyconnector.core.LegacyMobRules.sightEnd(from, other.mcc$entity.getEyePosition());
+        // any block with an outline is in the way (tall grass too)
+        return mcc$world().rayTraceBlocks(legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(from.x, from.y, from.z),
+                legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(to.x, to.y, to.z)) == null;
     }
 
     public void swingItem() {
@@ -812,6 +817,12 @@ public abstract class EntityLivingBase extends Entity {
     public void onDeath(DamageSource source) {
         if (mcc$host() instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) {
             h.mcc$superDie(source.mcc$modern(mcc$entity.level()));
+            return;
+        }
+        // one of the game's that a mod kills itself dies its present death, once; a player only when no health is left, as on 1.12.2
+        var l = mcc$entity == null ? null : mcc$living();
+        if (l != null && !l.level().isClientSide() && (!(l instanceof net.minecraft.world.entity.player.Player) || l.getHealth() <= 0.0F)) {
+            org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.die(l, source != null ? source.mcc$modern(l.level()) : l.damageSources().generic());
         }
     }
 

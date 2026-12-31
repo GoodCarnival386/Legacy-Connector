@@ -241,7 +241,7 @@ public class EntityArrow extends Entity implements IProjectile {
             var d = self.getDeltaMovement();
             for (int k = 0; k < 4; ++k) {
                 sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, self.getX() + d.x * k / 4.0D, self.getY() + d.y * k / 4.0D,
-                        self.getZ() + d.z * k / 4.0D, 1, -d.x, -d.y + 0.2D, -d.z, 0.0D);
+                        self.getZ() + d.z * k / 4.0D, 0, -d.x, -d.y + 0.2D, -d.z, 1.0D); // none of a cloud: one with this speed
             }
         }
         double nx = mcc$x() + mcc$get$motionX(this);
@@ -258,7 +258,12 @@ public class EntityArrow extends Entity implements IProjectile {
         mcc$set$rotationYaw(this, mcc$get$prevRotationYaw(this) + (mcc$get$rotationYaw(this) - mcc$get$prevRotationYaw(this)) * 0.2F);
         float drag = 0.99F;
         if (isInWater()) {
-            if (level instanceof net.minecraft.server.level.ServerLevel sl) sl.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE, nx, ny, nz, 4, 0, 0, 0, 0);
+            if (level instanceof net.minecraft.server.level.ServerLevel sl) {
+                double mx = mcc$get$motionX(this), my = mcc$get$motionY(this), mz = mcc$get$motionZ(this);
+                for (int k = 0; k < 4; ++k) {
+                    sl.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE, nx - mx * 0.25D, ny - my * 0.25D, nz - mz * 0.25D, 0, mx, my, mz, 1.0D);
+                }
+            }
             drag = 0.6F;
         }
         if (isWet()) extinguish();
@@ -266,7 +271,8 @@ public class EntityArrow extends Entity implements IProjectile {
         mcc$set$motionY(this, mcc$get$motionY(this) * drag);
         mcc$set$motionZ(this, mcc$get$motionZ(this) * drag);
         if (!hasNoGravity()) mcc$set$motionY(this, mcc$get$motionY(this) - 0.05000000074505806D);
-        if (!mcc$get$isDead(this) && !inGround) setPosition(nx, ny, nz);
+        if (!mcc$get$isDead(this)) setPosition(nx, ny, nz); // one that has just hit a block too: its motion is the rest of the way
+        doBlockCollisions();
     }
 
     @Override
@@ -296,10 +302,8 @@ public class EntityArrow extends Entity implements IProjectile {
                     + mcc$get$motionZ(this) * mcc$get$motionZ(this));
             int dmg = (int) Math.ceil(speed * damage);
             if (getIsCritical()) dmg += rand.nextInt(dmg / 2 + 2);
-            legacyconnector.v1_12_2.net.minecraft.util.DamageSource source = legacyconnector.v1_12_2.net.minecraft.util.DamageSource.causeIndirectDamage(this,
-                    mcc$get$shootingEntity(this) instanceof EntityLivingBase l ? l : null);
-            if (mcc$get$shootingEntity(this) == null) source = legacyconnector.v1_12_2.net.minecraft.util.DamageSource.causeThrownDamage(this, this);
-            source.setProjectile();
+            legacyconnector.v1_12_2.net.minecraft.util.DamageSource source = legacyconnector.v1_12_2.net.minecraft.util.DamageSource.causeArrowDamage(this,
+                    mcc$get$shootingEntity(this) == null ? this : mcc$get$shootingEntity(this));
             if (isBurning() && !(entity.mcc$entity instanceof net.minecraft.world.entity.monster.EnderMan)) entity.setFire(5);
             if (entity.attackEntityFrom(source, dmg)) {
                 if (entity instanceof EntityLivingBase living) {
@@ -309,7 +313,15 @@ public class EntityArrow extends Entity implements IProjectile {
                         if (f > 0.0F) living.addVelocity(mcc$get$motionX(this) * knockbackStrength * 0.6000000238418579D / f, 0.1D,
                                 mcc$get$motionZ(this) * knockbackStrength * 0.6000000238418579D / f);
                     }
+                    Entity shooter = mcc$get$shootingEntity(this);
+                    if (shooter instanceof EntityLivingBase by) {
+                        legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.applyThornEnchantments(living, by);
+                        legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.applyArthropodEnchantments(by, living);
+                    }
                     arrowHit(living);
+                    if (shooter != null && living != shooter && living instanceof EntityPlayer && shooter.mcc$entity instanceof net.minecraft.server.level.ServerPlayer p) {
+                        p.connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(net.minecraft.network.protocol.game.ClientboundGameEventPacket.ARROW_HIT_PLAYER, 0.0F));
+                    }
                 }
                 playSound(org.kylebeep.legacyconnector.v1_12_2.entity.Sounds1122.legacy(net.minecraft.sounds.SoundEvents.ARROW_HIT), 1.0F,
                         1.2F / (rand.nextFloat() * 0.2F + 0.9F));
@@ -369,6 +381,7 @@ public class EntityArrow extends Entity implements IProjectile {
         var from = start.mcc$modern();
         var to = end.mcc$modern();
         for (var candidate : self.level().getEntities(self, self.getBoundingBox().expandTowards(self.getDeltaMovement()).inflate(1.0D))) {
+            if (candidate.isSpectator() || !candidate.isAlive()) continue;
             var view = org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(candidate);
             if (view == null || !view.canBeCollidedWith() || view == mcc$get$shootingEntity(this) && ticksInAir < 5) continue;
             var intercept = candidate.getBoundingBox().inflate(0.30000001192092896D).clip(from, to);

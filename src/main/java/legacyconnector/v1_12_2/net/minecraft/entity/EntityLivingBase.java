@@ -1058,7 +1058,7 @@ public abstract class EntityLivingBase extends Entity {
         // a player is never killed by a mod's direct onDeath call (health still above zero): the game kills players through damage
         boolean player = l instanceof net.minecraft.world.entity.player.Player;
         if (l != null && !l.level().isClientSide() && (!player || l.getHealth() <= 0.0F)) {
-            l.die(cause != null ? cause.mcc$modern(l.level()) : l.damageSources().generic());
+            org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.die(l, cause != null ? cause.mcc$modern(l.level()) : l.damageSources().generic());
         }
     }
 
@@ -1437,7 +1437,10 @@ public abstract class EntityLivingBase extends Entity {
 
     public boolean canEntityBeSeen(Entity other) {
         var l = mcc$living();
-        return l != null && other != null && other.mcc$entity != null && l.hasLineOfSight(other.mcc$entity);
+        if (l == null || other == null || other.mcc$entity == null || l.level() != other.mcc$entity.level()) return false;
+        var from = l.getEyePosition(); // the present game sees 128 blocks far
+        return mcc$world().rayTraceBlocks(legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.mcc$of(from), legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.mcc$of(
+                org.kylebeep.legacyconnector.core.LegacyMobRules.sightEnd(from, other.mcc$entity.getEyePosition())), false, true, false) == null;
     }
 
     public EntityLivingBase getRevengeTarget() {
