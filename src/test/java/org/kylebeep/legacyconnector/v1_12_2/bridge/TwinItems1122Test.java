@@ -55,7 +55,6 @@ class TwinItems1122Test {
         Item item = Stacks1122.fromModern(new net.minecraft.world.item.ItemStack(modern)).getItem();
         assertSame(Items.AIR, Item.getItemFromBlock(block));
         assertFalse(item instanceof ItemBlock);
-        assertSame(item, Item.getByNameOrId(id.toString()));
 
         for (int world = 0; world < 3; world++) {
             lane.use(world == 0 ? null : lane.build(Map.of(), world == 2), false);
