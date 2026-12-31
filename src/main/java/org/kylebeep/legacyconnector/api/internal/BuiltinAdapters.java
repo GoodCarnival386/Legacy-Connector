@@ -58,7 +58,12 @@ public final class BuiltinAdapters {
         if (!(tile instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity t)) return null;
         EnumFacing facing = side == null ? null : EnumFacing.mcc$of(side);
         var handler = t.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, facing);
-        return handler == null ? null : new ItemHandler1122(handler);
+        if (handler != null) return new ItemHandler1122(handler);
+        // no handler of its own: the hopper of 1.12.2 (TileEntityHopper.pullItems, transferItemsOut) then used the inventory itself, by its sides
+        if (facing != null && t instanceof legacyconnector.v1_12_2.net.minecraft.inventory.ISidedInventory sided)
+            return new ItemHandler1122(new legacyconnector.v1_12_2.net.minecraftforge.items.wrapper.SidedInvWrapper(sided, facing));
+        return t instanceof legacyconnector.v1_12_2.net.minecraft.inventory.IInventory inv
+                ? new ItemHandler1122(new legacyconnector.v1_12_2.net.minecraftforge.items.wrapper.InvWrapper(inv)) : null;
     }
 
     public static IFluidHandler fluids1122(Object tile, Direction side, BlockEntity host) {
