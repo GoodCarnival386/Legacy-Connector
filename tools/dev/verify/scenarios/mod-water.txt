@@ -3,7 +3,8 @@
 # Expected values are the original's, worked out from 1.7.10's EntityBoat, EntityFishHook, EntityItem and EntityLivingBase and the mod's own block.
 # FLOAT lines tick the entity by hand on the server thread, one game tick each, so their numbers do not depend on the speed of the computer.
 mods: 1.7.10 buildcraft-7.1.23
-mods: 1.12.2 Mantle-1.12-1.3.3.55
+mods: 1.12.2 Cuisine-0.5.22-build929
+mods: 1.12.2 Kiwi-1.12.2-0.5.3.32
 world: minecraft:flat
 failures: all
 cmd /gamerule doMobSpawning false
@@ -49,6 +50,8 @@ expect ^SWIMS pig=up .* golem=hurt$ :: lcOn(function(l){lcBasin(l,lcOil);var p=l
 expect ^WALKS 0\.032 HOPS 0\.300 deep NOT LEVITATES -0\.200 -0\.180 -0\.164 -0\.151$ :: lcOn(function(l){lcBasin(l,lcOil);var e=lcCow(l),V=Java.type("net.minecraft.world.phys.Vec3");lcRun(l,e,121,0,5);e.setDeltaMovement(V.ZERO);e.setYRot(0);e.travel(new V(0,0,1));var w=e.getDeltaMovement().z.toFixed(3);var H=function(y){var c=lcCow(l);lcRun(l,c,y,0,1);c.setPos(lcC,y,5.5);c.setDeltaMovement(0,0,0.4);c.travel(V.ZERO);return c.getDeltaMovement().y;};var a=H(124.5),b=H(122);var g=lcT.SNOW_GOLEM.create(l);g.addEffect(new (Java.type("net.minecraft.world.effect.MobEffectInstance"))(Java.type("net.minecraft.world.effect.MobEffects").LEVITATION,1000,1));return "WALKS "+w+" HOPS "+a.toFixed(3)+" deep "+(b>0.2?"HOPS":"NOT")+" LEVITATES "+lcSteps(lcRun(l,g,122.5,-0.2,4));})
 # an arrow keeps 0.8 less its fall of 0.05, a snowball 0.8 less 0.03 (EntityArrow, EntityThrowable)
 expect ^SHOT arrow -1\.000 -0\.850 -0\.730 ball -1\.000 -0\.830 -0\.694$ :: lcOn(function(l){lcBasin(l,lcOil);var a=lcT.ARROW.create(l),b=lcT.SNOWBALL.create(l);return "SHOT arrow "+lcSteps(lcRun(l,a,124.3,-1,3))+" ball "+lcSteps(lcRun(l,b,124.3,-1,3));})
+# a 1.12.2 mod's boat in a 1.7.10 mod's liquid (EntityBoat): 0.04 down, 0.0615 up for each part of its height in the water: 0.366 deep under a surface at 124.889
+expect ^SKIFF fuel floats .* :: lcOn(function(l){var k=null,it=lcB.ENTITY_TYPE.iterator();while(it.hasNext()){var t=it.next();if(/cuisine.*boat/i.test(""+lcB.ENTITY_TYPE.getKey(t)))k=t;}lcBasin(l,lcOil);return "SKIFF fuel "+lcRest(lcRun(l,k.create(l),123.5,0,400),124.513,124.533);})
 # a fish bites within the 700 ticks that luring and hooking can take in the open, a few more under no sky
 expect ^FISH bites$ :: lcOn(function(l){lcBasin(l,lcOil);var e=new (Java.type("net.minecraft.world.entity.projectile.FishingHook"))(lcMe(),l,0,0),y=124,bit=false;e.setPos(lcC,y,lcC);e.setDeltaMovement(0,0,0);for(var i=0;i<1500&&!bit&&!e.isRemoved();i++){server.getWorldData().overworldData().setGameTime(l.getGameTime()+1);l.tickNonPassenger(e);var d=e.getEntityData().getNonDefaultValues();if(d!=null)d.forEach(function(v){if(v.value()===true)bit=true;});}e.discard();return "FISH "+(bit?"bites":"NOT after "+i);})
 # the same played: a pool of fuel with its surface at 100, a boat put on it, a hook cast by the player

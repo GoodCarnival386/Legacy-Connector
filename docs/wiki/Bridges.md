@@ -802,7 +802,7 @@ the box without its lowest and highest 0.4 for being in water (`handleWaterMovem
 (`isInsideOfMaterial`). So `isInWater` and the eyes are true there for everyone who asks: mobs swim up, air runs out, fire goes out, a fall ends softly, the
 splash is heard, digging is slow, water hurts whom it hurts, and a path starts at the surface. Oil of the water material counts, as it did; lava and
 other liquid materials do not. Primed TNT, falling blocks and carts never looked for water and still do not. Items and orbs are in no water by their own word:
-its flow takes them along, and that is all: their fire burns on.
+its flow takes them along, and that is all: their fire burns on. The boat of a 1.12.2 mod floats on it by 1.12.2's own rules (`EntityBoat.getBoatStatus`).
 
 What moves an entity in it stays the old motion, once: the block's own flow (`velocityToAddToEntity`, 0.014 a tick); for a living thing
 `MaterialWater1710.travel` in place of the game's water (a push of 0.02, for mobs 0.04, 0.8 of the motion, a fall of 0.02, 0.3 up at a free edge; no lying
