@@ -183,8 +183,7 @@ public final class ResourceCompat {
         private static byte[] guiSheet(boolean widgets) {
             com.mojang.blaze3d.platform.NativeImage sheet;
             if (widgets) {
-                sheet = new com.mojang.blaze3d.platform.NativeImage(com.mojang.blaze3d.platform.NativeImage.Format.RGBA, 256, 256, true);
-                org.kylebeep.legacyconnector.v1_7_10.client.LegacyWidgets.compose(sheet);
+                sheet = org.kylebeep.legacyconnector.v1_7_10.client.LegacyWidgets.compose();
             } else {
                 sheet = org.kylebeep.legacyconnector.v1_7_10.client.LegacyIcons.compose();
                 if (sheet == null) return null;
