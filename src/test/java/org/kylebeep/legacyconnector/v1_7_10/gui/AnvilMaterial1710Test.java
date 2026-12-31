@@ -32,8 +32,7 @@ class AnvilMaterial1710Test {
         player = AServerPlayer.source(BlocksLevel.of(Map.of()).withServer().withWorldData());
         player.experienceLevel = 30;
         var legacy = (EntityPlayer) EntityBridge.wrap(player);
-        var inventory = EntityPlayer.mcc$get$inventory(legacy);
-        var menu = new LegacyMenu(null, 1, player.getInventory(), new ContainerRepair(inventory, EntityPlayer.mcc$get$worldObj(legacy), 0, 0, 0, legacy), null);
+        var menu = new LegacyMenu(null, 1, player.getInventory(), new ContainerRepair(legacy.inventory, EntityPlayer.mcc$get$worldObj(legacy), 0, 0, 0, legacy), null);
         menu.getSlot(0).set(left);
         menu.getSlot(1).set(right);
         return menu;
