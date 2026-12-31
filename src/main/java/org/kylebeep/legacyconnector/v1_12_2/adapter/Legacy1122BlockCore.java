@@ -2438,7 +2438,7 @@ public final class Legacy1122BlockCore {
                         new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(at.x, at.y, at.z), side, pos(pos));
                 var s = legacy.getPickBlock(state(state), hit, world(l), pos(pos), player == null ? null : player(player));
                 if (s != null && !s.isEmpty()) return Stacks1122.toModern(s);
-            } catch (RuntimeException | LinkageError e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) { // a mod's two shapes of this method can call each other
                 LegacyCall.failed("getPickBlock", legacy, e, null);
                 failure("getPickBlock", e);
             }
@@ -2447,7 +2447,7 @@ public final class Legacy1122BlockCore {
             try {
                 var s = legacy.getItem(world(l), pos(pos), state(state));
                 if (s != null && !s.isEmpty()) return Stacks1122.toModern(s);
-            } catch (RuntimeException | LinkageError e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) { // a mod's two shapes of this method can call each other
                 LegacyCall.failed("getPickBlock", legacy, e, null);
                 failure("getItem", e);
             }
@@ -2561,7 +2561,7 @@ public final class Legacy1122BlockCore {
      */
     @HostOverride
     protected int getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
-        if (!lightOpacity) {
+        if (!lightOpacity || level == net.minecraft.world.level.EmptyBlockGetter.INSTANCE && opacityByPlace(state)) {
             try {
                 int own = legacy.getLightOpacity(state(state));
                 // the game's answer costs the block's shape, and only counts for a block that takes all light
@@ -2580,6 +2580,11 @@ public final class Legacy1122BlockCore {
             failure("getLightOpacity", e);
             return gameLightBlock(state, level, pos);
         }
+    }
+
+    /** Whether it says by place how much light it takes, for a state with a tile entity; every other state's answer is kept with the state. */
+    public boolean opacityByPlace(BlockState state) {
+        return lightOpacity && state.hasBlockEntity();
     }
 
     /** The game's own answer, which goes by the block's shape: never through the level on a light thread ({@link org.kylebeep.legacyconnector.core.LightViews#forGame}). */

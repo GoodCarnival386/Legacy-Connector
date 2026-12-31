@@ -234,6 +234,8 @@ public final class LegacyBlockCore {
         final boolean hasCollision;
         /** The shapes of a block whose bounds do not depend on the world, by metadata, made on first use (dropped with the binding). */
         final VoxelShape[] staticShapes = new VoxelShape[16];
+        /** The same for metadata above 15 (a pack with raised limits). */
+        final java.util.Map<Integer, VoxelShape> highShapes = new java.util.concurrent.ConcurrentHashMap<>(1);
         /** The bounds the block's renderer left in it, see {@link #settleBounds}; null until then. */
         volatile Settled settled;
 
@@ -901,14 +903,16 @@ public final class LegacyBlockCore {
     }
 
     /** The metadata values whose ore sits in a rock of the mod's own (limestone, marble...): bit per value; they never become the deepslate twin. */
-    private int ownRock;
+    private volatile java.util.BitSet ownRock = new java.util.BitSet(0);
 
     public void sitsInOwnRock(int meta) {
-        ownRock |= 1 << (meta & 15);
+        java.util.BitSet more = (java.util.BitSet) ownRock.clone();
+        more.set(org.kylebeep.legacyconnector.v1_7_10.compat.ids.WideIds1710.meta(meta));
+        ownRock = more;
     }
 
     public boolean inOwnRock(int meta) {
-        return (ownRock & 1 << (meta & 15)) != 0;
+        return ownRock.get(org.kylebeep.legacyconnector.v1_7_10.compat.ids.WideIds1710.meta(meta));
     }
 
     public LegacyBlockAdapter deepVariant() {
@@ -991,15 +995,27 @@ public final class LegacyBlockCore {
         return !bound.dynamicBounds && !bound.ownRaycast;
     }
 
+    /** Metadata above 15 without a state was reported. */
+    private boolean noState;
+
     /**
      * The modern state of this legacy block with {@code meta}: the state of the flattened member owning that meta, or of the base.
      * A deepslate twin keeps its own states.
      */
     public BlockState stateForMeta(int meta) {
         if (familyBase != host) return familyBase.stateForMeta(meta);
-        int m = meta & 15;
+        int m = org.kylebeep.legacyconnector.v1_7_10.compat.ids.WideIds1710.meta(meta);
         LegacyBlockAdapter[] owners = byMeta;
-        LegacyBlockAdapter owner = owners == null ? null : owners[m];
+        LegacyBlockAdapter owner = owners == null || m >= owners.length ? null : owners[m];
+        if (owner == null && m > 15) {
+            // no item places this one and none drops from it: no state was made for it
+            if (!noState) {
+                noState = true;
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Blocks").warn("{} has no block state for metadata {}; it keeps the low four bits (logged once per block)", legacy, m);
+            }
+            m &= 15;
+            owner = owners == null ? null : owners[m];
+        }
         return owner != null ? owner.mcc$core().ownState(m) : host.mcc$synced(block.defaultBlockState().setValue(META, m));
     }
 
@@ -1819,7 +1835,7 @@ public final class LegacyBlockCore {
         // passes the empty part of the cell, as vanilla's do: left opaque, the cell stayed dark and so did the step faces inside it
         if (neighborLit()) return 0;
         try {
-            if (bound.dynamicOpacity) {
+            if (bound.dynamicOpacity && (level != net.minecraft.world.level.EmptyBlockGetter.INSTANCE || !opacityByPlace(state))) {
                 // Forge's getLightOpacity(world, x, y, z), which 1.7.10's light engine asked: blocks keyed by metadata answer it per variant
                 // (Thaumcraft's amber dims light, its warded glass does not). Vanilla caches the answer per state over an empty getter, so
                 // the state asked about is what the legacy code reads back.
@@ -1852,6 +1868,11 @@ public final class LegacyBlockCore {
             LegacyCall.failed("getLightEmission", legacy, e, null);
             return host.mcc$super$getLightEmission(state, level, pos);
         }
+    }
+
+    /** Whether it says by place how much light it takes, for a state with a tile entity; every other state's answer is kept with the state. */
+    public boolean opacityByPlace(BlockState state) {
+        return bound.dynamicOpacity && state.hasBlockEntity();
     }
 
     /** Whether the light this block gives can change without its block state changing ({@code getLightValue(IBlockAccess, x, y, z)}). */
@@ -1983,8 +2004,12 @@ public final class LegacyBlockCore {
             Settled settled = bound.settled;
             if (settled != null) return settled.shape;
             int m = meta(state);
-            VoxelShape s = bound.staticShapes[m];
-            if (s == null) bound.staticShapes[m] = s = boundsShape();
+            VoxelShape s = m < 16 ? bound.staticShapes[m] : bound.highShapes.get(m);
+            if (s == null) {
+                s = boundsShape();
+                if (m < 16) bound.staticShapes[m] = s;
+                else bound.highShapes.put(m, s);
+            }
             return s;
         }
         // No world at all (a state cache built at resource load, e.g. MoreCulling's): legacy code that walks neighbours (Booze's grape vine) can loop forever on it
@@ -2230,11 +2255,12 @@ public final class LegacyBlockCore {
         if (viewed == null) {
             // no world at all (a state-only query, Sable's physics voxels): the block's last collision in a world for this metadata,
             // which legacy blocks keyed by metadata answer exactly (an intangible ChromatiCraft relay stays intangible)
-            VoxelShape known = lastCollision[meta(state)];
+            int m = meta(state);
+            VoxelShape known = m < 16 ? lastCollision[m] : null;
             if (known != null) return known;
         }
         VoxelShape shape = collisionShape(state, getter, viewed, pos, context);
-        if (viewed != null) lastCollision[meta(state)] = shape;
+        if (viewed != null && meta(state) < 16) lastCollision[meta(state)] = shape;
         return shape;
     }
 
@@ -2809,7 +2835,7 @@ public final class LegacyBlockCore {
                         legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(loc.x, loc.y, loc.z));
                 ItemStack picked = legacy.getPickBlock(mop, w, pos.getX(), pos.getY(), pos.getZ(), (EntityPlayer) EntityBridge.wrap(player));
                 return picked == null ? net.minecraft.world.item.ItemStack.EMPTY : asDeepStack(picked.mcc$modern());
-            } catch (RuntimeException | LinkageError e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) { // a mod's two shapes of this method can call each other
                 LegacyCall.failed("getCloneItemStack", legacy, e, null);
                 // fall through to the plain clone stack
             }
