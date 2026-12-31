@@ -405,7 +405,7 @@ public final class ReflectionCompat {
     }
 
     /** The package roots of the legacy API the calling mod class was translated against (none for a version that keeps Minecraft's own names). */
-    private static String[] legacyApiOf(Class<?> caller) {
+    static String[] legacyApiOf(Class<?> caller) {
         String family = null;
         boolean has1710 = false, has1122 = false;
         java.security.CodeSource source = caller == null ? null : caller.getProtectionDomain().getCodeSource();
