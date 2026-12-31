@@ -92,6 +92,80 @@ class OldItemKeys1201Test {
         }
     }
 
+    private static CompoundTag tag(String text) throws Exception {
+        return TagParser.parseTag(text);
+    }
+
+    /** The data's own id is the id of the block's item: a chest with a number of its own named Count was not found at all. */
+    @Test
+    void aBlockEntityIsNoStackItself() throws Exception {
+        String loadStatic = "(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;" + CT + ")L" + BE + ";";
+        for (String own : new String[] {"Count:0b", "Count:0", "Count:3b", "count:5", "count:5,Count:2b"}) {
+            CompoundTag data = tag("{id:\"minecraft:chest\"," + own + "}");
+            String before = data.toString();
+            assertSame(data, OldItemKeys1201.shown(data), own);
+            assertSame(data, OldItemKeys1201.present(data), own);
+            Object made = OneCall1201.ofStatic("1.20.1", BE, "loadStatic", loadStatic, BlockPos.ZERO, Blocks.CHEST.defaultBlockState(), data);
+            assertTrue(made instanceof ChestBlockEntity, own + ": " + made);
+            assertEquals(before, data.toString());
+        }
+    }
+
+    /** What holds a whole entity or block entity: riders, spawners of either age, a falling block, a stack's own tag. */
+    @Test
+    void aWholeEntityInsideOtherDataIsNoStackEither() throws Exception {
+        for (String own : new String[] {"Count:0b", "Count:3b", "count:5"}) {
+            String cart = "{id:\"minecraft:chest_minecart\"," + own + "}", chest = "{id:\"minecraft:chest\"," + own + "}";
+            for (String data : new String[] {"{id:\"minecraft:pig\",Passengers:[" + cart + ",{id:\"minecraft:pig\",Passengers:[" + cart + "]}]}",
+                    "{SpawnData:{entity:" + cart + "},SpawnPotentials:[{data:{entity:" + cart + "},weight:1}]}",
+                    "{SpawnData:" + cart + ",SpawnPotentials:[{Entity:" + cart + ",Weight:1}]}", "{TileEntityData:" + chest + "}",
+                    "{Kept:{tag:{BlockEntityTag:" + chest + ",EntityTag:" + cart + "}}}"}) {
+                CompoundTag tag = tag(data);
+                assertSame(tag, OldItemKeys1201.shown(tag), data);
+                assertSame(tag, OldItemKeys1201.present(tag), data);
+            }
+        }
+        // but the items in them are translated
+        CompoundTag rider = tag("{id:\"minecraft:pig\",Passengers:[{id:\"minecraft:chest_minecart\",Items:[{Slot:0b,id:\"minecraft:dirt\",count:5}]}]}");
+        CompoundTag item = OldItemKeys1201.shown(rider).getList("Passengers", 10).getCompound(0).getList("Items", 10).getCompound(0);
+        assertEquals(5, item.getByte("Count"));
+    }
+
+    /** The tag a stack carries is that stack's, whatever block entity is in it. */
+    @Test
+    void theBlockEntityInAStackStays() throws Exception {
+        CompoundTag tag = tag("{Items:[{Slot:0b,id:\"minecraft:chest\",Count:2b,tag:{BlockEntityTag:{id:\"minecraft:chest\",Count:0b,mine:4}}}]}");
+        CompoundTag item = OldItemKeys1201.present(tag).getList("Items", 10).getCompound(0);
+        assertEquals(tag("{id:\"minecraft:chest\",Count:0b,mine:4}"), item.getCompound("tag").getCompound("BlockEntityTag"));
+        assertEquals(2, item.getInt("count"));
+    }
+
+    /** Entries of a mod's own list: more keys than a stack has, or the same ones with another meaning. */
+    @Test
+    void aModsOwnEntriesLoseNothing() throws Exception {
+        for (String own : new String[] {"{List:[{id:\"minecraft:stone\",Count:0b,done:1b}]}", "{List:[{id:\"minecraft:stone\",count:5,done:1b}]}",
+                "{List:[{id:\"minecraft:stone\",Count:4b,Slot:1b,extra:{}}]}", "{List:[{id:\"minecraft:air\",Count:0b}]}", "{List:[{id:\"minecraft:stone\",Count:1b,tag:\"x\"}]}"}) {
+            CompoundTag tag = tag(own);
+            assertSame(tag, OldItemKeys1201.shown(tag), own);
+            assertSame(tag, OldItemKeys1201.present(tag), own);
+        }
+        CompoundTag none = OldItemKeys1201.present(tag("{List:[{Slot:1b,id:\"minecraft:stone\",Count:0b}]}")).getList("List", 10).getCompound(0);
+        assertEquals(tag("{Slot:1b,id:\"minecraft:stone\",Count:0b,count:0}"), none, "nothing dropped, and no item for the game");
+    }
+
+    @Test
+    void aChangeOfTheNewNumberCountsToo() throws Exception {
+        for (int now : new int[] {7, 1, 5000, 0}) {
+            CompoundTag shown = OldItemKeys1201.shown(tag("{List:[{id:\"minecraft:stone\",count:5}]}"));
+            CompoundTag entry = shown.getList("List", 10).getCompound(0);
+            assertEquals(5, entry.getByte("Count"));
+            entry.putInt("count", now);
+            CompoundTag back = OldItemKeys1201.present(shown).getList("List", 10).getCompound(0);
+            assertEquals("minecraft:stone", back.getString("id"));
+            assertEquals(now, back.getInt("count"));
+        }
+    }
+
     /** Holds one item, in the game's form. */
     public static class Holder extends Entity {
         ItemStack held;
