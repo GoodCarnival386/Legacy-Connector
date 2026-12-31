@@ -854,6 +854,22 @@ public final class ModernViews1710 {
     }
 
     /**
+     * A mod calls {@code setWorldAndResolution} of a screen that stands for the one the game shows, to have it set up anew: the game's screen does that, with
+     * its init events. False for any other screen, which sets itself up.
+     */
+    public static boolean setUpAgain(GuiScreen screen, int width, int height) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        return mc != null && mc.isSameThread() && setUpAgain(screen, mc.screen, width, height);
+    }
+
+    static boolean setUpAgain(GuiScreen screen, Screen shown, int width, int height) {
+        if (shown == null || !(screen instanceof View view && view.modern() == shown)) return false;
+        org.kylebeep.legacyconnector.client.ResizedScreens.again(shown);
+        shown.resize(net.minecraft.client.Minecraft.getInstance(), width, height);
+        return true;
+    }
+
+    /**
      * ScreenEvent.Init.Post of a game screen: posts the legacy InitGuiEvents with a stand-in, and the buttons the handlers added
      * become widgets of the screen. Legacy-hosted screens post their own events (ScreenEvents1710).
      */

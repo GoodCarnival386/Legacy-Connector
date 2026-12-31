@@ -174,6 +174,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
     }
 
     public void setWorldAndResolution(Minecraft mc, int width, int height) {
+        if (org.kylebeep.legacyconnector.v1_7_10.client.ModernViews1710.setUpAgain(this, width, height)) return;
         this.mc = mc;
         this.fontRendererObj = mc.fontRenderer;
         this.width = width;
