@@ -1240,6 +1240,8 @@ public final class EventBridge1710 {
             pose.translate(-at[0], -at[1], -at[2]);
         }
         org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.beginWorld(pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        // 1.7.10 posted these outside the glDisable(GL_CULL_FACE) around the model: see-through shields drawn from both sides came out twice as strong
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setCull(true);
         double renderPosX = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosX;
         double renderPosY = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosY;
         double renderPosZ = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosZ;
@@ -1473,6 +1475,8 @@ public final class EventBridge1710 {
                     legacyconnector.v1_7_10.net.minecraft.client.network.NetHandlerPlayClient.INSTANCE);
         });
         gameBus.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> {
+            specialsOpen = null;
+            replacedHatPlayer = null;
             connectedPostedFor = null;
             legacyconnector.v1_7_10.net.minecraft.client.network.NetHandlerPlayClient.mcc$connectionClosed();
             if (!wants(fml(), legacyconnector.v1_7_10.cpw.mods.fml.common.network.FMLNetworkEvent.ClientDisconnectionFromServerEvent.class)) return;

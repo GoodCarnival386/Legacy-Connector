@@ -554,7 +554,7 @@ public final class RenderContext {
         if (isolated) beginMatrixScope(s, pose);
         if (s.frames.isEmpty()) s.activeUnit = 0; // 1.7.10's renderer selected the default texture unit again every frame: a mod that left the lightmap unit active must not drop later binds (DragonAPI binds its GUI art by raw id)
         s.frames.push(new Frame(null, pose, plain(buffers), light, overlay, pose.last(), locked, kind, exactDepthState, new int[1], isolated));
-        // 1.7.10 entered renderSky with the sky fog on; a sky renderer turns it off for its sun, moon and stars
+        // 1.12.2 entered renderSky with the sky fog on; a sky renderer turns it off for its sun, moon and stars (1.7.10's had it off: enterOldState)
         if (kind == KIND_SKY) {
             s.fog = true;
             LegacyFog.beginSkyPass();
@@ -1464,6 +1464,23 @@ public final class RenderContext {
         State s = st();
         s.lightmap = false;
         s.lighting = false; // RenderHelper.disableStandardItemLighting ran there too
+    }
+
+    /**
+     * The state both old games posted RenderHandEvent in: lightmap, GL lighting and fog off, face culling on. A handler that draws the hand
+     * itself switches on what it wants; {@code renderHand} and {@code renderItemInFirstPerson} do so for the game's own hand.
+     */
+    public static void startHandEvent() {
+        disableLightmap();
+        setFog(false);
+        setCull(true);
+    }
+
+    /** The state of DrawBlockHighlightEvent: as for the outline drawn after it, lightmap, GL lighting and alpha test off, face culling on. */
+    public static void startHighlightEvent() {
+        disableLightmap();
+        setAlphaTest(false);
+        setCull(true);
     }
 
     /** glIsEnabled(GL_TEXTURE_2D) for the active unit. */
