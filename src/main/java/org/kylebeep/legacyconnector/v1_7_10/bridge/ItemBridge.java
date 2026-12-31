@@ -1861,6 +1861,7 @@ public final class ItemBridge {
         if (!org.kylebeep.legacyconnector.core.perf.Perf.ITEM_LOOKUP_CACHE || !(modern instanceof org.kylebeep.legacyconnector.core.perf.LegacySlot slot)) {
             Item known = LEGACY_OF_MODERN.get(modern);
             if (known != null) return known;
+            ensureVanilla(); // before the lock: each constant takes it
             return legacyOfModernLocked(modern);
         }
         // perf.itemLookupCache: the answer kept on the modern item (asked for every equipment slot of every living entity each tick
@@ -1868,7 +1869,10 @@ public final class ItemBridge {
         int generation = cacheGeneration;
         if (slot.legacyconnector$slot1710() instanceof KnownLegacy k && k.generation == generation) return k.item;
         Item known = LEGACY_OF_MODERN.get(modern);
-        if (known == null) known = legacyOfModernLocked(modern);
+        if (known == null) {
+            ensureVanilla();
+            known = legacyOfModernLocked(modern);
+        }
         if (known != null) slot.legacyconnector$setSlot1710(new KnownLegacy(generation, known));
         return known;
     }
@@ -2314,9 +2318,11 @@ public final class ItemBridge {
         int gen = IdCache.generation();
         int cached = IdCache.read(item.mcc$modernIdCache, gen);
         if (cached != Integer.MIN_VALUE) return cached;
+        boolean modernOnly = item.mcc$vanilla != null && item.mcc$vanilla.legacyId() < 0;
+        if (modernOnly) ensureVanilla(); // before the lock: its block may be asked for
         int id = idOfLocked(item);
         // only a modern wrapper's answer depends on nothing but the registries and the name tables (IdCache's generation)
-        if (item.mcc$vanilla != null && item.mcc$vanilla.legacyId() < 0) item.mcc$modernIdCache = IdCache.pack(gen, id);
+        if (modernOnly) item.mcc$modernIdCache = IdCache.pack(gen, id);
         return id;
     }
 
@@ -2377,7 +2383,12 @@ public final class ItemBridge {
      * beds whose item is the legacy bed, bubble columns) get {@link BlockBridge#MODERN_BLOCK_ID_BASE} plus the modern block
      * registry id, so Block.getBlockById returns the same block.
      */
-    static synchronized int modernOnlyBlockId(Block block) {
+    static int modernOnlyBlockId(Block block) {
+        ensureVanilla(); // before the lock: each constant takes it
+        return modernOnlyBlockIdLocked(block);
+    }
+
+    private static synchronized int modernOnlyBlockIdLocked(Block block) {
         if (!(block.mcc$vanilla.modern() instanceof net.minecraft.world.level.block.Block modern)) return -1;
         int id = sharesNumber(modern) ? modernOnlyId(fromBlock(block)) : -1;
         if (id >= 0 && blockOf(byId(id)) == block) return id;
@@ -2420,7 +2431,10 @@ public final class ItemBridge {
     public static Item fromBlock(Block block) {
         if (block == null) return null;
         Item known = AbsentNames.closed() ? BLOCK_ITEMS.published(block) : null;
-        return known != null ? known : fromBlockLocked(block);
+        if (known != null) return known;
+        // before the lock. Only what the modern game alone has asks for the items: an old block may ask for its own while the blocks are made
+        if (block.mcc$vanilla != null && block.mcc$vanilla.legacyId() < 0) ensureVanilla();
+        return fromBlockLocked(block);
     }
 
     private static synchronized Item fromBlockLocked(Block block) {
