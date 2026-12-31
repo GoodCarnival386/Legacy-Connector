@@ -23,6 +23,8 @@ public final class BodiedClip extends ClipContext {
 
     @Override
     public VoxelShape getBlockShape(BlockState state, BlockGetter level, BlockPos pos) {
-        return state.getCollisionShape(level, pos, context).isEmpty() ? Shapes.empty() : super.getBlockShape(state, level, pos);
+        // one layer of snow had a flat box, not none
+        boolean passed = !state.is(net.minecraft.world.level.block.Blocks.SNOW) && state.getCollisionShape(level, pos, context).isEmpty();
+        return passed ? Shapes.empty() : super.getBlockShape(state, level, pos);
     }
 }
