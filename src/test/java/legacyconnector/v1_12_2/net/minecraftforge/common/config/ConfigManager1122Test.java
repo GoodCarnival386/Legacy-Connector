@@ -1,6 +1,7 @@
 package legacyconnector.v1_12_2.net.minecraftforge.common.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -36,6 +37,20 @@ class ConfigManager1122Test {
         } finally {
             ConfigManager.mcc$configDir(new File("config"));
         }
+    }
+
+    @Test
+    void aModHasAConfigOnceAnAnnotationNamesItLoadedOrNot() {
+        assertFalse(ConfigManager.hasConfigForMod("lcconfig_none"));
+        ConfigManager.mcc$declare("lcconfig_declared");
+        assertTrue(ConfigManager.hasConfigForMod("lcconfig_declared"), "Forge knew it from the annotation data, before the class was loaded");
+        assertEquals(0, ConfigManager.getModConfigClasses("lcconfig_declared").length);
+        ConfigManager.mcc$register(Registered.class);
+        assertTrue(ConfigManager.hasConfigForMod("lcconfig_registered"));
+    }
+
+    @Config(modid = "lcconfig_registered")
+    private static final class Registered {
     }
 
     @Config(modid = MOD_ID, name = "config-manager-test", category = "")

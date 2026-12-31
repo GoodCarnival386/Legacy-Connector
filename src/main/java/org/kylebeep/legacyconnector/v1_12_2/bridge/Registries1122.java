@@ -268,6 +268,8 @@ public final class Registries1122 {
         return new java.util.ArrayList<>(CUSTOM);
     }
 
+    private static final ResourceLocation AIR = new ResourceLocation("air"), EMPTY = new ResourceLocation("empty");
+
     /**
      * A legacy-style numbered view of a Forge registry (Item.REGISTRY, Block.REGISTRY, ...), live over the registered objects. A null
      * {@code defaultKey} is a registry without a default (Forge's NamespacedWrapper): an unknown name answers null.
@@ -1293,8 +1295,15 @@ public final class Registries1122 {
             return v;
         }
 
+        /** Forge's registries with a default name it for an object they do not have (and for null): "air" for blocks, "empty" for potion types. */
         @Override
         public ResourceLocation getKey(V value) {
+            ResourceLocation key = mcc$name(value);
+            return key != null ? key : this == BLOCKS ? AIR : this == POTION_TYPES ? EMPTY : null;
+        }
+
+        /** The name the object is registered under, null when it is not. */
+        public ResourceLocation mcc$name(V value) {
             ResourceLocation known = AbsentNames.closed() ? byValue.published(value) : null;
             return known != null ? known : keyOf(value);
         }

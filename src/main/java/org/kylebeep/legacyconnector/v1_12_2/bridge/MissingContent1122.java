@@ -241,7 +241,7 @@ public final class MissingContent1122 implements MissingContent.Lane {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public String nameOf(MissingContent.Missing missing) {
         Registries1122.Reg reg = registries().get(missing.registry);
-        ResourceLocation name = reg == null ? null : reg.getKey((IForgeRegistryEntry) missing.target);
+        ResourceLocation name = reg == null ? null : reg.mcc$name((IForgeRegistryEntry) missing.target);
         return name == null ? null : name.toString();
     }
 

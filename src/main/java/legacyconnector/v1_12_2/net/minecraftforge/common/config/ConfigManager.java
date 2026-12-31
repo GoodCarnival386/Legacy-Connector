@@ -32,10 +32,24 @@ public final class ConfigManager {
         configDir = dir;
     }
 
+    /** The mod ids the mods' {@link Config} annotations name, whether the class can be loaded or not (the keys of Forge's {@code asm_data}). */
+    private static final java.util.Set<String> DECLARED = ConcurrentHashMap.newKeySet();
+
+    /** Forge read the annotations of all mods before it made the first one: a mod asks for another's (or its own) while it is constructed. */
+    public static void mcc$declare(String modid) {
+        if (modid != null) DECLARED.add(modid);
+    }
+
+    /** Whether a class with {@link Config} names this mod. */
+    public static boolean hasConfigForMod(String modid) {
+        return modid != null && DECLARED.contains(modid);
+    }
+
     /** A class annotated with {@link Config}, found while scanning the mod. */
     public static void mcc$register(Class<?> cls) {
         Config c = cls.getAnnotation(Config.class);
         if (c == null) return;
+        mcc$declare(c.modid());
         MOD_CONFIG_CLASSES.computeIfAbsent(c.modid(), k -> java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>())).add(cls);
     }
 

@@ -1,0 +1,103 @@
+package legacyconnector.v1_12_2.net.minecraft.client.renderer;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.core.glsl.ExpFogSource;
+import org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog;
+
+/** 1.12.2 {@code EntityRenderer}'s parts of a world pass, which mods with a view of their own call, and the legacy fog they leave. */
+class WorldPassParts1122Test {
+    private float start, end;
+    private Object thread;
+
+    /** The thread the game draws on; every test class of the run shares it. */
+    private static java.lang.reflect.Field renderThread() throws Exception {
+        var f = RenderSystem.class.getDeclaredField("renderThread");
+        f.setAccessible(true);
+        return f;
+    }
+    private float[] colour;
+
+    @BeforeEach
+    void frame() throws Exception {
+        thread = renderThread().get(null);
+        renderThread().set(null, Thread.currentThread());
+        start = RenderSystem.getShaderFogStart();
+        end = RenderSystem.getShaderFogEnd();
+        colour = RenderSystem.getShaderFogColor().clone();
+        RenderSystem.setShaderFogStart(100.0F);
+        RenderSystem.setShaderFogEnd(128.0F);
+        RenderSystem.setShaderFogColor(0.5F, 0.5F, 0.5F, 1.0F);
+        LegacyFog.resetWorld();
+    }
+
+    @AfterEach
+    void back() throws Exception {
+        LegacyFog.resetWorld();
+        RenderSystem.setShaderFogStart(start);
+        RenderSystem.setShaderFogEnd(end);
+        RenderSystem.setShaderFogColor(colour[0], colour[1], colour[2], colour[3]);
+        renderThread().set(null, thread);
+    }
+
+    @Test
+    void thePartsAreThere() throws Exception {
+        assertNotNull(EntityRenderer.class.getDeclaredMethod("setupFog", int.class, float.class));
+        assertNotNull(EntityRenderer.class.getDeclaredMethod("updateFogColor", float.class));
+        assertNotNull(EntityRenderer.class.getDeclaredMethod("hurtCameraEffect", float.class));
+        assertNotNull(EntityRenderer.class.getDeclaredMethod("renderRainSnow", float.class));
+        assertNotNull(EntityRenderer.class.getDeclaredMethod("renderCloudsCheck", RenderGlobal.class, float.class, int.class, double.class, double.class, double.class));
+    }
+
+    @Test
+    void theFramesOwnRangeIsNoFogOfTheMod() {
+        LegacyFog.setRange(100.0F, 128.0F);
+        assertNull(LegacyFog.worldFog());
+    }
+
+    @Test
+    void theChunksOfTheViewHaveItsFogAndTheFrameKeepsItsOwn() {
+        LegacyFog.setRange(12.0F, 48.0F);
+        LegacyFog.under(() -> assertArrayEquals(new float[] {12.0F, 48.0F}, new float[] {RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd()}));
+        assertArrayEquals(new float[] {100.0F, 128.0F}, new float[] {RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd()});
+    }
+
+    @Test
+    void theFogOfAFluidIsExponential() {
+        float[] range = ExpFogSource.range(false, 0.1F);
+        LegacyFog.setRange(range[0], range[1]);
+        assertEquals(4, LegacyFog.worldFog().mode());
+        assertEquals(0.1F, LegacyFog.worldFog().density(), 1.0E-4F);
+        LegacyFog.under(() -> assertEquals(ExpFogSource.MARK_EXP, RenderSystem.getShaderFogStart()));
+        range = ExpFogSource.range(true, 0.05F);
+        LegacyFog.setRange(range[0], range[1]);
+        assertEquals(5, LegacyFog.worldFog().mode());
+        assertEquals(0.05F, LegacyFog.worldFog().density(), 1.0E-4F);
+    }
+
+    @Test
+    void theColourOfTheViewIsReadBackAndTurnedBlackAndBack() throws Exception {
+        assertEquals(0.5F, EntityRenderer.mcc$get$fogColorRed(null));
+        LegacyFog.viewColor(0.2F, 0.4F, 0.6F);
+        assertEquals(0.2F, EntityRenderer.mcc$get$fogColorRed(null));
+        assertEquals(0.4F, EntityRenderer.mcc$get$fogColorGreen(null));
+        assertEquals(0.6F, EntityRenderer.mcc$get$fogColorBlue(null));
+        var unsafe = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafe.setAccessible(true);
+        var renderer = (EntityRenderer) ((sun.misc.Unsafe) unsafe.get(null)).allocateInstance(EntityRenderer.class);
+        renderer.setupFogColor(true);
+        assertEquals(0.0F, LegacyFog.worldFog().b());
+        renderer.setupFogColor(false);
+        assertEquals(0.6F, LegacyFog.worldFog().b(), 1.0E-4F);
+        assertEquals(0.5F, RenderSystem.getShaderFogColor()[2], "the frame's own colour");
+        LegacyFog.resetWorld();
+        assertEquals(0.5F, EntityRenderer.mcc$get$fogColorRed(null), "the next frame has its own again");
+    }
+}
