@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.client;
 
+import java.util.function.Supplier;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.LivingEntity;
 import org.kylebeep.legacyconnector.util.LegacyCallers;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122;
 import org.kylebeep.legacyconnector.v1_12_2.client.CoremodLightmap1122;
@@ -21,7 +23,26 @@ public final class LightMapTicks {
         }
     };
 
+    /** The game's own answer (other mods' changes to it included) to the last question of the light map whether the player has night vision. */
+    private static boolean nightVision;
+
     private LightMapTicks() {}
+
+    /** The light map asks whether the player has night vision; {@code has}: the answer without a legacy coremod. */
+    public static boolean nightVisionActive(boolean has) {
+        nightVision = has;
+        return CoremodSites.Client.NIGHT_VISION_ACTIVE.listed() ? CoremodSites.Client.nightVisionActive(has) : has;
+    }
+
+    /**
+     * The light map asks how strong it is. {@code own}: the game's answer, which another mod may give for an effect of its own (its mixins sit in both
+     * questions), so it is asked whenever the first answer was yes. The game's needs the effect: where only a coremod's hook said yes, the base is nothing.
+     */
+    public static float nightVisionAmount(LivingEntity entity, float partialTick, Supplier<Float> own) {
+        boolean counts = nightVision && (!CoremodSites.Client.NIGHT_VISION_GATE.listed() || CoremodSites.Client.nightVisionCounts(entity));
+        float amount = counts ? own.get() : 0.0F;
+        return CoremodSites.Client.NIGHT_VISION_AMOUNT.listed() ? CoremodSites.Client.nightVisionAmount(entity, amount, partialTick) : amount;
+    }
 
     public static boolean needed(ClientLevel level) {
         return hooked() || level != null && (ofHostedMod(level.effects()) || DimensionSky1144.hasOwn(level));
