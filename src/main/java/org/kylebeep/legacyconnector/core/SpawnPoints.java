@@ -238,7 +238,7 @@ public final class SpawnPoints {
     private static boolean stands(ServerLevel level, BlockPos pos) {
         if (!empty(level, pos) || !empty(level, pos.above())) return false;
         var below = level.getBlockState(pos.below());
-        return !below.getCollisionShape(level, pos.below()).isEmpty() || below.getFluidState().is(net.minecraft.tags.FluidTags.WATER);
+        return !below.getCollisionShape(level, pos.below()).isEmpty() || below.getFluidState().getType().isSame(net.minecraft.world.level.material.Fluids.WATER);
     }
 
     private static boolean empty(ServerLevel level, BlockPos pos) {
