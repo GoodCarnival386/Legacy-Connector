@@ -112,9 +112,10 @@ public final class MiscCompat {
         if (!(entity.level() instanceof ServerLevel level) || entity instanceof Player p && p.getAbilities().instabuild) return;
         Item item = stack.getItem();
         // a mod's damageItem may call this itself, with the entity as in 1.20.1: no type is asked of what comes
+        int count = stack.getCount();
         boolean[] broke = {false};
         Consumer<Object> broken = ignored -> {
-            broke[0] = true;
+            broke[0] |= stack.getCount() < count; // a mod's damageItem may tell of a break and keep the tool
             boolean gone = stack.isEmpty();
             if (gone) stack.setCount(1);
             var stat = entity instanceof ServerPlayer ? net.minecraft.stats.Stats.ITEM_BROKEN.get(item) : null;

@@ -232,6 +232,44 @@ class HelperAnswers1201Test {
         assertEquals(0, sword.getDamageValue());
     }
 
+    /** A tool that tells of its break and stays, worn as it is. */
+    public static class Mendable extends Item {
+        public Mendable() {
+            super(new Item.Properties().durability(10));
+        }
+
+        @Override
+        public <T extends LivingEntity> int damageItem(ItemStack stack, int amount, T entity, java.util.function.Consumer<Item> onBroken) {
+            stack.setDamageValue(9);
+            onBroken.accept(this);
+            return 0;
+        }
+    }
+
+    @Test
+    void aToolThatBreaksAndStaysIsNotMended() throws Exception {
+        LivingEntity cow = EntityType.COW.create(org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of()).withWorldData());
+        Allocated.set(cow, Entity.class, "level", Allocated.of(net.minecraft.server.level.ServerLevel.class));
+        var server = Allocated.of(net.minecraft.server.dedicated.DedicatedServer.class);
+        Allocated.set(server, net.minecraft.server.MinecraftServer.class, "registries",
+                new net.minecraft.core.LayeredRegistryAccess<>(List.of(net.minecraft.server.RegistryLayer.values())));
+        var current = net.neoforged.neoforge.server.ServerLifecycleHooks.class.getDeclaredField("currentServer");
+        current.setAccessible(true);
+        current.set(null, server);
+        var open = org.kylebeep.legacyconnector.util.OpenItemRegistry.open();
+        try {
+            ItemStack tool = new ItemStack(new Mendable());
+            int[] told = {0};
+            MiscCompat.hurtAndBreak(tool, 1, cow, owner -> told[0]++);
+            assertEquals(1, told[0]);
+            assertEquals(1, tool.getCount());
+            assertEquals(9, tool.getDamageValue());
+        } finally {
+            current.set(null, null);
+            open.restore();
+        }
+    }
+
     @Test
     void theOwnerStillHoldsTheStackThatBreaks() throws Exception {
         LivingEntity cow = EntityType.COW.create(org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of()).withWorldData());
