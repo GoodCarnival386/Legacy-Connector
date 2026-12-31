@@ -42,7 +42,7 @@ class PictureLibraryInitTest {
                 for (var m : node.methods) {
                     if (!m.name.equals("<clinit>")) continue;
                     for (var in : m.instructions) {
-                        if (in instanceof MethodInsnNode call && picture(call.owner) || in instanceof FieldInsnNode field && picture(field.owner)) found.add(node.name.replaceAll("\$.*", ""));
+                        if (in instanceof MethodInsnNode call && picture(call.owner) || in instanceof FieldInsnNode field && picture(field.owner)) found.add(node.name.split("[$]")[0]);
                     }
                 }
             }
