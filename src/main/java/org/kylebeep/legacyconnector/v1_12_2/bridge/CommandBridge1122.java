@@ -200,15 +200,20 @@ public final class CommandBridge1122 {
     }
 
     /** 1.12 loaded the chunks a command read (a teleport command looks for the ground far away). */
-    private static int run(CommandContext<CommandSourceStack> ctx, ICommand command, String[] args) {
+    static int run(CommandContext<CommandSourceStack> ctx, ICommand command, String[] args) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         try {
-            return LegacySearches.request(LegacySearches.asker(ctx.getSource()), () -> execute(ctx, command, args));
+            var error = new Throwable[1];
+            int done = LegacySearches.request(LegacySearches.asker(ctx.getSource()), () -> execute(ctx, command, args, error));
+            // the game tells the source and counts the command as failed (command blocks, execute store, 1.12.2's answer 0)
+            if (error[0] != null) throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(errorText(error[0]).mcc$modern()).create();
+            return done;
         } finally {
             org.kylebeep.legacyconnector.core.CommandAnswers.recheck(ctx.getSource().getServer());
         }
     }
 
-    private static int execute(CommandContext<CommandSourceStack> ctx, ICommand command, String[] args) {
+    /** @param error takes what the source is still to be told of a command that did not succeed once */
+    private static int execute(CommandContext<CommandSourceStack> ctx, ICommand command, String[] args, Throwable[] error) {
         ICommandSender sender = sender(ctx.getSource());
         var lock = org.kylebeep.legacyconnector.core.LegacyModLocks.of(command);
         lock.lock();
@@ -231,6 +236,7 @@ public final class CommandBridge1122 {
                     legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
             if (entities.isEmpty()) throw new legacyconnector.v1_12_2.net.minecraft.command.PlayerNotFoundException("commands.generic.selector.notFound", selector);
             int done = 0;
+            Throwable last = null;
             try {
                 for (var entity : entities) {
                     params[target] = entity.getCachedUniqueIdString();
@@ -239,18 +245,21 @@ public final class CommandBridge1122 {
                         done++;
                     } catch (Exception | LinkageError e) {
                         if (e instanceof RuntimeException || e instanceof LinkageError) LOG.error("Legacy command /{} failed", ctx.getInput(), e);
-                        ctx.getSource().sendFailure(errorText(e).mcc$modern());
+                        if (last != null) ctx.getSource().sendFailure(errorText(last).mcc$modern());
+                        last = e;
                     }
                 }
             } finally {
                 params[target] = selector;
             }
+            if (last != null && done == 0) error[0] = last;
+            else if (last != null) ctx.getSource().sendFailure(errorText(last).mcc$modern());
             return done;
         } catch (Exception | LinkageError e) {
             if (e instanceof RuntimeException || e instanceof LinkageError) {
                 LOG.error("Legacy command /{} failed", ctx.getInput(), e);
             }
-            ctx.getSource().sendFailure(errorText(e).mcc$modern());
+            error[0] = e;
             return 0;
         } finally {
             lock.unlock();

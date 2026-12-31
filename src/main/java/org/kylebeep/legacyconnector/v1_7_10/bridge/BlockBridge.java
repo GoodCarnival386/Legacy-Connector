@@ -621,6 +621,11 @@ public final class BlockBridge {
                 derivedId, legacyDomain, () -> ownName(block.getUnlocalizedName()),
                 () -> org.kylebeep.legacyconnector.core.NameMappings.formerNameOfKey(block.getUnlocalizedName()), BlockBridge::idTaken, derivedId.getPath(), name);
         String legacyName = legacyDomain + ":" + name;
+        // another block's id (names that differ only in what a modern id cannot say): an id of its own, unless the very name was registered
+        // before (the first then stays)
+        if (!BY_NAME.containsKey(legacyName) && BuiltInRegistries.BLOCK.containsKey(id) && BuiltInRegistries.BLOCK.get(id) instanceof LegacyBlockAdapter) {
+            id = LegacyRegistrar.ownId(id);
+        }
 
         LegacyBlockAdapter adapter = (LegacyBlockAdapter) LegacyRegistrar.register(BuiltInRegistries.BLOCK, id, (net.minecraft.world.level.block.Block) LegacyBlockAdapter.create(block));
         if (!id.equals(derivedId)) {

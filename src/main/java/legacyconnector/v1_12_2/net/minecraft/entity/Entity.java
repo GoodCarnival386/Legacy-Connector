@@ -1314,7 +1314,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public void readFromNBT(NBTTagCompound tag) {
-        if (mcc$entity != null) {
+        if (mcc$entity != null) try (var reading = mcc$hosted() || !mcc$hasExtended() && !mcc$hasCaps() ? null
+                : new org.kylebeep.legacyconnector.core.EntityLegacyData.Reading(mcc$entity, EntityBridge1122.CAPS_KEY, tag.mcc$modern())) {
             // converted here, so that load passes this very tag on (the host's callback is known by it)
             var modernTag = org.kylebeep.legacyconnector.v1_20_1.migrate.OldEntityTags.present(tag.mcc$modern().copy());
             if (modernTag.contains("attributes")) modernTag.remove("Attributes");
@@ -1337,14 +1338,15 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             }
             // EntityPlayerMP.readEntityFromNBT also applied the stored game mode, which 1.21.1's load leaves out
             org.kylebeep.legacyconnector.core.LegacyPlayerGameType.apply(mcc$entity, modernTag);
+            if (reading != null && !reading.done()) EntityBridge1122.readSaved(this, mcc$entity);
         }
         // coremod hook site (no-op unless listed): after the position was set
         org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.entityNbt(org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.ENTITY_READ, this, tag);
         if (!mcc$hosted()) {
-            // a tag from the entity's own save has them in the persistent data, which load has read already
-            if (!tag.mcc$modern().getCompound("NeoForgeData").contains(EntityBridge1122.CAPS_KEY)) mcc$loadExtended(tag);
+            // a modern entity's were read with its load
+            if (mcc$entity == null) mcc$loadExtended(tag);
             mcc$callRead(tag);
-            mcc$readCaps(tag);
+            if (mcc$entity == null) mcc$readCaps(tag);
         }
     }
 

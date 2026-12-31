@@ -116,6 +116,10 @@ public class CraftingManager {
         MODERN_LOOKUP.set(Boolean.TRUE);
         try {
             var found = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level);
+            if (found.isPresent() && mcc$onlyTrimmed(found.get().id())) {
+                found = level.getRecipeManager().getRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level).stream()
+                        .filter(r -> !mcc$onlyTrimmed(r.id())).findFirst();
+            }
             if (found.isEmpty()) return null;
             net.minecraft.world.item.ItemStack result = found.get().value().assemble(input, level.registryAccess());
             return result.isEmpty() ? null : ItemStack.mcc$wrap(result);
@@ -124,6 +128,36 @@ public class CraftingManager {
         } finally {
             MODERN_LOOKUP.set(Boolean.FALSE);
         }
+    }
+
+    /**
+     * Whether the modern recipe is the copy of one in the old list that has an empty row or column at its edge. The present game cuts that off, so the copy
+     * takes grids the mod's recipe, which was asked before, refuses for their place.
+     */
+    private static boolean mcc$onlyTrimmed(net.minecraft.resources.ResourceLocation id) {
+        if (!RecipeBridge.isBridged(id)) return false;
+        for (Object o : getInstance().mcc$snapshot()) if (id.equals(RecipeBridge.idOf(o))) return RecipeBridge.replacementOf(o) == null && mcc$emptyEdge(o);
+        return false;
+    }
+
+    private static boolean mcc$emptyEdge(Object recipe) {
+        if (recipe instanceof ShapedRecipes s) return mcc$emptyEdge(s.recipeItems, s.recipeWidth, s.recipeHeight);
+        if (recipe instanceof legacyconnector.v1_7_10.net.minecraftforge.oredict.ShapedOreRecipe s) return mcc$emptyEdge(s.getInput(), s.mcc$width(), s.mcc$height());
+        return false;
+    }
+
+    private static boolean mcc$emptyEdge(Object[] cells, int width, int height) {
+        if (width <= 0 || height <= 0 || cells.length < width * height) return false;
+        boolean top = true, bottom = true, left = true, right = true;
+        for (int x = 0; x < width; x++) {
+            top &= cells[x] == null;
+            bottom &= cells[x + (height - 1) * width] == null;
+        }
+        for (int y = 0; y < height; y++) {
+            left &= cells[y * width] == null;
+            right &= cells[y * width + width - 1] == null;
+        }
+        return top || bottom || left || right;
     }
 
     /**

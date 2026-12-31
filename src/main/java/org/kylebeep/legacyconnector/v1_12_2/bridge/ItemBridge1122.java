@@ -251,6 +251,7 @@ public final class ItemBridge1122 {
         VARIANTS.put(replacement, v); // the original's entry stays: stacks of the original object convert to the same modern items
         for (int i = 0; i < MOD_ITEMS.size(); i++) if (MOD_ITEMS.get(i) == original) MOD_ITEMS.set(i, replacement);
         replacement.mcc$modern = original.mcc$modern;
+        if (BLOCK_ITEM_IDS.containsKey(original)) BLOCK_ITEM_IDS.put(replacement, BLOCK_ITEM_IDS.get(original));
         var map = legacyconnector.v1_12_2.net.minecraftforge.registries.GameData.getBlockItemMap();
         if (original instanceof ItemBlock ob && ob.getBlock() != null) {
             if (BLOCK_ITEMS.get(ob.getBlock()) == original) BLOCK_ITEMS.remove(ob.getBlock());
@@ -353,10 +354,13 @@ public final class ItemBridge1122 {
             // an ItemBlock with subtypes (Candy World's gummy, chocolate and candy cane blocks) is one modern item per metadata, as other items are
             Map<Integer, net.minecraft.world.item.Item> v = new LinkedHashMap<>();
             List<Integer> metas = hasSubtypes(item) ? metas(item) : List.of(0);
+            List<Runnable> moved = new ArrayList<>();
             for (int meta : metas) {
                 ResourceLocation id = v.isEmpty() ? itemId : subtypeId(item, itemId, meta);
-                v.put(meta, registerVariant(id, new Legacy1122BlockItem(item, meta, block, properties(item))));
+                v.put(meta, registerVariant(id, new Legacy1122BlockItem(item, meta, block, properties(item)), moved));
             }
+            moved.forEach(Runnable::run);
+            BLOCK_ITEM_IDS.put(item, itemId);
             var modern = v.values().iterator().next();
             // the block's own item is its first subtype (the last one registered won Item.byBlock)
             net.minecraft.world.item.Item.BY_BLOCK.put(block, modern);
@@ -367,10 +371,12 @@ public final class ItemBridge1122 {
             return;
         }
         Map<Integer, net.minecraft.world.item.Item> variants = new LinkedHashMap<>();
+        List<Runnable> moved = new ArrayList<>();
         for (int meta : metas(item)) {
             ResourceLocation id = meta == 0 ? base : subtypeId(item, base, meta);
-            variants.put(meta, registerVariant(id, new Legacy1122Item(item, meta, properties(item))));
+            variants.put(meta, registerVariant(id, new Legacy1122Item(item, meta, properties(item)), moved));
         }
+        moved.forEach(Runnable::run);
         item.mcc$modern = variants.values().iterator().next();
         VARIANTS.put(item, variants);
         MOD_ITEMS.add(item);
@@ -390,13 +396,30 @@ public final class ItemBridge1122 {
      * no name of its own. The numbered id stays an alias, so worlds that hold it keep their items.
      */
     /**
-     * Registers a variant; when the id is taken (a mod registered two items under one name, which FML warned about and kept the first of), the
-     * stacks of the dropped one resolve to the item registered there. Keeping the unregistered copy left items with an unbound registry holder,
+     * The id each ItemBlock's subtypes are named after (its first variant may have had to take another, {@link #registerVariant}): the late
+     * subtypes keep the ids they would get from it.
+     */
+    private static final Map<Item, ResourceLocation> BLOCK_ITEM_IDS = new IdentityHashMap<>();
+
+    /**
+     * Registers a variant. When another legacy item, or another metadata, holds the id (two names the layer made one, or a subtype's id that
+     * is also an item's name), the variant goes to {@code moved}, to be run once the item's other variants have their ids, and gets an id of
+     * its own. Any other holder of the id stays, and the variant's stacks resolve to it: an unregistered copy has an unbound registry holder,
      * which vanilla code that reads it (advancement inventory triggers, tags) fails on.
      */
-    private static net.minecraft.world.item.Item registerVariant(ResourceLocation id, net.minecraft.world.item.Item variant) {
+    static net.minecraft.world.item.Item registerVariant(ResourceLocation id, net.minecraft.world.item.Item variant, List<Runnable> moved) {
+        if (BuiltInRegistries.ITEM.containsKey(id) && otherLegacyContent(BuiltInRegistries.ITEM.get(id), variant)) {
+            moved.add(() -> LegacyRegistrar.register(BuiltInRegistries.ITEM, LegacyRegistrar.ownId(id), variant));
+            return variant;
+        }
         net.minecraft.world.item.Item kept = LegacyRegistrar.register(BuiltInRegistries.ITEM, id, variant);
         return kept != null ? kept : variant;
+    }
+
+    private static boolean otherLegacyContent(net.minecraft.world.item.Item there, net.minecraft.world.item.Item variant) {
+        if (there instanceof Legacy1122Item a) return !(variant instanceof Legacy1122Item b && a.legacy() == b.legacy() && a.meta() == b.meta());
+        if (there instanceof Legacy1122BlockItem a) return !(variant instanceof Legacy1122BlockItem b && a.legacy() == b.legacy() && a.meta() == b.meta());
+        return false;
     }
 
     private static ResourceLocation subtypeId(Item item, ResourceLocation base, int meta) {
@@ -448,22 +471,32 @@ public final class ItemBridge1122 {
         Map<Integer, net.minecraft.world.item.Item> variants = VARIANTS.get(item);
         if (variants == null || item.getRegistryName() == null) return;
         ResourceLocation base = BlockBridge1122.modernId(item.getRegistryName());
+        if (item instanceof ItemBlock) {
+            if (!(variants.values().iterator().next() instanceof Legacy1122BlockItem first)) return;
+            LegacyRegistrar.lateKinds(first.getBlock(), () -> addLateSubtypes(item, variants, base));
+        } else {
+            addLateSubtypes(item, variants, base);
+        }
+    }
+
+    private static void addLateSubtypes(Item item, Map<Integer, net.minecraft.world.item.Item> variants, ResourceLocation base) {
         var listed = metas(item);
+        List<Runnable> moved = new ArrayList<>();
         for (int meta : listed) {
             if (variants.containsKey(meta)) continue;
             net.minecraft.world.item.Item modern;
-            if (item instanceof ItemBlock) {
-                var first = variants.values().iterator().next();
-                if (!(first instanceof Legacy1122BlockItem firstItem)) continue;
-                ResourceLocation firstId = BuiltInRegistries.ITEM.getKey(first);
-                var kind = new Legacy1122BlockItem(item, meta, firstItem.getBlock(), properties(item));
-                modern = LegacyRegistrar.registerLateKind(subtypeId(item, firstId, meta), kind);
+            ResourceLocation id;
+            if (variants.values().iterator().next() instanceof Legacy1122BlockItem first) {
+                modern = new Legacy1122BlockItem(item, meta, first.getBlock(), properties(item));
+                id = subtypeId(item, BLOCK_ITEM_IDS.getOrDefault(item, BuiltInRegistries.ITEM.getKey(first)), meta);
             } else {
-                modern = registerVariant(meta == 0 ? base : subtypeId(item, base, meta), new Legacy1122Item(item, meta, properties(item)));
+                modern = new Legacy1122Item(item, meta, properties(item));
+                id = meta == 0 ? base : subtypeId(item, base, meta);
             }
-            variants.put(meta, modern);
+            variants.put(meta, registerVariant(id, modern, moved));
             subtypesAdded++;
         }
+        moved.forEach(Runnable::run);
     }
 
     /** Call mod code defensively; retry on the post-init subtype pass when its dependencies may be ready. */
