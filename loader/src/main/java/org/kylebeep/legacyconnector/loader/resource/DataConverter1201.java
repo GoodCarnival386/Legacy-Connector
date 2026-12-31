@@ -2062,20 +2062,16 @@ public final class DataConverter1201 {
      * The layer registers Forge's ingredient types ({@code ForgeIds1201}), so the ingredient is read as it is.
      */
     private static boolean keepsNbt(String type, JsonObject o) {
-        if (!o.has("nbt") || !(o.get("item") instanceof JsonPrimitive || o.has("items"))) return false;
+        // Forge's strict ingredient compares the whole tag, and that there is none
+        if (type.equals("forge:nbt")) return o.get("item") instanceof JsonPrimitive || o.has("items");
+        if (!type.equals("forge:partial_nbt") || !o.has("nbt") || !(o.get("item") instanceof JsonPrimitive || o.has("items"))) return false;
         Snbt1201.Compound tag = Snbt1201.parseField(o.get("nbt"));
-        if (type.equals("forge:partial_nbt")) {
-            if (tag == null || tag.entries().isEmpty()) return true;
-            for (var e : tag.entries().entrySet()) {
-                // a zero has no component: {Damage:0} asks for an undamaged tool, and would become any
-                if (!ONE_NUMBER.contains(e.getKey()) || !(e.getValue() instanceof Snbt1201.Num n) || n.asLong() == null || n.asLong() <= 0) return true;
-            }
-            return false;
+        if (tag == null || tag.entries().isEmpty()) return true;
+        for (var e : tag.entries().entrySet()) {
+            // a zero has no component: {Damage:0} asks for an undamaged tool, and would become any
+            if (!ONE_NUMBER.contains(e.getKey()) || !(e.getValue() instanceof Snbt1201.Num n) || n.asLong() == null || n.asLong() <= 0) return true;
         }
-        // forge:nbt is Forge's strict ingredient: its own keys are the point of it
-        ItemComponents1201.Split split = tag == null || !type.equals("forge:nbt") ? null
-                : ItemComponents1201.split(o.get("item") instanceof JsonPrimitive item ? item.getAsString() : null, tag);
-        return type.equals("forge:nbt") && (split == null || !split.customData().entries().isEmpty() || split.components().size() == 0);
+        return false;
     }
 
     public static JsonElement ingredient(JsonElement e, Ctx c) {

@@ -266,33 +266,6 @@ public final class ClientCompat {
         return s;
     }
 
-    /** A pose stack class that answers {@code mulPose(Matrix4f)} itself: a mod's override of {@code mulPoseMatrix} has that name now ({@code mc-overrides.tsv}). */
-    private static final ClassValue<Boolean> OWN_MATRIX = new ClassValue<>() {
-        @Override
-        protected Boolean computeValue(Class<?> type) {
-            try {
-                return type.getMethod("mulPose", Matrix4f.class).getDeclaringClass() != PoseStack.class;
-            } catch (NoSuchMethodException | LinkageError e) {
-                return false;
-            }
-        }
-    };
-
-    /**
-     * 1.20.1 {@code PoseStack.mulPoseMatrix(matrix)}: multiplies the pose and leaves the normals alone. 1.21.1's {@code mulPose(Matrix4f)} also multiplies or
-     * recomputes the normals, so what a mod drew after it was lit differently (a mirrored or scaled model). A mod that corrected the normals itself did it twice.
-     */
-    public static void mulPoseMatrix(PoseStack stack, Matrix4f matrix) {
-        if (stack instanceof ModelViewStack view) view.mulPoseMatrix(matrix);
-        else if (stack.getClass() != PoseStack.class && OWN_MATRIX.get(stack.getClass())) stack.mulPose(matrix);
-        else superMulPoseMatrix(stack, matrix);
-    }
-
-    /** {@code super.mulPoseMatrix(matrix)} in a mod's own pose stack. */
-    public static void superMulPoseMatrix(PoseStack stack, Matrix4f matrix) {
-        stack.last().pose().mul(matrix);
-    }
-
     private static final class ModelViewStack extends PoseStack {
         private final org.joml.Matrix4fStack target;
         private int depth;
@@ -344,11 +317,6 @@ public final class ClientCompat {
         @Override
         public void mulPose(Matrix4f m) {
             super.mulPose(m);
-            target.mul(m);
-        }
-
-        void mulPoseMatrix(Matrix4f m) {
-            superMulPoseMatrix(this, m);
             target.mul(m);
         }
 

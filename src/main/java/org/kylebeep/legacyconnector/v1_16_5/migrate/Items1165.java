@@ -8,6 +8,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.neoforged.neoforge.common.ItemAbilities;
+import org.kylebeep.legacyconnector.v1_19_2.migrate.UsingTick1192;
 
 /**
  * Forge 36's {@code IForgeItem}/{@code IForgeItemStack} methods and the 1.16 {@code Item} fields that later versions renamed or moved into item
@@ -44,14 +45,14 @@ public final class Items1165 {
         return stack.getItem().getEnchantmentValue(stack);
     }
 
-    /** {@code item.onUsingTick(stack, entity, count)}: the vanilla per-tick use hook, which 1.17 merged it into. */
+    /** {@code item.onUsingTick(stack, entity, count)}: the item's own, else Forge's default. */
     public static void usingTick(Item item, ItemStack stack, LivingEntity entity, int count) {
-        item.onUseTick(entity.level(), entity, stack, count);
+        UsingTick1192.tick(item, stack, entity, count);
     }
 
     /** {@code stack.onUsingTick(entity, count)}. */
     public static void usingTick(ItemStack stack, LivingEntity entity, int count) {
-        stack.onUseTick(entity.level(), entity, count);
+        UsingTick1192.tick(stack.getItem(), stack, entity, count);
     }
 
     /** {@code super.onUsingTick(...)}: Forge's default did nothing. */

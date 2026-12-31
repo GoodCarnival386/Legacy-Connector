@@ -1221,20 +1221,38 @@ class Mc1201MigrationTest implements Opcodes {
         assertEquals("(" + ing + ")V", write.desc);
     }
 
+    /** Forge's armour tick is asked from the player's tick (runtime InventoryTicks1201), so a class with an inventoryTick of its own has it too: no bridge. */
     @Test
-    void onArmorTickOverrideGetsAGuardedInventoryTickBridge() {
-        String armorTick = "(L" + STACK + ";Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;)V";
-        ClassNode c = cls("test/Boots", "net/minecraft/world/item/ArmorItem");
-        MethodNode old = method(c, ACC_PUBLIC, "onArmorTick", armorTick);
-        old.instructions.add(new InsnNode(RETURN));
-        assertEquals(1, apply(c).bridges);
-        MethodNode bridge = findDeclared(c, "inventoryTick", "(L" + STACK + ";Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;IZ)V");
-        assertNotNull(bridge);
-        assertNotNull(find(bridge, MIGRATE + "Round9Compat", "wornBy"));
-        assertNotNull(find(bridge, "test/Boots", "onArmorTick"));
-        boolean guarded = false;
-        for (AbstractInsnNode in : bridge.instructions) guarded |= in.getOpcode() == IFNULL;
-        assertTrue(guarded);
+    void onArmorTickOverridesStayAndTheirCallsReachThem() {
+        String armorTick = "(L" + STACK + ";Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;)V", armor = "net/minecraft/world/item/ArmorItem";
+        ClassNode c = cls("test/Boots", armor);
+        MethodNode own = method(c, ACC_PUBLIC, "onArmorTick", armorTick);
+        for (int i = 0; i < 4; i++) own.instructions.add(new VarInsnNode(ALOAD, i));
+        own.instructions.add(new MethodInsnNode(INVOKESPECIAL, armor, "onArmorTick", armorTick, false));
+        for (int i = 1; i < 4; i++) own.instructions.add(new VarInsnNode(ALOAD, i));
+        own.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, STACK, "onArmorTick", "(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;)V", false));
+        own.instructions.add(new InsnNode(RETURN));
+        assertEquals(0, apply(c).bridges);
+        assertNull(findDeclared(c, "inventoryTick", "(L" + STACK + ";Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;IZ)V"));
+        assertNotNull(find(own, MIGRATE + "InventoryTicks1201", "superOnArmorTick"));
+        assertNotNull(find(own, MIGRATE + "InventoryTicks1201", "onArmorTick"));
+    }
+
+    /** Armour and offhand were ticked with their index in their own list: a mod's inventoryTick starts by turning 1.21.1's numbers back. */
+    @Test
+    void anInventoryTickGetsTheOldSlotNumbers() {
+        String tick = "(L" + STACK + ";Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;IZ)V", helper = "org/kylebeep/legacyconnector/core/CompartmentSlots";
+        ClassNode c = cls("test/Suit", "net/minecraft/world/item/ArmorItem"), other = cls("test/Machine", "java/lang/Object");
+        for (ClassNode n : List.of(c, other)) method(n, ACC_PUBLIC, "inventoryTick", tick).instructions.add(new InsnNode(RETURN));
+        apply(c);
+        apply(other);
+        MethodNode m = findDeclared(c, "inventoryTick", tick);
+        assertNotNull(find(m, helper, "selected"));
+        assertNotNull(find(m, helper, "slot"));
+        List<Integer> stores = new java.util.ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in.getOpcode() == ISTORE) stores.add(((VarInsnNode) in).var);
+        assertEquals(List.of(5, 4), stores, "selected is asked with the number the game passed");
+        assertEquals(1, findDeclared(other, "inventoryTick", tick).instructions.size(), "no item");
     }
 
     @Test

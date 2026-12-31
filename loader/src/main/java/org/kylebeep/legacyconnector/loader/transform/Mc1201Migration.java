@@ -148,6 +148,7 @@ public final class Mc1201Migration {
         // calls to methods 1.21.1 made protected, on objects that are not the caller's own class
         c.calls += ProtectedCalls1201.apply(node, h);
         c.current = null;
+        compartmentSlots(node, h, c);
         addBridges(node, h, t, c);
         addDefaults(node, h, t, c);
         defaultSuperCalls(node, h, t, c);
@@ -1297,13 +1298,11 @@ public final class Mc1201Migration {
             decl.name = newName;
             c.bridges++;
             if (disable) continue;
-            // a super call with a row of its own means something else than the method the override is now (PoseStack.mulPoseMatrix)
-            boolean ownSuper = superCallRow(row, t);
             for (MethodNode m : node.methods) {
                 if (m.instructions == null) continue;
                 for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
                     if (in instanceof MethodInsnNode call && call.name.equals(row[1]) && call.desc.equals(row[2])
-                            && (call.getOpcode() == Opcodes.INVOKESPECIAL ? !ownSuper && h.isSubclassOf(call.owner, row[0]) && !call.owner.equals(node.name)
+                            && (call.getOpcode() == Opcodes.INVOKESPECIAL ? h.isSubclassOf(call.owner, row[0]) && !call.owner.equals(node.name)
                                     : call.getOpcode() == Opcodes.INVOKEVIRTUAL && call.owner.equals(node.name))) {
                         call.name = newName;
                     }
@@ -1312,18 +1311,14 @@ public final class Mc1201Migration {
         }
     }
 
-    private static boolean superCallRow(String[] row, Mc1201Tables t) {
-        return t.calls.containsKey(row[0] + "." + row[1] + row[2] + "@special");
-    }
-
     /**
      * The name an override of the mod has after {@link #renameOverrides}, for a call from another class ({@code dynamicPack.getName()} in a class
      * translated before the pack's own class still finds {@code getName} declared there, and the rename left the call without a target). Only for a row
-     * whose old name is gone from the game (a member row renames it the same way, or its super calls have a row): a widget's {@code render} stays callable. Null: the call keeps its name.
+     * whose old name is gone from the game (a member row renames it the same way): a widget's {@code render} stays callable. Null: the call keeps its name.
      */
     private static String renamedOverride(String owner, String name, String desc, Mc1201Hierarchy h, Mc1201Tables t) {
         for (String[] row : t.overrides) {
-            if (!row[1].equals(name) || !row[2].equals(desc) || row[3].equals("-") || !row[3].equals(t.renamedMember(row[0], name, desc)) && !superCallRow(row, t)) continue;
+            if (!row[1].equals(name) || !row[2].equals(desc) || row[3].equals("-") || !row[3].equals(t.renamedMember(row[0], name, desc))) continue;
             if (h.isSubclassOf(owner, row[0]) && h.nearestDeclares(owner, name + desc, row[3] + desc)) return row[3];
         }
         return null;
@@ -2877,6 +2872,31 @@ public final class Mc1201Migration {
     }
 
     // ------------------------------------------------------------------ bridge methods
+
+    private static final String TICK_DESC = "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;IZ)V";
+
+    /**
+     * A mod item's own {@code inventoryTick} gets the slot number its version passed (runtime {@code core.CompartmentSlots}): turned back at the start of the
+     * method. A super call passes a number that is turned back already, which the helper leaves alone.
+     */
+    static void compartmentSlots(ClassNode node, Mc1201Hierarchy h, Counts c) {
+        if ((node.access & Opcodes.ACC_INTERFACE) != 0) return;
+        MethodNode m = declared(node, "inventoryTick", TICK_DESC);
+        if (m == null || (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_STATIC)) != 0 || !h.mayInherit(node.name, "net/minecraft/world/item/Item")) return;
+        String helper = "org/kylebeep/legacyconnector/core/CompartmentSlots", args = "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;I";
+        var head = new org.objectweb.asm.tree.InsnList();
+        for (boolean selected : new boolean[] {true, false}) {
+            head.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
+            head.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 3));
+            head.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ILOAD, 4));
+            if (selected) head.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ILOAD, 5));
+            head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper, selected ? "selected" : "slot", args + (selected ? "Z)Z" : ")I"), false));
+            head.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ISTORE, selected ? 5 : 4));
+        }
+        m.instructions.insert(head);
+        m.maxStack = Math.max(m.maxStack, 4);
+        c.calls++;
+    }
 
     private static void addBridges(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
         boolean isInterface = (node.access & Opcodes.ACC_INTERFACE) != 0;

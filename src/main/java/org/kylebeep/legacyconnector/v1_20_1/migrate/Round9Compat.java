@@ -36,7 +36,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Common-side helpers of gap round 9 (1.20.1 mods on 1.21.1): overrides the bridges turn around ({@code dropCustomDeathLoot}, {@code onArmorTick}), the
+ * Common-side helpers of gap round 9 (1.20.1 mods on 1.21.1): overrides the bridges turn around ({@code dropCustomDeathLoot}), the
  * banner pattern API, the cauldron interaction result and the effect blend data. Reached from {@code mc-calls.tsv} and {@code mc-bridges.tsv}.
  */
 public final class Round9Compat {
@@ -57,26 +57,6 @@ public final class Round9Compat {
         }
         return 0;
     }
-
-    // ---- onArmorTick(ItemStack, Level, Player) ---------------------------------------------------------------------------------------------
-
-    /**
-     * The player wearing {@code stack} when {@code Item.inventoryTick} runs for one of the four armour slots, else null. The slot is the index
-     * inside the armour list, as 1.20.1 passed it ({@link InventoryTicks1201#listSlot}); an armour slot is told from a hotbar slot by the identity of the stack there.
-     */
-    public static Player wornBy(Entity entity, int slot, ItemStack stack) {
-        if (entity instanceof Player player && slot >= 0 && slot < 4 && player.getInventory().armor.get(slot) == stack) return player;
-        return null;
-    }
-
-    /** {@code super.onArmorTick(...)} of Forge's {@code IForgeItem}: a no-op default. */
-    public static void noArmorTick(Item item, ItemStack stack, Level level, Player player) {}
-
-    /**
-     * {@code stack.onArmorTick(level, player)}: Forge's inventory ran it for the worn armour. APPROXIMATION: nothing here, the item's own override already
-     * runs every tick through the {@code inventoryTick} bridge, a second call from a mod's own hook would tick twice.
-     */
-    public static void stackArmorTick(ItemStack stack, Level level, Player player) {}
 
     /** {@code new Pack.Info(description, format, features)}: the pack is taken as compatible with this version (APPROXIMATION: the format is not compared). */
     public static net.minecraft.server.packs.repository.Pack.Metadata newPackInfo(net.minecraft.network.chat.Component description, int format,
