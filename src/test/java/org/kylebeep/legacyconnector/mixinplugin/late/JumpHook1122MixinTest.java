@@ -43,7 +43,12 @@ class JumpHook1122MixinTest {
         Map<String, String> hits = new TreeMap<>();
         for (Matcher h = Pattern.compile("HIT ([^=]+)=(.*)").matcher(out); h.find();) hits.put(h.group(1), h.group(2).trim());
         Map<String, String> want = new TreeMap<>(Map.of("mob", "1.00", "player", "1.00", "slime", "0.42", "magma", "0.62", "horse", "0.21", "asked", "0.42"));
-        want.putAll(Map.of("target goes on", "false", "target near", "true", "target far", "false", "target hidden", "false"));
+        want.putAll(Map.of("target goes on", "false asked 1", "target near", "true asked 1", "target far", "false asked 1", "target hidden", "false asked 1"));
+        // only a task that attacks takes the hook's yes, and only for somebody its own condition lets through
+        want.putAll(Map.of("target wanted", "true asked 1", "target unwanted", "false asked 0", "target followed unseen", "false asked 1", "target followed",
+                "true asked 1", "target followed for no food", "false asked 0"));
+        // 1.7.10 asked for the bed on the server only
+        want.putAll(Map.of("bed gone, server", "true", "bed gone, client", "false", "bed there, server", "false", "bed there, client", "true"));
         assertEquals(want, hits, out);
     }
 

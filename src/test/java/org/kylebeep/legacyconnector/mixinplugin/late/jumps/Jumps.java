@@ -14,13 +14,17 @@ import net.minecraft.world.entity.animal.horse.Horse;
 import net.minecraft.world.entity.monster.MagmaCube;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.Player.BedSleepingProblem;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.CanContinueSleepingEvent;
 import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodGetters1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.HeadPlaces1710;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.HookedPlace;
 
 /** Runs in a JVM of its own on the game's classes with the layer's mixins; prints how fast each goes up. */
@@ -40,6 +44,8 @@ public final class Jumps {
     }
 
     public static class AMob extends Pig {
+        boolean seen;
+
         AMob() {
             super(null, null);
         }
@@ -70,7 +76,7 @@ public final class Jumps {
 
         @Override
         public boolean canBeSeenByAnyone() {
-            return false;
+            return seen;
         }
 
         @Override
@@ -193,10 +199,41 @@ public final class Jumps {
         }
     }
 
+    /** The 1.7.10 view of a sleeper. */
+    public static class Sleeper extends legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer {
+        Sleeper() {
+            super(null, null);
+        }
+    }
+
     public static class Hooks {
+        static int asked;
+
         public static boolean yes() {
+            asked++;
             return true;
         }
+    }
+
+    private static void look(String name, String op, TargetingConditions how, AMob mob, AMob target) throws Exception {
+        Hooks.asked = 0;
+        HookedPlace.with("1.12.2", CoremodSites1122.TARGET_HIDDEN, Hooks.class, "yes", "()Z", op,
+                () -> System.out.println("HIT target " + name + "=" + how.test(mob, target) + " asked " + Hooks.asked));
+    }
+
+    /** Whether a sleeper goes on sleeping when the hook ends the method with this answer. */
+    @SuppressWarnings("unchecked")
+    private static void bed(String name, String op, boolean client, BedSleepingProblem problem) throws Exception {
+        var level = Allocated.of(net.minecraft.server.level.ServerLevel.class);
+        Allocated.set(level, net.minecraft.world.level.Level.class, "isClientSide", client);
+        Someone player = made(Someone.class, 0);
+        Allocated.set(player, Entity.class, "level", level);
+        var views = org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.class.getDeclaredField("VIEWS");
+        views.setAccessible(true);
+        ((java.util.Map<Object, Object>) views.get(null)).put(player, Allocated.of(Sleeper.class));
+        var event = new CanContinueSleepingEvent(player, problem);
+        HookedPlace.with("1.7.10", CoremodSites.IN_BED, Hooks.class, "yes", "()Z", op, () -> HeadPlaces1710.askBed(event));
+        System.out.println("HIT bed " + name + "=" + event.mayContinueSleeping());
     }
 
     private static <T extends LivingEntity> T made(Class<T> type, double x) throws ReflectiveOperationException {
@@ -243,9 +280,23 @@ public final class Jumps {
 
         TargetingConditions looks = TargetingConditions.forCombat().range(10);
         AMob near = made(AMob.class, 3), far = made(AMob.class, 20);
-        for (String[] t : new String[][] {{"goes on", "answers:false:1"}, {"hidden", "answers:true:0"}, {"near", "answers:true:1"}, {"far", "answers:true:1"}}) {
-            HookedPlace.with("1.12.2", CoremodSites1122.TARGET_HIDDEN, Hooks.class, "yes", "()Z", t[1],
-                    () -> System.out.println("HIT target " + t[0] + "=" + looks.test(mob, t[0].equals("far") ? far : near)));
-        }
+        look("goes on", "answers:false:1", looks, mob, near);
+        look("hidden", "answers:true:0", looks, mob, near);
+        look("near", "answers:true:1", looks, mob, near);
+        look("far", "answers:true:1", looks, mob, far);
+        // the task's own condition comes first
+        look("wanted", "answers:true:1", looks.copy().selector(x -> x == near), mob, near);
+        look("unwanted", "answers:true:1", looks.copy().selector(x -> x != near), mob, near);
+        // an animal that looks for food attacks nobody: the game answers, here no and then yes
+        TargetingConditions follows = TargetingConditions.forNonCombat().range(10).ignoreLineOfSight();
+        look("followed unseen", "answers:true:1", follows, mob, near);
+        near.seen = true;
+        look("followed", "answers:true:1", follows, mob, near);
+        look("followed for no food", "answers:true:1", follows.copy().selector(x -> false), mob, near);
+
+        bed("gone, server", "answers:true:1", false, BedSleepingProblem.NOT_POSSIBLE_HERE);
+        bed("gone, client", "answers:true:1", true, BedSleepingProblem.NOT_POSSIBLE_HERE);
+        bed("there, server", "answers:true:0", false, null);
+        bed("there, client", "answers:true:0", true, null);
     }
 }
