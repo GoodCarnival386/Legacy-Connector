@@ -18,6 +18,7 @@ import org.objectweb.asm.tree.MethodNode;
 /** The 1.20.1 rows of methods whose default 1.21.1 changed or dropped: repair ratio, a container's unsided handler, a bucket's own block check. */
 class LostDefaults1201Test implements Opcodes {
     private static final String HELPER = "org/kylebeep/legacyconnector/v1_20_1/migrate/OldAnswers1201";
+    private static final String CAPS = "legacyconnector/v1_20_1/Caps1201";
     private static final String STACK = "net/minecraft/world/item/ItemStack";
     private static final String ITEM = "net/minecraft/world/item/Item";
     private static final String BUCKET = "net/minecraft/world/item/BucketItem";
@@ -102,9 +103,11 @@ class LostDefaults1201Test implements Opcodes {
 
         migrate(box, chest);
 
-        String desc = "(L" + CONTAINER + ";)Lnet/neoforged/neoforge/items/IItemHandler;";
-        assertAsks("superUnsided", desc, inBox);
-        assertAsks("superUnsided", desc, inChest);
+        String desc = "(Ljava/lang/Object;)Lnet/neoforged/neoforge/items/IItemHandler;";
+        for (MethodNode m : List.of(inBox, inChest)) {
+            assertTrue(calls(m).contains(INVOKESTATIC + " " + CAPS + ".defaultUnSidedHandler" + desc), calls(m).toString());
+            assertTrue(calls(m).stream().noneMatch(c -> c.startsWith(INVOKESPECIAL + " ")), calls(m).toString());
+        }
     }
 
     private static MethodNode declared(ClassNode c, String name, String desc) {
@@ -141,7 +144,7 @@ class LostDefaults1201Test implements Opcodes {
 
         migrate(chest, reader);
 
-        assertTrue(calls(ofContainer).toString().contains(HELPER + ".unsided("), calls(ofContainer).toString());
-        assertTrue(calls(inherited).toString().contains(HELPER + ".unsided("), calls(inherited).toString());
+        assertTrue(calls(ofContainer).toString().contains(CAPS + ".unSidedHandler("), calls(ofContainer).toString());
+        assertTrue(calls(inherited).toString().contains(CAPS + ".unSidedHandler("), calls(inherited).toString());
     }
 }

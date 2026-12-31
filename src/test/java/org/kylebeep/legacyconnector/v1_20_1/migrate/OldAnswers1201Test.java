@@ -175,10 +175,10 @@ class OldAnswers1201Test {
     @Test
     void aContainersOwnUnsidedHandlerIsUsed() throws Exception {
         BaseContainerBlockEntity box = Allocated.of(mod.get(ModProbes.Box.class, BaseContainerBlockEntity.class));
-        IItemHandler own = OldAnswers1201.unsided(box);
+        IItemHandler own = legacyconnector.v1_20_1.Caps1201.unSidedHandler(box);
         assertSame(field(box, "own"), own);
         assertNotSame(InvWrapper.class, own.getClass());
-        assertEquals(InvWrapper.class, OldAnswers1201.unsided(Allocated.of(ChestBlockEntity.class)).getClass());
+        assertEquals(InvWrapper.class, legacyconnector.v1_20_1.Caps1201.unSidedHandler(Allocated.of(ChestBlockEntity.class)).getClass());
 
         // and it is what Forge's item capability answers with
         var types = (MappedRegistry<BlockEntityType<?>>) BuiltInRegistries.BLOCK_ENTITY_TYPE;

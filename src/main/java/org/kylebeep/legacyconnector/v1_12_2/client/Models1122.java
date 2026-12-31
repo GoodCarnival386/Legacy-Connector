@@ -430,6 +430,10 @@ public final class Models1122 {
             // every subtype, past 15 too, and at least metadata 0-15 (CoFH's frames and capacitors have metadata 64, 128, 32000...; Techguns'
             // shared item: the magazines and rockets from metadata 16 on kept their flat placeholder models, since the built-in-renderer models
             // its ModelBakeEvent put under their names reached no modern item)
+            // an item without subtypes whose mod named a model has that one only: 1.12.2 never asked for its plain name, and what is found under both names
+            // took the item's place in turn (Thaumcraft's thaumometer, named "normal", without the size and turn of that variant)
+            boolean named = subtypes.size() <= 1 && ItemBridge1122.subtypeMetas(item).stream()
+                    .anyMatch(meta -> legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, meta) != null);
             for (int meta : ItemBridge1122.subtypeMetas(item)) {
                 // a model registered for a subtype belongs to that subtype's modern item; an item with several subtypes has no stand-in for the
                 // ones it does not list (the base subtype's item would take the model of every unlisted metadata: BuildCraft's engines showed
@@ -437,6 +441,7 @@ public final class Models1122 {
                 var modern = subtypes.size() > 1 ? subtypes.get(meta) : ItemBridge1122.modern(item, meta);
                 if (modern == null) continue;
                 var mrl = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, meta);
+                if (mrl == null && named) continue;
                 String key = mrl != null ? mrl.toString() : item.getRegistryName() == null ? null : item.getRegistryName() + "#inventory";
                 // a model of its own for a value the item never lists is not the item's: the item's model may ask for it by that name and would get itself
                 if (key == null || !subtypes.containsKey(meta) && beside.contains(key)) continue;

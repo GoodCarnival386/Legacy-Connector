@@ -242,8 +242,9 @@ public class FluidUtil {
         if (fluidStack == null || fluidStack.getFluid() == null) return ItemStack.EMPTY;
         Fluid fluid = fluidStack.getFluid();
         boolean water = fluid == FluidRegistry.WATER || "water".equals(fluid.getName());
-        if (water || fluid == FluidRegistry.LAVA || "lava".equals(fluid.getName())) {
-            if (fluidStack.tag == null || fluidStack.tag.hasNoTags()) return new ItemStack(water ? Items.WATER_BUCKET : Items.LAVA_BUCKET);
+        boolean lava = fluid == FluidRegistry.LAVA || "lava".equals(fluid.getName());
+        if (water || lava || "milk".equals(fluid.getName())) {
+            if (fluidStack.tag == null || fluidStack.tag.hasNoTags()) return new ItemStack(water ? Items.WATER_BUCKET : lava ? Items.LAVA_BUCKET : Items.MILK_BUCKET);
             if (!FluidRegistry.hasBucket(fluid)) return ItemStack.EMPTY;
         }
         return org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122.legacyFilledBucket(fluidStack);

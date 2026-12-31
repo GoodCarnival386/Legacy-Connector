@@ -17,10 +17,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import org.kylebeep.legacyconnector.util.LegacyCallers;
 
 /** Methods of a legacy mod's own classes that the game or Forge asked up to 1.20.1 and 1.21.1 no longer does: they are asked again at the same places. */
@@ -61,7 +58,6 @@ public final class OldAnswers1201 {
         static final Asked REACH = new Asked("getMeleeAttackRangeSqr", double.class, LivingEntity.class);
         static final Asked DISTANCE = new Asked("getPerceivedTargetDistanceSquareForMeleeAttack", double.class, LivingEntity.class);
         static final Asked IN_LIQUID = new Asked("isInLiquid", boolean.class);
-        static final Asked UNSIDED = new Asked("createUnSidedHandler", IItemHandler.class);
     }
 
     /**
@@ -133,16 +129,5 @@ public final class OldAnswers1201 {
     public static boolean inLiquid(PathNavigation navigation, Supplier<Boolean> mob) {
         OwnMethods1201.Own own = Asks.IN_LIQUID.of(navigation);
         return own == null ? mob.get() : (Boolean) OwnMethods1201.invoke(own.handle(), navigation);
-    }
-
-    /** Forge's {@code BaseContainerBlockEntity.createUnSidedHandler}: the container's own item handler, else a plain view of it. */
-    public static IItemHandler unsided(BaseContainerBlockEntity container) {
-        OwnMethods1201.Own own = Asks.UNSIDED.of(container);
-        return own == null ? superUnsided(container) : (IItemHandler) OwnMethods1201.invoke(own.handle(), container);
-    }
-
-    /** {@code createUnSidedHandler()} where no class of the mod declares it, and {@code super.createUnSidedHandler()}. */
-    public static IItemHandler superUnsided(BaseContainerBlockEntity container) {
-        return new InvWrapper(container);
     }
 }
