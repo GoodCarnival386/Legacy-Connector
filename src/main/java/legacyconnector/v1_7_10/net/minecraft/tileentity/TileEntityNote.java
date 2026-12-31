@@ -19,7 +19,7 @@ public class TileEntityNote extends TileEntity implements org.kylebeep.legacycon
     private byte mcc$note;
     private boolean mcc$powered;
     /** The modern note block this views; null for a standalone tile entity. */
-    private final net.minecraft.world.level.LevelAccessor mcc$level;
+    private final org.kylebeep.legacyconnector.core.worldgen.RegionRef mcc$level;
     private final net.minecraft.core.BlockPos mcc$pos;
 
     public TileEntityNote() {
@@ -29,28 +29,33 @@ public class TileEntityNote extends TileEntity implements org.kylebeep.legacycon
 
     /** View of the vanilla note block at a position. */
     public TileEntityNote(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
-        this.mcc$level = level;
+        this.mcc$level = new org.kylebeep.legacyconnector.core.worldgen.RegionRef(level);
         this.mcc$pos = pos.immutable();
         mcc$note = mcc$get$note(this);
         mcc$powered = mcc$get$previousRedstoneState(this);
     }
 
+    /** Where the block is read and written now. A tile entity a generator kept outlives its region, which refuses every read then: its world knows (as for 1.12.2's). */
+    private net.minecraft.world.level.LevelAccessor mcc$at() {
+        return mcc$level.isRegion() && worldObj != null ? worldObj.mcc$level() : mcc$level.get();
+    }
+
     public static byte mcc$get$note(TileEntityNote e) {
-        return e.mcc$level != null ? org.kylebeep.legacyconnector.core.NoteState.note(e.mcc$level, e.mcc$pos, e.mcc$note) : e.mcc$note;
+        return e.mcc$level != null ? org.kylebeep.legacyconnector.core.NoteState.note(e.mcc$at(), e.mcc$pos, e.mcc$note) : e.mcc$note;
     }
 
     public static void mcc$set$note(TileEntityNote e, byte value) {
         e.mcc$note = value;
-        if (e.mcc$level != null) org.kylebeep.legacyconnector.core.NoteState.setNote(e.mcc$level, e.mcc$pos, value);
+        if (e.mcc$level != null) org.kylebeep.legacyconnector.core.NoteState.setNote(e.mcc$at(), e.mcc$pos, value);
     }
 
     public static boolean mcc$get$previousRedstoneState(TileEntityNote e) {
-        return e.mcc$level != null ? org.kylebeep.legacyconnector.core.NoteState.powered(e.mcc$level, e.mcc$pos, e.mcc$powered) : e.mcc$powered;
+        return e.mcc$level != null ? org.kylebeep.legacyconnector.core.NoteState.powered(e.mcc$at(), e.mcc$pos, e.mcc$powered) : e.mcc$powered;
     }
 
     public static void mcc$set$previousRedstoneState(TileEntityNote e, boolean value) {
         e.mcc$powered = value;
-        if (e.mcc$level != null) org.kylebeep.legacyconnector.core.NoteState.setPowered(e.mcc$level, e.mcc$pos, value);
+        if (e.mcc$level != null) org.kylebeep.legacyconnector.core.NoteState.setPowered(e.mcc$at(), e.mcc$pos, value);
     }
 
     @Override
@@ -88,7 +93,7 @@ public class TileEntityNote extends TileEntity implements org.kylebeep.legacycon
     public void triggerNote(World world, int x, int y, int z) {
         if (world.getBlock(x, y + 1, z).getMaterial() != Material.air) return;
         if (mcc$level != null) {
-            if (mcc$level instanceof net.minecraft.world.level.Level live) live.blockEvent(mcc$pos, mcc$level.getBlockState(mcc$pos).getBlock(), 0, 0);
+            if (mcc$at() instanceof net.minecraft.world.level.Level live) live.blockEvent(mcc$pos, live.getBlockState(mcc$pos).getBlock(), 0, 0);
             return;
         }
         Material below = world.getBlock(x, y - 1, z).getMaterial();
