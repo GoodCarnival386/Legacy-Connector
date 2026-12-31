@@ -1,6 +1,5 @@
 package legacyconnector.v1_7_10.net.minecraft.entity;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -133,14 +132,14 @@ public class SharedMonsterAttributes {
 
         @Override
         public Collection<AttributeModifier> getModifiersByOperation(int operation) {
-            List<AttributeModifier> out = new ArrayList<>();
+            Collection<AttributeModifier> out = new java.util.LinkedHashSet<>(); // a set as in 1.7.10: mods cast it
             for (var m : modern.getModifiers()) if (m.operation().id() == operation) out.add(wrap(m));
             return out;
         }
 
         @Override
         public Collection<AttributeModifier> func_111122_c() {
-            List<AttributeModifier> out = new ArrayList<>();
+            Collection<AttributeModifier> out = new java.util.LinkedHashSet<>();
             for (var m : modern.getModifiers()) out.add(wrap(m));
             return out;
         }

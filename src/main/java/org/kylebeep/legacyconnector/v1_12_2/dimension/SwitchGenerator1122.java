@@ -55,7 +55,7 @@ public class SwitchGenerator1122 extends NoiseBasedChunkGenerator implements org
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return !Declared.publicMethod(type, "createChunkGenerator").getDeclaringClass().getName().startsWith("legacyconnector.");
+                return !Declared.publicOwner(type, "createChunkGenerator").getName().startsWith("legacyconnector.");
             } catch (ReflectiveOperationException | LinkageError e) {
                 return false;
             }

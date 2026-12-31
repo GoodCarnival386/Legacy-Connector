@@ -21,6 +21,13 @@ uniform vec4 LegacyAlpha;
 uniform vec4 LegacyFog;
 uniform vec4 LegacyFogColor;
 uniform float LegacyFogDistance;
+// rgb: the secondary colour GL_COLOR_SUM adds after texturing; w: 1 while GL_POLYGON_STIPPLE is on
+uniform vec4 LegacyExtra;
+// its 32 x 32 pattern, a row from the bottom up as two halves of 16 bits, eight rows to a matrix
+uniform mat4 LegacyStipple0;
+uniform mat4 LegacyStipple1;
+uniform mat4 LegacyStipple2;
+uniform mat4 LegacyStipple3;
 // per unit: x mode (0 modulate, 1 replace, 2 decal, 3 blend, 4 add, 5 combine), y rgb function, z alpha function (0 replace, 1 modulate, 2 add,
 // 3 add signed, 4 interpolate, 5 subtract, 6 dot3 rgb, 7 dot3 rgba), w 1 when the unit textures
 uniform vec4 LegacyEnv0;
@@ -133,7 +140,16 @@ vec4 unit(vec4 env, vec4 rgb, vec4 alpha, vec4 constant, vec4 tex, vec4 previous
     return vec4(c, a);
 }
 
+bool stippledAway() {
+    if (LegacyExtra.w < 0.5) return false;
+    int x = int(gl_FragCoord.x) & 31, y = int(gl_FragCoord.y) & 31;
+    int at = (y & 7) * 2 + (x >> 4);
+    mat4 rows = y < 8 ? LegacyStipple0 : y < 16 ? LegacyStipple1 : y < 24 ? LegacyStipple2 : LegacyStipple3;
+    return ((int(rows[at >> 2][at & 3] + 0.5) >> (15 - (x & 15))) & 1) == 0;
+}
+
 void main() {
+    if (stippledAway()) discard;
     if (any(lessThan(clipA, vec4(0.0))) || any(lessThan(clipB, vec2(0.0)))) discard;
     primary = vertexColor * ColorModulator;
     t0 = texture(Sampler0, texProj.xy / texProj.w);
@@ -143,13 +159,14 @@ void main() {
     color = unit(LegacyEnv1, LegacyEnvRgb1, LegacyEnvAlpha1, LegacyEnvColor1, t1, color);
     color = unit(LegacyEnv2, LegacyEnvRgb2, LegacyEnvAlpha2, LegacyEnvColor2, t2, color);
     if (!alphaPasses(color.a)) discard;
+    color.rgb = min(color.rgb + LegacyExtra.rgb, vec3(1.0));
     int mode = int(LegacyFog.x + 0.5);
     if (mode == 1) {
         color = linear_fog(color, vertexDistance, FogStart, FogEnd, FogColor);
     } else if (mode == 2) {
         color *= linear_fog_fade(vertexDistance, FogStart, FogEnd);
     } else if (mode >= 3) {
-        float z = LegacyFogDistance > 0.5 ? vertexDistance : eyeDepth;
+        float z = LegacyFogDistance < -0.5 ? -1.0 - LegacyFogDistance : LegacyFogDistance > 0.5 ? vertexDistance : eyeDepth;
         float f;
         if (mode == 3) f = LegacyFog.z == LegacyFog.y ? 1.0 : (LegacyFog.z - z) / (LegacyFog.z - LegacyFog.y);
         else if (mode == 4) f = exp(-LegacyFog.w * z);

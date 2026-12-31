@@ -27,7 +27,7 @@ public final class LegacyParticles {
             effects().clearEffects(null);
             return;
         }
-        if (!mc.isPaused()) effects().updateEffects();
+        if (!mc.isPaused() && org.kylebeep.legacyconnector.core.WorldRuns.now(mc.level)) effects().updateEffects();
     }
 
     private static final boolean CULL_BUILT_IN = org.kylebeep.legacyconnector.core.LegacyConfig.perfCullLegacyParticles();
@@ -71,9 +71,9 @@ public final class LegacyParticles {
                         legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft());
                 EffectRenderer.mcc$beginFrame(event.getFrustum(), CULL_BUILT_IN, CULL_MODS);
                 try {
-                    RenderContext.setLighting(false); // as before 1.7.10's renderParticles; the lit layer has it on
+                    RenderContext.setLighting(false); // off for both passes, as in 1.7.10 (lit, a flame lost a quarter of its colour, #103)
                     effects.renderParticles(viewer, partialTicks);
-                    RenderContext.setLighting(true);
+                    EffectRenderer.mcc$litLayerState();
                     effects.renderLitParticles(viewer, partialTicks);
                 } catch (RuntimeException | LinkageError e) {
                     org.slf4j.LoggerFactory.getLogger("LegacyConnector/Particles").debug("Legacy particle renderer {} failed: {}",

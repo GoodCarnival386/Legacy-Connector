@@ -134,6 +134,26 @@ class LegacySpawn1710Test {
         assertArrayEquals(new int[] {120, -36}, xz);
     }
 
+    /** The first chunk of a new level waits for the places of all strongholds (42 s with an old biome map): the search ended there, in the sea. */
+    @Test
+    void theFirstChunksWaitIsNotTheSearchs() {
+        Terrain terrain = new Terrain(3);
+        int[] xz = LegacySpawn1710.Search.choose(SEED, (bx, bz, range, random) -> null, (cx, cz) -> false, new LegacySpawn1710.Search.Terrain() {
+            @Override
+            public void load(int chunkX, int chunkZ) {
+                if (terrain.loaded.isEmpty()) java.util.concurrent.locks.LockSupport.parkNanos(2_500_000_000L);
+                terrain.load(chunkX, chunkZ);
+            }
+
+            @Override
+            public boolean dry(int x, int z) {
+                return terrain.dry(x, z);
+            }
+        }, 2_000);
+        assertEquals(LegacySpawn1710.Search.MAX_CHUNKS, terrain.loaded.size());
+        assertArrayEquals(terrain.third, xz);
+    }
+
     @Test
     void theColumnsChunkIsLoadedBeforeTheProviderIsAsked() {
         Terrain terrain = new Terrain(-1);

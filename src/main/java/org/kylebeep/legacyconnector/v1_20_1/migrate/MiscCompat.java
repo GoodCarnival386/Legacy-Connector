@@ -1026,6 +1026,15 @@ public final class MiscCompat {
         return registerLateValue(registry, id, value);
     }
 
+    /** {@code Registry.registerForHolder(registry, id, value)}: the same two of 1.21.1, with a codec as the map codec the registry holds now. */
+    public static <T> net.minecraft.core.Holder.Reference<T> registerForHolder(net.minecraft.core.Registry<T> registry, ResourceLocation id, T value) {
+        return net.minecraft.core.Registry.registerForHolder(registry, id, legacyconnector.v1_20_1.ForgeApi1201.registryEntry(registry, value));
+    }
+
+    public static <T> net.minecraft.core.Holder.Reference<T> registerForHolder(net.minecraft.core.Registry<T> registry, net.minecraft.resources.ResourceKey<T> key, T value) {
+        return net.minecraft.core.Registry.registerForHolder(registry, key, legacyconnector.v1_20_1.ForgeApi1201.registryEntry(registry, value));
+    }
+
     /**
      * The registry behind a view the layer hands out for a {@code BuiltInRegistries} field whose type or kind changed (potions, enchantments, painting
      * variants: {@code RoundCompat.defaulted}, {@code HolderCompat.enchantmentRegistry}): a view answers questions, it cannot be registered into. Null when
@@ -1416,6 +1425,21 @@ public final class MiscCompat {
         return attackDamage(tool);
     }
 
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> SWORD_DAMAGE = OwnMethods1201.own("getDamage", float.class);
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> DIGGER_DAMAGE = OwnMethods1201.own("getAttackDamage", float.class);
+
+    /** {@code sword.getDamage()} of a caller that is not the item's own super call: a mod's sword may answer itself (from its settings, say). */
+    public static float askSwordDamage(net.minecraft.world.item.SwordItem sword) {
+        var own = SWORD_DAMAGE.get(sword.getClass());
+        return own.isPresent() ? (float) OwnMethods1201.invoke(own.get(), sword) : swordDamage(sword);
+    }
+
+    /** The same for {@code tool.getAttackDamage()}. */
+    public static float askDiggerDamage(net.minecraft.world.item.DiggerItem tool) {
+        var own = DIGGER_DAMAGE.get(tool.getClass());
+        return own.isPresent() ? (float) OwnMethods1201.invoke(own.get(), tool) : diggerDamage(tool);
+    }
+
     private static float attackDamage(net.minecraft.world.item.Item item) {
         net.minecraft.world.item.component.ItemAttributeModifiers mods = item.components().get(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS);
         double sum = 0;
@@ -1513,11 +1537,6 @@ public final class MiscCompat {
     /** The dispenser of a legacy block source (the record's slot is typed; a mod's source may answer another block entity, which then only the legacy getter sees). */
     public static net.minecraft.world.level.block.entity.DispenserBlockEntity asDispenser(net.minecraft.world.level.block.entity.BlockEntity e) {
         return e instanceof net.minecraft.world.level.block.entity.DispenserBlockEntity d ? d : null;
-    }
-
-    /** {@code BlockSource.center()} of a legacy block source: the centre of its position. */
-    public static net.minecraft.world.phys.Vec3 sourceCenter(BlockPos pos) {
-        return net.minecraft.world.phys.Vec3.atCenterOf(pos);
     }
 
     // ------------------------------------------------------------------ other signature changes

@@ -2640,7 +2640,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
 
     /**
      * FML refuses two files with one mod id; here the second copy used to make neither load (the mod never registered, with no message). Keeps the
-     * jar with the highest declared version (ties: the newer file) and says which one was dropped.
+     * better jar ({@link #compareDeclared}) and says which one was dropped.
      */
     /**
      * Two jars with one mod id: within a legacy version the newer one wins and the other is skipped. Across legacy versions (CodeChickenLib
@@ -2681,7 +2681,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     }
                     continue;
                 }
-                DUPLICATE_SKIPS.put(j, "another file holds the same mod (" + e.getKey() + ") in a newer version: " + best.fileName());
+                DUPLICATE_SKIPS.put(j, "another file holds the same mod (" + e.getKey() + ") for a newer Minecraft or in a newer version: " + best.fileName());
                 LOG.warn("Legacy Connector: {} and {} are two copies of the mod '{}'; only {} is loaded (remove the other from mods/).",
                         j.fileName(), best.fileName(), e.getKey(), best.fileName());
             }
@@ -2756,12 +2756,15 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
     }
 
-    private static int compareDeclared(LegacyJar a, String idA, LegacyJar b, String idB) {
-        long[] na = numbers(declaredVersion(a, idA)), nb = numbers(declaredVersion(b, idB));
-        for (int i = 0; i < Math.max(na.length, nb.length); i++) {
-            long x = i < na.length ? na[i] : 0, y = i < nb.length ? nb[i] : 0;
-            if (x != y) return Long.compare(x, y);
-        }
+    /**
+     * Which of two copies of a mod is the better one: the copy made for the newer Minecraft (a library for 1.16.5 and for 1.19.2 are both hosted by the
+     * 1.20.1 layer, and mods of the newer one do not link against the older), then the higher version, then the newer file.
+     */
+    static int compareDeclared(LegacyJar a, String idA, LegacyJar b, String idB) {
+        int made = compareNumbers(numbers(madeFor(a)), numbers(madeFor(b)));
+        if (made != 0) return made;
+        int declared = compareNumbers(numbers(declaredVersion(a, idA)), numbers(declaredVersion(b, idB)));
+        if (declared != 0) return declared;
         try {
             return Long.compare(Files.getLastModifiedTime(a.existing()).toMillis(), Files.getLastModifiedTime(b.existing()).toMillis());
         } catch (IOException | RuntimeException ex) {
@@ -2769,8 +2772,23 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
     }
 
+    private static int compareNumbers(long[] a, long[] b) {
+        for (int i = 0; i < Math.max(a.length, b.length); i++) {
+            long x = i < a.length ? a[i] : 0, y = i < b.length ? b[i] : 0;
+            if (x != y) return Long.compare(x, y);
+        }
+        return 0;
+    }
+
+    /** The Minecraft version the jar was made for. */
+    private static String madeFor(LegacyJar jar) {
+        LegacyVersion made = jar.sourceVersion != null ? jar.sourceVersion : jar.version;
+        return made == null ? "" : made.id();
+    }
+
+    /** The version the jar gives the mod, the manifest's when the mod leaves it to the jar ({@code ${file.jarVersion}}). */
     private static String declaredVersion(LegacyJar jar, String modernId) {
-        return jar.mods.stream().filter(m -> m.modernId().equals(modernId)).map(m -> m.version).filter(java.util.Objects::nonNull).findFirst().orElse("");
+        return jar.mods.stream().filter(m -> m.modernId().equals(modernId)).map(m -> BackportMods.version(m, jar)).filter(java.util.Objects::nonNull).findFirst().orElse("");
     }
 
     /** The digit groups of a version string ("1.3.5 B3" gives 1, 3, 5, 3). */

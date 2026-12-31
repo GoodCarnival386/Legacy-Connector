@@ -192,7 +192,7 @@ public final class MapGenStructures1122 {
     /** True when the generator class places its structures its own way (overrides the per-chunk generation). */
     private static boolean ownPlacement(Class<?> type) {
         try {
-            return Declared.publicMethod(type, "generateStructure", World.class, Random.class, ChunkPos.class).getDeclaringClass() != MapGenStructure.class;
+            return Declared.publicOwner(type, "generateStructure", World.class, Random.class, ChunkPos.class) != MapGenStructure.class;
         } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
             return true;
         }
@@ -218,7 +218,7 @@ public final class MapGenStructures1122 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return Declared.publicMethod(type, "generateStructure", World.class, Random.class, StructureBoundingBox.class).getDeclaringClass() != StructureStart.class;
+                return Declared.publicOwner(type, "generateStructure", World.class, Random.class, StructureBoundingBox.class) != StructureStart.class;
             } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
                 return true;
             }
@@ -305,11 +305,11 @@ public final class MapGenStructures1122 {
 
         @Override
         public boolean place(Object handle, WorldGenLevel level, BoundingBox box, long seed) {
-            World world = WorldBridge1122.wrap(level);
             StructureBoundingBox chunk = new StructureBoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
             boolean[] keep = {true};
             LegacyModLocks.generation(lock, () -> {
-                try {
+                try (var step = WorldBridge1122.generation(level)) {
+                    World world = step.world();
                     if (handle instanceof StructureComponent c) {
                         if (c.getBoundingBox().intersectsWith(chunk) && !c.addComponentParts(world, new Random(seed), chunk)) keep[0] = false;
                     } else if (handle instanceof StructureStart s) {
@@ -340,9 +340,11 @@ public final class MapGenStructures1122 {
 
         @Override
         public Object load(WorldGenLevel level, CompoundTag legacy) {
-            World world = WorldBridge1122.wrap(level);
             NBTTagCompound tag = new NBTTagCompound(legacy.copy());
-            return tag.getBoolean("mcc:start") ? MapGenStructureIO.getStructureStart(tag, world) : MapGenStructureIO.getStructureComponent(tag, world);
+            try (var step = WorldBridge1122.generation(level)) {
+                World world = step.world();
+                return tag.getBoolean("mcc:start") ? MapGenStructureIO.getStructureStart(tag, world) : MapGenStructureIO.getStructureComponent(tag, world);
+            }
         }
     }
 }

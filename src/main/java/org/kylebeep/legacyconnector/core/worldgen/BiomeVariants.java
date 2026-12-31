@@ -124,6 +124,15 @@ public final class BiomeVariants {
         }
     }
 
+    /**
+     * What the layers of {@code source} make of land with these biomes: in them, between them, at the sea and in their rivers.
+     *
+     * @param exists whether the world has a biome
+     */
+    public static Set<ResourceKey<Biome>> reached(Source source, Set<ResourceKey<Biome>> land, java.util.function.Predicate<ResourceKey<Biome>> exists) {
+        return new Rules(source, land, k -> false, exists, 0).all;
+    }
+
     /** The biome of a place by climate before variants; the climate need not be the place's own. */
     interface Land {
         ResourceKey<Biome> at(Climate.TargetPoint climate, int x, int z);
@@ -428,14 +437,12 @@ public final class BiomeVariants {
             Map<Holder<Biome>, Kind> concerned = new IdentityHashMap<>();
             for (LevelStem stem : stems) {
                 MultiNoiseBiomeSource s = (MultiNoiseBiomeSource) stem.generator().getBiomeSource();
-                Set<Holder<Biome>> possible = new LinkedHashSet<>(s.possibleBiomes());
-                for (ResourceKey<Biome> key : rules.all) possible.add(biomes.getHolderOrThrow(key));
-                Set<Holder<Biome>> fixed = java.util.Collections.unmodifiableSet(possible);
+                Set<Holder<Biome>> fixed = PossibleBiomes.with(s.possibleBiomes(), rules.all.stream().map(biomes::getHolderOrThrow).toList());
                 // trees, ores and structures only generate in biomes the source lists
                 ((BiomeSourcePossibleBiomesAccessor) s).legacyconnector$setPossibleBiomes(() -> fixed);
                 stem.generator().refreshFeaturesPerStep();
                 sources.add(s);
-                for (Holder<Biome> h : possible) {
+                for (Holder<Biome> h : fixed) {
                     Kind kind = kindOf(h);
                     if (h.unwrapKey().filter(k -> rules.concerns(k, kind)).isPresent()) concerned.put(h, kind);
                 }

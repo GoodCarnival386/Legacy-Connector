@@ -279,7 +279,7 @@ public final class MapGenStructures1710 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return Declared.publicMethod(type, "generateStructure", World.class, Random.class, StructureBoundingBox.class).getDeclaringClass() != StructureStart.class;
+                return Declared.publicOwner(type, "generateStructure", World.class, Random.class, StructureBoundingBox.class) != StructureStart.class;
             } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
                 return true;
             }

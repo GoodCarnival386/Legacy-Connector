@@ -16,6 +16,8 @@ public class BakedQuad {
     protected final boolean applyDiffuseLighting;
     /** The modern quad this one was made from (kept so drawing it again needs no conversion), or null. */
     public net.minecraft.client.renderer.block.model.BakedQuad mcc$modern;
+    /** What the vertices came to when {@link #mcc$modern} was made: a mod may write new ones into the same array. */
+    public long mcc$modernOf;
 
     @Deprecated
     public BakedQuad(int[] vertexDataIn, int tintIndexIn, EnumFacing faceIn, TextureAtlasSprite spriteIn) {
@@ -36,6 +38,7 @@ public class BakedQuad {
     }
 
     public int[] getVertexData() {
+        mcc$drawn();
         return vertexData;
     }
 
@@ -49,6 +52,12 @@ public class BakedQuad {
 
     public EnumFacing getFace() {
         return face;
+    }
+
+    /** The vertices are taken to be written into a buffer, where Sodium doesn't see the sprite: it counts as drawn, like one whose place is asked for. */
+    protected final void mcc$drawn() {
+        TextureAtlasSprite shown = getSprite(); // a retextured quad keeps the icon it was made from in the field
+        if (shown != null) shown.mcc$drawn();
     }
 
     public void pipe(IVertexConsumer consumer) {

@@ -19,4 +19,14 @@ public abstract class EmiLookupMixin {
     private static void legacyconnector$lookup(CallbackInfo ci, @Local(argsOnly = true, ordinal = 0) dev.emi.emi.api.stack.EmiIngredient stack) {
         EmiSteps.opening(stack);
     }
+
+    @Inject(method = "displayRecipes", at = @At("HEAD"), remap = false, require = 0)
+    private static void legacyconnector$recipes(CallbackInfo ci) {
+        EmiSteps.lookingUp(false);
+    }
+
+    @Inject(method = "displayUses", at = @At("HEAD"), remap = false, require = 0)
+    private static void legacyconnector$uses(CallbackInfo ci) {
+        EmiSteps.lookingUp(true);
+    }
 }

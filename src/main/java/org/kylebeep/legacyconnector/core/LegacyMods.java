@@ -450,6 +450,25 @@ public final class LegacyMods {
         return out;
     }
 
+    private record ApiNames(String raw, java.util.Set<String> names) {}
+
+    private static volatile ApiNames apiNames = new ApiNames("", java.util.Set.of());
+
+    /** Whether {@code id} is the name of an API package in the mods' jars ({@code @API(provides = ...)}) and of no library a modern mod stands for. */
+    public static boolean isOnlyApi(String id, String version) {
+        String raw = org.kylebeep.legacyconnector.core.flags.Flags.LEGACY_APIS.get("");
+        ApiNames known = apiNames;
+        if (!known.raw().equals(raw)) {
+            java.util.Set<String> names = new java.util.HashSet<>();
+            for (String entry : raw.split(",")) { // name@version
+                int at = entry.indexOf('@');
+                if (!entry.isEmpty()) names.add(at < 0 ? entry : entry.substring(0, at));
+            }
+            apiNames = known = new ApiNames(raw, names);
+        }
+        return known.names().contains(id) && !isBridged(id, version);
+    }
+
     /** The libraries a modern mod stands for (the loader's library bridges) as mods of {@code version} see them: a bridge counts where its API is offered. */
     public static List<String> bridgedIds(String version) {
         List<String> out = new ArrayList<>();

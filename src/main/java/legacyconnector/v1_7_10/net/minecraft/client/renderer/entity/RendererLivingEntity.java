@@ -88,6 +88,12 @@ public abstract class RendererLivingEntity extends Render {
             float bodyYaw = Mth.rotLerp(partialTicks, m.yBodyRotO, m.yBodyRot);
             float headYaw = Mth.rotLerp(partialTicks, m.yHeadRotO, m.yHeadRot);
             float pitch = Mth.lerp(partialTicks, m.xRotO, m.getXRot());
+            // 1.7.10: a seated rider's body follows its mount's, never more than 85 degrees from its head
+            if (mainModel.isRiding && m.getVehicle() instanceof LivingEntity mount) {
+                float turn = Mth.clamp(Mth.wrapDegrees(headYaw - Mth.rotLerp(partialTicks, mount.yBodyRotO, mount.yBodyRot)), -85.0F, 85.0F);
+                bodyYaw = headYaw - turn;
+                if (turn * turn > 2500.0F) bodyYaw += turn * 0.2F;
+            }
             renderLivingAt(entity, x, y, z);
             float age = handleRotationFloat(entity, partialTicks);
             rotateCorpse(entity, age, bodyYaw, partialTicks);
@@ -148,7 +154,7 @@ public abstract class RendererLivingEntity extends Render {
             func_82408_c(entity, pass, partialTicks);
             mcc$passRender(1, entity, swing, swingAmount, age, headYaw, pitch, scale);
         }
-        if ((result & 15) == 15) renderPassGlint(entity, swing, swingAmount, age, headYaw, pitch, scale);
+        if ((result & 15) == 15) renderPassGlint(entity, swing, swingAmount, age, headYaw, pitch, scale, partialTicks);
         GL11.glDisable(GL11.GL_BLEND);
         GL11.glEnable(GL11.GL_ALPHA_TEST);
     }
@@ -157,8 +163,8 @@ public abstract class RendererLivingEntity extends Render {
     private static boolean mcc$specials;
 
     /** 1.7.10's glint: the pass model drawn twice more with the scrolling enchantment texture, additive, depth EQUAL. */
-    private void renderPassGlint(EntityLivingBase entity, float swing, float swingAmount, float age, float headYaw, float pitch, float scale) {
-        float t = (entity.mcc$entity == null ? 0 : entity.mcc$entity.tickCount) + 0.0F;
+    private void renderPassGlint(EntityLivingBase entity, float swing, float swingAmount, float age, float headYaw, float pitch, float scale, float partialTicks) {
+        float t = (entity.mcc$entity == null ? 0 : entity.mcc$entity.tickCount) + partialTicks; // every frame, not 20 steps a second
         bindTexture(RES_ITEM_GLINT);
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(3042);
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.color4(org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.LIVING_COLOR[0],
@@ -252,6 +258,14 @@ public abstract class RendererLivingEntity extends Render {
             float f = (deathTime + partialTicks - 1.0F) / 20.0F * 1.6F;
             f = Math.min(1.0F, (float) Math.sqrt(f));
             RenderContext.rotate(f * getDeathMaxRotation(entity), 0.0F, 0.0F, 1.0F);
+        } else {
+            // 1.7.10's name joke: upside down (a player only while showing the cape)
+            String name = legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting.getTextWithoutFormattingCodes(entity.getCommandSenderName());
+            if (("Dinnerbone".equals(name) || "Grumm".equals(name))
+                    && !(entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player && player.getHideCape())) {
+                GL11.glTranslatef(0.0F, legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$height(entity) + 0.1F, 0.0F);
+                GL11.glRotatef(180.0F, 0.0F, 0.0F, 1.0F);
+            }
         }
     }
 
@@ -333,6 +347,9 @@ public abstract class RendererLivingEntity extends Render {
 
     /** The entity last drawn here whose name tag a RenderLivingEvent.Specials.Pre handler took over (render thread only). */
     private static EntityLivingBase mcc$tagHidden;
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> mcc$tagHidden = null);
+    }
 
     /** Whether a handler hid the name tag in the draw of the entity that is under way (for the player renderer that draws its own). */
     static boolean mcc$isTagHidden(EntityLivingBase entity) {

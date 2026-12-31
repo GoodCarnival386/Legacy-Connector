@@ -163,6 +163,10 @@ public class RenderItem implements legacyconnector.v1_12_2.net.minecraft.client.
      * pixel and drew the slot icon flat onto a block face (Thermal Expansion's Cache, #311).
      */
     private void renderGuiInWorld(ItemStack stack, int x, int y) {
+        renderGuiInWorld(stack, x, y, null);
+    }
+
+    private void renderGuiInWorld(ItemStack stack, int x, int y, net.minecraft.client.resources.model.BakedModel given) {
         var pose = RenderContext.pose();
         var buffers = RenderContext.buffers();
         if (pose == null || buffers == null) return;
@@ -170,10 +174,11 @@ public class RenderItem implements legacyconnector.v1_12_2.net.minecraft.client.
         try {
             var modern = Stacks1122.toModern(stack);
             var minecraft = net.minecraft.client.Minecraft.getInstance();
-            var model = modernRenderer().getModel(modern, minecraft.level, null, 0);
+            var model = given != null ? given : modernRenderer().getModel(modern, minecraft.level, null, 0);
             pose.translate(x + 8.0F, y + 8.0F, 100.0F + zLevel);
             pose.scale(16.0F, -16.0F, 16.0F);
-            modernRenderer().render(modern, ItemDisplayContext.GUI, false, pose, buffers, RenderContext.vertexLight(), RenderContext.overlay(), model);
+            mcc$guiLit(model.isGui3d(), () -> RenderContext.guiItemInWorld(() -> modernRenderer().render(modern, ItemDisplayContext.GUI, false, pose, buffers,
+                    RenderContext.vertexLight(), RenderContext.overlay(), model)));
         } catch (RuntimeException e) {
             org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122.report("drawing a GUI item in the world", e);
         } finally {
@@ -303,10 +308,14 @@ public class RenderItem implements legacyconnector.v1_12_2.net.minecraft.client.
             if (color == -1) a = r = g = b = 1.0F;
             for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
                 random.setSeed(42L);
-                for (var quad : modern.getQuads(null, d, random)) buffer.putBulkData(pose.last(), quad, r, g, b, a, RenderContext.vertexLight(), RenderContext.overlay());
+                var quads = modern.getQuads(null, d, random);
+                org.kylebeep.legacyconnector.v1_7_10.client.AtlasUV.markDrawn(quads);
+                for (var quad : quads) buffer.putBulkData(pose.last(), quad, r, g, b, a, RenderContext.vertexLight(), RenderContext.overlay());
             }
             random.setSeed(42L);
-            for (var quad : modern.getQuads(null, null, random)) buffer.putBulkData(pose.last(), quad, r, g, b, a, RenderContext.vertexLight(), RenderContext.overlay());
+            var rest = modern.getQuads(null, null, random);
+            org.kylebeep.legacyconnector.v1_7_10.client.AtlasUV.markDrawn(rest);
+            for (var quad : rest) buffer.putBulkData(pose.last(), quad, r, g, b, a, RenderContext.vertexLight(), RenderContext.overlay());
         } catch (RuntimeException e) {
             org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122.report("drawing an item model's quads", e);
         }
@@ -337,10 +346,13 @@ public class RenderItem implements legacyconnector.v1_12_2.net.minecraft.client.
     /** Draws a stack with the given model in a GUI slot at (x, y), as the screen draws items (16x16, GUI transform, flat lighting for 2D models). */
     public void renderItemModelIntoGUI(ItemStack stack, int x, int y, IBakedModel bakedmodel) {
         if (stack == null || stack.isEmpty() || bakedmodel == null) return;
-        var gui = RenderContext.gui();
-        if (gui == null) return;
         var modelSite = org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122.GUI_ITEM_MODEL; // coremod hook site (no-op unless listed)
         if (modelSite.listed() && modelSite.active()) modelSite.fire(stack, x, y, bakedmodel);
+        var gui = RenderContext.gui();
+        if (gui == null) {
+            renderGuiInWorld(stack, x, y, Models1122.modern(bakedmodel));
+            return;
+        }
         var modern = Models1122.modern(bakedmodel);
         gui.pose().pushPose();
         try {
@@ -365,6 +377,20 @@ public class RenderItem implements legacyconnector.v1_12_2.net.minecraft.client.
         GlStateManager.translate(8.0F, 8.0F, 0.0F);
         GlStateManager.scale(1.0F, -1.0F, 1.0F);
         GlStateManager.scale(16.0F, 16.0F, 16.0F);
+        guiLighting(isGui3d);
+    }
+
+    /** Draws a GUI item in the world with the lighting and normals 1.8.9 to 1.12.2 drew it with, and leaves both off after it as they did. */
+    static void mcc$guiLit(boolean isGui3d, Runnable item) {
+        if (!GlStateManager.mcc$rescaleHidden) GlStateManager.enableRescaleNormal();
+        guiLighting(isGui3d);
+        item.run();
+        GlStateManager.disableRescaleNormal();
+        GlStateManager.disableLighting();
+    }
+
+    /** The end of setupGuiTransform in 1.8.9 to 1.12.2: a 3D model is lit and a flat one is not, whatever the caller had set. */
+    private static void guiLighting(boolean isGui3d) {
         if (isGui3d) GlStateManager.enableLighting();
         else GlStateManager.disableLighting();
     }

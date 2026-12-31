@@ -14,7 +14,7 @@ add-on needs others:
 | Legacy library | Modern replacement | Status |
 |---|---|---|
 | Baubles 1.0 (`baubles.api`) | [Curios](https://www.curseforge.com/minecraft/mc-mods/curios) | Baubles is skipped; `IBauble` items become curios in the ring/necklace/belt slots; `BaublesApi.getBaubles` reads the Curios slots. |
-| NotEnoughItems (`codechicken.nei`) | [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) | NEI is skipped; mods' `NEI*Config` plugins run; the input and tooltip handlers they register run in every window with slots; each legacy recipe handler becomes a JEI category drawn by the handler itself ([details](#nei--jei-recipe-categories)); NEI-hidden items are hidden in JEI. NEI always came with CodeChickenLib, so without a 1.7.10 CodeChickenLib jar its API (`codechicken.lib`: `GuiDraw`, `Rectangle4i`, ...) is bridged too (a modern CodeChickenLib in the pack does not count); the transfer areas handlers put on machine GUIs (`getRecipeTransferRectGuis`, `API.setGuiOffset`) work on the machine's screen: left click or the recipe key opens the recipes, right click or the usage key the uses, and a lookup by recipe id opens the viewer at that category. Slot click handlers (`GuiContainerManager.addSlotClickHandler`) run around the screen's own click. NEI's search field and item list (`LayoutManager.searchField`, `ItemPanel`, `ItemInfo.hiddenItems`) are the viewer's: text is read and set there, and `hiddenItems` hides in JEI as soon as it changes (EMI: at its next reload). NEI's options have no screen, but `API.addOption`, `Option`, `DataDumper` and `NEIClientConfig` work on NEI's own `config/NEI/client.cfg`. NEI's panel hooks (`INEIGuiHandler`, `INEIGuiAdapter`, `API.registerNEIGuiHandler`, layout styles, search providers, item subsets) are accepted and ignored, as JEI lays out its own panel. The 1.12.2 build of NEI (mod id `nei`) is skipped beside JEI too. Subtypes an item listed when it registered but no longer lists once the world loaded (its variants were rebuilt from config or another mod's state) are hidden from the recipe viewers too, unless the item still names that subtype. |
+| NotEnoughItems (`codechicken.nei`) | [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) | NEI is skipped; mods' `NEI*Config` plugins run; the input and tooltip handlers they register run in every window with slots; each legacy recipe handler becomes a JEI category drawn by the handler itself ([details](#nei--jei-recipe-categories)); NEI-hidden items are hidden in JEI. NEI always came with CodeChickenLib, so without a 1.7.10 CodeChickenLib jar its API (`codechicken.lib`: `GuiDraw`, `Rectangle4i`, ...) is bridged too (a modern CodeChickenLib in the pack does not count); the transfer areas handlers put on machine GUIs (`getRecipeTransferRectGuis`, `API.setGuiOffset`) work on the machine's screen: left click or the recipe key opens the recipes, right click or the usage key the uses, and a lookup by recipe id opens the viewer at that category. Slot click handlers (`GuiContainerManager.addSlotClickHandler`) run around the screen's own click. NEI's search field and item list (`LayoutManager.searchField`, `ItemPanel`, `ItemInfo.hiddenItems`) are the viewer's: text is read and set there, and `hiddenItems` hides in JEI and EMI as soon as it changes. NEI's options have no screen, but `API.addOption`, `Option`, `DataDumper` and `NEIClientConfig` work on NEI's own `config/NEI/client.cfg`. NEI's panel hooks (`INEIGuiHandler`, `INEIGuiAdapter`, `API.registerNEIGuiHandler`, layout styles, search providers, item subsets) are accepted and ignored, as JEI lays out its own panel. The 1.12.2 build of NEI (mod id `nei`) is skipped beside JEI too. Subtypes an item listed when it registered but no longer lists once the world loaded (its variants were rebuilt from config or another mod's state) are hidden from the recipe viewers too, unless the item still names that subtype. |
 | CodeChickenLib (`codechicken.lib`, 1.7.10) | none (built in) | Without a legacy CodeChickenLib jar the 1.7.10 shim's own implementation answers: `lib.asm`, the render pipeline with its models and light matrix, `lib.vec`, world and chunk extensions, packets and handshakes (ForgeMultipart and the mods on it use all of them). A real jar in the pack is loaded instead. 1.6.4 mods get that version's render types (`IUVTransformation`, `IVertexModifier`), handler signatures and `LangUtil` on top of it. Pictures computed each tick (`TextureFX`) show their first state only. CodeChickenCore is not covered: mods that need it declare it and are reported. For 1.12.2 there is no such implementation: a mod built on the library is told to add its jar. |
 | JEI 4 (`mezz.jei.api`, 1.12.2 only) | [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) | A JEI 1.12.2 jar is skipped; `@JEIPlugin` plugins run on the modern JEI and each legacy category becomes a modern one drawn by the category itself ([details](#jei-112--jei-recipe-categories)). |
 | Waila / HWYLA (`mcp.mobius.waila`) | [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) | Waila is skipped; legacy head/body/tail/stack providers show their lines in Jade and NBT providers sync server data to the client ([per version](#waila-and-nei-per-legacy-version)). |
@@ -223,7 +223,7 @@ version's copy. For every version the layer decides, in this order:
 2. **Side by side** (`experimental.sideBySideLibraries`, default on): when the native API cannot be bridged (rows marked `sideBySide` in `libraries.tsv`,
    no table library carries the marker since 2026-12-13: Citadel did, but has mixins and entity data and is bridged to the native build now) or another legacy version holds the same mod id (CodeChickenLib for 1.7.10 and 1.12.2), the legacy copy runs as an isolated unit next to
    the other one. Report: `side-by-side: citadel loads as citadel_l1201 next to its other copy ..., packages [...] relocated under ...`.
-3. **Skipped** with a report line (switch off, `exclude`, no packages to isolate, or the older rule "another file holds the same mod in a newer version" within one version).
+3. **Skipped** with a report line (switch off, `exclude`, no packages to isolate, or the older rule "another file holds the same mod for a newer Minecraft or in a newer version" within one hosted version: a 1.16.5 and a 1.19.2 copy of a library are both hosted as 1.20.1, and the 1.19.2 copy is kept).
 
 An isolated unit has: a distinct FML mod id `<id>_l<version>` (mods.toml `modId`, `[[dependencies.<id>]]` headers, `@Mod` value, `@Mod.EventBusSubscriber(modid)`,
 the dependents' dependency entries and `ModList.isLoaded("<id>")` calls); its Java packages relocated under `legacyconnector_relocated/sbs_<version>/` in the library
@@ -561,7 +561,7 @@ above); *engine bridges* map a legacy system onto the 1.21 one it corresponds to
 | Networking | FML `SimpleNetworkWrapper` / channels, tile update packets | NeoForge payloads; tile updates ride the block entity data packet (a mod's own `S35PacketUpdateTileEntity` subclass with its own wire format, such as a sync of only the changed fields, goes as its class and bytes and is rebuilt for the tile's `onDataPacket`) |
 | Commands | `ICommand`, server command manager | Brigadier; arguments suggest what the command's `addTabCompletionOptions` (1.12.2: `getTabCompletions`) returns |
 | Dimension physics | `WorldProvider` gravity, fall damage and sound attenuation (Galacticraft's `IGalacticraftWorldProvider`) | gravity attribute, fall damage multiplier, client sound volume per dimension |
-| Chest loot | `ChestGenHooks.addItem` for dungeon, mineshaft, pyramid, stronghold, village and bonus chests | an extra pool on the matching vanilla chest loot table; chests that legacy structures fill from one of these categories get the matching modern loot table instead, so the pack's loot (and modern mods' loot modifiers) applies |
+| Chest loot | `ChestGenHooks.addItem` for dungeon, mineshaft, pyramid, stronghold, village and bonus chests | an extra pool on the matching vanilla chest loot table, with the draws and odds of the old game's list; chests that legacy structures fill from one of these categories get the matching modern loot table instead, so the pack's loot (and modern mods' loot modifiers) applies |
 | Blocks and potions of the game a 1.7.10 mod extends | leaves, crops, ores, chests, cakes, doors, tall plants, spawners and `ItemPotion` answer as 1.7.10's classes did for whatever the mod does not say itself (sapling chance, seeds, Fortune, chest window, contents and comparator, two-block plants, drinking and throwing); the game's own blocks keep today's rules |
 | Fishing loot | `FishingHooks` fish, junk and treasure entries (MineFactoryReloaded's junk) | a global loot modifier swaps a catch of the same category for a mod entry with its 1.7.10 weight share |
 | Brewing | `Item.getPotionEffect` ingredients, `PotionHelper` potion values and requirements | one brewing recipe running 1.7.10's potion values: mod ingredients and mod-effect potions brew as in 1.7.10 (redstone, glowstone, gunpowder apply), vanilla potions stay vanilla, water breathing (pufferfish) is back |
@@ -1032,8 +1032,12 @@ are tried (not "item", "liquid", "fluid", "fuel").
 Transfer button: `compat/jei/NeiTransfer` asks the handler a mod registered with `API.registerGuiOverlayHandler(gui, handler, id)` for the open GUI
 and the recipe's overlay id, for the bridged categories and for JEI's crafting recipes (id `crafting`, laid out as NEI's page had them). It runs the mod's own
 `overlayRecipe`; `DefaultOverlayHandler` moves the ingredients by slot clicks (`FastTransferManager`), one craft, or as many as fit with shift. The button is hidden
-where no handler is registered. Not done: NEI's ghost items for a GUI that only has `registerGuiOverlay` (a position and no handler), and EMI (its plugin shows the
-recipes without a transfer).
+where no handler is registered. Not done: NEI's ghost items for a GUI that only has `registerGuiOverlay` (a position and no handler).
+
+**EMI without JEI** (`compat/emi`): the same handlers become EMI categories, with the same transfer (`EmiFill`, shared code in `compat/nei/OverlayFill`), the
+handlers' own mouse and key input on a page (`PageInputWidget`), hidden items (`EmiList`, also when a mod hides one while playing), further search names
+(`API.setAliases`) and the lookup of the item or fluid under the mouse in a mod's window. With JEI installed too, EMI shows JEI's categories and this plugin stands back.
+Recipe plugins of 1.12.2 mods: see [JEI 1.12 → EMI alone](#jei-112--emi-alone).
 
 `-PneiDump` on `runServerSubTest` logs each handler's recipe count, fluid recipes, catalysts and the crafting stations ("NEI DUMP").
 
@@ -1120,7 +1124,8 @@ its name key when that differs from damage 0's; then `<base>_<own name>`. The fi
 (Artifice's `bucket` subtypes are `fuel_bucket`, `creosote_bucket`, `bitumen_bucket`). The numbered id (`bucket_1`) stays an alias, so
 saved worlds, recipes and commands that use it still resolve. Only a subtype nothing tells apart keeps the number.
 Some mods can only name a subtype once they have fully loaded (RotaryCraft builds machine names from its own item tables, others from the
-entity list or a language file their own loader reads), so it is registered under its number first. Once every mod has loaded, and again
+entity list or a language file their own loader reads), so it is registered under its number first. (A 1.7.10 block or item that registers itself
+inside its own name setter has no name at that moment; it is asked as if it had the one it is registered under, so its subtypes are named in the first start.) Once every mod has loaded, and again
 when a world starts (the client's languages are loaded then), the layer asks every numbered subtype for its name and keeps the answers in
 `config/legacyconnector/learned-names.txt` (`core/LearnedNames`, English only): from the next start on those subtypes have their names, the number
 an alias. Names a mod built from an error ("Invalid item: java.lang...Exception") are never used. Every subtype name is kept in that file (a cache, read
@@ -1128,7 +1133,9 @@ before asking the mod), so an id stays the same on every start, even one where t
 differently from the cached name (a later build of the layer names it from the mod's own key where an earlier one used a stand-in's), the new
 name wins as on a fresh install; the cached one stays in the file's fourth column as a former name and becomes an alias of the new id at every
 start (`NameMappings.aliasRenamedSubtypes`), so stacks saved under it load. A former id that two renamed subtypes both had, or that other
-content holds now, cannot be aliased and is logged as lost. 1.12.2 subtypes are named
+content holds now, cannot be aliased and is logged as lost. A name in the file belongs to its subtype: another subtype that calls itself the
+same (every tool part of a material does) never takes it, whatever is registered first. Where files of earlier builds give one name to several
+subtypes, it stays with the one that had it on the last start (`names.txt`), the others keep the ids they had then. 1.12.2 subtypes are named
 the same way (`ItemBridge1122.subtypeId`, English name from the generated translations). Two unregistered 1.6.4 blocks or items with the same
 name get the class name as suffix (`_v2` only when that is taken too).
 
@@ -1582,8 +1589,8 @@ the capability are also visible to legacy code (1.7.10: `ModernCapabilityTile` i
 
 1.12.2 mods integrated with JEI 4 directly (`mezz.jei.api`). Those packages share their names with the modern JEI's but not their
 shapes, so references to `mezz.jei` in legacy jars are relocated into the 1.12.2 shim (bridge `jei1122`,
-`bridges.jei1122.enabled=false` switches it off); a JEI 1.12.2 jar itself is not loaded. The runtime (`compat/jei/Jei1122Bridge`, a
-modern `@JeiPlugin`) finds the legacy plugins by their `@JEIPlugin` annotation and calls them in JEI 4's order: `registerItemSubtypes`,
+`bridges.jei1122.enabled=false` switches it off); a JEI 1.12.2 jar itself is not loaded. The runtime (`compat/jei/Jei1122Host`, shown
+by the modern `@JeiPlugin` `Jei1122Bridge`, or by [EMI alone](#jei-112--emi-alone)) finds the legacy plugins by their `@JEIPlugin` annotation and calls them in JEI 4's order: `registerItemSubtypes`,
 `registerIngredients`, `registerCategories`, then `register(IModRegistry)` (already while the modern JEI registers its categories,
 because it asks for catalysts before recipes), and `onRuntimeAvailable`.
 
@@ -1642,6 +1649,23 @@ because it asks for catalysts before recipes), and `onRuntimeAvailable`.
 
 Example: Techguns registers 11 categories (ammo press, metal press, chemistry lab, fabricator, camo bench, charging station,
 reaction chamber, ore drill, blast furnace, grinder, upgrade bench), each with its machine as catalyst and its GUI's click areas.
+
+### JEI 1.12 → EMI alone
+
+With a modern JEI beside EMI, EMI shows JEI's categories by itself. With EMI and no JEI, `compat/emi/Emi1122Plugin` runs the plugins, also when Too Many
+Recipe Viewers emulates JEI on EMI (it skips the recipes, catalysts and screens of a JEI plugin whose mod has an EMI plugin, as this one has; `Jei1122Bridge`
+then does nothing). Both work over the same `Jei1122Host`: categories with their background, foreground, tooltips and
+slots, workstations, information pages, recipes for the crafting table, furnace, anvil and brewing stand, the mods' own ingredient types, hidden and added
+ingredients, the fill button, click areas, areas EMI keeps clear, ingredients under the mouse in a mod's own window, and ingredients dragged into one.
+
+- Slots with several entries change once a second by one clock, so that linked slots stay in step; a page opened for one ingredient shows only its entries.
+- EMI has no way to change its recipes or its list between two reloads. What a mod hides or adds while the game runs shows after a reload of EMI, which the
+  layer asks for half a second after the last change; the plugins are not asked again for it.
+- `IRecipeRegistryPlugin`: EMI asks no plugin about a single ingredient. The recipes a plugin lists for a whole category are there, those it only makes for an
+  asked ingredient are not.
+- A plugin's own transfer handler for one of the vanilla categories does not run (it reads JEI 4's layout of the recipe, which only the plugins' own categories
+  have here); slot ranges and `IRecipeTransferInfo` do.
+- EMI has no edit mode: `Config.isEditModeEnabled` stays false.
 
 ## Add-ons of one version on a mod of another
 

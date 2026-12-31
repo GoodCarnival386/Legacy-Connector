@@ -288,9 +288,17 @@ public final class CraftingHelper {
         flush(PENDING_CONDITIONS, net.neoforged.neoforge.registries.NeoForgeRegistries.CONDITION_SERIALIZERS::containsKey, sink);
     }
 
+    /** One codec per serializer: a condition is written only when {@code codec()} answers the very object that is registered. */
+    private static final Map<IConditionSerializer<?>, com.mojang.serialization.MapCodec<? extends ICondition>> CONDITION_CODECS =
+            java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+    private static com.mojang.serialization.MapCodec<? extends ICondition> conditionCodec(IConditionSerializer<?> serializer) {
+        return CONDITION_CODECS.computeIfAbsent(serializer, CraftingHelper::newConditionCodec);
+    }
+
     /** The MapCodec of a 1.20.1 condition serializer: the JSON members of the condition object go through {@code read}/{@code write}. */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static com.mojang.serialization.MapCodec<? extends ICondition> conditionCodec(IConditionSerializer serializer) {
+    private static com.mojang.serialization.MapCodec<? extends ICondition> newConditionCodec(IConditionSerializer serializer) {
         return new com.mojang.serialization.MapCodec<ICondition>() {
             @Override
             public <U> java.util.stream.Stream<U> keys(com.mojang.serialization.DynamicOps<U> ops) {
@@ -418,8 +426,13 @@ public final class CraftingHelper {
         return reload != null ? reload : ICondition.IContext.EMPTY;
     }
 
+    /** A condition's JSON object: a mod's own condition through the serializer it registered (also before NeoForge's registry is open), as Forge did. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static JsonObject serialize(ICondition condition) {
-        return ICondition.CODEC.encodeStart(JsonOps.INSTANCE, condition).result().map(JsonElement::getAsJsonObject).orElseGet(JsonObject::new);
+        java.lang.invoke.MethodHandle getId = CONDITION_ID.get(condition.getClass()).orElse(null);
+        IConditionSerializer own = getId == null ? null : CONDITIONS.get((ResourceLocation) org.kylebeep.legacyconnector.util.OwnMethods.invoke(getId, condition));
+        if (own != null) return own.getJson(condition);
+        return ICondition.CODEC.encodeStart(JsonOps.INSTANCE, condition).getOrThrow(JsonSyntaxException::new).getAsJsonObject();
     }
 
     /** A condition from its JSON object ({"type": ...}). */

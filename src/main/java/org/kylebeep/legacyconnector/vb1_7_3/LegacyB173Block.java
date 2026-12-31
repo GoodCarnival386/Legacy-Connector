@@ -299,7 +299,7 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
 
     private static boolean overrides(Block legacy, String name, Class<?>... params) {
         try {
-            return Declared.publicMethod(legacy.getClass(), name, params).getDeclaringClass() != Block.class;
+            return Declared.publicOwner(legacy.getClass(), name, params) != Block.class;
         } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
             return false;
         }

@@ -69,7 +69,8 @@ class VanillaNamesComplete1122Test {
         // asked for first, as a mod may do
         for (Block without : new Block[] {Blocks.DOUBLE_STONE_SLAB, Blocks.DOUBLE_STONE_SLAB2, Blocks.DOUBLE_WOODEN_SLAB, Blocks.PURPUR_DOUBLE_SLAB,
                 Blocks.LIT_REDSTONE_LAMP, Blocks.LIT_REDSTONE_ORE, Blocks.LIT_FURNACE, Blocks.UNLIT_REDSTONE_TORCH, Blocks.DAYLIGHT_DETECTOR_INVERTED}) {
-            assertNotSame(Items.AIR, Item.getItemFromBlock(without));
+            assertSame(Items.AIR, Item.getItemFromBlock(without), "Item.registerItems gave it none"); // and none of the items below is taken by it
+            ItemBridge1122.itemOf(without); // the layer itself asks for the modern one
         }
         pair(Blocks.STONE_SLAB, "stone_slab");
         pair(Blocks.STONE_SLAB2, "stone_slab2");

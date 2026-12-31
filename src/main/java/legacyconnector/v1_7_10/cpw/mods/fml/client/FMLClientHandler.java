@@ -158,6 +158,20 @@ public class FMLClientHandler implements legacyconnector.v1_7_10.cpw.mods.fml.co
     public void setupServerList() {
     }
 
+    /** The game's folder of worlds. */
+    public java.io.File getSavesDirectory() {
+        return getSavesDir();
+    }
+
+    /** FML held a player's login back until the server was ready; the modern game does so itself, and here as there nothing is started. */
+    public void startIntegratedServer(String id, String name, legacyconnector.v1_7_10.net.minecraft.world.WorldSettings settings) {
+    }
+
+    /** Joins the server of the game's command line; the title screen is behind it. */
+    public void connectToServerAtStartup(String host, int port) {
+        connectToServer(null, new legacyconnector.v1_7_10.net.minecraft.client.multiplayer.ServerData("Command Line", host + ":" + port));
+    }
+
     public java.io.File getSavesDir() {
         return new java.io.File(getClient().mcDataDir, "saves");
     }

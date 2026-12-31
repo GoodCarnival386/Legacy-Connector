@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_13_2.client;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -7,6 +8,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.v1_13_2.migrate.ClientWorld1132;
 import org.kylebeep.legacyconnector.v1_14_4.migrate.Draw1144;
 
 /** 1.13.2 drew the end of the world from the view entity's feet. */
@@ -40,5 +42,17 @@ class RenderWorldLast1132Test {
         assertEquals(9, seen[1], "a value the mod set");
         assertEquals(3, seen[2]);
         assertEquals(1, seen[3]);
+    }
+
+    /** {@code RenderManager.viewerPosX/Y/Z}, which a mod subtracts to draw at an entity (a name tag over lit TNT stood an eye height too low, in the ground). */
+    @Test
+    void theEntityDispatchersViewerStandsWhereTheMatrixDoes() {
+        double[] seen = new double[3];
+        Draw1144.seenFrom(new Vec3(1, 2, 3), () -> {
+            seen[0] = ClientWorld1132.viewerX(null);
+            seen[1] = ClientWorld1132.viewerY(null);
+            seen[2] = ClientWorld1132.viewerZ(null);
+        });
+        assertArrayEquals(new double[] {1, 2, 3}, seen);
     }
 }

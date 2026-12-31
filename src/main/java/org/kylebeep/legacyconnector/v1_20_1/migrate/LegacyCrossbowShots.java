@@ -18,17 +18,30 @@ public final class LegacyCrossbowShots {
     private LegacyCrossbowShots() {}
 
     private static final MethodType SHAPE = MethodType.methodType(void.class, LivingEntity.class, ItemStack.class, Projectile.class, float.class);
-    private static final ClassValue<MethodHandle[]> SHOOTERS = new ClassValue<>() {
-        @Override
-        protected MethodHandle[] computeValue(Class<?> type) {
-            try {
-                return new MethodHandle[] {MethodHandles.publicLookup().findVirtual(type, "shootCrossbowProjectile", SHAPE)
-                        .asType(SHAPE.insertParameterTypes(0, LivingEntity.class))};
-            } catch (ReflectiveOperationException | LinkageError none) {
-                return new MethodHandle[0];
+    private static final MethodType AIM = MethodType.methodType(void.class, LivingEntity.class, LivingEntity.class, Projectile.class, float.class,
+            float.class);
+    private static final ClassValue<MethodHandle[]> SHOOTERS = methods(SHAPE);
+    private static final ClassValue<MethodHandle[]> AIMERS = methods(AIM);
+
+    /** A class's {@code shootCrossbowProjectile} of that shape, with the receiver typed LivingEntity; empty when it has none. */
+    private static ClassValue<MethodHandle[]> methods(MethodType shape) {
+        return new ClassValue<>() {
+            @Override
+            protected MethodHandle[] computeValue(Class<?> type) {
+                MethodHandle found = null;
+                try {
+                    found = MethodHandles.publicLookup().findVirtual(type, "shootCrossbowProjectile", shape);
+                } catch (ReflectiveOperationException | LinkageError notPublic) {
+                    // a mob class that is not public
+                    OwnMethods1201.Own own = OwnMethods1201.nearest(type, OwnMethods1201::belowTheGame, "shootCrossbowProjectile", void.class,
+                            shape.parameterArray());
+                    if (own != null) found = own.handle();
+                }
+                return found == null ? new MethodHandle[0] : new MethodHandle[] {found.asType(shape.insertParameterTypes(0, LivingEntity.class))};
             }
-        }
-    };
+        };
+    }
+
     private static final ThreadLocal<Runnable> SHOT = new ThreadLocal<>();
 
     /** Whether the shooter's own method took the shot; {@code shot}: what 1.21.1 does with it. */
@@ -49,6 +62,51 @@ public final class LegacyCrossbowShots {
             else SHOT.set(before);
         }
         return true;
+    }
+
+    /**
+     * A mod's call of the four-argument method: false when the mob has none. No engine shot is pending then, so a default the method reaches shoots
+     * the projectile it was given, 1.20.1's way.
+     */
+    static boolean ask(LivingEntity shooter, LivingEntity target, ItemStack crossbow, Projectile projectile, float angle) {
+        MethodHandle[] own = SHOOTERS.get(shooter.getClass());
+        if (own.length == 0) return false;
+        given(() -> {
+            try {
+                own[0].invokeExact(shooter, target, crossbow, projectile, angle);
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        return true;
+    }
+
+    /** The same for the five-argument method. */
+    static boolean aim(LivingEntity shooter, LivingEntity user, LivingEntity target, Projectile projectile, float angle, float velocity) {
+        MethodHandle[] own = AIMERS.get(shooter.getClass());
+        if (own.length == 0) return false;
+        given(() -> {
+            try {
+                own[0].invokeExact(shooter, user, target, projectile, angle, velocity);
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        return true;
+    }
+
+    private static void given(Runnable call) {
+        Runnable before = SHOT.get();
+        SHOT.remove();
+        try {
+            call.run();
+        } finally {
+            if (before != null) SHOT.set(before);
+        }
     }
 
     /** The put-back default: 1.21.1's shot when the crossbow asked, else (a mod's direct call) 1.20.1's. */

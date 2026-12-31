@@ -34,7 +34,13 @@ public final class TextureLocations {
             Map.entry("textures/entity/arrow.png", "textures/entity/projectiles/arrow.png"),
             // the enchantment glint (ChromatiCraft's item renderers draw it themselves)
             Map.entry("textures/misc/enchanted_item_glint.png", "textures/misc/enchanted_glint_item.png"),
-            Map.entry("textures/entity/zombie_villager/zombie_villager.png", "textures/entity/zombie_villager/zombie_villager.png"),
+            // in the layout of 1.9 to 1.12, whose arms lie elsewhere (LegacySplitSheets)
+            Map.entry("textures/entity/zombie_villager/zombie_villager.png", "textures/" + org.kylebeep.legacyconnector.core.client.LegacySplitSheets.ZOMBIE_VILLAGER + ".png"),
+            // purple was the shulker nobody had dyed (1.11 to 1.12.2); 1.13 gave that one a picture of its own and dyed the purple one darker
+            Map.entry("textures/entity/shulker/shulker_purple.png", "textures/entity/shulker/shulker.png"),
+            // with the undersides of the wings
+            Map.entry("textures/entity/enderdragon/dragon.png", "textures/" + org.kylebeep.legacyconnector.core.client.LegacySplitSheets.DRAGON + ".png"),
+            Map.entry("textures/entity/enderdragon/dragon_exploding.png", "textures/" + org.kylebeep.legacyconnector.core.client.LegacySplitSheets.DRAGON_EXPLODING + ".png"),
             Map.entry("textures/entity/villager/villager.png", "textures/entity/villager/villager.png")));
 
     static {
@@ -55,6 +61,11 @@ public final class TextureLocations {
     }
 
     private TextureLocations() {}
+
+    /** Today's file of a vanilla texture outside the block and item folders ({@code textures/entity/x.png}) that was renamed or moved, else null. */
+    public static String renamed(String path) {
+        return RENAMES.get(path);
+    }
 
     /** perf.cacheTextureLocations: a mod texture location keeps the modern location it maps to. */
     private static final boolean CACHE = org.kylebeep.legacyconnector.core.LegacyConfig.perfCacheTextureLocations();
@@ -105,6 +116,9 @@ public final class TextureLocations {
         if (ns.equals("minecraft") && p.equals("textures/entity/zombie_pigman.png")) return LegacyEntityTextures.pigman(32);
         // the bat's 64x64 sheet of 1.7.10 and 1.12 (1.20.5 drew a new, 32x32 bat), composed from the modern one
         if (ns.equals("minecraft") && p.equals("textures/entity/bat.png")) return LegacyEntityTextures.bat();
+        // the vex's 64x64 sheets of 1.11 and 1.12 (1.19.3 drew a new, 32x32 vex), composed from the modern ones
+        if (ns.equals("minecraft") && p.equals("textures/entity/illager/vex.png")) return LegacyEntityTextures.vex(false);
+        if (ns.equals("minecraft") && p.equals("textures/entity/illager/vex_charging.png")) return LegacyEntityTextures.vex(true);
         // the 128x128 horse skins of 1.6 to 1.12 (1.21.1's under the same names are for another model), composed from the modern ones
         String horse = ns.equals("minecraft") ? org.kylebeep.legacyconnector.core.client.LegacyHorseSheets.sheetOf(p) : null;
         if (horse != null) return ResourceLocation.withDefaultNamespace(horse);

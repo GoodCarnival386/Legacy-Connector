@@ -64,6 +64,12 @@ public abstract class EntityLiving extends EntityLivingBase {
         Arrays.fill(equipmentDropChances, 0.085F);
     }
 
+    /** Declared here as well as in the parent, as in the original: mods look it up in this class by reflection. */
+    @Override
+    public boolean isAIEnabled() {
+        return false;
+    }
+
     protected EntityLiving(LivingEntity modern) {
         super(modern);
         this.tasks = new EntityAITasks();

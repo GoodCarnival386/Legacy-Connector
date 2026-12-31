@@ -283,9 +283,9 @@ public final class RecipeBridge {
     private static boolean overridesLogic(IRecipe recipe, Class<?> base) {
         if (recipe.getClass() == base) return false;
         try {
-            return Declared.publicMethod(recipe.getClass(), "getCraftingResult", legacyconnector.v1_7_10.net.minecraft.inventory.InventoryCrafting.class).getDeclaringClass() != base
-                    || Declared.publicMethod(recipe.getClass(), "matches", legacyconnector.v1_7_10.net.minecraft.inventory.InventoryCrafting.class,
-                            legacyconnector.v1_7_10.net.minecraft.world.World.class).getDeclaringClass() != base;
+            return Declared.publicOwner(recipe.getClass(), "getCraftingResult", legacyconnector.v1_7_10.net.minecraft.inventory.InventoryCrafting.class) != base
+                    || Declared.publicOwner(recipe.getClass(), "matches", legacyconnector.v1_7_10.net.minecraft.inventory.InventoryCrafting.class,
+                            legacyconnector.v1_7_10.net.minecraft.world.World.class) != base;
         } catch (ReflectiveOperationException | LinkageError e) {
             return false;
         }
@@ -749,7 +749,11 @@ public final class RecipeBridge {
     }
 
     private static List<Integer> metasOf(Item item) {
-        if (!item.mcc$variants.isEmpty()) return new ArrayList<>(item.mcc$variants.keySet());
+        if (!item.mcc$variants.isEmpty()) {
+            List<Integer> metas = new ArrayList<>(item.mcc$vanilla != null ? ItemBridge.vanillaKinds(item) : List.of()); // the game's own kinds and the mod's
+            metas.addAll(item.mcc$variants.keySet());
+            return metas;
+        }
         if (!item.getHasSubtypes()) return List.of(0);
         List<Integer> all = new ArrayList<>();
         for (int m = 0; m < 16; m++) all.add(m);

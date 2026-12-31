@@ -320,6 +320,56 @@ public final class HudLayout implements ReflectiveEventBus.HudHook {
 
     // ---- measuring ----
 
+    /** The bounds {x, y, width, height} of all {@code draw} draws, null for nothing. For other drawing than the HUD's (the size of a recipe page). */
+    public static int[] measure(Runnable draw) {
+        List<int[]> outer = pieces;
+        boolean was = measuring;
+        measuring = true;
+        pieces = new ArrayList<>();
+        try {
+            draw.run();
+            return bounds(pieces);
+        } finally {
+            measuring = was;
+            pieces = outer;
+        }
+    }
+
+    /** Told of every textured quad drawn while {@link #measure} runs: opposite corners {x, y, z, u, v} as drawn, the places on the screen. */
+    public interface Textured {
+        void quad(net.minecraft.resources.ResourceLocation texture, double x0, double y0, double x1, double y1, double u0, double v0, double u1, double v1);
+    }
+
+    private static Textured textured;
+
+    /** As {@link #measure(Runnable)}; {@code seen} is told of the textured quads. */
+    public static int[] measure(Runnable draw, Textured seen) {
+        Textured outer = textured;
+        textured = seen;
+        try {
+            return measure(draw);
+        } finally {
+            textured = outer;
+        }
+    }
+
+    /** A legacy quad with its texture: {@code a} and {@code c} are opposite corners. */
+    public static void markTexture(org.joml.Matrix4f m, net.minecraft.resources.ResourceLocation texture, double[] a, double[] c) {
+        if (textured == null || texture == null || a.length < 5 || c.length < 5) return;
+        var p = m.transformPosition(new org.joml.Vector3f((float) a[0], (float) a[1], (float) a[2]));
+        var q = m.transformPosition(new org.joml.Vector3f((float) c[0], (float) c[1], (float) c[2]));
+        boolean x = p.x <= q.x, y = p.y <= q.y;
+        textured.quad(texture, Math.min(p.x, q.x), Math.min(p.y, q.y), Math.max(p.x, q.x), Math.max(p.y, q.y),
+                x ? a[3] : c[3], y ? a[4] : c[4], x ? c[3] : a[3], y ? c[4] : a[4]);
+    }
+
+    /** A drawn part of a texture (local coordinates under {@code m}, {@code u} and {@code v} from 0 to 1). */
+    public static void markBlit(org.joml.Matrix4f m, net.minecraft.resources.ResourceLocation texture, float x0, float y0, float x1, float y1,
+            float u0, float v0, float u1, float v1) {
+        mark(m, x0, y0, x1, y1);
+        if (textured != null) markTexture(m, texture, new double[] {x0, y0, 0, u0, v0}, new double[] {x1, y1, 0, u1, v1});
+    }
+
     /** A drawn rectangle (local coordinates under {@code m}) of the handler that runs now. */
     public static void mark(org.joml.Matrix4f m, float x0, float y0, float x1, float y1) {
         minX = minY = Double.MAX_VALUE;

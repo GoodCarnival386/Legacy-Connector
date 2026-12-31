@@ -1,5 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraft.entity.boss;
 
+import legacyconnector.v1_12_2.net.minecraft.entity.boss.dragon.phase.PhaseList;
 import static org.kylebeep.legacyconnector.v1_12_2.entity.Sounds1122.legacy;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes;
@@ -81,6 +82,26 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
         return new legacyconnector.v1_12_2.net.minecraft.entity.boss.dragon.phase.PhaseManager(this);
     }
 
+    public static final legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter<Integer> PHASE =
+            legacyconnector.v1_12_2.net.minecraft.network.datasync.EntityDataManager.createKey(EntityDragon.class,
+                    legacyconnector.v1_12_2.net.minecraft.network.datasync.DataSerializers.VARINT);
+
+    @Override
+    protected void entityInit() {
+        super.entityInit();
+        dataManager.register(PHASE, PhaseList.HOVER.getId());
+    }
+
+    /** The phase of a mod's own dragon, which has no modern one to ask; the client is told. */
+    public PhaseList<?> mcc$ownPhase() {
+        Integer id = dataManager.get(PHASE);
+        return id == null ? PhaseList.HOVER : PhaseList.getById(id);
+    }
+
+    public void mcc$ownPhase(PhaseList<?> phase) {
+        dataManager.set(PHASE, phase.getId());
+    }
+
     /** The dragon fight of the end this dragon belongs to, or null. */
     public legacyconnector.v1_12_2.net.minecraft.world.end.DragonFightManager getFightManager() {
         var m = mcc$self();
@@ -129,6 +150,25 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
         var m = e.mcc$self();
         if (m != null && !e.mcc$hosted()) m.dragonDeathTime = v;
         e.mcc$deathTicks = v;
+    }
+
+    /** Phantom: the crystal healing the dragon (redirected to {@code mcc$get$healingEnderCrystal}). */
+    @Deprecated
+    public legacyconnector.v1_12_2.net.minecraft.entity.item.EntityEnderCrystal healingEnderCrystal;
+    private legacyconnector.v1_12_2.net.minecraft.entity.item.EntityEnderCrystal mcc$healingCrystal;
+
+    /** A modern dragon's nearest crystal; a mod's dragon keeps its own. */
+    public static legacyconnector.v1_12_2.net.minecraft.entity.item.EntityEnderCrystal mcc$get$healingEnderCrystal(EntityDragon e) {
+        var m = e.mcc$self();
+        if (m == null || e.mcc$hosted()) return e.mcc$healingCrystal;
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(m.nearestCrystal)
+                instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityEnderCrystal crystal ? crystal : null;
+    }
+
+    public static void mcc$set$healingEnderCrystal(EntityDragon e, legacyconnector.v1_12_2.net.minecraft.entity.item.EntityEnderCrystal crystal) {
+        var m = e.mcc$self();
+        if (m == null || e.mcc$hosted()) e.mcc$healingCrystal = crystal;
+        else m.nearestCrystal = crystal != null && crystal.mcc$entity instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal c ? c : null;
     }
 
     /** Its hit boxes, in the game's order (the game's own dragon has the same eight). */
@@ -225,6 +265,16 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
                 return (float) offset;
             }
             if (phase.isSitting()) return (float) part;
+        } else {
+            // a mod's own dragon: it hovers until something puts it into another phase
+            var phase = mcc$ownPhase();
+            if (phase == PhaseList.LANDING || phase == PhaseList.TAKEOFF) {
+                if (mcc$entity == null) return (float) part;
+                var podium = mcc$entity.level().getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                        net.minecraft.world.level.levelgen.feature.EndPodiumFeature.getLocation(net.minecraft.core.BlockPos.ZERO));
+                return (float) part / Math.max((float) Math.sqrt(mcc$entity.distanceToSqr(podium.getCenter())) / 4.0F, 1.0F);
+            }
+            if (phase == PhaseList.HOVER || phase == PhaseList.SITTING_FLAMING || phase == PhaseList.SITTING_SCANNING || phase == PhaseList.SITTING_ATTACKING) return (float) part;
         }
         offset = part == 6 ? 0.0D : partPos[1] - spineStart[1];
         return (float) offset;
@@ -286,7 +336,67 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
 
     @Override
     protected SoundEvent getDeathSound() {
-        return legacy(SoundEvents.ENDER_DRAGON_DEATH);
+        // 1.12's dragon had a living thing's death sound; its roar is the broadcast of onDeathUpdate
+        return mcc$hosted() ? super.getDeathSound() : legacy(SoundEvents.ENDER_DRAGON_DEATH);
+    }
+
+    /**
+     * 1.12.2's dying dragon: ten seconds of rising and turning, the explosions and the experience. The fight of an End is only asked whether
+     * its dragon was ever killed: what else 1.12 told it did nothing for a dragon that is not the fight's own, so it is not told here.
+     */
+    @Override
+    protected void onDeathUpdate() {
+        if (!mcc$hosted()) {
+            super.onDeathUpdate();
+            return;
+        }
+        int ticks = ++mcc$deathTicks;
+        World world = mcc$world();
+        double x = mcc$get$posX(this), y = mcc$get$posY(this), z = mcc$get$posZ(this);
+        // the large explosions were onLivingUpdate's, which did nothing else for a dead dragon
+        mcc$explosion(world, legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.EXPLOSION_LARGE, x, y, z);
+        if (ticks >= 180 && ticks <= 200) mcc$explosion(world, legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.EXPLOSION_HUGE, x, y, z);
+        boolean server = !world.isRemote;
+        boolean loot = world.getGameRules().getBoolean("doMobLoot");
+        int experience = 500;
+        if (server && legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$provider(world)
+                instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldProviderEnd end) {
+            var fight = end.getDragonFightManager();
+            if (fight != null && !fight.hasPreviouslyKilledDragon()) experience = 12000;
+        }
+        if (server) {
+            if (ticks > 150 && ticks % 5 == 0 && loot) mcc$experience(world, (int) (experience * 0.08F));
+            if (ticks == 1) world.playBroadcastSound(1028, new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(this), 0);
+        }
+        // a dead 1.12 dragon did not travel: nothing but this move, through walls
+        if (mcc$entity != null) {
+            mcc$entity.setNoGravity(true);
+            mcc$entity.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        }
+        mcc$set$noClip(this, true);
+        move(legacyconnector.v1_12_2.net.minecraft.entity.MoverType.SELF, 0.0D, 0.1F, 0.0D);
+        float yaw = mcc$get$rotationYaw(this) + 20.0F;
+        mcc$set$rotationYaw(this, yaw);
+        mcc$set$renderYawOffset(this, yaw);
+        if (ticks == 200 && server) {
+            if (loot) mcc$experience(world, (int) (experience * 0.2F));
+            setDead();
+        }
+    }
+
+    private void mcc$explosion(World world, legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes type, double x, double y, double z) {
+        float dx = (rand.nextFloat() - 0.5F) * 8.0F;
+        float dy = (rand.nextFloat() - 0.5F) * 4.0F;
+        float dz = (rand.nextFloat() - 0.5F) * 8.0F;
+        world.spawnParticle(type, x + dx, y + 2.0D + dy, z + dz, 0.0D, 0.0D, 0.0D);
+    }
+
+    private void mcc$experience(World world, int points) {
+        while (points > 0) {
+            int orb = legacyconnector.v1_12_2.net.minecraft.entity.item.EntityXPOrb.getXPSplit(points);
+            points -= orb;
+            world.spawnEntity(new legacyconnector.v1_12_2.net.minecraft.entity.item.EntityXPOrb(world, mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this), orb));
+        }
     }
 
     @Override

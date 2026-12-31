@@ -13,7 +13,8 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
  * use the modern font's metrics, which match the 1.12 glyph widths of the default font.
  */
 public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManagerReloadListener {
-    public static final FontRenderer mcc$INSTANCE = new FontRenderer();
+    /** The game's own. */
+    public static final FontRenderer mcc$INSTANCE;
 
     public int FONT_HEIGHT = 9;
     public Random fontRandom = new Random();
@@ -27,6 +28,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
         for (int page = 0; page < UNICODE_PAGE_LOCATIONS.length; page++) {
             UNICODE_PAGE_LOCATIONS[page] = new ResourceLocation(String.format("textures/font/unicode_page_%02x.png", page));
         }
+        mcc$INSTANCE = mcc$gameFont();
     }
 
     protected ResourceLocation locationFontTexture = new ResourceLocation("textures/font/ascii.png");
@@ -57,6 +59,19 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
             legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureManager textureManagerIn, boolean unicode) {
         if (location != null) this.locationFontTexture = location;
         this.unicodeFlag = unicode;
+    }
+
+    /** Through the constructor and with the arguments 1.12 used, where mods' code in that constructor sees the game's renderer too. */
+    private static FontRenderer mcc$gameFont() {
+        legacyconnector.v1_12_2.net.minecraft.client.settings.GameSettings settings = null;
+        legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureManager textures = null;
+        var dist = net.neoforged.fml.loading.FMLEnvironment.dist;
+        if (dist != null && dist.isClient() && net.minecraft.client.Minecraft.getInstance() != null) {
+            var mc = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft();
+            settings = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$gameSettings(mc);
+            textures = mc == null ? null : mc.getTextureManager();
+        }
+        return new FontRenderer(settings, new ResourceLocation("textures/font/ascii.png"), textures, false);
     }
 
     private static int[] legacyColors() {
@@ -124,6 +139,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
         if (text == null) return 0;
         if (mcc$perCharacter()) {
             // 1.12: the shadow pass one pixel down and right, then the text, both through renderString
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.enableAlpha(); // as 1.12 did first: glyph sheets drawn with it off are solid
             resetStyles();
             int end = 0;
             if (dropShadow) end = renderString(text, x + 1.0F, y + 1.0F, color, true);

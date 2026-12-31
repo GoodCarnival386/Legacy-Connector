@@ -57,10 +57,22 @@ public final class Quads1122 {
         };
     }
 
+    /** A number for the contents of the array; unlike Arrays.hashCode it differs when the same change is made at every corner (a colour's alpha). */
+    static long contents(int[] data) {
+        long h = data.length;
+        for (int i : data) {
+            h = (h ^ i) * 0x9E3779B97F4A7C15L;
+            h ^= h >>> 32;
+        }
+        return h;
+    }
+
     /** The modern quad of a legacy one (positions, colour, uvs, lightmap and normal carried over; sprite: its modern sprite). */
     public static net.minecraft.client.renderer.block.model.BakedQuad toModern(BakedQuad quad) {
-        if (quad.mcc$modern != null) return quad.mcc$modern;
         int[] data = quad.getVertexData();
+        // 1.12.2 drew the array itself at every call, so a mod could write another texture or colour into it
+        long now = contents(data);
+        if (quad.mcc$modern != null && quad.mcc$modernOf == now) return quad.mcc$modern;
         VertexFormat f = quad.getFormat() == null ? DefaultVertexFormats.ITEM : quad.getFormat();
         int stride = f.getSize();
         int pos = f.mcc$offsetOf(VertexFormatElement.EnumUsage.POSITION, 0);
@@ -94,13 +106,25 @@ public final class Quads1122 {
             } else out[o + 7] = packedNormal;
         }
         net.minecraft.client.renderer.texture.TextureAtlasSprite sprite = quad.getSprite() == null ? null : quad.getSprite().mcc$modern();
-        if (sprite == null) sprite = missingSprite();
+        if (sprite == null) sprite = spriteOf(out);
         Direction side = direction(quad.getFace() == null ? EnumFacing.UP : quad.getFace());
         // Forge's light pipeline shaded each corner by its place, whatever corner the quad starts at (a face a mod turned)
         var modern = new net.minecraft.client.renderer.block.model.BakedQuad(FaceCorners.inModernOrder(out, side), quad.getTintIndex(), side,
                 sprite, quad.shouldApplyDiffuseLighting());
+        quad.mcc$modernOf = now;
         quad.mcc$modern = modern;
         return modern;
+    }
+
+    /** The sprite under a face whose quad names none (1.12.2 drew by the coordinates alone, so mods left it out). */
+    private static net.minecraft.client.renderer.texture.TextureAtlasSprite spriteOf(int[] vertices) {
+        float u = 0, v = 0;
+        for (int i = 0; i < 4; i++) {
+            u += Float.intBitsToFloat(vertices[i * 8 + 4]) / 4;
+            v += Float.intBitsToFloat(vertices[i * 8 + 5]) / 4;
+        }
+        var here = org.kylebeep.legacyconnector.core.client.AtlasSprites.blockSpriteAt(u, v);
+        return here == null ? missingSprite() : here;
     }
 
     private static int faceNormal(EnumFacing face) {
@@ -128,6 +152,7 @@ public final class Quads1122 {
             out[o + 6] = in[i + 7];
         }
         BakedQuad legacy = new BakedQuad(out, quad.getTintIndex(), facing(quad.getDirection()), legacySprite(quad.getSprite()), quad.isShade(), DefaultVertexFormats.ITEM);
+        legacy.mcc$modernOf = contents(out);
         legacy.mcc$modern = quad;
         LEGACY.put(quad, new java.lang.ref.SoftReference<>(legacy));
         return legacy;

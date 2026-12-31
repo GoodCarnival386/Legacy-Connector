@@ -113,11 +113,11 @@ final class Forge1201Client {
 
     private static void onRenderFramePre(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) {
         org.kylebeep.legacyconnector.v1_16_5.client.AlphaTest1165.frameStart(); // the 1.16 alpha test's frame-start state
-        postRenderTick(new TickEvent.RenderTickEvent(TickEvent.Phase.START, e.getPartialTick().getGameTimeDeltaPartialTick(true)));
+        postRenderTick(new TickEvent.RenderTickEvent(TickEvent.Phase.START, e.getPartialTick().getGameTimeDeltaPartialTick(false)));
     }
 
     private static void onRenderFramePost(net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) {
-        postRenderTick(new TickEvent.RenderTickEvent(TickEvent.Phase.END, e.getPartialTick().getGameTimeDeltaPartialTick(true)));
+        postRenderTick(new TickEvent.RenderTickEvent(TickEvent.Phase.END, e.getPartialTick().getGameTimeDeltaPartialTick(false)));
     }
 
     /** The event with the screen that 1.14 to 1.20.1 showed in that frame; a screen a listener opens stays. */

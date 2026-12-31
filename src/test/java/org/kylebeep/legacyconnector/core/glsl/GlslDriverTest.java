@@ -33,6 +33,17 @@ class GlslDriverTest {
         assertTrue(!macro.contains("lc_r_"), macro);
     }
 
+    /** What a lenient compiler lets through and one that keeps to the rules refuses. */
+    @Test
+    void whatOnlyLaterVersionsAllowIsAskedForOrGone() {
+        String v = GlslTranslator.link("#version 330 compatibility\nlayout(location = 0) in vec3 pos;\nvoid main() { gl_Position = vec4(pos, 1.0); }\n", null).vertex();
+        assertTrue(v.startsWith("#version 150\n#extension GL_ARB_explicit_attrib_location : enable\n"), v);
+        String f = GlslTranslator.link(null, "#version 330 compatibility\nin vec4 c;\nout vec4 gl_FragColor;\nlayout(location = 1) out vec4 second;\nvoid main() { gl_FragColor = c; }\n").fragment();
+        assertEquals(f.indexOf("out vec4 lc_FragColor;"), f.lastIndexOf("out vec4 lc_FragColor;"), f);
+        assertTrue(GlslTranslator.withAlphaTest(f).startsWith("#version 150\n#extension GL_ARB_explicit_attrib_location : enable\nuniform float lc_AlphaRef;\n"), f);
+        assertTrue(!GlslTranslator.link(null, "void main() { gl_FragColor = vec4(1.0); }").fragment().contains("#extension"));
+    }
+
     @Test
     void redeclaredTexCoordGoes() {
         String v = GlslTranslator.link("varying vec4 gl_TexCoord[2];\nvoid main() { gl_Position = ftransform(); gl_TexCoord[0] = gl_MultiTexCoord0; }\n", null).vertex();

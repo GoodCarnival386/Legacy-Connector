@@ -46,8 +46,11 @@ class ForgeIds1201Test {
                 assertTrue(!reg.containsKey(from), "1.21.1 has no " + from);
                 assertTrue(reg.containsKey(to), "1.21.1 has " + to);
                 assertEquals(reg.getOptional(to), reg.getOptional(from), from.toString());
+                assertTrue(org.kylebeep.legacyconnector.v1_20_1.migrate.HolderCompat.registryContainsKey(reg, from), "a mod that asks first is told it is there: " + from);
             }
         }
+        assertTrue(!org.kylebeep.legacyconnector.v1_20_1.migrate.HolderCompat.registryContainsKey(BuiltInRegistries.ITEM,
+                net.minecraft.resources.ResourceLocation.withDefaultNamespace("no_such_item")));
         var dye = BuiltInRegistries.ITEM.byNameCodec().parse(JsonOps.INSTANCE, JsonParser.parseString("\"minecraft:rose_red\"")).getOrThrow();
         assertEquals(Items.RED_DYE, dye);
     }

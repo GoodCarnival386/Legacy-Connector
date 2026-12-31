@@ -246,7 +246,7 @@ public final class Colors1122 {
             if (c == null) return false;
         }
         try {
-            return c.getMethod(method, parameters).getDeclaringClass() != base;
+            return org.kylebeep.legacyconnector.util.Declared.publicOwner(c, method, parameters) != base;
         } catch (NoSuchMethodException e) {
             return false;
         }

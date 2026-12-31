@@ -895,7 +895,7 @@ public final class Forge1201Transformer {
             for (var c : raw.entrySet()) {
                 try {
                     byte[] data = c.getValue();
-                    var info = peerInfo(mcp != null ? mcp.renameClass(data) : data, mapper, watched, this::peerMixinStandIns);
+                    var info = peerInfo(mcp != null ? mcp.renameClass(data) : data, mapper, watched, olderSource() ? source : null, this::peerMixinStandIns);
                     if (!selfCalls.renamed().isEmpty()) info.selfCallRenamed.addAll(selfCalls.renamedIn(c.getKey()));
                     out.add(info);
                 } catch (RuntimeException ex) {
@@ -925,12 +925,48 @@ public final class Forge1201Transformer {
         return path.endsWith(".jar") && (path.startsWith("META-INF/jars/") || path.startsWith("META-INF/jarjar/"));
     }
 
+    /**
+     * The classes, each after its super types of the same jar. Several passes put a class onto another super class (a 1.14 renderer onto the layer's, since
+     * the game's is an interface now), and the rows for its subclasses ask for that one: a subclass that came before its base class in the jar got none
+     * of them, and its renderer drew nothing. Otherwise the jar's order stays.
+     */
+    static List<ClassNode> superTypesFirst(List<ClassNode> nodes) {
+        Map<String, ClassNode> byName = new HashMap<>();
+        for (ClassNode n : nodes) byName.put(n.name, n);
+        Set<ClassNode> out = new java.util.LinkedHashSet<>(); // a ClassNode is equal only to itself
+        Set<ClassNode> begun = new HashSet<>();
+        java.util.ArrayDeque<ClassNode> path = new java.util.ArrayDeque<>();
+        for (ClassNode n : nodes) {
+            path.push(n);
+            while (!path.isEmpty()) {
+                ClassNode c = path.peek();
+                boolean ready = true;
+                if (begun.add(c)) {
+                    for (String s : c.interfaces) ready &= !above(byName.get(s), begun, path);
+                    ready &= !above(byName.get(c.superName), begun, path);
+                }
+                if (!ready) continue;
+                path.pop();
+                out.add(c);
+            }
+        }
+        return new ArrayList<>(out);
+    }
+
+    /** Puts a super type that was not looked at yet on the path; a class above itself (a broken jar) is not looked at twice. */
+    private static boolean above(ClassNode s, Set<ClassNode> begun, java.util.ArrayDeque<ClassNode> path) {
+        if (s == null || begun.contains(s)) return false;
+        path.push(s);
+        return true;
+    }
+
     /** What {@link #scan} keeps of one class: its supertypes and the methods the migration tables name. */
-    private static org.kylebeep.legacyconnector.loader.shim.ClassInfo peerInfo(byte[] data, Mapper mapper, Set<String> watched,
+    private static org.kylebeep.legacyconnector.loader.shim.ClassInfo peerInfo(byte[] data, Mapper mapper, Set<String> watched, String olderSource,
             java.util.function.BiConsumer<ClassNode, org.kylebeep.legacyconnector.loader.shim.ClassInfo> mixins) {
         ClassNode node = new ClassNode();
         new ClassReader(data).accept(new ClassRemapper(node, mapper), ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        var info = new org.kylebeep.legacyconnector.loader.shim.ClassInfo(node.name, node.superName, List.copyOf(node.interfaces), node.access);
+        var read = new org.kylebeep.legacyconnector.loader.shim.ClassInfo(node.name, node.superName, List.copyOf(node.interfaces), node.access);
+        var info = olderSource == null ? read : StageInterfaces.moved(read, olderSource);
         // the supertypes in the jar's own names (as forge-members.tsv rows are keyed): another jar's lookup of an inherited Forge rename goes through them
         ClassReader header = new ClassReader(data);
         String[] ifaces = header.getInterfaces();
@@ -1053,7 +1089,7 @@ public final class Forge1201Transformer {
             Mapper mapper = new Mapper(classes.keySet());
             for (byte[] data : classes.values()) {
                 try {
-                    var info = peerInfo(data, mapper, watched, this::peerMixinStandIns);
+                    var info = peerInfo(data, mapper, watched, olderSource() ? source : null, this::peerMixinStandIns);
                     if (!PeerClasses.renamedOntoJdk(info.name)) out.putIfAbsent(info.name, info);
                 } catch (RuntimeException ex) {
                     // reported when the nested jar is translated
@@ -1412,7 +1448,7 @@ public final class Forge1201Transformer {
             nestedClasses.keySet().removeAll(classes.keySet()); // a class the jar has itself (a shaded copy) is the jar's
             peers = new LayeredPeers(nestedClasses, peers);
         }
-        Mc1201Hierarchy hierarchy = new Mc1201Hierarchy().peers(peers).shim(shim);
+        Mc1201Hierarchy hierarchy = new Mc1201Hierarchy().peers(peers).shim(shim).source(olderSource() ? source : null);
         java.util.Set<String> serializable = SerialUids.serializable(classes);
         int palladiumLegacyCheckboxClassesDropped = 0;
         int scalaPickles = 0;
@@ -1593,7 +1629,9 @@ public final class Forge1201Transformer {
         int alienEvoMolangMixinDropped = 0;
         // a compat pass that does not match the class it finds is skipped, loudly, instead of failing the jar
         org.kylebeep.legacyconnector.loader.transform.compat.CompatPassGuard1201 compatPasses = new org.kylebeep.legacyconnector.loader.transform.compat.CompatPassGuard1201(nodes, result.notes);
-        for (ClassNode node : nodes) {
+        // a mixin's references to the shadows of its mixin superclasses mean the game's members: they get the game members' rewrites below
+        Map<String, Integer> inheritedShadows = InheritedShadows1201.applyAll(nodes, hierarchy);
+        for (ClassNode node : superTypesFirst(nodes)) {
             if (PalladiumKubeJS1201.dropLegacyKubejsClass(node.name)) {
                 palladiumKubejsClassesDropped++;
                 if (PalladiumKubeJS1201.SCRIPT_FILE_INFO_MIXIN.equals(node.name)) {
@@ -1606,8 +1644,7 @@ public final class Forge1201Transformer {
             classStringsMapped += mapClassNameStrings(node, mapper::map);
             conditionsKeys += ConditionsKey1201.apply(node);
             int viaCalls = CallRewrites1201.apply(node, compoundSubs);
-            // a mixin's references to the shadows of its mixin superclasses mean the game's members: they get the game members' rewrites below
-            viaCalls += InheritedShadows1201.apply(node, hierarchy);
+            viaCalls += inheritedShadows.getOrDefault(node.name, 0);
             // fastutil 8.5 dropped the boxed Map defaults of its type-specific maps (computeIfAbsent(Float, Function)): the Map call they made
             viaCalls += FastutilBoxedDefaults1201.apply(node);
             viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubs);
@@ -1682,6 +1719,8 @@ public final class Forge1201Transformer {
                 }
                 // 1.13.2: instanceof IAnimal, a marker 1.14 dropped
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += Animal1132Pass.apply(node);
+                // 1.13.2: a mod's own loot entry
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += LootEntry1132Pass.apply(node);
                 // 1.13.2 to 1.15.2: a mod's own phantom, patrol, cat or siege spawner put into the overworld's generator
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152)) viaCalls += Spawners1152Pass.apply(node);
                 // 1.13.2: LeftClickBlock was posted when a click started, not while it is held
@@ -1749,6 +1788,8 @@ public final class Forge1201Transformer {
             viaCalls += ForcerTeleporter1201Pass.apply(node);
             // command lines the code runs are in the version's dialect, as its functions are
             viaCalls += CommandLines1201Pass.apply(node);
+            // 1.13.2: a recipe class that names no type is a crafting recipe
+            if (olderSource() && ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += CraftingRecipe1132Pass.apply(node, hierarchy);
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
             // level events: numbers and data are those of the mod's version in its code, 1.21.1's outside it
@@ -1780,7 +1821,8 @@ public final class Forge1201Transformer {
             viaCalls += GenericListenerType1201.apply(node);
             // Forge's EventAccessTransformer: non-private @SubscribeEvent methods (and their class) were public at load, so its bus registered them
             viaCalls += SubscriberAccess1201.apply(node);
-            int forgeBusDefaults = ForgeBusDefault1201.apply(node, hierarchy, shim);
+            int forgeBusDefaults = ForgeBusDefault1201.apply(node, hierarchy, shim,
+                    ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132) ? ForgeBusDefault1201.MAIN_BUS_1132 : java.util.Set.of());
             int containedHandlers = ContainHandlers1201.apply(node, hierarchy, shim);
             int vertexBridges = VertexConsumerBridge1201.apply(node);
             rewrites += RegistryBufBridge1201.apply(node, hierarchy);
@@ -2571,6 +2613,8 @@ public final class Forge1201Transformer {
                 if (!converted.equals(script)) coremodsConverted++;
                 coremodTexts.add(converted);
                 data = converted.getBytes(StandardCharsets.UTF_8);
+            } else if (isRefmap(name, data)) {
+                data = EMPTY_REFMAP;
             }
             outResources.put(name, data);
         }
@@ -2673,6 +2717,12 @@ public final class Forge1201Transformer {
             outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.JarPacks.convertEach(outResources, m -> org.kylebeep.legacyconnector.loader.resource.OldMaps1171.convertAll(m,
                     ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152), stats1171)));
             if (stats1171.total() > 0) result.notes.add("1.17.1 loot kept as it was: " + stats1171);
+        }
+        // a 1.13.2 jar: the entity properties its loot asks (1.14: an entity predicate)
+        if (org.kylebeep.legacyconnector.loader.LegacyVersion.V1_13_2.id().equals(source)) {
+            DataConverter1201.Stats stats1132 = new DataConverter1201.Stats();
+            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.JarPacks.convertEach(outResources, m -> org.kylebeep.legacyconnector.loader.resource.OldEntityProperties1132.convertAll(m, stats1132)));
+            if (stats1132.total() > 0) result.notes.add("1.13.2 loot conditions converted: " + stats1132);
         }
         // a 1.18.2 jar (forward stage B): its world generation data to 1.19.2's formats first (Data1182: configured structure features are structures)
         if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) {
@@ -4021,6 +4071,22 @@ public final class Forge1201Transformer {
         if (data.length > 200_000) return false;
         String s = new String(data, StandardCharsets.UTF_8);
         return s.contains("\"package\"") && (s.contains("\"refmap\"") || s.contains("\"mixins\"") || s.contains("\"client\"") || s.contains("\"server\""));
+    }
+
+    private static final byte[] EMPTY_REFMAP = "{\"mappings\":{},\"data\":{}}".getBytes(StandardCharsets.UTF_8);
+
+    /**
+     * A mixin refmap. A config's own entry for it is taken out, but a mod's mixin plugin may name the file too ({@code IMixinConfigPlugin.getRefMapperConfig}):
+     * Mixin then gave the translated annotations their 1.20.1 names back ({@code "sound"} became {@code f_119570_}) and refused the class. The file stays, empty.
+     */
+    static boolean isRefmap(String name, byte[] data) {
+        if (!name.endsWith(".json") || !name.toLowerCase(java.util.Locale.ROOT).contains("refmap")) return false;
+        try {
+            JsonObject root = JsonParser.parseString(new String(data, StandardCharsets.UTF_8)).getAsJsonObject();
+            return root.has("mappings") && root.get("mappings").isJsonObject();
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /** Mixin refmaps translate Mojang names to SRG for production; 1.21.1 runs with Mojang names, which the annotations already use. */

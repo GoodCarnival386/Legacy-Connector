@@ -58,8 +58,19 @@ public class ItemInfo {
         }
     };
 
+    /** Further names of a stack for the search ({@code API.setAliases}). */
+    public static final legacyconnector.v1_7_10.codechicken.nei.ItemStackMap<List<String>> itemAliases = new legacyconnector.v1_7_10.codechicken.nei.ItemStackMap<>();
+
+    /** Slot classes the fast transfer leaves alone ({@code API.addFastTransferExemptSlot}). */
+    public static final java.util.HashSet<Class<? extends legacyconnector.v1_7_10.net.minecraft.inventory.Slot>> fastTransferExemptions = new java.util.HashSet<>();
+
     /** Further stacks of an item in the item list ({@code API.addItemVariant}). */
     public static final ArrayListMultimap<Item, ItemStack> itemVariants = ArrayListMultimap.create();
+
+    /** Whether the stack is left out of the item list ({@code API.hideItem}). */
+    public static boolean isHidden(ItemStack stack) {
+        return hiddenItems.contains(stack);
+    }
 
     /** The stacks that identify the target, from the highlight handlers: those of every block (the null key) first, then those of its block. */
     public static ArrayList<ItemStack> getIdentifierItems(World world, EntityPlayer player, MovingObjectPosition hit) {
@@ -85,5 +96,10 @@ public class ItemInfo {
             for (IHighlightHandler h : highlightHandlers) lines = h.handleTextData(itemStack, world, player, hit, lines, layout);
         }
         return lines;
+    }
+
+    /** What a search looks through: the whole tooltip in small letters. */
+    public static String getSearchName(ItemStack stack) {
+        return legacyconnector.v1_7_10.codechicken.nei.guihook.GuiContainerManager.concatenatedDisplayName(stack, true).toLowerCase();
     }
 }

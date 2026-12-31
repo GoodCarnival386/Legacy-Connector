@@ -70,6 +70,44 @@ class NameMappingsTest {
         assertEquals(java.util.Set.of(rl("green")), NameMappings.ambiguousRenames(Kind.BLOCK_ITEM));
     }
 
+    /** Every tool part of a material calls itself after the material alone: the first one of a new folder gets that name and keeps it. */
+    @Test
+    void aLearnedNameStaysWithItsSubtypeWhateverComesFirst() {
+        LearnedNames.useForTests(java.util.Map.of("testmod\tscythe_31", "invar", "testmod\tsword_31", "sword_invar"));
+        // another start, another order, and a part of a mod added meanwhile
+        assertEquals(rl("sword_invar"), NameMappings.subtype(Kind.BLOCK_ITEM, rl("sword"), 31, null, () -> "Invar", id -> false));
+        assertEquals(rl("rod_invar"), NameMappings.subtype(Kind.BLOCK_ITEM, rl("rod"), 31, null, () -> "Invar", id -> false));
+        assertEquals(rl("invar"), NameMappings.subtype(Kind.BLOCK_ITEM, rl("scythe"), 31, null, () -> "Invar", id -> false));
+        assertTrue(NameMappings.renamedSubtypes(Kind.BLOCK_ITEM).isEmpty());
+    }
+
+    /** Files of builds that gave a learned name to a second subtype: the ids of the last start stay. */
+    @Test
+    void aNameTwoSubtypesLearnedStaysWithTheOneThatHadItLast() {
+        var learned = new java.util.TreeMap<>(java.util.Map.of("testmod\trod_31", "rod_invar", "testmod\tscythe_31", "invar", "testmod\tsword_31", "invar",
+                "testmod\taway_31", "invar", "other\tscythe_31", "invar"));
+        List<String> last = List.of("# header", "", "[" + Kind.BIOME.file + "] 1", "testmod  scythe_31  testmod:invar  name", "",
+                "[" + Kind.BLOCK_ITEM.file + "] 3 renamed", "mod      legacy     id                    source",
+                "testmod  rod_31     testmod:rod_invar     cached", "testmod  scythe_31  testmod:scythe_invar  name", "testmod  sword_31   testmod:invar         cached");
+        assertEquals(2, LearnedNames.settle(learned, last));
+        assertEquals(java.util.Map.of("testmod\trod_31", "rod_invar", "testmod\tscythe_31", "scythe_invar", "testmod\tsword_31", "invar", "other\tscythe_31", "invar"), learned);
+    }
+
+    /** Without the last start's ids the first one registered gets the name, and that is written down. */
+    @Test
+    void aNameTwoSubtypesLearnedIsSettledByTheFirstStart() {
+        LearnedNames.useForTests(java.util.Map.of("testmod\tscythe_31", "invar", "testmod\tsword_31", "invar"));
+        assertEquals(rl("sword_invar"), secondOf("scythe", "sword"));
+        NameMappings.configureForTest(Kind.BLOCK_ITEM, null);
+        assertEquals(rl("invar"), secondOf("sword", "scythe"));
+        assertEquals("sword_invar", LearnedNames.get("testmod", "sword_31"));
+    }
+
+    private static ResourceLocation secondOf(String first, String second) {
+        NameMappings.subtype(Kind.BLOCK_ITEM, rl(first), 31, null, () -> "Invar", id -> false);
+        return NameMappings.subtype(Kind.BLOCK_ITEM, rl(second), 31, null, () -> "Invar", id -> false);
+    }
+
     // ------------------------------------------------------------------ parsing (all kinds share it)
 
     @Test

@@ -63,6 +63,34 @@ public abstract class Render<T extends Entity> {
         renderLivingLabel(entityIn, name, x, y, z, 64);
     }
 
+    /** A picture turned to the viewer, a block wide, its lower edge a quarter block below the matrix's origin: how 1.12 drew fireballs. */
+    final void mcc$face(T entity, double minU, double maxU, double minV, double maxV) {
+        mcc$face(entity, minU, maxU, minV, maxV, 255, 255, 255, 255);
+    }
+
+    /** {@link #mcc$face} in a colour; the outline's colour while outlines are drawn. */
+    final void mcc$face(T entity, double minU, double maxU, double minV, double maxV, int red, int green, int blue, int alpha) {
+        boolean mirrored = renderManager.options != null && GameSettings.mcc$get$thirdPersonView(renderManager.options) == 2;
+        GlStateManager.rotate(180.0F - renderManager.playerViewY, 0.0F, 1.0F, 0.0F);
+        GlStateManager.rotate((float) (mirrored ? -1 : 1) * -renderManager.playerViewX, 1.0F, 0.0F, 0.0F);
+        if (renderOutlines) {
+            GlStateManager.enableColorMaterial();
+            GlStateManager.enableOutlineMode(getTeamColor(entity));
+        }
+        Tessellator tessellator = Tessellator.getInstance();
+        BufferBuilder buffer = tessellator.getBuffer();
+        buffer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
+        buffer.pos(-0.5D, -0.25D, 0.0D).tex(minU, maxV).color(red, green, blue, alpha).normal(0.0F, 1.0F, 0.0F).endVertex();
+        buffer.pos(0.5D, -0.25D, 0.0D).tex(maxU, maxV).color(red, green, blue, alpha).normal(0.0F, 1.0F, 0.0F).endVertex();
+        buffer.pos(0.5D, 0.75D, 0.0D).tex(maxU, minV).color(red, green, blue, alpha).normal(0.0F, 1.0F, 0.0F).endVertex();
+        buffer.pos(-0.5D, 0.75D, 0.0D).tex(minU, minV).color(red, green, blue, alpha).normal(0.0F, 1.0F, 0.0F).endVertex();
+        tessellator.draw();
+        if (renderOutlines) {
+            GlStateManager.disableOutlineMode();
+            GlStateManager.disableColorMaterial();
+        }
+    }
+
     protected abstract ResourceLocation getEntityTexture(T entity);
 
     protected boolean bindEntityTexture(T entity) {
@@ -114,8 +142,39 @@ public abstract class Render<T extends Entity> {
         GlStateManager.enableTexture2D();
     }
 
-    /** Shadow and fire are drawn by the modern entity renderer around the legacy one (the shadow takes {@link #shadowSize}). */
+    /** The base method was reached: the game draws the shadow and the flames (render thread only). */
+    private static boolean mcc$baseDraws;
+    private static final ClassValue<Boolean> MCC_OWN_SHADOW_AND_FIRE = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return org.kylebeep.legacyconnector.util.Declared.publicOwner(type, "doRenderShadowAndFire", Entity.class, double.class, double.class, double.class, float.class, float.class) != Render.class;
+            } catch (ReflectiveOperationException | LinkageError e) {
+                return false;
+            }
+        }
+    };
+
+    /** Whether the renderer has a {@link #doRenderShadowAndFire} of its own. */
+    public static boolean mcc$ownShadowAndFire(Render<?> renderer) {
+        return MCC_OWN_SHADOW_AND_FIRE.get(renderer.getClass());
+    }
+
+    /** Runs it; whether the game is to draw both. */
+    public static boolean mcc$shadowAndFire(Render<?> renderer, Entity entity, double x, double y, double z, float yaw, float partialTicks) {
+        boolean outer = mcc$baseDraws;
+        mcc$baseDraws = false;
+        try {
+            renderer.doRenderShadowAndFire(entity, x, y, z, yaw, partialTicks);
+            return mcc$baseDraws;
+        } finally {
+            mcc$baseDraws = outer;
+        }
+    }
+
+    /** The modern entity renderer draws both around the legacy one, when this is reached (the shadow takes {@link #shadowSize}). */
     public void doRenderShadowAndFire(Entity entityIn, double x, double y, double z, float yaw, float partialTicks) {
+        mcc$baseDraws = true;
     }
 
     public FontRenderer getFontRendererFromRenderManager() {
@@ -151,5 +210,13 @@ public abstract class Render<T extends Entity> {
     /** The shadow radius the modern renderer gives the entity. */
     public float mcc$shadowSize() {
         return shadowSize;
+    }
+
+    /** {@link #mcc$shadowSize()} for this entity: 1.12.2 scaled a mob's shadow with its size and halved a young one's. */
+    public float mcc$shadowSize(Entity entity) {
+        float size = mcc$shadowSize();
+        if (!(entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving living)) return size;
+        size *= living.getRenderSizeModifier();
+        return living.isChild() ? size * 0.5F : size;
     }
 }

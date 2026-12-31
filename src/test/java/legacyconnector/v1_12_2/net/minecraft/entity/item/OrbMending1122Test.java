@@ -39,4 +39,15 @@ class OrbMending1122Test {
         }
         assertEquals(java.util.Set.of(7, 8), left);
     }
+
+    /** The picture goes by the value, of a mod's own orb too. */
+    @Test
+    void aModsOwnOrbHasThePictureOfItsValue() throws Exception {
+        var orb = org.kylebeep.legacyconnector.Allocated.of(EntityXPOrb.class);
+        int[][] pictures = {{2, 0}, {3, 1}, {6, 1}, {7, 2}, {17, 3}, {37, 4}, {73, 5}, {149, 6}, {307, 7}, {617, 8}, {1237, 9}, {2476, 9}, {2477, 10}};
+        for (int[] p : pictures) {
+            EntityXPOrb.mcc$set$xpValue(orb, p[0]);
+            assertEquals(p[1], orb.getTextureByXP(), "worth " + p[0]);
+        }
+    }
 }

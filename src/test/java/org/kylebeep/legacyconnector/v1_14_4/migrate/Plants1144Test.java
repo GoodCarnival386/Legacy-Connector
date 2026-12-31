@@ -61,6 +61,20 @@ class Plants1144Test {
         assertSame(Feature.TREE, made("SAVANNA_TREE", NoneFeatureConfiguration.INSTANCE).feature());
     }
 
+    /** 1.13.2 typed the constants as trees; a biome's birches were missing without a word because the read found nothing of that type. */
+    @Test
+    void aTreeConstantIsATree() throws Exception {
+        int trees = 0;
+        for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of("loader/src/main/resources/legacyconnector/forward/1.13.2/mc-fields.tsv"))) {
+            String[] f = line.split("\t");
+            if (f.length < 6 || !f[5].endsWith("Plants1144.tree")) continue;
+            assertSame(Plants1144.tree(f[1]), Plants1144.feature(f[1]));
+            assertTrue(Features1171.configured(Plants1144.tree(f[1]), NoneFeatureConfiguration.INSTANCE).feature() instanceof net.minecraft.world.level.levelgen.feature.TreeFeature, f[1]);
+            trees++;
+        }
+        assertEquals(14, trees);
+    }
+
     @Test
     void aPlantOfAStateIsAPatchOfIt() {
         BlockState fern = Blocks.LARGE_FERN.defaultBlockState();

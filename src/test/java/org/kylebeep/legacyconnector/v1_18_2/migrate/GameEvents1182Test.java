@@ -14,4 +14,12 @@ class GameEvents1182Test {
         assertNull(GameEvents1182.noListener(null, null, null));
         assertNull(GameEvents1182.getListener(null, null, null), "no server level, as on a client");
     }
+
+    @Test
+    void aPositionSourceAnswersThePointToTheGameAndTheBlockToTheMod() {
+        assertEquals(java.util.Optional.of(new Vec3(12.5, 100.5, -0.5)), GameEvents1182.points(java.util.Optional.of(new BlockPos(12, 100, -1))));
+        assertEquals(java.util.Optional.empty(), GameEvents1182.points(java.util.Optional.empty()));
+        assertEquals(java.util.Optional.of(new BlockPos(12, 100, -1)),
+                GameEvents1182.getPosition(new net.minecraft.world.level.gameevent.BlockPositionSource(new BlockPos(12, 100, -1)), null));
+    }
 }

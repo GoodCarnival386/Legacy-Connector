@@ -144,10 +144,23 @@ public final class Round10ClientCompat {
     }
 
     /**
-     * {@code ParticleRenderType.end(Tesselator)} called by a mod: draws what {@link #particleBegin} (or the type's begin) started. A mod type's own
-     * {@code end} body is not run (1.21.1 has no such hook; the particle engine draws the mesh itself, APPROXIMATION: a mod's extra state reset in end is skipped).
+     * {@code ParticleRenderType.end(Tesselator)} called by a mod on its own drawing loop: a mod type's own {@code end} runs whole (its
+     * {@code tesselator.end()} draws what {@link #particleBegin} or the type's begin started, what it does before and after stays in order); what is
+     * still not drawn then, and everything of a type without one (the game's), is drawn here.
      */
     public static void particleEnd(ParticleRenderType type, Tesselator tesselator) {
+        java.lang.reflect.Method end = endMethod(type.getClass());
+        if (end != null) {
+            try {
+                end.invoke(type, tesselator);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                if (e.getCause() instanceof RuntimeException r) throw r;
+                if (e.getCause() instanceof Error r) throw r;
+                throw new IllegalStateException(e.getCause());
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(e);
+            }
+        }
         if (CompatBufferBuilder.startedOf(tesselator) != null) CompatBufferBuilder.end(tesselator);
     }
 

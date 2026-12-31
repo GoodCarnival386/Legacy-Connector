@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
+import org.kylebeep.legacyconnector.client.LatePasses;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.concurrent.ConcurrentHashMap;
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.Render;
@@ -21,9 +22,10 @@ import org.slf4j.LoggerFactory;
 /**
  * Renderer of legacy mod entities: runs the legacy {@code Render} registered for the entity's class. Legacy
  * renderers get camera-relative coordinates and translate by them themselves, so the pose (already at the entity)
- * is pre-translated by the inverse. Name tags and shadows are drawn by the modern renderer.
+ * is pre-translated by the inverse. Name tags, shadows and flames are drawn by the modern renderer,
+ * unless the legacy one draws them or leaves them out.
  */
-public class LegacyEntityRenderer extends EntityRenderer<Entity> {
+public class LegacyEntityRenderer extends EntityRenderer<Entity> implements org.kylebeep.legacyconnector.client.OwnShadowAndFire {
     private static final ResourceLocation NONE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
     private static final java.util.Map<Class<?>, Integer> FAILURES = new ConcurrentHashMap<>();
     private static final int MAX_FAILURES = 20;
@@ -92,6 +94,7 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> {
     @Override
     public void render(Entity entity, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
         boolean ownTag = false;
+        boolean[] later = {false};
         var legacy = entity instanceof LegacyHost h ? h.mcc$legacy() : null;
         Render renderer = legacy == null ? null : RenderManager.instance.getEntityRenderObject(legacy);
         if (renderer instanceof legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderModernEntity) renderer = null;
@@ -130,7 +133,8 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> {
                 if (!org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesRender.ENTITY_RENDER.listed()
                         || !org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesRender.legacyEntity(renderer, legacy, x, y, z, legacyYaw, partialTicks)) {
                     Render drawing = renderer;
-                    ownTag = Render.mcc$drawsOwnTag(legacy, () -> inPasses(legacy, () -> drawing.doRender(legacy, x, y, z, legacyYaw, partialTicks)));
+                    ownTag = Render.mcc$drawsOwnTag(legacy, () -> later[0] = inPasses(legacy, LatePasses.defers(buffers),
+                            () -> drawing.doRender(legacy, x, y, z, legacyYaw, partialTicks)));
                 }
                 if (org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampling(renderer.getClass())) org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampled("entity", renderer.getClass(), RenderContext.quadCount() - quadsBefore, RenderContext.texture());
                 int logged = LOGGED.merge(renderer.getClass(), 1, Integer::sum);
@@ -156,11 +160,42 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> {
         } else if (renderer != null && NO_RENDERER.add(renderer.getClass())) {
             LoggerFactory.getLogger("LegacyConnector/Render").warn("Legacy entity renderer {} is disabled after repeated failures", renderer.getClass().getName());
         }
+        if (later[0]) LatePasses.add(entity, pose, (p, b) -> render(entity, yaw, partialTicks, p, b, light));
+        if (LatePasses.running()) return; // the name tag and the lead were drawn with the first pass
         tagTaken = ownTag;
         try {
             super.render(entity, yaw, partialTicks, pose, buffers, light);
         } finally {
             tagTaken = false;
+        }
+    }
+
+    @Override
+    public boolean mcc$shadowAndFire(Entity entity, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
+        var legacy = entity instanceof LegacyHost h ? h.mcc$legacy() : null;
+        Render renderer = legacy == null ? null : RenderManager.instance.getEntityRenderObject(legacy);
+        if (renderer == null || renderer instanceof legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderModernEntity
+                || !Render.mcc$ownShadowAndFire(renderer) || FAILURES.getOrDefault(renderer.getClass(), 0) >= MAX_FAILURES) return true;
+        Vec3 origin = RenderEvents1710.legacyOrigin(partialTicks);
+        updateRenderManager(origin, entity);
+        double x = Mth.lerp(partialTicks, entity.xOld, entity.getX()) - origin.x;
+        double yFeet = Mth.lerp(partialTicks, entity.yOld, entity.getY()) - origin.y;
+        double z = Mth.lerp(partialTicks, entity.zOld, entity.getZ()) - origin.z;
+        Integer own = org.kylebeep.legacyconnector.v1_7_10.entity.HostForwards1710.brightness(legacy, partialTicks);
+        RenderContext.beginWorld(pose, buffers, own == null ? light : own, OverlayTexture.NO_OVERLAY);
+        RenderContext.startCulled();
+        pose.pushPose();
+        try {
+            pose.translate(-x, -yFeet, -z); // the feet: see render
+            return Render.mcc$shadowAndFire(renderer, legacy, x, yFeet + legacy.mcc$yShift(), z, Mth.lerp(partialTicks, entity.yRotO, entity.getYRot()), partialTicks);
+        } catch (RuntimeException | LinkageError e) {
+            if (TOTAL.merge(renderer.getClass(), 1, Integer::sum) == 1) {
+                LoggerFactory.getLogger("LegacyConnector/Render").error("Legacy entity renderer {} failed at the shadow and flames (logged once)", renderer.getClass().getName(), e);
+            }
+            return true;
+        } finally {
+            pose.popPose();
+            RenderContext.end();
         }
     }
 
@@ -203,7 +238,13 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> {
      * default the first only. An aura or a lightning bolt asks for the second, a train for both and draws other parts in each, a seat for none.
      */
     static void inPasses(legacyconnector.v1_7_10.net.minecraft.entity.Entity legacy, Runnable draw) {
-        for (int pass = 0; pass < 2; pass++) {
+        inPasses(legacy, false, draw);
+    }
+
+    /** {@code defer}: pass 1 is not drawn now; true when it is wanted, for {@link LatePasses}. */
+    static boolean inPasses(legacyconnector.v1_7_10.net.minecraft.entity.Entity legacy, boolean defer, Runnable draw) {
+        boolean later = false;
+        for (int pass = LatePasses.running() ? 1 : 0; pass < 2; pass++) {
             boolean wanted;
             try {
                 wanted = legacy.shouldRenderInPass(pass);
@@ -211,8 +252,14 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> {
                 wanted = pass == 0;
             }
             if (!wanted) continue;
+            if (pass == 1 && defer) {
+                later = true;
+                continue;
+            }
             legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$renderPass(pass);
+            if (LatePasses.running()) LatePasses.state(LatePasses.fastGraphics());
             draw.run();
         }
+        return later;
     }
 }
