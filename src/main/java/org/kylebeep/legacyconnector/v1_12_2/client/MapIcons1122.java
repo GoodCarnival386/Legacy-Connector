@@ -10,12 +10,12 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import org.kylebeep.legacyconnector.core.client.ComposedSheets;
 
 /**
- * {@code textures/map/map_icons.png} as 1.8 to 1.12.2 had it: four rows of four icons, marker {@code i} in column {@code i % 4} of row
+ * {@code textures/map/map_icons.png} as 1.7.10 to 1.12.2 had it: four rows of four icons, marker {@code i} in column {@code i % 4} of row
  * {@code i / 4}. 1.20.5 split the sheet into one file per icon; it is composed once from those, for mods that draw a map's markers themselves.
  * (The 1.20.1 layer's sheet of the same name has sixteen in a row, so the two cannot share a file.)
  */
 public final class MapIcons1122 {
-    /** By marker number; 1.8 had the first seven. */
+    /** By marker number; 1.7.10 and 1.8 had the first seven. */
     static final List<String> ICONS = List.of("player", "frame", "red_marker", "blue_marker", "target_x", "target_point", "player_off_map",
             "player_off_limits", "woodland_mansion", "ocean_monument");
     private static final ResourceLocation SHEET = ResourceLocation.withDefaultNamespace("textures/map/legacy/map_icons_4x4.png");
@@ -27,6 +27,16 @@ public final class MapIcons1122 {
     public static ResourceLocation sheet() {
         ComposedSheets.ensure(SHEET, () -> compose(Minecraft.getInstance().getResourceManager()));
         return SHEET;
+    }
+
+    /** The sheet as a PNG file, for old code that reads the file (minimap mods); null when it cannot be composed. */
+    public static byte[] png(ResourceManager resources) {
+        try (NativeImage sheet = compose(resources)) {
+            return sheet.asByteArray();
+        } catch (IOException | RuntimeException e) {
+            LoggerFactory.getLogger("LegacyConnector/Textures").warn("Could not compose the legacy map icons: {}", e.toString());
+            return null;
+        }
     }
 
     private static NativeImage compose(ResourceManager resources) throws IOException {

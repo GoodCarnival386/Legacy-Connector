@@ -175,6 +175,8 @@ public final class TextureLocations {
         if (horse != null) return ResourceLocation.withDefaultNamespace(horse);
         // 1.7.10's single painting sheet (mods' painting item renderers draw from it), composed from the per-painting files
         if (ns.equals("minecraft") && p.equals("textures/painting/paintings_kristoffer_zetterstrand.png")) return LegacyEntityTextures.paintings();
+        // the map markers, four in a row (1.20.1 has another sheet of that name): a mod's own map item draws its markers from it
+        if (ns.equals("minecraft") && p.equals("textures/map/map_icons.png")) return org.kylebeep.legacyconnector.v1_12_2.client.MapIcons1122.sheet();
         if (ns.equals("minecraft") && p.equals("textures/gui/icons.png")) LegacyIcons.ensure();
         if (ns.equals("minecraft")) LegacyScreenSheets.ensure(p);
         if (ns.equals("minecraft") && p.equals("textures/gui/widgets.png")) LegacyWidgets.ensure();
