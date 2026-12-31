@@ -1,17 +1,24 @@
 package org.kylebeep.legacyconnector.compat.mekanism;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import mekanism.api.chemical.Chemical;
 import mekanism.api.chemical.ChemicalStack;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The four chemical classes of Mekanism 10.4 (1.20.1), which 10.7 (1.21.1) merged into one class without a field that tells them apart. What is left of
  * them is how the merged builder makes them: a slurry has its ore tag or a texture below {@code slurry/}, an infuse type one below
- * {@code infuse_type/}, a pigment one below {@code pigment/}; any other chemical was a gas. (A mod's infuse type or pigment with a texture of its own
- * elsewhere counts as a gas.)
+ * {@code infuse_type/}, a pigment one below {@code pigment/}; any other chemical was a gas. What a 1.20.1 mod makes is known by its builder, which was one of
+ * four: a chemical keeps the very texture name its builder had ({@link #texture}).
  */
 public enum ChemicalKind {
     // the order of Mekanism 10.4's ChemicalType: its number travels in packets
     GAS("gasName"), INFUSION("infuseTypeName"), PIGMENT("pigmentName"), SLURRY("slurryName");
+
+    /** The texture names given to builders of a known kind, by identity: mods make a few, once. */
+    private static final Map<ResourceLocation, ChemicalKind> MADE = Collections.synchronizedMap(new IdentityHashMap<>());
 
     /** The NBT key a chemical of this kind was saved under. */
     final String nbtKey;
@@ -20,9 +27,18 @@ public enum ChemicalKind {
         this.nbtKey = nbtKey;
     }
 
+    /** The same texture as a name of its own, by which a chemical made with it is of this kind wherever the picture lies. */
+    ResourceLocation texture(ResourceLocation texture) {
+        ResourceLocation own = ResourceLocation.fromNamespaceAndPath(texture.getNamespace(), texture.getPath());
+        MADE.put(own, this);
+        return own;
+    }
+
     /** The kind of a chemical; the empty one, which each of the four registries had, counts as a gas ({@link #matches} takes it for every kind). */
     public static ChemicalKind of(Chemical chemical) {
-        return of(chemical.getIcon() == null ? "" : chemical.getIcon().getPath(), chemical.getOreTag() != null);
+        ResourceLocation texture = chemical.getIcon();
+        ChemicalKind made = texture == null ? null : MADE.get(texture);
+        return made != null ? made : of(texture == null ? "" : texture.getPath(), chemical.getOreTag() != null);
     }
 
     static ChemicalKind of(String texture, boolean oreTag) {

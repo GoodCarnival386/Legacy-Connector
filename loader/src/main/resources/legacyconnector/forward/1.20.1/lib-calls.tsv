@@ -934,6 +934,11 @@ com/mrcrayfish/framework/api/FrameworkAPI	registerLoginData	(Lnet/minecraft/reso
 # Mekanism 10.4 to 10.7: SlurryBuilder.dirty()/clean() are ChemicalBuilder.dirtySlurry()/cleanSlurry() (the owner is already renamed by lib-classes.tsv)
 mekanism/api/chemical/ChemicalBuilder	dirty	()Lmekanism/api/chemical/ChemicalBuilder;	=	dirtySlurry
 mekanism/api/chemical/ChemicalBuilder	clean	()Lmekanism/api/chemical/ChemicalBuilder;	=	cleanSlurry
+# the builders with a texture of the mod's own: named by lib-members.tsv after the old class
+mekanism/api/chemical/ChemicalBuilder	gas	(Lnet/minecraft/resources/ResourceLocation;)Lmekanism/api/chemical/ChemicalBuilder;	org/kylebeep/legacyconnector/compat/mekanism/ChemicalCompat	gas	-
+mekanism/api/chemical/ChemicalBuilder	infuseType	(Lnet/minecraft/resources/ResourceLocation;)Lmekanism/api/chemical/ChemicalBuilder;	org/kylebeep/legacyconnector/compat/mekanism/ChemicalCompat	infuseType	-
+mekanism/api/chemical/ChemicalBuilder	pigment	(Lnet/minecraft/resources/ResourceLocation;)Lmekanism/api/chemical/ChemicalBuilder;	org/kylebeep/legacyconnector/compat/mekanism/ChemicalCompat	pigment	-
+mekanism/api/chemical/ChemicalBuilder	slurry	(Lnet/minecraft/resources/ResourceLocation;)Lmekanism/api/chemical/ChemicalBuilder;	org/kylebeep/legacyconnector/compat/mekanism/ChemicalCompat	slurry	-
 # JEI 15 as compiled by some mods: the acceptor type as the erased answer
 mezz/jei/api/gui/builder/IRecipeSlotBuilder	addFluidStack	(Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Lmezz/jei/api/gui/builder/IIngredientAcceptor;	JeiCompat	acceptFluidStack	(Lmezz/jei/api/gui/builder/IIngredientAcceptor;Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Lmezz/jei/api/gui/builder/IIngredientAcceptor;
 mezz/jei/api/gui/builder/IIngredientAcceptor	addFluidStack	(Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Lmezz/jei/api/gui/builder/IIngredientAcceptor;	JeiCompat	acceptFluidStack	(Lmezz/jei/api/gui/builder/IIngredientAcceptor;Lnet/minecraft/world/level/material/Fluid;JLnet/minecraft/nbt/CompoundTag;)Lmezz/jei/api/gui/builder/IIngredientAcceptor;

@@ -5,6 +5,7 @@ import legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrappe
 import legacyconnector.v1_20_1.net.minecraftforge.registries.IForgeRegistry;
 import mekanism.api.MekanismAPI;
 import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalBuilder;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.IChemicalHandler;
 import mekanism.api.providers.IChemicalProvider;
@@ -26,6 +27,24 @@ public final class ChemicalCompat {
                     ForgeRegistry.View.filter(c -> c instanceof Chemical chemical && kind.matches(chemical)));
         }
         return r;
+    }
+
+    // ---- GasBuilder, InfuseTypeBuilder, PigmentBuilder and SlurryBuilder.builder(texture): the kind stays known (lib-members.tsv tells the four apart)
+
+    public static ChemicalBuilder gas(ResourceLocation texture) {
+        return ChemicalBuilder.builder(ChemicalKind.GAS.texture(texture));
+    }
+
+    public static ChemicalBuilder infuseType(ResourceLocation texture) {
+        return ChemicalBuilder.builder(ChemicalKind.INFUSION.texture(texture));
+    }
+
+    public static ChemicalBuilder pigment(ResourceLocation texture) {
+        return ChemicalBuilder.builder(ChemicalKind.PIGMENT.texture(texture));
+    }
+
+    public static ChemicalBuilder slurry(ResourceLocation texture) {
+        return ChemicalBuilder.builder(ChemicalKind.SLURRY.texture(texture));
     }
 
     /** {@code new GasStack(IGasProvider, amount)}: 10.7 takes the chemical. Its registry objects were providers themselves in 10.4 and are not in 10.7. */
