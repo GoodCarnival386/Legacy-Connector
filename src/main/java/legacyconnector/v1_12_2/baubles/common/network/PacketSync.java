@@ -65,7 +65,7 @@ public class PacketSync implements IMessage {
 
         static EntityPlayer self() {
             var player = net.minecraft.client.Minecraft.getInstance().player;
-            return player != null && EntityBridge1122.wrap(player) instanceof EntityPlayer p ? p : null;
+            return player == null ? null : player(player.getId()); // by its number: passing the client's own class on would load it on a server
         }
 
         static EntityPlayer player(int id) {

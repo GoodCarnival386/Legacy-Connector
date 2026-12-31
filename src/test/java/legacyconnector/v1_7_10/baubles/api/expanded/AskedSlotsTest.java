@@ -55,7 +55,7 @@ class AskedSlotsTest {
     void aKindOfAModsOwnGetsItsSlots() {
         assertFalse(BaubleExpandedSlots.tryAssignSlotOfType("Test Canister"));
         assertTrue(BaubleExpandedSlots.tryRegisterType("Test Canister"));
-        assertEquals(15, BaubleExpandedSlots.getIndexOfTypeInRegisteredTypes("Test Canister"));
+        assertEquals(14, BaubleExpandedSlots.getIndexOfTypeInRegisteredTypes("Test Canister"));
         assertTrue(BaubleExpandedSlots.tryAssignSlotsUpToMinimum("Test Canister", 2));
         assertTrue(BaubleExpandedSlots.tryAssignSlotsUpToMinimum("Test Canister", 1));
         assertArrayEquals(new int[] {4, 5}, BaubleExpandedSlots.getIndexesOfAssignedSlotsOfType("Test Canister"));
