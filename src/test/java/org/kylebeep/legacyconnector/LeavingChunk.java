@@ -54,6 +54,10 @@ public final class LeavingChunk extends ServerChunkCache {
         source.holder.source = source;
         Allocated.set(level, BlocksLevel.class, "chunks", source);
         Allocated.set(level, ServerLevel.class, "chunkSource", source);
+        // what a block entity made in a chunk is told to, and the level that will run its first step
+        Allocated.set(level, ServerLevel.class, "capListenerHolder", new net.neoforged.neoforge.capabilities.CapabilityListenerHolder());
+        Allocated.set(level, net.minecraft.world.level.Level.class, "freshBlockEntities", new java.util.ArrayList<>());
+        Allocated.set(level, net.minecraft.world.level.Level.class, "pendingFreshBlockEntities", new java.util.ArrayList<>());
         source.isNeeded();
         return source;
     }
