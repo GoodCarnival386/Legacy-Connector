@@ -145,4 +145,34 @@ class StandInPlayers1122Test {
             making(before);
         }
     }
+
+    private static final class Actor extends legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer {
+        Actor(WorldServer world, GameProfile profile) {
+            super(world, profile);
+        }
+
+        @Override
+        public boolean isSpectator() {
+            return false;
+        }
+
+        @Override
+        public boolean isCreative() {
+            return false;
+        }
+    }
+
+    @Test
+    void aModsOwnPlayerClassIsNotTheSharedOne() throws Exception {
+        Object before = making(own());
+        try {
+            var made = new Actor(world(), profile);
+            assertSame(made, org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(made.mcc$entity));
+            var shared = FakePlayerFactory.get(world(), profile);
+            org.junit.jupiter.api.Assertions.assertNotSame(made.mcc$entity, shared.mcc$entity);
+            assertSame(shared, FakePlayerFactory.get(world(), profile));
+        } finally {
+            making(before);
+        }
+    }
 }

@@ -310,6 +310,19 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         if (!served.isEmpty()) LOG.info("Legacy Connector: {} translated mod(s) read their unchanged files from the installed jars (class-only cache)", served.size());
     }
 
+    /**
+     * Where each hosted mod's own jar lies in this launch. A translation is kept while the jar stays the same, so the path written into it is the one of the
+     * launch that made it: another one after the instance folder was renamed or the jar moved.
+     */
+    static String installedFiles(Iterable<LegacyJar> jars) {
+        StringBuilder out = new StringBuilder();
+        for (LegacyJar jar : jars) {
+            Path installed = (jar.sourceDir != null ? jar.sourceDir : jar.existing()).toAbsolutePath().normalize();
+            for (LegacyModDecl mod : jar.mods) out.append(mod.fmlId()).append('\t').append(installed).append('\n');
+        }
+        return out.toString();
+    }
+
     /** Whether {@code original} can serve a class-only translation's files: a regular .jar or .zip file outside the layer's own folder. */
     static boolean overlayable(Path original, Path layerDir) {
         if (original == null || !Files.isRegularFile(original)) return false;
@@ -1210,6 +1223,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Map<LegacyJar, java.util.concurrent.CompletableFuture<org.kylebeep.legacyconnector.loader.audit.AuditSidecar.Loaded>> audits =
                     new LinkedHashMap<>();
             List<Path> translated = new ArrayList<>();
+            List<LegacyJar> hosted = new ArrayList<>();
             Map<Path, Path> overlayOriginals = new HashMap<>(); // class-only translations: translated jar -> the user's jar serving its unchanged files
             java.util.Set<Path> ownerKeeping = new java.util.HashSet<>(); // 1.4.7 jars: Forestry (and Binnie's mods) look their own jar up by file
             Set<Path> keep = new HashSet<>(libraryKeep);
@@ -1617,6 +1631,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     }
                     outcomes.put(jar, sideBySideNotes.getOrDefault(jar, "") + dependencyNotes.getOrDefault(jar, "") + (Files.exists(linkReport) ? Files.readString(linkReport) : "  (cached, no link report)\n"));
                     translated.add(out);
+                    hosted.add(jar);
                     if (classOnly && OverlayJars.isOverlay(out)) overlayOriginals.put(out, jar.existing());
                     if (captureThaumcraftFix) proofOwners.put(jar.path, out);
                     if (jar.version != null && jar.version.flatNames()) ownerKeeping.add(out);
@@ -1640,6 +1655,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             progress.close();
             pool.close();
             phases.end("translating");
+            LoaderFlags.INSTALLED_FILES.set(installedFiles(hosted));
             if (uncached > 0) LOG.info("Legacy Connector: {} jar(s) had no usable translation; reading and translating took {} ms", uncached, (System.nanoTime() - translationStart) / 1_000_000);
             for (var e : audits.entrySet()) {
                 var audit = e.getValue().join();

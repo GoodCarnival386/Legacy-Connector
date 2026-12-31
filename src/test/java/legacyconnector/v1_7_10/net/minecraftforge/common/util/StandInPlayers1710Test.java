@@ -125,10 +125,46 @@ class StandInPlayers1710Test {
     }
 
     @Test
-    void aModsOwnPlayerClass() {
-        var made = new Actor((WorldServer) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), profile);
-        assertEquals(1, listener.seen.size());
-        assertSame(made, listener.seen.get(0));
+    void aModsOwnPlayerClass() throws Exception {
+        Object before = making(own());
+        try {
+            var made = new Actor((WorldServer) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), profile);
+            assertEquals(1, listener.seen.size());
+            assertSame(made, listener.seen.get(0));
+            assertSame(made, org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(made.mcc$entity));
+            var shared = FakePlayerFactory.get((WorldServer) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), profile); // Forge's, of the same profile
+            org.junit.jupiter.api.Assertions.assertNotSame(made.mcc$entity, shared.mcc$entity);
+            assertSame(shared, FakePlayerFactory.get((WorldServer) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), profile));
+        } finally {
+            making(before);
+        }
+    }
+
+    /** A mod reads a player's file and gives what it finds there to another player. */
+    @Test
+    void entriesOfAPlayersFile() throws Exception {
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
+        var player = new net.minecraft.nbt.CompoundTag();
+        player.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+        player.putInt("playerGameType", 0);
+        var hoe = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HOE);
+        hoe.setDamageValue(7);
+        var items = new net.minecraft.nbt.ListTag();
+        items.add(hoe.save(level.registryAccess()));
+        items.add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK, 5).save(level.registryAccess()));
+        for (int i = 0; i < 2; i++) items.getCompound(i).putByte("Slot", (byte) i);
+        player.put("Inventory", items);
+        var bytes = new java.io.ByteArrayOutputStream();
+        net.minecraft.nbt.NbtIo.writeCompressed(player, bytes);
+        var read = legacyconnector.v1_7_10.net.minecraft.nbt.CompressedStreamTools.readCompressed(new java.io.ByteArrayInputStream(bytes.toByteArray())).getTagList("Inventory", 10);
+        read.getCompoundTagAt(1).setByte("Count", (byte) 3);
+        var made = new FakePlayer((WorldServer) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), profile);
+        made.inventory.readFromNBT(read);
+        var got = ((net.minecraft.world.entity.player.Player) made.mcc$entity).getInventory();
+        assertSame(net.minecraft.world.item.Items.IRON_HOE, got.getItem(0).getItem());
+        assertEquals(7, got.getItem(0).getDamageValue());
+        assertSame(net.minecraft.world.item.Items.STICK, got.getItem(1).getItem());
+        assertEquals(3, got.getItem(1).getCount());
     }
 
     private static final class Actor extends EntityPlayer {

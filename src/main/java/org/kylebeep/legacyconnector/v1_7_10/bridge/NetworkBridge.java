@@ -43,6 +43,19 @@ public final class NetworkBridge {
 
     private NetworkBridge() {}
 
+    /**
+     * What a mod put into a packet of a simple channel itself, as the message it is (the first byte is its number): the other end knows the channel by its
+     * messages, not by a pipeline. Null for any other channel.
+     */
+    static LegacyPayload simple(String name, byte[] data) {
+        Channel channel = CHANNELS.get(name);
+        if (channel == null || data.length == 0) return null;
+        for (int d : channel.types.keySet()) {
+            if ((byte) d == data[0]) return new LegacyPayload(VERSION, name, d, java.util.Arrays.copyOfRange(data, 1, data.length));
+        }
+        return null;
+    }
+
     public static Channel channel(String name) {
         return CHANNELS.computeIfAbsent(name, Channel::new);
     }

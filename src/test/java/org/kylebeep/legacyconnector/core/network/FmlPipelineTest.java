@@ -226,4 +226,52 @@ class FmlPipelineTest {
         assertSame(message, game.get(0));
         assertNull(channel.pipeline().get("legacyconnector:packet_handler"));
     }
+
+    @Test
+    void aMessageTooLongForTheGamesPacketGoesByAsItIs() {
+        List<Object> seen = new ArrayList<>();
+        channel.pipeline().addBefore("packet_handler", "mod", new ChannelInboundHandlerAdapter() {
+            @Override
+            public void channelRead(ChannelHandlerContext ctx, Object message) {
+                seen.add(message);
+                ctx.fireChannelRead(message);
+            }
+        });
+        for (String family : new String[] {"1.7.10-fml", "1.12.2-fml"}) {
+            seen.clear();
+            game.clear();
+            var large = new ClientboundCustomPayloadPacket(new LegacyPayload(family, "nobody's", 0, new byte[1048577]));
+            var toServer = new ServerboundCustomPayloadPacket(new LegacyPayload(family, "nobody's", 0, new byte[32768]));
+            channel.writeInbound(large, toServer);
+            assertEquals(List.of(large, toServer), seen, family);
+            assertEquals(List.of(large, toServer), game, family);
+        }
+    }
+
+    public static final class Note implements legacyconnector.v1_7_10.cpw.mods.fml.common.network.simpleimpl.IMessage {
+        @Override
+        public void fromBytes(io.netty.buffer.ByteBuf from) {}
+
+        @Override
+        public void toBytes(io.netty.buffer.ByteBuf to) {}
+    }
+
+    /** A packet a mod makes itself for a channel of messages: the first byte is the message's number, as Forge's codec read it. */
+    @Test
+    void aPacketOfAModsOwnOnAChannelOfMessages() {
+        legacyconnector.v1_7_10.cpw.mods.fml.common.network.NetworkRegistry.INSTANCE.newSimpleChannel("notes").registerMessage(
+                (Note message, legacyconnector.v1_7_10.cpw.mods.fml.common.network.simpleimpl.MessageContext context) -> null, Note.class, 3,
+                legacyconnector.v1_7_10.cpw.mods.fml.relauncher.Side.CLIENT);
+        channel.pipeline().addBefore("packet_handler", "mod", new ChannelInboundHandlerAdapter() {
+            @Override
+            public void channelRead(ChannelHandlerContext ctx, Object message) {
+                ctx.fireChannelRead(new legacyconnector.v1_7_10.cpw.mods.fml.common.network.internal.FMLProxyPacket(LegacyBuffers.wrap(new byte[] {3, 9}), "notes"));
+            }
+        });
+        channel.writeInbound(new ClientboundCustomPayloadPacket(new LegacyPayload("1.7.10", "notes", 3, new byte[] {5})));
+        var now = (LegacyPayload) ((ClientboundCustomPayloadPacket) game.get(0)).payload();
+        assertEquals("1.7.10", now.version());
+        assertEquals(3, now.discriminator());
+        assertArrayEquals(new byte[] {9}, now.data());
+    }
 }

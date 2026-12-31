@@ -220,7 +220,11 @@ public class InventoryPlayer implements IInventory {
         for (int i = 0; i < list.tagCount(); i++) {
             legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag = list.getCompoundTagAt(i);
             int slot = tag.getByte("Slot") & 255;
-            ItemStack stack = ItemStack.loadItemStackFromNBT(tag);
+            var entry = org.kylebeep.legacyconnector.core.OldStackTags.handedOut(tag.mcc$modern(),
+                    old -> ItemStack.mcc$toModern(ItemStack.loadItemStackFromNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(old))),
+                    org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext::provider);
+            if (entry == null) continue;
+            ItemStack stack = ItemStack.loadItemStackFromNBT(entry == tag.mcc$modern() ? tag : new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(entry));
             if (stack == null) continue;
             if (slot < 36) mcc$inv.setItem(slot, stack.mcc$modern());
             else if (slot >= 100 && slot < 104) mcc$inv.setItem(slot - 100 + 36, stack.mcc$modern());
