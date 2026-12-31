@@ -5,6 +5,7 @@ v1_7_10.net.minecraft.util.DamageSource	*	ok	name-based statics; the modern sour
 v1_12_2.net.minecraft.world.DimensionType	*	ok	legacy dimension types mods register once at load
 v1_12_2.net.minecraftforge.common.DimensionManager	DIMENSIONS	ok	registrations by mods at load
 v1_12_2.net.minecraftforge.common.DimensionManager	NUMBERS	fixed	the numbers of modern dimensions belong to the world (level.dat keeps them): cleared on stop, and on logout from a server elsewhere
+v1_12_2.net.minecraftforge.common.DimensionManager	mcc$servers	fixed	the numbers the server elsewhere sent: cleared with NUMBERS
 v1_7_10.net.minecraftforge.common.DimensionManager	*	ok	registrations by mods at load
 v1_12_2.net.minecraftforge.common.ForgeChunkManager	TICKETS	keyed	mcc$unloadWorld on level unload (WorldEvents1122)
 v1_7_10.net.minecraftforge.common.ForgeChunkManager	*	keyed	per ServerLevel, removed through LevelReleases.onLevelUnload (perf.releaseUnloadedLevels, default on)

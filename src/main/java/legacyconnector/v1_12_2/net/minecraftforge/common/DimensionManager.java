@@ -60,7 +60,7 @@ public class DimensionManager {
     public static synchronized boolean isDimensionRegistered(int dim) {
         if (DIMENSIONS.containsKey(dim)) return true;
         var levels = mcc$levels.get();
-        if (levels == null) return false;
+        if (levels == null) return mcc$servers.contains(dim);
         NUMBERS.number(levels, DimensionManager::own);
         return NUMBERS.isOf(dim, levels, DimensionManager::own);
     }
@@ -139,7 +139,7 @@ public class DimensionManager {
             org.kylebeep.legacyconnector.core.LegacyConfig::modernNumbers, DIMENSIONS::containsKey, USED::contains);
 
     /** The dimensions of the running server other than the game's three, those it is about to make included; null without a server (replaced by tests). */
-    public static volatile java.util.function.Supplier<java.util.Set<net.minecraft.resources.ResourceLocation>> mcc$levels = DimensionManager::serverLevels;
+    public static volatile java.util.function.Supplier<java.util.Set<net.minecraft.resources.ResourceLocation>> mcc$levels = org.kylebeep.legacyconnector.core.ServerDimensions::added;
 
     static {
         // the numbers belong to the world: the next one of the same session has its own
@@ -152,18 +152,7 @@ public class DimensionManager {
 
     private static synchronized void forgetNumbers() {
         NUMBERS.clear();
-    }
-
-    private static java.util.Set<net.minecraft.resources.ResourceLocation> serverLevels() {
-        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server == null) return null;
-        java.util.Set<net.minecraft.resources.ResourceLocation> out = new java.util.HashSet<>();
-        for (var key : server.levelKeys()) out.add(key.location());
-        server.registryAccess().registry(net.minecraft.core.registries.Registries.LEVEL_STEM).ifPresent(stems -> out.addAll(stems.keySet()));
-        out.remove(net.minecraft.world.level.Level.OVERWORLD.location());
-        out.remove(net.minecraft.world.level.Level.NETHER.location());
-        out.remove(net.minecraft.world.level.Level.END.location());
-        return out;
+        mcc$servers = java.util.Set.of();
     }
 
     /** A dimension of a 1.12.2 mod, known by the number its mod gave it. */
@@ -182,7 +171,24 @@ public class DimensionManager {
         return NUMBERS.toSave(DimensionManager::own);
     }
 
-    /** The legacy dimension id of a modern level key. The client of a server elsewhere counts for itself: only listed numbers are sure to be the server's there. */
+    /** On the client of a server elsewhere: the numbers of that server's modern dimensions. */
+    private static java.util.Set<Integer> mcc$servers = java.util.Set.of();
+
+    /** What a joining client is told. Numbers of dimensions whose mod is missing stay here. */
+    public static synchronized Map<String, Integer> mcc$sentNumbers() {
+        var levels = mcc$levels.get();
+        if (levels == null) return Map.of();
+        Map<String, Integer> out = mcc$modernNumbers();
+        out.keySet().removeIf(key -> !levels.contains(net.minecraft.resources.ResourceLocation.parse(key)));
+        return out;
+    }
+
+    public static synchronized void mcc$serversNumbers(Map<String, Integer> sent) {
+        NUMBERS.fromServer(sent);
+        mcc$servers = java.util.Set.copyOf(sent.values());
+    }
+
+    /** The legacy dimension id of a modern level key. The client of a server elsewhere was sent the numbers when it joined; a dimension made since is counted here. */
     public static synchronized int mcc$idOf(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> key) {
         if (key == null || key == net.minecraft.world.level.Level.OVERWORLD) return 0;
         if (key == net.minecraft.world.level.Level.NETHER) return -1;

@@ -127,6 +127,31 @@ class ModernDimensionNumbersTest {
         assertFalse(DimensionManager.isDimensionRegistered(mars), "no server");
     }
 
+    /** A server elsewhere: this game starts over in between, with other dimensions counted already. */
+    @Test
+    void aClientUsesTheNumbersOfTheServerItJoins() {
+        server("aaa:alpha", "mod:mars");
+        number("aaa:alpha");
+        reopen("mod:mars", "mod:moon"); // alpha's number stays taken, its mod is missing
+        int mars = number("mod:mars"), moon = number("mod:moon");
+        CompoundTag sent = WorldNotes.dimensionsToSend();
+        assertEquals(Set.of("mod:mars", "mod:moon"), sent.getCompound("1.12.2").getAllKeys(), "only dimensions the server has");
+        WorldStateReset.serverStopped();
+        DimensionManager.mcc$levels = () -> null;
+        WorldStateReset.clientLoggedOut();
+        int counted = number("mod:moon");
+        assertNotEquals(moon, counted, "counted here, before the server said anything");
+        WorldNotes.onServersDimensions(sent);
+        assertEquals(moon, number("mod:moon"));
+        assertEquals(mars, number("mod:mars"));
+        assertTrue(DimensionManager.isDimensionRegistered(moon));
+        assertFalse(DimensionManager.mcc$ownRegistered(moon));
+        assertFalse(Set.of(mars, moon).contains(number("mod:made_later")));
+        WorldStateReset.clientLoggedOut();
+        assertFalse(DimensionManager.isDimensionRegistered(moon), "left the server");
+        assertEquals(counted, number("mod:moon"));
+    }
+
     @Test
     void aModThatRegistersTheNumberGetsItAndKeepsIt() {
         server("mod:mars");

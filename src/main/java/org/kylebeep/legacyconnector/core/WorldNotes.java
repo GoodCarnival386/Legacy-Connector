@@ -36,6 +36,14 @@ public final class WorldNotes {
             return Map.of();
         }
 
+        /** The numbers a joining client is told: the running server's modern dimensions, by dimension key. */
+        default Map<String, Integer> sentDimensions() {
+            return Map.of();
+        }
+
+        /** On a client: what the server it joins sent. It counts until the client leaves. */
+        default void serversDimensions(Map<String, Integer> numbers) {}
+
         /** Before the first level is made; {@code file}: all of {@code level.dat}, as it was read. */
         default void read(CompoundTag file, Path world) {}
 
@@ -129,6 +137,39 @@ public final class WorldNotes {
         return in.getCompound(key);
     }
 
+    private static Map<String, Integer> numbers(CompoundTag tag) {
+        Map<String, Integer> out = new TreeMap<>();
+        for (String key : tag.getAllKeys()) if (tag.contains(key, Tag.TAG_INT)) out.put(key, tag.getInt(key));
+        return out;
+    }
+
+    /** What a joining client is sent, by version: the numbers of the running server's modern dimensions. */
+    public static CompoundTag dimensionsToSend() {
+        Map<String, Lane> lanes;
+        synchronized (WorldNotes.class) {
+            lanes = lanes();
+        }
+        CompoundTag out = new CompoundTag();
+        lanes.forEach((version, lane) -> {
+            try {
+                CompoundTag numbers = new CompoundTag();
+                lane.sentDimensions().forEach(numbers::putInt);
+                if (!numbers.isEmpty()) out.put(version, numbers);
+            } catch (RuntimeException | LinkageError e) {
+                LOG.error("The dimension numbers of {} mods could not be sent to a joining client", version, e);
+            }
+        });
+        return out;
+    }
+
+    public static void onServersDimensions(CompoundTag sent) {
+        Map<String, Lane> lanes;
+        synchronized (WorldNotes.class) {
+            lanes = lanes();
+        }
+        lanes.forEach((version, lane) -> lane.serversDimensions(numbers(sent.getCompound(version))));
+    }
+
     /** The server is about to make its levels. */
     public static void onServerStarting() {
         CompoundTag root;
@@ -144,10 +185,7 @@ public final class WorldNotes {
             for (String version : lanes.keySet()) {
                 CompoundTag all = notes.getCompound(USED);
                 if (all.contains(version, Tag.TAG_INT_ARRAY)) used.put(version, all.getIntArray(version));
-                CompoundTag numbers = notes.getCompound(MODERN).getCompound(version);
-                Map<String, Integer> given = new TreeMap<>();
-                for (String key : numbers.getAllKeys()) if (numbers.contains(key, Tag.TAG_INT)) given.put(key, numbers.getInt(key));
-                modern.put(version, given);
+                modern.put(version, numbers(notes.getCompound(MODERN).getCompound(version)));
             }
         }
         lanes.forEach((version, lane) -> {

@@ -155,6 +155,16 @@ public final class ModernNumbers1122 {
         });
     }
 
+    /** On a client: the numbers of the server it joins. They win over this game's setting. */
+    public void fromServer(Map<String, Integer> sent) {
+        numbers.clear();
+        listed = Map.of();
+        sent.forEach((name, number) -> {
+            ResourceLocation key = ResourceLocation.tryParse(name);
+            if (key != null && !vanilla(number)) numbers.put(key, number);
+        });
+    }
+
     /** What the world remembers. */
     public Map<String, Integer> toSave(Predicate<ResourceLocation> own) {
         Map<String, Integer> out = new TreeMap<>();

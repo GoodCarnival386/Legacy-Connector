@@ -77,7 +77,11 @@ registration wins over both.
 `DimensionManager.isDimensionRegistered` answers true for the running server's modern dimensions, as Forge did for every world a mod could see; `getIDs` and
 `getStaticDimensionIDs` list the dimensions of 1.12.2 mods and the game's three only.
 
-The client of a dedicated server counts for itself: there only listed numbers are sure to be the server's.
+For 1.7.10 mods the number is made from the dimension's name (`WorldProvider.mcc$internalId`), so it is the same in every world and nothing is remembered.
+`isDimensionRegistered` answers true for it as well, unless a 1.7.10 mod used that number for a dimension of its own in this world.
+
+A client is sent the server's numbers when it joins (`NumbersSync`), and they win over its own setting. A dimension made after that has a number the client
+counts for itself, which is only sure to be the server's for 1.7.10 mods.
 
 ## Dimension names
 
