@@ -8,7 +8,10 @@ import org.spongepowered.asm.launch.MixinBootstrap;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.Mixins;
 
-/** Applies one of the layer's own mixins to a class of the game in a JVM of its own. Arguments: the file for the result, the config, the target class. */
+/**
+ * Applies one of the layer's own mixins to a class of the game in a JVM of its own. Arguments: the file for the result, the config, the target
+ * class. More target classes are written beside it, named by their simple names.
+ */
 public final class GameMixinRun {
     private GameMixinRun() {}
 
@@ -22,8 +25,12 @@ public final class GameMixinRun {
         var transformer = FixtureMixinService.factory().createTransformer();
         if (MixinEnvironment.getDefaultEnvironment().getActiveTransformer() == null) MixinEnvironment.getDefaultEnvironment().setActiveTransformer(transformer);
         com.llamalad7.mixinextras.MixinExtrasBootstrap.init();
-        try (InputStream in = GameMixinRun.class.getClassLoader().getResourceAsStream(args[2].replace('.', '/') + ".class")) {
-            Files.write(Path.of(args[0]), transformer.transformClassBytes(args[2], args[2], in.readAllBytes()));
+        for (int i = 2; i < args.length; i++) {
+            String target = args[i];
+            Path file = i == 2 ? Path.of(args[0]) : Path.of(args[0]).resolveSibling(target.substring(target.lastIndexOf('.') + 1) + ".class");
+            try (InputStream in = GameMixinRun.class.getClassLoader().getResourceAsStream(target.replace('.', '/') + ".class")) {
+                Files.write(file, transformer.transformClassBytes(target, target, in.readAllBytes()));
+            }
         }
     }
 }

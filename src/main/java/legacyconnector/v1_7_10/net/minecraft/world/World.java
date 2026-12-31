@@ -1733,7 +1733,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // 1.7.10 (Chunk.func_150807_a) did nothing and returned false for the block and metadata already there. The modern call would get the
         // same answer, but under NeoForge's block snapshot capture (bone meal, item use) it adds a snapshot and removes it again with a linear
         // search, so a generator rewriting its own blocks (a huge tree laying leaves over leaves) turned quadratic and stalled the server.
-        if (!(genLevel instanceof net.minecraft.server.level.WorldGenRegion) && genLevel.getBlockState(p) == state) return false;
+        if (!(genLevel instanceof net.minecraft.server.level.WorldGenRegion) && genLevel.getBlockState(p) == state) {
+            if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.SET_BLOCK_PRE.listed()) org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.sameAgain(genLevel, p, state);
+            return false;
+        }
         TileEntityBridge.beforeBlockChange(this, p);
         if (mcc$connectsToNeighbours(state)) {
             if (genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {
@@ -2120,7 +2123,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         BlockState next = BlockBridge.withMeta(current, meta);
         next = mcc$keepChestPair(p, current, next, flags);
         next = org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyWaterlogging.inWater(mcc$pairDoorHalves(p, next), lvl(), p);
-        if (next == current) return false;
+        if (next == current) {
+            if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.SET_BLOCK_PRE.listed()) org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.sameAgain(lvl(), p, next);
+            return false;
+        }
         if (!org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), p, next)) return false;
         BlockState written = next;
         int how = flags;

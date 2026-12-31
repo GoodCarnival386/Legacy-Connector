@@ -224,6 +224,12 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
             return in.getBlockState(pos);
         }
 
+        /** One chunk stands for all: it is the first one. */
+        @Override
+        public net.minecraft.world.level.ChunkPos getPos() {
+            return net.minecraft.world.level.ChunkPos.ZERO;
+        }
+
         @Override
         public net.minecraft.world.level.Level getLevel() {
             return in;

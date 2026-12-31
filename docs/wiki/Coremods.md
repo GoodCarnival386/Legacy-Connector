@@ -179,6 +179,20 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    - 1.12.2 places: `CoremodSites1122` and `CoremodSitesMore1122` (declared with 1.12.2 types on the same lists and binding); 1.12.2 places that 1.21
      handles itself (performance replacements, fixes of 1.12.2 bugs) are in `CoremodNative1122`, the 1.12.2 half of the `NATIVE` map.
      Client places for Galacticraft's fog colour (`ViewportEvent.ComputeFogColor`, `ClientEvents1122`), sky colour (`ClientLevel.getSkyColor`), lightmap sun brightness (`LightTexture` redirect of `getSkyDarken`) and third-person distance (`Camera.getMaxZoom` argument); gated only, not seen in a client.
+   - 1.7.10 starts and ends of whole methods (`CoremodSitesEdits`): `ItemStack.loadItemStackFromNBT` and `TileEntity.createAndLoadEntity` (`STACK_LOADING`,
+     `TILE_LOADING`: told, or answering the tag to read), a player's own saved data (`PLAYER_WRITE`, `PLAYER_READ`), `EntityPlayer.damageEntity`
+     (`PLAYER_HURT_*`, before `LivingHurtEvent`), `Explosion.doExplosionA` (`EXPLOSION`), the anvil's result (`ANVIL`), the enchanting table's levels
+     (`ENCHANTING`), `CraftingManager.findMatchingRecipe` (`CRAFTING`), leaves, trapdoors, slab bounds, lava beside water, the temperature of a biome at a
+     place, `EntityTracker.addEntityToTracker`, `MobSpawnerBaseLogic.isActivated`; on the client `Tessellator.draw`, `RenderGlobal.renderEntities`,
+     `EntityPlayerSP.onLivingUpdate`. The mixins behind them apply only when a coremod hooks the method (`LegacyMixinPlugin.ONLY_WITH_HOOK`); the shim's own
+     methods, which mods call and extend, ask the same places. The game draws its entities and its own geometry whatever a hook of the two drawing methods
+     answers, and slab models keep their shape: only the outline and the collision box follow the bounds.
+   - 1.7.10 classes of FML's own (`CoremodHookScan.FORGE_CLASSES`): `FMLClientHandler.getGuiFactoryFor` (`GUI_FACTORY`: the config screen of a mod in
+     NeoForge's list) and `GuiModList.initGui` (`MOD_LIST`: buttons a hook adds appear on NeoForge's list).
+   - A static field of the mod's that a transformer reads in place of a constant is listed under `const:<value>` with the field's type in the descriptor
+     column; the place reads it each time (`MinecraftServer.run`'s 50 ms: `TICK_MILLIS`).
+   - A place's key that starts with `^` is matched by a hook's real key only, never by its earlier one: the start of a method, whose first load is also the
+     earlier key of hooks further down (`CoremodHookIndex.heads`).
    - 1.6.4, 1.5.2, 1.4.7: the lists are rewritten to 1.7.10 names by `PreSeventeenKeys` (flat `net.minecraft.src` names and the forward class renames;
      methods MCP renumbered for 1.7, most of `Block` and `Item`, are joined to their 1.7.10 SRG id by class, MCP name and descriptor in
      `PreSeventeenMethods`) and replayed by the `CoremodSites` places: OpenBlocks' in-bed check, Xcraft's harvest bracket
@@ -197,6 +211,7 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    instead of a missing-member stub. A coremod jar without `@Mod` gets these mixins too when it is listed by its plugin's mod container
    ([Architecture](Architecture.md), `CoreModContainers`): a game library has no `neoforge.mods.toml` to register them in. Not applied: static members, added constructors, and methods another jar's transformer adds without an interface
    (`tools/dev/agent-tasks/coremod-structural-additions.md` has the table).
+   An annotation a jar's own transformer puts on the class (kept at run time) goes on the same mixin, and Mixin copies it to the shim class.
    **Constructor insertions** (`CoremodConstructorTails`): code a transformer inserted right after the super constructor call and right before the
    one return of a constructor of a class the shim has runs in the same mixin, the head part first. When the shim class has a constructor with the same
    parameters (`DamageSource(String)`, `PotionEffect(int, int, int, boolean)`, most classes, 1.7.10 and 1.12.2 alike), the code runs at the end of that
