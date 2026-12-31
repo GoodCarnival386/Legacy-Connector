@@ -65,8 +65,21 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         if (access == null) return null;
         org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkSections1122.settle(access);
         if (world == null || !(world.mcc$access() instanceof net.minecraft.world.level.Level level)
-                || !level.isClientSide() || !(access instanceof net.minecraft.world.level.chunk.LevelChunk)) return new Chunk(world, access);
+                || !(access instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) return new Chunk(world, access);
+        if (!level.isClientSide()) return mcc$onServer(world, chunk);
         return org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkCapabilities1122.clientView(access, () -> new Chunk(world, access));
+    }
+
+    /** A loaded chunk is one object as long as it lives: mods compare the chunk of an event with the one they hold. */
+    private static Chunk mcc$onServer(World world, net.minecraft.world.level.chunk.LevelChunk chunk) {
+        if (!(chunk instanceof org.kylebeep.legacyconnector.core.ChunkViewAnchor anchor)) return new Chunk(world, chunk);
+        if (anchor.mcc$anchoredView1122() instanceof Chunk known && known.world == world) return known;
+        synchronized (chunk) {
+            if (anchor.mcc$anchoredView1122() instanceof Chunk known) return known.world == world ? known : new Chunk(world, chunk);
+            Chunk made = new Chunk(world, chunk);
+            anchor.mcc$anchorView1122(made);
+            return made;
+        }
     }
 
     /** The modern chunk this one views, or null for a chunk built from a primer. */
