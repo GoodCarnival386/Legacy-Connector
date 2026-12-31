@@ -957,7 +957,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
             mcc$player().startSleeping(pos);
             return EnumStatus.OK;
         }
-        var result = sp.startSleepInBed(pos);
+        var result = org.kylebeep.legacyconnector.core.HostedBeds.asked(() -> sp.startSleepInBed(pos));
         if (result.right().isPresent()) return EnumStatus.OK;
         return switch (result.left().get()) {
             case NOT_POSSIBLE_HERE -> EnumStatus.NOT_POSSIBLE_HERE;
