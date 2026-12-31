@@ -21,15 +21,15 @@ public class SoundHandler implements legacyconnector.v1_12_2.net.minecraft.clien
             legacyconnector.v1_12_2.net.minecraft.client.settings.GameSettings gameSettingsIn) {
     }
 
-    /** The manager a mod has put in place of the usual one: what mods play goes through it. */
-    private SoundManager mcc$replaced;
+    /** The {@link SoundManager} a mod has put in place of the usual one: what mods play goes through it. An Object, as mods may look for the one field of that type. */
+    private Object mcc$replaced;
 
     /** Phantom: the sound engine (redirected to {@link #mcc$get$sndManager}). */
     @Deprecated
     public SoundManager sndManager;
 
     public static SoundManager mcc$get$sndManager(SoundHandler h) {
-        return h == null || h.mcc$replaced == null ? SoundManager.mcc$INSTANCE : h.mcc$replaced;
+        return h == null || h.mcc$replaced == null ? SoundManager.mcc$INSTANCE : (SoundManager) h.mcc$replaced;
     }
 
     public static void mcc$set$sndManager(SoundHandler h, SoundManager manager) {

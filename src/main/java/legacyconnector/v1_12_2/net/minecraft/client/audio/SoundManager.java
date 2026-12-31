@@ -166,12 +166,12 @@ public class SoundManager {
         if (mcc$INSTANCE != null) mcc$setUp(); // one a mod makes; the game's own is set up when its engine first starts, with the mods there to hear it
     }
 
-    private boolean mcc$isSetUp;
+    /** No boolean: mods find {@code loaded} as the only one. */
+    private final java.util.concurrent.atomic.AtomicBoolean mcc$isSetUp = new java.util.concurrent.atomic.AtomicBoolean();
 
     /** Forge's {@code SoundSetupEvent}, once for each manager: mods register their codecs in it. */
     public void mcc$setUp() {
-        if (mcc$isSetUp) return;
-        mcc$isSetUp = true;
+        if (mcc$isSetUp.getAndSet(true)) return;
         legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS
                 .post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.sound.SoundSetupEvent(this));
     }
