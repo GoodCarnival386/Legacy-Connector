@@ -250,6 +250,23 @@ public class EntityPlayerSP extends AbstractClientPlayer {
         }
     }
 
+    /**
+     * Has a mod's own {@link #movementInput} read the keys, as {@code onLivingUpdate} did, and gives the game what it decided. {@code slow}: the game slows
+     * the player to {@code speed} (sneaking, crawling, by an attribute); an input of 1.7.10 slowed itself to 0.3 while its sneak key was down. False when
+     * the input is the game's.
+     */
+    public boolean mcc$steer(net.minecraft.client.player.Input in, boolean slow, float speed) {
+        MovementInput own = movementInput;
+        if (own == null || own.getClass() == MovementInput.class || own.getClass() == legacyconnector.v1_7_10.net.minecraft.util.MovementInputFromOptions.class) return false;
+        own.updatePlayerMoveState();
+        float share = !slow ? 1.0F : own.sneak ? speed / 0.3F : speed;
+        in.forwardImpulse = own.moveForward * share;
+        in.leftImpulse = own.moveStrafe * share;
+        in.jumping = own.jump;
+        in.shiftKeyDown = own.sneak;
+        return true;
+    }
+
     // Members125 batch 1
 
     /** 1.2.5 {@code ClientPlayerEntity.sendChat(text)}: sends a chat line (or, starting with a slash, a command) to the server. */

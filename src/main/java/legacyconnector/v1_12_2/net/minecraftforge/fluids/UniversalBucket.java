@@ -53,6 +53,59 @@ public class UniversalBucket extends Item {
         return new legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.wrappers.FluidBucketWrapper(stack);
     }
 
+    /**
+     * The fluid's name in the item's own words ({@code <key>.name}, "%s Bucket" of Forge's), or the words for that fluid ({@code <key>.<fluid>}) where a
+     * language has them. An empty one is called as the empty container.
+     */
+    @Override
+    public String getItemStackDisplayName(ItemStack stack) {
+        FluidStack fluidStack = getFluid(stack);
+        if (fluidStack == null || fluidStack.getFluid() == null) {
+            return getEmpty() != null && !getEmpty().isEmpty() ? getEmpty().getDisplayName() : super.getItemStackDisplayName(stack);
+        }
+        String key = getUnlocalizedNameInefficiently(stack), own = key + "." + fluidStack.getFluid().getName();
+        return legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.canTranslate(own)
+                ? legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.translateToLocal(own)
+                : legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.translateToLocalFormatted(key + ".name", fluidStack.getLocalizedName());
+    }
+
+    @Override
+    public boolean hasContainerItem(ItemStack stack) {
+        return getEmpty() != null && !getEmpty().isEmpty();
+    }
+
+    @Override
+    public ItemStack getContainerItem(ItemStack stack) {
+        return hasContainerItem(stack) ? getEmpty().copy() : super.getContainerItem(stack);
+    }
+
+    @Override
+    public String getCreatorModId(ItemStack stack) {
+        String owner = FluidRegistry.getModId(getFluid(stack));
+        return owner != null ? owner : super.getCreatorModId(stack);
+    }
+
+    /** Fills the empty container from the fluid it is used on, for a bucket its mod put on the event bus (as Forge did with its own) or that calls this one. */
+    @Deprecated
+    @legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.SubscribeEvent(
+            priority = legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.EventPriority.LOW)
+    public void onFillBucket(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.FillBucketEvent event) {
+        if (event.getResult() != legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT) return;
+        ItemStack held = event.getEmptyBucket();
+        if (held.isEmpty() || !held.isItemEqual(getEmpty()) || isNbtSensitive() && ItemStack.areItemStackTagsEqual(held, getEmpty())) return;
+        var target = event.getTarget();
+        if (target == null || target.typeOfHit != legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult.Type.BLOCK) return;
+        ItemStack single = held.copy();
+        single.setCount(1);
+        FluidActionResult filled = FluidUtil.tryPickUpFluid(single, event.getEntityPlayer(), event.getWorld(), target.getBlockPos(), target.sideHit);
+        if (filled.isSuccess()) {
+            event.setResult(legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW);
+            event.setFilledBucket(filled.getResult());
+        } else {
+            event.setCanceled(true); // the bucket did not fill, so nothing else may happen with it
+        }
+    }
+
     public int getCapacity() {
         return capacity;
     }

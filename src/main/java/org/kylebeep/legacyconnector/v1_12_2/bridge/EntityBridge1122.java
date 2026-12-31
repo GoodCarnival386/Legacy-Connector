@@ -274,6 +274,9 @@ public final class EntityBridge1122 {
     /** Registers a legacy object as the view of a modern entity (a host's legacy object, or a vanilla class a mod constructed). */
     public static void bind(Entity legacy, net.minecraft.world.entity.Entity modern) {
         legacy.mcc$entity = modern;
+        if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Made made) {
+            made.calls(org.kylebeep.legacyconnector.v1_12_2.entity.PlayerCalls1122.of(legacy));
+        }
         if (modern instanceof org.kylebeep.legacyconnector.core.LegacyFakePlayers.Own own) own.view = legacy;
         else remember(modern, legacy);
     }

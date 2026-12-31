@@ -15,6 +15,7 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
     /** The value a mod gave a renderer of its own. */
     private float mcc$farPlaneDistance;
     public int rendererUpdateCount;
+    public float fogColor1, fogColor2, bossColorModifier, bossColorModifierPrev;
     private final legacyconnector.v1_7_10.net.minecraft.client.gui.MapItemRenderer theMapItemRenderer;
 
     public EntityRenderer() {
@@ -214,6 +215,20 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
         rendererUpdateCount++;
     }
 
+    /**
+     * What {@code updateRenderer} kept for mods that draw rain, snow or fog themselves, each tick: the tick count and how dark a boss makes the sky, which
+     * are the game renderer's, and how bright the fog is at the viewer's eyes, eased, the more alike everywhere the farther the view (16 chunks at most).
+     */
+    public void mcc$tick(float lightAtTheEyes, int renderDistanceChunks, net.minecraft.client.renderer.GameRenderer game) {
+        fogColor2 = fogColor1;
+        float far = Math.min(1.0F, renderDistanceChunks / 16.0F);
+        fogColor1 += (lightAtTheEyes * (1.0F - far) + far - fogColor1) * 0.1F;
+        var renderer = net.minecraft.client.renderer.GameRenderer.class;
+        rendererUpdateCount = org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.getInt(renderer, game, "confusionAnimationTick");
+        if (org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(renderer, game, "darkenWorldAmount") instanceof Float now) bossColorModifier = now;
+        if (org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(renderer, game, "darkenWorldAmountO") instanceof Float before) bossColorModifierPrev = before;
+    }
+
     /** The first person hand (private in 1.7.10; mods open it to draw the hand from their RenderHandEvent handler). The render pass only mattered to anaglyph. */
     public void renderHand(float partialTicks, int pass) {
         org.kylebeep.legacyconnector.v1_7_10.client.ClientEvents1710.renderHand(partialTicks);
@@ -328,6 +343,38 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
 
     public static legacyconnector.v1_7_10.net.minecraft.entity.Entity mcc$get$pointedEntity(EntityRenderer e) {
         return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$pointedEntity(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft());
+    }
+
+    /** Phantom: the eased zoom of the view (sprinting, a drawn bow) of this tick and of the one before. */
+    @Deprecated
+    public float fovModifierHand;
+    @Deprecated
+    public float fovModifierHandPrev;
+
+    public static float mcc$get$fovModifierHand(EntityRenderer e) {
+        return mcc$zoom("fov");
+    }
+
+    public static void mcc$set$fovModifierHand(EntityRenderer e, float value) {
+        mcc$zoom("fov", value);
+    }
+
+    public static float mcc$get$fovModifierHandPrev(EntityRenderer e) {
+        return mcc$zoom("oldFov");
+    }
+
+    public static void mcc$set$fovModifierHandPrev(EntityRenderer e, float value) {
+        mcc$zoom("oldFov", value);
+    }
+
+    private static float mcc$zoom(String field) {
+        return org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(net.minecraft.client.renderer.GameRenderer.class,
+                net.minecraft.client.Minecraft.getInstance().gameRenderer, field) instanceof Float f ? f : 1.0F;
+    }
+
+    private static void mcc$zoom(String field, float value) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.client.renderer.GameRenderer.class,
+                net.minecraft.client.Minecraft.getInstance().gameRenderer, field, value);
     }
 
     /** Phantom: the colour of the fog of the last frame. */
