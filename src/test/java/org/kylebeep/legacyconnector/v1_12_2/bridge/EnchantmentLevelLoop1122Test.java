@@ -57,21 +57,25 @@ public class EnchantmentLevelLoop1122Test {
         });
     }
 
+    private static void with(CoremodSites.Site site, String method, String desc, Class<?>[] offered, Runnable run) throws Exception {
+        with(EnchantmentLevelLoop1122Test.class, site, method, desc, offered, run);
+    }
+
     /** Runs with the hook bound to the site, as a jar's coremod would be, and takes it away again. */
     @SuppressWarnings("unchecked")
-    private static void with(CoremodSites.Site site, String method, String desc, Class<?>[] offered, Runnable run) throws Exception {
+    static void with(Class<?> hooksOf, CoremodSites.Site site, String method, String desc, Class<?>[] offered, Runnable run) throws Exception {
         var modsField = LegacyMods.class.getDeclaredField("MODS");
         modsField.setAccessible(true);
         var mods = (List<LegacyModRecord>) modsField.get(null);
         var previous = new ArrayList<>(mods);
         var meta = new com.google.gson.JsonObject();
         meta.addProperty("modernId", "test");
-        var rec = new LegacyModRecord("1.12.2", "test", EnchantmentLevelLoop1122Test.class.getName(), null, null, meta);
-        rec.mainClass = EnchantmentLevelLoop1122Test.class;
+        var rec = new LegacyModRecord("1.12.2", "test", hooksOf.getName(), null, null, meta);
+        rec.mainClass = hooksOf;
         Class<?> listedType = Class.forName(CoremodSites.class.getName() + "$Listed");
         var make = listedType.getDeclaredConstructors()[0];
         make.setAccessible(true);
-        Object listed = make.newInstance("x#head", EnchantmentLevelLoop1122Test.class.getName().replace('.', '/'), method, desc, "");
+        Object listed = make.newInstance("x#head", hooksOf.getName().replace('.', '/'), method, desc, "");
         var bind = CoremodSites.class.getDeclaredMethod("bind", listedType, Class[].class, boolean.class, Class.class, String.class);
         bind.setAccessible(true);
         var list = CoremodSites.Site.class.getDeclaredField("listed");

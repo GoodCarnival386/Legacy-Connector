@@ -118,6 +118,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         {"BiomeTemperatureHook1122Mixin", "net/minecraft/world/biome/Biome.func_180626_a("},
         {"BiomeRainHook1122Mixin", "net/minecraft/world/biome/Biome.func_76738_d()Z"},
         {"KeyMappingDownHook1122Mixin", "net/minecraft/client/settings/KeyBinding.func_151470_d()Z"},
+        {"LoomScreenLayersHookMixin", "net/minecraft/item/crafting/RecipesBanners$RecipeAddPattern.func_77569_a("},
         {"FunctionManagerTickHook1122Mixin", "net/minecraft/advancements/FunctionManager.func_73660_a()V"},
         {"EntityTextureHook1122Mixin", ".func_110775_a("},
         {"EntityEyeHeightHook1122Mixin", "net/minecraft/entity/player/EntityPlayer.func_70047_e()F"},
