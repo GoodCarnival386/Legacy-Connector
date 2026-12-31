@@ -170,7 +170,9 @@ public final class CoremodHookScan {
     public static void write(LegacyCoreModTransformers transformers, Path vanillaJar, ForgeBinPatches forge, Path file, String mc) {
         try {
             long start = System.nanoTime();
+            transformers.statics().begin();
             List<Change> changes = changes(transformers, vanillaJar, mc, forge);
+            transformers.statics().write(file.resolveSibling(file.getFileName().toString().replace("coremod-hooks-", "coremod-state-")));
             // a method a coremod replaced and the shim class declares is swapped in place (CoremodInPlaceSwaps): its hooks would run the dispatch twice at
             // the places keyed by that method, so they are keyed apart (only a place outside the shim method asks for them)
             transformers.srgSources(mc).forEach((name, source) -> {

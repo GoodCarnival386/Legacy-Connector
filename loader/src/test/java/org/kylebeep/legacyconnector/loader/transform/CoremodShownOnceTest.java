@@ -29,7 +29,7 @@ import org.objectweb.asm.tree.ClassNode;
  * one name is not asked about it again: it would find nothing and log a failure (Fisk's Superheroes: "Patching Class ItemBow FAILED!", twice for every class).
  */
 class CoremodShownOnceTest {
-    private static final String ASKED = "legacyconnector.test.shownOnce";
+    static final String ASKED = "legacyconnector.test.shownOnce";
 
     private static ClassWriter type(String name, String iface) {
         ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
@@ -96,7 +96,7 @@ class CoremodShownOnceTest {
     }
 
     /** Notes each name it is asked about, and adds a field to the class {@code qa} only. */
-    private static byte[] transformer() {
+    static byte[] transformer() {
         ClassWriter w = type("my/Transformer", "net/minecraft/launchwrapper/IClassTransformer");
         MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC, "transform", "(Ljava/lang/String;Ljava/lang/String;[B)[B", null, null);
         m.visitCode();
@@ -324,7 +324,7 @@ class CoremodShownOnceTest {
         assertTrue(node.methods.stream().anyMatch(x -> x.name.equals("added")));
     }
 
-    private static LegacyCoreModTransformers load(Path dir, byte[] transformer) throws Exception {
+    static LegacyCoreModTransformers load(Path dir, byte[] transformer) throws Exception {
         return load(dir, plugin(), transformer, null, null);
     }
 
@@ -347,7 +347,7 @@ class CoremodShownOnceTest {
         return LegacyCoreModTransformers.load(List.of(jar), cache, dir, "CLIENT", Files.createDirectories(dir.resolve("runtime")), LegacyVersion.V1_12_2);
     }
 
-    private static CoremodHookScan.OldClasses oldClasses() {
+    static CoremodHookScan.OldClasses oldClasses() {
         var classes = new TreeMap<String, byte[]>();
         for (String name : new String[] {"qa", "qb"}) {
             ClassWriter w = type(name, null);
