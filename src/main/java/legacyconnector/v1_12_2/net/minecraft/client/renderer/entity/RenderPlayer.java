@@ -12,6 +12,7 @@ import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.Layer
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerEntityOnShoulder;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerHeldItem;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EnumPlayerModelParts;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumHandSide;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
@@ -76,13 +77,17 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
 
     @Override
     public void doRender(AbstractClientPlayer entity, double x, double y, double z, float entityYaw, float partialTicks) {
-        if (entity.isUser() && renderManager.renderViewEntity != entity) return;
-        double yOffset = y;
-        if (entity.isSneaking()) yOffset = y - 0.125D;
-        setModelVisibilities(entity);
-        GlStateManager.enableBlendProfile(GlStateManager.Profile.PLAYER_SKIN);
-        super.doRender(entity, x, yOffset, z, entityYaw, partialTicks);
-        GlStateManager.disableBlendProfile(GlStateManager.Profile.PLAYER_SKIN);
+        var bus = legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
+        if (bus.post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.RenderPlayerEvent.Pre(entity, this, partialTicks, x, y, z))) return;
+        if (!entity.isUser() || renderManager.renderViewEntity == entity) {
+            double yOffset = y;
+            if (entity.isSneaking()) yOffset = y - 0.125D;
+            setModelVisibilities(entity);
+            GlStateManager.enableBlendProfile(GlStateManager.Profile.PLAYER_SKIN);
+            super.doRender(entity, x, yOffset, z, entityYaw, partialTicks);
+            GlStateManager.disableBlendProfile(GlStateManager.Profile.PLAYER_SKIN);
+        }
+        bus.post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.RenderPlayerEvent.Post(entity, this, partialTicks, x, y, z));
     }
 
     /** As 1.12.2 (with Forge, for either hand): an item in use that blocks or is drawn like a bow poses its arm so. */
@@ -107,6 +112,12 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
         ItemStack main = clientPlayer.getHeldItemMainhand();
         ItemStack off = clientPlayer.getHeldItemOffhand();
         model.setVisible(true);
+        model.bipedHeadwear.showModel = clientPlayer.isWearing(EnumPlayerModelParts.HAT);
+        model.bipedBodyWear.showModel = clientPlayer.isWearing(EnumPlayerModelParts.JACKET);
+        model.bipedLeftLegwear.showModel = clientPlayer.isWearing(EnumPlayerModelParts.LEFT_PANTS_LEG);
+        model.bipedRightLegwear.showModel = clientPlayer.isWearing(EnumPlayerModelParts.RIGHT_PANTS_LEG);
+        model.bipedLeftArmwear.showModel = clientPlayer.isWearing(EnumPlayerModelParts.LEFT_SLEEVE);
+        model.bipedRightArmwear.showModel = clientPlayer.isWearing(EnumPlayerModelParts.RIGHT_SLEEVE);
         model.isSneak = clientPlayer.isSneaking();
         ModelBiped.ArmPose mainPose = mcc$armPose(clientPlayer, main);
         ModelBiped.ArmPose offPose = mcc$armPose(clientPlayer, off);
