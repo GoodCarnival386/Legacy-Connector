@@ -128,6 +128,19 @@ class WorldAnswers1122Test {
         assertEquals(0, pickaxe.getItemDamage());
     }
 
+    /** 1.12.2 asks whether there is a stack at all before it wears it: one that is used up keeps its damage. */
+    @Test
+    void aStackOfNothingDoesNotWear() {
+        var gone = new ItemStack(Items.IRON_SWORD, 0, 9);
+        assertFalse(gone.isItemStackDamageable());
+        gone.damageItem(2, null);
+        assertEquals(9, gone.mcc$rawDamage());
+        assertFalse(gone.attemptDamageItem(2, new Random(), null));
+        var sword = new ItemStack(Items.IRON_SWORD, 1, 9);
+        sword.damageItem(2, null);
+        assertEquals(11, sword.getItemDamage());
+    }
+
     @Test
     void aLineHitsWhatIsSelectedNotTheCollisionBox() throws ReflectiveOperationException {
         var blocks = new HashMap<net.minecraft.core.BlockPos, BlockState>();
