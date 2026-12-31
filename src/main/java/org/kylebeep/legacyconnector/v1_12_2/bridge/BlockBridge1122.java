@@ -157,7 +157,11 @@ public final class BlockBridge1122 {
             p.offsetType(offset == Block.EnumOffsetType.XYZ ? BlockBehaviour.OffsetType.XYZ : BlockBehaviour.OffsetType.XZ).dynamicShape();
         }
         // a mod's own answer may change after this (a config, a resource pack): 1.12.2 asked at every position, and the shim's getOffset does
-        if (Legacy1122Block.overrides(block, "getOffsetType")) p.offsetFunction = (state, getter, pos) -> ownOffset(block, state, getter, pos);
+        // (the game refuses a block that has an offset and a collision box when its shape is not dynamic, whatever the answer is now)
+        if (Legacy1122Block.overrides(block, "getOffsetType")) {
+            p.offsetFunction = (state, getter, pos) -> ownOffset(block, state, getter, pos);
+            p.dynamicShape();
+        }
         if (Legacy1122Block.overrides(block, "getOffset", legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class,
                 legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class)) {
             // a place of its own: the renderer asked the block for it at every position
