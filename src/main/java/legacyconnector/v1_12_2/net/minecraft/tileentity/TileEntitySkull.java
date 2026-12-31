@@ -18,7 +18,7 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
     private static com.mojang.authlib.minecraft.MinecraftSessionService sessionService;
     /** The server's profile cache as set by the server (the game's own cache answers lookups). */
     private static legacyconnector.v1_12_2.net.minecraft.server.management.PlayerProfileCache profileCache;
-    private final net.minecraft.world.level.block.entity.SkullBlockEntity mcc$skull;
+    private net.minecraft.world.level.block.entity.SkullBlockEntity mcc$skull;
 
     public TileEntitySkull() {
         this.mcc$skull = null;
@@ -46,6 +46,20 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
         if (state.hasProperty(net.minecraft.world.level.block.SkullBlock.ROTATION)) skullRotation = state.getValue(net.minecraft.world.level.block.SkullBlock.ROTATION);
         var owner = mcc$skull.getOwnerProfile();
         playerProfile = owner == null ? null : owner.gameProfile();
+    }
+
+    /** Shows what this holds in the world; the kind only when it was set: this has no number for a head of a later version. */
+    private void mcc$apply(boolean kind) {
+        if (mcc$skull == null) return;
+        var state = mcc$skull.getBlockState();
+        if (kind) state = org.kylebeep.legacyconnector.core.PlacedHead.ofKind(state, skullType);
+        state = org.kylebeep.legacyconnector.core.PlacedHead.turned(state, skullRotation);
+        var now = org.kylebeep.legacyconnector.core.PlacedHead.put(world == null ? null : world.mcc$access(), mcc$skull, state);
+        if (now != mcc$skull) {
+            mcc$skull = now;
+            org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.moved(now, this);
+        }
+        if (kind && skullType == 3) org.kylebeep.legacyconnector.core.PlacedHead.owner(mcc$skull, playerProfile);
     }
 
     public static void setSessionService(com.mojang.authlib.minecraft.MinecraftSessionService sessionServiceIn) {
@@ -80,6 +94,7 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
                 updatePlayerProfile();
             }
         }
+        if (compound.hasKey("SkullType")) mcc$apply(true);
     }
 
     /** The dragon head's jaw moves while it is powered. */
@@ -111,13 +126,14 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
     public void setType(int type) {
         this.skullType = type;
         this.playerProfile = null;
+        mcc$apply(true);
     }
 
     public void setPlayerProfile(GameProfile playerProfile) {
         this.skullType = 3;
         this.playerProfile = playerProfile;
         updatePlayerProfile();
-        if (mcc$skull != null && playerProfile != null) mcc$skull.setOwner(new net.minecraft.world.item.component.ResolvableProfile(playerProfile));
+        mcc$apply(true);
     }
 
     private void updatePlayerProfile() {
@@ -140,6 +156,7 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
 
     public void setSkullRotation(int rotation) {
         this.skullRotation = rotation;
+        mcc$apply(false);
     }
 
     @Override

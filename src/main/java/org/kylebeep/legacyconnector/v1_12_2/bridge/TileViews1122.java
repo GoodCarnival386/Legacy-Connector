@@ -86,6 +86,12 @@ public final class TileViews1122 {
         }
     }
 
+    /** A view whose block was replaced by another one of its kind: it is the view of the block entity that came with it. */
+    public static void moved(BlockEntity be, TileEntity tile) {
+        tile.mcc$host = be;
+        adopt(be, tile);
+    }
+
     /** The view already made for a block entity, or null (none is made). */
     static TileEntity existing(BlockEntity be) {
         synchronized (VIEWS) {
