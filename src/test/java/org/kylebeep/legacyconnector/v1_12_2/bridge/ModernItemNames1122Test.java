@@ -54,6 +54,40 @@ class ModernItemNames1122Test {
     }
 
     @Test
+    void theListStaysAsItWas() {
+        var before = java.util.List.copyOf(Registries1122.ITEMS.getValuesCollection());
+        register();
+        Item byName = Item.getByNameOrId(NAME.toString());
+        assertNotNull(byName);
+        assertEquals(before, java.util.List.copyOf(Registries1122.ITEMS.getValuesCollection()));
+        for (Item listed : Item.REGISTRY) assertNotSame(byName, listed);
+    }
+
+    @Test
+    void itIsTheItemOfItsBlock() throws Exception {
+        var blocks = RegistryAsItWas.open(BuiltInRegistries.BLOCK);
+        try {
+            for (boolean blockFirst : new boolean[] {true, false}) {
+                var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("modernitemnames", blockFirst ? "crate" : "chute");
+                var block = Registry.register(BuiltInRegistries.BLOCK, id,
+                        new net.minecraft.world.level.block.Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()));
+                Registry.register(BuiltInRegistries.ITEM, id, new net.minecraft.world.item.BlockItem(block, new net.minecraft.world.item.Item.Properties()));
+                var legacy = Vanilla1122.blockForModern(block);
+                Item first = blockFirst ? Item.getItemFromBlock(legacy) : Item.getByNameOrId(id.toString());
+                assertInstanceOf(legacyconnector.v1_12_2.net.minecraft.item.ItemBlock.class, first);
+                assertSame(first, blockFirst ? Item.getByNameOrId(id.toString()) : Item.getItemFromBlock(legacy));
+                assertSame(first, Item.getByNameOrId(id.toString()), "once more, from memory");
+            }
+        } finally {
+            for (String path : new String[] {"crate", "chute"}) {
+                Registries1122.ITEMS.remove(new ResourceLocation("modernitemnames", path));
+                Registries1122.BLOCKS.remove(new ResourceLocation("modernitemnames", path));
+            }
+            blocks.restore();
+        }
+    }
+
+    @Test
     void alsoAfterAStackWasSeen() {
         Item item = ofStack(register());
         assertSame(item, Item.getByNameOrId(NAME.toString()));

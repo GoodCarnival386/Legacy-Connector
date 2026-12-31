@@ -1308,8 +1308,10 @@ public final class Registries1122 {
                 var modern = id == null || !host.containsKey(id) ? null : org.kylebeep.legacyconnector.core.host.HostRegistries.get(host, id);
                 if (modern != null && !Numbers1122.hosts(modern) && org.kylebeep.legacyconnector.core.crossversion.CrossVersion.foreignBase("1.12.2", modern) == modern) {
                     Object[] variant = Vanilla1122.legacyVariant(modern);
-                    if (variant == null) v = (V) Vanilla1122.itemForModern(modern);
+                    // not registered: who walks the registry sees what it saw before
+                    if (variant == null) v = (V) Vanilla1122.standIn(modern);
                     else if (Integer.valueOf(0).equals(variant[1])) v = (V) variant[0];
+                    if (v != null && hidden == null && remembers(key)) asked.put(key, v);
                 }
             }
             if (v == null && key != null && type == legacyconnector.v1_12_2.net.minecraft.item.crafting.IRecipe.class) {
