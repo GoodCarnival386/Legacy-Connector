@@ -50,7 +50,7 @@ public final class CoremodAdditionMixins {
 
     private CoremodAdditionMixins() {}
 
-    /** Changes of Forge's own classes: only code at the start and the returns of their methods is taken. */
+    /** Changes of Forge's own classes and of the old game's libraries: only code at the start and the returns of their methods is taken. */
     private static final Map<String, List<CoremodHookScan.Change>> FORGE_CHANGES = new ConcurrentHashMap<>();
 
     static void recordForge(String mc, List<CoremodHookScan.Change> changes) {

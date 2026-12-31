@@ -73,6 +73,10 @@ public final class CoremodInPlaceSwaps {
         shim = index;
     }
 
+    static ShimIndex shim() {
+        return shim;
+    }
+
     /**
      * The swaps of one change. {@code shimDeclares}: the shim class declares a method of that (SRG) name; {@code leftAlone} collects the replaced
      * methods that are not swapped, with the reason.
