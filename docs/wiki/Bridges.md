@@ -496,7 +496,10 @@ translated in place) meet through that modern object. One copy of a mod serves t
   worlds; the tag handed over is the one that is saved), and the dimension numbers used so far (`getNextFreeDimId` never gives one twice) are saved in `level.dat`
   under `legacyconnector_world`; a world last saved by the old version is read from Forge's own places. A coremod whose container is a `WorldAccessContainer` has its
   compound beside `Data` under its mod id, as in Forge; `readData` runs before the first world is made and not for a new world. If it fails to write, its last data
-  stays. 1.12.2's `WorldProvider.onWorldSave` is asked for every dimension but the overworld before the overworld is saved. 1.7.10's `getChunkSaveLocation` is the dimension's own folder;
+  stays. 1.12.2's `WorldProvider.onWorldSave` is asked for every dimension but the overworld before the overworld is saved. `getChunkSaveLocation` (both versions) is the folder the mod's provider names
+  (`getSaveFolder`, `DIM7`) for a mod dimension that is new, so mods find there what they wrote; a small `legacyconnector-dimension.txt` in it names the dimension. The game's own files
+  (chunks, entities, saved data) stay in `dimensions/<mod>/<name>`, where the old region file classes and the deletion of a dimension by its folder are led. A dimension that already had files
+  keeps that folder as the answer, as do the Nether and the End (`DIM-1`, `DIM1`); no file is moved. In a 1.7.10 world,
   files a mod wrote through it from another dimension with an earlier build are still in the world's folder, where the mod no longer looks: move them to `DIM-1`, `DIM1` or `dimensions/<mod>/<name>` by hand.
 - **"Optimize World" keeps what mods and the layer have in `level.dat` (all versions; `core/UnreadWorld`).** The game writes that file anew without opening the
   world. The old names, aliases, numbers, game rules, dimension data and coremod data, and every other part the game does not know, are taken from the file as it was;

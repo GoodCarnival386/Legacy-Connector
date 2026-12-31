@@ -166,6 +166,9 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         return this;
     }
 
+    /** The generator the level's chunks come from. */
+    public net.minecraft.world.level.chunk.ChunkGenerator generator;
+
     private static final class Chunks extends net.minecraft.server.level.ServerChunkCache {
         private Chunks() {
             super(null, null, null, null, null, null, 0, 0, false, null, null, null);
@@ -189,6 +192,11 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         @Override
         public net.minecraft.world.level.chunk.ChunkGenerator getGenerator() {
             return null;
+        }
+
+        @Override
+        public net.minecraft.world.level.chunk.ChunkGenerator getGenerator() {
+            return chunk.in.generator;
         }
 
         @Override
