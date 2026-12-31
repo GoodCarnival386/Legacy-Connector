@@ -511,7 +511,7 @@ public final class LegacyJarTransformer {
      * class: on 1.7.10's class path they loaded beside the library, for every mod. A whole bundled library also holds inner parts the game's release did
      * without; nobody asks for those, and one the layer has another class for is that class ({@link LegacyRemapper#standIn}): its calls lead there. A jar with
      * some classes in the library's packages but not the library is where they come from: all of those stay, since another jar may be the one that names
-     * them. Empty where the game's copy cannot be looked at.
+     * them, but for the inner classes of one that is replaced. Empty where the game's copy cannot be looked at.
      */
     private java.util.Set<String> missingFromTheGame(Map<String, byte[]> classes, LegacyRemapper remapper) {
         java.util.Set<String> missing = new java.util.HashSet<>(), named = new java.util.HashSet<>();
@@ -519,12 +519,11 @@ public final class LegacyJarTransformer {
         for (String name : classes.keySet()) {
             // the native transports are no provided library: they stay in their own package, where the native library looks for its classes
             if (!isProvidedLibrary(name)) continue;
-            String other = remapper.standIn(name);
-            if (other != null && (!isProvidedLibrary(other) || gameHas(other))) continue;
+            if (replaced(name, remapper)) continue;
             for (var mark : LIBRARY_MARKS.entrySet()) {
                 if (!name.startsWith(mark.getKey()) || !visible.computeIfAbsent(mark.getValue(), this::gameHas) || gameHas(name)) continue;
                 missing.add(name);
-                if (!classes.containsKey(mark.getValue())) named.add(name);
+                if (!classes.containsKey(mark.getValue()) && !partOfReplaced(name, remapper)) named.add(name);
             }
         }
         if (missing.isEmpty()) return missing;
@@ -536,6 +535,17 @@ public final class LegacyJarTransformer {
             }
         }
         return named;
+    }
+
+    /** Whether the layer has another class for this one. */
+    private boolean replaced(String name, LegacyRemapper remapper) {
+        String other = remapper.standIn(name);
+        return other != null && (!isProvidedLibrary(other) || gameHas(other));
+    }
+
+    private boolean partOfReplaced(String name, LegacyRemapper remapper) {
+        for (int inner = name.lastIndexOf('$'); inner > 0; inner = name.lastIndexOf('$', inner - 1)) if (replaced(name.substring(0, inner), remapper)) return true;
+        return false;
     }
 
     private boolean gameHas(String name) {
